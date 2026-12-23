@@ -315,6 +315,7 @@ describe('GradesTable — failed and refused reads (FR-019-AC-002)', () => {
   it.each([
     [503, 'RELEASE_AUTHORITY_UNAVAILABLE'],
     [404, 'RELEASE.OPERATION.DISABLED'],
+    [503, 'RELEASE.AUTHORITY.UNAVAILABLE'],
   ])('says the release does not offer it (%i %s)', async (status, code) => {
     server({ published: () => Promise.reject(refusal(status, code)) });
     wrap(<GradesTable searchQuery="" />);

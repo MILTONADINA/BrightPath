@@ -1,0 +1,118 @@
+{
+  "verdict": "ACCEPT",
+  "head": "3f17770338efb4869180acfcdb45fa7e5b4faae0",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/wiring/wave-l.publication-binding.spec.ts --maxWorkers=2, mutant: actor comparison removed from catalogue-publication-actor.helper.ts (also removed from publish, stageSource and decideSource one at a time: 1, 1 and 2 failed)",
+      "last_line": "Tests:       4 failed, 29 passed, 33 total"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "same spec, mutant: identifier_mappings published-connection refusal removed; node --test docs/evidence/cloud-wave-l-fix1-persistence.test.mjs gives # pass 7 # fail 2 under the same mutant",
+      "last_line": "Tests:       1 failed, 32 passed, 33 total"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "same spec, mutant: school tenant predicate of readableScope replaced by TRUE (source spec: 1 failed of 22). Each of the decide read, load read, decision read, stage replay read, publish comparison and stage comparison removed alone also fails a test in the binding, source or publication spec",
+      "last_line": "Tests:       2 failed, 31 passed, 33 total"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "same spec, mutant: requireSchoolSubject call removed (real chain: # pass 5 # fail 4). Real PrismaClient on the whole chain refuses sibling-school and other-tenant learners and staff. The staff arm has no negative test: see follow_ups",
+      "last_line": "Tests:       3 failed, 30 passed, 33 total"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "same spec alone against the earlier verifier's surviving mutants M01, M15 and M02: each fails exactly one test",
+      "last_line": "Tests:       1 failed, 32 passed, 33 total"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/platform/catalogue-publication.spec.ts --maxWorkers=2, mutants M12 and M18 (each 2 failed of 38); M11 fails the binding spec (1 failed of 33)",
+      "last_line": "Tests:       2 failed, 36 passed, 38 total"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/wiring/wave-l.publication-binding.spec.ts --maxWorkers=2, mutant: decide read session predicate removed; fails 'answers another tenant about an existing source exactly as about a missing one' (publish path: publication spec, 1 failed of 38)",
+      "last_line": "Tests:       2 failed, 31 passed, 33 total"
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/wiring/wave-l.routes.spec.ts --maxWorkers=2 with a controller planted in PlatformModule: one injecting the service, then one with a platform/catalogue-publications route",
+      "last_line": "Tests:       1 failed, 5 passed, 6 total"
+    }
+  ],
+  "findings": [],
+  "regression": [
+    "backend/src/platform/catalogue-publication.spec.ts: 38 passed",
+    "backend/src/platform/catalogue-publication-source.spec.ts: 22 passed",
+    "backend/src/platform/provider-auth-audit-reader.helper.spec.ts: 9 passed",
+    "backend/src/wiring/wave-l.publication-binding.spec.ts: 33 passed",
+    "backend/src/wiring/wave-l.routes.spec.ts: 6 passed",
+    "backend/src/wiring/wave-l.wiring.module.spec.ts: 1 passed",
+    "backend/src/wiring/wave-l.app-registration.spec.ts: 1 passed",
+    "backend/src/wiring/wave-l.fragment.repo-contract.test.ts (-c jest.repo-contract.config.js): 2 passed",
+    "backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts (-c jest.repo-contract.config.js): 2 passed",
+    "docs/evidence/module-build-platform-integrations-persistence.test.mjs: # pass 1, # fail 0",
+    "docs/evidence/cloud-wave-l-fix1-persistence.test.mjs: # pass 9, # fail 0",
+    "backend/src/approver-grants (approver-grants, clock, ending, refusals, wire, isolation specs): 39, 16, 10, 23, 1, 19 passed",
+    "docs/evidence/approver-grants-persistence.test.mjs: # pass 6, # fail 0",
+    "docs/evidence/approver-grants-lock-race.test.mjs (throwaway socket-only PostgreSQL 16, run as the postgres user): # pass 5, # fail 0",
+    "backend/src/app.module.spec.ts: 19 passed",
+    "backend tsc --noEmit --incremental false: exit 0; eslint --max-warnings=0 on the 13 changed backend files: exit 0",
+    "Added lines of 3ef895a65...3f1777033: no cast, suppression, skip, only or todo; no baseline, floor, count, script, workflow or migration changed",
+    "Changed assertions read and justified by F1, F3, F4 and F7; the one edit outside the lane (module-build persistence test) keeps its 23P01 assertion on a new case and is reported by the builder"
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/platform/catalogue-publication-write.helper.ts",
+      "line": 21,
+      "severity": "medium",
+      "what": "Test gap: with the tenant and school predicates removed from the staff arm of requireSchoolSubject, the binding spec (33 passed) and the real-chain test (# pass 9) still pass, and a verifier probe then published mappings for a sibling-school and an other-tenant staff id. The code on this head refuses both. Add a refused sibling-school staff case and a refused other-tenant staff case (the RECORDS fixture at wave-l.publication-binding.spec.ts line 70 holds only an own-school staff record)."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-source.helper.ts",
+      "line": 159,
+      "severity": "low",
+      "what": "The source primary key is global, so staging a key another tenant holds answers CATALOGUE_SOURCE_VERSION_CONFLICT: a key-taken signal across tenants, and a key can be occupied. No row is read or changed. Inherited from the module branch and disclosed by the builder; closing it changes a key."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-source.helper.ts",
+      "line": 183,
+      "severity": "low",
+      "what": "Inside one tenant the decide read is predicated on tenant only (the school comes from the source read, and authority is checked on it afterwards), so a person not named at that school gets CATALOGUE_NAMED_APPROVER_REQUIRED for an existing source and CATALOGUE_SOURCE_UNAVAILABLE for a missing one. Disclosed by the builder."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-write.helper.ts",
+      "line": 98,
+      "severity": "low",
+      "what": "A published connection means any journal row for it: neither the effective window nor a later revocation of the connection source is checked before a mapping publishes. Same as the existing schema version path; recorded by the builder as a design choice."
+    },
+    {
+      "file": "docs/evidence/cloud-wave-l-fix1-persistence.test.mjs",
+      "line": 1,
+      "severity": "low",
+      "what": "No gate or workflow runs it, so the real-schema proof of F2 and F4 is manual (builder listed this under owner_must_add)."
+    },
+    {
+      "file": "backend/src/wiring/wave-l.routes.spec-helper.ts",
+      "line": 45,
+      "severity": "info",
+      "what": "The reachability scan reads static injections only: a planted controller that resolves the publication service through ModuleRef leaves the routes spec at 6 passed. Review any such controller by hand."
+    }
+  ],
+  "not_done": [
+    "No Docker canonical backend verification, no full backend suite, no scripts/ci-local-gates.sh, no semgrep ratchet, no OpenAPI or release-catalogue freshness re-run, no Dart SDK generators, nothing on staging or a device.",
+    "The real NamedApproverService was not driven against real PostgreSQL together with a publication; the real-adapter probe (PrismaClient and PrismaPg over pglite-socket, scratch only, not committed) used a stub reviewer.",
+    "No concurrency test of the publication's own advisory locks."
+  ]
+}

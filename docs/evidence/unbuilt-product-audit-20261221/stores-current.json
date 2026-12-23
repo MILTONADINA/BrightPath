@@ -1,0 +1,2138 @@
+{
+ "writers": [
+  {
+   "model": "audit_log_entries",
+   "earlier": "unchecked",
+   "result": "could_not_tell",
+   "note": "auth schema: the provider owns this store",
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "academic_programs",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts:174",
+     "quote": "await prisma.academic_programs.create({",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "attachment_placements",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "comm_dispatch_audiences",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/comm-dispatch-reference-contract.test.mjs:33",
+     "quote": "await db.exec(`INSERT INTO public.comm_dispatch_audiences (id, tenant_id, organization_id, sender_principal_id, conversation_id, purpose, locale)",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "comm_dispatch_audience_members",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/comm-dispatch-reference-contract.test.mjs:35",
+     "quote": "await db.exec(`INSERT INTO public.comm_dispatch_audience_members VALUES ('${tenant}', '${school}', '${audience}', '${relationship}')`);",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/comm-dispatch-reference-contract.test.mjs:36",
+     "quote": "await assert.rejects(db.exec(`INSERT INTO public.comm_dispatch_audience_members VALUES ('${tenant}', '${otherSchool}', '${audience}', '${otherRelationship}')`), /foreign key constraint/);",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "comm_quiet_hours_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "course_enrollments",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "developmental_milestones",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "hostel_allocations",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "kcpe_prep_modules",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "medical_records",
+   "earlier": "unchecked",
+   "result": "could_not_tell",
+   "note": null,
+   "writers": [],
+   "doubts": [
+    {
+     "at": "backend/src/boarding/boarding-catering.service.ts:124",
+     "quote": "INSERT INTO ${targetTable}",
+     "why": "interpolated insert target in a file naming it"
+    }
+   ],
+   "beside": []
+  },
+  {
+   "model": "plan_entitlements",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "research_panel_members",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "research_capability_grants",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/research_grant_issue_capability.test.mjs:58",
+     "quote": "`INSERT INTO public.research_capability_grants",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "supervision_rules",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "staff_research_qualifications",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "supervisor_conflict_declarations",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "decision_vocabularies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "examiner_rules",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "research_family_activations",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "capstone_rules",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "semesters",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "sports_team_members",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "staff_departments",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "staff_leave_requests",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "student_achievements",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "student_certificates",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "subscription_plans",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "thesis_submissions",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "transport_handover_authorities",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "deploy/selfhost/seed/e2e-principals-p7.sql:171",
+     "quote": "INSERT INTO public.transport_handover_authorities (id, tenant_id, organization_id, student_id, recipient_ref,",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/bpa_transport.postgres.test.mjs:389",
+     "quote": "`INSERT INTO public.transport_handover_authorities",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/bpa_transport.test.mjs:922",
+     "quote": "`INSERT INTO public.transport_handover_authorities",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "university_courses",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts:187",
+     "quote": "await prisma.university_courses.create({",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "university_hostels",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "user_2fa",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "invoice_items",
+   "earlier": "has_writer",
+   "result": "writer_exists",
+   "note": null,
+   "writers": [
+    {
+     "at": "backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts:160",
+     "quote": "invoiceItems: {",
+     "why": "nested under a parent this file writes"
+    }
+   ],
+   "doubts": [
+    {
+     "at": "backend/src/financial/invoice-create.helper.ts:143",
+     "quote": "invoiceItems: {",
+     "why": "nested create, no parent write in this file"
+    }
+   ],
+   "beside": [
+    {
+     "at": "backend/src/finance/captured-cash-quarantine.postgres.integration.spec.ts:122",
+     "quote": "`INSERT INTO invoice_items (",
+     "why": "test code"
+    },
+    {
+     "at": "backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts:221",
+     "quote": "`INSERT INTO public.invoice_items (",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/r124_finance_relation_coherence.test.mjs:232",
+     "quote": "INSERT INTO invoice_items (",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs:83",
+     "quote": "INSERT INTO invoice_items (",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "staff_subject_assignments",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "plan_instances",
+   "earlier": "unchecked",
+   "result": "could_not_tell",
+   "note": null,
+   "writers": [],
+   "doubts": [
+    {
+     "at": "backend/src/exams-messages/admin-tables.service.ts:76",
+     "quote": "plan_instances: prisma.plan_instances,",
+     "why": "delegate handed on as a value"
+    }
+   ],
+   "beside": []
+  },
+  {
+   "model": "purchase_orders",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "suppliers",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "plan_feature_catalog",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "plan_parameter_catalog",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "plan_addon_catalog",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "plan_pricing_rules",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "subject_catalog",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "kcse_results",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "participation_indicator_definitions",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/lms_analytics_recognition_projections.test.mjs:125",
+     "quote": "`INSERT INTO public.participation_indicator_definitions",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "admission_policy_versions",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/admission_capacity_reservations.test.mjs:59",
+     "quote": "INSERT INTO public.admission_policy_versions (id, tenant_id, organization_id, policy_kind, version, deadline_policy_ref, terms_version)",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/admission_evidence_items.test.mjs:66",
+     "quote": "INSERT INTO public.admission_policy_versions",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/admission_evidence_requests.test.mjs:52",
+     "quote": "INSERT INTO public.admission_policy_versions",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/admission_evidence_requests.test.mjs:132",
+     "quote": "INSERT INTO public.admission_policy_versions",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "admission_expiry_policy_versions",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/admission_offer_expiry.test.mjs:108",
+     "quote": "INSERT INTO public.admission_expiry_policy_versions (id, tenant_id, organization_id, version, deadline_policy_ref)",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "admission_capacity_versions",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/admission_capacity_reservations.test.mjs:61",
+     "quote": "INSERT INTO public.admission_capacity_versions (id, tenant_id, organization_id, programme_id, period_id, version, capacity)",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "admission_lead_policies",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/admission_leads.test.mjs:61",
+     "quote": "INSERT INTO public.admission_lead_policies",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "boarding_welfare_assignments",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/boarding_welfare_assignments.test.mjs:48",
+     "quote": "`INSERT INTO public.boarding_welfare_assignments",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "boarding_placement_assignments",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/boarding_placement_leave_policy.test.mjs:57",
+     "quote": "`INSERT INTO public.boarding_placement_assignments",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "profile_cells",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "cohort_members",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "institution_schema_variants",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/BP-ACADEMIC-SUBJECT-001.effective-dates.test.mjs:70",
+     "quote": "INSERT INTO institution_schema_variants (id, kind, code, name, version, institution_types, status, admitted_by_decision)",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "jurisdiction_profiles",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "privacy_legal_holds",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "backend/src/platform/tenant-lifecycle/legal-holds/deletion-holds.repo-contract.test.ts:66",
+     "quote": "const row = await db.prisma.privacy_legal_holds.create({",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "security_entry_procedures",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "security_round_assignments",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "security_retention_policies",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "facility_work_order_types",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "facility_work_order_safety_decisions",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "security_profile_versions",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "entitlement_operation_maps",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tenant_cancellation_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_directory_disclosure_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "provider_operation_contracts",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "backend/src/integrations/provider-callback-history-guard.postgres.integration.spec.ts:433",
+     "quote": "INSERT INTO public.provider_operation_contracts",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "provider_callback_accounts",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "operation_evidence_links",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "conduct_purpose_grants",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/conduct_purpose_grants.test.mjs:66",
+     "quote": "`INSERT INTO public.conduct_purpose_grants",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "conduct_safety_assignments",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_capability_profile",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/lms_content_publication_capability.test.mjs:327",
+     "quote": "`INSERT INTO public.lms_capability_profile",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "lms_external_resource_registry",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/lms_content_publication_capability.test.mjs:334",
+     "quote": "`INSERT INTO public.lms_external_resource_registry",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "lms_material_guardian_grants",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/lms_content_publication_capability.test.mjs:362",
+     "quote": "`INSERT INTO public.lms_material_guardian_grants",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "lms_accommodation_partitions",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "supabase/migrations/tests/lms_version_provenance.test.mjs:152",
+     "quote": "INSERT INTO public.lms_accommodation_partitions VALUES ('${P}', '${T}');`;",
+     "why": "test code"
+    },
+    {
+     "at": "supabase/migrations/tests/lms_version_provenance_assignment.test.mjs:60",
+     "quote": "INSERT INTO public.lms_accommodation_partitions VALUES ('${ids.partition}', '${ids.tenantA}', '${ids.schoolX}');`);",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "tertiary_attendance_capability_grants",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_attendance_policy_rules",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "engagement_indicators",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_lecturer_qualifications",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_delivery_providers",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_workload_rule_versions",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_section_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_browse_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_achievement_evidence",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_prerequisite_waivers",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_waitlist_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_registration_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "tertiary_late_transition_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "competency_rule_versions",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "competency_assessor_qualifications",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "competency_outcome_invalidations",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "evidence_holds",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "hr_staff_assignments",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "progression_policy_versions",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "surface_offline_boundary",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "payroll_payee_accounts",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "access_duty_conflicts",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "report_card_issue_deliveries",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "release_operation_catalogue",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "ux_evidence_records",
+   "earlier": "has_writer",
+   "result": "could_not_tell",
+   "note": null,
+   "writers": [],
+   "doubts": [
+    {
+     "at": "scripts/release-evidence/record-ux-evidence.mjs:109",
+     "quote": "`INSERT INTO public.ux_evidence_records",
+     "why": "script insert"
+    }
+   ],
+   "beside": []
+  },
+  {
+   "model": "capture_capabilities",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_quiet_hours_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_cost_owner_approvals",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "restricted_funds",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_event_feedback_grants",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_metric_values",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_geography_projection",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_journey_evidence",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_wire_prerequisites",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "alumni_field_visibility_grants",
+   "earlier": "unchecked",
+   "result": "writer_exists",
+   "note": null,
+   "writers": [
+    {
+     "at": "backend/src/alumni/alumni-field-visibility.helper.ts:62",
+     "quote": "table: 'alumni_field_visibility_grants',",
+     "why": "reviewed trace"
+    },
+    {
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:157",
+     "quote": "const table = grantTable(tx, spec.table);",
+     "why": "reviewed trace"
+    },
+    {
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:194",
+     "quote": "const created = await table.create({",
+     "why": "reviewed trace"
+    }
+   ],
+   "doubts": [
+    {
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:52",
+     "quote": "'alumni_purpose_grants' | 'alumni_field_visibility_grants';",
+     "why": "named to a delegate picked by string"
+    },
+    {
+     "at": "backend/src/alumni/alumni-field-visibility.helper.ts:62",
+     "quote": "table: 'alumni_field_visibility_grants',",
+     "why": "named to a delegate picked by string"
+    }
+   ],
+   "beside": []
+  },
+  {
+   "model": "alumni_purpose_grants",
+   "earlier": "unchecked",
+   "result": "writer_exists",
+   "note": null,
+   "writers": [
+    {
+     "at": "backend/src/alumni/alumni-directory-state.helper.ts:107",
+     "quote": "table: 'alumni_purpose_grants',",
+     "why": "reviewed trace"
+    },
+    {
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:157",
+     "quote": "const table = grantTable(tx, spec.table);",
+     "why": "reviewed trace"
+    },
+    {
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:194",
+     "quote": "const created = await table.create({",
+     "why": "reviewed trace"
+    }
+   ],
+   "doubts": [
+    {
+     "at": "backend/src/alumni/alumni-grant-versioning.helper.ts:52",
+     "quote": "'alumni_purpose_grants' | 'alumni_field_visibility_grants';",
+     "why": "named to a delegate picked by string"
+    },
+    {
+     "at": "backend/src/alumni/alumni-directory-state.helper.ts:107",
+     "quote": "table: 'alumni_purpose_grants',",
+     "why": "named to a delegate picked by string"
+    },
+    {
+     "at": "backend/src/alumni/alumni-purpose-grants.helper.ts:59",
+     "quote": "table: 'alumni_purpose_grants',",
+     "why": "named to a delegate picked by string"
+    }
+   ],
+   "beside": []
+  },
+  {
+   "model": "lms_discussion_policy_versions",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_discussion_holds",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_discussion_retention_plan_items",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_completion_evidence",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_offline_quiz_proofs",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_measurement_evidence",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_media_representations",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_transfer_limits",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_channel_authorizations",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "lms_video_provider_profiles",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "exchange_connections",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "exchange_schema_versions",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "identifier_mappings",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "provider_operation_decisions",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "webhook_event_types",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "webhook_retention_policies",
+   "earlier": "has_writer",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": [
+    {
+     "at": "backend/src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts:252",
+     "quote": "`INSERT INTO public.webhook_retention_policies",
+     "why": "test code"
+    }
+   ]
+  },
+  {
+   "model": "redirect_allowlist",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "release_evidence",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "subscription_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "job_retention_policies",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  },
+  {
+   "model": "sync_retained_reports",
+   "earlier": "unchecked",
+   "result": "no_writer",
+   "note": null,
+   "writers": [],
+   "doubts": [],
+   "beside": []
+  }
+ ],
+ "grants": [
+  {
+   "capability": "profile.claims.read",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:12",
+     "quote": "'profile.claims.read',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "profile.claims.check",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:13",
+     "quote": "'profile.claims.check',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "profile.budget.record",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:14",
+     "quote": "'profile.budget.record',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "profile.locale.admit",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:15",
+     "quote": "'profile.locale.admit',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "ops.signal_inventory.approve",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:16",
+     "quote": "'ops.signal_inventory.approve',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "release.manifest.admit",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:18",
+     "quote": "'release.manifest.admit',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "release.manifest.transition",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:19",
+     "quote": "'release.manifest.transition',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "release.manifest.read",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:20",
+     "quote": "'release.manifest.read',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "release.cohort.read",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/cohort-profiles.capabilities.ts:21",
+     "quote": "'release.cohort.read',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30",
+     "quote": "export const COHORT_PROFILES_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/cohort-profiles/cohort-profiles.module.ts:68",
+     "quote": "provide: COHORT_PROFILE_CAPABILITY_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "saas.catalog.manage",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:14",
+     "quote": "'saas.catalog.manage',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "saas.catalog.approve",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:15",
+     "quote": "'saas.catalog.approve',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "saas.trial.start",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:16",
+     "quote": "'saas.trial.start',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "school.rename",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:17",
+     "quote": "'school.rename',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "saas.suspend",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:28",
+     "quote": "'saas.suspend',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "tenant.cancel",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:29",
+     "quote": "'tenant.cancel',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "tenant.lifecycle.read",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:30",
+     "quote": "'tenant.lifecycle.read',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "school.move",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:32",
+     "quote": "'school.move',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "staff.school.transfer",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:33",
+     "quote": "'staff.school.transfer',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "school.create",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:35",
+     "quote": "'school.create',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "school.archive",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:36",
+     "quote": "'school.archive',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "tenant.slug.claim",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:38",
+     "quote": "'tenant.slug.claim',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "tenant.domain.claim",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:39",
+     "quote": "'tenant.domain.claim',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "tenant.delete",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/tenancy-lifecycle.capabilities.ts:40",
+     "quote": "'tenant.delete',"
+    },
+    {
+     "at": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+     "quote": "export const TENANCY_LIFECYCLE_LIST_A: Readonly<"
+    },
+    {
+     "at": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:50",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    },
+    {
+     "at": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:90",
+     "quote": "provide: TENANCY_LIFECYCLE_GRANTS,"
+    }
+   ]
+  },
+  {
+   "capability": "research.ethics.approve",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/research-supervision.capabilities.ts:12",
+     "quote": "'research.ethics.approve',"
+    }
+   ]
+  },
+  {
+   "capability": "research.supervisor.assign",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/research-supervision.capabilities.ts:13",
+     "quote": "'research.supervisor.assign',"
+    }
+   ]
+  },
+  {
+   "capability": "research.result.issue",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/research-supervision.capabilities.ts:14",
+     "quote": "'research.result.issue',"
+    }
+   ]
+  },
+  {
+   "capability": "research.examiner.appoint",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/research-supervision.capabilities.ts:15",
+     "quote": "'research.examiner.appoint',"
+    }
+   ]
+  },
+  {
+   "capability": "research.grant.issue",
+   "result": "no_grant_path",
+   "cites": [
+    {
+     "at": "backend/src/common/capabilities/research-supervision.capabilities.ts:18",
+     "quote": "'research.grant.issue',"
+    }
+   ]
+  }
+ ],
+ "dispatch": {
+  "J011": "still_open",
+  "J012": "still_open",
+  "J013": "still_open",
+  "J014": "still_open",
+  "J015": "still_open",
+  "J016": "still_open",
+  "J017": "still_open",
+  "J018": "still_open",
+  "J019": "still_open",
+  "J020": "still_open",
+  "J021": "still_open",
+  "J022": "still_open",
+  "J023": "still_open",
+  "J024": "still_open",
+  "J025": "still_open",
+  "J026": "still_open",
+  "J027": "still_open",
+  "J028": "still_open",
+  "J029": "still_open",
+  "J030": "still_open",
+  "J031": "still_open",
+  "J032": "still_open",
+  "J033": "still_open",
+  "J034": "still_open",
+  "J035": "still_open",
+  "J036": "still_open",
+  "J037": "still_open",
+  "J038": "still_open",
+  "J039": "still_open",
+  "J040": "still_open",
+  "J041": "still_open",
+  "J042": "still_open",
+  "J043": "still_open",
+  "J083": "check_by_hand",
+  "J084": "still_open",
+  "J085": "still_open",
+  "J086": "still_open",
+  "J087": "still_open",
+  "J088": "still_open",
+  "J089": "still_open",
+  "J090": "check_by_hand",
+  "J091": "still_open",
+  "J092": "still_open",
+  "J093": "still_open",
+  "J094": "still_open",
+  "J095": "still_open",
+  "J096": "still_open",
+  "J097": "still_open",
+  "J098": "still_open",
+  "J099": "still_open",
+  "J100": "still_open",
+  "J101": "still_open",
+  "J102": "still_open",
+  "J103": "still_open",
+  "J104": "still_open",
+  "J105": "still_open",
+  "J106": "do_not_build",
+  "J107": "still_open",
+  "J108": "check_by_hand",
+  "J109": "still_open",
+  "J110": "still_open",
+  "J111": "still_open",
+  "J112": "still_open",
+  "J113": "still_open",
+  "J114": "still_open",
+  "J115": "still_open",
+  "J116": "still_open",
+  "J117": "still_open",
+  "J118": "still_open",
+  "J119": "still_open",
+  "J120": "still_open",
+  "J121": "still_open",
+  "J122": "still_open",
+  "J123": "still_open",
+  "J124": "still_open",
+  "J125": "still_open",
+  "J126": "still_open",
+  "J127": "still_open",
+  "J128": "still_open",
+  "J129": "still_open",
+  "J130": "still_open",
+  "J131": "still_open",
+  "J132": "still_open",
+  "J133": "still_open",
+  "J134": "still_open",
+  "J135": "still_open",
+  "J136": "still_open",
+  "J137": "still_open",
+  "J138": "still_open",
+  "J139": "still_open",
+  "J140": "still_open",
+  "J141": "still_open",
+  "J142": "still_open",
+  "J143": "still_open",
+  "J144": "still_open",
+  "J145": "still_open",
+  "J146": "still_open",
+  "J147": "still_open",
+  "J148": "still_open",
+  "J149": "still_open",
+  "J150": "still_open",
+  "J151": "still_open",
+  "J152": "still_open",
+  "J153": "still_open",
+  "J154": "still_open",
+  "J155": "still_open",
+  "J156": "still_open",
+  "J157": "still_open",
+  "J158": "still_open",
+  "J159": "still_open",
+  "J160": "still_open",
+  "J161": "still_open",
+  "J162": "still_open",
+  "J163": "still_open",
+  "J164": "still_open",
+  "J165": "still_open",
+  "J166": "still_open",
+  "J167": "still_open",
+  "J168": "still_open",
+  "J169": "still_open",
+  "J170": "still_open",
+  "J171": "check_by_hand",
+  "J172": "still_open",
+  "J173": "still_open",
+  "J174": "still_open",
+  "J175": "still_open",
+  "J176": "still_open",
+  "J177": "still_open",
+  "J178": "still_open",
+  "J179": "still_open",
+  "J180": "still_open",
+  "J181": "do_not_build",
+  "J182": "do_not_build",
+  "J183": "still_open",
+  "J184": "still_open",
+  "J185": "still_open",
+  "J186": "still_open",
+  "J187": "still_open",
+  "J188": "still_open",
+  "J189": "still_open",
+  "J190": "still_open",
+  "J191": "still_open",
+  "J192": "still_open",
+  "J193": "still_open",
+  "J194": "still_open",
+  "J195": "still_open",
+  "J196": "still_open",
+  "J197": "still_open",
+  "J198": "still_open",
+  "J199": "still_open",
+  "J200": "still_open",
+  "J201": "still_open",
+  "J202": "still_open",
+  "J203": "still_open"
+ }
+}

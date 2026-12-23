@@ -44,7 +44,7 @@
     {
       "item": "1. Requirement id on the signal inventory draft row",
       "result": "FIX",
-      "detail": "BP-BLUEPRINT-0420-001 (docs/product/PRODUCT_SPEC.md:2677) is 'authorize current principal, tenant, school, resource, purpose and entitlement at NestJS'; its acceptance line is about revoking a leaf grant behind a cached admin rank. Nothing in it is about signal inventory drafts. It was borrowed to keep the row off the first-school list (commit 87c27afb changed it from BP-OPS-SIGNAL-001). Restoring BP-OPS-SIGNAL-001 alone is not safe: that id is on the list and deploy/selfhost/practice/practice-root-core.cjs allowlist() enables every row with a listed requirement, with no deny_only filter. Suggestion, not verified: skip deny_only rows in that builder and cite the fitting id, or register a requirement that covers signal inventory drafting. The other two draft ids read as fitting their routes."
+      "detail": "BP-BLUEPRINT-0420-001 (docs/product/PRODUCT_SPEC.md:2677) is 'authorize current principal, tenant, school, resource, purpose and entitlement at NestJS'; its acceptance line is about revoking a leaf grant behind a cached admin rank. Nothing in it is about signal inventory drafts. It was borrowed to keep the row off the first-school list (commit 87c27afb changed it from BP-OPS-SIGNAL-001). Restoring BP-OPS-SIGNAL-001 alone has a cost: that id is on the list and deploy/selfhost/practice/practice-root-core.cjs allowlist() takes every row with a listed requirement, with no deny_only filter. The route stays refused while the row is deny_only (the gate refuses it even when admission lists its id), but a root built from the list would name the row, so deny_only could not later be lifted without that root serving it. Suggestion, not verified: skip deny_only rows in that builder and cite the fitting id, or register a requirement that covers signal inventory drafting. The other two draft ids read as fitting their routes."
     },
     {
       "item": "2. Migration row-security allowlist entries and contracts commit",
@@ -89,7 +89,7 @@
     {
       "item": "Member: research holder families (05090f41c1), six points",
       "result": "FIX: 1 holds; 2 and 4 do not hold for a grant-only holder",
-      "detail": "research-capability-routes.FR-071.spec.ts goes over HTTP through the module's own guards, but campus() takes world() from approver-grants.spec-helper.ts:139, which seeds user_roles rows for the admitted person. ResearchSchoolScopeGuard takes school scope from user_roles rows and the FR-022 membership read does the same, so an operator-chain holder with only access_grants rows is refused (the spec's own cases 'a nominee who left the school' and 'a caller whose role row has ended' show 403). Points 3 and 5 do not apply. Point 6 not checked. It fails closed."
+      "detail": "research-capability-routes.FR-071.spec.ts goes over HTTP through the module's own guards, but campus() takes world() from approver-grants.spec-helper.ts:139, which seeds user_roles rows for the admitted person. ResearchSchoolScopeGuard takes school scope from user_roles rows and the FR-022 membership read does the same, so an operator-chain holder with only access_grants rows is refused. That is read from the code: the spec's cases 'a nominee who left the school' and 'a caller whose role row has ended' remove the role row and get 403, but neither gives the person a staff grant. ResearchSchoolScopeGuard is new in this head and does what its own clause says (feature 30 FR-071 takes school scope from live user_roles rows), so the fix is the clause and the code. The FR-022 membership read (approver-grants-read.helper.ts) is not changed by this head. Points 3 and 5 do not apply. Point 6 not checked. It fails closed."
     },
     {
       "item": "Member: tenant owner record (afb4b10130), six points",
@@ -99,7 +99,7 @@
     {
       "item": "Member: teacher grant reads, six points",
       "result": "FIX on point 1; the route guards admit a grant-only teacher",
-      "detail": "The three teacher-grant specs use a teacher with no user_roles row and run the guards read from the route's own metadata (only SupabaseGuard skipped), then call the controller method directly (teacher-grant-read.spec-helper.ts admit()). The admitting-case rule counts a direct controller call as a FIX; no HTTP test of these grant paths was found. GET attendance/markable-classes and GET events are not catalogued, so a release-restricted runtime refuses them for everyone (the builder's report says so). No tenant or school leak found in the grant paths read."
+      "detail": "The three teacher-grant specs use a teacher with no user_roles row and run the guards read from the route's own metadata (only SupabaseGuard skipped), then call the controller method directly (teacher-grant-read.spec-helper.ts admit()). The admitting-case rule counts a direct controller call as a FIX. No HTTP test of these grant paths was found: the one HTTP spec of these three controllers, events.gateway.spec.ts, returns no access_grants rows. GET attendance/markable-classes and GET events are not catalogued, so a release-restricted runtime refuses them for everyone (the builder's report says so). No tenant or school leak found in the grant paths read."
     },
     {
       "item": "Member: P6 item 51 (SEC-132, SEC-135, SEC-126)",

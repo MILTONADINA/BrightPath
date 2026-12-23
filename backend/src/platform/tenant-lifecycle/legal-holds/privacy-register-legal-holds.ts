@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   DeletionLegalHoldPort,
@@ -23,7 +23,7 @@ export type SubjectHoldReading = 'held' | 'clear' | 'unknown';
  * the row id is read.
  */
 export async function readSubjectLegalHold(
-  db: Pick<Prisma.TransactionClient, 'privacy_legal_holds' | '$executeRaw'>,
+  db: Pick<Prisma.TransactionClient, 'privacy_legal_holds' | '$queryRaw'>,
   subject: {
     tenantId: string;
     subjectRefs: string[];
@@ -33,7 +33,9 @@ export async function readSubjectLegalHold(
   try {
     // SHARE conflicts with the ROW EXCLUSIVE lock of every writer and with no
     // other reader. It is table-wide: a hold written in any tenant waits.
-    await db.$executeRaw`LOCK TABLE public.privacy_legal_holds IN SHARE MODE`;
+    await db.$queryRaw(
+      Prisma.sql`LOCK TABLE public.privacy_legal_holds IN SHARE MODE`,
+    );
     const hold = await db.privacy_legal_holds.findFirst({
       where: {
         tenant_id: subject.tenantId,

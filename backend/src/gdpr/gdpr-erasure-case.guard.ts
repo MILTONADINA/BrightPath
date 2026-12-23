@@ -108,7 +108,6 @@ export type HoldReader = Pick<
   | 'profiles'
   | 'clinic_visits'
   | '$queryRaw'
-  | '$executeRaw'
 >;
 
 /**

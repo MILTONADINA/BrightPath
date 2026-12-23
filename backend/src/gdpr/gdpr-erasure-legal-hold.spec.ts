@@ -128,6 +128,16 @@ function world() {
     notificationsDeleted: effect(0),
     completionWritten: jest.fn().mockResolvedValue({}),
   };
+  const answerQuery = (q: { sql: string }): Promise<unknown[]> =>
+    Promise.resolve(
+      q.sql.includes('authority_generations')
+        ? [{ generation: 1n }]
+        : q.sql.includes('DISTINCT g.organization_id')
+          ? data.grants
+          : q.sql.includes('access_grants')
+            ? []
+            : [{ id: SUBJECT }],
+    );
   const tx = {
     privacy_legal_holds: register,
     rights_cases: reader(data.cases),
@@ -171,18 +181,8 @@ function world() {
     parental_consents: { updateMany: effect(0) },
     tenant_settings: { findMany: jest.fn().mockResolvedValue([]) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
-    $queryRaw: jest.fn((q: { sql: string }) =>
-      Promise.resolve(
-        q.sql.includes('authority_generations')
-          ? [{ generation: 1n }]
-          : q.sql.includes('DISTINCT g.organization_id')
-            ? data.grants
-            : q.sql.includes('access_grants')
-              ? []
-              : [{ id: SUBJECT }],
-      ),
-    ),
-    $executeRaw: jest.fn((_sql: unknown) => Promise.resolve(0)),
+    $queryRaw: jest.fn(answerQuery),
+    $executeRaw: jest.fn().mockResolvedValue(0),
   };
   // The root client has no register: the hold can only be read in the tx.
   const root = {
@@ -193,7 +193,7 @@ function world() {
       run(tx),
     ),
   };
-  return { data, tx, root, register, effects };
+  return { data, tx, root, register, effects, answerQuery };
 }
 
 const hold = (over: Row = {}): Row => ({
@@ -228,9 +228,9 @@ async function erase(w: ReturnType<typeof world>) {
 
 /** When the register lock ran, among all the transaction's statements. */
 function registerLockOrder(w: ReturnType<typeof world>) {
-  const { calls, invocationCallOrder } = w.tx.$executeRaw.mock;
-  const at = calls.findIndex(([sql]) =>
-    String(sql).includes('LOCK TABLE public.privacy_legal_holds IN SHARE MODE'),
+  const { calls, invocationCallOrder } = w.tx.$queryRaw.mock;
+  const at = calls.findIndex(([query]) =>
+    query.sql.includes('LOCK TABLE public.privacy_legal_holds IN SHARE MODE'),
   );
   return invocationCallOrder[at];
 }
@@ -577,10 +577,10 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
     const w = world();
-    w.tx.$executeRaw.mockImplementation((sql) =>
-      String(sql).includes('LOCK TABLE')
+    w.tx.$queryRaw.mockImplementation((query) =>
+      query.sql.includes('LOCK TABLE')
         ? Promise.reject(new Error(SECRET.ground))
-        : Promise.resolve(0),
+        : w.answerQuery(query),
     );
 
     await expect(refusal(w)).resolves.toEqual({

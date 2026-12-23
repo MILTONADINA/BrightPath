@@ -109,7 +109,7 @@
       "failing_line": "",
       "passing_line": "",
       "commit": "",
-      "why_left": "Both halves concern the settlement round. The card provenance half needs a finance file outside the lane (owner_must_add). The retry half is built in the settlement round."
+      "why_left": "Half closed. The retry half is closed by the settlement round: settlement is asked on every paid read (d7974079; platform-payment-settlement.spec.ts \"AC1 is asked with the scope alone on every paid read\"). The card provenance half needs a change in backend/src/finance, outside the lane (owner_must_add)."
     },
     {
       "id": "F12",
@@ -202,6 +202,54 @@
       "red": "Received: \"h.quotes.find is not a function\"; Tests: 1 failed, 43 passed, 44 total",
       "green": "Tests: 67 passed, 67 total",
       "code": "backend/src/platform-payments/platform-payment-quotes.ts:73"
+    },
+    {
+      "criterion": "r12 AC1",
+      "clause": "Feature 93 settlement S-1, S-2",
+      "test": "backend/src/platform-payments/platform-payment-settlement.spec.ts \"AC1 ...\" (8 tests)",
+      "red": "AC1 refuses by default: the journal stays paid and reads unsettled; Tests: 5 failed, 3 passed, 8 total (the three \"never asked\" cases are proven by removing the paid gate: 4 failed, 356 passed)",
+      "green": "Tests: 360 passed, 360 total",
+      "code": "backend/src/platform-payments/platform-payment-settlement.ts:17"
+    },
+    {
+      "criterion": "r12 AC2",
+      "clause": "Feature 93 settlement S-3, S-4; INV-MONEY-271, INV-MONEY-002; proposed clause in proposed_invariant",
+      "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts \"AC2 a card reconcile ...\", \"AC2 an M-Pesa reconcile ...\", \"AC2 the reference is taken only from the marker of this payment\"",
+      "red": "Received: \"... 'paid', + 'unsettled'\"; Tests: 15 failed, 3 passed, 18 total",
+      "green": "settlement replay suite: 19 passed",
+      "code": "backend/src/platform-payment-settlement/platform-payment-settlement.binding.ts:53"
+    },
+    {
+      "criterion": "r12 AC3",
+      "clause": "Feature 93 settlement S-5; INV-MONEY-271, INV-MONEY-002; proposed clause in proposed_invariant",
+      "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts the six \"AC3 ...: settled once\" sections and \"AC3 a crash between journal and settlement is settled by a later read\"",
+      "red": "AC3 card reconcile, callback, callback: settled once: Received [] where one completed payment was expected",
+      "green": "settlement replay suite: 19 passed",
+      "code": "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts:23"
+    },
+    {
+      "criterion": "r12 AC4",
+      "clause": "Feature 93 settlement S-6; INV-MONEY-271, INV-MONEY-002; proposed clause in proposed_invariant",
+      "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts \"AC4 never across a tenant or a school\", \"AC4 a held or given-up attempt is never settled\", \"AC4 a contradicted success is never settled\", \"S-6 a row another path completed is never written again\"",
+      "red": "Received: \"+ 'unsettled' - 'settled'\" (tenant and school). Held and contradicted cases pass on a refusing skeleton; red by mutation: \"another amount + 'settled' - 'unsettled'\" with the paid condition removed",
+      "green": "settlement replay suite: 19 passed",
+      "code": "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts:23"
+    },
+    {
+      "criterion": "r12 AC5",
+      "clause": "Feature 93 settlement S-8",
+      "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts \"AC5 the tenant cache is dropped after the commit and only then\"; backend/src/platform-payment-settlement/platform-payment-settlement.binding.spec.ts",
+      "red": "Received [] where ['commit', 'invalidate:<tenant>'] was expected",
+      "green": "settlement replay suite: 19 passed",
+      "code": "backend/src/platform-payment-settlement/platform-payment-settlement.binding.ts:45"
+    },
+    {
+      "criterion": "r12 AC6",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-separation.spec.ts \"the census refuses a platform file importing the settlement binding\", \"AC6 keeps the settlement binding outside ...\"",
+      "red": "behaviour already there; red by mutation (census without its transitive walk): Tests: 2 failed, 16 passed, 18 total",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/platform-payments/platform-payment-census.spec-helper.ts"
     }
   ],
   "needs_decision": [
@@ -252,6 +300,30 @@
       "line": 100,
       "finding": "F1 sibling (fee collection)",
       "change": "Same: exclude status 429 from the definitive rejection range."
+    },
+    {
+      "file": "backend/src/app.module.ts (or the module that hosts platform payments)",
+      "line": 0,
+      "finding": "r12 wiring",
+      "change": "When the platform path is wired: provide PlatformPaymentSettlementBinding (needs PrismaService and SubscriptionCacheService) and pass it as the sixth constructor argument of PlatformPaymentService. Without it every paid row reads unsettled. Nothing is registered by this branch."
+    },
+    {
+      "file": "the host that schedules jobs",
+      "line": 0,
+      "finding": "r12 wiring",
+      "change": "Call reconcile for reservations still pending on platform-dispatched: whose journal reads paid. Nothing re-drives an unsettled row by itself."
+    },
+    {
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 0,
+      "finding": "r12 clause",
+      "change": "Add the clause in proposed_invariant under the next free INV-MONEY id. The r12 brief reserves this file to the wiring owner."
+    },
+    {
+      "file": "docs/security/inventories/egress-inventory.json, crypto-inventory.json",
+      "line": 0,
+      "finding": "pre-existing",
+      "change": "security-inventories.mjs --check reports both stale (the verifier saw this on the base). The one egress entry it now shows for a file this branch touched is the unchanged /v1/account call in stripe-sandbox-subscription.ts."
     }
   ],
   "commits": [
@@ -267,17 +339,77 @@
     "d83f2f4e fix(platform-payments): hold a card success for a given-up attempt that never bound",
     "11c60abf fix(platform-payments): leave a claim that may still be in flight alone",
     "b4dbe080 fix(platform-payments): read back the quote a reused reservation already has",
-    "dbfd47df test(platform-payments): close the gaps in the fee and platform boundary census"
+    "dbfd47df test(platform-payments): close the gaps in the fee and platform boundary census",
+    "15979545 docs(evidence): record the platform payments round 11 repair",
+    "a9340063 docs(feature-93): specify settlement of a platform-paid payment onto its invoice",
+    "d7974079 feat(platform-payments): declare the settlement port and ask it on every paid read",
+    "e494d36b feat(payments): settle a platform-paid payment onto its subscription invoice",
+    "d3147129 test(payments): prove each settlement and late-success guard can fail"
   ],
   "not_done": [
-    "The settlement round (r12) is not built yet."
+    "F7 is not built (needs_decision), so the verifier criteria AC3 (lock-out) and AC7 (the sentence \"never left ... with its claim used up without a payment going out\") stay open for a held payment. This is why the verdict is PARTIAL.",
+    "F11 card provenance half (outside the lane).",
+    "Nothing re-drives an unsettled paid row; a callback whose settlement failed answers success, so only a later reconcile or collect settles it.",
+    "Card settlement needs a sandbox STRIPE_SECRET_KEY in the environment until the F11 finance change; without it the row reads unsettled."
+  ],
+  "items": {
+    "F1": "FULLY CODED",
+    "F2": "FULLY CODED",
+    "F3": "FULLY CODED",
+    "F4": "FULLY CODED",
+    "F5": "FULLY CODED",
+    "F6": "FULLY CODED",
+    "F7": "Giving a held payment an exit changes a money rule (a prompt is never retired once any money was reported). See needs_decision.",
+    "F8": "FULLY CODED",
+    "F9": "FULLY CODED",
+    "F10": "FULLY CODED",
+    "F11": "Half closed. The retry half is closed by the settlement round: settlement is asked on every paid read (d7974079; platform-payment-settlement.spec.ts \"AC1 is asked with the scope alone on every paid read\"). The card provenance half needs a change in backend/src/finance, outside the lane (owner_must_add).",
+    "F12": "FULLY CODED",
+    "r12 AC1": "FULLY CODED",
+    "r12 AC2": "FULLY CODED",
+    "r12 AC3": "FULLY CODED",
+    "r12 AC4": "FULLY CODED",
+    "r12 AC5": "FULLY CODED",
+    "r12 AC6": "FULLY CODED"
+  },
+  "migrations": [
+    "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql (round 11 repair)",
+    "supabase/migrations/20261223212100_platform_payment_covered_success.sql (round 11 repair)",
+    "none for r12: the 20261223031 block is unused"
+  ],
+  "ports": [
+    "PlatformSettlementPort.settle(scope) in backend/src/platform-payments/platform-payment-contract.ts, default refusing; bound by PlatformPaymentSettlementBinding in backend/src/platform-payment-settlement"
+  ],
+  "picks_for_the_owner": [
+    "A settlement failure is reported as unsettled and the provider callback still succeeds. The other pick is to fail the callback so the provider redelivers.",
+    "The settlement rule is written in Feature 93 (the CTO pick in the brief).",
+    "Money for an invoice already paid by another route is committed as refund_required (S-7)."
+  ],
+  "proposed_invariant": "INV-MONEY-nnn: A paid platform payment MUST reach its subscription invoice exactly once, through the finance subscription settlement, or read as unsettled and be tried again on the next paid read. The reference, amount and currency MUST come from the platform journal and quote; the reference change and the money MUST commit in one transaction, only from the dispatch marker, for the quoting tenant and school. A held, contradicted or released attempt MUST NOT be applied. The tenant cache is dropped only after the commit. Falsified by: two completed payments or two invoice movements for one paid journal; a reference changed with no money applied; a settlement for another tenant or school or for a row another path completed; a failed settlement read as settled or losing the paid journal.",
+  "checks": {
+    "replay suites (platform-payments, platform-payment-settlement)": "Tests: 86 passed, 86 total",
+    "unit specs (the same two folders)": "Tests: 360 passed, 360 total",
+    "coverage of the two folders": "statements 958/958, branches 696/705, functions 175/175 (the verifier measured 818/818 statements on the base head)",
+    "tsc --noEmit --incremental false (whole backend)": "no diagnostics",
+    "eslint on the changed .ts files": "clean; the .mjs runners are not in the lint project",
+    "check-spec-traceability, check-migration-review, check-tenancy-invariants, check-backend-jest-mount-scope": "PASS; tenancy 436 findings, 114 current / 114 recorded, as on the base",
+    "mutation": "the 18 guards the verifier found unproven and the new guards each fail a test when removed"
+  },
+  "not_run": [
+    "Docker, the canonical backend verification and scripts/run-r124-finance-postgres-regression.sh (the rules forbid Docker); real-PostgreSQL contention is therefore not proven (PGlite is one session).",
+    "semgrep is not installed.",
+    "No provider or hosted call: Daraja and Stripe behaviour is as the stubs state it."
   ],
   "design_choices": [
     "F1: every Daraja HTTP 429 and 5xx stays unknown whatever the body says. A stuck claim has the recorded operator exit; a second prompt has no undo.",
     "F2: an uncollectable amount is refused at reservation; a never-claimed reservation is cancelled with actor and evidence, not by age.",
     "F3: over-due success is journalled as indeterminate with mismatch over_outstanding (which also labels a late success on a released bound attempt; it folds to quarantined).",
     "F10: the age floor is 60 s from the journalled claim. Each provider read before the dispatch is limited to 15 s, and a released attempt can never be dispatched.",
-    "F12: a quote is never replaced (append-only); quotes.find reads the one a reused reservation has."
+    "F12: a quote is never replaced (append-only); quotes.find reads the one a reused reservation has.",
+    "r12: the port takes the scope alone. Reference, amount and currency are read from the journal and quote, so a caller cannot choose them.",
+    "r12: the M-Pesa callback is settled where the service receives the intake answer, not inside the intake, so one injection wires every path.",
+    "r12: no database guard needed replacing and no migration was added: late callbacks, reconcile, retire, collect and reserve after settlement were tested on the replayed chain.",
+    "r12: the lock does not filter released attempts in the journal: a release fails the row and the database refuses a release once money was reported."
   ],
   "sibling_sweep": [
     "F1: two fee-collection STK paths treat 429 as rejected (owner_must_add). Card side: a Stripe 429 invalid_request_error rate_limit still releases; the verifier judged that correct.",

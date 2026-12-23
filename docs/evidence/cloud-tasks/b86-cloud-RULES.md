@@ -1,0 +1,59 @@
+# Rules for every b86 cloud builder
+
+Read `CLAUDE.md` in the repository first, then this file, then your brief. Where your brief is narrower, the brief wins.
+
+## Delivery
+- Start from the base branch your brief names. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`, or that the base branch contains that commit plus only files under `docs/evidence/cloud-tasks/`. If neither is true, stop and report.
+- Cut ONE new branch with the name in your brief. Push only that branch.
+- Never push to dev, main or the base branch. Open no pull request. Merge nothing.
+- Commit small, with clear messages and no attribution lines. Never amend, rebase, reset, force-push or use `--no-verify`.
+
+## Order of work (spec first)
+1. Spec: read the clause or requirement your brief names. Where the brief says "write first", write it in the named file before anything else.
+2. Test: for each acceptance criterion write the test, run it, and keep the failing output line.
+3. Code: write the smallest change that makes it pass, then run it again and keep the passing line.
+- A test that passes before the code proves nothing: fix the test. A test that fails to load or compile is not a failing test.
+- An existing test that asserts the defect (for example "returns null on error", or one that calls a function you were told to remove) is updated to assert the correct behaviour, never deleted without a replacement. List each such change in your report with the old and new assertion.
+
+## Commands
+- One plain command per step. No dense shell expansions, loops or chains.
+- Install once: `CI=true pnpm install --frozen-lockfile --prefer-offline`.
+- Run only the tests for what you changed, one file per command:
+  - portal: `pnpm --filter @brightpath/portal exec vitest run <path from apps/portal> --no-coverage --maxWorkers=2`
+  - backend: `pnpm --filter backend exec jest <path from backend> --maxWorkers=2`
+- Type check the package you changed, once, at the end. Portal: `pnpm --filter @brightpath/portal typecheck` (a ratchet: your change must add no diagnostic). Backend: `pnpm --filter backend exec tsc --noEmit --incremental false` (set `NODE_OPTIONS=--max-old-space-size=8192` if it runs out of memory).
+- Lint each changed file once: `pnpm --filter <package> exec eslint <file>`.
+- If a command fails on the untouched base, say so in the report with its last line and go on.
+
+## Product rules
+- The portal calls only operations published in `backend/openapi.json`, through the existing generated client and API wrappers. Never hand-write a request to a path that file does not publish.
+- A failed read is never shown as empty, zero, "not configured" or "not set up" (INV-TRUTH-001). Standard copy: "Could not load. Try again." with a retry. A function that the school's release does not offer shows: "This is not available in your school's release."
+- Backend queries carry the tenant predicate, and the school or resource predicate where one applies.
+- Nothing is enabled or admitted: no operation catalogue, release profile, capability, role or feature-flag change.
+- Portal: MUI v7 only, `sx` or `styled()`. Status is text plus icon, never colour alone. Errors are announced (`role="alert"`). Touch targets at least 48 px on new controls.
+- File size: portal files under 300 lines; backend services under 200 and controllers under 150. Over the cap, move code to a new helper file inside your lane.
+
+## Must not
+- No `.env` files, secrets or real credentials; no Docker; no network call to a hosted database or deployment.
+- No change to any pin, baseline, floor, generated file (`backend/openapi.json`, `packages/**`, operation catalogue), script, workflow or inventory.
+- No `as any`, `as unknown as`, `eslint-disable`, `@ts-ignore`, `skip`, `only` or `todo`.
+- No file outside your lane. If the change needs one, do not edit it: name the file, line and exact change in the report.
+
+## When blocked
+Stop that criterion, write why in the report (with the command and its last line), and go on with the next. Never weaken a test or a check to get past a block. Report PARTIAL when any criterion is open.
+
+## Report
+Commit the JSON file your brief names, on your branch:
+
+```json
+{
+  "verdict": "DONE or PARTIAL",
+  "spec_map": [
+    { "criterion": "AC1", "clause": "...", "test": "file and test name", "red": "failing line before the code", "green": "passing line after", "code": "file:line" }
+  ],
+  "changed_assertions": [],
+  "commits": [],
+  "owner_must_add": [],
+  "not_done": []
+}
+```

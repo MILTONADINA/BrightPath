@@ -12,6 +12,7 @@ import request from 'supertest';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { SupabaseStrategy } from '../../auth/supabase.strategy';
 import { HttpExceptionFilter } from '../../common/filters/http-exception.filter';
+import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { ResponseInterceptor } from '../../common/interceptors/response.interceptor';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
@@ -53,7 +54,22 @@ const ENV = [
   'SUPABASE_JWT_SECRET',
 ] as const;
 
-async function boot(session: 'stood-in' | 'real') {
+/** The catalogue as it stands for every route except this one. */
+const WITHOUT_THIS_READ = RELEASE_CATALOGUE_ENTRIES.filter(
+  (entry) => entry.binding !== `GET ${ROUTE}`,
+);
+
+/**
+ * `app` mounts both release guards in AppModule's order over the real
+ * catalogue; `operation-guard` mounts the catalogue guard alone over a
+ * catalogue that has no entry for this read.
+ */
+type ReleaseGuards = 'app' | 'operation-guard';
+
+async function boot(
+  session: 'stood-in' | 'real',
+  releaseGuards: ReleaseGuards = 'app',
+) {
   const grants = new FakeGrants();
   const admission = new FakeAdmission();
   const prisma = schoolTable();
@@ -71,11 +87,17 @@ async function boot(session: 'stood-in' | 'real') {
       { provide: COMM_EMERGENCY_ADMISSION, useValue: admission },
       { provide: APP_FILTER, useClass: HttpExceptionFilter },
       { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+      ...(releaseGuards === 'app'
+        ? [{ provide: APP_GUARD, useClass: ReleaseAdmissionGuard }]
+        : []),
       { provide: APP_GUARD, useClass: ReleaseOperationGuard },
       ReleaseCatalogueGateService,
       {
         provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
-        useValue: RELEASE_CATALOGUE_ENTRIES,
+        useValue:
+          releaseGuards === 'app'
+            ? RELEASE_CATALOGUE_ENTRIES
+            : WITHOUT_THIS_READ,
       },
       {
         provide: ReleaseCatalogueAdmissionService,
@@ -224,13 +246,29 @@ describe('FR-027 GET /communication/capabilities', () => {
     expect(harness.grants.asked).toEqual([]);
   });
 
-  it.each([
+  const RESTRICTED: Array<[string, Record<string, string>]> = [
     ['NODE_ENV production', { NODE_ENV: 'production' }],
     ['a Vercel deployment', { VERCEL: '1' }],
-  ])(
-    'FR-027 AC9 is refused under %s while the catalogue has no entry for it',
+  ];
+
+  it.each(RESTRICTED)(
+    'FR-027 AC9 is refused by release admission under %s, before any authority is asked',
     async (_label, environment) => {
       harness = await boot('stood-in');
+      Object.assign(process.env, environment);
+      const res = await harness.get({ organization_id: SCHOOL });
+      expect(res.status).toBe(503);
+      // ReleaseAdmissionGuard answers its registered underscore form today.
+      expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+      expect(harness.grants.asked).toEqual([]);
+      expect(harness.prisma.organizations.findFirst).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(RESTRICTED)(
+    'FR-027 AC9 is refused by the catalogue guard under %s while the catalogue has no entry for it',
+    async (_label, environment) => {
+      harness = await boot('stood-in', 'operation-guard');
       Object.assign(process.env, environment);
       const res = await harness.get({ organization_id: SCHOOL });
       expect(res.status).toBe(404);

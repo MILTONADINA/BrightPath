@@ -10,18 +10,14 @@ import { NotificationInboxQueryDto } from '../../notifications/dto/notification-
 import { table } from '../../auth/role-grants/role-grants.spec-helper';
 import {
   ADMIN_A,
+  LEAF_A2,
   PRINCIPAL_A1,
   TENANT_A,
   TENANT_B,
 } from '../../tenancy-lifecycle/testing/two-tenant.fixture';
 import {
   fromModule,
-  NAMES_SIBLING,
   requireHandler,
-  same,
-  SESSION_ID,
-  sessionRequest,
-  type Extra,
   type Prover,
 } from './G3.3.row-kit.spec-helper';
 import { sessionGuard } from './G3.3.self-rows.spec-helper';
@@ -81,18 +77,18 @@ export const proveNotificationInbox: Prover = async (route) => {
   const controller = await fromModule(NotificationController, prisma, [
     NotificationRecordsService,
   ]);
-  const caller = (extra: Extra = {}) => sessionRequest(route, extra).user;
-  const foreign: Extra = {
-    user: { sub: PRINCIPAL_A1, tenant_id: TENANT_B, sessionId: SESSION_ID },
-  };
-  const read = async (extra: Extra = {}): Promise<string> => {
+  const caller = (tenant: string = TENANT_A) => ({
+    sub: PRINCIPAL_A1,
+    tenant_id: tenant,
+  });
+  const read = async (tenant?: string, named: object = {}): Promise<string> => {
     if (route.handler.name === 'getUnreadCount') {
-      const answer = await controller.getUnreadCount(caller(extra));
+      const answer = await controller.getUnreadCount(caller(tenant));
       return `count=${answer.count}`;
     }
     const answer = await controller.getNotifications(
-      caller(extra),
-      new NotificationInboxQueryDto(),
+      caller(tenant),
+      Object.assign(new NotificationInboxQueryDto(), named),
     );
     return `ids=${answer.data.map((item) => item.id).join(',')}`;
   };
@@ -119,16 +115,18 @@ export const proveNotificationInbox: Prover = async (route) => {
   }
   const counted = route.handler.name === 'getUnreadCount';
   const own = counted ? 'count=1' : `ids=${OWN}`;
-  const actual: Record<string, string> = { positive: await read() };
-  for (const [name, extra] of Object.entries(NAMES_SIBLING))
-    actual[name] = await read(extra);
-  actual.otherTenantSession = await read(foreign);
+  // No route takes a school: a sibling school named in the query changes nothing.
   return {
-    actual: { ...guard.actual, ...actual },
+    actual: {
+      ...guard.actual,
+      positive: await read(),
+      siblingQuery: await read(TENANT_A, { organization_id: LEAF_A2 }),
+      otherTenantSession: await read(TENANT_B),
+    },
     expected: {
       ...guard.expected,
       positive: own,
-      ...same(Object.keys(NAMES_SIBLING), own),
+      siblingQuery: own,
       otherTenantSession: counted ? 'count=1' : `ids=${OWN_ELSEWHERE}`,
     },
   };

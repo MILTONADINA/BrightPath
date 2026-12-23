@@ -101,7 +101,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 ### HR staff assignments (FR-018; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)
 
 - **FR-018** (BP-EMPLOYMENT-TERMS-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record which department or other target an employment is assigned to as appended, effective-dated decisions (issue, correction, revocation) under `/staff/schools/{schoolId}/hr-assignments`, with reason, evidence reference and provenance. No decision is edited or removed, and none grants application access.
-- **Who decides and reads (FR-018; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: The caller MUST be a staff member of the school in the path (feature-30 FR-072, FR-073: a live school role grant), MUST hold that school's named-approver nomination for `employment.assignments` (feature-30 FR-019, FR-022), and MUST hold no forbidden duty (feature-30 FR-037). The service checks the nomination; a nomination is never a catalogue capability. A role label or rank grants nothing. Nobody decides an assignment of their own (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`).
+- **Who decides and reads (FR-018; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: The caller MUST be a staff member of the school in the path (feature-30 FR-072, FR-073: a live school role grant), MUST hold that school's named-approver nomination for `employment.assignments` (feature-30 FR-019, FR-022), and MUST hold no forbidden duty (feature-30 FR-037). The service checks the nomination; a nomination is never a catalogue capability. Nobody decides an assignment of their own (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`). Transitional: a person holding only a role label still passes RolesGuard today; the target is that a label alone admits nobody; the grant path is the one the designed chain uses. The acceptance criteria below are the grant-only ones.
 
 Acceptance (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main):
 
@@ -113,6 +113,7 @@ Acceptance (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms be
 - **AS-HA-AC6**: A revocation also cancels a replacement that is scheduled and has not started; a scheduled replacement can itself be revoked. The history says who ended it and when, and after its start date the person holds nothing.
 - **AS-HA-AC7**: An assignment and its scheduled replacement can be ended after their person is offboarded; creating or replacing needs a live staff member.
 - **AS-HA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409). A revocation's receipt says when the assignment ends.
+- **AS-HA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
 
 ## Assumptions
 

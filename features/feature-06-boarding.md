@@ -175,7 +175,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 - **FR-019** (BP-BOARDING-WELFARE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record who holds `WELFARE_READ` or `WELFARE_WRITE` for one dormitory as appended, effective-dated decisions (issue, correction, revocation) under `/boarding/schools/{schoolId}/welfare-assignments`, with reason, evidence reference and provenance. No decision is edited or removed.
 - **FR-020** (BP-BOARDING-PLACE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record who holds `BOARDING_PLACE` or `BOARDING_OCCUPANCY` for one dormitory in the same way under `/boarding/schools/{schoolId}/placement-assignments`.
-- **Who decides and reads (FR-019, FR-020; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: The caller MUST be a staff member of the school in the path (feature-30 FR-072, FR-073: a live school role grant), MUST hold that school's named-approver nomination for `boarding.welfare_assignments` or `boarding.placement_assignments` respectively (feature-30 FR-019, FR-022), and MUST hold no forbidden duty (feature-30 FR-037). The service checks the nomination; a nomination is never a catalogue capability. A role label or rank grants nothing. Nobody decides an assignment of their own (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`).
+- **Who decides and reads (FR-019, FR-020; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: The caller MUST be a staff member of the school in the path (feature-30 FR-072, FR-073: a live school role grant), MUST hold that school's named-approver nomination for `boarding.welfare_assignments` or `boarding.placement_assignments` respectively (feature-30 FR-019, FR-022), and MUST hold no forbidden duty (feature-30 FR-037). The service checks the nomination; a nomination is never a catalogue capability. Nobody decides an assignment of their own (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`). Transitional: a person holding only a role label still passes RolesGuard today; the target is that a label alone admits nobody; the grant path is the one the designed chain uses. The acceptance criteria below are the grant-only ones.
 
 Acceptance, for each of the two lifecycles (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main):
 
@@ -187,6 +187,7 @@ Acceptance, for each of the two lifecycles (PROVISIONAL, CTO ruling 2026-12-23, 
 - **AS-BA-AC6**: A revocation also cancels a replacement that is scheduled and has not started; a scheduled replacement can itself be revoked. The history says who ended it and when, and after its start date the person holds nothing.
 - **AS-BA-AC7**: An assignment and its scheduled replacement can be ended after their person is offboarded; creating or replacing needs a live staff member.
 - **AS-BA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409).
+- **AS-BA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
 
 ## Assumptions
 

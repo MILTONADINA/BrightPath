@@ -584,4 +584,68 @@ describe.each(items)('$item $name assignment routes', (entry) => {
       }
     }
   });
+
+  // feature-30 FR-037 and the row: nobody approves their own item. The assignee
+  // is a named approver too, so only the self check can refuse them.
+  it(`${entry.ac}-AC9: a named approver cannot decide their own assignment`, async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    const send = (extra: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .post(`${url(school)}/decisions`)
+        .send({ ...body(), effective_from: day, ...extra });
+    const name = (personId: string, effectiveFrom: Date) =>
+      new ApproverGrantsService(prisma).issue(
+        {
+          tenantId: tenant,
+          principalId: issuer,
+          mfaVerified: true,
+          impersonated: false,
+        },
+        {
+          organizationId: school,
+          personId,
+          family: entry.family,
+          intentId: randomUUID(),
+          reason: 'School names an assignment approver',
+          effectiveFrom,
+          effectiveTo: new Date('2099-02-01Z'),
+        },
+      );
+    const from = new Date(Date.now() + 3000);
+    await expect(name(issuer, from)).rejects.toMatchObject({
+      response: { code: 'APPROVER_SELF_NAMING' },
+    });
+    await name(subject, from);
+    await sleep(Math.max(0, from.getTime() - Date.now()) + 500);
+    // Someone else's decision, for the assignee to try to correct or revoke.
+    caller = named;
+    const issued = await send({});
+    expect({ status: issued.status, body: issued.body }).toMatchObject({
+      status: 201,
+    });
+    const { id } = (issued.body as { data: { id: string } }).data;
+    const written = async () => ({
+      rows: (await stored()).length,
+      history: JSON.stringify(
+        ((await read(school)).body as { data: object }).data,
+      ),
+    });
+    const before = await written();
+
+    caller = subject;
+    for (const attempt of [
+      {},
+      { action: 'CORRECT', prior_id: id },
+      { action: 'REVOKE', prior_id: id },
+    ]) {
+      const refused = await send(attempt);
+      expect({ status: refused.status, body: refused.body }).toMatchObject({
+        status: 403,
+        body: { error: { code: 'ASSIGNMENT_SELF_APPROVAL_REFUSED' } },
+      });
+    }
+
+    caller = named;
+    await expect(written()).resolves.toEqual(before);
+  });
 });

@@ -714,7 +714,7 @@ All rows below are generated from the ac_map of each graph task; D1 rows use the
 | FR-025: nothing is admitted or bound | FR-025 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.http.spec.ts::with the unbound approver every route is 403 and nothing is written` |
 | FR-026: an activation is explicit, single and replay-safe | FR-026 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::refuses a second live activation of the family` |
 | FR-027: revocation appends and nothing is rewritten | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::appends a revocation, rewrites nothing, and the family reads inactive` |
-| FR-027: the database refuses a rewrite | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.pglite.spec.ts::research_family_activations refuses update, delete and truncate` |
+| FR-027: the database refuses a rewrite | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts::research_family_activations refuses update, delete and truncate` |
 | FR-028: history is scoped, paged and audited | FR-028 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::lists only this tenant and school, newest first, one page at a time` |
 
 ---

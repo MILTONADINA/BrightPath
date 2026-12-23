@@ -77,8 +77,8 @@ class ParticipationDefinitionVersionView extends ParticipationDefinitionContentV
   @ApiProperty({ minimum: 1 })
   version!: number;
 
-  @ApiProperty({ format: 'uuid' })
-  approvedBy!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  approvedBy!: string | null;
 }
 
 export class ParticipationDefinitionDraftPageView {

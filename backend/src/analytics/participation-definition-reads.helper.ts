@@ -98,7 +98,7 @@ export async function listDefinitionVersions(
       windowDays: row.window_days,
       formulaRef: row.formula_ref,
       permittedUse: row.permitted_use,
-      approvedBy: row.approved_by ?? '',
+      approvedBy: row.approved_by,
       effectiveFrom: row.effective_from,
       effectiveTo: row.effective_to,
     };

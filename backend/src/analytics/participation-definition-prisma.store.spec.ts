@@ -78,6 +78,7 @@ async function build() {
     },
     participation_indicator_definitions: {
       findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn(),
       create: jest.fn(),
     },
   };
@@ -174,6 +175,27 @@ describe('J117 append-only definition persistence', () => {
       'INDICATOR.DEFINITION.STORED_INPUT_INVALID',
     );
   });
+  it.each(['reviewer-1', null])(
+    '[FR-017] lists the approver %s as recorded, never as an empty value',
+    async (approver) => {
+      const { store, tx } = await build();
+      tx.participation_indicator_definitions.findMany.mockResolvedValue([
+        {
+          ...definition,
+          code: draft.code,
+          inputs: draft.inputs,
+          window_days: draft.windowDays,
+          formula_ref: draft.formulaRef,
+          permitted_use: draft.permittedUse,
+          approved_by: approver,
+          effective_to: null,
+          created_at: new Date('2026-12-22'),
+        },
+      ]);
+      const page = await store.listVersions(scope, {});
+      expect(page.data.map((row) => row.approvedBy)).toEqual([approver]);
+    },
+  );
   it('publishes by INSERT only, binding the exact definition to approval evidence', async () => {
     const { store, tx } = await build();
     tx.participation_definition_drafts.findFirst.mockResolvedValue(stored);

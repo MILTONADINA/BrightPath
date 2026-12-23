@@ -115,6 +115,26 @@ These five rules refine `BP-SAAS-RENEW-001` for school billing periods. They are
 - **PBR-4** (FR-008, FR-014). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. The paid-until date never moves back. Settling a term that ends on or before the subscription's current paid-until date MUST record the settlement and the transition and MUST leave the current period dates as they are. A cancellation with an earlier effective time (FR-011) MUST record that time and MUST leave the current period dates as they are; only a subscription with no paid-until date takes the effective time as one.
 - **PBR-5** (FR-010). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. A lapsed trial school that pays the current period regains access at once. Access returns with that payment, and a later missed renewal has the ordinary grace. Older unpaid periods stay recorded and unpaid; they no longer stop access. Paying only a period that has already ended does not count. **Once:** only the first payment that ends a school's lapse does this. A period left unpaid after that payment stops access like any missed renewal, even when a later period is paid.
 
+### Billing periods: operator read
+
+`PROVISIONAL: awaiting the owner (cloud builder default 2026-12-23)`. These clauses refine `BP-SAAS-RENEW-001` with the one read of stored billing periods. They admit, enable and activate nothing, and the route stays outside every release profile.
+
+- **BPR-1** (FR-007; `INV-AUTHZ-044`). A platform operator who holds a live platform-operator grant in the grant store MAY read one school's stored billing periods at `GET /platform/tenants/{tenantId}/schools/{schoolId}/billing-periods`. The grant alone admits: a role label MUST NOT admit and MUST NOT be required. Without a live grant the request is refused before any billing row is read. No school-side reader is admitted, because no capability names one. The route writes nothing, bills nothing and computes no price.
+- **BPR-2** (FR-006). Every read MUST predicate both the tenant and the school. A school that is not a school of that tenant is not found. The stored periods of a deactivated or archived school stay readable.
+- **BPR-3** (FR-011, exact money; `INV-TRUTH-001`). An amount, rate or minimum is the stored integer number of minor units, sent as a decimal string with its currency; nothing is recomputed, rounded or defaulted. A stored period that lacks its amount, currency, rate, minimum, learner count or invoice number MUST fail the read. A school with no periods answers an empty list; a failed read is an error, never an empty list.
+- **BPR-4** (FR-008). A period is reported paid only when its own recorded `paid` event exists.
+- **BPR-5**. Periods are listed by start, ascending, keyset-paginated: 25 by default, at most 100. A larger limit or a malformed cursor is refused.
+
+Acceptance criteria (test `backend/src/platform-billing/platform-billing-periods.route.spec.ts`):
+
+| Criterion | Behaviour | Clause |
+|---|---|---|
+| BPR-AC1 | an operator whose grant the bootstrap ceremony wrote reads the periods the billing service stored, amounts exact, paid only where recorded | BPR-1, BPR-3, BPR-4 |
+| BPR-AC2 | no token, a role label without a grant, and a revoked operator grant are refused with no billing row read | BPR-1 |
+| BPR-AC3 | another tenant's school is not found and a sibling school's periods are not listed; a deactivated school's history stays readable | BPR-2 |
+| BPR-AC4 | no periods is an empty list; an unreadable stored period or a failed read is an error | BPR-3 |
+| BPR-AC5 | default 25, at most 100, keyset cursor; a larger limit or malformed cursor is refused | BPR-5 |
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

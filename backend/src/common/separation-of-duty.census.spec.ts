@@ -67,6 +67,10 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const ASSIGNMENT_PROOFS = [
+  'src/boarding/assignment-approver.repo-contract.test.ts',
+  'src/boarding/assignment-http.spec.ts',
+] as const;
 
 /**
  * Feature 89's author/publisher restriction is policy-dependent, not approved:
@@ -151,6 +155,11 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  // Feature 30 FR-028: the assigned person cannot decide their own assignment
+  // (ASSIGNMENT_SELF_APPROVAL_REFUSED, under any spelling of their id).
+  { id: 'boarding.welfare_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  { id: 'boarding.placement_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  { id: 'staff.hr_assignments.decide', proofs: ASSIGNMENT_PROOFS },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -333,6 +342,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Wave c2 assignment history: reads by the school-named approver.
+  'boarding.welfare_assignments.history',
+  'boarding.placement_assignments.history',
+  'staff.hr_assignments.history',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

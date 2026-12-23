@@ -566,8 +566,9 @@ function waveC2Entries(): CatalogueEntry[] {
           : 'repeat the read',
         purpose: `${name}: ${spec.subject}`,
         resource_scope: `one ${spec.subject} of the caller's tenant and leaf school`,
-        duty_separation:
-          'a school-named approver; nobody approves their own item',
+        duty_separation: write
+          ? 'a school-named approver; nobody approves their own item'
+          : 'read-only; a school-named approver',
         projection: 'the declared response view only',
         effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
         semantic_digest: `sem.v1:${id}`,

@@ -25,6 +25,19 @@ const PINNED: Record<string, string> = {
   'platform.tenant.restriction_lift':
     'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
   'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
+  // Wave c2 boarding and staff assignments; listing is not enabling.
+  'boarding.welfare_assignments.decide':
+    'POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions',
+  'boarding.welfare_assignments.history':
+    'GET /api/v1/boarding/schools/:schoolId/welfare-assignments',
+  'boarding.placement_assignments.decide':
+    'POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions',
+  'boarding.placement_assignments.history':
+    'GET /api/v1/boarding/schools/:schoolId/placement-assignments',
+  'staff.hr_assignments.decide':
+    'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions',
+  'staff.hr_assignments.history':
+    'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'platform.tenant.activation_offers_read':

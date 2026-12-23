@@ -40,6 +40,9 @@ import {
   type RoleCapability,
 } from '../../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
+import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
+import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -87,6 +90,9 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+  // Roles only resolve the school; the service asks the school-named approver
+  // for that school in the writing transaction (feature-30 FR-022, FR-026).
+  | 'AssignmentNamedApprover'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
@@ -102,6 +108,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
+  // Welfare, placement and HR assignments: one write and one read each.
+  AssignmentNamedApprover: 6,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
@@ -110,7 +118,15 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// 128 measured: dev's three approver naming routes (classed by pull request
+// 974) and the six wave c2 assignment routes, on top of 119.
+const CATALOGUED_TENANT_ROUTES = 128;
+
+const ASSIGNMENT_CONTROLLERS: readonly unknown[] = [
+  BoardingWelfareAssignmentsController,
+  BoardingPlacementAssignmentsController,
+  HrStaffAssignmentsController,
+];
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -131,6 +147,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  if (ASSIGNMENT_CONTROLLERS.includes(r.controller))
+    return 'AssignmentNamedApprover';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (

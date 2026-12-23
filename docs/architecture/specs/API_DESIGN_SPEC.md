@@ -157,6 +157,24 @@ wrong-filter and wrong-scope cursors fail closed; non-allowlisted sorts never
 reach Prisma; and query-plan evidence shows the intended bounded keyset index
 path on production-scale data.
 
+`API-PAGE-AC-002` — A page cursor supplied by a caller is resolved inside the
+caller's own scope before it positions anything. The lookup keeps what decides
+whose row it is (tenant, school, the caller's own scope) and drops row-state
+filters wherever they sit in the `where`: `deleted_at` and `is_archived` on the
+listed row or inside a relation filter, and `status` and `is_active` on the
+listed row, including under `AND`, `OR` and `NOT`. A cursor row that leaves the
+list by one of these between two pages still positions the next page, and no row
+is skipped or repeated. When the row cannot be found that way (another tenant's
+or school's row, an id that names no row, a row that has left the caller's scope
+or was hard deleted, or one excluded by a filter whose role the shape does not
+decide) the request is refused, in every case with the same
+`400 Invalid pagination cursor`. It is never answered with an empty page, which
+would present a cut list as complete (INV-TRUTH-001). A cursor the server builds
+itself from a row it has just read is not caller-supplied. PROVISIONAL (owner
+question): `status` and `is_active` inside a relation filter are read as the
+caller's scope, not as row state; and a row hidden by a dropped state filter can
+still position a page for a caller who already holds its id.
+
 ### Exception: Offset Pagination
 
 Offset pagination is allowed only over a `STATIC_BOUNDED` catalogue or an

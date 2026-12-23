@@ -8,6 +8,7 @@ import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { resolvePoolConfig } from './pool-config.helper';
+import { applyCallerCursorScope } from '../common/keyset-cursor-scope.helper';
 import { applyAssessmentSoftDelete } from '../assessments/assessment-soft-delete.proxy';
 
 @Injectable()
@@ -51,7 +52,8 @@ export class PrismaService
     const adapter = new PrismaPg(pool, { schema: 'public' });
 
     super({ adapter });
-    return applyAssessmentSoftDelete(this);
+    // API-PAGE-AC-002: inner, so a cursor lookup sees the live-row filter too.
+    return applyAssessmentSoftDelete(applyCallerCursorScope(this));
   }
 
   async onModuleInit() {

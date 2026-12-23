@@ -64,13 +64,14 @@ function declare(pg, overrides = {}) {
     diet_limit: 'No pork',
     withdrawn_at: null,
     withdrawn_by: null,
+    withdraw_intent_id: null,
     ...overrides,
   };
   return pg.query(
     `INSERT INTO public.boarding_diet_limits
        (tenant_id, organization_id, student_id, guardian_id, declared_by,
-        intent_id, diet_limit, withdrawn_at, withdrawn_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        intent_id, diet_limit, withdrawn_at, withdrawn_by, withdraw_intent_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       T,
       row.organization_id,
@@ -81,6 +82,7 @@ function declare(pg, overrides = {}) {
       row.diet_limit,
       row.withdrawn_at,
       row.withdrawn_by,
+      row.withdraw_intent_id,
     ],
   );
 }
@@ -142,11 +144,25 @@ test('FR-014 DL-3: withdrawal names who and when, and frees the limit', async ()
     declare(pg, { withdrawn_at: '2026-12-23T10:00:00Z' }),
     /boarding_diet_limits_withdrawal_check/,
   );
-  await declare(pg, {
+  await assert.rejects(
+    declare(pg, {
+      withdrawn_at: '2026-12-23T10:00:00Z',
+      withdrawn_by: USER,
+    }),
+    /boarding_diet_limits_withdrawal_check/,
+  );
+  const withdrawn = {
     withdrawn_at: '2026-12-23T10:00:00Z',
     withdrawn_by: USER,
-  });
+    withdraw_intent_id: '62000000-0000-4000-8000-000000000001',
+  };
+  await declare(pg, withdrawn);
   await declare(pg);
+  // One withdrawal intent withdraws one declaration.
+  await assert.rejects(
+    declare(pg, { ...withdrawn, diet_limit: 'Halal' }),
+    /boarding_diet_limits_withdraw_intent_key/,
+  );
 });
 
 test('FR-014 DL-3: deleting the guardian record does not delete the declaration', async () => {

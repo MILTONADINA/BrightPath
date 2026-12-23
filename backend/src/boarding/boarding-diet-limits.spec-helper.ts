@@ -142,6 +142,7 @@ export function dietDb(): DietDb {
           created_at: new Date(Date.UTC(2026, 11, 23, 8, 0, seq)),
           withdrawn_at: null,
           withdrawn_by: null,
+          withdraw_intent_id: null,
           ...data,
         };
         limits.push(row);

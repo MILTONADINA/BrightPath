@@ -75,10 +75,12 @@ describe('FR-014 diet limits over HTTP', () => {
       .get(BASE)
       .query({ learner_id: LEARNER, limit: 100 })
       .expect(200);
-    expect(listed.body.data).toHaveLength(1);
+    expect(listed.body.items).toHaveLength(1);
+    expect(listed.body.pagination).toBe('LIVE_KEYSET');
 
     const gone = await request(server)
       .post(`${BASE}/${db.limits[0].id as string}/withdraw`)
+      .send({ intent_id: INTENT })
       .expect(201);
     expect(gone.body.withdrawn_at).toEqual(expect.any(String));
   });
@@ -97,6 +99,15 @@ describe('FR-014 diet limits over HTTP', () => {
       .send(body(overrides))
       .expect(400);
     expect(db.limits).toEqual([]);
+  });
+
+  it('refuses a withdrawal without an intent id', async () => {
+    const server = app.getHttpServer();
+    await request(server).post(BASE).send(body()).expect(201);
+    await request(server)
+      .post(`${BASE}/${db.limits[0].id as string}/withdraw`)
+      .expect(400);
+    expect(db.limits[0].withdrawn_at).toBeNull();
   });
 
   it('refuses a page larger than 100', async () => {

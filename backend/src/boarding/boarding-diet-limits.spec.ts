@@ -172,13 +172,29 @@ describe('FR-014 DL-2 replay and bounds', () => {
 });
 
 describe('FR-014 DL-3 withdraw', () => {
-  const withdraw = (db: DietDb, actor = MOTHER, id?: string) =>
+  const withdraw = (db: DietDb, actor = MOTHER, id?: string, n = 90) =>
     withdrawDietLimit(
       db.prisma,
       TENANT,
       actor,
       id ?? (db.limits[0].id as string),
+      intent(n),
     );
+
+  it('refuses a withdrawal intent already used for another declaration', async () => {
+    const db = dietDb();
+    await declare(db, MOTHER, 'No pork', 1);
+    await declare(db, MOTHER, 'Halal', 2);
+    await withdraw(db);
+
+    await expect(
+      withdraw(db, MOTHER, db.limits[1].id as string),
+    ).rejects.toMatchObject({ response: { code: 'INTENT_CONFLICT' } });
+    expect(db.limits[1].withdrawn_at).toBeNull();
+    await expect(
+      withdraw(db, MOTHER, db.limits[1].id as string, 91),
+    ).resolves.toMatchObject({ diet_limit: 'Halal' });
+  });
 
   it('keeps the row, records who and when, and repeats without a second audit fact', async () => {
     const db = dietDb();
@@ -187,7 +203,10 @@ describe('FR-014 DL-3 withdraw', () => {
 
     expect(first.withdrawn_at).toBeInstanceOf(Date);
     expect(db.limits).toEqual([
-      expect.objectContaining({ withdrawn_by: MOTHER }),
+      expect.objectContaining({
+        withdrawn_by: MOTHER,
+        withdraw_intent_id: intent(90),
+      }),
     ]);
     await expect(withdraw(db)).resolves.toEqual(first);
     expect(db.audits.map((fact) => fact.action)).toEqual([
@@ -257,7 +276,8 @@ describe('FR-014 DL-4 guardian read', () => {
     db.limits[2].organization_id = OTHER_SCHOOL;
 
     const first = await list(db, MOTHER, 1);
-    expect(first.data).toEqual([
+    expect(first.pagination).toBe('LIVE_KEYSET');
+    expect(first.items).toEqual([
       {
         id: db.limits[1].id,
         learner_id: LEARNER,
@@ -267,10 +287,10 @@ describe('FR-014 DL-4 guardian read', () => {
         declared_by_me: false,
       },
     ]);
-    expect(first.meta).toMatchObject({ total: 2, hasMore: true });
-    const second = await list(db, MOTHER, 1, first.meta.nextCursor as string);
-    expect(second.data.map((row) => row.diet_limit)).toEqual(['No pork']);
-    expect(second.meta.hasMore).toBe(false);
+    expect(first.total).toBe(2);
+    const second = await list(db, MOTHER, 1, first.next_cursor as string);
+    expect(second.items.map((row) => row.diet_limit)).toEqual(['No pork']);
+    expect(second.next_cursor).toBeNull();
   });
 
   it('refuses anyone who is not a current guardian', async () => {

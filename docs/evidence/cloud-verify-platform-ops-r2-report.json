@@ -1,11 +1,1106 @@
 {
-  "verdict": "IN_PROGRESS",
+  "verdict": "FIX",
   "job": "verify-platform-ops-r2-1222",
   "reviewed_head": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810",
   "round_under_review": "ccc96c5743..40c3de2a12",
   "branch_base": "6224309197",
-  "banked_so_far": {
-    "AC5": "git diff 6224309197 -- scripts/check-tenancy-invariants.mjs scripts/tenancy-blindspot-triage.md prints nothing; check-tenancy-invariants: 114 current / 114 recorded identities; no added as unknown as / as any / as never",
-    "baseline": "jest src/files src/messages src/integrations src/queues src/release-control src/analytics + 2 custody specs: 428 suites, 3709 tests passed (one command over several folders, not one file per command); repo-contract governed-records: 8 passed"
-  }
+  "summary": "The evidence-hold and retraction fixes mostly refuse as described, and the restored tenancy files match the base. The branch cannot join the next batch: two shared test suites that neither builder report mentions are red because of it, several declared gates are red until pins move, one tenant-isolation recheck has no test, and two paths can lose or falsely assure held bytes once file cleanup is admitted. Nothing here is live today: the modules are not wired and the authority ports refuse.",
+  "findings": [
+    {
+      "id": "F01",
+      "severity": "HIGH (blocks the join)",
+      "origin": "introduced by the branch; in neither builder report",
+      "title": "Six new DTO fields accept an authority value: the FR-004 authority ratchet is red",
+      "file_line": [
+        "backend/src/analytics/dto/governed-kcse-results.dto.ts:19 (DraftKcseResultDto.organizationId)",
+        "backend/src/files/usage/dto/governed-evidence-holds.dto.ts:18 (DraftEvidenceHoldDto.organizationId)",
+        "backend/src/integrations/dto/governed-callback-accounts.dto.ts:32 (DraftCallbackAccountDto.tenantId)",
+        "backend/src/integrations/dto/governed-callback-accounts.dto.ts:37 (DraftCallbackAccountDto.organizationId)",
+        "backend/src/release-control/governed/governed-http.ts:66 (SchoolPageQueryDto.organizationId)",
+        "backend/src/release-control/governed/governed-http.ts:72 (SchoolPublishDto.organizationId)"
+      ],
+      "failing_scenario": "jest src/common/validation/dto-invariants.spec.ts fails on this head (\"introduces no new DTO that accepts an authority field as input\") and passes 7/7 on an export of the base. This is a broken ratchet, not a proven cross-school access: the school routes check the caller reach for organizationId (mutants W1 and W2 are killed).",
+      "smallest_repair": "CTO decides between two honest repairs: take the school from a server-checked route segment the way other school routes do, or record a reviewed exception (the platform callback draft names a target tenant as data). Do not rename the fields to dodge the scan."
+    },
+    {
+      "id": "F02",
+      "severity": "HIGH (blocks the join)",
+      "origin": "introduced by the branch; in neither builder report",
+      "title": "openapi.json publishes no schema for GovernedPageDto or GovernedViewDto",
+      "file_line": [
+        "backend/src/analytics/governed-kcse-results.controller.ts:51,64,81",
+        "backend/src/files/usage/governed-evidence-holds.controller.ts:51,64,81",
+        "backend/src/integrations/governed-callback-accounts.controller.ts:49,57,69",
+        "backend/src/queues/governed-job-retention.controller.ts:49,57,69",
+        "backend/src/queues/governed-webhook-retention.controller.ts:49,57,69",
+        "backend/src/release-control/governed-operation-catalogue.controller.ts:49,57,69"
+      ],
+      "failing_scenario": "jest src/common/validation/openapi-projected-response.spec.ts fails on this head (expect(document.components.schemas[dto]).toBeDefined() receives undefined) and passes 3/3 on an export of the base. The scan reads controller source, so unwired modules are still counted.",
+      "smallest_repair": "In the same batch, register the six modules (the builder listed module_registration_needed), then run the canonical OpenAPI export and client generators. Regenerating without registration should not add the schemas (by reading; not run)."
+    },
+    {
+      "id": "F03",
+      "severity": "HIGH (blocks the join until the pins move)",
+      "origin": "introduced by the branch; DECLARED in the builder pins_to_move",
+      "title": "Four repository gates and the operation catalogue are red on this head",
+      "file_line": [
+        "scripts/check-migration-rls.mjs: platform_record_drafts, platform_record_publications unclassified-no-tenant-id",
+        "scripts/check-domain-persistence-contract.mjs: 4 NEW findings (two JSON columns, two tenantless tables)",
+        "scripts/check-migration-review.mjs: stale STATE entry webhook_retention_policies",
+        "scripts/check-restore-note-dependencies.mjs: migrations 20261110124412 and 20261110124433 must list 20261223002501",
+        "scripts/generate-operation-catalogue.mjs --check: STALE"
+      ],
+      "failing_scenario": "Each fails on this head. On an export of the base: RLS lint PASS, persistence contract 554 findings / 554 debt, restore notes 292 notes / 0 problems, catalogue check count=3326 not stale. The migration-review base run could not be compared: it failed closed for lack of a git work tree, so causation rests on its head message naming the table that migration 20261223002501 made append-only.",
+      "smallest_repair": "The reviewed pin updates the builder listed. None was moved by this branch, which is correct."
+    },
+    {
+      "id": "F04",
+      "severity": "HIGH once the cleanup route is admitted (denied today, OWNER-FILE-001)",
+      "origin": "refusal and lapsed-claim guard introduced by the branch; spec GR-13 orders the refusal",
+      "title": "Refusing a legal hold after an INDETERMINATE cleanup lets the next run delete bytes that still exist",
+      "file_line": [
+        "backend/src/files/usage/files-cleanup.service.ts:119-120",
+        "backend/src/files/usage/governed-evidence-hold-apply.helper.ts:134-148"
+      ],
+      "failing_scenario": "Probe Q1: the claim lapses before the delete; run 1 records INDETERMINATE with removeCalls=0; publishing a legal hold is refused EVIDENCE_HOLD_CLEANUP_INDETERMINATE; after the retry delay run 2 records PURGED and the bytes are gone. No non-spec code in backend/src or supabase writes file_objects.legal_hold (grep), so nothing else protects the object. Refusing is not the safe direction.",
+      "smallest_repair": "Two parts. (1) A claim that lapses before the delete starts closes with an outcome other than INDETERMINATE, since nothing was touched. (2) Owner/spec change to GR-13: list the object at publication; present: accept; absent: refuse as purged; unknown: accept the hold (it stops further deletion) and report the bytes unverified."
+    },
+    {
+      "id": "F05",
+      "severity": "MEDIUM-HIGH once the cleanup route is admitted",
+      "origin": "pre-existing delete helper; GR-13, added by the branch, relies on it",
+      "title": "A delete that takes effect but returns an error is recorded PROVIDER_FAILED, and a legal hold is then accepted on missing bytes",
+      "file_line": [
+        "backend/src/files/files-storage-gc.helper.ts:233-234",
+        "backend/src/files/usage/governed-evidence-hold-apply.helper.ts:147"
+      ],
+      "failing_scenario": "Probe Q2: the provider removes the object and returns {error} (storage-js returns network failures this way); the run reports PROVIDER_FAILED; the bytes are gone; the legal hold is ACCEPTED.",
+      "smallest_repair": "After an error from remove(), list again: absent or unknown returns indeterminate, only a confirmed-present object returns failed. Apply together with F04, or F04 gets wider."
+    },
+    {
+      "id": "F06",
+      "severity": "HIGH (guard with no failing test)",
+      "origin": "introduced by the branch",
+      "title": "The publication-time callback route recheck has no test, and it is what stops one tenant taking another tenant's route",
+      "file_line": [
+        "backend/src/integrations/governed-callback-accounts.service.ts:68"
+      ],
+      "failing_scenario": "Mutant B5 (recheck replaced by a no-op) survives. Probe Q13: two tenants draft one route; as shipped tenant B publication answers CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT; with the recheck removed it is ACCEPTED.",
+      "smallest_repair": "One spec: draft the same route for two tenants, publish both, expect the second refused."
+    },
+    {
+      "id": "F07",
+      "severity": "MEDIUM",
+      "origin": "pre-existing hold reader; the branch adds the publisher and states GR-12",
+      "title": "A retraction misses a published message hold after the sender changes school",
+      "file_line": [
+        "backend/src/messages/message-versions/message-retract.helper.ts:47",
+        "backend/src/files/usage/governed-evidence-hold-apply.helper.ts:75"
+      ],
+      "failing_scenario": "Probe Q6: a legal message hold is published by school A, the sender moves to school B, the sender retracts: evidence_held=false. Retraction deletes no content either way, so no evidence is lost; the append-only version row, the audit row and the response record the wrong state.",
+      "smallest_repair": "Match holds on the exact message id by tenant and target without the sender-current-school filter (a wider hold match fails closed), or stamp the school on the message when it is sent."
+    },
+    {
+      "id": "F08",
+      "severity": "MEDIUM (guard with no failing test)",
+      "origin": "introduced by the branch",
+      "title": "The purge-side row locks behind GR-11 can be removed with every test still green",
+      "file_line": [
+        "backend/src/files/usage/files-legacy-hold.helper.ts:50",
+        "backend/src/files/usage/files-legacy-hold.helper.ts:55"
+      ],
+      "failing_scenario": "Mutant H9 (both ORDER BY id FOR UPDATE clauses reduced to ORDER BY id) survives.",
+      "smallest_repair": "Assert the lock clause in files-legacy-hold.helper.spec.ts as the retraction spec does, and prove the block with two sessions on real PostgreSQL."
+    },
+    {
+      "id": "F09",
+      "severity": "LOW (guards with no failing test)",
+      "origin": "introduced by the branch",
+      "title": "Further surviving mutants",
+      "file_line": [
+        "backend/src/files/usage/files-legacy-hold.helper.ts: promoted_path clause (H6), tenant predicate on file_records (H7) and on file_objects (H8)",
+        "backend/src/messages/message-versions/message-retract.helper.ts: tenant predicate of the lock (R4), retry on version race at :173 (R5)",
+        "backend/src/files/usage/governed-evidence-hold-apply.helper.ts: target recheck at publication (A10)",
+        "backend/src/analytics/governed-kcse-results.service.ts:100 learner recheck at publication (K2)",
+        "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql:105,111,117,123 no_truncate triggers (D5-D8)",
+        "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql:13,19 no_truncate triggers (D10, D12)",
+        "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql:89 school two-people CHECK (D14)"
+      ],
+      "failing_scenario": "Each mutant leaves its spec green. R5 is the recovery path for the deadlock in F12. D14: the constraint does work (probe Q9 writes 0 rows), it is only untested. A6 and D17 also survive but are equivalent mutants and are not counted.",
+      "smallest_repair": "One negative test per guard: TRUNCATE refused per table, school self-approval refused by the database, another tenant's path not locked or matched, learner and target gone between draft and publication."
+    },
+    {
+      "id": "F10",
+      "severity": "LOW today (dead code)",
+      "origin": "transaction introduced by the branch in pre-existing dead code",
+      "title": "The legacy purge can leave bytes gone with the row alive, accepts a hold on them, and logs that they are retrievable",
+      "file_line": [
+        "backend/src/files/files-storage-gc.helper.ts:154 (log text)",
+        "backend/src/files/files-storage-gc.helper.ts:444-471"
+      ],
+      "failing_scenario": "purgeExpiredFileObjects and purgeStoredObject have no non-spec caller, so the GR-11 purge fix protects nothing that runs; the builder report says files-cron.controller.ts runs it (round 1 not_done), which I did not find. Probe Q3: commit fails after the delete: the sweep throws and stops, the row survives, the bytes are gone, a legal hold is accepted, the next sweep scans 0 rows. Probe Q4 (timeout cut to 1500 ms in the probe only): the delete outlives the transaction, the locks drop, a legal hold is accepted while the delete is pending.",
+      "smallest_repair": "Delete the dead functions. If they stay, catch per row, re-list after a failure, and drop the claim that the bytes are still retrievable."
+    },
+    {
+      "id": "F11",
+      "severity": "LOW",
+      "origin": "introduced by the branch",
+      "title": "The rejected-upload hold check cannot fire for a file record, and its test builds a state the system cannot reach",
+      "file_line": [
+        "backend/src/files/files-storage.service.ts:91-94",
+        "backend/src/files/files-storage.service.spec.ts:136"
+      ],
+      "failing_scenario": "The preflight returns or throws whenever a file_records row exists for the path, so no file_record hold can name these bytes at the delete point. The spec matches a file_objects row (bucket file-quarantine, a different key format) to a legacy uploads path.",
+      "smallest_repair": "Keep the check as defence in depth and say so in GR-11, or remove it; do not count its test as proof of AC9."
+    },
+    {
+      "id": "F12",
+      "severity": "LOW",
+      "origin": "introduced by the lock; DECLARED by the builder",
+      "title": "A concurrent edit and retraction of one message can deadlock",
+      "file_line": [
+        "backend/src/messages/message-versions/message-edit.helper.ts:125-148",
+        "backend/src/messages/message-versions/message-retract.helper.ts:86-90"
+      ],
+      "failing_scenario": "By lock order (not reproduced live): retraction holds FOR UPDATE on the message; edit inserts version N+1 and its foreign-key check waits for that row; retraction inserts N+1 and waits on the edit unique entry. The driver adapter maps 40P01 to P2034, so whichever is aborted goes through isVersionRace: the retraction retries once (untested, R5), an edit answers MESSAGE_VERSION_STALE_BASE. Neither disproved nor observed.",
+      "smallest_repair": "Lock the message row first in appendMessageEdit, and test the retry."
+    },
+    {
+      "id": "F13",
+      "severity": "LOW",
+      "origin": "introduced by the branch",
+      "title": "Replaying a draft after it was published is refused instead of answering with the draft",
+      "file_line": [
+        "backend/src/files/usage/governed-evidence-holds.service.ts:59-62",
+        "backend/src/release-control/governed-operation-catalogue.service.ts:72"
+      ],
+      "failing_scenario": "Probe Q10: replaying a RELEASE draft with the same Idempotency-Key and body after publication answers EVIDENCE_HOLD_NOTHING_TO_RELEASE. The catalogue pre-check has the same order (by reading only).",
+      "smallest_repair": "Look up the intent before running state pre-checks."
+    },
+    {
+      "id": "F14",
+      "severity": "LOW",
+      "origin": "introduced by the branch",
+      "title": "Past 100 published callback routes, further routes including legacy ones are dropped silently",
+      "file_line": [
+        "backend/src/integrations/governed-callback-routing.helper.ts:33",
+        "backend/src/integrations/governed-callback-routing.helper.ts:47"
+      ],
+      "failing_scenario": "Probe Q12: 101 published routes give 100 candidates; the 101st and the legacy route are excluded with no error or log.",
+      "smallest_repair": "Narrow candidates by account reference before the cap, or refuse and log on overflow."
+    },
+    {
+      "id": "F15",
+      "severity": "INFO",
+      "origin": "introduced by the branch",
+      "title": "Seven existing specs outside the listed lanes were edited and not flagged OUT-OF-LANE",
+      "file_line": [
+        "backend/src/common/feature-73-provider-custody-rows.spec.ts",
+        "backend/src/common/graph-provider-custody-acceptance.spec.ts",
+        "backend/src/files/files-storage-gc.cov.spec.ts",
+        "backend/src/files/files-storage-gc.helper.spec.ts",
+        "backend/src/files/files-storage.service.spec.ts",
+        "backend/src/files/files.service.spec.ts",
+        "backend/src/messages/message-versions/fr-014-message-retract.spec.ts"
+      ],
+      "failing_scenario": "The diffs are additive (lock and transaction fakes, new tests). No assertion was removed or weakened.",
+      "smallest_repair": "Name them in the builder report."
+    }
+  ],
+  "criteria": {
+    "AC1": {
+      "result": "ANSWERED, gaps",
+      "evidence": [
+        "Unheld byte deletes named by the builder, confirmed: assignments/assignment-file-object-delete.helper.ts:87, lms/lms-material-object-delete.helper.ts:163, common/storage-object.ts:90 (callers content/documents-upload.service.ts:112,150 and assignment-file-uploads.service.ts:59). All use server-minted keys in uploads and tables with no hold target type: LOW.",
+        "Other writers of stored bytes: queues/processors/report.processor.ts:118,229 upload with upsert: true (report PDFs, not a holdable type): LOW. Edge functions: no storage removal; gdpr-delete-data is a stub.",
+        "Row deletes: files/files-storage-gc.helper.ts:467 file_records.delete (held-checked, dead code); assignment_files.deleteMany (assignment-files.service.ts:100, assignment-attachments-purge.helper.ts:98); lms/lms-material-discard.helper.ts:48 course_materials.deleteMany. No conversation or message delete in backend.",
+        "Database cascades: deleting a conversation removes a held never-edited message (probe Q7: accepted, 0 rows left); tenant deletion cascades messages, file records and holds. No live code path deletes a conversation: LOW.",
+        "A conversation_message hold does not protect the attached files (builder-declared). The legacy message delete (messages conversation-message-history.helper.ts:64-95) reads no hold but keeps history and attachments.",
+        "A tenant-wide file_record (no school) cannot be held at all: probe Q8 EVIDENCE_HOLD_TARGET_UNKNOWN."
+      ]
+    },
+    "AC2": {
+      "result": "NOT MET in one case; live interleaving not proven",
+      "evidence": [
+        "Both orders run one after the other on PGlite (probe Q5): hold then retract gives evidence_held=true; retract then hold gives false with the original version retained.",
+        "A hold committed DURING the lock wait could not be exercised: PGlite has one connection. Read Committed plus lock-before-read is pinned by one test (mutants R1-R3 killed).",
+        "F07 falsifies \"a hold is seen or published after\" after a school transfer.",
+        "Deadlock: F12, shown by lock-order analysis, neither reproduced nor disproved."
+      ]
+    },
+    "AC3": {
+      "result": "ANSWERED",
+      "evidence": [
+        "Delete outlives the 60 s transaction: the locks drop, a hold is accepted while the delete runs, the row survives (Q4). Delete succeeds, commit fails: row survives, bytes gone, a hold is accepted (Q3). Both are in the dead legacy sweep (F10).",
+        "Rejected-upload delete: runs only when no file_records row exists, so no file_record hold can be accepted on those bytes (F11).",
+        "Live durable cleanup: publication refuses while the attempt is CLAIMED and refuses INDETERMINATE after stale recovery (by reading; the lease is 5 min and the delete starts only with more than half left). A provider error after effect is F05."
+      ]
+    },
+    "AC4": {
+      "result": "ANSWERED: refusing is not the safe direction",
+      "evidence": [
+        "Sequence in F04 (probe Q1). A later attempt does delete bytes that still exist. A claim that lapses before its delete starts is recorded INDETERMINATE although nothing was touched."
+      ]
+    },
+    "AC5": {
+      "result": "MET",
+      "evidence": [
+        "git diff 6224309197 -- scripts/check-tenancy-invariants.mjs scripts/tenancy-blindspot-triage.md: no output.",
+        "node scripts/check-tenancy-invariants.mjs: 436 findings, 114 current / 114 recorded identities; --selftest: 38 cases hold.",
+        "Added lines searched for as unknown, as any, as never, <any>, : any, eslint-disable, @ts-ignore, @ts-expect-error, @ts-nocheck, .skip/.only/.todo: no cast or suppression."
+      ]
+    },
+    "AC6": {
+      "result": "MET with test gaps",
+      "evidence": [
+        "Drafter cannot publish: G1 killed. Unnamed operator or approver refused by the default ports: P1-P4, Q1-Q7 killed. Role guard is only a pre-filter; the record authority also has to admit.",
+        "Append-only in the database: UPDATE/DELETE triggers D1-D4, D9, D11 killed; TRUNCATE triggers D5-D8, D10, D12 untested (F09).",
+        "School scoped reads refuse another school: S1-S3, K1, K4, W1, W2 killed.",
+        "jest -c jest.repo-contract.config.js src/release-control/governed/governed-records.repo-contract.test.ts: 8 passed.",
+        "Owner question (probe Q11): school B can withdraw school A published 2020 result of a transferred learner."
+      ]
+    },
+    "AC7": {
+      "result": "NOT MET",
+      "evidence": [
+        "Two shared suites red (F01, F02) and declared gate reds (F03).",
+        "No pin, baseline or floor file is in the diff. No assertion removed or weakened (diffs of specs against 6224309197 and ccc96c5743).",
+        "Out-of-lane spec edits: F15. docs/security/inventories/crypto-inventory.json is in the pre-answered generator lane; security-inventories --check: current."
+      ]
+    },
+    "AC8": {
+      "result": "NOT MET",
+      "evidence": [
+        "86 mutants, 68 killed by a named test, 18 survived (H6, H7, H8, H9, R4, R5, A6, A10, K2, D5, D6, D7, D8, D10, D12, D14, D17, B5); A6 and D17 are equivalent. No mutant failed to compile or load. All files restored; git status clean.",
+        "Guards with no failing test are findings F06, F08, F09."
+      ]
+    },
+    "AC9": {
+      "result": "DONE",
+      "evidence": [
+        "See doubts."
+      ]
+    }
+  },
+  "refusal_mutants": [
+    {
+      "id": "F1",
+      "guard_removed": "purgeStoredObject hold check removed",
+      "file": "backend/src/files/files-storage-gc.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/files-storage-gc.helper.spec.ts",
+      "failing_test": "files-storage-gc.helper \u203a GR-11 evidence hold \u203a purgeStoredObject keeps the bytes of a held file"
+    },
+    {
+      "id": "F2",
+      "guard_removed": "sweep pre-screen removed",
+      "file": "backend/src/files/files-storage-gc.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/files-storage-gc.helper.spec.ts",
+      "failing_test": "files-storage-gc.helper \u203a GR-11 evidence hold \u203a the sweep removes neither the bytes nor the row of a held record"
+    },
+    {
+      "id": "F3",
+      "guard_removed": "sweep in-transaction hold check removed",
+      "file": "backend/src/files/files-storage-gc.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/files-storage-gc.helper.spec.ts",
+      "failing_test": "files-storage-gc.helper \u203a GR-11 evidence hold \u203a the sweep checks again in the transaction that deletes"
+    },
+    {
+      "id": "F4",
+      "guard_removed": "rejected-upload delete goes straight to the provider",
+      "file": "backend/src/files/files-storage.service.ts",
+      "status": "KILLED",
+      "spec": "src/files/files-storage.service.spec.ts",
+      "failing_test": "FilesStorageService \u2014 rejected upload under an evidence hold \u203a refuses the upload and keeps the held bytes"
+    },
+    {
+      "id": "H1",
+      "guard_removed": "file_objects.legal_hold flag ignored",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": "GR-11 legacy bytes under a hold \u203a a file object flagged legal hold keeps the bytes"
+    },
+    {
+      "id": "H2",
+      "guard_removed": "legal hold lapses by time (legal_hold arm removed)",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": "GR-11 legacy bytes under a hold \u203a a hold legal and past its expiry keeps the bytes"
+    },
+    {
+      "id": "H3",
+      "guard_removed": "expired non-legal hold still blocks / expiry arm widened",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": "GR-11 legacy bytes under a hold \u203a a hold that lapsed does not"
+    },
+    {
+      "id": "H4",
+      "guard_removed": "school predicate on the hold removed",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": "GR-11 legacy bytes under a hold \u203a a hold of another school does not"
+    },
+    {
+      "id": "H5",
+      "guard_removed": "tenant predicate on evidence_holds removed",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": "GR-11 legacy bytes under a hold \u203a a hold of another tenant does not"
+    },
+    {
+      "id": "H6",
+      "guard_removed": "SQL: promoted_path clause removed",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "H7",
+      "guard_removed": "SQL: tenant predicate on file_records removed",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "H8",
+      "guard_removed": "SQL: tenant predicate on file_objects removed",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "H9",
+      "guard_removed": "SQL: FOR UPDATE removed from both purge-side locks",
+      "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "L1",
+      "guard_removed": "SQL: publication row lock FOR UPDATE removed (file_record and message)",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "L2",
+      "guard_removed": "publication row lock not taken at all",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "R1",
+      "guard_removed": "retraction FOR UPDATE removed",
+      "file": "backend/src/messages/message-versions/message-retract.helper.ts",
+      "status": "KILLED",
+      "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
+      "failing_test": "FR-014 message retract \u203a locks the message row before it reads anything (GR-12)"
+    },
+    {
+      "id": "R2",
+      "guard_removed": "retraction lock query removed",
+      "file": "backend/src/messages/message-versions/message-retract.helper.ts",
+      "status": "KILLED",
+      "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
+      "failing_test": "FR-014 message retract \u203a locks the message row before it reads anything (GR-12)"
+    },
+    {
+      "id": "R3",
+      "guard_removed": "retraction isolation back to Serializable",
+      "file": "backend/src/messages/message-versions/message-retract.helper.ts",
+      "status": "KILLED",
+      "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
+      "failing_test": "FR-014 message retract \u203a locks the message row before it reads anything (GR-12)"
+    },
+    {
+      "id": "R4",
+      "guard_removed": "retraction lock tenant predicate removed",
+      "file": "backend/src/messages/message-versions/message-retract.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "R5",
+      "guard_removed": "retraction retry on version race removed",
+      "file": "backend/src/messages/message-versions/message-retract.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "A1",
+      "guard_removed": "live cleanup claim no longer refuses a hold",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": "GR-07 hold against cleanup \u203a refuses publication while cleanup holds a claim, checked under the row lock"
+    },
+    {
+      "id": "A2",
+      "guard_removed": "INDETERMINATE refusal removed (assertBytesKnown not called)",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": "GR-07 hold against cleanup \u203a GR-13 refuses a hold when the latest cleanup attempt is indeterminate"
+    },
+    {
+      "id": "A3",
+      "guard_removed": "PURGED refusal removed",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": "GR-07 hold against cleanup \u203a refuses a hold on a file already purged"
+    },
+    {
+      "id": "A4",
+      "guard_removed": "expiry-at-publication refusal removed",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": "GR-07 stale expiry \u203a refuses a draft whose expiry passed and leaves the hold in force unchanged"
+    },
+    {
+      "id": "A5",
+      "guard_removed": "legal hold becomes releasable",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "A6",
+      "guard_removed": "supersede may expire a legal row (legal_hold:false filter removed)",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "A7",
+      "guard_removed": "supersede/release no longer expires the earlier row",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "A8",
+      "guard_removed": "school predicate removed: file_object/file_record target check",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "A9",
+      "guard_removed": "school predicate removed: message sender school",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "A10",
+      "guard_removed": "publication does not recheck the target",
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "status": "SURVIVED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "C1",
+      "guard_removed": "lapsed-lease guard before the provider delete removed",
+      "file": "backend/src/files/usage/files-cleanup.service.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": "GR-07 hold against cleanup \u203a cleanup does not delete once its claim is close to lapsing"
+    },
+    {
+      "id": "C2",
+      "guard_removed": "durable cleanup ignores evidence holds",
+      "file": "backend/src/files/usage/files-cleanup.service.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "failing_test": "GR-07 hold against cleanup \u203a cleanup does not delete a file with a published hold"
+    },
+    {
+      "id": "P1",
+      "guard_removed": "default platform operator port admits",
+      "file": "backend/src/release-control/governed/governed.ports.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC2 a person nobody named is refused; the default port refuses all"
+    },
+    {
+      "id": "P2",
+      "guard_removed": "default school port canDraft admits",
+      "file": "backend/src/release-control/governed/governed.ports.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": "J163 governed evidence holds \u203a GR-AC2 the drafter cannot publish and unnamed people are refused"
+    },
+    {
+      "id": "P3",
+      "guard_removed": "default school port isNamedApprover admits",
+      "file": "backend/src/release-control/governed/governed.ports.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "P4",
+      "guard_removed": "default compiled operation source returns a record",
+      "file": "backend/src/release-control/governed-operation-catalogue.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed-operation-catalogue.spec.ts",
+      "failing_test": "J170 governed operation catalogue entries \u203a GR-08 refuses an id the artifact does not hold, and every id by default"
+    },
+    {
+      "id": "G1",
+      "guard_removed": "self approval allowed by the service",
+      "file": "backend/src/release-control/governed/governed-records.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "G2",
+      "guard_removed": "already-published refusal removed",
+      "file": "backend/src/release-control/governed/governed-records.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "G3",
+      "guard_removed": "stale version refusal removed",
+      "file": "backend/src/release-control/governed/governed-records.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": "GR-01 races and failures \u203a reads the version in force only after taking the record lock"
+    },
+    {
+      "id": "G4",
+      "guard_removed": "lineage advisory lock not taken",
+      "file": "backend/src/release-control/governed/governed-records.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": "GR-01 races and failures \u203a reads the version in force only after taking the record lock"
+    },
+    {
+      "id": "G5",
+      "guard_removed": "publish replay digest check removed",
+      "file": "backend/src/release-control/governed/governed-records.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "G6",
+      "guard_removed": "draft replay digest check removed",
+      "file": "backend/src/release-control/governed/governed-records.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "S1",
+      "guard_removed": "school predicate removed from byId (publish lookup)",
+      "file": "backend/src/release-control/governed/governed.stores.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "S2",
+      "guard_removed": "school predicate removed from page (list)",
+      "file": "backend/src/release-control/governed/governed.stores.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "S3",
+      "guard_removed": "school predicate removed from latestPublished",
+      "file": "backend/src/release-control/governed/governed.stores.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.service.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "Q1",
+      "guard_removed": "requireDrafter never refuses",
+      "file": "backend/src/release-control/governed/school-record-authority.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": "J163 governed evidence holds \u203a GR-AC2 the drafter cannot publish and unnamed people are refused"
+    },
+    {
+      "id": "Q2",
+      "guard_removed": "requireApprover never refuses",
+      "file": "backend/src/release-control/governed/school-record-authority.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": "J163 governed evidence holds \u203a GR-AC2 the drafter cannot publish and unnamed people are refused"
+    },
+    {
+      "id": "Q3",
+      "guard_removed": "requireReader never refuses",
+      "file": "backend/src/release-control/governed/school-record-authority.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": "J163 governed evidence holds \u203a GR-AC2 the drafter cannot publish and unnamed people are refused"
+    },
+    {
+      "id": "Q4",
+      "guard_removed": "requireOperator never refuses",
+      "file": "backend/src/release-control/governed/platform-record-authority.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC2 a person nobody named is refused; the default port refuses all"
+    },
+    {
+      "id": "Q5",
+      "guard_removed": "list operator check removed",
+      "file": "backend/src/integrations/governed-callback-accounts.service.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC2 a person nobody named is refused; the default port refuses all"
+    },
+    {
+      "id": "Q6",
+      "guard_removed": "list operator check removed",
+      "file": "backend/src/release-control/governed-operation-catalogue.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed-operation-catalogue.spec.ts",
+      "failing_test": "J170 governed operation catalogue entries \u203a GR-AC2 refuses the drafter, an unnamed operator and the default port"
+    },
+    {
+      "id": "Q7",
+      "guard_removed": "retention list operator check removed",
+      "file": "backend/src/queues/governed-platform-policy.ts",
+      "status": "KILLED",
+      "spec": "src/queues/governed-job-retention.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "O1",
+      "guard_removed": "artifact changed refusal removed",
+      "file": "backend/src/release-control/governed-operation-catalogue.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed-operation-catalogue.spec.ts",
+      "failing_test": "J170 governed operation catalogue entries \u203a GR-08 refuses a publication when the compiled record changed since the draft"
+    },
+    {
+      "id": "O2",
+      "guard_removed": "existing catalogue entry no longer refused",
+      "file": "backend/src/release-control/governed-operation-catalogue.service.ts",
+      "status": "KILLED",
+      "spec": "src/release-control/governed-operation-catalogue.spec.ts",
+      "failing_test": "J170 governed operation catalogue entries \u203a GR-08 publishes the compiled record; a draft writes no entry"
+    },
+    {
+      "id": "K1",
+      "guard_removed": "learner school predicate removed",
+      "file": "backend/src/analytics/governed-kcse-results.service.ts",
+      "status": "KILLED",
+      "spec": "src/analytics/governed-kcse-results.spec.ts",
+      "failing_test": "J116 governed national exam results \u203a GR-AC4 only a current learner and subject of this school and tenant are accepted"
+    },
+    {
+      "id": "K2",
+      "guard_removed": "publication does not recheck the learner",
+      "file": "backend/src/analytics/governed-kcse-results.service.ts",
+      "status": "SURVIVED",
+      "spec": "src/analytics/governed-kcse-results.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "K3",
+      "guard_removed": "draft (unpublished) exam results are read",
+      "file": "backend/src/analytics/governed-kcse-rows.helper.ts",
+      "status": "KILLED",
+      "spec": "src/analytics/governed-kcse-results.spec.ts",
+      "failing_test": "J116 governed national exam results \u203a GR-AC3 a draft is not read and none in force reads as before"
+    },
+    {
+      "id": "K4",
+      "guard_removed": "tenant predicate removed from governed exam rows",
+      "file": "backend/src/analytics/governed-kcse-rows.helper.ts",
+      "status": "KILLED",
+      "spec": "src/analytics/governed-kcse-results.spec.ts",
+      "failing_test": "J116 governed national exam results \u203a GR-AC4 the student scope and tenant rules apply to published results"
+    },
+    {
+      "id": "D1",
+      "guard_removed": "trigger removed: platform_record_drafts_append_only",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a J139 routes a published account and the database refuses changes and self-approval"
+    },
+    {
+      "id": "D2",
+      "guard_removed": "trigger removed: platform_record_publications_append_only",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a J139 routes a published account and the database refuses changes and self-approval"
+    },
+    {
+      "id": "D3",
+      "guard_removed": "trigger removed: school_record_drafts_append_only",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a J163 writes a hold the purge reads; the release is its one permitted change"
+    },
+    {
+      "id": "D4",
+      "guard_removed": "trigger removed: school_record_publications_append_only",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a J163 writes a hold the purge reads; the release is its one permitted change"
+    },
+    {
+      "id": "D5",
+      "guard_removed": "trigger removed: platform_record_drafts_no_truncate",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "D6",
+      "guard_removed": "trigger removed: platform_record_publications_no_truncate",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "D7",
+      "guard_removed": "trigger removed: school_record_drafts_no_truncate",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "D8",
+      "guard_removed": "trigger removed: school_record_publications_no_truncate",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "D9",
+      "guard_removed": "trigger removed: webhook_retention_policies_append_only",
+      "file": "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a J198 and J202 publish the policy rows the purges read; none is seeded"
+    },
+    {
+      "id": "D10",
+      "guard_removed": "trigger removed: webhook_retention_policies_no_truncate",
+      "file": "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "D11",
+      "guard_removed": "trigger removed: job_retention_policies_append_only",
+      "file": "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a J198 and J202 publish the policy rows the purges read; none is seeded"
+    },
+    {
+      "id": "D12",
+      "guard_removed": "trigger removed: job_retention_policies_no_truncate",
+      "file": "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "D13",
+      "guard_removed": "platform two-people check removed",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a J139 routes a published account and the database refuses changes and self-approval"
+    },
+    {
+      "id": "D14",
+      "guard_removed": "school two-people check removed",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "D15",
+      "guard_removed": "school draft not tied to a school of the tenant",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a refuses a school record that pairs a school with another tenant"
+    },
+    {
+      "id": "D16",
+      "guard_removed": "row security not enabled on school publications",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "KILLED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": "GR-AC6 governed tables \u203a have row security on and grant client roles nothing"
+    },
+    {
+      "id": "D17",
+      "guard_removed": "client roles keep grants on school drafts",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "status": "SURVIVED",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
+      "failing_test": null
+    },
+    {
+      "id": "B1",
+      "guard_removed": "unknown provider operation accepted",
+      "file": "backend/src/integrations/governed-callback-scope.helper.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-05 a legacy row of another tenant also holds its route; unknown operation and tenant are refused"
+    },
+    {
+      "id": "B2",
+      "guard_removed": "school need not belong to the named tenant",
+      "file": "backend/src/integrations/governed-callback-scope.helper.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC4 another tenant cannot take a route or name a school it does not own"
+    },
+    {
+      "id": "B3",
+      "guard_removed": "route held by another tenant accepted",
+      "file": "backend/src/integrations/governed-callback-scope.helper.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC4 another tenant cannot take a route or name a school it does not own"
+    },
+    {
+      "id": "B4",
+      "guard_removed": "legacy row of another tenant not consulted",
+      "file": "backend/src/integrations/governed-callback-scope.helper.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-05 a legacy row of another tenant also holds its route; unknown operation and tenant are refused"
+    },
+    {
+      "id": "B5",
+      "guard_removed": "publication does not recheck the route",
+      "file": "backend/src/integrations/governed-callback-accounts.service.ts",
+      "status": "SURVIVED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "B6",
+      "guard_removed": "retired published route still admits",
+      "file": "backend/src/integrations/governed-callback-routing.helper.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-05 a published retirement removes the route, legacy row included"
+    },
+    {
+      "id": "B7",
+      "guard_removed": "legacy row survives a published decision",
+      "file": "backend/src/integrations/governed-callback-routing.helper.ts",
+      "status": "KILLED",
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-05 a published retirement removes the route, legacy row included"
+    },
+    {
+      "id": "W1",
+      "guard_removed": "school outside the caller reach accepted",
+      "file": "backend/src/release-control/governed/governed-http.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.controller.spec.ts",
+      "failing_test": "J163 routes (GR-AC4, GR-AC5) \u203a answers 404 for another tenant school and for a school out of reach"
+    },
+    {
+      "id": "W2",
+      "guard_removed": "school of another tenant accepted",
+      "file": "backend/src/release-control/governed/governed-http.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.controller.spec.ts",
+      "failing_test": "J163 routes (GR-AC4, GR-AC5) \u203a answers 404 for another tenant school and for a school out of reach"
+    },
+    {
+      "id": "W3",
+      "guard_removed": "non-BFF session accepted as operator",
+      "file": "backend/src/release-control/governed/governed-http.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.controller.spec.ts",
+      "failing_test": null
+    },
+    {
+      "id": "W4",
+      "guard_removed": "missing Idempotency-Key accepted",
+      "file": "backend/src/release-control/governed/governed-http.ts",
+      "status": "KILLED",
+      "spec": "src/files/usage/governed-evidence-holds.controller.spec.ts",
+      "failing_test": null
+    }
+  ],
+  "doubts": [
+    {
+      "id": "Q1",
+      "doubt": "A lapsed claim blocks a legal hold on bytes nothing touched",
+      "result": "CONFIRMED (F04)"
+    },
+    {
+      "id": "Q2",
+      "doubt": "A lost delete response lets a hold be accepted on missing bytes",
+      "result": "CONFIRMED (F05)"
+    },
+    {
+      "id": "Q3",
+      "doubt": "Commit failure after delete",
+      "result": "CONFIRMED in dead code (F10)"
+    },
+    {
+      "id": "Q4",
+      "doubt": "Delete outliving the transaction",
+      "result": "CONFIRMED in dead code (F10)"
+    },
+    {
+      "id": "Q5",
+      "doubt": "Hold and retraction in either order",
+      "result": "DISPROVED for sequential order"
+    },
+    {
+      "id": "Q6",
+      "doubt": "Sender changes school after a hold",
+      "result": "CONFIRMED (F07)"
+    },
+    {
+      "id": "Q7",
+      "doubt": "Cascade removes a held message",
+      "result": "CONFIRMED at database level; no live path"
+    },
+    {
+      "id": "Q8",
+      "doubt": "Tenant-wide file records can be held",
+      "result": "DISPROVED: cannot be held"
+    },
+    {
+      "id": "Q9",
+      "doubt": "A school record can be self-approved in the database",
+      "result": "DISPROVED: refused by the CHECK"
+    },
+    {
+      "id": "Q10",
+      "doubt": "Draft replay is idempotent",
+      "result": "DISPROVED (F13)"
+    },
+    {
+      "id": "Q11",
+      "doubt": "Another school can withdraw an old exam result",
+      "result": "CONFIRMED; owner question"
+    },
+    {
+      "id": "Q12",
+      "doubt": "Route cap truncates silently",
+      "result": "CONFIRMED (F14)"
+    },
+    {
+      "id": "Q13",
+      "doubt": "The publication route recheck matters",
+      "result": "CONFIRMED load-bearing and untested (F06)"
+    }
+  ],
+  "commands": [
+    {
+      "command": "git rev-parse HEAD (base branch)",
+      "last_line": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810"
+    },
+    {
+      "command": "CI=true timeout 600 pnpm install --frozen-lockfile --prefer-offline",
+      "last_line": "Done in 1m 27.7s"
+    },
+    {
+      "command": "jest src/files src/messages src/integrations src/queues src/release-control src/analytics + 2 custody specs --maxWorkers=2",
+      "last_line": "Test Suites: 428 passed; Tests: 3709 passed (one command over several folders: deviation)"
+    },
+    {
+      "command": "same selector with --coverage over the changed production files",
+      "last_line": "Statements 99.61% (1284/1289), Branches 83.18% (579/696), Functions 100%, Lines 99.73%; uncovered changed lines: none"
+    },
+    {
+      "command": "jest -c jest.repo-contract.config.js src/release-control/governed/governed-records.repo-contract.test.ts",
+      "last_line": "8 passed"
+    },
+    {
+      "command": "jest src/release-catalogue src/common/guards src/common/validation src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "last_line": "Test Suites: 2 failed, 89 passed; Tests: 2 failed, 1609 passed (dto-invariants, openapi-projected-response)"
+    },
+    {
+      "command": "the two failing specs on git archive of 6224309197 (node_modules and Prisma client taken from the head tree)",
+      "last_line": "dto-invariants 7 passed; openapi-projected-response 3 passed"
+    },
+    {
+      "command": "node scripts/check-release-catalogue.mjs",
+      "last_line": "entries=176 failures=0 unmapped_new=0"
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_line": "pass 15, fail 0"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7088 backend jest specs read only inside backend/"
+    },
+    {
+      "command": "node scripts/security-inventories.mjs --check",
+      "last_line": "security inventories: current"
+    },
+    {
+      "command": "eslint on the 78 changed backend .ts files",
+      "last_line": "clean"
+    },
+    {
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_line": "FAIL: nest build exit null, killed for lack of memory (not a result)"
+    }
+  ],
+  "could_not_check": [
+    "Docker, the real-PostgreSQL regression scripts (run-r124), staging, any device, mem-guard, the RAG index, Mac tools.",
+    "Two-session interleaving: a hold committed during the retraction lock wait, and the edit/retraction deadlock. A system PostgreSQL 16 exists in the container; it was not started because the brief limits probes to in-process.",
+    "OpenAPI freshness: the gate needs a whole-backend build, which was killed for memory and is outside the brief limits.",
+    "Whole-backend type check (excluded by the brief).",
+    "Module coverage compared with the base commit: not measured.",
+    "Whether any script pins a hash of the two edited custody specs: the search output was too large to examine fully.",
+    "check-migration-review on the base (needs a git work tree)."
+  ],
+  "full_suite": "A whole backend unit run (--maxWorkers=3, outside the brief limit of one spec per command) was still running when this version was committed."
 }

@@ -115,10 +115,12 @@ describe('FR-073 a send stays in the granted school', () => {
   });
   afterAll(() => jest.restoreAllMocks());
 
+  let answer: { message?: string } = {};
   const call = async (method: 'post' | 'patch', path: string, body: Row) => {
     app = await moduleOver(world, [CommunicationModule]);
     const server = app.getHttpServer() as Parameters<typeof request>[0];
     const response = await request(server)[method](path).send(body);
+    answer = response.body as { message?: string };
     return response.status;
   };
   const send = (recipients: string[]) =>
@@ -169,6 +171,8 @@ describe('FR-073 a send stays in the granted school', () => {
         body: 'text',
       }),
     ).resolves.toBe(403);
+    // The school refusal, not the later parent-child one.
+    expect(answer.message).toBe('Student not found in your school');
     expect(written()).toEqual([1, 1]);
   });
 

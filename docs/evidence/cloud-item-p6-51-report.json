@@ -3,7 +3,7 @@
   "date": "2026-12-23",
   "base": "78382c48b9913dd802a61687c928bec2ff8ba912",
   "branch": "feature/cloud-item-p6-51-20261222",
-  "head": "a99d0cdbbd0 is the last code commit; this report is the one commit after it",
+  "head": "a99d0cdbbd0 is the last code commit; only report commits follow it",
   "ledger_source": "The full ledger is private. Used: docs/security/FINDINGS_LEDGER_SUMMARY.md (2026-12-10) and docs/evidence/ledger-recount-F-92b7e80ed9.json (2026-12-14, 123 findings), each open row then checked against the base. Findings raised after SEC-124 cannot be enumerated from the repository.",
   "items": [
     {
@@ -24,7 +24,7 @@
     {
       "id": "SEC-095",
       "state": "already on base",
-      "note": "backend/src/staff/employment-exit-fence.helper.ts (d4c7d411), driven by employment-transition.service.ts. Not re-run."
+      "note": "Repair present (backend/src/staff/employment-exit-fence.helper.ts, d4c7d411), covered by backend/src/staff/feature-16-exit-fence-row.spec.ts, feature-16-exit-replay-row.spec.ts and feature-16-exit-transition-rows.spec.ts. Not re-run here; no spec is named for SEC-095 itself."
     },
     {
       "id": "SEC-114",
@@ -49,7 +49,7 @@
     {
       "id": "SEC-119",
       "state": "already on base",
-      "note": "4844265d; finance-settlement-custody-holder.SEC-119.spec.ts. Not re-run."
+      "note": "4844265d; finance-settlement-custody-holder.SEC-119.spec.ts. The round-3 record (PARTIAL) was followed by sec-119-proof-rerun-20261222.md: custody PostgreSQL spec 19 passed, ledger headroom 12 passed. b85-sec119-harness-report.json notes its new runner block never ran against PostgreSQL. Not re-run here."
     },
     {
       "id": "SEC-121",
@@ -126,7 +126,8 @@
   ],
   "behaviour_changes": [
     "A deployment with AUTH_CEREMONY_SOURCE_LIMIT above 10000 or AUTH_CEREMONY_GLOBAL_LIMIT above 100000 now has its native ceremony configuration refused. Check the deployed values before release.",
-    "An account with a live subaddressed sibling no longer has its unfamiliar-address ceiling lifted by recovery. Familiar addresses are unaffected; the ceiling ages out by its own rolling window."
+    "An account with a live subaddressed sibling no longer has its unfamiliar-address ceiling lifted by recovery. Familiar addresses are unaffected; the ceiling ages out by its own rolling window.",
+    "The four SEC-028 codes are now registered, so their typed details are filtered to each row's allowlist instead of passing through; the two guards send no details. Retryability and client transition are unchanged (never, unavailable); only message_key differs."
   ],
   "owner_questions": [
     {
@@ -159,12 +160,14 @@
     "backend/src/common/session-custody/login-ceiling-lift.pglite-runner.mjs",
     "docs/evidence/cloud-item-p6-51-report.json"
   ],
-  "waits_on": [],
+  "waits_on": [
+    "Join step: regenerate the file manifests (scripts/masterpiece/reachable_files.json) for the four new files. No hash pin or baseline on a changed file was found; the two feature-spec edits add no lines, so line references hold."
+  ],
   "commits": [
     "a9190a71 fix(errors): register the global guards' wire codes (SEC-028)",
     "f101aa2f fix(auth): cap the ceremony source and global counts (SEC-105)",
     "a99d0cdb fix(auth): keep a shared sign-in ceiling on recovery (SEC-120)",
-    "docs(evidence): P6#51 report (the commit holding this file)"
+    "docs(evidence): the report commits that follow a99d0cdb (this file only)"
   ],
   "owner_must_add": [
     "PLATFORM_INVARIANTS_SPEC INV-SEC-252 ('Recovery completion keeps lifting the account ceiling'): add 'unless another live account shares the folded identifier (SEC-120)'.",

@@ -1,0 +1,165 @@
+{
+  "verdict": "FIX",
+  "head": "8cb9c7b41ccb7d03faae80ae89996b88540e242a",
+  "findings": [
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherDeclarations.teaching.ts",
+      "line": 65,
+      "severity": "high",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\"; brief AC2 (a route mounts when the projection admits every opening operation, whatever the role)",
+      "command": "temporary probe (deleted after the run): route-gate.release.test.tsx harness with admitted = ROLE_CAPABILITIES.teacher imported from backend/src/auth/role-grants/first-school-role.catalogue.ts plus FX:AttendanceMarkableClassesController_findMarkableClasses; pnpm --filter @brightpath/portal exec vitest run src/tests/wave-e/zzverify.teacher.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "TEACHER /teacher/attendance/configured -> This is not available in your school's release. Nothing was loaded or changed. | holds POLICY: false | holds PROJECTION: true (same for /attendance/configured/mark); Tests 3 passed (3)",
+      "what": "No teacher can open the attendance marking screen in a release build, even once every uncatalogued read is catalogued. The opener AttendancePolicyController_current is gated on the catalogue requirement BP-ATTENDANCE-POLICY-001 alone, but the backend route admits BP-ATTENDANCE-POLICY-001 OR BP-ATTENDANCE-PROJECTION-001 (backend/src/attendance/attendance-policy.controller.ts:99). The teacher role holds PROJECTION and not POLICY (first-school-role.catalogue.ts:225), and the projection is the caller's held capabilities intersected with the school profile (ux-journeys/verified-release-catalogue.adapter.ts, LiveUxOperationGrants). The school administrator, who holds no BP-ATTENDANCE-SESSION-001 and so cannot open a session, is the one admitted. The builder's tests give the teacher role a fixture admission of BP-ATTENDANCE-POLICY-001 that no teacher holds, and screens_still_withheld says only the markable-classes read is missing. At the base /attendance/configured/mark had no gate; no working journey is lost today, because the markable-classes read is uncatalogued. Read from source and the real role list, not from a running release runtime. Repair inside the portal lane: let an opener carry the alternatives its route decorator accepts, and drive the gate test with the real role capabilities."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "line": 91,
+      "severity": "high",
+      "clause": "features/feature-41-ux-journeys.md FR-008 (correction of a committed record); features/feature-31-record-boundaries.md Screen Requirements, Committed record (J045)",
+      "command": "temporary probe (deleted after the run): J045 harness with two learners, open the session, then correct the second committed row; pnpm --filter @brightpath/portal exec vitest run src/pages/attendance/configured/zzverify.labels.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "COMMITTED rows: [\"Learner on this registerPresent, version 1Correct with reason\",\"Learner on this registerAbsent, version 1Correct with reason\"]; Tests 1 passed (1)",
+      "what": "The committed list passes no learnerLabelOf, so every learner reads \"Learner on this register\" beside an identical \"Correct with reason\" button. The dialog says \"Correct attendance mark for this learner\", Learner: \"Learner on this register\". The roster above reads \"Learner 1 (22222222)\", \"Learner 2 (33333333)\", but nothing ties a committed row to a roster row, so a teacher can append a correction to the wrong learner (the probe posted learner_id 33333333-... with no identity shown). The component this replaces on the screen labelled each row \"Learner N (id8)\" (CommittedMarksCorrection.tsx labelOf), so this is a regression. Its 3 tests still pass but now test an unmounted component, and the J045 fixture has one mark, so no test can see it. The attendance source has the same omission."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "line": 93,
+      "severity": "medium",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, Committed record (J045): the current version of each mark with its history",
+      "command": "same probe as the finding above",
+      "last_line": "AFTER correction: ...Learner on this registerExcused, version 2Correct with reasonMark history: PRESENT, version 1Mark history: ABSENT, version 1",
+      "what": "After a saved correction the row shows version 2 while its history line still shows only version 1 (the register is not read again: 1 read). The history lines are a separate list with no learner identity, so a history cannot be matched to its mark."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "line": 33,
+      "severity": "low",
+      "clause": "INV-TRUTH-001 (a failed read is not shown as a refusal or an absence)",
+      "command": "code reading: useCapabilityProjection.ts:99 returns false unless status is ready",
+      "last_line": "\"The committed record is not available to you.\" (CommittedRegister.tsx:38)",
+      "what": "While the projection is loading, or after it failed, the section says the record is not available to the person, with no retry. In a release build the route gate holds the whole screen in those states, so this is reachable in development and test builds only."
+    },
+    {
+      "file": "apps/portal/src/components/ProtectedRoute.tsx",
+      "line": 240,
+      "severity": "low",
+      "clause": "CLAUDE.md rule 8 (log authorization denials)",
+      "command": "git diff 5e08f5f155...8cb9c7b41c -- apps/portal/src/components/ProtectedRoute.tsx apps/portal/src/components/RBACRoute.tsx",
+      "last_line": "if (!isUniversalPath && !gateDecidesAccess(currentPath)) {",
+      "what": "At a gated address logUnauthorizedAccess is no longer called and the held-back screen makes no request, so a refused visit is recorded nowhere. The builder discloses this as an owner pick."
+    },
+    {
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "line": 235,
+      "severity": "low",
+      "clause": "brief AC4 (required change); builder report accuracy",
+      "command": "git diff 5e08f5f155...8cb9c7b41c -- apps/portal/src/routes/shared.routes.tsx",
+      "last_line": "rbacRoute(\"/attendance/configured/mark\", ConfiguredSessionMark, \"/teacher/attendance/configured\"),",
+      "what": "/attendance/configured/mark was ungated at the base and is now closed in a release build. out_of_lane_needs names four screens that went from open to closed and omits this one, the attendance marking screen that carries J045. The gate itself is what AC4 asks for."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "Spec commit 68671c6d precedes the code. opening-operations.test.ts 23/23; mutant adding an opener the screen does not call: 1 failed | 22 passed."
+    },
+    {
+      "id": "AC2",
+      "result": "FAIL",
+      "proof": "Tests are real (route-gate.release 134/134; some-for-every: 8 failed; no deferral: 71 failed; admin-land mutant: teacherEntries.release 1 failed). The behaviour fails for the teacher on the marking screen: see the first high finding. Admin screens /students, /attendance/tracker, /academic/assessment-definitions, /grades/manager are closed with the real catalogue, as the builder says."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "proof": "Mutants: mount while loading 61 and 3 failed; unavailable branch removed 6 and 2 failed; unavailable worded as release 6 and 2 failed; Retry made a no-op 3 failed; stale removed from gate and store 1 failed. Removing only the gate's own stale check survives because the store already reads stale as unavailable (redundant check, not a gap)."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "Removing the gate from /attendance/configured/mark: walk 2 failed | 2 passed, release 5 failed. enabled-screens tests 7, 3, 3, 1 passed; enabled-screens.ts unchanged."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "proof": "J045 15/15; record unmounted: 1 failed. Diff against the attendance-tip test shows only cohort_id, the class-list stubs, one added alert assertion and the 3 committer cases. CommittedMarksCorrection tests 3/3. The criterion's letter is met; the screen has the high and medium findings above."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "proof": "Printing the person id: 1 failed; never printing the name: 1 failed. Query and response shape match CommittedSessionViewDto and pageOf; error codes match attendance-commit-read.helper.ts:72."
+    },
+    {
+      "id": "AC7",
+      "result": "PASS",
+      "proof": "Wrapper test 13/13; a tenant_id or unknown query parameter: 1 failed. All 96 files of attendance-changed-files.txt are named in b86-wave-e-attendance-backend.json."
+    },
+    {
+      "id": "AC8",
+      "result": "PASS",
+      "proof": "Emergency console 4 failed | 5 passed at head, at base 5e08f5f155 and at batch head 584e3b74ee (c15cdd9c82 and feature/b85-integration-20261222 are not on the remote). Announcements under TZ=America/Chicago without the pin: 1 failed; with it 2 passed. grantOnly with the old grant: 1 failed; 11/11 as written. FR-010.prototypeModulesAbsent 1 failed | 6 passed at head and base (/platform-admin/administrator-invitations)."
+    },
+    {
+      "id": "AC9",
+      "result": "PASS",
+      "proof": "check-portal-release-calls --check-fresh exit 0; its test pass 21 fail 0; typecheck ratchet PASS (0 errors, baseline 0); OK 87 to 89, unsuppressed failures 5046 to 5046."
+    },
+    {
+      "id": "CHECK-1",
+      "result": "PASS",
+      "proof": "Each AC test reddened under at least one mutant above."
+    },
+    {
+      "id": "CHECK-2",
+      "result": "N/A",
+      "proof": "No backend, supabase or prisma file in the diff (git diff --name-only), so no query changed."
+    },
+    {
+      "id": "CHECK-3",
+      "result": "PASS",
+      "proof": "The gate reads admission only; role labels shape menus. Guards step aside only at gated, built addresses (walk test, equality both ways)."
+    },
+    {
+      "id": "CHECK-4",
+      "result": "PASS",
+      "proof": "The gate mounts nothing while unknown and a failed register read shows an error with a retry. One low finding on the register's admission state."
+    },
+    {
+      "id": "CHECK-5",
+      "result": "N/A",
+      "proof": "No server-side actor and subject operation changed."
+    },
+    {
+      "id": "CHECK-6",
+      "result": "PASS",
+      "proof": "Gate copy carries no identifier; the register branches on stable codes and does not show the message of a session outside the reader's scope."
+    },
+    {
+      "id": "CHECK-7",
+      "result": "PASS",
+      "proof": "No cast, suppression, skip, only or todo in added lines; changed assertions follow the gate change and are listed; eslint on the 33 changed files exit 0; no baseline or floor file changed; god-file gate PASS."
+    },
+    {
+      "id": "CHECK-8",
+      "result": "PASS",
+      "proof": "No release catalogue, release profile, capability, role, feature flag or enabled-screens file changed."
+    },
+    {
+      "id": "CHECK-9",
+      "result": "N/A",
+      "proof": "No migration in the diff."
+    },
+    {
+      "id": "CHECK-10",
+      "result": "PASS",
+      "proof": "All 40 changed files are inside the Lane."
+    }
+  ],
+  "not_done": [
+    "No running backend or release runtime, staging, device, browser or e2e run; the teacher finding rests on backend source, the real role catalogue and a portal probe.",
+    "Batch head c15cdd9c82 named by the builder's cloud box is not reachable from this clone; 584e3b74ee was used for the red-on-batch-head proof.",
+    "semgrep is not installed here, so the semgrep ratchet was not evaluated.",
+    "No whole portal suite; only the files that cover the change, one per process.",
+    "features/check_specs.py exits 1 with output identical at base and head; its 19 problems were not traced.",
+    "Not rated as a finding: a failed or stale projection refresh unmounts the marking screen and loses unsaved marks. AC3 requires it and the builder raises it for the owner."
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "brief": "docs/evidence/cloud-tasks/lead-verify-group-send-replay-joined.md",
   "verdict": "ACCEPT",
-  "verdict_line": "ACCEPT at 4ef7569577: gates [36] [43] [44] green, own tests green (2713/2713). Still open, pre-existing on dev and not from this piece: a resend with the same Idempotency-Key returns the author's restricted message unmoderated.",
+  "verdict_line": "ACCEPT at 4ef7569577: gates [36] [43] [44] green, own tests green (2713/2713; 1067/1067 related). Two leaks still open, both the same on dev and not from this piece: the parent-teacher list shows a restricted last message to the other participant, and a resend with the same Idempotency-Key returns the author's restricted message unmoderated.",
   "head": "4ef7569577aedfd10e342e8443ffabc2db750ff4",
   "head_note": "Base branch feature/cloud-group-send-replay-fix-20261222: cfb54c26 plus the repair 75605719 plus its report commit 4ef75695.",
   "gates_on_head": "green: [36, 43, 44]; own tests green; backend tsc and eslint green. [17], [60] and [32] do not apply: the piece has no migration and touches no portal guard.",
@@ -12,7 +12,7 @@
       "result": "PASS",
       "command": "pnpm --filter backend exec jest <src/communication/fr-025-whole-row.spec.ts | src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts | src/messages/messages-sanitized-send.spec.ts> --maxWorkers=2, one file per command",
       "last_line": "head: Tests: 177 passed, 177 total | Tests: 8 passed, 8 total | Tests: 6 passed, 6 total. Temporary copies of the three specs as at e65abb85 (before 05b0638054): 10 failed of 177 | 4 failed of 8 | 2 failed of 6.",
-      "note": "05b0638054 touches those three spec files only and adds mock members; no expectation changed. Its added and removed lines are identical to docs/evidence/group-send-race-fix1-out-of-lane.patch, the patch the earlier verdict named. The fourth FR-027 red in the pre-patch copy (earlier verdict: 3) needs the comm_message_reports double that 75605719 added."
+      "note": "05b0638054 touches those three spec files only and adds mock members; no expectation changed. Its added and removed lines are identical to docs/evidence/group-send-race-fix1-out-of-lane.patch, the patch the earlier verdict named. The fourth FR-027 red in the pre-patch copy (earlier verdict: 3) is inferred, not traced, to need the comm_message_reports double that 75605719 added."
     },
     {
       "criterion": "2. fix1's files byte-identical to b2b4fbe6f3 except what the repair changed",
@@ -47,7 +47,9 @@
       "criterion": "4. Regression run of the messaging tests",
       "result": "PASS",
       "command": "pnpm --filter backend exec jest src/messages src/communication --maxWorkers=2",
-      "last_line": "Test Suites: 244 passed, 244 total / Tests: 2713 passed, 2713 total"
+      "last_line": "Test Suites: 244 passed, 244 total / Tests: 2713 passed, 2713 total",
+      "related_command": "pnpm --filter backend exec jest --findRelatedTests <the piece's six changed product files> --testPathIgnorePatterns integration --maxWorkers=2",
+      "related_last_line": "Test Suites: 49 passed, 49 total / Tests: 1067 passed, 1067 total"
     },
     {
       "criterion": "Merge bar: ratchets [36], [43], [44] and type check",
@@ -62,8 +64,19 @@
       "last_line": "18 commits, 25 files; merge-tree exit 0 (no conflict) with dev 5e4c37e8, which moved past 08ccbd0afd by 4 Flutter test files. RealTimeMessagesModule is imported in app.module.ts and provides the changed services; the new helpers are plain functions."
     }
   ],
-  "removed_member": "No, for a removal that commits before the insert: the send takes the shared membership lock (backend/src/messages/conversation-send-membership.helper.ts:99) before the insert (:100), removal takes the exclusive one (conversation-participants.service.ts:103), and the insert trigger writes events only where cp.left_at IS NULL (supabase/migrations/20260904120000_durable_realtime_event_feed.sql:218). A removal requested after the send holds the lock waits and is ordered after the send, so that person is still a member at insert and is sent it. Code reading plus the jest doubles; no PostgreSQL was available here (the earlier verdict ran a PostgreSQL probe, and the send, lock and removal files are byte-identical to the ones it judged).",
+  "removed_member": "No, for a removal that commits before the insert: the send takes the shared membership lock (backend/src/messages/conversation-send-membership.helper.ts:99) before the insert (:100), removal takes the exclusive one (conversation-participants.service.ts:103), and the insert trigger writes events only where cp.left_at IS NULL (supabase/migrations/20260904120000_durable_realtime_event_feed.sql:218). A removal requested after the send holds the lock waits and is ordered after the send, so that person is still a member at insert and is sent it. Code reading plus the jest doubles; no PostgreSQL was available here (the earlier verdict ran a PostgreSQL probe, and the send, lock and removal files are byte-identical to the ones it judged). The push after commit reads only members with left_at null (backend/src/messages/messages-participant-read.helper.ts:20). The send transaction sets no isolation level, and no override was found in backend/src/prisma or supabase/migrations.",
   "findings": [
+    {
+      "id": "P1",
+      "blocking": false,
+      "severity": "high",
+      "file": "backend/src/messages/conversations-parent-teacher.service.ts",
+      "line": 99,
+      "what": "Reproduced at the service. listParentTeacher returns last_message as the raw row, with no moderation or restored-version projection, so the other participant of a direct conversation receives a restricted message's text and file id. The file has no block filter of counterparts either (code reading).",
+      "why_not_blocking": "Not from this piece: the file is identical on origin/dev and the piece does not touch it. Judged on the piece (merge bar). It is in the blocking class (moderated content given back) and reaches another person, so it needs its own brief.",
+      "evidence": "Temporary spec calling listParentTeacher as teacher-a over a Prisma double holding a message-scope restriction on the last message; removed after the run. Printed content \"restricted text\", attachments {\"fileId\":\"file-1\"}, restrictionLookups=0.",
+      "reach": "GET /api/v1/conversations/parent-teacher is in backend/openapi.json and the operation catalogue. No portal or Flutter caller was found (apps/portal/src/lib/api/conversations.ts reads the generic list instead). Not run over HTTP; whether a release profile admits the route was not checked."
+    },
     {
       "id": "S1",
       "blocking": false,
@@ -76,12 +89,6 @@
     }
   ],
   "follow_ups": [
-    {
-      "file": "backend/src/messages/conversations-parent-teacher.service.ts",
-      "line": 99,
-      "severity": "high",
-      "what": "Not part of this piece (unchanged from dev) and not a replay path, but it gives moderated content to another person: GET /conversations/parent-teacher returns last_message as the raw row, with no moderation, restored-version or block projection, so the other participant of a direct conversation can read a restricted last message. Code reading; not run, and release admission of the route was not checked."
-    },
     {
       "file": "backend/src/messages/messages-send.service.ts",
       "line": 78,
@@ -99,6 +106,10 @@
     {
       "question": "Does the same-key cached resend (S1) block joining this piece?",
       "default_taken": "No. It is the same on dev, only the author receives their own text, and joining admits nothing. Write a separate brief for it."
+    },
+    {
+      "question": "Does the unmoderated parent-teacher list preview (P1) block joining this piece?",
+      "default_taken": "No. It is the same on dev and in a file the piece does not touch; a piece is judged on the piece. Write a separate brief for it, ahead of S1."
     }
   ],
   "changed_assertions": [],
@@ -106,6 +117,7 @@
     "No PostgreSQL run: the concurrency claims rest on jest doubles, code reading and the earlier verdict's probe.",
     "Canonical backend verification (Docker), the rest of ci-local-gates.sh, integration suites outside src/messages and src/communication, and coverage: not run.",
     "No staging, hosted service or device was touched. No MCP tool was called. No pull request was opened.",
-    "No product file, test or check is changed on this branch; temporary specs and the one in-place helper swap were removed or restored before this report."
+    "No product file, test or check is changed on this branch; temporary specs and the one in-place helper swap were removed or restored before this report.",
+    "P1 and S1 are reported, not fixed: this branch is read-only."
   ]
 }

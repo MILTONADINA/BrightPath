@@ -342,6 +342,15 @@ describe('BP-SAAS-ACTIVATE-001 purpose-bound step-up of the acting session (LB-0
     );
   });
 
+  it('BP-SAAS-ACTIVATE-001 a trial start on another purpose is refused and never starts', async () => {
+    const w = world();
+    await w.grant('PLATFORM_ROLE_GRANT');
+    await expectStepUpRequired(() =>
+      w.termsCtl.startTrial(TENANT, activateDto, actingRequest()),
+    );
+    expect(w.trials.start).not.toHaveBeenCalled();
+  });
+
   it('BP-SAAS-ACTIVATE-001 the global BFF guard maps activation to PLATFORM_TENANT_LIFECYCLE', () => {
     expect(
       elevationPurposeFor('TenantSubscriptionTermsController', 'activate'),

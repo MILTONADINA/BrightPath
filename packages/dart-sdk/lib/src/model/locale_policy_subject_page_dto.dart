@@ -14,12 +14,18 @@ part 'locale_policy_subject_page_dto.g.dart';
 /// LocalePolicySubjectPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class LocalePolicySubjectPageDto
     implements
         Built<LocalePolicySubjectPageDto, LocalePolicySubjectPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  LocalePolicySubjectPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<LocalePolicySubjectDto> get data;
 
@@ -56,6 +62,11 @@ class _$LocalePolicySubjectPageDtoSerializer
     LocalePolicySubjectPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(LocalePolicySubjectPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -92,6 +103,14 @@ class _$LocalePolicySubjectPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(LocalePolicySubjectPageDtoPaginationEnum),
+          ) as LocalePolicySubjectPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +153,21 @@ class _$LocalePolicySubjectPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class LocalePolicySubjectPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const LocalePolicySubjectPageDtoPaginationEnum LIVE_KEYSET =
+      _$localePolicySubjectPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<LocalePolicySubjectPageDtoPaginationEnum> get serializer =>
+      _$localePolicySubjectPageDtoPaginationEnumSerializer;
+
+  const LocalePolicySubjectPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<LocalePolicySubjectPageDtoPaginationEnum> get values =>
+      _$localePolicySubjectPageDtoPaginationEnumValues;
+  static LocalePolicySubjectPageDtoPaginationEnum valueOf(String name) =>
+      _$localePolicySubjectPageDtoPaginationEnumValueOf(name);
 }

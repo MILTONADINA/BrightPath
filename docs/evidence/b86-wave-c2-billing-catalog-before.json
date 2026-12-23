@@ -1,0 +1,338 @@
+{
+  "failures": 0,
+  "tables": {
+    "billing_term_calendars": {
+      "rls": [
+        {
+          "relrowsecurity": true,
+          "relforcerowsecurity": false
+        }
+      ],
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER billing_period_no_mutation BEFORE DELETE OR UPDATE ON public.billing_term_calendars FOR EACH ROW EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        },
+        {
+          "def": "CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.billing_term_calendars FOR EACH STATEMENT EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        }
+      ],
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "DELETE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        }
+      ],
+      "columnAcl": [],
+      "policies": []
+    },
+    "platform_billing_accounts": {
+      "rls": [
+        {
+          "relrowsecurity": true,
+          "relforcerowsecurity": false
+        }
+      ],
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER billing_period_no_mutation BEFORE DELETE OR UPDATE ON public.platform_billing_accounts FOR EACH ROW EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        },
+        {
+          "def": "CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_accounts FOR EACH STATEMENT EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        }
+      ],
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "DELETE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        }
+      ],
+      "columnAcl": [],
+      "policies": []
+    },
+    "platform_billing_periods": {
+      "rls": [
+        {
+          "relrowsecurity": true,
+          "relforcerowsecurity": false
+        }
+      ],
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER billing_period_no_mutation BEFORE DELETE OR UPDATE ON public.platform_billing_periods FOR EACH ROW EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        },
+        {
+          "def": "CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_periods FOR EACH STATEMENT EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        }
+      ],
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "DELETE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        }
+      ],
+      "columnAcl": [],
+      "policies": []
+    },
+    "platform_billing_period_events": {
+      "rls": [
+        {
+          "relrowsecurity": true,
+          "relforcerowsecurity": false
+        }
+      ],
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER billing_period_no_mutation BEFORE DELETE OR UPDATE ON public.platform_billing_period_events FOR EACH ROW EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        },
+        {
+          "def": "CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_period_events FOR EACH STATEMENT EXECUTE FUNCTION bp_billing_period_append_only()",
+          "tgenabled": "O"
+        }
+      ],
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "DELETE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        }
+      ],
+      "columnAcl": [],
+      "policies": []
+    },
+    "platform_billing_standing_revisions": {
+      "rls": [
+        {
+          "relrowsecurity": true,
+          "relforcerowsecurity": false
+        }
+      ],
+      "triggers": [],
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "DELETE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "INSERT"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        }
+      ],
+      "columnAcl": [
+        {
+          "attname": "revision",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE"
+        }
+      ],
+      "policies": []
+    }
+  },
+  "sequence": [
+    {
+      "grantee": "postgres",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "USAGE"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "USAGE"
+    }
+  ]
+}

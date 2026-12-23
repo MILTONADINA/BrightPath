@@ -16,6 +16,10 @@ import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
 
 const SCOPE1 = { tenantWide: false, organizationIds: ['org1'] };
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('MiscStaffImportWriteService', () => {
   let service: MiscStaffImportWriteService;
   let prisma: any;

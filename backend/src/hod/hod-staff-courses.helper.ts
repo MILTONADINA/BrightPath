@@ -25,12 +25,12 @@ export async function governedStaffCourses(
 ): Promise<StaffCourse[]> {
   const held = await governedAssignments(prisma, tenantId, staffIds);
   if (held.length === 0) return [];
+  const subjectIds = [...new Set(held.map((a) => a.subject_id))];
   const subjects = await prisma.subjects.findMany({
-    where: {
-      tenant_id: tenantId,
-      id: { in: held.map((a) => a.subject_id) },
-    },
+    where: { tenant_id: tenantId, id: { in: subjectIds } },
     select: { id: true, name: true },
+    // `id` is unique, so this bound can never cut a row (INV-TRUTH-004).
+    take: subjectIds.length,
   });
   const names = new Map(subjects.map((s) => [s.id, s.name]));
   return held.flatMap((a) => {

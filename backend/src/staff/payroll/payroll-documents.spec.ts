@@ -4,7 +4,6 @@ import {
   payslipFor,
   generateBankExport,
   retrieveBankExport,
-  PayeeProjection,
 } from './payroll-documents';
 import { derivePaymentState, PaymentLedger } from './payroll-payment';
 
@@ -67,25 +66,19 @@ const approvedRun = () => {
   return outcome.approval;
 };
 
-const payees: PayeeProjection[] = [
-  { employeeId: 'emp-a', payeeAccountId: 'pa-a', accountMask: '****1111' },
-  { employeeId: 'emp-b', payeeAccountId: 'pa-b', accountMask: '****2222' },
-];
-
 describe('US-29.4: payroll documents are scoped, content-addressed and never a payment claim', () => {
   it('FR-003: bank export bytes bind the approved cohort and calculation and carry the protected payee projection', () => {
     const outcome = generateBankExport({
       run,
       approvals: [approvedRun()],
       netLines: lines,
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     if (!outcome.ok) throw new Error('expected export');
     expect(outcome.export.bytes).toContain('cohort=sha256:cohort-1');
     expect(outcome.export.bytes).toContain('calculation=sha256:calc-1');
-    expect(outcome.export.bytes).toContain('emp-a,pa-a,****1111,USD,895.00');
-    expect(outcome.export.bytes).toContain('emp-b,pa-b,****2222,USD,450.00');
+    expect(outcome.export.bytes).toContain('emp-a,USD,895.00');
+    expect(outcome.export.bytes).toContain('emp-b,USD,450.00');
     expect(outcome.export.employeeCount).toBe(2);
   });
 
@@ -104,7 +97,6 @@ describe('US-29.4: payroll documents are scoped, content-addressed and never a p
       run,
       approvals: [approvedRun()],
       netLines: lines,
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     expect(outcome.ok).toBe(true);
@@ -118,7 +110,6 @@ describe('US-29.4: payroll documents are scoped, content-addressed and never a p
       run,
       approvals: [approvedRun()],
       netLines: lines,
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     if (!generated.ok) throw new Error('expected export');
@@ -166,14 +157,12 @@ describe('US-29.4: payroll documents are scoped, content-addressed and never a p
       run,
       approvals: [approvedRun()],
       netLines: lines,
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     const two = generateBankExport({
       run,
       approvals: [approvedRun()],
       netLines: lines,
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     if (!one.ok || !two.ok) throw new Error('expected exports');
@@ -186,7 +175,6 @@ describe('US-29.4: payroll documents are scoped, content-addressed and never a p
       run: { ...run, calculationDigest: 'sha256:other' },
       approvals: [approvedRun()],
       netLines: lines,
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     expect(stale).toEqual({ ok: false, code: 'payroll.approval_stale' });
@@ -204,7 +192,6 @@ describe('US-29.4: payroll documents are scoped, content-addressed and never a p
           sourceRef: 'x',
         },
       ],
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     expect(mixed).toEqual({ ok: false, code: 'payroll.export_currency_mixed' });
@@ -222,7 +209,6 @@ describe('US-29.4: payroll documents are scoped, content-addressed and never a p
           sourceRef: 'x',
         },
       ],
-      payees,
       members: ['emp-a', 'emp-b'],
     });
     expect(unlisted).toEqual({

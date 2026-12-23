@@ -63,6 +63,27 @@ export const EMP1_USER = 'user-emp-1';
 export const EMP2_USER = 'user-emp-2';
 export const RECOVERY = 'recover-1';
 
+/** Staff record ids of the fixture school; their sort order is the cohort order. */
+export const STAFF1 = 'e1111111-1111-4111-8111-111111111111';
+export const STAFF2 = 'e2222222-2222-4222-8222-222222222222';
+export const STAFF3 = 'e3333333-3333-4333-8333-333333333333';
+
+/** Fixture setup only: current staff records of the fixture school. */
+export function seedPayrollStaff(
+  db: ReturnType<typeof memoryPayrollPrisma>,
+  ids: readonly string[] = [STAFF1, STAFF2],
+) {
+  for (const id of ids) {
+    if (db.__tables.staff.some((s) => s.id === id)) continue;
+    db.__tables.staff.push({
+      id,
+      tenant_id: TENANT,
+      organization_id: ORG,
+      deleted_at: null,
+    });
+  }
+}
+
 /** One initiation intent for specs that create instructions (FR-016). */
 export const INITIATE_BODY = { intentId: 'intent-initiate-01' };
 
@@ -142,7 +163,7 @@ export async function createPayrollFixture(
     else process.env[k] = v;
   }
   const db = sharedDb;
-  await seedPayrollPayees(db);
+  seedPayrollStaff(db);
   const module: TestingModule = await Test.createTestingModule({
     controllers: [
       PayrollController,
@@ -265,7 +286,6 @@ export function createRunDto(
     employeeId,
     employmentVersionId: `emp-ver-${employeeId}`,
     compensationVersionId: `comp-ver-${employeeId}`,
-    payeeAccountId: payrollTestPayeeId(employeeId),
     inputsDigest: `sha256:inputs-${employeeId}`,
     userId,
     base: { amount, currency: 'ZAR' },
@@ -279,8 +299,8 @@ export function createRunDto(
     periodEnd: period.end,
     ruleSets: [RULE_SET],
     members: [
-      member('emp-1', EMP1_USER, '1000.00'),
-      member('emp-2', EMP2_USER, '2000.00'),
+      member(STAFF1, EMP1_USER, '1000.00'),
+      member(STAFF2, EMP2_USER, '2000.00'),
     ],
     grants: [
       {
@@ -294,39 +314,4 @@ export function createRunDto(
       { principalId: RECOVERY, capabilities: ['payroll.recovery'] },
     ],
   };
-}
-
-export function payrollTestPayeeId(
-  employeeId: string,
-  suffix = '7777',
-): string {
-  const digit =
-    employeeId === 'emp-1' ? 'a' : employeeId === 'emp-2' ? 'b' : 'c';
-  return `${digit.repeat(8)}-${digit.repeat(4)}-4${digit.repeat(3)}-8${digit.repeat(3)}-${digit.repeat(8)}${suffix}`;
-}
-
-/** Fixture setup only: legitimate pre-existing payees, not an application writer. */
-export function seedPayrollPayees(
-  db: ReturnType<typeof memoryPayrollPrisma>,
-  members = createRunDto().members,
-) {
-  const vault = new PayrollPayeeVault(testEncryption());
-  for (const member of members) {
-    const exists = db.__tables.payroll_payee_accounts.some(
-      (p) => p.id === member.payeeAccountId,
-    );
-    if (!exists)
-      db.__tables.payroll_payee_accounts.push({
-        id: member.payeeAccountId,
-        tenant_id: TENANT,
-        organization_id: ORG,
-        employee_id: member.employeeId,
-        encrypted_account: vault.seal(
-          `payee-acct-${member.employeeId}-${member.payeeAccountId.slice(-4)}`,
-        ),
-        verified_at: null,
-        effective_from: new Date('2026-01-01'),
-      });
-  }
-  return Promise.resolve();
 }

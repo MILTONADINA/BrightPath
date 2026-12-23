@@ -14,7 +14,7 @@ SyncOperation makeOp({
   Map<String, dynamic>? data,
   int retries = 0,
   SyncStatus status = SyncStatus.pending,
-  ConflictStrategy conflictStrategy = ConflictStrategy.lastWriteWins,
+  ConflictState conflict = ConflictState.held,
   int? timestamp,
 }) =>
     SyncOperation(
@@ -25,7 +25,7 @@ SyncOperation makeOp({
       data: data ?? {'key': 'value'},
       tenantId: tenantId,
       userId: userId,
-      conflictStrategy: conflictStrategy,
+      conflict: conflict,
       retries: retries,
       status: status,
       timestamp: timestamp,

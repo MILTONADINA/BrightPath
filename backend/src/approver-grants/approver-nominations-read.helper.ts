@@ -1,0 +1,140 @@
+import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
+import type { PrincipalActor } from '../auth/principal-capabilities.guard';
+import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
+import { assertLeafSchool } from '../auth/role-grants/role-grant-rules.helper';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  APPROVER_FAMILIES,
+  APPROVER_OPERATION_PREFIX,
+  approverOperation,
+} from './approver-families';
+import { databaseNow } from './approver-grants-clock.helper';
+import { activePerson } from './approver-grants-read.helper';
+import type {
+  ApproverNominationDto,
+  ApproverNominationPageDto,
+  ApproverNominationsQueryDto,
+  NominationState,
+} from './dto/approver-nominations.dto';
+
+type Row = {
+  id: string;
+  principal_id: string;
+  granted_by: string;
+  operations: string[];
+  effective_from: Date;
+  effective_to: Date | null;
+  parent_grant_id: string | null;
+};
+export interface SchoolScope {
+  tenantId: string;
+  organizationId: string;
+}
+
+/** The database time a state is read at; without one nothing is reported. */
+export async function readingTime(prisma: PrismaService): Promise<Date> {
+  const at = await databaseNow(prisma);
+  if (!at) throw new ConflictException({ code: 'APPROVER_CLOCK_UNAVAILABLE' });
+  return at;
+}
+
+/** The person FR-020 allows, without the step-up a read does not need. */
+export async function assertNominationReader(
+  prisma: PrismaService,
+  actor: PrincipalActor,
+  organizationId: string,
+): Promise<Date> {
+  const at = await readingTime(prisma);
+  await assertLeafSchool(prisma, actor.tenantId, organizationId);
+  const admins = await liveSchoolRoleGrants(prisma, {
+    tenantId: actor.tenantId,
+    organizationId,
+    principalId: actor.principalId,
+    roles: ['school_administrator'],
+    now: at,
+  });
+  if (
+    actor.impersonated ||
+    admins.length === 0 ||
+    !(await activePerson(prisma, actor.tenantId, actor.principalId))
+  ) {
+    new Logger('ApproverGrants').warn('nomination list denied');
+    throw new ForbiddenException({ code: 'APPROVER_ISSUER_REQUIRED' });
+  }
+  return at;
+}
+
+function stateAt(row: Row, withdrawn: boolean, at: Date): NominationState {
+  if (withdrawn) return 'WITHDRAWN';
+  if (row.effective_to && row.effective_to <= at) return 'ENDED';
+  return row.effective_from > at ? 'SCHEDULED' : 'ACTIVE';
+}
+
+/** Rows as the school sees them; withdrawal is read from the appended facts,
+ * since a withdrawn row itself stays ACTIVE and unchanged.
+ */
+export async function presentNominations(
+  prisma: PrismaService,
+  scope: SchoolScope,
+  rows: readonly Row[],
+  at: Date,
+): Promise<ApproverNominationDto[]> {
+  const revocations = rows.length
+    ? await prisma.access_grant_revocations.findMany({
+        where: {
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          grant_id: { in: rows.map((row) => row.id) },
+        },
+        select: { grant_id: true, revoked_at: true, reason: true },
+        take: rows.length,
+      })
+    : [];
+  const ended = new Map(revocations.map((fact) => [fact.grant_id, fact]));
+  return rows.map((row) => {
+    const fact = ended.get(row.id);
+    return {
+      id: row.id,
+      family: row.operations[0].slice(APPROVER_OPERATION_PREFIX.length),
+      person_id: row.principal_id,
+      named_by: row.granted_by,
+      effective_from: row.effective_from,
+      effective_to: row.effective_to,
+      state: stateAt(row, fact !== undefined, at),
+      withdrawn_at: fact?.revoked_at ?? null,
+      withdrawal_reason: fact?.reason ?? null,
+      supersedes_id: row.parent_grant_id,
+    };
+  });
+}
+
+/** One keyset page of one school's nominations, ended ones included. */
+export async function nominationPage(
+  prisma: PrismaService,
+  scope: SchoolScope,
+  query: ApproverNominationsQueryDto,
+  at: Date,
+): Promise<ApproverNominationPageDto> {
+  const limit = query.limit ?? 25;
+  const rows = await prisma.access_grants.findMany({
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      scope_kind: 'SCHOOL',
+      role: null,
+      delegable: false,
+      operations: query.family
+        ? { equals: [approverOperation(query.family)] }
+        : { hasSome: APPROVER_FAMILIES.map(approverOperation) },
+      ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+    },
+    orderBy: { id: 'asc' },
+    take: limit + 1,
+  });
+  const page = rows.slice(0, limit);
+  return {
+    pagination: 'LIVE_KEYSET',
+    items: await presentNominations(prisma, scope, page, at),
+    next_cursor: rows.length > limit ? page[page.length - 1].id : null,
+  };
+}

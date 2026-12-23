@@ -150,7 +150,6 @@ describe('GR-AC6 governed tables', () => {
     });
     const publish = async (action: 'PLACE' | 'RELEASE') => {
       const draft = await service.draft(scope, DRAFTER, randomUUID(), {
-        organizationId: school,
         action,
         targetType: 'file_object',
         targetId: file,
@@ -213,7 +212,6 @@ describe('GR-AC6 governed tables', () => {
       targetId: string,
     ) => {
       const draft = await service.draft(scope, DRAFTER, randomUUID(), {
-        organizationId: school,
         action: 'PLACE',
         targetType,
         targetId,
@@ -289,7 +287,6 @@ describe('GR-AC6 governed tables', () => {
       isNamedApprover: async () => true,
     });
     const draft = await service.draft(scope, DRAFTER, randomUUID(), {
-      organizationId: school.id,
       action: 'RECORD',
       studentId: student,
       subjectId: subject,

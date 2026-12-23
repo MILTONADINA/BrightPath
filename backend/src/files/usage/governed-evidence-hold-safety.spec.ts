@@ -88,7 +88,6 @@ function setup() {
   });
   const draft = (expiresAt?: Date) =>
     service.draft(scope, DRAFTER, randomUUID(), {
-      organizationId: SCHOOL,
       action: 'PLACE',
       targetType: 'file_object',
       targetId: FILE,

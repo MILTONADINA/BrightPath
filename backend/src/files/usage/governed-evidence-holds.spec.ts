@@ -215,7 +215,6 @@ describe('J163 governed evidence holds', () => {
           DRAFTER,
           randomUUID(),
           body({
-            organizationId: SCHOOL_B,
             targetType: 'conversation_message',
             targetId: MESSAGE,
           }),

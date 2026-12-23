@@ -369,6 +369,23 @@ test('the database itself refuses a same-person approval row', async () => {
   );
 });
 
+test('the service passes the named scheduled versions to the database and reports the ones not named', async () => {
+  const day = 86_400_000;
+  const draftTerms = (days, at) =>
+    list.draft(operatorA, draftInput('trial_terms', { length_days: days, sms_allowance: 1 }, new Date(Date.now() + at)));
+  const scheduled = await list.approve(operatorB, (await draftTerms(21, 3 * day)).id, randomUUID());
+  const correction = await draftTerms(22, 2 * day);
+  await assert.rejects(list.approve(operatorB, correction.id, randomUUID()), (error) => {
+    refused(CONFLICT, 'supersedes_not_stated')(error);
+    assert.deepEqual(error.details.would_supersede, [scheduled.version_id]);
+    return true;
+  });
+  const approved = await list.approve(operatorB, correction.id, randomUUID(), [scheduled.version_id]);
+  assert.equal(approved.state, 'approved');
+  const { items } = await list.list(operatorA, { kind: 'trial_terms', limit: 100 });
+  assert.equal(items.find((item) => item.version_id === scheduled.version_id).state, 'superseded');
+});
+
 test('a school offer is priced from the approved version, needs a second operator and is what activation reads', async () => {
   for (const status of ['enrolled', 'enrolled', 'two_enrolments', 'withdrawn', 'deleted']) await enrol(kenya, status);
   for (let i = 0; i < 57; i += 1) await enrol(kenya, 'enrolled');

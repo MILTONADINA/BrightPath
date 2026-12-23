@@ -1,0 +1,112 @@
+{
+  "verdict": "DONE",
+  "read_first": "The three routes are mounted and catalogued, and nothing committed admits them. But they sit on list A requirement rows, so the NEXT generated build allowlist and practice profile will name them (owner_questions 1). Several committed censuses are now stale (owner_must_add); they were read, not run.",
+  "base": "de17820a54",
+  "branch": "feature/cloud-bind-approver-routes-mount-20261222",
+  "head": "6eb3844c is the last code commit; the commit holding this file follows it",
+  "items": {
+    "2.01": "connected: routes mounted (backend/src/app.module.ts:241), three catalogue entries, two elevation purposes, operation catalogue and OpenAPI regenerated. The repair and re-verify steps of 2.01 belong to the other lane and were not judged here.",
+    "J085 J115 J117 J128 J130 J141 J142 J147 J148 J149 J161 J184 J185 J187": "not connected on this base: no production file outside backend/src/approver-grants asks NAMED_APPROVER, requireNamedApprover or ApproverGrantsModule (git grep over backend/src, specs excluded: no match), so there is no consumer file or line to cite. A school can now name people; each item still needs its consumer module to ask the check. The ids themselves appear nowhere in backend/src, docs/product or features, and notes/count-path-1223.tsv is not in the repository.",
+    "c2 (21)": "same as above: not connected on this base; the 21 ids are not listed in anything this job can read."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 the application mounts the naming routes",
+      "clause": "feature-30 FR-030",
+      "test": "backend/src/app.module.approver-nominations.spec.ts :: FR-030 the application mounts the approver naming controller once",
+      "red": "Expected value: [Function ApproverGrantsHttpModule] (not in the mounted modules); Tests: 1 failed, 1 total",
+      "green": "Tests: 1 passed, 1 total",
+      "code": "backend/src/app.module.ts:16, backend/src/app.module.ts:241"
+    },
+    {
+      "criterion": "AC2 elevation purposes for name and withdraw",
+      "clause": "feature-30 FR-030 (after step-up); feature-42 FR-009",
+      "test": "backend/src/auth/web-credentials/approver-nominations-elevation.spec.ts (3 tests: the map, name, withdraw)",
+      "red": "Rejected to value: [DomainException: Confirm your password and authenticator code to continue.] after a ROLE_GRANT elevation was granted; Tests: 3 failed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/auth/web-credentials/elevation-purpose-routes.ts:49",
+      "note": "The first red run also had a test bug (the request user had no userId), so the behaviour cases would have failed with the code too. Fixed, then the mapping was taken out by a direct edit, the red above re-taken, and the mapping put back."
+    },
+    {
+      "criterion": "AC3 three catalogue entries, disabled; fragment equals literal copy",
+      "clause": "feature-30 FR-030 (refused in a release runtime until the catalogue admits them), FR-032",
+      "test": "backend/src/release-catalogue/release-catalogue-approver-nominations.spec.ts (7 tests)",
+      "red": "the fragment and its literal copy hold the same entries: Expected - 136, Received + 1; Tests: 7 failed, 7 total",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/release-catalogue/fragments/approver-nominations.entries.ts, backend/src/release-catalogue/release-catalogue.entries.ts:3435"
+    },
+    {
+      "criterion": "AC4 registered: operation catalogue and OpenAPI regenerated in their own commit",
+      "clause": "brief, Done means registered",
+      "test": "none named; the generators were run and the diff read",
+      "red": "not applicable",
+      "green": "operation-catalogue.json count 3326 -> 3329 (three approver routes); openapi.json 686 lines added, none removed: two paths and four schemas, no existing path or schema changed",
+      "code": "backend/operation-catalogue.json, backend/openapi.json"
+    }
+  ],
+  "lane": {
+    "changed": [
+      "backend/src/app.module.ts",
+      "backend/src/app.module.approver-nominations.spec.ts",
+      "backend/src/auth/web-credentials/elevation-purpose-routes.ts",
+      "backend/src/auth/web-credentials/approver-nominations-elevation.spec.ts",
+      "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "backend/src/release-catalogue/fragments/approver-nominations.entries.ts",
+      "backend/src/release-catalogue/release-catalogue-approver-nominations.spec.ts",
+      "backend/operation-catalogue.json",
+      "backend/openapi.json",
+      "docs/evidence/cloud-bind-approver-routes-mount-report.json"
+    ],
+    "not_touched": "nothing under backend/src/approver-grants"
+  },
+  "waits_on": [
+    "The approver-grants repair and re-verify (other lane): this branch sits on de17820a54 and takes whatever that lane changes.",
+    "The joiner: owner_must_add below.",
+    "Each consumer module binding the check (items above)."
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output (run before the format-only commit 6eb3844c)",
+    "unbounded-queries": "PASS: 8292 backend files, 1704 findMany calls, zero unbounded",
+    "god-files": "PASS: 8234 source files scanned with four per-tree floors",
+    "spec_files_at_6eb3844c": "elevation 3 passed; mount 1 passed; catalogue 7 passed"
+  },
+  "changed_assertions": [],
+  "commits": [
+    "d66df18e feat(auth): naming and withdrawing an approver need a ROLE_GRANT elevation (FR-030)",
+    "7af0b70e feat(access): mount the approver naming routes (FR-030)",
+    "49c74aae feat(release-catalogue): class the three approver naming operations, left disabled",
+    "e8f49ce4 chore(generated): regenerate the operation catalogue and OpenAPI for the approver routes",
+    "6eb3844c style: format the approver naming files"
+  ],
+  "design_choices": [
+    "Operation ids access.named_approver.read, .issue, .withdraw: the builder report's proposal, and the two write ids are the ones already in @DurableMutation.",
+    "Requirement rows: read and name BP-GRANT-ISSUE-001, withdraw BP-GRANT-REVOKE-001 (withdraw depends on issue). FR-030 and FR-032 cite these rows; no register row outside list A describes naming.",
+    "scope_kind TENANT_SCHOOL, not TENANT_SCHOOL_RESOURCE: the school is named in the path and authority is school-wide, as for the only other school-in-path entry (learner onboarding). Both resolve to SCHOOL at the execution boundary. Also weighed: TENANT_SCHOOL_RESOURCE under rows 13 and 14 would break release-catalogue-rows10-14.spec.ts (one school-resource operation per row), and the G3.3 census counts only that kind and would find no decider guard here (the service decides).",
+    "No deny_only: it is the closed set of five retained feature-39 receipts, pinned at 5.",
+    "effect_class ZERO_OR_ONE for naming, including a correction that also withdraws its predecessor: as identity.invitation.reissue (revoke plus issue) is classed.",
+    "The rules forbid editing generated files; the brief orders the operation catalogue and OpenAPI regenerated, so the brief was followed. Only the generators wrote them. packages/** was not regenerated."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should the three naming operations ride on list A rows 13 and 14? backend/scripts/hosted-release-root.cjs:58-71 (buildAllowlist) and deploy/selfhost/practice/practice-root-core.cjs:113-117 select operations by list A requirement row, so the next generated build allowlist will contain all three and the next generated practice profile will enable them. Committed censuses also count them as first-release operations.",
+      "default_taken": "Listed under the rows the spec cites. No committed profile, manifest, capability, role or flag changed and no generator of either was run, so nothing is admitted now. Changing it later is a one-line edit per entry (and its fragment), or --omit on the practice profile."
+    }
+  ],
+  "owner_must_add": [
+    { "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:18", "change": "add to PINNED: access.named_approver.read -> 'GET /api/v1/access/schools/:organizationId/approvers', .issue -> 'POST /api/v1/access/schools/:organizationId/approvers', .withdraw -> 'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals'" },
+    { "file": "backend/src/common/separation-of-duty.census.spec.ts:95,167", "change": "classify .read as single actor; .issue and .withdraw as two actor (nobody names or withdraws themselves), proof src/approver-grants/approver-nominations.http.spec.ts" },
+    { "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59,82", "change": "expected from three new routes, not measured: COMPILED_BINDINGS 3241 -> 3244, TYPED_CATALOGUE_BINDINGS 169 -> 172" },
+    { "file": "docs/security/inventories/production-mode-admission-census.json and .md, and the copy under backend/test/fixtures/canonical-mount/", "change": "regenerate: three new first-release rows" },
+    { "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs:348", "change": "operations pin is 176; three more entries are expected to move it (and possibly the tables pin): re-measure" },
+    { "file": "packages/shared, packages/dart-sdk, packages/dart-sdk/mobile", "change": "run the three client generators: openapi.json now has the two paths" },
+    { "file": "backend/src/common/errors (error-code registry)", "change": "register APPROVER_NOMINATION_WITHDRAW_ONLY (builder report r4; no match in that folder on this base)" },
+    { "file": "backend/src/approver-grants/approver-nominations.http.spec.ts:41-43", "change": "comment only: it says this controller is unmapped; it is now mapped (not edited: other lane)" }
+  ],
+  "not_done": [
+    "No test beyond the three spec files above (owner order 05:45): no census, related-test, gate or Docker run. Other checks that read the whole catalogue or every mounted route may also be stale; only the ones listed were read.",
+    "scripts/check-openapi-freshness.mjs and check-release-catalogue.mjs were not run. OpenAPI was exported with pnpm run swagger:export under that script's placeholder environment.",
+    "No portal or native screen for naming approvers.",
+    "No independent verification; this touches sign-in and permission code, so the rules' VERIFIER step applies.",
+    "No pull request, no merge, no push to dev or main."
+  ]
+}

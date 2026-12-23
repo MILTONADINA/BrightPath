@@ -45,8 +45,9 @@ export class AssignmentHistoryService {
         ...(query.after ? { id: { gt: query.after } } : {}),
       },
       orderBy: { id: 'asc' as const },
-      take: query.limit + 1,
     };
+    // One row past the page, named in each query: it decides `hasMore`.
+    const take = query.limit + 1;
     const boardingSelect = {
       id: true,
       granted_at: true,
@@ -69,6 +70,7 @@ export class AssignmentHistoryService {
       family === 'employment.assignments'
         ? await this.prisma.hr_staff_assignments.findMany({
             ...args,
+            take,
             select: {
               id: true,
               effective_from: true,
@@ -83,10 +85,12 @@ export class AssignmentHistoryService {
         : family === 'boarding.welfare.assignments'
           ? await this.prisma.boarding_welfare_assignments.findMany({
               ...args,
+              take,
               select: boardingSelect,
             })
           : await this.prisma.boarding_placement_assignments.findMany({
               ...args,
+              take,
               select: boardingSelect,
             });
     const data = rows.slice(0, query.limit).map((row) => ({

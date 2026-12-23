@@ -1,0 +1,31 @@
+{
+  "verdict": "MOUNT",
+  "built_on": "approver grants de17820a54",
+  "spec": "features/feature-30 FR-039",
+  "what": [
+    "ApproverGrantsHttpModule mounted; the two writes step up for ROLE_GRANT",
+    "three DISABLED rows, byte-identical to the preparer's fb23e8322b (release-catalogue.entries.ts blob 9d2b8798e3), with an equal fragment; requirement BP-BLUEPRINT-0420-001, on none of lists A, B or C (checked by approver-nominations.entries.spec.ts)",
+    "APPROVER_NOMINATION_WITHDRAW_ONLY bound to the registered SYNC_CONFLICT class",
+    "approver-path-school.guard.ts: the gate matched the session's school only, so a manifest for one school admitted a write to another school the caller also administers",
+    "the list states its paging mode"
+  ],
+  "spec_tests": {
+    "approver-nominations.release.http.spec.ts": "Tests: 23 passed, 23 total",
+    "approver-nominations.http.spec.ts": "Tests: 41 passed, 41 total",
+    "approver-nominations.entries.spec.ts": "Tests: 9 passed, 9 total",
+    "approver-nominations.mount.spec.ts": "Tests: 1 passed, 1 total",
+    "approver-error-contract.spec.ts": "Tests: 2 passed, 2 total"
+  },
+  "for_the_signer": "a manifest that lists these operations needs a stream_bounds entry for each, or the fence answers 503 RESPONSE_UNBOUNDED",
+  "for_the_preparer": [
+    "G5.5 pins, measured on the mount: COMPILED_BINDINGS 3244 (from 3241), TYPED_CATALOGUE_BINDINGS 172 (from 169); with both set the census passed 6 of 6",
+    "FR-003 route survival passed with the mount (run before the last two merges, which add no route)",
+    "regenerate operation-catalogue.json: on this branch it is stale by exactly these routes",
+    "the row comment taken from fb23e8322b says no module mounts the controller; that is no longer true",
+    "the three ids are not classified in the separation-of-duty census on this branch (fb23e8322b does it)"
+  ],
+  "not_done": [
+    "registry gap (a new grant writer nobody registers): not built",
+    "no verifier, Docker suite or full suite"
+  ]
+}

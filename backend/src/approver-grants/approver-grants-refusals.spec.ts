@@ -224,7 +224,7 @@ describe('issue and withdrawal refusals (FR-021, FR-023, FR-025)', () => {
 
   it('refuses a backdated start with its own code', async () => {
     await refused(
-      { effectiveFrom: new Date('2026-12-22T09:59:59.000Z'), effectiveTo: END },
+      { effectiveFrom: new Date(NOW.getTime() - 1000), effectiveTo: END },
       'APPROVER_BACKDATE_REFUSED',
     );
   });

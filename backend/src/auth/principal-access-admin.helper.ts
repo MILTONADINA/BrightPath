@@ -3,6 +3,11 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { EXIT_WORK_ITEM_KINDS } from '../common/capabilities/principal-capabilities.capabilities';
 import { evaluatePrincipalAuthority } from '../common/graph-principal-capabilities-policy-helper';
+import {
+  canonicalActor,
+  canonicalPersonId,
+  canonicalSchoolId,
+} from './canonical-ids.helper';
 import { refuse, requestDigest } from './principal-capabilities.helper';
 import {
   EXIT_ITEM_INITIAL_STATE,
@@ -35,9 +40,14 @@ export interface ExitFenceRow {
 /** Schedules an exit fence with one separately reported work item per duty (FR-013, FR-017). */
 export async function scheduleExitFence(
   deps: PrincipalAccessAdminDeps,
-  actor: PrincipalActor,
-  dto: PrincipalCapabilitiesExitFenceDto,
+  caller: PrincipalActor,
+  body: PrincipalCapabilitiesExitFenceDto,
 ) {
+  // One spelling before the own-exit check, digest and write (FR-034).
+  const actor = canonicalActor(caller);
+  const dto = { ...body };
+  dto.principal_id = canonicalPersonId(dto.principal_id);
+  dto.organization_id = canonicalSchoolId(dto.organization_id);
   if (dto.principal_id === actor.principalId) {
     refuse(
       ErrorCode.ACCESS_GRANT_SELF_ESCALATION,

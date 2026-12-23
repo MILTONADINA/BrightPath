@@ -11,6 +11,13 @@ import { issueGrantIn } from '../auth/principal-grant-issue.helper';
 import type { GrantRecord } from '../auth/principal-grant.store';
 import { approverOperation } from './approver-families';
 import { appendNominationEnding } from './approver-grants-ending.helper';
+import {
+  canonicalPersonId,
+  canonicalRecordId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../auth/canonical-ids.helper';
+import { requireId, requirePresent } from './approver-grants-ids.helper';
 import { nominations, type SchoolGrant } from './approver-grants-read.helper';
 import {
   assertNominee,
@@ -25,11 +32,18 @@ export interface NominationInput {
   family: string;
   personId: string;
   intentId: string;
-  effectiveFrom: Date;
+  /** Omitted: the database time read under the school lock (FR-031). */
+  effectiveFrom?: Date;
   effectiveTo: Date;
   reason: string;
   supersedesGrantId?: string;
 }
+
+const canonicalActor = (actor: PrincipalActor): PrincipalActor => ({
+  ...actor,
+  tenantId: requirePresent(actor.tenantId, canonicalTenantId),
+  principalId: requirePresent(actor.principalId, canonicalPersonId),
+});
 
 /** Internal application service; no HTTP route or release operation is enabled.
  * All transitions share the existing school grant lock and recheck authority
@@ -38,13 +52,30 @@ export interface NominationInput {
 export class ApproverGrantsLifecycle {
   constructor(private readonly prisma: PrismaService) {}
 
-  async issue(actor: PrincipalActor, input: NominationInput) {
+  async issue(caller: PrincipalActor, request: NominationInput) {
+    const actor = canonicalActor(caller);
+    // One spelling before any comparison, digest, lock or write (FR-034).
+    const input: NominationInput = {
+      ...request,
+      organizationId: requireId(request.organizationId, canonicalSchoolId),
+      personId: requireId(request.personId, canonicalPersonId),
+      intentId: requirePresent(request.intentId, canonicalRecordId),
+      ...(request.supersedesGrantId === undefined
+        ? {}
+        : {
+            supersedesGrantId: requireId(
+              request.supersedesGrantId,
+              canonicalRecordId,
+            ),
+          }),
+    };
     const operation = approverOperation(input.family);
     requireReason(input.reason);
+    const given = input.effectiveFrom;
     if (
-      !Number.isFinite(input.effectiveFrom.getTime()) ||
+      (given && !Number.isFinite(given.getTime())) ||
       !Number.isFinite(input.effectiveTo.getTime()) ||
-      input.effectiveTo <= input.effectiveFrom
+      (given && input.effectiveTo <= given)
     )
       throw new ConflictException({ code: 'APPROVER_WINDOW_INVALID' });
     const digest = requestDigest({
@@ -76,8 +107,11 @@ export class ApproverGrantsLifecycle {
           throw new ConflictException({ code: 'APPROVER_INTENT_CONFLICT' });
         return prior;
       }
-      if (input.effectiveFrom < at)
+      if (given && given < at)
         throw new ConflictException({ code: 'APPROVER_BACKDATE_REFUSED' });
+      const effectiveFrom = given ?? at;
+      if (input.effectiveTo <= effectiveFrom)
+        throw new ConflictException({ code: 'APPROVER_WINDOW_INVALID' });
       if (input.supersedesGrantId) {
         const parent = await nominationTarget(
           tx,
@@ -117,7 +151,7 @@ export class ApproverGrantsLifecycle {
         forbidden_purposes: [],
         delegable: false,
         mfa_condition: 'NONE',
-        effective_from: input.effectiveFrom,
+        effective_from: effectiveFrom,
         effective_to: input.effectiveTo,
       };
       const { grant } = await issueGrantIn(
@@ -143,8 +177,8 @@ export class ApproverGrantsLifecycle {
   }
 
   async revoke(
-    actor: PrincipalActor,
-    input: {
+    caller: PrincipalActor,
+    request: {
       organizationId: string;
       family: string;
       grantId: string;
@@ -152,6 +186,13 @@ export class ApproverGrantsLifecycle {
       reason: string;
     },
   ) {
+    const actor = canonicalActor(caller);
+    const input = {
+      ...request,
+      organizationId: requireId(request.organizationId, canonicalSchoolId),
+      grantId: requireId(request.grantId, canonicalRecordId),
+      intentId: requirePresent(request.intentId, canonicalRecordId),
+    };
     approverOperation(input.family);
     requireReason(input.reason);
     const digest = requestDigest({

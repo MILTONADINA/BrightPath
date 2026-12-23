@@ -49,8 +49,10 @@ describe('the exit adapter ending (FR-025)', () => {
     const scheduled = w.nominated({ version: 1, effective_from: END });
     w.nominated({ organization_id: SIBLING });
     const before = structuredClone(w.db.access_grants.rows);
-    const result = await endNominations(w.tx, exit());
-    expect([...result.ended].sort()).toEqual([live.id, scheduled.id].sort());
+    await expect(endNominations(w.tx, exit())).resolves.toEqual({ ended: 2 });
+    expect(
+      w.db.access_grant_revocations.rows.map((row) => row.grant_id).sort(),
+    ).toEqual([live.id, scheduled.id].sort());
     expect(w.db.access_grants.rows).toEqual(before);
     expect(w.db.access_grant_revocations.rows).toHaveLength(2);
     expect(w.db.access_grant_events.rows).toEqual(
@@ -72,11 +74,24 @@ describe('the exit adapter ending (FR-025)', () => {
     expect(lockKeys(w)).toEqual([`access-role-grants:${TENANT}:${SCHOOL}`]);
   });
 
+  it('leaves rows of another tenant alone, and their withdrawal facts end nothing here', async () => {
+    const w = world();
+    const live = w.nominated({ version: 1 });
+    w.nominated({ tenant_id: FOREIGN });
+    // Another tenant's fact, and another school's, that name this row.
+    w.db.access_grant_revocations.rows.push(
+      { tenant_id: FOREIGN, organization_id: SCHOOL, grant_id: live.id },
+      { tenant_id: TENANT, organization_id: SIBLING, grant_id: live.id },
+    );
+    await expect(endNominations(w.tx, exit())).resolves.toEqual({ ended: 1 });
+    expect(w.db.access_grant_revocations.rows.at(-1)?.grant_id).toBe(live.id);
+  });
+
   it('does nothing for a nomination that already ended, so a resumed run succeeds', async () => {
     const w = world();
     w.nominated({ version: 1 });
     await endNominations(w.tx, exit());
-    await expect(endNominations(w.tx, exit())).resolves.toEqual({ ended: [] });
+    await expect(endNominations(w.tx, exit())).resolves.toEqual({ ended: 0 });
     expect(w.db.access_grant_revocations.rows).toHaveLength(1);
     expect(w.db.access_grant_events.rows).toHaveLength(1);
   });
@@ -94,7 +109,16 @@ describe('the exit adapter ending (FR-025)', () => {
     const w = world();
     await expect(
       endNominations(w.tx, exit({ actorId: PERSON })),
-    ).resolves.toEqual({ ended: [] });
+    ).resolves.toEqual({ ended: 0 });
+  });
+
+  it('ends a nomination whatever its family: the database keeps every one append-only', async () => {
+    const w = world();
+    const retired = w.nominated({
+      operations: ['school.named_approver.a_family_no_longer_listed'],
+    });
+    await expect(endNominations(w.tx, exit())).resolves.toEqual({ ended: 1 });
+    expect(w.db.access_grant_revocations.rows[0].grant_id).toBe(retired.id);
   });
 
   it('ends every page of nominations', async () => {
@@ -102,8 +126,13 @@ describe('the exit adapter ending (FR-025)', () => {
     // Ordered ids: the in-memory store does not sort, the database does.
     for (let index = 0; index < 201; index++)
       w.nominated({ id: `grant-${String(index).padStart(3, '0')}` });
-    const result = await endNominations(w.tx, exit());
-    expect(new Set(result.ended).size).toBe(201);
+    await expect(endNominations(w.tx, exit())).resolves.toEqual({
+      ended: 201,
+    });
+    expect(
+      new Set(w.db.access_grant_revocations.rows.map((row) => row.grant_id))
+        .size,
+    ).toBe(201);
   });
 
   it('recognises a nomination by its operation, whatever family', () => {
@@ -123,8 +152,12 @@ describe('the data-erasure adapter ending (FR-025)', () => {
     w.nominated({ tenant_id: FOREIGN });
     w.nominated({ principal_id: OTHER });
     const before = structuredClone(w.db.access_grants.rows);
-    const result = await endNominations(w.tx, erasure());
-    expect([...result.ended].sort()).toEqual([first.id, second.id].sort());
+    await expect(endNominations(w.tx, erasure())).resolves.toEqual({
+      ended: 2,
+    });
+    expect(
+      w.db.access_grant_revocations.rows.map((row) => row.grant_id).sort(),
+    ).toEqual([first.id, second.id].sort());
     expect(w.db.access_grants.rows).toEqual(before);
     expect(lockKeys(w)).toEqual([
       `access-role-grants:${TENANT}:${SCHOOL}`,
@@ -147,7 +180,7 @@ describe('the data-erasure adapter ending (FR-025)', () => {
   it('takes no lock and writes nothing for a person who was never named', async () => {
     const w = world();
     await expect(endNominations(w.tx, erasure())).resolves.toEqual({
-      ended: [],
+      ended: 0,
     });
     expect(w.db.$executeRaw).not.toHaveBeenCalled();
     expect(w.db.access_grant_revocations.rows).toHaveLength(0);

@@ -1,7 +1,7 @@
 {
   "verdict": "FIX",
   "head": "6e229ef6f1fec07f8841a227845d3edc323a0976",
-  "verdict_reason": "AC3 is not proven and checks 2, 5 and 6 fail. One unnamed person can drive stage, decide and publish alone by supplying other people's ids, and on a migrated database no identifier mapping can be published at all. Not REJECT: the wave has no HTTP route and no caller of CataloguePublicationService outside its module and specs, so nothing is reachable in production today, and the approach (the request-scoped named approver behind the review port) can be repaired. The first finding must be closed before any route or caller is added.",
+  "verdict_reason": "AC3 is not proven and checks 2, 5 and 6 fail. One unnamed person can drive stage, decide and publish alone by supplying other people's ids, and on a migrated database no identifier mapping can be published at all. Not REJECT: the wave has no HTTP route and no caller of CataloguePublicationService outside its own module and specs (the university hits are a different class, UniversityCataloguePublicationService; only AppModule and the wave module import PlatformModule; the module branch added no controller), so nothing is reachable in production today, and the approach (the request-scoped named approver behind the review port) can be repaired. The first finding must be closed before any route or caller is added.",
   "findings": [
     {
       "file": "backend/src/platform/catalogue-publication.service.ts",
@@ -17,9 +17,9 @@
       "line": 75,
       "clause": "AC3; check 6 (stable refusal codes)",
       "severity": "medium",
-      "command": "node --test <scratch>/pgprobe.test.mjs (real publication helpers on the whole migration chain in PGlite, stub review port)",
+      "command": "node --test <scratch>/pgprobe.test.mjs (real publication helpers on the whole migration chain in PGlite, stub review port; the last line is from the run before a connection row was planted)",
       "last_line": "Q1-own-school publish ERR raw db error 23503: insert or update on table \"identifier_mappings\" violates foreign key constraint \"identifier_mappings_connection_fkey\"",
-      "what": "identifier_mappings.connection references exchange_connections(connection). The only writer of exchange_connections found under backend/src and supabase is this file's exchange_connections case, a platform family that always refuses, and the replayed chain seeds no row. So J195 cannot publish on a fresh database: the caller gets a raw database error, not a stable code. With one connection row planted by hand the same three steps succeed. AC3's positive half holds only against the in-memory mock, which has no foreign keys. The builder's report does not mention this dependency. Repair: refuse with a stable code when no published connection exists (as exchange_schema_versions does) and report J195 as blocked on a connection source."
+      "what": "identifier_mappings.connection references exchange_connections(connection). The only writer of exchange_connections found under backend/src and supabase is this file's exchange_connections case, a platform family that always refuses, and the replayed chain holds 0 rows in exchange_connections. So J195 cannot publish on a fresh database: the caller gets a raw database error, not a stable code. With one connection row planted by hand the same three steps succeed. AC3's positive half holds only against the in-memory mock, which has no foreign keys. The builder's report does not mention this dependency. Repair: refuse with a stable code when no published connection exists (as exchange_schema_versions does) and report J195 as blocked on J193 (exchange_connections), which refuses for want of a platform reviewer."
     },
     {
       "file": "backend/src/platform/catalogue-publication-source.helper.ts",
@@ -168,6 +168,7 @@
     "No Docker canonical backend verification, no full backend suite, no scripts/ci-local-gates.sh, nothing on staging or a device.",
     "The real NamedApproverService was not run against a real database: the PGlite probes used a stub review port, and the probes through the built module used the in-memory database.",
     "No concurrency or lock race test against a PostgreSQL server; lock order was checked only by the spec and its mutants (M16, M17).",
-    "Dart SDK generators not run, so packages/dart-sdk freshness is unknown."
+    "Dart SDK generators not run, so packages/dart-sdk freshness is unknown.",
+    "No probe of self-review with an upper-cased id. The first finding covers the same separation hole."
   ]
 }

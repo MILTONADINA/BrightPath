@@ -112,6 +112,19 @@ describe('BackupService', () => {
   });
 
   describe('getStatus', () => {
+    it('counts only the caller tenant rows in every table', async () => {
+      await service.getStatus('tenant-1');
+
+      for (const table of ['students', 'staff', 'invoices'] as const) {
+        expect(mockPrismaService[table].count.mock.calls).toEqual([
+          [{ where: { tenant_id: 'tenant-1' } }],
+        ]);
+      }
+      expect(mockPrismaService.grades.count.mock.calls).toEqual([
+        [{ where: { deleted_at: null, tenant_id: 'tenant-1' } }],
+      ]);
+    });
+
     it('should return backup status for a tenant', async () => {
       const result = await service.getStatus('tenant-1');
 

@@ -30,7 +30,8 @@
 --   payroll_run_grants, payroll_runs, payroll_rule_sets, then the functions
 --   payroll_core_append_only(), payroll_runs_guard(), payroll_approvals_bind_run().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261127020000_gate73_history_no_truncate_guards).
+--   (20261223120000_payroll_cohort_member_no_payee_account,
+--   20261127020000_gate73_history_no_truncate_guards).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

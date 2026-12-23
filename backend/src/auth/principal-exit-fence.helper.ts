@@ -5,6 +5,10 @@ import {
   EXIT_WORK_ITEM_KINDS,
   type ExitWorkItemKind,
 } from '../common/capabilities/principal-capabilities.capabilities';
+import {
+  endNominations,
+  isApproverNomination,
+} from '../approver-grants/approver-grants-ending.helper';
 import { revokeAllUserSessions } from './session-tracking.helper';
 import {
   createPrismaGrantStore,
@@ -41,6 +45,9 @@ export const EXIT_ITEM_INITIAL_STATE: Record<ExitWorkItemKind, ExitItemState> =
 
 type ExitClient = GrantClient;
 
+/** The store's own list page. */
+const EXIT_LIST_PAGE = 100;
+
 /** Deterministic UUID-shaped intent so a resumed run replays instead of duplicating. */
 export function derivedIntentId(...parts: string[]): string {
   const h = createHash('sha256').update(parts.join('|')).digest('hex');
@@ -54,6 +61,71 @@ export function exitDisposition(
   const kept = grant.operations.filter((o) => EXIT_PRESERVED_OPERATIONS.has(o));
   if (kept.length === 0) return 'REVOKE';
   return kept.length === grant.operations.length ? 'KEEP' : 'NARROW';
+}
+
+/** The row cap of the store's live-grant read. */
+const EXIT_GRANT_CAP = 200;
+
+/** Every grant row of the leaver at the fence's school, page by page. */
+async function schoolGrantRows(
+  store: GrantStore,
+  fence: {
+    tenant_id: string;
+    organization_id: string;
+    principal_id: string;
+  },
+): Promise<GrantRecord[]> {
+  const rows: GrantRecord[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const page = await store.listGrants({
+      tenantId: fence.tenant_id,
+      organizationId: fence.organization_id,
+      principalId: fence.principal_id,
+      cursor,
+      take: EXIT_LIST_PAGE,
+    });
+    rows.push(...page);
+    if (page.length < EXIT_LIST_PAGE) return rows;
+    cursor = page[page.length - 1].id;
+  }
+}
+
+/**
+ * The grants this run of the fence has to end. A withdrawn nomination keeps
+ * status ACTIVE and so fills the capped read, on this run and every later one
+ * (FEATURE-30 FR-036), so a cut read is never acted on: every row of the school
+ * is read, and the cap limits how many of the grants still to end one run takes.
+ * A run that ends them leaves the next run fewer.
+ */
+async function fenceableGrants(
+  store: GrantStore,
+  fence: {
+    tenant_id: string;
+    organization_id: string;
+    principal_id: string;
+  },
+  now: Date,
+): Promise<{ grants: GrantRecord[]; complete: boolean }> {
+  const capped = await store.findLiveGrantSet({
+    tenantId: fence.tenant_id,
+    principalId: fence.principal_id,
+    organizationId: fence.organization_id,
+    at: now,
+  });
+  if (capped.complete) return capped;
+  const toEnd = (await schoolGrantRows(store, fence)).filter(
+    (g) =>
+      g.status === 'ACTIVE' &&
+      g.effective_from <= now &&
+      (g.effective_to === null || g.effective_to > now) &&
+      !isApproverNomination(g.operations) &&
+      exitDisposition(g) !== 'KEEP',
+  );
+  return {
+    grants: toEnd.slice(0, EXIT_GRANT_CAP),
+    complete: toEnd.length <= EXIT_GRANT_CAP,
+  };
 }
 
 /**
@@ -72,15 +144,13 @@ export async function fenceGrants(
   },
   now: Date,
 ): Promise<{ fenced: number; complete: boolean }> {
-  const { grants: live, complete } = await store.findLiveGrantSet({
-    tenantId: fence.tenant_id,
-    principalId: fence.principal_id,
-    organizationId: fence.organization_id,
-    at: now,
-  });
+  const { grants: live, complete } = await fenceableGrants(store, fence, now);
   let fenced = 0;
+  // A nomination is append-only: endExitNominations ends it, never this loop.
   for (const grant of live.filter(
-    (g) => g.organization_id === fence.organization_id,
+    (g) =>
+      g.organization_id === fence.organization_id &&
+      !isApproverNomination(g.operations),
   )) {
     const disposition = exitDisposition(grant);
     if (disposition === 'KEEP') continue;
@@ -114,6 +184,48 @@ export async function fenceGrants(
     fenced += 1;
   }
   return { fenced, complete };
+}
+
+/** Whether the leaver has any nomination row at the fence's school. */
+async function holdsNomination(
+  store: GrantStore,
+  fence: Parameters<typeof fenceGrants>[1],
+): Promise<boolean> {
+  const rows = await schoolGrantRows(store, fence);
+  return rows.some((grant) => isApproverNomination(grant.operations));
+}
+
+/**
+ * Ends the leaver's school-named nominations at the fence's school, live and
+ * scheduled, by appending a revocation (FEATURE-30 FR-025). Already ended ones
+ * are left alone, so a resumed run is safe. Returns how many it ended.
+ */
+async function endExitNominations(
+  tx: Prisma.TransactionClient,
+  store: GrantStore,
+  fence: Parameters<typeof fenceGrants>[1],
+): Promise<number> {
+  if (!(await holdsNomination(store, fence))) return 0;
+  const { ended } = await endNominations(tx, {
+    tenantId: fence.tenant_id,
+    personId: fence.principal_id,
+    actorId: fence.created_by,
+    organizationId: fence.organization_id,
+    reason: 'EXIT_FENCE',
+    intent: (grant) => {
+      const intentId = derivedIntentId(
+        'exit',
+        fence.id,
+        grant.id,
+        String(grant.version),
+      );
+      return {
+        intentId,
+        digest: intentId.replace(/-/g, '').padEnd(64, '0'),
+      };
+    },
+  });
+  return ended.length;
 }
 
 /**
@@ -209,9 +321,11 @@ export async function runExitFence(
     try {
       let complete = false;
       await run(async (tx) => {
-        const read = await fenceGrants(storeFor(tx), fence, now);
+        const store = storeFor(tx);
+        const nominations = await endExitNominations(tx, store, fence);
+        const read = await fenceGrants(store, fence, now);
         complete = read.complete;
-        const fenced = read.fenced;
+        const fenced = read.fenced + nominations;
         // The exit proceeds only on a complete read: the fenced grants commit,
         // the item stays retryable and the sessions item keeps waiting.
         await setItem(

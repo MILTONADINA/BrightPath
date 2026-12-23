@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { type GrantScopeKind } from '../common/capabilities/principal-capabilities.capabilities';
+import { ErrorCode } from '../common/errors/error-codes';
+import { lockPersonDuties } from './person-duty-lock.helper';
+import { refuse } from './principal-capabilities.helper';
 
 /** One grant row (FEATURE-30). Authority comes only from these, never a label. */
 export interface GrantRecord {
@@ -51,6 +54,12 @@ export interface DutyConflictRecord {
   operation_b: string;
 }
 
+/** A duty held: tenant-wide when `organization_id` is null. */
+export interface HeldDuty {
+  organization_id: string | null;
+  operations: string[];
+}
+
 /**
  * Every read and write carries the tenant and, where school-scoped, the leaf
  * school explicitly: backend Prisma bypasses RLS (CLAUDE.md rule 8).
@@ -100,6 +109,18 @@ export interface GrantStore {
     tenantId: string,
     organizationId: string | null,
   ): Promise<DutyConflictRecord[]>;
+  /** The per-person duty lock, to the end of this transaction (FR-037). */
+  lockPerson(tenantId: string, principalId: string): Promise<void>;
+  /**
+   * Every duty the person holds or is scheduled to hold, tenant-wide and at
+   * every school, rows ended by a revocation fact excluded. Read to the end,
+   * so it is never partial (FR-038).
+   */
+  findHeldDuties(input: {
+    tenantId: string;
+    principalId: string;
+    at: Date;
+  }): Promise<HeldDuty[]>;
   createGrant(grant: NewGrant): Promise<GrantRecord>;
   /** Applies `patch` only when the row still has `expectedVersion`; returns rows changed. */
   transitionGrant(input: {
@@ -118,12 +139,23 @@ const LIVE_GRANT_MAX = 200;
 /** PrismaService or a transaction client; only the root client can open a transaction. */
 export type GrantClient = Prisma.TransactionClient & { $transaction?: unknown };
 
+/** The tables the store touches, so a writer holding a narrower client can use it. */
+type GrantStoreClient = Pick<
+  Prisma.TransactionClient,
+  | 'access_grants'
+  | 'access_grant_events'
+  | 'access_grant_revocations'
+  | 'access_duty_conflicts'
+  | 'organizations'
+  | '$executeRaw'
+> & { $transaction?: unknown };
+
 type InteractiveTransaction = (
   fn: (tx: Prisma.TransactionClient) => Promise<unknown>,
 ) => Promise<unknown>;
 
 /** Prisma adapter. `client` is the root PrismaService or a transaction client. */
-export function createPrismaGrantStore(client: GrantClient): GrantStore {
+export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
   const store: GrantStore = {
     async transaction<T>(fn: (s: GrantStore) => Promise<T>): Promise<T> {
       const open = client.$transaction as InteractiveTransaction | undefined;
@@ -201,14 +233,53 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
       return row !== null;
     },
     async dutyConflicts(tenantId, organizationId) {
-      return client.access_duty_conflicts.findMany({
+      const rules = await client.access_duty_conflicts.findMany({
         where: {
           tenant_id: tenantId,
           OR: [{ organization_id: null }, { organization_id: organizationId }],
         },
         select: { operation_a: true, operation_b: true },
-        take: LIVE_GRANT_MAX,
+        take: LIVE_GRANT_MAX + 1,
       });
+      // Part of the rules proves nothing about the rest (INV-TRUTH-004).
+      if (rules.length > LIVE_GRANT_MAX)
+        refuse(
+          ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+          'This combination of duties is not allowed',
+        );
+      return rules;
+    },
+    lockPerson: (tenantId, principalId) =>
+      lockPersonDuties(client, tenantId, principalId),
+    async findHeldDuties({ tenantId, principalId, at }) {
+      const held: HeldDuty[] = [];
+      let after: string | undefined;
+      for (;;) {
+        const rows = await client.access_grants.findMany({
+          where: {
+            tenant_id: tenantId,
+            principal_id: principalId,
+            status: 'ACTIVE',
+            OR: [{ effective_to: null }, { effective_to: { gt: at } }],
+            ...(after ? { id: { gt: after } } : {}),
+          },
+          orderBy: { id: 'asc' },
+          take: LIVE_GRANT_MAX,
+        });
+        if (rows.length === 0) return held;
+        const revoked = await client.access_grant_revocations.findMany({
+          where: {
+            tenant_id: tenantId,
+            grant_id: { in: rows.map((row) => row.id) },
+          },
+          select: { grant_id: true },
+          take: LIVE_GRANT_MAX,
+        });
+        const ended = new Set(revoked.map((row) => row.grant_id));
+        held.push(...rows.filter((row) => !ended.has(row.id)));
+        if (rows.length < LIVE_GRANT_MAX) return held;
+        after = rows[rows.length - 1].id;
+      }
     },
     async createGrant(grant) {
       const row = await client.access_grants.create({

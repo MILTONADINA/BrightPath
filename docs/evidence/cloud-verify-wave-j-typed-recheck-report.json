@@ -1,0 +1,81 @@
+{
+  "verdict": "ACCEPT",
+  "head": "02ef91d7493fdd03ead866a27cbb69dcee4b3fdb",
+  "base_branch": "feature/cloud-wave-j-fix2-20261222",
+  "diff": "86c32be5fcddb489583f672cdf5a3d5f7d5d8792...02ef91d7493fdd03ead866a27cbb69dcee4b3fdb (code head 7a2f5c12; the commit after it changes only docs/evidence/cloud-wave-j-fix2-report.json)",
+  "judged": [
+    "The content jsonb column is gone from migration 20261223060300 and from the Prisma model. Six typed columns hold the facts, and a CHECK gives each kind all of its own values and none of another kind's.",
+    "Final guard body (20261223060301): tenant, school, kind, signer and every value column must match, the purposes as a set. An absent record and an author signing are still refused.",
+    "The service filter and the intent replay name all six columns, with null or empty where the kind has none, so no filter is dropped.",
+    "No expect was weakened in the edited specs: the changes are the fixture shape and new typed-column cases.",
+    "Both edited migrations are absent from origin/dev and origin/main, so editing them in place leaves no integrated database on the old shape."
+  ],
+  "criteria": [
+    {
+      "criterion": "Typed columns, record behaviour, author and unnamed person refused",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-named-publication.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       46 passed, 46 total"
+    },
+    {
+      "criterion": "Who may author and which record counts",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       36 passed, 36 total"
+    },
+    {
+      "criterion": "Publication refusals",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-policy-publication.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       65 passed, 65 total"
+    },
+    {
+      "criterion": "Publication provenance",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-provenance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "criterion": "Effective window",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-window.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       29 passed, 29 total"
+    },
+    {
+      "criterion": "Wave j wiring",
+      "command": "pnpm --filter backend exec jest src/wiring/wave-j.wiring.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "criterion": "Database guard on a real local PostgreSQL 16 (throwaway cluster, no Docker, no hosted database)",
+      "command": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs",
+      "last_line": "PASS wave j persistence: 24 authorship rows, 47 audit rows"
+    },
+    {
+      "criterion": "Gate [72] shows no finding of this piece (the script still exits 1, see follow_ups)",
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "last_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_policy_versions.evidence_provenance - no versioned extension registration (validator, index plan, migration cases)",
+      "note": "admission_publication_authorships is not listed. The three NEW lines are evidence_provenance on the capacity, expiry and policy version tables."
+    },
+    {
+      "criterion": "Backend type check",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0, no output"
+    },
+    {
+      "criterion": "Required check: unbounded queries",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8295 backend files, 1699 findMany calls, zero unbounded"
+    },
+    {
+      "criterion": "Required check: god files",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8235 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Gate [72] stays red: admission_capacity_versions, admission_expiry_policy_versions and admission_policy_versions each hold an unregistered evidence_provenance jsonb column. They come from commit 688220e64 (admissions base, before the first wave j commit), not from this piece. Register or retype them before the join.",
+    "LOW, by reading only, not run: in 20261223060301 the purposes are compared by array containment, which ignores dimensions. A direct database insert of a two-dimensional array with the same elements would now match the record, where the jsonb comparison refused it. The service writes only flat arrays, the values are the same and the author is still refused.",
+    "docs/evidence/b86-wave-j-persistence.mjs is the only proof of the database guard run here; the builder reports it is not wired into a gate."
+  ],
+  "not_done": [
+    "The --mutate runs of the persistence script (no test campaign, per the brief).",
+    "Other gate sections, eslint and the migration parity suite."
+  ]
+}

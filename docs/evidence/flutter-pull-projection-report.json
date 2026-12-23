@@ -2,13 +2,22 @@
   "first_line": "SCHEMA VERSION 10 TAKEN BY THIS BRANCH",
   "verdict": "DONE on the host: AC1 to AC6, FR-030 and the FR-016 and FR-017 native row proofs pass; no device proof and no independent review yet",
   "base": "44978dfb4c",
+  "repair_round_1_school_change": {
+    "source": "verifier probes on fdc8f7bf3d, relayed by the CTO",
+    "a_first_pull_across_a_school_change": {"red": "Expected: PullOutcome.fenced / Actual: PullOutcome.applied", "cause": "hydration wipes the old school's data before it publishes the new school; the held fence still named the old school and the wiped copy looked untouched", "fix": "the fence is held in the same tick a re-hydration starts and released by the next activation", "mutant": "hold() does not hold: AC-7 and the reload test fail"},
+    "b_revocation_after_a_school_switch": {"red": "Expected: 'SYNC.LEASE.REVOKED' / Actual: 'PARTITION_FENCED' (five writers), and Actual: <null> with nothing stored", "fix": "lost authority is recorded before any fence check; it replaces a weaker lock and leaves a locked record when nothing is stored", "mutant": "pull revocation behind the fence check: AC-8 refused pull and the nothing-stored test fail; no record when nothing is stored: three tests fail"},
+    "covering_run": "+1055: All tests passed!",
+    "changed_expectation": "a late preload with nothing stored returned SYNC.PRELOAD.SCOPE_REVOKED; it now returns the real revocation code, because the record now exists",
+    "consequence": "a 401 or 403 on a partition with nothing stored now leaves it locked until a preload succeeds or the store is wiped, as it already did where a descriptor existed",
+    "consequence_of_the_hold": "an answer that arrives while the session is re-established is dropped, even for the same school; the next request fetches it again"
+  },
   "repair_round_1_follow_up": {
     "stale_page": {"red": "a two page preload of a dataset stale: Expected: <2> / Actual: <1>", "green": "passes; the loop is run once per state a page can write", "commit": "e7d3c31e0c"},
     "late_resync_refusal": {"decision": "CTO: dropped against a replaced copy; a refusal for lost authority applies however late", "red": "Expected: PullOutcome.incomplete / Actual: PullOutcome.fullResyncRequired (two tests)", "green": "passes; a late revocation still locks", "commit": "bf420617ea"},
     "row_titles": {"titles": "FR-031 (AC-1) to (AC-6) in pull_projection_revocation_test.dart", "commit": "14e1af31d6"},
     "mutants_killed_on_this_head": ["AC-1 preload commit skips the copy check", "AC-1 and AC-2 revocations ignored", "AC-3 and AC-6 writes ignored", "AC-4 a locked copy is never refreshed"],
     "covering_run": "+1045: All tests passed!",
-    "limit": "a revocation answered after the partition was switched away is not applied to it (FR-017 fence); FR-031 says so"
+    "limit": "superseded by repair_round_1_school_change: a revocation now applies after a switch too"
   },
   "repair_round_1": {
     "verifier_report": "verifier-flutter-pull-projection-57617781bc.json (FIX at 57617781bc)",

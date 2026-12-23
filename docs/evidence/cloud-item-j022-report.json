@@ -1,0 +1,134 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The lifecycle is built, registered and tested, but the school-named approver adapter is not on dev, so the port is bound to a refusing default and nobody can be the approver yet. The pinned release census test is red on this branch.",
+  "items": [
+    {
+      "item": "J022 research_family_activations lifecycle",
+      "base": "dev@44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+      "branch": "feature/cloud-item-j022-20261222",
+      "state": "PARTIAL"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "Only the school-named research approver owns the catalogue; role, administrator and operator get nothing; fail closed (O81)",
+      "clause": "FR-025, features/feature-77-research-supervision.md:155",
+      "test": "backend/src/university/research-catalogue/research-catalogue.spec.ts::refuses activate, revoke and list for anyone not named, writing nothing; ::refuses every operation while no approver adapter is bound; research-catalogue.http.spec.ts::refuses an impersonated session before the approver check or any read",
+      "red": "Expected pattern: /No approver named yet/ Received message: \"not implemented\"; HTTP: Expected: 403 Received: 404",
+      "green": "research-catalogue.spec.ts and research-catalogue.http.spec.ts pass",
+      "code": "backend/src/university/research-catalogue/research-catalogue.helper.ts:35; research-catalogue-approver.port.ts:29 (refusing default); research-catalogue.controller.ts:57"
+    },
+    {
+      "criterion": "An activation is explicit, starts at the database clock, is single per family and school, and is replay-safe",
+      "clause": "FR-026, features/feature-77-research-supervision.md:156",
+      "test": "research-catalogue.spec.ts::starts at the database clock and records the actor, reason and intent; ::answers a repeated intent with the first result; ::refuses a second live activation of the family; ::refuses a profile version used before, even once revoked",
+      "red": "Error: not implemented",
+      "green": "research-catalogue.spec.ts passes",
+      "code": "backend/src/university/research-catalogue/research-catalogue-write.helper.ts:52"
+    },
+    {
+      "criterion": "Revocation is by append; history rows are never rewritten; a revoked family reads inactive (O81)",
+      "clause": "FR-027, features/feature-77-research-supervision.md:157",
+      "test": "research-catalogue.spec.ts::appends a revocation, rewrites nothing, and the family reads inactive; research-catalogue.pglite.spec.ts::research_family_activations refuses update, delete and truncate",
+      "red": "Error: not implemented; database: Missing expected rejection.",
+      "green": "research-catalogue.spec.ts and research-catalogue.pglite.spec.ts pass. Mutation proof: removing the reader predicate fails 2 of 20 unit tests; restored.",
+      "code": "backend/src/university/research-catalogue/research-catalogue-write.helper.ts:117; backend/src/university/university-research-authority.helper.ts:146; supabase/migrations/20261223060000_research_family_activation_lifecycle.sql"
+    },
+    {
+      "criterion": "History is readable only by the approver, scoped by tenant and school, keyset-paged at 100 or fewer, and every change is audited",
+      "clause": "FR-028, features/feature-77-research-supervision.md:158",
+      "test": "research-catalogue.spec.ts::lists only this tenant and school, newest first, one page at a time; ::does not page from a cursor outside the school; ::writes one audit row per change, in the school, on the same transaction",
+      "red": "Error: not implemented",
+      "green": "research-catalogue.spec.ts passes",
+      "code": "backend/src/university/research-catalogue/research-catalogue.service.ts:39; research-catalogue.helper.ts:103"
+    },
+    {
+      "criterion": "Done means registered: controller in a registered module, catalogue and OpenAPI regenerated, operations disabled",
+      "clause": "CTO 12-23 brief rule; feature 77 API table rows",
+      "test": "research-catalogue.http.spec.ts::the shipped module answers the release refusal: no profile admits BP-TERTIARY",
+      "red": "Expected: \"RELEASE.OPERATION.DISABLED\" Received: undefined",
+      "green": "node scripts/generate-operation-catalogue.mjs --check, last line: sha256:8e51bb63c032e1d0a0e61e9b681313448a53b298fa8da5a827f906752633f570 count=3329 unclassified=67 check",
+      "code": "backend/src/app.module.ts (ResearchCatalogueModule); backend/src/university/research-catalogue/research-catalogue.module.ts:25; backend/openapi.json; backend/operation-catalogue.json"
+    }
+  ],
+  "lane": [
+    "features/feature-77-research-supervision.md",
+    "supabase/migrations/20261223060000_research_family_activation_lifecycle.sql (new, expand-only: 3 nullable columns, 1 table, constraints, append-only triggers; no existing row moved or rewritten)",
+    "backend/prisma/schema.prisma",
+    "backend/src/university/research-catalogue/** (new module, specs, PGlite runner)",
+    "backend/src/university/university-research-authority.helper.ts (reader excludes revoked activations)",
+    "backend/src/app.module.ts (module registration)",
+    "backend/openapi.json (generated)",
+    "backend/operation-catalogue.json (generated)",
+    "docs/evidence/cloud-item-j022-report.json"
+  ],
+  "waits_on": [
+    "Wave c2 (feature/b86-wave-c2-20261222, read at 69c8b4b4) for the school-named approver grant. Its service was read from source, not compiled or run together with this branch."
+  ],
+  "connecting_lines": [
+    "backend/src/approver-grants/approver-families.ts (on c2): add 'university.research_catalogue', to APPROVER_FAMILIES.",
+    "backend/src/university/research-catalogue/research-catalogue.module.ts: import ApproverGrantsModule and replace useClass: UnboundResearchCatalogueApprover with useExisting: NamedApproverService.",
+    "backend/src/app.module.ts: one merge conflict with c2 (git merge-tree). Keep both sides.",
+    "Optional, after c2: switch the refusal from RESEARCH.AUTHORITY.MISSING to the APPROVER_NOT_NAMED codes c2 registers (feature 30 FR-027).",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59: const COMPILED_BINDINGS = 3241; becomes 3244 on dev alone. Recount after the c2 merge. Tested at 3244 (6 of 6 pass) and reverted; not edited on this branch.",
+    "Run: python3 scripts/masterpiece/reachability.py --write",
+    "Run: node scripts/shared-ts-projection.mjs --write, then the two Dart SDK generators in CLAUDE.md"
+  ],
+  "design_choices": [
+    "Base stays dev@44978dfb: the lifecycle is not on wave c2, so the brief's exception does not apply.",
+    "Approver reached through a port with a refusing default, so c2's adapter is not rebuilt here.",
+    "New approver family university.research_catalogue: the catalogue is a separate authority (FR-001), so no existing research family is reused.",
+    "Revocation goes in a new append-only table, not an update of revoked_at. Rows already ended by revoked_at stay ended.",
+    "At most one live activation per family and school, serialised by an advisory lock. Database clock only; no future scheduling.",
+    "The approver is checked again on a replayed intent. History is readable by the approver only.",
+    "Catalogue routes read no role rows and refuse impersonated sessions."
+  ],
+  "checks": {
+    "jest_src_university_and_family_route_admission": "279 suites, 2464 tests passed (before the final formatting commit)",
+    "jest_research_catalogue_and_research_authority_final": "6 suites, 52 tests passed",
+    "census_and_shared_suites": "839 of 842 suites, 10678 tests passed, 4 failed (see red_on_branch)",
+    "local_postgresql_16": "Ad hoc, not committed: 736 of 736 migrations applied; 5 concurrent activations gave 1 success and 4 conflicts; 5 replays of one intent gave 1 id; 2 concurrent revocations gave 1 success and 1 conflict; UPDATE refused",
+    "gate_36": "PASS at final code (selftest, orphan check, 41 SEC-045 tests)",
+    "gate_43": "PASS at final code",
+    "gate_44": "PASS at final code",
+    "migration_checks": "review, RLS, order, migration-only DDL: PASS",
+    "dto_and_controller_binding_checks": "PASS",
+    "openapi_freshness": "PASS",
+    "tsc_noEmit": "exit 0",
+    "eslint_changed_ts_files": "clean; the .mjs runner is outside the TypeScript project service",
+    "semgrep": "not run: not installed",
+    "full_ci_local_gates": "not run: the brief asks for sections 36, 43 and 44"
+  },
+  "red_on_branch": [
+    "release-operation-disabled.census.G5.5.spec.ts: 3 tests fail because the pinned COMPILED_BINDINGS is 3241 and this branch adds 3 routes (see connecting_lines).",
+    "python3 scripts/masterpiece/reachability.py --check: manifest stale (expected 12687, recorded 12680). Inventory not edited.",
+    "node scripts/shared-ts-projection.mjs --check: packages/shared/src/api/generated/operations.ts lacks the 3 new operations. packages not edited. Dart SDK projections not checked, likely stale too.",
+    "SEC-F18.run-anchored-pattern, one timing test: expected under 250ms, about 670ms in the large run, and failed again alone (13 of 14 pass). It imports no file changed here; not run on the base.",
+    "app-throttler-page-load.SEC-104: worker killed for memory in the large run; 9 of 9 pass alone."
+  ],
+  "findings_outside_lane": [
+    "GET /university/research/:id/authority-status answers 403 'University authorization context is missing' for everyone, reproduced with the real RolesGuard: backend/src/university/university-research-authority.controller.ts has @SkipRoles(), so the guard never sets the role rows universityAuthorizationContext requires. Pre-existing; not fixed. Other university research controllers also use @SkipRoles() and were not checked for the same pattern."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "964ee70d spec(research): activation lifecycle owned by the school-named approver (feature 77 FR-025 to FR-028)",
+    "241f4cff test(research): failing tests for the activation lifecycle, with its unimplemented skeleton",
+    "08fc6d35 feat(research): append-only activation lifecycle owned by the school-named catalogue approver",
+    "a19ab0e5 chore(contract): regenerate OpenAPI and the operation catalogue for the research catalogue routes",
+    "e526c731 spec(research): coverage rows for FR-025 to FR-028",
+    "f5c4bedd style(research): format the research catalogue files",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [
+    "Once c2 and the connecting lines land, each school must name a person for university.research_catalogue; until then every catalogue request is refused."
+  ],
+  "not_done": [
+    "Binding the approver port to the school-named grant (waits on c2).",
+    "Admitting any operation: the three routes answer RELEASE.OPERATION.DISABLED in every runtime.",
+    "Census pin, reachability manifest, shared and Dart projections (outside the lane).",
+    "apps/portal/src/integrations/supabase/types.ts not regenerated.",
+    "No portal or native screen.",
+    "Migration not applied to any hosted database.",
+    "The text of owner-decisions record O81 was not found on the base; it is cited from the brief."
+  ]
+}

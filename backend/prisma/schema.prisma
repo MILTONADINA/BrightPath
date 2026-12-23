@@ -6028,8 +6028,32 @@ model research_family_activations {
   activated_at    DateTime  @db.Timestamptz(6)
   revoked_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  activated_by    String?   @db.Uuid
+  reason          String?
+  intent_id       String?   @db.Uuid
+
+  research_family_activation_revocations research_family_activation_revocations?
 
   @@unique([tenant_id, organization_id, family, profile_version], map: "research_family_activations_profile_key")
+  @@unique([tenant_id, organization_id, id], map: "research_family_activations_scope_key")
+  @@unique([tenant_id, intent_id], map: "research_family_activations_intent_key")
+  @@schema("public")
+}
+
+model research_family_activation_revocations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  activation_id   String   @db.Uuid
+  revoked_by      String   @db.Uuid
+  reason          String
+  intent_id       String   @db.Uuid
+  revoked_at      DateTime @db.Timestamptz(6)
+
+  research_family_activations research_family_activations @relation(fields: [tenant_id, organization_id, activation_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction, map: "research_family_activation_revocations_activation_fkey")
+
+  @@unique([tenant_id, organization_id, activation_id], map: "research_family_activation_revocations_once_key")
+  @@unique([tenant_id, intent_id], map: "research_family_activation_revocations_intent_key")
   @@schema("public")
 }
 

@@ -113,6 +113,7 @@ import { DepartmentsModule } from './departments/departments.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { ExamsModule } from './exams/exams.module';
 import { UniversityModule } from './university/university.module';
+import { ResearchCatalogueModule } from './university/research-catalogue/research-catalogue.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LabModule } from './lab/lab.module';
 import { SettingsModule } from './settings/settings.module';
@@ -321,6 +322,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    ResearchCatalogueModule,
     LearnerMembershipModule,
     UniversityStructureVersionsModule,
     TimetableModule,

@@ -490,7 +490,7 @@
     },
     {
       "file": "scripts/release-artifact-http-census.test.mjs",
-      "change": "NON_CATALOGUED_BINDINGS 2751 -> 2750 (line 127) and TYPED_CATALOGUE_BINDINGS 158 -> 159 (line 129); checked with a temporary edit: 5 of 5 pass",
+      "change": "NON_CATALOGUED_BINDINGS 2751 -> 2750 (line 126) and TYPED_CATALOGUE_BINDINGS 158 -> 159 (line 128); checked with a temporary edit: 5 of 5 pass",
       "failing": "node --test scripts/release-artifact-http-census.test.mjs after the backend build (ci-local-gates [6]): 2750 !== 2751 and 159 !== 158 (2 of 5; the base passes this census)"
     },
     {

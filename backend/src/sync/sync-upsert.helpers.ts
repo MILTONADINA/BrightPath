@@ -48,14 +48,15 @@ export async function validateSyncDto<T extends object>(
   return instance;
 }
 
-/** Server-authoritative last-write-wins: throw 409 (with the server record)
- *  when the server's row is newer than the client's known base version. */
+/** Stale-base check: throw 409 (with the server record) when the server's row
+ *  is newer than the client's known base version. */
 export function assertNoConflict(
   serverUpdatedAt: Date | null | undefined,
   baseUpdatedAt: string | undefined,
   serverRecord: Record<string, unknown>,
 ): void {
-  // No base version supplied ⇒ conflict detection is opt-in; client write wins.
+  // Without a base there is nothing to compare, and this check admits nothing:
+  // every write over a stored row refuses a missing base itself (FR-030).
   if (!serverUpdatedAt || !baseUpdatedAt) return;
   if (serverUpdatedAt.getTime() > new Date(baseUpdatedAt).getTime()) {
     throwSyncConflict(serverRecord);

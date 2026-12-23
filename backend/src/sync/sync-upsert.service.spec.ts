@@ -989,7 +989,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalledTimes(1);
   });
 
-  it('persists the teacher values when Keep my changes sends overwrite intent', async () => {
+  it('persists Keep my changes only against the server version it was chosen against (FR-030)', async () => {
     const storedAt = new Date('2026-06-02T10:00:00.000Z');
     let stored: Record<string, any> = existingGrade({
       entered_by: USER,
@@ -1005,16 +1005,33 @@ describe('SyncUpsertService', () => {
       return stored;
     });
 
+    const keepMine = {
+      ...gradeRaw(),
+      marks_obtained: 93,
+      letter_grade: 'A',
+      remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
+      _client_intent: 'overwrite',
+    };
+
+    // An overwrite intent alone is not a base version.
+    await expect(
+      service.upsert(
+        'grades',
+        { ...keepMine, _base_updated_at: undefined },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: storedAt.toISOString() },
+    });
+    expect(stored).toMatchObject({ marks_obtained: 61 });
+    expect(tx.grades.update).not.toHaveBeenCalled();
+
     const result = await service.upsert(
       'grades',
-      {
-        ...gradeRaw(),
-        marks_obtained: 93,
-        letter_grade: 'A',
-        remarks: 'TEACHER-KEEP-MY-CHANGES-WINS',
-        _base_updated_at: undefined,
-        _client_intent: 'overwrite',
-      },
+      { ...keepMine, _base_updated_at: storedAt.toISOString() },
       USER,
       TENANT,
       TEACHER,

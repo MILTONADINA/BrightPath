@@ -212,6 +212,32 @@ describe('Named approvers (FR-040)', () => {
     expect(screen.queryByText('Approver named.')).not.toBeInTheDocument();
   });
 
+  it.each([
+    [503, 'RELEASE_AUTHORITY_UNAVAILABLE'],
+    [503, 'RELEASE.AUTHORITY.UNAVAILABLE'],
+    [404, 'RELEASE.OPERATION.DISABLED'],
+  ])('says a %s %s naming is not in the release', async (status, code) => {
+    mocks.post.mockRejectedValue({ response: { status, data: { code } } });
+    mount();
+    await fillAndConfirm();
+    expect(
+      await screen.findByText(/This is not available in your school’s release\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/could not be confirmed/i)).not.toBeInTheDocument();
+  });
+
+  it('says a release-refused list is not in the release, never that none is named', async () => {
+    mocks.get.mockRejectedValue({
+      response: { status: 503, data: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' } },
+    });
+    mocks.admitted = ['BP-GRANT-REVOKE-001'];
+    mount();
+    expect(
+      await screen.findByText(/This is not available in your school’s release\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No approver is named yet.')).not.toBeInTheDocument();
+  });
+
   it('retries an unconfirmed naming with the same intent', async () => {
     mocks.post.mockRejectedValueOnce({ response: { status: 503, data: {} } });
     mount();

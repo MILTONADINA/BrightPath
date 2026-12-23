@@ -1,0 +1,71 @@
+{
+  "verdict": "PARTIAL",
+  "tables_read_never_written": {
+    "count": 131,
+    "meaning": "static no-detected-writer candidates",
+    "source_reviewed": 10,
+    "not_individually_reviewed": 121
+  },
+  "capabilities_without_grant_path": {
+    "count": 28,
+    "list_A": 0,
+    "outside_list_A": 28,
+    "coverage": "confirmed reviewed resolver/store subset; not a complete authority census"
+  },
+  "calls_without_handler": {
+    "count": 8,
+    "meaning": "source-reviewed subset",
+    "fresh_static_candidates": 32
+  },
+  "handlers_without_screen": {
+    "count": 2,
+    "meaning": "source-reviewed no-portal-call subset; UI reachability not runtime-tested",
+    "zero_generated_name_candidates": 48
+  },
+  "jobs": {
+    "count": 203,
+    "first_ten_titles": [
+      "Decide and reconcile the enabled enrolment store",
+      "Wire the single-learner enrolment membership action",
+      "Wire governed enrolment prerequisite authorization",
+      "Connect school academic policy draft and sign to the grade journey",
+      "Authorize commercial offer drafting and independent approval",
+      "Replace the portal grade-list route mismatch",
+      "Repair stale route/call census evidence before dispatching speculative builds",
+      "Resolve deferred mean-score and transcript-request product scope",
+      "Create purpose-bound communication audiences and members",
+      "Add signed school quiet-hours policy authoring"
+    ],
+    "external_queue_changed": false
+  },
+  "sample_check": {
+    "tables": {
+      "held": 10,
+      "of": 10
+    },
+    "grants": {
+      "held": 10,
+      "of": 10
+    },
+    "calls_without_handler": {
+      "held": 8,
+      "of": 10
+    },
+    "handlers_without_screen": {
+      "held": 1,
+      "of": 10
+    }
+  },
+  "source_head": "63fd42fbbc838dca07fa69c922eed210e3ab95d2",
+  "commits": [],
+  "limits_of_the_method": [
+    "PARTIAL: only ten no-writer tables received individual source/conditional-UX review; other candidates require alias/wrapper/creator tracing.",
+    "Grant vocabulary/assertion extraction is lexical; symbol/composite/dynamic permission paths and most empty-map/deny-provider runtime chains are unresolved.",
+    "No database was queried: existing/provider/imported data and real school empty states are unknown; migration DML is a potential writer, not proof of execution or enabled creation.",
+    "Raw SQL composed from strings, dynamic table delegates, nested relation writes/reads and calls through wrappers may escape recognition.",
+    "Stored OpenAPI, generated operations and portal-call census can drift; current static controllers reduce false positives but computed/composite routes remain unresolved.",
+    "Zero generated-operation-name references do not prove no screen: nine of ten sampled claims were falsified by path/wrapper calls.",
+    "The queue is local evidence only; candidate jobs require source verification, narrow builder lanes and named owner decisions before implementation. No external scheduler was changed.",
+    "No tests, Docker, server, migration, hosted service, GitHub write or production activation was run."
+  ]
+}

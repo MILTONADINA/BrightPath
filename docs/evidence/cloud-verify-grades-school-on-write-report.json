@@ -1,0 +1,128 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: new teacher-save and sync-create grade rows take the school of the server-resolved class section or refuse; no HIGH or CRITICAL finding; the sibling-school test does not isolate the draft-grant school predicate.",
+  "head": "10f4fbb483",
+  "judged": "d01e226a..10f4fbb483 (fix 8fe73e8ecc; 64389f970b adds the unrun backfill proposal; 10f4fbb483 adds a spec comment)",
+  "six_point_bar": "Not applied: by CTO ruling in the brief this piece opens no route, binds nothing and counts for no item. The user_roles seeding and the grant-only 403 are therefore not findings.",
+  "spec_tests": [
+    "backend src/grades/grade-row-school.BM-079.spec.ts: Tests: 6 passed, 6 total",
+    "backend src/sync/sync-upsert.service.spec.ts (changed mock): Tests: 74 passed, 74 total",
+    "backend src/teacher/teacher-grades.service.spec.ts (changed mock): Tests: 20 passed, 20 total"
+  ],
+  "changed_assertions_check": "The diff of the two changed specs touches mocks only; no assertion changed.",
+  "criteria": [
+    {
+      "id": 1,
+      "question": "Every writer of a grades row stores a school or refuses",
+      "result": "HOLDS for new rows written through product routes. Legacy NULL rows that are only updated stay NULL.",
+      "writers": [
+        {
+          "writer": "teacher save POST /teacher/assessments/:id/grades",
+          "code": "backend/src/teacher/teacher-grade-refs.guard.ts:118-156 (buildGradeUpserts)",
+          "create": "requireGradeRowOrganizations before the first upsert; refuses the whole write (grades-row-organization.helper.ts:59-81)",
+          "update": "does not write organization_id"
+        },
+        {
+          "writer": "sync create (POST /sync/record/grades, sync intents, conflict apply, all via upsertGrade)",
+          "code": "backend/src/sync/sync-upsert.runners.ts:590-598",
+          "create": "requireGradeRowOrganizations inside the transaction; refuses",
+          "update": "runners.ts:563 does not write organization_id"
+        },
+        {
+          "writer": "POST /grades (createOrRestore)",
+          "code": "backend/src/grades/grades-crud.service.ts:71-80; grades-upsert.service.ts:74,86",
+          "create": "stores the resolved school (nullable type, no refusal)",
+          "update": "a revived tombstone gets the resolved school"
+        },
+        {
+          "writer": "POST /grades/upsert and assessment import (import goes through GradesCrudService.upsert)",
+          "code": "backend/src/grades/grade-upsert-one.helper.ts:100-105; grades-upsert.service.ts:120; grades-import.helper.ts:60",
+          "create": "stores the resolved school (nullable type, no refusal)",
+          "update": "grade-upsert-one.helper.ts:77 does not write organization_id"
+        },
+        {
+          "writer": "POST /grades/bulk and /grades/bulk-upsert",
+          "code": "backend/src/grades/grades-bulk-upsert-row.helper.ts:95-111",
+          "create": "stores the resolved school or null (no refusal)",
+          "update": "does not write organization_id"
+        }
+      ],
+      "why_the_three_older_writers_cannot_store_null_today": "By reading, not by a test: every caller passes scopeAndAuthorizeGradeWrites (grades-crud.service.ts:55,178,188), which replaces class_id with a section whose class_id is the assessment's class (grades-tenant-guard.ts:63; grades-assessment-context.helper.ts, class_sections.class_id in classIds), and classes.organization_id is NOT NULL.",
+      "not_product_routes": [
+        "backend/prisma/seed.ts:360,381 inserts two grades with no organization_id",
+        "supabase/functions/seed-production-test-data/index.ts:108 inserts course_id, score and grade, which the grades model does not have, and omits required columns, so by reading it cannot succeed",
+        "other updateMany and raw UPDATE writers change marks, review or deletion state and never set or clear organization_id"
+      ]
+    },
+    {
+      "id": 2,
+      "question": "The school comes from the server's own rows, never the request",
+      "result": "HOLDS",
+      "evidence": "The school is classes.organization_id, else programs.organization_id, of a tenant-filtered class_sections row (grades-row-organization.helper.ts:26-36). The section is the learner's enrolment: teacher save teacher-grades.service.ts:133; sync sync-upsert.runners.ts:386 (assertGradeRefsOwned rewrites dto.class_section_id before line 591). No writer reads an organization_id from the DTO."
+    },
+    {
+      "id": 3,
+      "question": "A sibling school's assessment is refused",
+      "result": "HOLDS in behaviour. The committed test is weak.",
+      "evidence": "Save: teacher-assessments.service.ts calls assertGradeDraftsAuthorable before the grade service. Sync: sync-upsert.runners.ts:381 assertDraftGrant. Both require BP-GRADE-DRAFT-001 in the school of the assessment's subject department (hod/grade-review-target.helper.ts assertAssessmentsReviewable; hod-grade-verify-capability.helper.ts:143-153). Behind it: class-school role rows (assessment-ownership.ts; grades-ownership.service.ts:110-117) and enrolment under the assessment's class.",
+      "extra_run": "Temporary spec edit, then undone: with both learners also enrolled in school B's section, save and push answered 404 and 404 and nothing was stored (6 passed).",
+      "weakness": "With the draft grant's school predicate removed, the committed spec still passes 6 of 6: its learners are not enrolled in class B and its actor has no role in school B, so other checks refuse."
+    },
+    {
+      "id": 4,
+      "question": "A sibling section in a sync push is replaced, not refused: safe, and is the stored section proven",
+      "result": "SAFE",
+      "evidence": "The client section is overwritten with the enrolled one before authorization (runners.ts:386), and assertCreatable judges the overwritten value (runners.ts:390). A learner with no enrolment or several is refused. Create: the stored section and school are asserted by the spec (mutant 2 also fails that test). Update: class_section_id is in GRADE_IDENTITY_FIELDS (runners.ts:87-93, checked at 467), so a different stored section gives SYNC_CONFLICT and the section is never moved; this half is by reading, not run."
+    },
+    {
+      "id": 5,
+      "question": "What stays unproven because the two release admissions are replaced",
+      "result": "RECORDED",
+      "unproven": [
+        "That replay of a grade is admitted at all. In the compiled profile it is not: SYNC_RECORD_OPERATION_IDS maps only attendance_records, so POST /sync/record/grades answers RELEASE.OPERATION.DISABLED before any read (sync-offline-admission.helper.ts). The sync create writer is unreachable through the record routes in this release.",
+        "OfflineRecoveryAdmissionGuard's profile admission of the actor, and that both refusals happen before any read.",
+        "The sync intents, intents batch and conflict apply entries into upsertGrade; only the record route is driven.",
+        "DTO validation and whitelisting: the test app installs no global ValidationPipe.",
+        "Any database behaviour: foreign keys, triggers, RLS, serializable isolation. The store is in memory.",
+        "The refusal for a section with no school is proven only by calling the helper directly, not through a route."
+      ],
+      "reading_the_cto_may_overrule": "The rules make an overridden authorization guard a FIX. OfflineRecoveryAdmissionGuard is read here as a release fence, not an authorization of a person: RolesGuard and the grant checks run unreplaced, the brief names the replacement, and the piece counts for no item."
+    },
+    {
+      "id": 6,
+      "question": "Mutants: each writer's school derivation and the sibling-school refusal",
+      "result": "Both changed writers are pinned. Two older writers are not pinned by the spec run, and the sibling-school mutant survived.",
+      "restore": "The repository hook refused git checkout, so each mutant was undone by the exact reverse editor change; git status and git diff against the base were empty afterwards.",
+      "mutants": [
+        { "n": 1, "change": "drop organization_id, teacher-grade-refs.guard.ts:147", "spec": "grade-row-school.BM-079", "result": "KILLED: 1 failed, 5 passed (Received: null)" },
+        { "n": 2, "change": "drop organization_id, sync-upsert.runners.ts:598", "spec": "grade-row-school.BM-079", "result": "KILLED: 2 failed, 4 passed" },
+        { "n": 3, "change": "drop organization_id, grades-crud.service.ts:80", "spec": "fr-016.grades-school-leaf", "result": "SURVIVED: 3 passed" },
+        { "n": 4, "change": "drop organization_id, grade-upsert-one.helper.ts:105", "spec": "fr-016.grades-school-leaf", "result": "KILLED: 1 failed, 2 passed (it survives fr-016.grades-upsert-service-leaf, which mocks the helper)" },
+        { "n": 5, "change": "drop organization_id, grades-bulk-upsert-row.helper.ts:111", "spec": "fr-016.grades-upsert-service-leaf", "result": "SURVIVED: 3 passed (that spec mocks the helper)" },
+        { "n": 6, "change": "drop the school predicate of reviewableSubjectWhere, hod-grade-verify-capability.helper.ts:150", "spec": "grade-row-school.BM-079", "result": "SURVIVED: 6 passed" }
+      ]
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Make the sibling-school test isolate one refusal: enrol learners in school B's section and give the actor a role there but no school B grant, then assert the draft-grant answer on both routes.",
+    "Legacy NULL-school rows stay NULL when re-saved by teacher save, sync update, upsert or bulk upsert. They are hidden from school-scoped readers (organization_id in [...]), so this is not a boundary breach; the backfill proposal is still to be decided.",
+    "Give POST /grades, upsert and bulk the same requireGradeRowOrganizations refusal, so their guarantee does not rest on the canonicalizer alone.",
+    "Pin organization_id for the POST /grades create and bulk row writers (mutants 3 and 5 survived the specs run; no other spec was run against them).",
+    "Give backend/prisma/seed.ts grades a school."
+  ],
+  "owner_questions": [
+    "The draft grant is judged in the school of the assessment's subject department, but the stored row takes the school of the class section. If those two differ, a school A grant holder who also passes the class-school role checks would write a school B row. Whether such an assessment can be created was not established or tested. Default taken: not a finding for this piece; decide which school governs."
+  ],
+  "subgates": {
+    "unbounded-queries": "PASS: 8334 backend files, 1718 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8285 source files scanned with four per-tree floors (exit 0)"
+  },
+  "not_done": [
+    "The 43 writer spec files reported green by the builder were not re-run.",
+    "No backend type check (tsc). The only caller of the now-async buildGradeUpserts awaits it (teacher-grades.service.ts:176).",
+    "No red run of the new spec on the base commit.",
+    "No database, Docker or deployed check; the backfill proposal was not executed or verified against data."
+  ],
+  "commits": []
+}

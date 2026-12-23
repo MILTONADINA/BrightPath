@@ -1,0 +1,78 @@
+{
+  "verdict": "ACCEPT",
+  "head": "56d3136b2301d31a1960b6a13467be077b14379f",
+  "base": "897a851405dde1ed51924da2549cdcd9dc429136",
+  "findings": [
+    {
+      "file": "backend/src/security-ops/security-round-observations.idempotency.spec.ts",
+      "line": 114,
+      "clause": "b86-cloud-RULES.md, Must not: no `as unknown as`",
+      "severity": "low",
+      "command": "grep -nE \"as unknown as\" backend/src/security-ops/security-round-observations.idempotency.spec.ts",
+      "last_line": "138:    } as unknown as ExecutionContext;",
+      "what": "The new spec casts twice (line 114 PrismaService, line 138 ExecutionContext). Test code only. Specs on the base already use both casts (PrismaService in sibling security-ops specs, ExecutionContext elsewhere in backend/src), and no ratchet for it was found in scripts, .claude/semgrep, .claude/hooks or backend/eslint.config.mjs."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Spec written: effect contract for the two refusals",
+      "result": "proven",
+      "evidence": "features/feature-33-security-operations.md, 'Effect contract: round observation refusals before any write'. It matches the code and INV-CONC-002."
+    },
+    {
+      "criterion": "AC1: ROUND_NOT_ASSIGNED releases the key and a re-send with the same key reaches the handler",
+      "result": "proven",
+      "evidence": "Spec test passes. requireOwnRoundAssignment only reads and is called before the transaction."
+    },
+    {
+      "criterion": "AC2: ROUND_TIME_AHEAD releases the key; the same request or the corrected time reaches the handler",
+      "result": "proven",
+      "evidence": "Both AC2 cases pass. The check is the first refusal in record(), before any database call of the service. Actor resolution before it only reads."
+    },
+    {
+      "criterion": "AC3: the other callers of roundNotAssigned release the key only where nothing was written",
+      "result": "proven",
+      "evidence": "Both AC3 cases pass. reconcile is reached from the replay lookup (reads only) or after a P2002 from the transaction, whose create and audit both use tx. No other production caller of either factory (git grep)."
+    },
+    {
+      "criterion": "AC4: an unknown failure or an unmarked refusal after the write keeps the key claimed",
+      "result": "proven",
+      "evidence": "Both AC4 cases pass. settleHandlerError releases only on provenNoEffect and only its own PENDING claim, scoped by key and tenant_id."
+    },
+    {
+      "criterion": "Money, tenant and school scope, permission, admission",
+      "result": "proven by reading the diff",
+      "evidence": "No query, guard, capability, role, route, DTO or money path changed. The HTTP answer is unchanged: http-exception.filter.ts takes DomainException in its first branch, which never reads the marker. The idempotency interceptor is the only consumer on this route's path that acts on it."
+    },
+    {
+      "criterion": "Operation catalogue check (builder brief, 'Done means registered')",
+      "result": "proven",
+      "evidence": "node scripts/generate-operation-catalogue.mjs --check: exit 0, 'sha256:568e342b3bf2c315744c7f01008bffdcc7402529a86aea9c360c402321dff1bf count=3329 unclassified=67 check'; working tree unchanged."
+    }
+  ],
+  "commands": [
+    {
+      "command": "pnpm --filter backend exec jest src/security-ops/security-round-observations.idempotency.spec.ts --maxWorkers=2 --verbose",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8317 backend files, 1712 findMany calls, zero unbounded"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8282 source files scanned with four per-tree floors"
+    }
+  ],
+  "changed_assertions": [],
+  "not_done": [
+    "The builder's red run (5 failed, 2 passed before the code) was not reproduced: that needs a revert probe, which the owner order forbids. From the code, without the marker the interceptor marks the key indeterminate instead of releasing it.",
+    "Only the spec test named by the clause was run. Other specs that use the changed helper or service were not run; their ROUND_NOT_ASSIGNED and ROUND_TIME_AHEAD assertions that were found by grep compare the code only (read, not run).",
+    "The builder's sweep list was not verified. It covers backend/src/security-ops only, while the builder brief asked for every idempotent route; the builder discloses this and cites the owner order. The rest of the backend is still unlisted.",
+    "No gate sections, lint, Docker verification, mutants or probes."
+  ]
+}

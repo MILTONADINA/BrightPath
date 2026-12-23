@@ -139,6 +139,36 @@ describe('FR-014 order of completion, revocation and override events', () => {
     },
   );
 
+  it('a revocation recorded before the override but in effect at its very instant is not undone', async () => {
+    const f = fixture();
+    const at = new Date('2031-05-05T05:05:05.005Z');
+    f.db.databaseNow = () => at;
+    f.evidence(1, 'complete');
+    f.evidence(2, 'revoked', PAST, at);
+    await f.override(1);
+    await expect(f.unlocked()).resolves.toBe(false);
+  });
+
+  it("one learner's completion override unlocks nothing for another learner", async () => {
+    const f = fixture();
+    const other = uuid();
+    f.evidence(1, 'complete');
+    f.evidence(2, 'revoked');
+    f.db.tables.lms_completion_evidence.push(
+      ...f.db.tables.lms_completion_evidence.map((row) => ({
+        ...row,
+        id: `other-${row.evidence_version}`,
+        learner_id: other,
+      })),
+    );
+    await f.override(1);
+    await expect(f.unlocked()).resolves.toBe(true);
+    const view = await f.states.state(actorOf(other), course, {
+      organization_id: SCHOOL,
+    });
+    expect(view.modules.find((m) => m.module_id === A)?.unlocked).toBe(false);
+  });
+
   it('a revocation stamped at the same instant as the override, or carrying no record time, is not undone', async () => {
     const f = fixture();
     f.evidence(1, 'complete');

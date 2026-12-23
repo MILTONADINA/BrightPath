@@ -113,7 +113,10 @@ export class LocalePolicySubjectListQueryDto extends LocalePolicyListQueryDto {
     description: 'Include superseded and archived versions',
   })
   @IsOptional()
-  @Transform(({ value }) => value === true || value === 'true')
+  // Only the two words are read as booleans; anything else is left to be refused.
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
   @IsBoolean()
   include_history?: boolean;
 }

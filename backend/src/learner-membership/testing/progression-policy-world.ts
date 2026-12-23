@@ -34,7 +34,12 @@ interface MembershipWhere {
   user_id: string | { in: string[] };
 }
 
-export function buildProgressionPolicyWorld() {
+/** `grantOnly`: every person is a school member by a live staff role grant in
+ * access_grants and holds no user_roles row at all (feature-30 FR-072).
+ */
+export function buildProgressionPolicyWorld(
+  options: { grantOnly?: boolean } = {},
+) {
   const world = buildLearnerMembershipWorld();
   const { prisma, ids } = world;
   const otherTenant = randomUUID();
@@ -75,6 +80,8 @@ export function buildProgressionPolicyWorld() {
       type: 'school',
       is_active: true,
       archived_at: null,
+      parent_organization_id: null,
+      schools: { tenant_id: tenantId, is_active: true },
     });
   }
 
@@ -90,12 +97,15 @@ export function buildProgressionPolicyWorld() {
       status: 'active',
       archived_at: null,
     });
-    memberships.push({
-      id: randomUUID(),
-      tenant_id: tenantId,
-      organization_id: schoolId,
-      user_id: id,
-    });
+    if (options.grantOnly)
+      grantRow({ id, tenantId, schoolId }, schoolId, { role: 'teacher' });
+    else
+      memberships.push({
+        id: randomUUID(),
+        tenant_id: tenantId,
+        organization_id: schoolId,
+        user_id: id,
+      });
     return { id, tenantId, schoolId };
   };
 

@@ -55,7 +55,8 @@ afterEach(async () => {
 });
 
 async function fixture(options: { nobodyNamed?: boolean } = {}) {
-  const p = buildProgressionPolicyWorld();
+  // Access grants only: nobody here holds a role-label row.
+  const p = buildProgressionPolicyWorld({ grantOnly: true });
   // The fake seeds one approved policy; these tests start with none.
   p.world.prisma.tables.progression_policy_versions = [];
   const people = new Map<string, PolicyPerson>();
@@ -152,6 +153,22 @@ const code = (response: { body: { error?: { code?: string } } }) =>
   response.body.error?.code;
 
 describe('FR-012 (a)(b) approval by a second school-named person', () => {
+  it('admits people who hold access_grants rows only, no role-label row', async () => {
+    const f = await fixture();
+    for (const who of [f.drafter, f.approver])
+      await expect(
+        f.world.prisma.user_roles.findFirst({
+          where: {
+            tenant_id: who.tenantId,
+            organization_id: who.schoolId,
+            user_id: who.id,
+          },
+        }),
+      ).resolves.toBeNull();
+    const id = await f.draft();
+    expect((await f.approve('approver', id)).status).toBe(201);
+  });
+
   it('drafts, then a second named person approves; tenant, school and drafter come from the server', async () => {
     const f = await fixture();
     const id = await f.draft();
@@ -232,8 +249,9 @@ describe('FR-012 (a)(b) approval by a second school-named person', () => {
       .rows('access_grants')
       .filter(
         (grant) =>
-          Array.isArray(grant.operations) &&
-          grant.operations.includes(NAMED_POLICY_OPERATION),
+          grant.role === 'teacher' ||
+          (Array.isArray(grant.operations) &&
+            grant.operations.includes(NAMED_POLICY_OPERATION)),
       );
     const drafted = await f.post('namedOnly', BASE, draftBody());
     expect([drafted.status, code(drafted)]).toEqual([201, undefined]);

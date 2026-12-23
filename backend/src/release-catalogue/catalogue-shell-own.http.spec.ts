@@ -5,7 +5,6 @@ import { from, mergeMap, switchMap } from 'rxjs';
 import request from 'supertest';
 import { AuthController } from '../auth/auth.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
 import { UsersController } from '../users/users.controller';
 import { UsersService } from '../users/users.service';
 import { UsersProfileService } from '../users/users-profile.service';
@@ -22,6 +21,8 @@ import {
   UX_OPERATION_GRANTS,
   UX_RELEASE_CATALOGUE,
 } from '../ux-journeys/release-catalogue.port';
+import { LiveUxOperationGrants } from '../ux-journeys/verified-release-catalogue.adapter';
+import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { ReleaseCatalogueGateService } from './release-catalogue-gate.service';
 import type { ReleaseCatalogueAdmissionService } from './release-catalogue-admission.service';
 import { discoverReleaseControllers } from './adr007-release-inventory.helper';
@@ -63,11 +64,39 @@ it('release-restricted school shell reads return only the authenticated subject 
     { id: 'user-a2', tenant_id: 'tenant-a', must_change_password: false },
     { id: 'user-b', tenant_id: 'tenant-b', must_change_password: false },
   ];
+  // A signed-in person with no role label and no grant of any kind.
+  const bare = {
+    id: 'user-none',
+    tenant_id: 'tenant-a',
+    must_change_password: false,
+  };
   const rows = [
     { user_id: 'user-a', tenant_id: 'tenant-a', role: 'teacher' },
     { user_id: 'user-a2', tenant_id: 'tenant-a', role: 'finance_preparer' },
     { user_id: 'user-a', tenant_id: 'tenant-b', role: 'foreign-role' },
     { user_id: 'user-b', tenant_id: 'tenant-b', role: 'school_administrator' },
+  ];
+  // The one stored grant: the positive control for the empty answer below.
+  const stored = [
+    {
+      id: 'grant-1',
+      tenant_id: 'tenant-a',
+      organization_id: 'school-a',
+      principal_id: 'user-held',
+      scope_kind: 'SCHOOL',
+      role: 'school_administrator',
+      operations: [],
+      purposes: [],
+      forbidden_purposes: [],
+      delegable: false,
+      mfa_condition: 'NONE',
+      status: 'ACTIVE',
+      version: 1,
+      parent_grant_id: null,
+      granted_by: 'namer',
+      effective_from: new Date('2020-01-01'),
+      effective_to: null,
+    },
   ];
   const query = jest.fn(
     (_strings: TemplateStringsArray, ...values: unknown[]) =>
@@ -91,7 +120,9 @@ it('release-restricted school shell reads return only the authenticated subject 
       ]),
   );
   const findUnique = jest.fn(({ where }: { where: { id: string } }) =>
-    Promise.resolve(profiles.find((row) => row.id === where.id) ?? null),
+    Promise.resolve(
+      [...profiles, bare].find((row) => row.id === where.id) ?? null,
+    ),
   );
   const published = jest.fn((_tenantId: string) =>
     Promise.resolve({
@@ -111,7 +142,24 @@ it('release-restricted school shell reads return only the authenticated subject 
     granted.mock.calls.length;
   const prisma = asPrisma({
     profiles: { findUnique },
-    access_grants: { findMany: () => Promise.resolve([]) },
+    organizations: {
+      findMany: () =>
+        Promise.resolve([
+          {
+            id: 'school-a',
+            type: 'school',
+            is_active: true,
+            archived_at: null,
+          },
+        ]),
+    },
+    access_grants: {
+      findMany: ({ where }: { where: { principal_id?: string } }) =>
+        Promise.resolve(
+          stored.filter((row) => row.principal_id === where.principal_id),
+        ),
+    },
+    access_grant_revocations: { findMany: () => Promise.resolve([]) },
     $queryRaw: query,
   });
   const controllers = discoverReleaseControllers([
@@ -135,7 +183,10 @@ it('release-restricted school shell reads return only the authenticated subject 
     providers: [
       UxJourneysCapabilitiesService,
       { provide: UX_RELEASE_CATALOGUE, useValue: { current: published } },
-      { provide: UX_OPERATION_GRANTS, useValue: { grantedOperations: granted } },
+      {
+        provide: UX_OPERATION_GRANTS,
+        useValue: { grantedOperations: granted },
+      },
       UsersService,
       UsersProfileService,
       { provide: PrismaService, useValue: prisma },
@@ -151,8 +202,6 @@ it('release-restricted school shell reads return only the authenticated subject 
         return true;
       },
     })
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = module.createNestApplication();
   app.setGlobalPrefix('api/v1');
@@ -264,6 +313,88 @@ it('release-restricted school shell reads return only the authenticated subject 
         'portal',
       );
     }
+    // No label, no grant: their own profile, and an empty capability list read
+    // by the real grant port from stored rows.
+    const profileReader = await Test.createTestingModule({
+      providers: [
+        {
+          provide: ReleaseAuthorityProfileReader,
+          useValue: {
+            admittedProfiles: () =>
+              Promise.resolve({
+                ok: true,
+                profiles: [
+                  {
+                    surface: 'PORTAL',
+                    requirements: ['BP-GRADE-PUBLISH-001'],
+                    scope: { kind: 'SCHOOL', leaf_school_id: 'school-a' },
+                  },
+                ],
+              }),
+          },
+        },
+      ],
+    }).compile();
+    const live = new LiveUxOperationGrants(
+      prisma,
+      profileReader.get(ReleaseAuthorityProfileReader),
+    );
+    granted.mockImplementation((tenantId, userId) =>
+      live.grantedOperations(tenantId, userId, 'portal'),
+    );
+    const signIn = (subject: typeof bare, actorSub?: string) => {
+      current = snapshot(subject.id);
+      bff = bffFixture({
+        ...principal(subject.id, subject.tenant_id),
+        actorSub,
+        impersonationSessionId: actorSub ? 'impersonation-1' : undefined,
+      });
+      admission = signedGate(
+        SCHOOL_SCOPE,
+        RELEASE_CATALOGUE_ENTRIES,
+        controllers,
+      ).gate;
+    };
+    const read = (path: string) =>
+      request(app.getHttpServer())
+        .get(path)
+        .set(bff.headers)
+        .query({ userId: 'user-a', tenant_id: 'tenant-b', surface: 'portal' });
+
+    signIn(bare);
+    findUnique.mockClear();
+    const mine = await read('/api/v1/users/me/profile').expect(200);
+    expect(mine.body).toMatchObject({ id: bare.id, tenant_id: 'tenant-a' });
+    expect(findUnique.mock.calls.map(([args]) => args.where.id)).not.toContain(
+      'user-a',
+    );
+    const none = await read('/api/v1/me/capabilities').expect(200);
+    expect(none.body.items).toEqual([]);
+
+    // The same port gives a holder of one live grant row the operation.
+    signIn({ ...bare, id: 'user-held' });
+    const held = await read('/api/v1/me/capabilities').expect(200);
+    expect(held.body.items).toMatchObject([
+      { operation_id: 'BP-GRADE-PUBLISH-001' },
+    ]);
+
+    // An impersonated session answers for the session's subject only (CR-2),
+    // never for the person acting behind it.
+    signIn(bare, 'user-a');
+    findUnique.mockClear();
+    const target = await read('/api/v1/users/me/profile').expect(200);
+    expect(target.body).toMatchObject({ id: bare.id });
+    expect(findUnique.mock.calls.map(([args]) => args.where.id)).not.toContain(
+      'user-a',
+    );
+    const targets = await read('/api/v1/me/capabilities').expect(200);
+    expect(targets.body.items).toEqual([]);
+    expect(granted).toHaveBeenLastCalledWith('tenant-a', bare.id, 'portal');
+
+    current = snapshot('user-b', {
+      tenantId: 'tenant-b',
+      leafSchoolId: 'school-b',
+    });
     for (const [binding] of routes) {
       const path = binding.slice(4);
       const reads = touched();

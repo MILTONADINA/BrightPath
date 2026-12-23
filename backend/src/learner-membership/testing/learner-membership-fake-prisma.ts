@@ -56,6 +56,12 @@ function matches(row: FakeRow, where: FakeRow | undefined): boolean {
     if (key === 'OR' && Array.isArray(expected)) {
       return expected.some((branch: FakeRow) => matches(row, branch));
     }
+    if (key === 'AND' && Array.isArray(expected)) {
+      return expected.every((branch: FakeRow) => matches(row, branch));
+    }
+    if (key === 'NOT' && expected && typeof expected === 'object') {
+      return !matches(row, expected as FakeRow);
+    }
     const actual = row[key];
     if (expected === undefined) return true;
     if (expected === null) return actual === null || actual === undefined;
@@ -63,6 +69,13 @@ function matches(row: FakeRow, where: FakeRow | undefined): boolean {
       return comparable(actual) === expected.getTime();
     if (typeof expected === 'object' && !Array.isArray(expected)) {
       const operators = expected as FakeRow;
+      // A to-one relation filter: the related record rides on the row.
+      if ('is' in operators)
+        return (
+          !!actual &&
+          typeof actual === 'object' &&
+          matches(actual as FakeRow, operators.is as FakeRow)
+        );
       if ('in' in operators)
         return (operators.in as unknown[]).includes(actual);
       if ('equals' in operators)

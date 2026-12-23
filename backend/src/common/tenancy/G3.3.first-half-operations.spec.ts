@@ -1,13 +1,32 @@
 /**
- * PREFLIGHT G3.3 first half (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3;
- * docs/evidence/preflight-g3-3-revocation-a-20261202.md): one test title per
- * operation id of the FIRST HALF of RELEASE_CATALOGUE_ENTRIES (indices
- * 0 .. floor(N/2)-1, measured from the combined catalogue). The second half is
- * covered by a sibling worker.
+ * PREFLIGHT G3.3, INV-TENANCY-099: one authority scenario row per release
+ * catalogue entry (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3). The
+ * file name is historical: gate [84] names it by path. It covers the WHOLE
+ * catalogue; nothing here depends on an entry's position or on how many there
+ * are.
  *
- * Operations decided by finance or dispatch guards run through the REAL
- * guard over the grant-store double that applies the Prisma where the backend
- * sends (service_role bypasses RLS, so the where is the isolation):
+ * HOW TO ADD A ROW (a wave adds rows for the entries it adds, and nothing else)
+ *  1. Add the catalogue_operation_id to the ROWS list of the kind that DECIDES
+ *     its authority (the route guard, or the check inside the handler). The
+ *     row's prover refuses a route that does not declare that guard or is no
+ *     longer served by that handler.
+ *  2. If the route declares RecentReauthGuard, add the id to STEP_UP; if it
+ *     declares @RequireMfaProof, add it to MFA_PROOF. Both lists are compared
+ *     with the compiled routes, so a removed decorator fails by name.
+ *  3. No kind fits (for example a resource route decided by a school-named
+ *     approver grant): write a prover `(route) => { actual, expected }` in a
+ *     G3.3.*-rows.spec-helper.ts and add its kind to ROWS and PROVERS. It runs
+ *     the REAL deciding class over a double that applies the where the backend
+ *     sends, and answers positive, sibling school, foreign tenant,
+ *     impersonation and revocation (for an approver also: own work refused).
+ *     Where the shipped grant source grants nothing, prove that refusal and
+ *     bind a test source to that port only.
+ *  4. Remove the guard locally, see the row fail, restore it.
+ * NOT_PROVEN is closed: it may shrink and never grows.
+ *
+ * Rows decided by finance or dispatch guards run through the REAL guard over
+ * the grant-store double below (service_role bypasses RLS, so the where is the
+ * isolation):
  *  (1) positive: a live grant at A1 admits with scope exactly [A1], if a school
  *      role holds the declared capability;
  *  (2) sibling: naming A2 by query, body or header never puts A2 in scope;
@@ -17,25 +36,17 @@
  * Impersonation is also refused. The adjustments guard is run as compiled (its
  * admission term answers 404 RELEASE.OPERATION.DISABLED before any grant read)
  * and again with ONLY its admission predicate held open.
- *
- * Operations decided by no capability guard (entries 0 .. 14: anonymous probes,
- * BFF session, provider callback, role-label control plane, offline recovery)
- * remain NOT_PROVEN here; each test pins the guard list that makes that so.
- * Amendment 4's nine new controls/prerequisites are proved separately through
- * the real BFF intake, SupabaseGuard and deciding live platform authority.
  */
 import { HttpException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
-import {
-  controlAuthorityMatrix,
-  controlGuardKind as existingControlGuardKind,
-  type ControlGuardKind,
-} from '../testing/control-authority-matrix.spec-helper';
+import { controlAuthorityMatrix } from '../testing/control-authority-matrix.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
-import { SCHEDULED_CONTROL_PLANE_JOBS } from '../../release-authority/scheduled-control-plane.catalogue';
+import { CronSecretGuard } from '../guards/cron-secret.guard';
+import { MFA_PROOF_MODE_KEY } from '../../auth/mfa-proof.decorator';
+import { RecentReauthGuard } from '../../auth/recent-reauth.guard';
 import { createSchedulerAuthorityMatrix } from '../testing/scheduler-authority-matrix.spec-helper';
 import {
   FIRST_SCHOOL_ROLES,
@@ -93,25 +104,294 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import {
+  requireGuard,
+  requireHandler,
+  type Prover,
+} from './G3.3.row-kit.spec-helper';
+import {
+  proveAcademicRead,
+  proveLocalePolicy,
+  proveSchoolCapability,
+  proveTimetable,
+} from './G3.3.school-rows.spec-helper';
+import {
+  proveOpsSignal,
+  provePlatformInvitation,
+  proveReleaseControl,
+  proveRoleGrant,
+  proveSubscriptionTerms,
+  proveTenantRestriction,
+} from './G3.3.platform-rows.spec-helper';
+import {
+  proveAssetAlerts,
+  proveAssetLot,
+  proveDisabledCeremony,
+  proveOfflineRecovery,
+  proveProviderCallback,
+  proveSecurityLockouts,
+  proveSetupCompletion,
+} from './G3.3.other-rows.spec-helper';
+import {
+  proveSelfPasswordStatus,
+  proveSelfRoles,
+} from './G3.3.self-rows.spec-helper';
+import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 
 const reflector = new Reflector();
-/** SEC-127: these self-service bindings use the same live session deciding guards. */
-function controlGuardKind(id: string): ControlGuardKind | undefined {
-  if (
-    [
-      'auth.bff.web_session_mfa_factors',
-      'auth.bff.web_session_mfa_enroll',
-      'auth.bff.web_session_mfa_replace',
-    ].includes(id)
-  )
-    return 'SESSION';
-  return existingControlGuardKind(id);
-}
-const N = RELEASE_CATALOGUE_ENTRIES.length;
-const FIRST_HALF = RELEASE_CATALOGUE_ENTRIES;
-const FIRST_HALF_IDS = FIRST_HALF.map((e) => e.catalogue_operation_id);
+const PROVERS = {
+  SCHOOL: proveSchoolCapability,
+  LOCALE: proveLocalePolicy,
+  TIMETABLE: proveTimetable,
+  ACADEMIC_READ: proveAcademicRead,
+  ROLE_GRANT: proveRoleGrant,
+  SUBSCRIPTION_TERMS: proveSubscriptionTerms,
+  TENANT_RESTRICTION: proveTenantRestriction,
+  RELEASE_CONTROL: proveReleaseControl,
+  PLATFORM_INVITATION: provePlatformInvitation,
+  OPS_SIGNAL: proveOpsSignal,
+  OFFLINE_RECOVERY: proveOfflineRecovery,
+  ASSET_ALERTS: proveAssetAlerts,
+  ASSET_LOT: proveAssetLot,
+  SECURITY_LOCKOUTS: proveSecurityLockouts,
+  SELF_ROLES: proveSelfRoles,
+  SELF_PASSWORD: proveSelfPasswordStatus,
+  PROVIDER_CALLBACK: proveProviderCallback,
+  SETUP_COMPLETION: proveSetupCompletion,
+  DISABLED_CEREMONY: proveDisabledCeremony,
+} satisfies Record<string, Prover>;
 
-/** Entries 0 .. 14: decided by no capability guard; the guard list is pinned. */
+/** The kinds proven by the harness of this file rather than by PROVERS. */
+type HarnessKind =
+  | 'COLLECTION'
+  | 'ADJUSTMENTS'
+  | 'DISPATCH'
+  | 'LEGACY_REFUND'
+  | 'SCHEDULER'
+  | 'SESSION'
+  | 'CONTROL'
+  | 'PROVISION';
+type GuardKind = HarnessKind | keyof typeof PROVERS;
+
+/** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
+const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  COLLECTION: [
+    'finance.fee_item.create',
+    'finance.fee_item.supersede',
+    'finance.fee_policy_draft.create',
+    'finance.fee_policy_draft.revise',
+    'finance.fee_policy.publish',
+    'finance.obligation.batch.create',
+    'finance.obligation.batch.resume',
+    'finance.settlement.allocate',
+    'finance.credit.request',
+    'finance.credit.decide',
+    'finance.waiver.request',
+    'finance.waiver.decide',
+    'finance.provider.initiate',
+    'finance.provider.reconcile',
+    'finance.reversal.record',
+    'finance.reversal.decide',
+    'finance.reversal.list',
+    'finance.dispute.open',
+    'finance.dispute.resolve',
+    'finance.due_policy.record',
+  ],
+  ADJUSTMENTS: [
+    'finance.settlement.record_manual',
+    'finance.settlement.get',
+    'finance.correction.prepare',
+    'finance.correction.approve',
+    'finance.correction.list',
+    'finance.correction.get',
+    'finance.report.view',
+    'finance.export.generate',
+    'finance.export.retrieve',
+    'finance.export.revoke',
+    'finance.approval_policy.prepare',
+    'finance.approval_policy.approve',
+    'finance.collection_policy.prepare',
+    'finance.plan_agreement.propose',
+    'finance.plan_agreement.accept',
+    'finance.plan_agreement.renegotiate',
+    'finance.plan_agreement.missed',
+    'finance.plan_referral.create',
+    'finance.plan_referral.revoke',
+    'finance.plan_referral.read',
+    'aid.policy.publish',
+    'aid.application.submit',
+    'aid.decision.record',
+    'aid.credit.apply',
+    'aid.award.sponsor_link',
+    'aid.award.sponsor_link_revoke',
+    'aid.credit.sponsor_read',
+    'aid.appeal.submit',
+    'aid.appeal.decide',
+  ],
+  DISPATCH: ['communication.dispatch.accept'],
+  LEGACY_REFUND: ['finance.refund.request'],
+  SCHEDULER: [
+    'scheduler.jobs.drain',
+    'scheduler.payments.cleanup',
+    'scheduler.subscriptions.lifecycle',
+    'scheduler.events.retention',
+    'scheduler.communication.outbox',
+    'scheduler.principals.exit_fence',
+    'scheduler.exports.generate',
+    'scheduler.communication.evidence_expiry',
+    'scheduler.audit.integrity',
+    'scheduler.attendance.notice_dispatch',
+  ],
+  SESSION: [
+    'auth.bff.web_session_status',
+    'auth.bff.web_session_elevate',
+    'auth.bff.web_session_mfa_challenge',
+    'auth.bff.web_session_mfa_verify',
+    'auth.bff.web_session_mfa_factors',
+    'auth.bff.web_session_mfa_enroll',
+    'auth.bff.web_session_mfa_replace',
+  ],
+  CONTROL: [
+    'release.authority.admit_artifact',
+    'release.authority.admit_profile',
+    'release.authority.transition',
+    'release.authority.recover',
+    'release.authority.change_cohort',
+    'release.authority.lookup',
+  ],
+  PROVISION: ['platform.tenant.provision'],
+  SCHOOL: [
+    'publication.grade.draft.cohort.read',
+    'enrolment.batch.options.read',
+    'identity.invitation.issue',
+    'identity.invitation.revoke',
+    'identity.invitation.reissue',
+    'identity.recovery_link.issue',
+    'learner.onboard.create',
+    'publication.policy.current.read',
+    'academic.year.create',
+    'academic.calendar.draft',
+    'academic.calendar.publish',
+    'academic.cohort.publish',
+    'academic.cohort.supersede',
+    'academic.assignment.assign',
+    'academic.assignment.supersede',
+    'academic.assignment.end',
+    'enrolment.prerequisite-policy.draft',
+    'enrolment.prerequisite-policy.publish',
+    'enrolment.prerequisite.authorize',
+    'enrolment.membership.create',
+    'progression.enrolment.withdraw',
+    'attendance.policy.draft',
+    'attendance.policy.publish',
+    'attendance.session.open',
+    'attendance.session.commit',
+    'attendance.mark.correct',
+    'attendance.policy.list',
+    'attendance.policy.current',
+    'attendance.commit.read',
+    'attendance.session.list',
+    'attendance.session.read',
+    'attendance.session.roster',
+    'academic.assessment_definition.define',
+    'academic.assessment_definition.change',
+    'publication.grade.submit',
+    'publication.grade.correct',
+    'publication.grade.withdraw',
+    'publication.grade.draft.save',
+    'publication.grade.decide',
+    'publication.grade.publish',
+    'enrolment.existing_batch.validate',
+    'enrolment.existing_batch.commit',
+    'enrolment.existing_batch.read',
+    'enrolment.existing_batch.items',
+    'enrolment.existing_batch.cancel',
+  ],
+  LOCALE: [
+    'academic.level_structure.in_force',
+    'academic.subject.in_force',
+    'academic.level_structure.create',
+    'academic.level_structure.supersede',
+    'academic.subject.create',
+    'academic.subject.supersede',
+    'academic.subject.archive',
+  ],
+  TIMETABLE: [
+    'timetable.draft.create',
+    'timetable.draft.read',
+    'timetable.version.list',
+    'timetable.version.exceptions_read',
+    'timetable.draft.publish',
+    'timetable.version.deliveries_read',
+    'timetable.version.current_read',
+    'timetable.version.student_projection_read',
+    'timetable.version.withdraw',
+    'timetable.policy.create',
+    'timetable.policy.current_read',
+    'timetable.version.exception_record',
+    'timetable.utilization.read',
+  ],
+  ACADEMIC_READ: [
+    'publication.grade.published.read',
+    'publication.grade.history.read',
+  ],
+  ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  SUBSCRIPTION_TERMS: [
+    'platform.tenant.subscription_activate',
+    'platform.tenant.activation_offers_read',
+  ],
+  TENANT_RESTRICTION: [
+    'platform.tenant.restrict',
+    'platform.tenant.restriction_lift',
+  ],
+  RELEASE_CONTROL: [
+    'release.control.admit_manifest',
+    'release.control.activate_manifest',
+    'release.control.rollback_manifest',
+    'release.control.emergency_disable',
+    'release.control.list_receipts',
+  ],
+  PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
+  OPS_SIGNAL: ['operations.signal.journey.read'],
+  OFFLINE_RECOVERY: [
+    'sync.reconciliation.conflict_read',
+    'legacy.sync.table_push',
+    'legacy.sync.record_create',
+    'legacy.sync.record_update',
+    'legacy.sync.record_delete',
+    'legacy.sync.offline_pack',
+  ],
+  ASSET_ALERTS: ['asset.alert.list'],
+  ASSET_LOT: ['asset.stock.lot.quarantine_expired'],
+  SECURITY_LOCKOUTS: ['security.lockouts.read'],
+  SELF_ROLES: ['identity.self.roles.read'],
+  SELF_PASSWORD: ['identity.self.password_status.read'],
+  PROVIDER_CALLBACK: ['finance.provider.callback'],
+  SETUP_COMPLETION: ['auth.bff.setup_complete'],
+  DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
+};
+
+/** Routes that declare RecentReauthGuard: their step-up is proven too. */
+const STEP_UP: readonly string[] = [
+  'platform.tenant.subscription_activate',
+  'platform.tenant.activation_offers_read',
+  'identity.platform_administrator.invitation_issue',
+  'identity.invitation.issue',
+  'identity.invitation.revoke',
+  'identity.invitation.reissue',
+  'identity.recovery_link.issue',
+  'access.role_grant.issue',
+  'access.role_grant.revoke',
+];
+
+/** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
+const MFA_PROOF: readonly string[] = [
+  'platform.tenant.subscription_activate',
+  'platform.tenant.activation_offers_read',
+  'identity.platform_administrator.invitation_issue',
+];
+
+/** No principal or tenant authority is exercised for these; guard list pinned. */
 const NOT_PROVEN: Readonly<
   Record<string, { guards: string[]; reason: string }>
 > = {
@@ -135,11 +415,6 @@ const NOT_PROVEN: Readonly<
     guards: ['AbuseBudgetGuard', 'PasswordLoginBudgetGuard'],
     reason: 'credential login creates the session; no grant to scope yet',
   },
-  'auth.bff.web_session_status': {
-    guards: ['SupabaseGuard'],
-    reason:
-      'session status is tenant-scoped by authentication, not by a capability guard',
-  },
   'auth.bff.web_session_refresh': {
     guards: [],
     reason:
@@ -150,55 +425,12 @@ const NOT_PROVEN: Readonly<
     reason:
       'session logout is authenticated by the BFF cookie, not a capability guard',
   },
-  'auth.oauth.provider_callback': {
-    guards: ['CeremonyReleaseGuard'],
-    reason:
-      'provider callback carries no user session; signature and correlation decide it',
-  },
-  'release.control.admit_manifest': {
-    guards: ['SupabaseGuard', 'RolesGuard'],
-    reason:
-      'control plane decided by a role label (RolesGuard), outside G3.3 school capability scope',
-  },
-  'release.control.activate_manifest': {
-    guards: ['SupabaseGuard', 'RolesGuard'],
-    reason:
-      'control plane decided by a role label (RolesGuard), outside G3.3 school capability scope',
-  },
-  'release.control.rollback_manifest': {
-    guards: ['SupabaseGuard', 'RolesGuard'],
-    reason:
-      'control plane decided by a role label (RolesGuard), outside G3.3 school capability scope',
-  },
-  'release.control.emergency_disable': {
-    guards: ['SupabaseGuard', 'RolesGuard'],
-    reason:
-      'control plane decided by a role label (RolesGuard), outside G3.3 school capability scope',
-  },
-  'release.control.list_receipts': {
-    guards: ['SupabaseGuard', 'RolesGuard'],
-    reason:
-      'control plane decided by a role label (RolesGuard), outside G3.3 school capability scope',
-  },
-  'sync.reconciliation.conflict_read': {
-    guards: ['SupabaseGuard', 'RolesGuard', 'OfflineRecoveryAdmissionGuard'],
-    reason:
-      'decided by OfflineRecoveryAdmissionGuard (exercised in G3.3.conflict-read-revocation.spec.ts); the row-level school refusal in SyncConflictReadService.read, SupabaseGuard and RolesGuard are not exercised',
-  },
 };
-
-type GuardKind =
-  | 'COLLECTION'
-  | 'ADJUSTMENTS'
-  | 'DISPATCH'
-  | 'SCHEDULER'
-  | 'LEGACY_REFUND'
-  | ControlGuardKind;
 
 interface Row {
   readonly id: string;
   readonly route: CompiledRoute;
-  readonly guard: GuardKind;
+  readonly guard: HarnessKind;
   /** A school role holding the declared need, or undefined (none does). */
   readonly holder: string | undefined;
 }
@@ -218,7 +450,6 @@ const SIBLING_NAMED: Record<string, unknown>[] = [
   { headers: { 'x-school-id': LEAF_A2 } },
 ];
 
-const rowsById = new Map<string, Row>();
 const compiledById = new Map<string, CompiledRoute>();
 
 function collectionCapabilities(
@@ -248,50 +479,34 @@ function holderOf(capabilities: readonly string[]): string | undefined {
     .find((r) => r !== 'platform_operator');
 }
 
-function rowOf(id: string, route: CompiledRoute): Row | undefined {
-  if (SCHEDULED_CONTROL_PLANE_JOBS.some((job) => job.operation === id))
-    return { id, route, guard: 'SCHEDULER', holder: undefined };
-  const control = controlGuardKind(id);
-  if (control) return { id, route, guard: control, holder: undefined };
-  const guards = routeGuards(route);
-  if (guards.includes(CommDispatchCapabilityGuard)) {
-    return { id, route, guard: 'DISPATCH', holder: 'dispatch-test-source' };
-  }
-  if (guards.includes(FinanceCollectionCapabilityGuard)) {
+/** The harness row: the route must carry the guard the harness then runs. */
+function rowOf(id: string, guard: HarnessKind): Row {
+  const route = compiledById.get(id);
+  if (!route) throw new Error(`${id}: no compiled handler`);
+  let holder: string | undefined;
+  if (guard === 'DISPATCH') {
+    requireGuard(route, CommDispatchCapabilityGuard);
+    holder = 'dispatch-test-source';
+  } else if (guard === 'COLLECTION') {
+    requireGuard(route, FinanceCollectionCapabilityGuard);
     const declared = reflector.getAllAndOverride<
       Parameters<typeof collectionCapabilities>[0]
     >(FINANCE_COLLECTION_CAPABILITY_KEY, [route.handler, route.controller]);
-    return {
-      id,
-      route,
-      guard: 'COLLECTION',
-      holder: holderOf(collectionCapabilities(declared)),
-    };
-  }
-  if (guards.includes(FinanceAdjustmentsAdmissionGuard)) {
+    holder = holderOf(collectionCapabilities(declared));
+  } else if (guard === 'ADJUSTMENTS') {
+    requireGuard(route, FinanceAdjustmentsAdmissionGuard);
     const op = reflector.get<string | undefined>(
       FINANCE_ADJUSTMENTS_OPERATION_KEY,
       route.handler,
     );
-    return {
-      id,
-      route,
-      guard: 'ADJUSTMENTS',
-      holder: holderOf(op ? (FINANCE_ADJUSTMENTS_LIST_A[op] ?? []) : []),
-    };
+    holder = holderOf(op ? (FINANCE_ADJUSTMENTS_LIST_A[op] ?? []) : []);
+  } else if (guard === 'LEGACY_REFUND') {
+    requireHandler(route, FinanceRefundsController, 'createRefund');
+    holder = holderOf(collectionCapabilities('finance.refund.request'));
+  } else if (guard === 'SCHEDULER') {
+    requireGuard(route, CronSecretGuard);
   }
-  if (
-    route.controller === FinanceRefundsController &&
-    route.handler === FinanceRefundsController.prototype.createRefund
-  ) {
-    return {
-      id,
-      route,
-      guard: 'LEGACY_REFUND',
-      holder: holderOf(collectionCapabilities('finance.refund.request')),
-    };
-  }
-  return undefined;
+  return { id, route, guard, holder };
 }
 
 // ---------------------------------------------------------------------------
@@ -696,13 +911,11 @@ beforeAll(async () => {
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   const compiled = compiledRoutesOf(loadAppModule({ fullSurface: true }));
-  for (const e of FIRST_HALF) {
+  for (const e of RELEASE_CATALOGUE_ENTRIES) {
     const hits = compiled.filter((r) => r.binding === e.binding);
     if (hits.length !== 1)
       throw new Error(`${e.catalogue_operation_id}: ${hits.length} handlers`);
     compiledById.set(e.catalogue_operation_id, hits[0]);
-    const row = rowOf(e.catalogue_operation_id, hits[0]);
-    if (row) rowsById.set(e.catalogue_operation_id, row);
   }
   schedulerMatrix = await createSchedulerAuthorityMatrix();
 }, 300_000);
@@ -721,67 +934,56 @@ beforeEach(() => {
   delete process.env.VERCEL_ENV;
 });
 
-const GUARD_IDS = FIRST_HALF_IDS.filter((id) => !(id in NOT_PROVEN));
-const NOT_PROVEN_IDS = FIRST_HALF_IDS.filter((id) => id in NOT_PROVEN);
+const CATALOGUE_IDS = RELEASE_CATALOGUE_ENTRIES.map(
+  (e) => e.catalogue_operation_id,
+);
+const KIND_ROWS = (
+  Object.entries(ROWS) as [GuardKind, readonly string[]][]
+).flatMap(([kind, ids]) => ids.map((id) => [id, kind] as const));
+const ROW_IDS = KIND_ROWS.map(([id]) => id);
 
-describe('PREFLIGHT G3.3 first half: enumeration', () => {
-  it('G3.3 every catalogue entry has a row (INV-TENANCY-099)', () => {
-    expect(GUARD_IDS.filter((id) => !rowsById.has(id))).toEqual([]);
+describe('PREFLIGHT G3.3 enumeration (INV-TENANCY-099)', () => {
+  it('G3.3 every catalogue entry has a row, named here when it has none', () => {
+    const covered = new Set([...ROW_IDS, ...Object.keys(NOT_PROVEN)]);
+    expect(CATALOGUE_IDS.filter((id) => !covered.has(id))).toEqual([]);
   });
 
-  it('G3.3 the first half is the first floor(N/2) entries, each operation id unique', () => {
-    expect(FIRST_HALF).toHaveLength(Math.floor(N / 2));
-    expect(new Set(FIRST_HALF_IDS).size).toBe(FIRST_HALF_IDS.length);
-    expect(GUARD_IDS.length + NOT_PROVEN_IDS.length).toBe(FIRST_HALF.length);
+  it('G3.3 every row names a catalogue entry, once', () => {
+    const all = [...ROW_IDS, ...Object.keys(NOT_PROVEN)];
+    const known = new Set(CATALOGUE_IDS);
+    expect(all.filter((id) => !known.has(id))).toEqual([]);
+    expect(all.filter((id, i) => all.indexOf(id) !== i)).toEqual([]);
   });
 
-  it('G3.3 every guard-decided first-half operation resolves to its real guard, and the NOT_PROVEN set is exactly the non-guard set', () => {
-    expect(
-      GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
-    ).not.toContain('MISSING');
+  it('G3.3 NOT_PROVEN only shrinks', () => {
+    expect(Object.keys(NOT_PROVEN).length).toBeLessThanOrEqual(7);
+  });
 
-    // Amendment 4 adds nine decided controls/prerequisites and shifts the
-    // finance boundary; none is added to the NOT_PROVEN exception set.
-    // Owner ruling O10 added two catalogue entries (reissue, staff recovery
-    // link): the first half is the first floor(N/2), so one more id falls in it
-    // and is guard-decided (never added to NOT_PROVEN).
-    // asset.alert.list makes N=136; finance.provider.reconcile enters the first half.
-    // Amendment 6 adds the ten exact scheduler bindings (all proven, never NOT_PROVEN)
-    // and shifts existing finance bindings to the second-half partition.
-    // Final-batch integration: with both additions N=146; measured 58 guard-decided ids, every one
-    // still checked guard-decided or NOT_PROVEN by the cases in this file.
-    // OWNER-INVITE-002 + A5 setup make N=148: one more existing guard-decided
-    // binding enters the first half; neither new publication binding is exempted.
-    // Combined SEC-090/092 landing makes N=149; floor(N/2) stays 74.
-    // Merged cohort, learner, year and SEC-127 bindings: measured N=155,
-    // 77 first-half ids = 62 guard-decided + the unchanged 15 NOT_PROVEN;
-    // declaration-order boundary is finance.credit.request, no exception added.
-    // First-school activation, operator step-up and SEC-128 merges (2026-12-17): one more
-    // existing guard-decided id, finance.credit.decide, enters the first half; measured
-    // 63 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
-    // Draft #872 rebuild (2026-12-18) lists twelve SchoolCapabilityGuard bindings:
-    // measured N=169, 84 first-half ids = 69 guard-decided + the unchanged 15
-    // NOT_PROVEN; boundary is finance.reversal.decide, no exception added.
-    // Composed measurement with quarantine: N=170; 85 first-half ids,
-    // 70 guard-decided and the same 15 NOT_PROVEN, ending at reversal.list.
-    // Batch 85 measured by docs/evidence/b85-four-reds/measure.mjs:
-    // N=176, 88 first-half ids = 73 decided + the same 15 NOT_PROVEN.
-    // Catalogue growth brings the delegated refund handler into this half.
-    expect(GUARD_IDS.length).toBe(73);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.refund.request');
-    expect(rowsById.get('finance.refund.request')?.guard).toBe('LEGACY_REFUND');
-    expect(GUARD_IDS).toContain('finance.credit.request');
-    expect(GUARD_IDS).toContain('finance.credit.decide');
-    expect(GUARD_IDS).toContain('finance.waiver.request');
-    expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
-      'DISPATCH',
+  it('G3.3 STEP_UP is exactly the catalogued routes that declare RecentReauthGuard', () => {
+    const declared = CATALOGUE_IDS.filter((id) =>
+      routeGuards(compiledById.get(id) as CompiledRoute).includes(
+        RecentReauthGuard,
+      ),
     );
-    expect(NOT_PROVEN_IDS.length).toBe(15);
+    expect(declared.sort()).toEqual([...STEP_UP].sort());
+  });
+
+  it('G3.3 MFA_PROOF is exactly the catalogued routes that declare @RequireMfaProof', () => {
+    const declared = CATALOGUE_IDS.filter((id) => {
+      const route = compiledById.get(id) as CompiledRoute;
+      return (
+        reflector.getAllAndOverride<string>(MFA_PROOF_MODE_KEY, [
+          route.handler,
+          route.controller,
+        ]) === 'required'
+      );
+    });
+    expect(declared.sort()).toEqual([...MFA_PROOF].sort());
   });
 });
 
-describe('PREFLIGHT G3.3 first half: NOT_PROVEN at this layer (no finance or school capability guard decides the operation)', () => {
-  it.each(NOT_PROVEN_IDS.map((id) => [id]))(
+describe('PREFLIGHT G3.3 NOT_PROVEN: no capability guard decides the operation', () => {
+  it.each(Object.keys(NOT_PROVEN).map((id) => [id]))(
     'G3.3 %s: NOT_PROVEN at this layer, guard list pinned',
     (id) => {
       const route = compiledById.get(id);
@@ -790,70 +992,85 @@ describe('PREFLIGHT G3.3 first half: NOT_PROVEN at this layer (no finance or sch
         typeof g === 'function' ? g.name : String(g),
       );
       expect(names).toEqual(NOT_PROVEN[id].guards);
-      expect(
-        names.some(
-          (n) =>
-            n === 'SchoolCapabilityGuard' ||
-            n === 'CommDispatchCapabilityGuard' ||
-            n === 'FinanceCollectionCapabilityGuard' ||
-            n === 'FinanceAdjustmentsAdmissionGuard',
-        ),
-      ).toBe(false);
     },
   );
 });
 
-describe('PREFLIGHT G3.3 first half: per-operation authority scenarios through the real deciding guard', () => {
-  it.each(GUARD_IDS.map((id) => [id]))(
-    'G3.3 %s: positive, sibling, foreign tenant, impersonation, revocation through the real deciding guard',
-    async (id) => {
-      const row = rowsById.get(id);
-      expect(row).toBeDefined();
-      const r = row as Row;
-      if (r.guard === 'SCHEDULER') {
-        expect(await schedulerMatrix.run(r.route)).toEqual({
-          positive: 'ADMIT',
-          sibling: 'ADMIT',
-          foreignTenant: '401',
-          impersonated: '401',
-          beforeRevocation: 'ADMIT',
-          afterRevocation: DISABLED,
-        });
-        return;
+async function proveByHarness(id: string, kind: HarnessKind): Promise<void> {
+  const r = rowOf(id, kind);
+  if (kind === 'SCHEDULER') {
+    expect([id, await schedulerMatrix.run(r.route)]).toEqual([
+      id,
+      {
+        positive: 'ADMIT',
+        sibling: 'ADMIT',
+        foreignTenant: '401',
+        impersonated: '401',
+        beforeRevocation: 'ADMIT',
+        afterRevocation: DISABLED,
+      },
+    ]);
+    return;
+  }
+  if (kind === 'SESSION' || kind === 'CONTROL' || kind === 'PROVISION') {
+    expect([id, await controlAuthorityMatrix(r.route, kind)]).toEqual([
+      id,
+      {
+        positive: 'ADMIT',
+        sibling: 'ADMIT',
+        foreignTenant: kind === 'SESSION' ? '401' : '403',
+        impersonated: '401',
+        beforeRevocation: 'ADMIT',
+        afterRevocation: kind === 'SESSION' ? '401' : '403',
+      },
+    ]);
+    return;
+  }
+  expect([id, await matrix(r)]).toEqual([id, expected(r, false)]);
+  if (kind === 'ADJUSTMENTS') {
+    const s = store();
+    for (const role of SCHOOL_ROLES) grant(s, TENANT_A, LEAF_A1, role);
+    expect([id, await decide(await guardFor(r, s), r, request(r))]).toEqual([
+      id,
+      DISABLED,
+    ]);
+    expect([id, s.reads.count]).toEqual([id, 0]);
+    const open = jest
+      .spyOn(
+        financeAdjustmentsCatalogue,
+        'isFinanceAdjustmentsOperationAdmitted',
+      )
+      .mockReturnValue(true);
+    try {
+      expect([id, await matrix(r)]).toEqual([id, expected(r, true)]);
+      expect(open).toHaveBeenCalled();
+    } finally {
+      open.mockRestore();
+    }
+  }
+}
+
+function isProverKind(kind: GuardKind): kind is keyof typeof PROVERS {
+  return kind in PROVERS;
+}
+
+describe('PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard', () => {
+  it.each(KIND_ROWS.map(([id, kind]) => [id, kind]))(
+    'G3.3 %s [%s]: authority scenarios through the real deciding class',
+    async (id, kind) => {
+      const route = compiledById.get(id);
+      expect([id, route !== undefined]).toEqual([id, true]);
+      if (isProverKind(kind)) {
+        const result = await PROVERS[kind](route as CompiledRoute);
+        expect([id, result.actual]).toEqual([id, result.expected]);
+      } else {
+        await proveByHarness(id, kind);
       }
-      const control = controlGuardKind(id);
-      if (control) {
-        expect(await controlAuthorityMatrix(r.route, control)).toEqual({
-          positive: 'ADMIT',
-          sibling: 'ADMIT',
-          foreignTenant: control === 'SESSION' ? '401' : '403',
-          impersonated: '401',
-          beforeRevocation: 'ADMIT',
-          afterRevocation: control === 'SESSION' ? '401' : '403',
-        });
-        return;
-      }
-      expect([id, await matrix(r)]).toEqual([id, expected(r, false)]);
-      if (r.guard === 'ADJUSTMENTS') {
-        const s = store();
-        for (const role of SCHOOL_ROLES) grant(s, TENANT_A, LEAF_A1, role);
-        expect([id, await decide(await guardFor(r, s), r, request(r))]).toEqual(
-          [id, DISABLED],
-        );
-        expect([id, s.reads.count]).toEqual([id, 0]);
-        const open = jest
-          .spyOn(
-            financeAdjustmentsCatalogue,
-            'isFinanceAdjustmentsOperationAdmitted',
-          )
-          .mockReturnValue(true);
-        try {
-          expect([id, await matrix(r)]).toEqual([id, expected(r, true)]);
-          expect(open).toHaveBeenCalled();
-        } finally {
-          open.mockRestore();
-        }
+      if (STEP_UP.includes(id)) {
+        const stepUp = await proveStepUp(route as CompiledRoute);
+        expect([id, stepUp.actual]).toEqual([id, stepUp.expected]);
       }
     },
+    60_000,
   );
 });

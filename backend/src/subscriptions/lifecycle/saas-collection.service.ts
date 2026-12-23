@@ -156,13 +156,20 @@ export class SaasCollectionService {
       });
     }
     if (termStatus !== 'active') return;
+    // PBR-4: an older term settled late never moves the paid-until date back.
+    const forward =
+      !sub.current_period_end || term.ends_at > sub.current_period_end;
     const toVersion = await advanceSubscription(
       tx,
       sub,
       sub.version,
       {
-        current_period_start: term.starts_at,
-        current_period_end: term.ends_at,
+        ...(forward
+          ? {
+              current_period_start: term.starts_at,
+              current_period_end: term.ends_at,
+            }
+          : {}),
         ...(reactivating ? { status: 'active' } : {}),
       },
       now,

@@ -346,6 +346,18 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
   };
   const modes = Object.keys(STANDINGS) as TrialAccess['mode'][];
 
+  it('AC6: a school exports its own data in every standing except restricted', () => {
+    expect(modes.filter((mode) => !STANDINGS[mode].exports)).toEqual([
+      'restricted',
+    ]);
+    expect(modes.filter((mode) => STANDINGS[mode].exports).sort()).toEqual([
+      'grace',
+      'paid',
+      'read_only',
+      'trial',
+    ]);
+  });
+
   describe.each(modes)('for a school whose standing is %s', (mode) => {
     const standing = STANDINGS[mode];
     // A tenant row per request keeps one standing from caching into another.

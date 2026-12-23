@@ -36,8 +36,8 @@
     {
       "item": "P8-63",
       "clause": "INV-AUTHZ-555",
-      "criterion": "An unpaid school is read-only and an unfinished sign-up resumes at its saved step",
-      "test": "backend/src/school-standing/school-standing.spec.ts :: 'refuses every write route at the end instant and keeps reads and export'; backend/src/signup-safeguards/signup-continuation-reaper.spec.ts :: 'single use continuation resumes the exact saved step and references after a service restart; it grants no session'",
+      "criterion": "An unpaid school is read-only and an unfinished sign-up resumes at its saved step; a school exports its own data in every standing except restricted (INV-AUTHZ-558)",
+      "test": "backend/src/school-standing/school-standing.spec.ts :: 'refuses every write route at the end instant and keeps reads and export'; backend/src/export/export-read-only-standing.spec.ts :: 'AC6: a school exports its own data in every standing except restricted'; backend/src/signup-safeguards/signup-continuation-reaper.spec.ts :: 'single use continuation resumes the exact saved step and references after a service restart; it grants no session'",
       "code": "backend/src/school-standing/school-read-only.guard.ts, backend/src/signup-safeguards/signup-continuation.service.ts",
       "missing": null
     },

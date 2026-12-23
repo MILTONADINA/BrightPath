@@ -1,0 +1,111 @@
+{
+  "verdict": "ACCEPT",
+  "head": "7321f0d43e (feature/q-integration-3-20261223)",
+  "scope": "Content of integration 3 as the brief lists it. Not the pending merge of integration 2's repair and later dev, and not integration 2's own content beyond where it meets the merges and pins.",
+  "criteria": [
+    {
+      "criterion": "Merge resolutions lose nothing",
+      "result": "HOLDS",
+      "evidence": [
+        "git merge-tree was recomputed for 0ac3f235b, 433fdd40a, ad011b7e5, 181552a52, 377c5b704, 3ab575751 and 12caa12db. Each committed tree differs from the automatic merge only in files that conflicted.",
+        "Two-person, catalogue-scope and first-half censuses (3ab575751) keep both sides. pnpm --filter backend exec jest, one file each: separation-of-duty.census 6/6, G3.3.catalogue-scope-census 10/10, G3.3.first-half-operations 196/196.",
+        "backend/operation-catalogue.json (3338 rows) keeps every row of fce748b611, c898248525, 113b5e83f0, 15388a7f9d, e686d7eb19, c2d77b06c and 27179aa635. The 24 rows that differ from some parent are explained by a later change on another parent.",
+        "backend/openapi.json (3217 operations) lacks no operation or component schema of fce748b611, c898248525, 113b5e83f0, 15388a7f9d or e686d7eb19. schema.prisma lacks no model, enum or field of the same five; prisma validate: valid.",
+        "pnpm --filter backend build: PASS, operation catalogue matches the built artifact (count=3338)."
+      ]
+    },
+    {
+      "criterion": "Pins",
+      "result": "HOLDS: every listed pin is measured and attributed, see pin_rulings"
+    },
+    {
+      "criterion": "Wave n migrations: order, row security, tenant_id",
+      "result": "HOLDS",
+      "evidence": [
+        "20261223214100/214200/214300 renamed to 224200/224300/224400 with no content change. No reference to the old versions outside docs/evidence.",
+        "They sort after every migration of c898248525 (newest 215300) and of fce748b611 (newest 215600). origin/dev e42243e27c has no newer migration.",
+        "progression_policy_intents: tenant_id and organization_id NOT NULL with foreign keys, RLS enabled, restrictive deny for anon and authenticated, their privileges revoked, service_role SELECT and INSERT only, append-only trigger. Columns added to progression_policy_versions are additive; that table already has RLS. A drafter/approver check is in the database.",
+        "jest -c jest.repo-contract.config.js progression-policies.repo-contract.test.ts (whole chain on PGlite): 2/2."
+      ]
+    },
+    {
+      "criterion": "Shell reads answer only the caller",
+      "result": "HOLDS",
+      "evidence": [
+        "users.controller.ts getMyProfile passes user.sub only; users-profile.service.ts getProfile reads profiles by that id and writes nothing.",
+        "ux-journeys-capabilities.controller.ts takes tenant and person from the session (uxJourneysViewerOf); the query carries surface and paging only.",
+        "catalogue-shell-own.http.spec.ts 1/1: a foreign userId and tenant_id in the query change nothing; an impersonated session answers for its subject. RolesGuard is real; the capability port is the real LiveUxOperationGrants for the no-grant and grant-only holders (release profile reader faked).",
+        "own-profile-read.effect-free 7/7, bootstrap-platform-operator.profile-row 4/4, ux-journeys-capabilities.service 9/9, portal own-profile-no-profile 14/14 and useProfileManager 23/23."
+      ]
+    },
+    {
+      "criterion": "Statement: J165 is NOT finished (compiled build admits nobody; test fills the enabled set; no way in)",
+      "result": "ACCURATE",
+      "evidence": [
+        "progression-policy.module.ts provides the compiled ENABLED_LEARNER_MEMBERSHIP_OPERATIONS, which is empty; progression-policies.http.spec.ts:104 overrides it with the four ids.",
+        "apps/portal/src has no reference to the policy routes (generated code excluded).",
+        "The four rows cite BP-PROGRESSION-POLICY-001, which is not registered, is on no release list and is on the pending list; refused in a restricted runtime (release-list-cites-registered-rows 18/18, progression-policy.entries 5/5, release-gate 17/17)."
+      ]
+    },
+    {
+      "criterion": "Admitting case: grant-only holders, no authorization guard overridden",
+      "result": "HOLDS with one caveat (follow_ups)",
+      "evidence": [
+        "progression-policies.http.spec.ts 15/15 uses access_grants holders and asserts no user_roles row; it overrides SupabaseGuard (session) and the release enabled set, no authorization guard. The school-named approver check is real.",
+        "Also run: publication 23/23, tenancy 28/28, dto 3/3, actor helper 7/7, controller-guards 5/5, transition helper 3/3, batch item helper 14/14, wave-n wiring 3/3, fragment 5/5, criteria map 3/3."
+      ]
+    }
+  ],
+  "six_points": {
+    "J165 progression policy publication": {
+      "1_real_route": "holds, only with the enabled set filled by the test",
+      "2_admits_stored_holder_in_real_wiring": "does not hold",
+      "3_screen_ids_emitted": "does not hold (no screen)",
+      "4_record_written_by_product_chain": "not proven; the approve-grant path has no writer route",
+      "5_way_in": "does not hold",
+      "6_prerequisite_record_producible": "not proven"
+    },
+    "portal shell reads": {
+      "1_real_route": "holds",
+      "2_admits_stored_holder_in_real_wiring": "holds in development and test; a release root selects neither read (follow_ups)",
+      "3_screen_ids_emitted": "not judged across portal screens",
+      "4_record_written_by_product_chain": "not exercised end to end",
+      "5_way_in": "no new screen",
+      "6_prerequisite_record_producible": "not exercised"
+    }
+  },
+  "pin_rulings": {
+    "G5.5 compiled 3253": "SAFE. origin/dev e42243e27c measures-as-pinned 3246, plus 3 operator draft and 4 progression policy routes. Spec 6/6.",
+    "G5.5 typed 184": "SAFE. Dev 174 plus exactly ten new catalogue rows (1 assessment read, 3 drafts, 2 shell reads, 4 policy rows). Listed, not admitted. Spec 6/6.",
+    "Scope census 128": "SAFE. Dev 124 plus the 4 policy rows. Spec 10/10.",
+    "G3.4 operations 191": "SAFE. node scripts/lib/preflight-g3-4-census.mjs --check: PASS operations=191 tables=322. Dev's catalogue has 181 entries (its pin 179 is stale by the two capability grant rows) plus the same ten.",
+    "G3.4 tables 322": "SAFE. Same --check run. Dev pin 318 plus platform_operator_drafts, tenant_owner_records, progression_policy_versions and progression_policy_intents.",
+    "Artifact census typed 173": "SAFE. release-artifact-http-census.test.mjs 5/5 on the built artifact; revocation test 5/5. Dev pin 158 is stale by 3 approver naming and 2 grant routes (163), plus the ten.",
+    "Artifact census non-catalogued 2748": "SAFE. 2751 minus the assessment read and the two shell reads, now typed. Same run."
+  },
+  "findings": [],
+  "required_checks": {
+    "unbounded-queries": "PASS: 8407 backend files, 1724 findMany calls, zero unbounded",
+    "god-files": "PASS: 8294 source files scanned with four per-tree floors",
+    "gate_36": "PASS (selftest and four trees, 0 orphans)",
+    "gate_43": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
+    "note": "Gates 36, 43 and 44 ran on 7321f0d43e itself, without merging dev."
+  },
+  "follow_ups": [
+    "Delta look: git merge-tree of this head with origin/dev e42243e27c conflicts in release-operation-disabled.census.G5.5.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts, PROFILE-R2-PER-ID-TRACEABILITY.md and features/feature-30-principal-capabilities.md.",
+    "J165: the spec's sessionGuard also supplies the leaf school in the snapshot, so real leaf-school resolution for a grant-only holder (current school role grants) is not proven on these routes.",
+    "J165: nameApprover / issuePolicyApprover and so the progression.policy.approve grant path have no product route; only a school-named approver can draft or approve.",
+    "release-catalogue/fragments/wave-n.entries.ts still says the four routes have no catalogue row; progression-policy.entries.ts now holds them.",
+    "users/own-profile-read.effect-free.spec.ts:107 overrides RolesGuard. Not treated as FIX: it proves the read has no effect, and the admitting spec (catalogue-shell-own.http.spec.ts) runs the real guard. Remove the override.",
+    "The two shell reads cite BP-RELEASE-OPERATIONS-001, which is on no release list: no practice or hosted release root selects them although the portal shell depends on them (BM-026 stays open).",
+    "GET users/me/profile now answers 404 where it used to create the row (feature 21 OP-1 to OP-3). Account creation paths were not all audited for writing that row."
+  ],
+  "not_done": [
+    "Current dev was not merged (the brief defers it to a delta look).",
+    "Full tsc over spec files and the portal typecheck were not run; the backend build passed and no product file changed.",
+    "No Docker or PostgreSQL domain proofs, no mutation or red-first replay, no whole suites.",
+    "The known reds (specs red on dev, INV-AUTHZ-350 and 353) were not re-run or judged."
+  ],
+  "note": "The brief file is named lead-held-*; its text carries no HELD mark and it was assigned to this session."
+}

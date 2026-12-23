@@ -1,0 +1,173 @@
+{
+  "verdict": "FIX",
+  "head": "6e229ef6f1fec07f8841a227845d3edc323a0976",
+  "verdict_reason": "AC3 is not proven and checks 2, 5 and 6 fail. One unnamed person can drive stage, decide and publish alone by supplying other people's ids, and on a migrated database no identifier mapping can be published at all. Not REJECT: the wave has no HTTP route and no caller of CataloguePublicationService outside its module and specs, so nothing is reachable in production today, and the approach (the request-scoped named approver behind the review port) can be repaired. The first finding must be closed before any route or caller is added.",
+  "findings": [
+    {
+      "file": "backend/src/platform/catalogue-publication.service.ts",
+      "line": 42,
+      "clause": "INV-AUTHZ-001; feature-30 FR-028; wave brief RULE (nobody acts on themselves, the server refuses it; administrators get nothing automatically)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/wiring/zz-verifier-probe.spec.ts --maxWorkers=2 (temporary copy of the wave l binding harness, deleted afterwards)",
+      "last_line": "P1 rows written 1 1 (and P2 publish: ok)",
+      "what": "actorId (publish, line 42; stageSource, line 56; decideSource, line 62) is never compared with the signed-in principal; NamedPublicationReview uses only the request tenant (catalogue-named-review.helper.ts:36). P1: an unnamed administrator, signed in, called stageSource(AUTHOR), decideSource(actorId=REVIEWER) and publish(actorId=AUTHOR); all three succeeded and the mapping was written. P2: one named approver approved and published their own source by passing a colleague's id as the decider. Separation is therefore checked on caller-supplied strings, and the module does not use requireNamedApproverForWork as FR-028 requires. The builder disclosed the missing binding under J195 but the report still lists AC3 'their own source' as passing. Repair: compare or derive the acting id from the request principal in the service (not inside isNamedApprover, which publish also calls for stored ids), with a test that refuses a mismatch."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-write.helper.ts",
+      "line": 75,
+      "clause": "AC3; check 6 (stable refusal codes)",
+      "severity": "medium",
+      "command": "node --test <scratch>/pgprobe.test.mjs (real publication helpers on the whole migration chain in PGlite, stub review port)",
+      "last_line": "Q1-own-school publish ERR raw db error 23503: insert or update on table \"identifier_mappings\" violates foreign key constraint \"identifier_mappings_connection_fkey\"",
+      "what": "identifier_mappings.connection references exchange_connections(connection). The only writer of exchange_connections found under backend/src and supabase is this file's exchange_connections case, a platform family that always refuses, and the replayed chain seeds no row. So J195 cannot publish on a fresh database: the caller gets a raw database error, not a stable code. With one connection row planted by hand the same three steps succeed. AC3's positive half holds only against the in-memory mock, which has no foreign keys. The builder's report does not mention this dependency. Repair: refuse with a stable code when no published connection exists (as exchange_schema_versions does) and report J195 as blocked on a connection source."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-source.helper.ts",
+      "line": 163,
+      "clause": "INV-TENANCY-001",
+      "severity": "medium",
+      "command": "temporary probe spec (P3) and node --test <scratch>/pgprobe.test.mjs (Q2)",
+      "last_line": "Q2-foreign-tenantId stage ERR raw db error 23503: insert or update on table \"governed_catalogue_sources\" violates foreign key constraint \"governed_catalogue_sources_org_fk\"",
+      "what": "The request tenant is never compared with the source's scope.tenantId. Through the built module with the in-memory database, a named approver staged, decided and published a source whose scope names another tenant (P3). Only the composite foreign key stops it on the real schema, with a raw error. The source and decision reads (lines 55, 128, 163, 222) carry no tenant or school predicate. The queries are inherited from the module branch; this wave made them reachable through the registered service. Builder disclosed the missing comparison."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-validation.helper.ts",
+      "line": 214,
+      "clause": "INV-TENANCY-001 (resource predicate)",
+      "severity": "medium",
+      "command": "node --test <scratch>/pgprobe.test.mjs (Q1 with a planted connection row)",
+      "last_line": "published internalId is a known organization: 0",
+      "what": "identifier_mappings.internalId is only checked for UUID shape; no query and no foreign key ties it to a record of the publishing school. A mapping for an id that matched no row was published. A school's approver could therefore claim another school's internal id, and the tenant and connection wide exclusions would then block the owner. Builder disclosed."
+    },
+    {
+      "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+      "line": 1,
+      "clause": "AC3; check 2",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest backend/src/wiring/wave-l.publication-binding.spec.ts --maxWorkers=2 (mutants M01, M02, M15)",
+      "last_line": "Tests:       14 passed, 14 total",
+      "what": "The AC3 spec still passes with (M01) the tenant predicate removed from the approver school lookup, named-approver.service.ts:77; (M15) the school predicate removed from the nominations read; (M02) the publish-time reviewer check removed. M01 and M15 are each caught by approver-grants-isolation.spec.ts (1 failed, 18 passed) and M02 by catalogue-publication.spec.ts (2 failed, 33 passed), so the code is covered, but the 'another tenant' case does not prove the tenant predicate."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication.helper.ts",
+      "line": 74,
+      "clause": "INV-TENANCY-001; check 2",
+      "severity": "low",
+      "command": "mutant M12 against catalogue-publication.spec.ts, the binding spec and docs/evidence/module-build-platform-integrations-persistence.test.mjs",
+      "last_line": "# fail 0",
+      "what": "Removing scope_key from the replay query fails no test. Removing it from the version-chain query (line 86, M18) fails only the persistence test, which no gate runs (the jest publication spec stays 35/35). Removing the author predicate from DatabasePublicationSource.load (M11) also fails nothing in the binding or source specs."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-source.helper.ts",
+      "line": 168,
+      "clause": "check 6",
+      "severity": "low",
+      "command": "temporary probe spec (P4)",
+      "last_line": "P4 missing { code: 'CATALOGUE_SOURCE_UNAVAILABLE' }",
+      "what": "decideSource from another tenant answers CATALOGUE_NAMED_APPROVER_REQUIRED for an existing source and CATALOGUE_SOURCE_UNAVAILABLE for a missing one, so the code tells whether a source exists elsewhere."
+    },
+    {
+      "file": "backend/src/wiring/wave-l.routes.spec.ts",
+      "line": 72,
+      "clause": "AC4",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest backend/src/wiring/wave-l.routes.spec.ts --maxWorkers=2 (mutant A9: a controller planted in PlatformModule)",
+      "last_line": "Tests:       3 passed, 3 total",
+      "what": "'declares no HTTP route' inspects only WaveLWiringModule and ApproverGrantsModule. The publication classes are registered in PlatformModule, so a publication controller added there would not be noticed by this test."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "catalogue-publication.spec 35/35, catalogue-publication-source.spec 19/19, provider-auth-audit-reader spec 9/9, persistence test # fail 0. Mutants fail them: C1 1 failed, C2 1 failed, C3 1 failed, C4 4 failed, M18 persistence # fail 1."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "Both specs pass. A1 (import removed from AppModule), A2 (ApproverGrantsModule removed from PlatformModule) and A3 (service unregistered) each: 1 failed, 1 total."
+    },
+    {
+      "id": "AC3",
+      "result": "FAIL",
+      "proof": "14/14 pass and M03, M04, M05, M06, M07, M08, M13, M14, M16, M17 each fail a test. But 'own source' is bypassed by a caller-supplied id (P1, P2), and the positive publication fails on the real schema (Q1)."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "No HTTP route was added; the J083 route test passes and A4 (planted fragment entry) gives 1 failed, 2 passed. See the low finding on the no-route assertion."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "proof": "2/2 with -c jest.repo-contract.config.js; A5 (bad entry) and A6 (fragment absent) each 1 failed. The fragment is empty, so only the planted case exercises the rules."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "proof": "2/2; A7 (item removed) and A8 (absent test name) each 1 failed."
+    },
+    {
+      "id": "check-1 tests fail without the change",
+      "result": "PASS",
+      "proof": "AC1, AC2, AC4, AC5, AC6 above; AC3 exceptions are listed as findings."
+    },
+    {
+      "id": "check-2 tenant and school predicates",
+      "result": "FAIL",
+      "proof": "Source and decision reads have none, the foreign tenantId is accepted by NestJS (P3, Q2), internalId is unbound, M12 survives."
+    },
+    {
+      "id": "check-3 a role name grants nothing",
+      "result": "PASS",
+      "proof": "No role label is read by the new code; the unnamed administrator is refused under their own id (binding spec). The P1 bypass borrows ids, not a role."
+    },
+    {
+      "id": "check-4 unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "M07 (port unbound) makes publication refuse; a failing organizations read propagates with 0 writes (P6); platform reviewer and price list stay refusing."
+    },
+    {
+      "id": "check-5 nobody acts on themselves",
+      "result": "FAIL",
+      "proof": "P1, P2."
+    },
+    {
+      "id": "check-6 stable codes, no protected identifier",
+      "result": "FAIL",
+      "proof": "Raw 23503 on two paths (Q1, Q2) and an existence difference (P4). No refusal body carries an identifier."
+    },
+    {
+      "id": "check-7 no cast, suppression or weakened test",
+      "result": "PASS",
+      "proof": "Added lines of git diff 68bfb974 6e229ef6 hold no cast, suppression, skip or only; no baseline, floor or script changed by the builder's commits; tsc exit 0; eslint --max-warnings=0 on changed backend files exit 0. The one changed assertion in catalogue-publication-source.spec.ts is justified: it now expects only the advisory lock and still no read or write."
+    },
+    {
+      "id": "check-8 nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "The fragment is empty and not loaded; check-release-catalogue: entries=176 failures=0 unmapped_new=0; check-openapi-freshness PASS."
+    },
+    {
+      "id": "check-9 migrations additive",
+      "result": "PASS",
+      "proof": "The builder added none. The merged 20261222171000 creates no table and rewrites no row; the whole chain replays in PGlite with 0 failures."
+    },
+    {
+      "id": "check-10 lane",
+      "result": "PASS",
+      "proof": "Every file of the builder's commits is in the lane; app.module.ts is changed by one commit (two lines). Both merge commit trees equal git merge-tree of their parents, so no hand resolution."
+    }
+  ],
+  "builder_claims_checked": {
+    "J083_connected": "holds (spec, page-cap mutant C4, route refused in a restricted runtime)",
+    "decide_step_self_review_mutant_survives": "true for the binding spec; catalogue-publication-source.spec.ts does fail on it (M10s: 1 failed, 18 passed)",
+    "J195_publishes_through_built_module": "true only with the in-memory database; see the second finding",
+    "PARTIAL": "agreed; J091, J135, J138, J192, J193, J194 and J197 refuse as stated"
+  },
+  "not_done": [
+    "No Docker canonical backend verification, no full backend suite, no scripts/ci-local-gates.sh, nothing on staging or a device.",
+    "The real NamedApproverService was not run against a real database: the PGlite probes used a stub review port, and the probes through the built module used the in-memory database.",
+    "No concurrency or lock race test against a PostgreSQL server; lock order was checked only by the spec and its mutants (M16, M17).",
+    "Dart SDK generators not run, so packages/dart-sdk freshness is unknown."
+  ]
+}

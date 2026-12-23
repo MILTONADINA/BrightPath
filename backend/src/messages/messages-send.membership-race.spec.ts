@@ -143,10 +143,12 @@ function advisoryLocks() {
     return () => {
       if (exclusive) lock.exclusive = false;
       else lock.shared -= 1;
-      while (lock.queue[0] && compatible(lock, lock.queue[0].exclusive)) {
-        const next = lock.queue.shift()!;
+      let next = lock.queue[0];
+      while (next && compatible(lock, next.exclusive)) {
+        lock.queue.shift();
         take(lock, next.exclusive);
         next.grant();
+        next = lock.queue[0];
       }
     };
   };
@@ -512,6 +514,8 @@ async function buildWorld(initialBlocks: Block[] = []) {
 
   return {
     prisma,
+    /** The same double, typed as the service the module hands out. */
+    db: module.get(PrismaService),
     participants,
     messages,
     suppressions,
@@ -845,7 +849,7 @@ describe('FR-029 repair: a removal is not held off by overlapping sends', () => 
 
     const markRead = watch(
       advanceConversationReadWatermark(
-        w.prisma as never,
+        w.db,
         CONVERSATION,
         'parent-3',
         TENANT,

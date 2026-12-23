@@ -39,7 +39,7 @@
   "already_red_on_dev": {
     "what": "apps/flutter/test/core/offline/configured_commit_reconcile_test.dart: 3 tests",
     "why": "CommittedMarkVersionPageDto requires pagination and pagingMode on 44978dfb4c and the test's fixture gives neither, so decoding throws and reconciliation answers unavailable",
-    "how_known": "decode error printed by a temporary probe on this head; the model and the test are unchanged from 44978dfb4c; not run on a dev checkout"
+    "how_known": "decode error printed by a temporary probe on this head; model, decoder, test and lib/core/offline are identical to 44978dfb4c (the shared serializer list only gained lines); not run on dev"
   },
   "release_blocker_not_in_this_lane": "backend/src/release-authority/native-execution-policy.helper.ts: nativeExecutionPermitted refuses native requests for any operation outside NATIVE_V1_OPERATION_IDS (seven ids). The three inbox operations are not in it, so a release runtime refuses the phone even when a profile admits them. Adding them grants native authority (INV-SEC-257) and was not done.",
   "route_rule_needed": {
@@ -173,6 +173,9 @@
     "pin": "backend/src/common/surface-repo-conformance.baseline.json projectionTreeDigests.dart (FR-011)",
     "before": "sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713",
     "after": "sha256:4e6ace83f70bceb1726e428547b2f220a477dff4d5a4a918af2bb24b62369c92",
+    "review": "re-pinned by the builder itself; NOT yet independently reviewed",
+    "red": "dart: reviewed sha256:5e5f0a… observed sha256:4e6ace… (repo-contract: 1 failed, 518 passed)",
+    "green": "Tests: 18 passed, 18 total (surface-repo-conformance.repo-contract.test.ts)",
     "files": [
       "brightpath_api.dart and serializers.dart: exports and registrations of the models below",
       "api/notifications_api.dart: three typed responses, page parameter removed",
@@ -221,6 +224,7 @@
     "backend/.env is present in a prepared job checkout | exported from an empty folder with placeholders | cp -cR of a checkout that has it | refuse to prepare a clone holding .env | find listed backend/.env",
     "backticks inside a double-quoted search pattern ran as commands | none existed, nothing happened | shell quoting | single quotes for patterns | 'command not found: POST' in the output",
     "three count pins failed after my first report | ran every census spec, moved the pins | I chose specs by name, and a stale vendored copy kept one green | after any catalogue or route change run vendor --check, then all census specs | 93 suites, 1085 passed",
-    "a token refresh dropped the inbox while the spec said it did not | keyed the provider on identity | the clause was written without a failing test for hydration | one test per clause sentence | red +5 -1, then green; mutant B3 killed"
+    "a token refresh dropped the inbox while the spec said it did not | keyed the provider on identity | the clause was written without a failing test for hydration | one test per clause sentence | red +5 -1, then green; mutant B3 killed",
+    "backend tsc ran out of memory at the default heap | ran at 8 GB, without the memory guard | the job notes give no tsc command | give builders the exact type-check command | heap out of memory at 4 GB, clean at 8 GB"
   ]
 }

@@ -18,9 +18,9 @@ class OfflineAttentionSnapshot {
   });
 
   const OfflineAttentionSnapshot.denied()
-    : access = AttentionAccess.denied,
-      items = const [],
-      operations = const {};
+      : access = AttentionAccess.denied,
+        items = const [],
+        operations = const {};
 
   final AttentionAccess access;
 
@@ -33,10 +33,12 @@ class OfflineAttentionSnapshot {
   bool get isEmpty => items.isEmpty;
 }
 
-/// Scope the queue to its owner, then map each unresolved op through
-/// [attentionList]. A known session with no user or tenant (signed out,
-/// principal switch, revoked) is denied: another principal never sees the
-/// queue. An unknown scope is the legacy unfenced mode used before auth runs.
+/// Scope the queue to its owner and the signed-in school, then map each
+/// unresolved op through [attentionList]. A known session with no user or tenant
+/// (signed out, principal switch, revoked) is denied: another principal never
+/// sees the queue. A known session with no school, and a row with none or of
+/// another school, shows nothing. An unknown scope is the legacy unfenced mode
+/// used before auth runs.
 OfflineAttentionSnapshot buildAttentionSnapshot(
   Iterable<SyncOperation> all, {
   required bool scopeKnown,
@@ -47,8 +49,17 @@ OfflineAttentionSnapshot buildAttentionSnapshot(
   if (scopeKnown && (userId == null || tenantId == null)) {
     return const OfflineAttentionSnapshot.denied();
   }
+  // Read here, so the list and the support export share one school.
+  final school = SyncSessionFence.organizationId;
   final visible = scopeKnown
-      ? all.where((op) => op.userId == userId && op.tenantId == tenantId)
+      ? all.where(
+          (op) =>
+              op.userId == userId &&
+              op.tenantId == tenantId &&
+              school != null &&
+              school.isNotEmpty &&
+              op.organizationId == school,
+        )
       : all;
   final items = attentionList(visible, maxRetries: maxRetries);
   final ids = {for (final item in items) item.operationId};
@@ -64,19 +75,19 @@ OfflineAttentionSnapshot buildAttentionSnapshot(
 
 final offlineAttentionProvider =
     FutureProvider.autoDispose<OfflineAttentionSnapshot>(
-      (ref) async {
-        final queue = ref.watch(syncQueueProvider);
-        // Rebuild on every durable queue mutation so the list stays live.
-        void onChange() => ref.invalidateSelf();
-        queue.addListener(onChange);
-        ref.onDispose(() => queue.removeListener(onChange));
-        return buildAttentionSnapshot(
-          queue.all,
-          scopeKnown: SyncSessionFence.hasKnownSessionScope,
-          userId: SyncSessionFence.userId,
-          tenantId: SyncSessionFence.tenantId,
-        );
-      },
-      // A queue that cannot be read is a typed error state, not a retry loop.
-      retry: (_, __) => null,
+  (ref) async {
+    final queue = ref.watch(syncQueueProvider);
+    // Rebuild on every durable queue mutation so the list stays live.
+    void onChange() => ref.invalidateSelf();
+    queue.addListener(onChange);
+    ref.onDispose(() => queue.removeListener(onChange));
+    return buildAttentionSnapshot(
+      queue.all,
+      scopeKnown: SyncSessionFence.hasKnownSessionScope,
+      userId: SyncSessionFence.userId,
+      tenantId: SyncSessionFence.tenantId,
     );
+  },
+  // A queue that cannot be read is a typed error state, not a retry loop.
+  retry: (_, __) => null,
+);

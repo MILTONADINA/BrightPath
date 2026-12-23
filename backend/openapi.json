@@ -238575,7 +238575,8 @@
               "no_payer_linkage",
               "stale_enrollment",
               "student_out_of_scope",
-              "existing_obligation"
+              "existing_obligation",
+              "withdrawn_membership_old_row_enrolled"
             ],
             "nullable": true
           },
@@ -303545,7 +303546,7 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling"
+            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413"
           },
           "disposed_verify": {
             "maxItems": 100,

@@ -83,9 +83,9 @@
       "criterion": "AC8",
       "clause": "FR-016",
       "test": "no-stored-row-moved.repo-contract.test.ts",
-      "red": "a planted enrolment_memberships.updateMany was listed",
+      "red": "a planted student_enrollments.updateMany changed updated_at and failed the read-back",
       "green": "2 passed",
-      "code": "census only"
+      "code": "behavioural test only"
     },
     {
       "criterion": "AC9 (teacher relationship, added by the ruling)",
@@ -96,6 +96,17 @@
       "code": "student-taught-by-staff.helper.ts"
     }
   ],
+  "round_3_withdrawn_refusal_reason": {
+    "criterion": "AC10",
+    "clause": "FR-016 (features/feature-96-workflow-identity-enrolment.md)",
+    "tests": "fee-run.repo-contract.test.ts; readers.membership.spec.ts :: AC10; apps/portal/.../obligation-refusals.test.ts",
+    "red": "database: the ended learner missing from the run and a both-stores learner withdrawn before issue read stale_enrollment (3 failed); portal: expected the new sentence, received 'Not issued.'",
+    "green": "fee-run 3 passed; portal 1 passed",
+    "changes": "migration 20261223015002 widens the refusal_reason CHECK (drop and add constraint, no row written); DTO list; OpenAPI and generated clients; portal type and sentence",
+    "note": "the OpenAPI export also refreshed one 'complete' description that was already stale on the base and is not from this work (same for one generated Dart file)",
+    "gates": "tsc exit 0; [36] orphan tests PASS; [43] applied schema PASS; [44] behavioural and cross-surface PASS after replacing the source-reading stored-row census with a database test (it had been failing since the first round, which never ran the gate); tenancy, semgrep, migration review PASS",
+    "ac8_replacement": "no-stored-row-moved.repo-contract.test.ts reads both stores back after the three migrations run again and after the journeys; a planted updateMany on student_enrollments failed it"
+  },
   "typed_doubles": "git grep -E 'as never|as any|as unknown as|as \\(keyof' -- backend/src/enrolment-read: no match. prismaDouble() is a Proxy over a never-connected PrismaService; a member name the client lacks fails tsc, method shapes and rows are not type-checked",
   "existing_specs": "git diff --diff-filter=M --name-only 7a0113f30a -- 'backend/src/**/*.spec.ts': empty",
   "final_proof": {
@@ -106,7 +117,7 @@
     "last_edits": "after the touched-modules run: fee query moved into the helper, teacher by-id scoped to one learner, typed double. Then database tests 56 passed, 16 suites / 195 unit tests of the affected folders passed; lines of the guard, fee-roster and both teacher helpers 100 percent covered",
     "checkers": "tenancy, semgrep ratchet 0/0, security inventories, jest mount scope: pass"
   },
-  "migrations": ["20261223015000_cohort_section_link_versions.sql", "20261223015001_enrolment_membership_ends.sql"],
+  "migrations": ["20261223015000_cohort_section_link_versions.sql", "20261223015001_enrolment_membership_ends.sql", "20261223015002_obligation_refusal_withdrawn_membership.sql"],
   "ports": ["SectionLinkApprovers.isNamedApprover(schoolId, 'cohort_section_link', personId); default RefusingSectionLinkApprovers, bound in enrolment-create.module.ts"],
   "readers_still_on_old_store_for_slice_2": [
     "enrollments/enrollments-lists.service.ts (GET /enrollments and the /admin/enrollments screens)",
@@ -114,7 +125,7 @@
     "capacity counts still count an ended membership as a seat"
   ],
   "picks_for_the_owner": [
-    "FIRST. Withdrawing a membership by its own id while the learner's legacy row still says enrolled removes them from all five journeys, prints no fee refusal line and vacates their bed and transport (feature 96 FR-005 corrects a mistaken enrolment by withdraw then re-enrol, so this path will be used).",
+    "DECIDED 2026-12-23: a withdrawn membership wins over a legacy row that still says enrolled; the bed and transport cascade stands and the fee run now records withdrawn_membership_old_row_enrolled.",
     "Supersession is per learner and academic year, not per learner.",
     "An ended membership still hides the legacy row of its year unless another open membership of that year is unplaced; a same-year re-enrolment through the legacy path stays hidden.",
     "No re-enrolment into the same cohort version after withdrawal (unique index on status='active').",
@@ -122,7 +133,7 @@
     "A member placed in two different sections of one year is refused as stale_enrollment.",
     "Past attendance dates use the link published today.",
     "Withdrawing a membership leaves any legacy row 'enrolled' for the slice-2 readers.",
-    "Refusal reason for an unplaced learner reads stale_enrollment."
+    "Refusal reason for an unplaced learner (never withdrawn) still reads stale_enrollment."
   ],
   "client_impact": "GET /students can return a membership id with term_id null inside student_enrollments[]. Portal actions on that id and Flutter grade_section_resolver.dart were not checked.",
   "what_the_wiring_owner_must_add": [

@@ -5,11 +5,15 @@ import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
 import {
+  legacyCohortWhere,
   linesTotal,
   type PublishedVersion,
 } from './finance-obligation-capture.helper';
 import type { FinanceObligationRefusalReason } from './finance-obligation-batch.dto';
-import { feeRoster } from '../../enrolment-read/fee-roster.helper';
+import {
+  feeRoster,
+  withdrawnStillEnrolled,
+} from '../../enrolment-read/fee-roster.helper';
 import { excludingSuperseded } from '../../enrolment-read/superseded.helper';
 
 type Tx = Prisma.TransactionClient;
@@ -38,14 +42,15 @@ type PendingItem = {
 
 /**
  * The captured enrolment id, legacy row or membership, is still the learner's
- * current one for the batch year, grade and (for a membership) term.
+ * current one for the batch year, grade and (for a membership) term. Otherwise
+ * the reason: a withdrawn membership beside a legacy row that still says
+ * enrolled is named as such.
  */
-async function isStillEnrolled(
+async function enrolmentRefusal(
   tx: Tx,
   ctx: IssueContext,
   item: PendingItem,
-): Promise<boolean> {
-  if (!item.enrollment_id) return false;
+): Promise<FinanceObligationRefusalReason | null> {
   const members = await feeRoster(
     tx,
     {
@@ -59,8 +64,19 @@ async function isStillEnrolled(
     },
     [item.student_id],
   );
+  if (members.withdrawn.some((m) => m.learnerId === item.student_id)) {
+    const enrolled = await withdrawnStillEnrolled(
+      tx,
+      legacyCohortWhere(ctx.tenantId, ctx.version, ctx.batch.term_id),
+      members.withdrawn,
+    );
+    return enrolled.has(item.student_id)
+      ? 'withdrawn_membership_old_row_enrolled'
+      : 'stale_enrollment';
+  }
+  if (!item.enrollment_id) return 'stale_enrollment';
   if (members.placed.some((m) => m.membershipId === item.enrollment_id)) {
-    return true;
+    return null;
   }
   const legacy = await tx.student_enrollments.findFirst({
     where: excludingSuperseded(
@@ -79,7 +95,7 @@ async function isStillEnrolled(
     ),
     select: { id: true },
   });
-  return legacy !== null;
+  return legacy !== null ? null : 'stale_enrollment';
 }
 
 /**
@@ -104,7 +120,8 @@ async function refusalFor(
     select: { id: true },
   });
   if (!student) return 'student_out_of_scope';
-  if (!(await isStillEnrolled(tx, ctx, item))) return 'stale_enrollment';
+  const enrolment = await enrolmentRefusal(tx, ctx, item);
+  if (enrolment) return enrolment;
   const existing = await tx.invoices.findFirst({
     where: {
       tenant_id: ctx.tenantId,

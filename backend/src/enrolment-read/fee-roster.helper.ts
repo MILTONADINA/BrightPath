@@ -51,10 +51,42 @@ export async function feeRoster(
   // An unplaced member has no grade, so every grade's run of the year lists it.
   return {
     ...roster,
+    withdrawn: roster.withdrawn.filter(
+      (m) => m.academicYearId === scope.academicYearId,
+    ),
     unplaced: roster.unplaced.filter(
       (m) => m.academicYearId === scope.academicYearId && inTerm(m),
     ),
   };
+}
+
+/**
+ * Learners whose withdrawn membership wins over a legacy row the run's own
+ * predicate still matches as enrolled. They are never billed; the run lists
+ * them so the refusal is visible. `legacy` carries the tenant and the school.
+ */
+export async function withdrawnStillEnrolled(
+  db: Pick<Prisma.TransactionClient, 'student_enrollments'>,
+  legacy: Prisma.student_enrollmentsWhereInput,
+  withdrawn: readonly { learnerId: string }[],
+): Promise<Map<string, string | null>> {
+  const ids = [...new Set(withdrawn.map((m) => m.learnerId))];
+  if (ids.length === 0) return new Map();
+  const rows = await db.student_enrollments.findMany({
+    // prisma-scan-allow-unbounded -- the rows of a bounded learner id list in
+    // one year: a cut list would drop a learner's refusal line.
+    where: { AND: [legacy, { student_id: { in: ids } }] },
+    select: { id: true, student_id: true },
+  });
+  const byStudent = new Map<string, string | null>();
+  for (const row of rows) {
+    // Two rows name no single enrolment, as in the billed cohort.
+    byStudent.set(
+      row.student_id,
+      byStudent.has(row.student_id) ? null : row.id,
+    );
+  }
+  return byStudent;
 }
 
 /** Unplaced learners who are not captured and hold no legacy row of the year. */

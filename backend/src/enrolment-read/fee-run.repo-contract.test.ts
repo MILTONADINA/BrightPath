@@ -138,9 +138,12 @@ describe('FR-016 fee obligations', () => {
         learners.both,
         learners.twoCohorts,
         learners.unplaced,
+        learners.ended,
       ].sort(),
     );
   });
+
+  const WITHDRAWN = 'withdrawn_membership_old_row_enrolled';
 
   it('AC6 every learner of the section is billed exactly once, at the version amount', async () => {
     const billed = [
@@ -153,14 +156,25 @@ describe('FR-016 fee obligations', () => {
     ].sort();
     const batch = await capture();
     const captured = await items(batch.id);
-    expect(students(captured)).toEqual(billed);
+    const listed = [...billed, learners.ended].sort();
+    expect(students(captured)).toEqual(listed);
     expect(
       captured.find((i) => i.student_id === learners.both)?.enrollment_id,
     ).toBe(memberships.both);
     await processPendingChunk(prisma, actor(), batch);
-    expect((await items(batch.id)).map((i) => i.outcome)).toEqual(
-      billed.map(() => 'issued'),
+    // AC10: the withdrawn membership wins over the enrolled legacy row, visibly.
+    expect(
+      (await items(batch.id)).map((i) => [i.outcome, i.refusal_reason]),
+    ).toEqual(
+      listed.map((id) =>
+        id === learners.ended ? ['refused', WITHDRAWN] : ['issued', null],
+      ),
     );
+    await expect(
+      prisma.student_enrollments.findFirst({
+        where: { student_id: learners.ended },
+      }),
+    ).resolves.toMatchObject({ status: 'enrolled' });
     const invoices = await prisma.invoices.findMany({
       where: { tenant_id: school.tenantId },
     });
@@ -171,7 +185,9 @@ describe('FR-016 fee obligations', () => {
     const again = await capture();
     await processPendingChunk(prisma, actor(), again);
     expect((await items(again.id)).map((i) => i.refusal_reason)).toEqual(
-      billed.map(() => 'existing_obligation'),
+      listed.map((id) =>
+        id === learners.ended ? WITHDRAWN : 'existing_obligation',
+      ),
     );
     await expect(
       prisma.invoices.count({ where: { tenant_id: school.tenantId } }),
@@ -183,13 +199,20 @@ describe('FR-016 fee obligations', () => {
     versionId = version;
     const batch = await capture();
     await end(memberships.member);
+    await end(memberships.both);
     await processPendingChunk(prisma, actor(), batch);
-    const mine = (await items(batch.id)).find(
-      (i) => i.student_id === learners.member,
+    const after = new Map(
+      (await items(batch.id)).map((i) => [i.student_id, i]),
     );
-    expect(mine).toMatchObject({
+    // No legacy row: nothing says the learner is still enrolled.
+    expect(after.get(learners.member)).toMatchObject({
       outcome: 'refused',
       refusal_reason: 'stale_enrollment',
+    });
+    // AC10: withdrawn between capture and issue, legacy row still enrolled.
+    expect(after.get(learners.both)).toMatchObject({
+      outcome: 'refused',
+      refusal_reason: WITHDRAWN,
     });
   });
 });

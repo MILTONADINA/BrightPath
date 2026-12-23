@@ -41,6 +41,8 @@ export interface SupersededYear {
 
 export interface MembershipFacts {
   superseded: SupersededYear[];
+  /** Superseded years with no placed membership: only ended ones remain. */
+  withdrawn: SupersededYear[];
   placed: PlacedMembership[];
   unplaced: UnplacedMembership[];
 }
@@ -53,6 +55,7 @@ export interface FactsQuery extends SchoolScope {
 
 const none = (): MembershipFacts => ({
   superseded: [],
+  withdrawn: [],
   placed: [],
   unplaced: [],
 });
@@ -208,6 +211,10 @@ export async function loadMembershipFacts(
     });
   }
   facts.superseded = supersededYears(memberships, yearOf, facts, q.asOf);
+  const placedYears = new Set(facts.placed.map(yearKey));
+  facts.withdrawn = facts.superseded.filter(
+    (year) => !placedYears.has(yearKey(year)),
+  );
   return facts;
 }
 

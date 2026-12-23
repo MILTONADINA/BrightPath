@@ -203,6 +203,41 @@ describe('FR-016 readers with memberships', () => {
     ]);
   });
 
+  it('AC10 a withdrawn member with an enrolled legacy row is captured and scoped', async () => {
+    const client = {
+      ...fakes(),
+      ...fakeDb({
+        memberships: [
+          { id: 'm9', learner: 'l9', cohort: 'linked', endedOn: '2026-03-01' },
+        ],
+        links: { linked: 's1' },
+      }),
+      terms: fakes().terms,
+    };
+    // Superseded for the billed rows; matched again for the withdrawn list.
+    client.student_enrollments.findMany
+      .mockImplementationOnce(() => Promise.resolve([]))
+      .mockImplementationOnce(() =>
+        Promise.resolve([
+          {
+            id: 'e9',
+            student_id: 'l9',
+            academic_year_id: 'y1',
+            class_section_id: 's1',
+            grade_level_id: 'g4',
+          },
+        ]),
+      );
+    await expect(
+      captureCohort(prismaDouble(client), 't1', version, null),
+    ).resolves.toEqual([{ student_id: 'l9', enrollment_id: 'e9' }]);
+    const [, [second]] = client.student_enrollments.findMany.mock.calls;
+    expect(JSON.stringify(second.where)).toContain(
+      '"students":{"tenant_id":"t1","organization_id":"o1","deleted_at":null}',
+    );
+    expect(JSON.stringify(second.where)).toContain('"tenant_id":"t1"');
+  });
+
   it('AC6 issue revalidates a membership item and refuses an unknown one', async () => {
     const tx = {
       ...fakes(),

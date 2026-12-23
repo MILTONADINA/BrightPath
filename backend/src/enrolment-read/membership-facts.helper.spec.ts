@@ -95,7 +95,12 @@ describe('FR-015 membership facts', () => {
   });
 
   it('AC2 reads nothing without the store, without memberships or for no learner', async () => {
-    const empty = { superseded: [], placed: [], unplaced: [] };
+    const empty = {
+      superseded: [],
+      withdrawn: [],
+      placed: [],
+      unplaced: [],
+    };
     await expect(loadMembershipFacts({}, SCHOOL)).resolves.toEqual(empty);
     await expect(
       loadMembershipFacts(over({ memberships: [], links: {} }).db, SCHOOL),

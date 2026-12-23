@@ -25,6 +25,7 @@ export async function membershipRoster(
   );
   return {
     superseded: facts.superseded,
+    withdrawn: facts.withdrawn,
     placed: candidates.filter((m) => live.has(m.learnerId)),
     unplaced: facts.unplaced.filter((m) => live.has(m.learnerId)),
   };

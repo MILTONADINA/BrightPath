@@ -1,65 +1,161 @@
 /**
- * Feature 96 FR-016 (AC8): nothing stored is moved, rewritten or deleted. A
- * census of every source file and migration of this slice.
+ * Feature 96 FR-016 (AC8): nothing stored is moved, rewritten or deleted. The
+ * two enrolment stores are read back after this slice's migrations run again
+ * over seeded rows and after every journey runs.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Client } from 'pg';
+import type { PrismaService } from '../prisma/prisma.service';
+import { loadConfiguredRoster } from '../attendance/attendance-configured-session.helper';
+import { AuditService } from '../audit/audit.service';
+import { EnrolmentExitService } from '../enrollments/enrolment-exit.service';
+import {
+  captureBatch,
+  processPendingChunk,
+} from '../finance-collection/obligations/finance-obligation-batch-write.helper';
+import { FinanceObligationPayerSource } from '../finance-collection/obligations/finance-obligation-payer.helper';
+import { listStudentsPage } from '../students/students-list-page.helper';
+import { listCurrentEnrolments } from './current-enrolments.helper';
+import {
+  publishLink,
+  seedCohort,
+  seedFeeVersion,
+  seedLegacy,
+  seedMembership,
+  seedSchool,
+  seedStudent,
+  seedTenant,
+  seedUser,
+  startChainDb,
+  type SeededSchool,
+} from './enrolment-read-db.spec-helper';
 
-const SRC = join(__dirname, '..');
-const MIGRATIONS = join(__dirname, '../../../supabase/migrations');
+const granted: string[] = [];
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => {
+  const actual = jest.requireActual<object>(
+    '../auth/role-grants/school-capability-grants.helper',
+  );
+  return {
+    ...actual,
+    schoolCapabilityGrants: jest.fn(async () =>
+      granted.map((organizationId) => ({
+        organizationId,
+        capability: 'BP-PROGRESSION-WITHDRAW-001',
+      })),
+    ),
+  };
+});
 
-/** The reader files this slice routes through the helper. */
-const READERS = [
-  'enrollments/enrolment-exit-scope.helper.ts',
-  'enrollments/enrolment-exit-write.helper.ts',
-  'enrollments/enrollment-status-guard.ts',
-  'attendance/attendance-configured-session.helper.ts',
-  'attendance/attendance-entries-enrollment.helper.ts',
-  'academic-publication/grade-draft-cohort.helper.ts',
-  'academic-publication/grade-target.helper.ts',
-  'finance-collection/obligations/finance-obligation-issue.helper.ts',
-  'finance-collection/obligations/finance-obligation-capture.helper.ts',
-  'students/students-list-page.helper.ts',
-  'enrollments/enrollment-write-scope.guard.ts',
-  'common/student-taught-by-staff.helper.ts',
-  'common/student-list-scope.helper.ts',
-  'guardians/guardians-teacher-relationship.helper.ts',
+const SLICE_MIGRATIONS = [
+  '20261223015000_cohort_section_link_versions.sql',
+  '20261223015001_enrolment_membership_ends.sql',
+  '20261223015002_obligation_refusal_withdrawn_membership.sql',
 ];
 
-const helpers = readdirSync(__dirname)
-  .filter((name) => name.endsWith('.ts'))
-  .filter((name) => !/(\.spec|\.spec-helper|\.test)\.ts$/.test(name))
-  .map((name) => `enrolment-read/${name}`);
-
-const WRITE =
-  /\b(student_enrollments|enrolment_memberships)\s*\.\s*(create|createMany|update|updateMany|upsert|delete|deleteMany)\b/g;
-
 describe('FR-016 no stored enrolment row is moved or changed', () => {
-  it('AC8 the only write is the existing withdrawal status change', () => {
-    expect(helpers.length).toBeGreaterThan(5);
-    const writes = [...helpers, ...READERS].flatMap((file) =>
-      [...readFileSync(join(SRC, file), 'utf8').matchAll(WRITE)].map(
-        (match) => `${file} ${match[1]}.${match[2]}`,
-      ),
+  let db: Awaited<ReturnType<typeof startChainDb>>;
+  let prisma: PrismaService;
+  let school: SeededSchool;
+  let userId = '';
+  let membershipId = '';
+
+  beforeAll(async () => {
+    db = await startChainDb();
+    prisma = db.prisma;
+    school = await seedSchool(prisma, await seedTenant(prisma));
+    userId = await seedUser(prisma, school.tenantId);
+    granted.push(school.schoolId);
+    const linked = await seedCohort(prisma, school);
+    const unlinked = await seedCohort(prisma, school);
+    await publishLink(prisma, school, linked);
+    const [legacy, both, waiting, member] = await Promise.all(
+      [1, 2, 3, 4].map(() => seedStudent(prisma, school)),
     );
-    expect(writes).toEqual([
-      'enrollments/enrollment-status-guard.ts student_enrollments.updateMany',
-    ]);
+    await seedLegacy(prisma, school, legacy);
+    await seedLegacy(prisma, school, both);
+    await seedMembership(prisma, school, both, linked);
+    await seedLegacy(prisma, school, waiting);
+    await seedMembership(prisma, school, waiting, unlinked);
+    membershipId = await seedMembership(prisma, school, member, linked);
+  }, 600_000);
+
+  afterAll(async () => {
+    await db.stop();
   });
 
-  it('AC8 no migration of this slice writes or alters either store', () => {
-    const files = readdirSync(MIGRATIONS).filter((name) =>
-      name.startsWith('202612230150'),
-    );
-    expect(files).toHaveLength(2);
-    for (const file of files) {
-      const sql = readFileSync(join(MIGRATIONS, file), 'utf8').replace(
-        /--.*$/gm,
-        '',
-      );
-      expect(sql).not.toMatch(
-        /\b(UPDATE|DELETE\s+FROM|INSERT\s+INTO|ALTER\s+TABLE|TRUNCATE(\s+TABLE)?)\s+(ONLY\s+)?(public\.)?(student_enrollments|enrolment_memberships)\b/i,
+  const stored = async () => ({
+    legacy: await prisma.student_enrollments.findMany({
+      orderBy: { id: 'asc' },
+    }),
+    memberships: await prisma.enrolment_memberships.findMany({
+      orderBy: { id: 'asc' },
+    }),
+  });
+
+  it('AC8 the migrations of this slice leave both stores as they were', async () => {
+    const before = await stored();
+    expect(before.legacy).toHaveLength(3);
+    expect(before.memberships).toHaveLength(3);
+    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    await client.connect();
+    for (const name of SLICE_MIGRATIONS) {
+      await client.query(
+        readFileSync(
+          join(__dirname, '../../../supabase/migrations', name),
+          'utf8',
+        ),
       );
     }
+    await client.end();
+    await expect(stored()).resolves.toEqual(before);
+  });
+
+  it('AC8 reads, a fee run and a membership withdrawal write no stored row', async () => {
+    const before = await stored();
+    const scope = {
+      tenantId: school.tenantId,
+      organizationId: school.schoolId,
+    };
+    await listCurrentEnrolments(prisma, scope);
+    await loadConfiguredRoster(
+      prisma,
+      school.tenantId,
+      school.schoolId,
+      school.classId,
+      new Date('2026-04-01T00:00:00Z'),
+    );
+    await listStudentsPage(
+      prisma,
+      school.tenantId,
+      { classId: school.classId },
+      { organization_id: school.schoolId },
+    );
+    const actor = {
+      tenantId: school.tenantId,
+      scope: { tenantWide: false, organizationIds: [school.schoolId] },
+      actorId: userId,
+    };
+    const batch = await captureBatch(
+      prisma,
+      new FinanceObligationPayerSource(),
+      actor,
+      {
+        fee_policy_version_id: await seedFeeVersion(prisma, school),
+        intent_id: randomUUID(),
+      },
+    );
+    await processPendingChunk(prisma, actor, batch);
+    await new EnrolmentExitService(prisma, new AuditService(prisma)).withdraw(
+      actor,
+      membershipId,
+      {
+        effective_at: '2026-03-02T09:00:00.000Z',
+        reason_code: 'VOLUNTARY',
+        intent_id: randomUUID(),
+      },
+    );
+    await expect(stored()).resolves.toEqual(before);
   });
 });

@@ -13,6 +13,7 @@ import {
 import { bulkEnrollRows } from './enrollment-bulk-enroll.helper';
 import { batchWithdrawActiveEnrollments } from './enrollment-batch-withdraw.helper';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
 
 // Bulk enrollment + withdraw ops extracted from EnrollmentsMutationsService
@@ -58,6 +59,11 @@ export class EnrollmentsBulkService {
     const uniqueStudentIds = [...new Set(studentIds)];
     const enrollmentDate = await resolveBulkEnrollDate(this.prisma, tenantId);
     return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
+      await lockLearnerYears(
+        tx,
+        tenantId,
+        uniqueStudentIds.map((learnerId) => ({ learnerId, academicYearId })),
+      );
       await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
         studentIds: uniqueStudentIds,
         classSectionIds: [classSectionId],

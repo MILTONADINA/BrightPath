@@ -1,3 +1,4 @@
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
 import { hasMembershipStore } from '../enrolment-read/membership-store';
@@ -19,6 +20,14 @@ async function heldAmong(
     select: { id: true, student_id: true, academic_year_id: true },
     take: ids.length,
   });
+  await lockLearnerYears(
+    tx,
+    tenantId,
+    rows.map((row) => ({
+      learnerId: row.student_id,
+      academicYearId: row.academic_year_id,
+    })),
+  );
   return heldRowIds(tx, tenantId, rows);
 }
 

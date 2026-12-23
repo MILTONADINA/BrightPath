@@ -1,3 +1,4 @@
+import { lockLearnerYears } from '../../enrolment-read/learner-year-lock.helper';
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { learnerStatusPermitsMembership } from '../../enrolment-create/enrolment-prerequisite-policy.helper';
@@ -176,6 +177,9 @@ async function decideItem(
     organizationId: ctx.organizationId,
   };
   if (learner) {
+    await lockLearnerYears(tx, ctx.tenantId, [
+      { learnerId: learner.id, academicYearId: ctx.academicYearId },
+    ]);
     const year = await currentEnrolmentOfLearner(
       tx,
       school,

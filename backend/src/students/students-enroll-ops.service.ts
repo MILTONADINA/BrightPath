@@ -156,14 +156,15 @@ export class StudentsEnrollOpsService {
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
     return runStudentSerializableTransaction(this.prisma, async (tx) => {
-      await lockLiveStudentForAssignment(tx, tenantId, student.id);
       // FR-021: a held year takes no stored row; held rows stay as they are.
+      // FR-023: this takes the learner-year lock, so it precedes the row lock.
       await assertYearNotHeld(
         tx,
         tenantId,
         student.id,
         classRow.academic_year_id,
       );
+      await lockLiveStudentForAssignment(tx, tenantId, student.id);
       const existingTarget = await tx.student_enrollments.findFirst({
         where: {
           student_id: student.id,

@@ -15,6 +15,7 @@ import { runEnrollmentSerializableTransaction } from './enrollment-serializable-
 import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
 import { enrolledInSections } from './enrollment-roster-count.helper';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 
 type EnrollmentInput = {
   student_id: string;
@@ -77,6 +78,10 @@ export async function insertEnrollmentWithCapacity(
       )
     : new Date(await resolveTenantLocalDate(prisma, data.tenant_id));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    // FR-023: the learner-year lock comes before any row lock.
+    await lockLearnerYears(tx, data.tenant_id, [
+      { learnerId: data.student_id, academicYearId: data.academic_year_id },
+    ]);
     await lockAndAssertEnrollmentTargetsInTenant(tx, data.tenant_id, {
       studentId: data.student_id,
       classSectionId: data.class_section_id,

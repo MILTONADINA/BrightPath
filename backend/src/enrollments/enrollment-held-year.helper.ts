@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import {
   hasMembershipStore,
   type MembershipReader,
@@ -20,6 +21,10 @@ export async function assertYearNotHeld(
   studentId: string,
   academicYearId: string,
 ): Promise<void> {
+  // FR-023: take the learner-year lock, then decide.
+  await lockLearnerYears(db, tenantId, [
+    { learnerId: studentId, academicYearId },
+  ]);
   const held = await learnersHeldByMembership(db, tenantId, academicYearId, [
     studentId,
   ]);

@@ -1,3 +1,4 @@
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuditService } from '../audit/audit.service';
@@ -114,6 +115,12 @@ export async function transferEnrollment(
   // enrollment_date is @db.Date: resolve tenant-local calendar day (UTC-midnight) before the tx.
   const enrollDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await lockLearnerYears(tx, tenantId, [
+      {
+        learnerId: existing.student_id,
+        academicYearId: existing.academic_year_id,
+      },
+    ]);
     await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
       studentId: existing.student_id,
       classSectionId: newClassSectionId,

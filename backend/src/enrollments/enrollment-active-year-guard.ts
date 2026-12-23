@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import {
   learnersHeldByMembership,
   learnersWithdrawnInYear,
@@ -134,6 +135,7 @@ async function learnersOfHeldRows(
   tx: ActiveYearClient,
   tenantId: string,
   rowIds: string[],
+  targetYearId: string,
 ): Promise<{ held: string[]; withdrawn: string[] }> {
   if (!hasMembershipStore(tx)) return { held: [], withdrawn: [] };
   const rows = await tx.student_enrollments.findMany({
@@ -141,6 +143,15 @@ async function learnersOfHeldRows(
     select: { id: true, student_id: true, academic_year_id: true },
     take: rowIds.length,
   });
+  // FR-023: source and target years, in one sorted pass, before any claim.
+  await lockLearnerYears(
+    tx,
+    tenantId,
+    rows.flatMap((r) => [
+      { learnerId: r.student_id, academicYearId: r.academic_year_id },
+      { learnerId: r.student_id, academicYearId: targetYearId },
+    ]),
+  );
   const heldRows = await heldRowIds(tx, tenantId, rows);
   const withdrawn: string[] = [];
   for (const year of new Set(rows.map((r) => r.academic_year_id))) {
@@ -179,6 +190,14 @@ export async function partitionAlreadyActiveInYear<
   candidates: T[],
 ): Promise<{ free: T[]; blocked: (T & { withdrawn?: boolean })[] }> {
   if (candidates.length === 0) return { free: [], blocked: [] };
+  // FR-021: an old row of a held source year is not completed or promoted.
+  // Read first: it takes the learner-year locks the other reads decide under.
+  const source = await learnersOfHeldRows(
+    tx,
+    tenantId,
+    candidates.map((c) => c.id),
+    target.academicYearId,
+  );
   const candidateIds = new Set(candidates.map((c) => c.id));
   const rows = await tx.student_enrollments.findMany({
     where: {
@@ -201,8 +220,6 @@ export async function partitionAlreadyActiveInYear<
     target.academicYearId,
     candidates.map((c) => c.student_id),
   );
-  // FR-021: an old row of a held source year is not completed or promoted.
-  const source = await learnersOfHeldRows(tx, tenantId, [...candidateIds]);
   const withdrawn = new Set([
     ...source.withdrawn,
     ...(await learnersWithdrawnInYear(

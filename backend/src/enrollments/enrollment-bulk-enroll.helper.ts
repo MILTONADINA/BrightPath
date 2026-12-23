@@ -1,3 +1,4 @@
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertBulkEnrollmentTargetsInTenant,
@@ -47,6 +48,14 @@ export async function bulkEnrollRows(
   // already-enrolled (student_id, academic_year_id) pairs and skip them.
   const enrollmentDate = await resolveBulkEnrollDate(prisma, tenantId);
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await lockLearnerYears(
+      tx,
+      tenantId,
+      uniqueEnrollments.map((e) => ({
+        learnerId: e.student_id,
+        academicYearId: e.academic_year_id,
+      })),
+    );
     await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
       studentIds: uniqueEnrollments.map((e) => e.student_id),
       classSectionIds: uniqueEnrollments.map((e) => e.class_section_id),

@@ -8,6 +8,7 @@ import {
   assuranceTxModels,
   authorityAwareQueryRaw,
 } from './users-assurance.spec-helper';
+import { noCanonicalGrants } from '../staff/no-canonical-grants.spec-helper';
 
 /*
  * Regression specs for the INV-TENANCY-002 findings users-11, users-13 and
@@ -125,6 +126,7 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
     client.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
       work(client),
     );
+    noCanonicalGrants(client);
 
     const supabase = {
       auth: { admin: { updateUserById: jest.fn() } },

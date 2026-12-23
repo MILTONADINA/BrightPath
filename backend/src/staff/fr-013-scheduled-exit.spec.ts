@@ -1,7 +1,7 @@
 import { fenceStaffExit, scheduleStaffExit } from './staff-offboarding.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import { authorizeStaffExit } from './staff-offboarding-authorization.helper';
-
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 jest.mock('../auth/tenant-owner-continuity.guard', () => ({
   assertOwnerRemainsAfterUserRemoval: jest.fn().mockResolvedValue(undefined),
 }));
@@ -64,7 +64,7 @@ function makePrisma(transition: Record<string, unknown>) {
     $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(1) }]),
   };
   const prisma = {
-    ...tx,
+    ...noCanonicalGrants(tx),
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   };
   return { prisma, tx };

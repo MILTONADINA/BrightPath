@@ -9,6 +9,7 @@ import {
   rawSqlText,
 } from './users-assurance.spec-helper';
 import { assertActorScopedToOrganization } from '../common/organization-scope.helper';
+import { noCanonicalGrants } from '../staff/no-canonical-grants.spec-helper';
 
 /**
  * C21 / AUTH-049 (H2) and the provider-ban half of AUTH-048 (H1).
@@ -101,6 +102,7 @@ function makeStore(rows: Row[]) {
       { target_is_owner: false, owner_would_remain: true },
     ]),
   };
+  noCanonicalGrants(models);
   const client = {
     ...models,
     $transaction: jest.fn((work: (tx: unknown) => unknown) => work(models)),

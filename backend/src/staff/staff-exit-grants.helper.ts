@@ -19,6 +19,7 @@ import {
   lockSchoolGrants,
   refuse,
 } from '../auth/role-grants/role-grant-rules.helper';
+import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
 import { EXIT_PRESERVED_OPERATIONS } from '../common/capabilities/principal-capabilities.capabilities';
 
 /**
@@ -301,6 +302,38 @@ export async function endExitGrants(
     if (await endOperationGrant(store, input, open)) ended += 1;
   }
   return ended;
+}
+
+/**
+ * The grant step of a due exit transition: ends the grants at its school, and
+ * answers (on demand) whether a current grant still keeps the identity.
+ */
+export async function endDueGrants(
+  tx: Prisma.TransactionClient,
+  transition: {
+    id: string;
+    tenant_id: string;
+    organization_id: string;
+    actor_id: string;
+  },
+  principalId: string,
+  scope: { tenantWide: boolean },
+  now: Date,
+): Promise<{ ended: number; survives: () => Promise<boolean> }> {
+  const ended = await endExitGrants(tx, {
+    tenantId: transition.tenant_id,
+    principalId,
+    actorId: transition.actor_id,
+    schools: [transition.organization_id],
+    includeTenantScope: scope.tenantWide,
+    flowRef: transition.id,
+    now,
+  });
+  return {
+    ended,
+    survives: async () =>
+      (await canonicalErasureSurvivor(tx, principalId)) !== null,
+  };
 }
 
 /** A current grant of this tenant the person still holds, or null. */

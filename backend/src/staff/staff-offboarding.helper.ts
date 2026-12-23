@@ -36,8 +36,7 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { staffMutationIntent } from './staff-mutation-contract.helper';
-import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
-import { endExitGrants } from './staff-exit-grants.helper';
+import { endDueGrants } from './staff-exit-grants.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -50,19 +49,15 @@ const DUE_EXIT_BATCH_MAX = 100;
  * US-17.2 / FR-013 (BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001): staff exit never
  * erases authority as a side effect of the employment change.
  *
- * DELETE /staff/:id used to tombstone the staff row and deleteMany the user's
- * grants in the same call. It now only SCHEDULES the durable, cancellable exit
- * transition (`hr_exit_transitions`, via EmploymentRelationshipsExitService)
- * with an effective instant. Until that instant grants and sessions keep
- * working and the exit can be cancelled through DELETE /hr/employments/:id/exit.
+ * DELETE /staff/:id only SCHEDULES the durable, cancellable exit transition
+ * (`hr_exit_transitions`, via EmploymentRelationshipsExitService) with an
+ * effective instant. Until then grants and sessions keep working, and DELETE
+ * /hr/employments/:id/exit cancels the exit.
  *
- * At the effective boundary `fenceStaffExit` is the explicit grant/session
- * revocation transition. In one serializable transaction it:
+ * At that instant `fenceStaffExit`, in one serializable transaction:
  *  - re-checks the scheduling actor's authority and the owner-continuity rule;
- *  - fences only THIS tenant's grants (and only the actor's schools for a
- *    school-scoped actor) — other tenants' grants are never touched;
- *  - ends the access grants at the school of this staff record (FR-019), by
- *    appended facts; the last current school administrator is refused;
+ *  - fences THIS tenant's role rows (only the actor's schools when scoped) and
+ *    ends the access grants at this record's school (FR-019), never others;
  *  - ends this tenant's sessions (all sessions only when no grant remains in
  *    any tenant, which also archives the profile and later bans the identity;
  *    the tenant-visible outcome is the same either way — INV-TENANCY-001,
@@ -310,24 +305,14 @@ export async function fenceStaffExit(
       const fenced = await tx.user_roles.deleteMany({
         where: fencedGrantWhere(tenantId, userId, scope),
       });
-      const ended = await endExitGrants(tx, {
-        tenantId,
-        principalId: userId,
-        actorId: transition.actor_id,
-        schools: [organizationId],
-        includeTenantScope: scope.tenantWide,
-        flowRef: transition.id,
-        now,
-      });
-      grantsFenced = fenced.count + ended;
+      const exit = await endDueGrants(tx, transition, userId, scope, now);
+      grantsFenced = fenced.count + exit.ended;
       // Deliberately cross-tenant READ: global identity state may be disabled
       // only after proving no legitimate grant remains in any tenant.
       const remaining = await tx.user_roles.count({
         where: { user_id: userId },
       });
-      const globallyDisabled =
-        remaining === 0 &&
-        (await canonicalErasureSurvivor(tx, userId)) === null;
+      const globallyDisabled = remaining === 0 && !(await exit.survives());
       if (globallyDisabled) {
         await tx.profiles.updateMany({
           where: { id: userId },

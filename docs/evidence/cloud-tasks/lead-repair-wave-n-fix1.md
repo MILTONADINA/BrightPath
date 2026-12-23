@@ -19,6 +19,12 @@ The report holds 2 findings. F<n> is the n-th entry of its `findings` array (use
 - F1: medium: `backend/prisma/schema.prisma` line 20585
 - F2: medium: `backend/prisma/schema.prisma` line 20570
 
+Note for this round (CTO 12-23): F1 here is the verifier's F5 (gate [72], `progression_policy_intents.result`) and F2 is its
+F6 (gate [93]). For [72] add NO baseline entry: stop storing the forbidden-key snapshot (product code outside the lane is
+allowed for this, in its own commit); if that needs a product decision, put both options under `needs_decision`. The [93]
+files are under `scripts/`: give the measured values under `owner_must_add` as a join step. After this round whatever is
+still open goes to the CTO; there is no third round.
+
 ## How this is re-checked (supervisor, binding)
 
 The re-verify checks ONLY the findings listed above and runs the piece's own tests. A new defect blocks only if it lets

@@ -356449,6 +356449,12 @@
               "$ref": "#/components/schemas/EnrolmentPrerequisiteRecordView"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "next_cursor": {
             "type": "string",
             "nullable": true,
@@ -356461,6 +356467,7 @@
         },
         "required": [
           "data",
+          "pagination",
           "next_cursor",
           "complete"
         ]

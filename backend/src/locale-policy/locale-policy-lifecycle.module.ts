@@ -19,9 +19,8 @@ import { LocalePolicyVariantLifecycleController } from './locale-policy-variant-
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
 
 /**
- * The record lifecycles of feature 24 (audit J126, J127, J128). Not imported by
- * any module yet: the module registration owner adds it together with the
- * release catalogue entries and the regenerated client projections. A legal
+ * The record lifecycles of feature 24 (audit J126, J127, J128). Mounted through
+ * WaveA2WiringModule; their catalogue entries grant nothing. A legal
  * hold is published and lifted by a person the school named for the family
  * `privacy.legal_hold`. No grant source exists for the control-plane families,
  * so their port stays on the refusing default.

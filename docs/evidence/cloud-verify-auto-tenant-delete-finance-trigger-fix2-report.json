@@ -1,0 +1,347 @@
+{
+  "verdict": "ACCEPT",
+  "head": "20d36b7b4c3ef9c82a193a527bb67f2558c4a079",
+  "criteria": [
+    {
+      "criterion": "Section [36] passes on the head",
+      "command": "node scripts/check-portal-orphan-tests.mjs --selftest && node scripts/check-portal-orphan-tests.mjs apps/portal/src",
+      "last": "PASS: 627 Flutter test files — 0 orphans (exit 0; 7163 backend suites, 0 orphans)",
+      "red_before_repair": "Reproduced at b64bb7e9: exit 1, \"FAIL: 1 backend suite(s) reach no product: backend/src/platform/finance-generation-tenant-removal.repo-contract.test.ts\""
+    },
+    {
+      "criterion": "Section [43] passes on the head",
+      "command": "node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs",
+      "last": "PASS (exit 0; 0/0/0 unapplied, baseline 0/0/0)"
+    },
+    {
+      "criterion": "Section [44] passes on the head",
+      "command": "node scripts/check-behavioural-proofs.mjs (and --selftest); node scripts/check-cross-surface-source-proofs.mjs (and --selftest)",
+      "last": "PASS and PASS (exit 0)"
+    },
+    {
+      "criterion": "No baseline, allow or exception entry added",
+      "command": "git diff --name-only origin/dev...20d36b7b; search of the added backend and supabase lines for skip, only, todo, as any, eslint-disable, ts-ignore, allow and semgrep pragmas",
+      "last": "8 files, none a baseline, allow list or script; no pragma matched"
+    },
+    {
+      "criterion": "The piece's own tests pass",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/finance-generation-tenant-removal --maxWorkers=2 --verbose",
+      "last": "Tests:       8 passed, 8 total"
+    },
+    {
+      "criterion": "No expectation weakened",
+      "command": "git diff 480f2a8b 20d36b7b -- backend/src/platform/finance-generation-tenant-removal.repo-contract.test.ts",
+      "last": "One test removed (\"AC1: writes no generation for the tenant being removed\"); its three expectations are in the thirteen-tables AC1 test, plus keptGeneration false"
+    },
+    {
+      "criterion": "Mutation: the migration removed",
+      "command": "move 20261223042000_finance_generation_tenant_removal.sql out of the chain (uncommitted), then pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/finance-generation-tenant-removal --maxWorkers=2 --verbose",
+      "last": "Tests:       4 failed, 4 passed, 8 total (23503, finance_materialization_generations_tenant_id_fkey); restored, tree clean"
+    },
+    {
+      "criterion": "Mutation: an over-broad fix that stops counting live deletes (TG_OP <> DELETE added to the old-tenant guard)",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/finance-generation-tenant-removal --maxWorkers=2 --verbose",
+      "last": "Tests:       1 failed, 7 passed, 8 total (AC2); restored, tree clean"
+    },
+    {
+      "criterion": "supabase/migrations unchanged from the repair base",
+      "command": "git diff --quiet b64bb7e9 20d36b7b -- supabase/migrations",
+      "last": "exit 0"
+    },
+    {
+      "criterion": "Stands alone against origin/dev (44978dfb)",
+      "command": "git rev-list --count origin/dev..20d36b7b; git diff --name-only origin/dev...20d36b7b; git merge-tree --write-tree origin/dev 20d36b7b",
+      "last": "9 commits, 8 files, merge exit 0 with no conflict; dev adds no migration since the merge base 584e3b74. On the merged tree [36], [43], [44], reachability, ledger integrity and migration order all pass"
+    },
+    {
+      "criterion": "Module registered",
+      "command": "git diff --name-status origin/dev...20d36b7b; pnpm --filter backend exec jest -c jest.repo-contract.config.js --listTests",
+      "last": "The piece adds no Nest module or provider. Its suite is collected by the repo-contract config, which gate [84] runs (524/524, floor 439)"
+    },
+    {
+      "criterion": "Types, format and lint",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false; prettier --check (both new backend files); eslint (the test file); gate [15a]",
+      "last": "exit 0 for all"
+    },
+    {
+      "criterion": "Docker-free parts of gates [17] and [60]",
+      "command": "node --test --test-concurrency=2 over supabase/migrations/tests (all but the real-PostgreSQL files); the nine schema-drift, replay and admission specs; w2-01a-r10-postgres-mutations.test.mjs",
+      "last": "193 migration files: 1364/1364, 0 skipped, 0 todo (floor 1355); every spec exit 0"
+    }
+  ],
+  "gate_sections": [
+    {
+      "section": "[5]",
+      "exit": 0,
+      "last": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[5a]",
+      "exit": 0,
+      "last": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "[6]",
+      "exit": 1,
+      "last": "PASS (21/21, floor 21)",
+      "note": "Run with openssh-client installed. The only FAIL left is the one test that calls initdb, which refuses to run as root; the same file run as user nobody: pass 1, fail 0. Backend build step: PASS. Container cause, not the piece."
+    },
+    {
+      "section": "[8]",
+      "exit": 0,
+      "last": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+      "note": "Semgrep 1.172.0 (the CI pin): 0 findings, 0 fingerprints, baseline 0/0. The not ok lines in the log are the expected failing copies of the mutation replay."
+    },
+    {
+      "section": "[10]",
+      "exit": 0,
+      "last": "PASS (15431 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "[11]",
+      "exit": 0,
+      "last": "PASS"
+    },
+    {
+      "section": "[14]",
+      "exit": 0,
+      "last": "PASS"
+    },
+    {
+      "section": "[15a]",
+      "exit": 0,
+      "last": "PASS: scripts/deploy zero-warning lint"
+    },
+    {
+      "section": "[16]",
+      "exit": 0,
+      "last": "PASS"
+    },
+    {
+      "section": "[31]",
+      "exit": 0,
+      "last": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "section": "[34b]",
+      "exit": 0,
+      "last": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "section": "[35]",
+      "exit": 0,
+      "last": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "section": "[36]",
+      "exit": 0,
+      "last": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "section": "[37]",
+      "exit": 0,
+      "last": "PASS: 19815 source files — every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "section": "[38]",
+      "exit": 0,
+      "last": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+    },
+    {
+      "section": "[41]",
+      "exit": 1,
+      "last": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "note": "Exit 1 from 4 tests in test_detector_contract.py (\"profile auth home must be an absolute canonical directory\"); the merge base 584e3b74 also gives 141 tests, failures=4. The three commands the && chain then skipped were run alone: each exit 0."
+    },
+    {
+      "section": "[42]",
+      "exit": 0,
+      "last": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1303 Prisma models"
+    },
+    {
+      "section": "[43]",
+      "exit": 0,
+      "last": "PASS"
+    },
+    {
+      "section": "[44]",
+      "exit": 0,
+      "last": "PASS"
+    },
+    {
+      "section": "[47]",
+      "exit": 0,
+      "last": "PASS: 3090 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "section": "[48]",
+      "exit": 1,
+      "last": "PASS: control-plane proofs (115 tests, floor 114)",
+      "note": "Exit 1 from ledger_integrity: ledger[6] courses.service.spec.ts and ledger[11] terms.service.spec.ts \"changed since CLOSE\". Same two lines at the merge base 584e3b74; passes on origin/dev and on the piece merged into origin/dev. Reachable manifest: exact current-tree match."
+    },
+    {
+      "section": "[51]",
+      "exit": 0,
+      "last": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    {
+      "section": "[52]",
+      "exit": 0,
+      "last": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "[54]",
+      "exit": 0,
+      "last": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "section": "[55]",
+      "exit": 0,
+      "last": "PASS: 14572 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "[57]",
+      "exit": 0,
+      "last": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "section": "[62]",
+      "exit": 0,
+      "last": "PASS: migration RLS lint — 1465 public tables in 736 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    {
+      "section": "[64]",
+      "exit": 0,
+      "last": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "[66]",
+      "exit": 1,
+      "last": "PASS (27/27, floor 27)",
+      "note": "Same two ledger rows as [48]; not the piece."
+    },
+    {
+      "section": "[67]",
+      "exit": 0,
+      "last": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "[68]",
+      "exit": 0,
+      "last": "PASS: no third-party source text in 1519 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "[69]",
+      "exit": 0,
+      "last": "check-migration-order: PASS (736 migrations at HEAD, 1 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "section": "[72]",
+      "exit": 0,
+      "last": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    {
+      "section": "[73]",
+      "exit": 0,
+      "last": "PASS (21/21, floor 21)",
+      "note": "The first run was red only because the clone was shallow (mutation proof 38/39); green after git fetch --unshallow."
+    },
+    {
+      "section": "[75]",
+      "exit": 0,
+      "last": "public-secret-prefix: PASS files=8472 names=55"
+    },
+    {
+      "section": "[83]",
+      "exit": 0,
+      "last": "PASS (2/2, floor 2)"
+    },
+    {
+      "section": "[84]",
+      "exit": 0,
+      "last": "PASS: 7072 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "section": "[85]",
+      "exit": 0,
+      "last": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "[86]",
+      "exit": 0,
+      "last": "PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    {
+      "section": "[87]",
+      "exit": 0,
+      "last": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "[88]",
+      "exit": 0,
+      "last": "PASS: 736 migrations replayed; 1472 public tables, 1931 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "section": "[89]",
+      "exit": 0,
+      "last": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "[90]",
+      "exit": 0,
+      "last": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "[91]",
+      "exit": 0,
+      "last": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    {
+      "section": "[92]",
+      "exit": 0,
+      "last": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[93]",
+      "exit": 0,
+      "last": "PASS: wire-contract round-trip jest (6/6, floor 5)"
+    },
+    {
+      "section": "[94]",
+      "exit": 0,
+      "last": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "section": "[95]",
+      "exit": 0,
+      "last": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "[96]",
+      "exit": 0,
+      "last": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "[97]",
+      "exit": 0,
+      "last": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "[99]",
+      "exit": 0,
+      "last": "security inventories: current"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Gate [36] credits this suite because the runner imports scripts/lib/pglite-whole-chain-replay.mjs, which is replay tooling and not product code. The proof that the suite exercises the migration is the mutation, not the scanner result.",
+    "scripts/check-portal-orphan-tests.mjs:122 (DIRNAME_SCRIPT) does not follow a runner path written with a trailing comma, the form Prettier gives a wrapped join call.",
+    "Removing a tenant that holds payment_allocations or credit_note_applications rows is still refused by their non-cascading tenant_id keys. The suite asserts this as known and unchanged; no product route hard-deletes a tenant.",
+    "The base this piece was cut over, 584e3b74, is red on ledger integrity ([48], [66]) and on four detector tests ([41]) in this container. origin/dev has the ledger fix; join against dev."
+  ],
+  "not_done": [
+    "No Docker (brief and rules): the real-PostgreSQL parts of [17] (required-leaf-scope, run-w2-01a-r10-postgres, the r124, BPA and aid-headroom suites), [60] (migration-class suite, check-migration-replay selftest and replay: selftest exit 2, \"Docker daemon is not reachable\"), [28] and the preflight were not run. The trigger was not exercised on a real PostgreSQL 17 server here.",
+    "Sections the changed files do not feed (portal, marketing, Flutter, Edge, OpenAPI and SDK, deployment and container scans) were not run. The whole scripts/ci-local-gates.sh was not run as one script; the listed sections were run with their bodies unchanged."
+  ],
+  "environment": "pnpm install --frozen-lockfile; semgrep 1.172.0 in a scratch virtualenv; openssh-client from the package mirror; git fetch --unshallow. No MCP tool or connector called."
+}

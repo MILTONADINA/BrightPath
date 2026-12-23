@@ -186,6 +186,23 @@ export class MemoryGrantStore implements GrantStore {
     );
   }
 
+  /** One process, one test at a time: nothing to lock. */
+  lockPerson(_tenantId: string, _principalId: string): Promise<void> {
+    return Promise.resolve();
+  }
+
+  findHeldDuties(input: { tenantId: string; principalId: string; at: Date }) {
+    return Promise.resolve(
+      this.grants.filter(
+        (g) =>
+          g.tenant_id === input.tenantId &&
+          g.principal_id === input.principalId &&
+          g.status === 'ACTIVE' &&
+          (g.effective_to === null || g.effective_to > input.at),
+      ),
+    );
+  }
+
   dutyConflicts(tenantId: string, organizationId: string | null) {
     return Promise.resolve(
       this.conflicts.filter(

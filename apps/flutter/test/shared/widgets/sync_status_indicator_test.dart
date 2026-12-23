@@ -22,6 +22,11 @@ import '../../core/offline/sync_queue_extended_helpers.dart';
 import '../../core/offline/sync_service_test_helpers.dart'
     show InMemorySyncQueueLock;
 
+/// Keep mine is offered only against a named server version.
+const _versioned = ConflictState(
+  server: ServerVersion(updatedAt: '2026-07-31T08:00:00.000Z'),
+);
+
 class _StubApiClient extends ApiClient {
   _StubApiClient() : super(storage: FakeSecureStorage());
 }
@@ -488,6 +493,7 @@ void main() {
         entityId: 'e-1',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
 
@@ -543,6 +549,7 @@ void main() {
         table: 'grades',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     await manager.enqueue(
@@ -678,6 +685,7 @@ void main() {
         table: 'grades',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     await manager.enqueue(
@@ -687,6 +695,7 @@ void main() {
         table: 'attendance_records',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     final service = _HangingSyncService(manager);
@@ -748,6 +757,7 @@ void main() {
         table: 'grades',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     await tester.pumpWidget(
@@ -855,8 +865,14 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SyncConflictSheet(
+            // A row with no reason of its own shows the general message.
             conflicts: [
-              makeOp(id: 'held', entityId: 'e-1', userId: 'user-1'),
+              makeOp(
+                id: 'held',
+                entityId: 'e-1',
+                userId: 'user-1',
+                conflict: _versioned,
+              ).copyWith(organizationId: 'org-1'),
             ],
             onKeepMine: (_) async => SyncConflictResolution.stays,
             onReview: () => reviews++,

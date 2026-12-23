@@ -63,6 +63,62 @@ describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
     ).resolves.toContain('locale_policy_jurisdiction_intents_tenant_id_fkey');
   });
 
+  /** A tenant with nothing left that other areas guard (its school goes first). */
+  const bareTenant = async () => {
+    const { tenantId, organizationId } = await db.seedSchool(randomUUID());
+    await expect(
+      db.refusal(
+        `DELETE FROM public.organizations WHERE id = '${organizationId}'`,
+      ),
+    ).resolves.toBe('accepted');
+    return tenantId;
+  };
+  const removal = (tenant: string) =>
+    db.refusal(`DELETE FROM public.tenants WHERE id = '${tenant}'`);
+  const left = async (tenant: string) =>
+    (
+      await db.sql(
+        `SELECT (SELECT count(*)::int FROM public.tenants WHERE id = $1) AS tenants,
+                (SELECT count(*)::int FROM public.locale_policy_jurisdiction_intents
+                  WHERE tenant_id = $1) AS intents`,
+        [tenant],
+      )
+    )[0];
+
+  it('[LC-007] a jurisdiction intent leaves only with its tenant', async () => {
+    const tenant = await bareTenant();
+    const own = 'locale_policy_jurisdiction_intents';
+    await expect(
+      db.refusal(intent(own, 'LOCALE_JURISDICTION_DRAFT', tenant)),
+    ).resolves.toBe('accepted');
+    await expect(
+      db.refusal(`DELETE FROM ${own} WHERE tenant_id = '${tenant}'`),
+    ).resolves.toBe('locale.append_only');
+    await expect(removal(tenant)).resolves.toBe('accepted');
+    await expect(left(tenant)).resolves.toEqual({ tenants: 0, intents: 0 });
+  });
+
+  it('[LC-001] a tenant with profile history is refused by name and keeps its intent', async () => {
+    const tenant = await bareTenant();
+    await db.refusal(
+      intent(
+        'locale_policy_jurisdiction_intents',
+        'LOCALE_JURISDICTION_DRAFT',
+        tenant,
+      ),
+    );
+    await expect(
+      db.refusal(
+        `INSERT INTO public.jurisdiction_profile_drafts
+           (tenant_id, country_code, matrix_version, rights_deadline_policy_ref,
+            retention_policy_ref, effective_from, reason, drafted_by)
+         VALUES ('${tenant}', 'ZZ', 'v', 'd', 'r', now(), 'why', '${randomUUID()}')`,
+      ),
+    ).resolves.toBe('accepted');
+    await expect(removal(tenant)).resolves.toBe('locale.append_only');
+    await expect(left(tenant)).resolves.toEqual({ tenants: 1, intents: 1 });
+  });
+
   // FR-014, by the persistence contract's own classification.
   it('[LC-007] the persistence contract reads one table as tenant, one as control plane', () => {
     const root = join(__dirname, '..', '..', '..');

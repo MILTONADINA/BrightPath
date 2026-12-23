@@ -9,7 +9,8 @@
 -- Forward recovery: nothing here is destructive. To take the lifecycle out, add
 -- a new migration that drops locale_policy_jurisdiction_intents,
 -- jurisdiction_profile_publications and
--- jurisdiction_profile_drafts, the triggers
+-- jurisdiction_profile_drafts, the function bp_locale_tenant_intent_guard(),
+-- the triggers
 -- trg_locale_jurisdiction_profiles_append_only and
 -- trg_locale_jurisdiction_profiles_no_truncate, and the index
 -- jurisdiction_profiles_tenant_scope_key. Published profile rows stay.
@@ -77,10 +78,31 @@ CREATE TABLE IF NOT EXISTS public.locale_policy_jurisdiction_intents (
     UNIQUE (tenant_id, actor_id, operation, intent_id)
 );
 
+-- LC-007: an intent leaves only with its tenant. The cascade runs after the
+-- tenants row is deleted, so this transaction no longer sees it; every other
+-- delete, and every update, is refused.
+CREATE OR REPLACE FUNCTION public.bp_locale_tenant_intent_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.tenants AS tenant WHERE tenant.id = OLD.tenant_id
+    ) THEN
+      RETURN OLD;
+    END IF;
+  END IF;
+  RAISE EXCEPTION 'locale.append_only' USING ERRCODE = 'check_violation';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bp_locale_tenant_intent_guard() FROM PUBLIC, anon, authenticated;
+
 DROP TRIGGER IF EXISTS trg_locale_jurisdiction_intents_append_only ON public.locale_policy_jurisdiction_intents;
 CREATE TRIGGER trg_locale_jurisdiction_intents_append_only
   BEFORE UPDATE OR DELETE ON public.locale_policy_jurisdiction_intents
-  FOR EACH ROW EXECUTE FUNCTION public.bp_locale_append_only_guard();
+  FOR EACH ROW EXECUTE FUNCTION public.bp_locale_tenant_intent_guard();
 DROP TRIGGER IF EXISTS trg_locale_jurisdiction_intents_no_truncate ON public.locale_policy_jurisdiction_intents;
 CREATE TRIGGER trg_locale_jurisdiction_intents_no_truncate
   BEFORE TRUNCATE ON public.locale_policy_jurisdiction_intents

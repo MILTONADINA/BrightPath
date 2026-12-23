@@ -1663,7 +1663,7 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/auth/principal-exit-fence.helper.ts",
+      "file": "backend/src/auth/principal-grant-transition.helper.ts",
       "surface": "backend",
       "uses": [
         {
@@ -1672,7 +1672,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            56
+            257
           ]
         }
       ],
@@ -6708,7 +6708,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            347
+            357
           ]
         }
       ],

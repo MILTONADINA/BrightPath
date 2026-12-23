@@ -19,8 +19,9 @@ ALTER TABLE public.admission_capacity_versions
   ADD CONSTRAINT admission_capacity_publication_intent_key UNIQUE (tenant_id, organization_id, intent_id);
 
 -- The existing grant platform owns appointment, ceiling and no-self issuance.
--- Only an explicit SCHOOL operation grant with its independent ISSUED fact is
--- consumable here. No role expansion, tenant-wide or platform authority.
+-- Only the school's own named-approver nomination for the matching family
+-- (feature 30 FR-020..FR-028), with its independent ISSUED fact, is consumable
+-- here. No role expansion, capability grant, tenant-wide or platform authority.
 CREATE FUNCTION public.admission_publication_insert_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
@@ -44,8 +45,8 @@ BEGIN
       RAISE EXCEPTION 'admission deadline policy reference required';
     END IF;
     operation := CASE NEW.policy_kind
-      WHEN 'EVIDENCE_CRITERIA' THEN 'admissions.evidence_criteria_publish'
-      WHEN 'OFFER_TERMS' THEN 'admissions.offer_terms_publish' END;
+      WHEN 'EVIDENCE_CRITERIA' THEN 'school.named_approver.admissions.evidence_criteria'
+      WHEN 'OFFER_TERMS' THEN 'school.named_approver.admissions.offer_terms' END;
     IF operation IS NULL THEN RAISE EXCEPTION 'unknown admission publication kind'; END IF;
     IF NEW.policy_kind = 'EVIDENCE_CRITERIA' AND
       (cardinality(NEW.allowed_evidence_purposes) NOT BETWEEN 1 AND 100
@@ -61,11 +62,11 @@ BEGIN
     SELECT max(version) INTO current_version FROM public.admission_policy_versions
       WHERE tenant_id = NEW.tenant_id AND organization_id = NEW.organization_id AND policy_kind = NEW.policy_kind;
   ELSIF TG_TABLE_NAME = 'admission_expiry_policy_versions' THEN
-    operation := 'admissions.expiry_policy_publish';
+    operation := 'school.named_approver.admissions.expiry';
     SELECT max(version) INTO current_version FROM public.admission_expiry_policy_versions
       WHERE tenant_id = NEW.tenant_id AND organization_id = NEW.organization_id;
   ELSE
-    operation := 'admissions.capacity_publish';
+    operation := 'school.named_approver.admissions.capacity';
     SELECT max(version) INTO current_version FROM public.admission_capacity_versions
       WHERE tenant_id = NEW.tenant_id AND organization_id = NEW.organization_id
         AND programme_id = NEW.programme_id AND period_id = NEW.period_id;
@@ -82,8 +83,8 @@ BEGIN
   PERFORM g.id FROM public.access_grants g
     WHERE g.id = NEW.grant_id AND g.tenant_id = NEW.tenant_id AND g.organization_id = NEW.organization_id
       AND g.scope_kind = 'SCHOOL' AND g.principal_id = NEW.signed_by
-      AND g.role IS NULL AND g.granted_by <> NEW.signed_by AND g.status = 'ACTIVE'
-      AND operation = ANY(g.operations) AND cardinality(g.purposes) = 0 AND cardinality(g.forbidden_purposes) = 0
+      AND g.role IS NULL AND NOT g.delegable AND g.granted_by <> NEW.signed_by AND g.status = 'ACTIVE'
+      AND g.operations = ARRAY[operation] AND cardinality(g.purposes) = 0 AND cardinality(g.forbidden_purposes) = 0
       AND g.effective_from <= statement_timestamp() AND (g.effective_to IS NULL OR g.effective_to > statement_timestamp())
       AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
         WHERE r.tenant_id = NEW.tenant_id AND r.organization_id = NEW.organization_id AND r.grant_id = g.id)

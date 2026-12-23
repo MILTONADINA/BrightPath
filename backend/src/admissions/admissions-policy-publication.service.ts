@@ -1,16 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Scope } from '@nestjs/common';
+import { REQUEST } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { recordedAuthors } from './admissions-publication-authorship.helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import { provenanceData } from './admissions-publication-provenance.helper';
 import {
+  assertAuthenticatedActor,
   assertPublicationGrant,
   publicationNotFound,
+  PublicationRequest,
 } from './admissions-publication-grant.helper';
 import {
   AdmissionPublication,
   PublicationActor,
   publicationConflict,
+  PUBLICATION_FAMILIES,
   validatePublication,
 } from './admissions-policy-publication-input.helper';
 import {
@@ -21,18 +27,21 @@ import {
   replayPublication,
 } from './admissions-policy-publication-store.helper';
 
-/** J118/J119/J120: internal school-signed append-only publisher. Intentionally
- * has no controller or scheduled caller: no catalogue binding/profile admission
- * exists. The existing principal-grant issue path remains the only issuer.
- * The school row is the SAME transaction lock taken by the database publication
- * and reservation INSERT triggers; reads after lock arbitrate stale bases and
- * capacity reductions against reservation creation. No historical row changes.
+/** J118/J119/J120: internal append-only publisher for a school's named
+ * approver. Intentionally has no controller or scheduled caller: no catalogue
+ * binding or profile admission exists. Lock order is the approver grant lock
+ * (as naming and withdrawal take it), then the school row, which is the SAME
+ * lock the database publication and reservation INSERT triggers take; reads
+ * after it arbitrate stale bases and capacity reductions against reservation
+ * creation. No historical row changes.
  */
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class AdmissionsPolicyPublicationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly approvers: NamedApproverService,
+    @Inject(REQUEST) private readonly request: PublicationRequest,
   ) {}
 
   async publish(
@@ -40,8 +49,16 @@ export class AdmissionsPolicyPublicationService {
     dto: AdmissionPublication,
   ) {
     validatePublication(dto);
+    assertAuthenticatedActor(this.request, actor);
+    const family = PUBLICATION_FAMILIES[dto.kind];
     return this.prisma.$transaction(
       async (tx) => {
+        await this.approvers.requireNamedApprover(
+          dto.organization_id,
+          family,
+          actor.userId,
+          tx,
+        );
         const school = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM public.organizations
         WHERE tenant_id = ${actor.tenantId}::uuid AND id = ${dto.organization_id}::uuid
@@ -73,6 +90,13 @@ export class AdmissionsPolicyPublicationService {
             throw publicationConflict('Capacity is below active reservations.');
           }
         }
+        await this.approvers.requireNamedApproverForWork(
+          dto.organization_id,
+          family,
+          actor.userId,
+          await recordedAuthors(tx, actor, dto),
+          tx,
+        );
         const row = await insertPublication(tx, actor, dto);
         await recordAdmissionFact(
           tx,

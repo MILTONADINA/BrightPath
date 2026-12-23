@@ -4,8 +4,10 @@ import { admissionsNotFound } from './admissions-school-scope.helper';
 import {
   AdmissionPublication,
   PublicationActor,
-  PUBLICATION_CAPABILITIES,
+  PUBLICATION_FAMILIES,
 } from './admissions-policy-publication-input.helper';
+import { approverOperation } from '../approver-grants/approver-families';
+import { databaseNow } from '../approver-grants/approver-grants-clock.helper';
 
 export function publicationNotFound(): never {
   Logger.warn(
@@ -15,17 +17,43 @@ export function publicationNotFound(): never {
   throw admissionsNotFound('Publication not found.');
 }
 
-/** Consume the existing principal grant-issue store, never role expansion.
- * PrincipalCapabilitiesService.issue owns issue/ceiling/no-self checks. Its
- * catalogue check still refuses these operations until separately catalogued.
- * There is no bootstrap, seed or admissions-specific grant writer here.
+/** The authenticated session user, as the JWT strategy puts it on the request. */
+export interface PublicationRequest {
+  user?: {
+    tenant_id?: string | null;
+    sub?: string;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
+}
+
+/** A command actor is only ever the authenticated person of that tenant. */
+export function assertAuthenticatedActor(
+  request: PublicationRequest,
+  actor: PublicationActor,
+): void {
+  if (
+    !request.user?.sub ||
+    request.user.sub !== actor.userId ||
+    request.user.tenant_id !== actor.tenantId
+  )
+    publicationNotFound();
+}
+
+/**
+ * The publication names the school's own approver nomination it relies on
+ * (feature 30 FR-020..FR-028): this family only, exact school and person, live
+ * on the database clock, not revoked and with its independent ISSUED fact. No
+ * role, capability grant, tenant-wide or platform authority is consumed. The
+ * caller checks NamedApproverService first, which holds the school grant lock.
  */
 export async function assertPublicationGrant(
   tx: Prisma.TransactionClient,
   actor: PublicationActor & { mfaVerified?: boolean },
   dto: AdmissionPublication,
 ): Promise<void> {
-  const now = new Date();
+  const now = await databaseNow(tx);
+  if (!now) publicationNotFound();
   const grant = await tx.access_grants.findFirst({
     where: {
       id: dto.grant_id,
@@ -34,8 +62,11 @@ export async function assertPublicationGrant(
       scope_kind: 'SCHOOL',
       principal_id: actor.userId,
       role: null,
+      delegable: false,
       status: 'ACTIVE',
-      operations: { has: PUBLICATION_CAPABILITIES[dto.kind] },
+      operations: {
+        equals: [approverOperation(PUBLICATION_FAMILIES[dto.kind])],
+      },
       effective_from: { lte: now },
       OR: [{ effective_to: null }, { effective_to: { gt: now } }],
     },

@@ -4,7 +4,6 @@ import { AdmissionsEvidenceItemModule } from './admissions-evidence-item.module'
 import { AdmissionsOutboxRelayModule } from './admissions-outbox-relay.module';
 import { AdmissionsOfferResponseModule } from './admissions-offer-response.module';
 import { AdmissionsWithdrawalModule } from './admissions-withdrawal.module';
-import { AdmissionsPolicyPublicationService } from './admissions-policy-publication.service';
 
 /**
  * Admissions surface. Every route is gated by the release profile; no admissions
@@ -16,10 +15,10 @@ import { AdmissionsPolicyPublicationService } from './admissions-policy-publicat
  * AdmissionsApplicationReadModule. The FR-021 notice relay cron is
  * AdmissionsOutboxRelayModule. Evidence response items in private file custody
  * (FR-002, BP-APPLICATION-EVIDENCE-REQUEST-001) are AdmissionsEvidenceItemModule.
+ * The internal policy publishers (FR-022..FR-024) are
+ * AdmissionsPolicyPublicationModule, connected through WaveJWiringModule.
  */
 @Module({
-  // Internal publishers only: no route, catalogue entry or release admission.
-  providers: [AdmissionsPolicyPublicationService],
   imports: [
     AdmissionsOfferResponseModule,
     AdmissionsWithdrawalModule,

@@ -11,9 +11,10 @@ import {
 import { validatePublication } from './admissions-policy-publication-input.helper';
 import { ADMISSIONS_CAPABILITIES } from '../common/capabilities/admissions.capabilities';
 import { isAdmissionsRowAdmitted } from './admissions-release-profile';
-import { PUBLICATION_CAPABILITIES } from './admissions-policy-publication-input.helper';
+import { PUBLICATION_FAMILIES } from './admissions-policy-publication-input.helper';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { AdmissionsModule } from './admissions.module';
+import { AdmissionsPolicyPublicationModule } from './admissions-policy-publication.module';
 import { AdmissionsPolicyPublicationService } from './admissions-policy-publication.service';
 import { Logger } from '@nestjs/common';
 
@@ -26,12 +27,17 @@ afterEach(() => {
 });
 
 it('registers only an internal publisher provider, not a publishing route', () => {
+  const read = (key: string, target: object): unknown =>
+    Reflect.getMetadata(key, target);
   expect(
-    Reflect.getMetadata(MODULE_METADATA.PROVIDERS, AdmissionsModule),
+    read(MODULE_METADATA.PROVIDERS, AdmissionsPolicyPublicationModule),
   ).toContain(AdmissionsPolicyPublicationService);
   expect(
-    Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, AdmissionsModule),
+    read(MODULE_METADATA.CONTROLLERS, AdmissionsPolicyPublicationModule),
   ).toBeUndefined();
+  expect(read(MODULE_METADATA.PROVIDERS, AdmissionsModule) ?? []).not.toContain(
+    AdmissionsPolicyPublicationService,
+  );
 });
 
 describe.each(KINDS)('%s governed publication', (kind) => {
@@ -58,7 +64,9 @@ describe.each(KINDS)('%s governed publication', (kind) => {
         principal_id: ACTOR.userId,
         role: null,
         status: 'ACTIVE',
-        operations: { has: PUBLICATION_CAPABILITIES[kind] },
+        operations: {
+          equals: [`school.named_approver.${PUBLICATION_FAMILIES[kind]}`],
+        },
       }),
     });
     expect(tables.facts).toHaveLength(1);
@@ -138,7 +146,7 @@ describe.each(KINDS)('%s governed publication', (kind) => {
     await service.publish(ACTOR, dto);
     await expect(
       service.publish(ACTOR, { ...dto, organization_id: OTHER }),
-    ).rejects.toThrow('Publication not found');
+    ).rejects.toMatchObject({ response: { code: 'APPROVER_NOT_NAMED' } });
     await expect(
       service.publish({ ...ACTOR, tenantId: OTHER }, dto),
     ).rejects.toThrow('Publication not found');

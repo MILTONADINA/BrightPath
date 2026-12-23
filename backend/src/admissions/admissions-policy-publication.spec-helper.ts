@@ -1,9 +1,12 @@
+import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AdmissionsPolicyPublicationService } from './admissions-policy-publication.service';
 import {
   AdmissionPublication,
+  policyContent,
   PUBLICATION_CAPABILITIES,
   PublicationKind,
 } from './admissions-policy-publication-input.helper';
@@ -16,6 +19,7 @@ export const ACTOR = {
   userId: '30000000-0000-4000-8000-000000000001',
 };
 export const GRANT = '40000000-0000-4000-8000-000000000001';
+export const AUTHOR = '30000000-0000-4000-8000-000000000002';
 export function command(kind: PublicationKind): AdmissionPublication {
   const base = {
     organization_id: SCHOOL,
@@ -86,7 +90,19 @@ export async function harness() {
     highestSlot: 0,
   };
   const matches = (row: Row, where: Row) =>
-    Object.entries(where).every(([k, v]) => row[k] === v);
+    Object.entries(where).every(([k, v]) =>
+      typeof v === 'object' && v !== null && 'equals' in v
+        ? JSON.stringify(row[k]) === JSON.stringify(v.equals)
+        : row[k] === v,
+    );
+  // Another person recorded each default set of values before publication.
+  const authorships: Row[] = KINDS.map((kind) => ({
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    kind,
+    content: policyContent(command(kind)),
+    authored_by: AUTHOR,
+  }));
   const model = (table: string) => ({
     findFirst: jest.fn(
       ({ where }: { where: Row }) =>
@@ -105,8 +121,45 @@ export async function harness() {
     }),
   });
   const tx = {
-    $queryRaw: jest.fn(() => (controls.school ? [{ id: SCHOOL }] : [])),
+    $executeRaw: jest.fn(() => 1),
+    // A tagged template is the school row lock; a Sql object is the clock read.
+    $queryRaw: jest.fn((query: unknown) => {
+      if (!Array.isArray(query))
+        return [{ epoch_ms: Date.now(), isolation: 'read committed' }];
+      return controls.school ? [{ id: SCHOOL }] : [];
+    }),
+    organizations: {
+      findFirst: jest.fn(({ where }: { where: Row }) =>
+        where.id === SCHOOL && where.tenant_id === TENANT
+          ? { id: SCHOOL }
+          : null,
+      ),
+    },
+    profiles: { findFirst: jest.fn(() => ({ id: ACTOR.userId })) },
+    user_roles: { findFirst: jest.fn(() => ({ id: 'membership' })) },
+    admission_publication_authorships: {
+      findFirst: jest.fn(
+        ({ where }: { where: Row }) =>
+          authorships.find((row) => matches(row, where)) ?? null,
+      ),
+    },
     access_grants: {
+      // The school's nomination of ACTOR, as NamedApproverService reads it.
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        where.organization_id === SCHOOL && where.tenant_id === TENANT
+          ? [
+              {
+                id: GRANT,
+                tenant_id: TENANT,
+                organization_id: SCHOOL,
+                scope_kind: 'SCHOOL',
+                principal_id: ACTOR.userId,
+                mfa_condition: 'NONE',
+                status: 'ACTIVE',
+              },
+            ]
+          : [],
+      ),
       findFirst: jest.fn(({ where }: { where: Row }) =>
         controls.grant &&
         where.id === GRANT &&
@@ -125,6 +178,7 @@ export async function harness() {
       ),
     },
     access_grant_revocations: {
+      findMany: jest.fn(() => []),
       findFirst: jest.fn(() => (controls.revoked ? { id: 'revoked' } : null)),
     },
     access_grant_events: {
@@ -167,12 +221,18 @@ export async function harness() {
   const module = await Test.createTestingModule({
     providers: [
       AdmissionsPolicyPublicationService,
+      NamedApproverService,
       { provide: PrismaService, useValue: prisma },
       { provide: AuditService, useValue: audit },
     ],
   }).compile();
+  const context = ContextIdFactory.create();
+  module.registerRequestByContextId(
+    { user: { tenant_id: TENANT, sub: ACTOR.userId } },
+    context,
+  );
   return {
-    service: module.get(AdmissionsPolicyPublicationService),
+    service: await module.resolve(AdmissionsPolicyPublicationService, context),
     tables,
     controls,
     tx,

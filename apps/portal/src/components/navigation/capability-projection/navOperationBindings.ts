@@ -142,4 +142,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // AC-SCREENS-J080-3: InvoiceReportPage calls only GET
   // /finance/invoices/:id/pdf-data, admitted by the same grant.
   '/finance/invoices/:invoiceId/report': 'BP-STATEMENT-VIEW-001',
+  // AC-SCREENS-ENTRY-3: the way in to the two pages above. FinanceRecordsPage
+  // and LearnerFinanceRecordsPage call only GET
+  // /finance/students/list-for-statements and GET
+  // /finance/students/:studentId/statement, both
+  // @SchoolCapability('BP-STATEMENT-VIEW-001'). Appended last: no grant home moves.
+  '/finance/records': 'BP-STATEMENT-VIEW-001',
 });

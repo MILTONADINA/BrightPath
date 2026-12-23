@@ -37,6 +37,11 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
   if (canAccessRoute("/admin/role-grants")) {
     addItem({ label: "School access", href: "/admin/role-grants", icon: PeopleIcon });
   }
+  // Feature 19 AC-SCREENS-ENTRY-3: learners, then their invoices and payments.
+  // Its own entry, because a finance grant holder has no role home.
+  if (canAccessRoute("/finance/records")) {
+    addItem({ label: "Finance records", href: "/finance/records", icon: ReceiptIcon });
+  }
   // Admin
   if (canAccessRoute("/admin/dashboard")) {
     addItem({

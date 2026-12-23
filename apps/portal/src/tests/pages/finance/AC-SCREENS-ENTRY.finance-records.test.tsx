@@ -175,7 +175,7 @@ describe('AC-SCREENS-ENTRY-3 sidebar entry', () => {
   }, SLOW);
 
   it('opens the typed address of the list only with the capability', async () => {
-    serve(['BP-FIN-VIEW-001'], { [LIST]: oneLearner });
+    serve(['BP-GRANT-REVOKE-001'], { [LIST]: oneLearner });
     const without = open('/finance/records');
     expect(await screen.findByText('home redirect', {}, WAIT)).toBeInTheDocument();
     expect(reads()).toEqual([]);
@@ -264,12 +264,12 @@ describe('AC-SCREENS-ENTRY-5 learner finance records', () => {
     expect(within(invoices).getByRole('link', { name: 'INV-7' }))
       .toHaveAttribute('href', `/finance/invoices/${ID.invoice}/report`);
     expect(within(invoices).getByText('KES 1,500.50')).toBeInTheDocument();
-    expect(within(invoices).getByText('partial').closest('td')?.querySelector('svg')).not.toBeNull();
+    expect(within(invoices).getByText('Status: partial').closest('td')?.querySelector('svg')).not.toBeNull();
 
     const payments = screen.getByRole('table', { name: 'Payments' });
     expect(within(payments).getByRole('link', { name: /payment of KES 100\.00/i }))
       .toHaveAttribute('href', `/finance/payments/${ID.payment}`);
-    expect(within(payments).getByText('completed').closest('td')?.querySelector('svg')).not.toBeNull();
+    expect(within(payments).getByText('Status: completed').closest('td')?.querySelector('svg')).not.toBeNull();
   }, SLOW);
 
   it('shows a failed read as a failure and no statement at all', async () => {

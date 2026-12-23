@@ -333,6 +333,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
+  'employment.existing_member.candidates.read',
+  'employment.existing_member.hire',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -147,6 +148,7 @@ const PROVERS = {
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -342,6 +344,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.read',
     'access.named_approver.issue',
     'access.named_approver.withdraw',
+  ],
+  HIRE_EXISTING_MEMBER: [
+    'employment.existing_member.candidates.read',
+    'employment.existing_member.hire',
   ],
   SUBSCRIPTION_TERMS: [
     'platform.tenant.subscription_activate',

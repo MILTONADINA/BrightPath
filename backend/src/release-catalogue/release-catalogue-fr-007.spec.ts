@@ -285,6 +285,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/assets/stores/lots/quarantine-expired',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
+  // Hire an existing member (BM-070, PENDING REGISTRATION): listed, not admitted.
+  'employment.existing_member.candidates.read':
+    'GET /api/v1/schools/:organizationId/staff-candidates',
+  'employment.existing_member.hire':
+    'POST /api/v1/schools/:organizationId/staff-records',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

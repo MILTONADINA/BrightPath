@@ -32,6 +32,7 @@ import { NotificationModule } from './notifications/notification.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { StudentsModule } from './students/students.module';
 import { StaffModule } from './staff/staff.module';
+import { StaffHireModule } from './staff/hire/hire-existing-member.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
@@ -248,6 +249,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     CommunicationModule,
     StudentsModule,
     StaffModule,
+    StaffHireModule,
     ClassesModule,
     AttendanceModule,
     EnrolmentCreateModule,

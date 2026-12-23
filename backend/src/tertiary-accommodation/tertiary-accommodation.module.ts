@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { familyControllersInBuild } from '../common/department-family-release.helper';
 import { FinanceCollectionModule } from '../finance-collection/finance-collection.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TertiaryAccommodationChargeController } from './tertiary-accommodation-charge.controller';
@@ -18,23 +17,20 @@ import { TertiaryHostelsService } from './tertiary-hostels.service';
 import { TertiaryResidencyService } from './tertiary-residency.service';
 
 /**
- * Feature 06 FR-018: tertiary accommodation belongs to the boarding family
- * (BP-DEPT-BOARDING-001), so a release-restricted runtime registers none of
- * these controllers.
+ * Feature 06 FR-018: every binding here is catalogued, so every build routes it
+ * (feature 13 FR-003). None is admitted: a release-restricted runtime refuses
+ * each until a signed manifest admits its operation id.
  */
-export const TERTIARY_ACCOMMODATION_CONTROLLERS = familyControllersInBuild(
-  'BP-DEPT-BOARDING-001',
-  [
-    TertiaryHostelsController,
-    TertiaryHostelRoomsController,
-    TertiaryHostelAllocationsController,
-    TertiaryAccommodationChargeController,
-  ],
-);
+export const TERTIARY_ACCOMMODATION_CONTROLLERS = [
+  TertiaryHostelsController,
+  TertiaryHostelRoomsController,
+  TertiaryHostelAllocationsController,
+  TertiaryAccommodationChargeController,
+];
 
 @Module({
   imports: [PrismaModule, FinanceCollectionModule],
-  controllers: [...TERTIARY_ACCOMMODATION_CONTROLLERS],
+  controllers: TERTIARY_ACCOMMODATION_CONTROLLERS,
   providers: [
     TertiaryAccommodationGuard,
     {

@@ -6,6 +6,7 @@ import {
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
+  ServiceUnavailableException,
   type Type,
   ValidationPipe,
 } from '@nestjs/common';
@@ -14,10 +15,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { TertiaryAccommodationCapability } from '../common/capabilities/tertiary-accommodation.capabilities';
-import {
-  declaredFamilyControllers,
-  familyControllersInBuild,
-} from '../common/department-family-release.helper';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
 import {
   declaredResponseKeys,
@@ -42,6 +40,7 @@ import {
   VERSION,
 } from './tertiary-accommodation.spec-helper';
 import { TertiaryAccommodationGrants } from './tertiary-accommodation.grants';
+import type * as AccommodationModule from './tertiary-accommodation.module';
 import {
   TERTIARY_ACCOMMODATION_CONTROLLERS,
   TertiaryAccommodationModule,
@@ -322,24 +321,55 @@ describe('FR-017 authority (J088, J104)', () => {
 describe('FR-018 release (J088, J104)', () => {
   const names = TERTIARY_ACCOMMODATION_CONTROLLERS.map((c) => c.name);
 
-  it('belongs to the boarding family, so a release-restricted build has none of it', () => {
+  it('is routed in a release-restricted build, and refused there until a manifest admits it', () => {
     expect(names).toEqual([
       'TertiaryHostelsController',
       'TertiaryHostelRoomsController',
       'TertiaryHostelAllocationsController',
       'TertiaryAccommodationChargeController',
     ]);
-    const family = declaredFamilyControllers().get('BP-DEPT-BOARDING-001');
-    expect([...(family ?? [])].map((c) => c.name)).toEqual(
-      expect.arrayContaining(names),
-    );
-    expect(
-      familyControllersInBuild(
-        'BP-DEPT-BOARDING-001',
-        TERTIARY_ACCOMMODATION_CONTROLLERS,
-        { VERCEL: '1', NODE_ENV: 'production' },
-      ),
-    ).toEqual([]);
+    const saved = {
+      NODE_ENV: process.env.NODE_ENV,
+      VERCEL: process.env.VERCEL,
+    };
+    process.env.NODE_ENV = 'production';
+    process.env.VERCEL = '1';
+    try {
+      let mounted: string[] = [];
+      jest.isolateModules(() => {
+        const built = jest.requireActual<typeof AccommodationModule>(
+          './tertiary-accommodation.module',
+        ).TertiaryAccommodationModule;
+        mounted = (
+          Reflect.getMetadata('controllers', built) as Type<unknown>[]
+        ).map((c) => c.name);
+      });
+      expect(mounted).toEqual(names);
+
+      // The global admission guard, with no admitter provided.
+      const admission = new ReleaseAdmissionGuard(new Reflector());
+      let refused = 0;
+      for (const controller of TERTIARY_ACCOMMODATION_CONTROLLERS) {
+        const prototype = controller.prototype as object;
+        for (const name of Object.getOwnPropertyNames(prototype)) {
+          if (name === 'constructor') continue;
+          const handler = Object.getOwnPropertyDescriptor(prototype, name)
+            ?.value as () => unknown;
+          expect(() =>
+            admission.canActivate(
+              new ExecutionContextHost([], controller, handler),
+            ),
+          ).toThrow(ServiceUnavailableException);
+          refused += 1;
+        }
+      }
+      expect(refused).toBe(14);
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   });
 
   it('lists each of its fourteen routes once, behind manifest admission', () => {

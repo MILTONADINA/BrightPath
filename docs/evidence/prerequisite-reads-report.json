@@ -1,0 +1,207 @@
+{
+  "verdict": "DONE",
+  "OUT-OF-LANE": [
+    "backend/src/app.module.ts: register EnrolmentPrerequisiteReadsModule (the routes do not exist in the app until then)",
+    "backend/operation-catalogue.json: regenerate (stale on this branch: 3326 -> 3328)",
+    "backend/openapi.json, packages/shared, packages/dart-sdk: regenerate",
+    "backend/src/release-catalogue/release-catalogue.entries.ts: two entries (and the G3.4 census pin)",
+    "features/feature-31-record-boundaries.md: no clause states these two reads; proposed text under for_the_wiring_owner"
+  ],
+  "head": "6771d14bfd9db70af12ab738513dc0c08aa9b52d (code head; the commit carrying this report follows it)",
+  "base": "584e3b74eefdd79a48bc0a1cd145d690c1239d0a",
+  "routes": [
+    "GET /api/v1/enrolment-prerequisites?organization_id&learner_id&limit(1..100, default 25)&cursor -> {data: [{id, organization_id, learner_id, prerequisite_kind, authorized_at, consumed: false}], next_cursor, complete}",
+    "GET /api/v1/enrolment-prerequisite-policies/published-kinds?organization_id -> {organization_id, policy_version_id, prerequisite_kinds}"
+  ],
+  "refusals": [
+    "403 capability not granted",
+    "404 School not found (school not granted)",
+    "404 Learner not found at this school (list)",
+    "409 ENROLMENT_PREREQUISITE_NOT_CONFIGURED (both)",
+    "409 ENROLMENT_PREREQUISITE_NOT_AUTHORIZED (list: learner status permits no membership)",
+    "400 PAGE.CURSOR.INVALID",
+    "404 RELEASE.OPERATION.DISABLED (release runtime)"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC1 lists exactly the unused records; does not list a consumed / another learner / another school / another tenant / unnamed-kind / undecided-kind record",
+      "red": "expected 200 \"OK\", got 404 \"Not Found\"",
+      "green": "passed: lists exactly the unused records, as the authorize operation shapes them (and the six exclusions)",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts:75"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC2 refuses a caller without the capability / at a sibling school / of another tenant on both reads with the write's answer",
+      "red": "Expected: 403 Received: 404",
+      "green": "passed: refuses a caller without the capability on both reads with the write's answer",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.controller.ts:34"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC3 create accepts every listed record and refuses every record left out",
+      "red": "expected 200 \"OK\", got 404 \"Not Found\"",
+      "green": "passed: create accepts every listed record and refuses every record left out",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts:55",
+      "real_database": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts :: lists exactly what the create operation accepts, page by page"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC4 returns the published version, never a draft or superseded one; not-configured refusals",
+      "red": "expected 200 \"OK\", got 404 \"Not Found\"; expected 409 \"Conflict\", got 404 \"Not Found\"",
+      "green": "passed: returns the published version, never a draft or superseded one",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-kind-reads.service.ts:21"
+    },
+    {
+      "criterion": "AC5 bounded, stable cursor",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC5 pages in id order without repeating or skipping; returns 25 by default and at most 100; refuses limit 0/101/ten",
+      "red": "expected 200 \"OK\", got 404 \"Not Found\"",
+      "green": "passed: pages in id order without repeating or skipping when a returned record is consumed; returns 25 by default and at most 100",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts:74"
+    },
+    {
+      "criterion": "AC5 testing module",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC5 the testing module resolves both controllers from the new module",
+      "red": "Nest could not find EnrolmentPrerequisiteRecordReadsController element",
+      "green": "passed: the testing module resolves both controllers from the new module",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-reads.module.ts"
+    },
+    {
+      "criterion": "AC5 release refusal",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC5 in a release runtime refuses both routes as a disabled operation before any read",
+      "red": "Expected: \"RELEASE.OPERATION.DISABLED\" Received: undefined",
+      "green": "passed: both routes refused as a disabled operation before any read",
+      "code": "existing ReleaseOperationGuard (no catalogue entry)"
+    }
+  ],
+  "red_method": "All 41 HTTP tests failed against a compiling skeleton (empty module, controllers without routes): \"Tests: 41 failed, 41 total\". The skeleton was not committed. The database test was written after the code, so its red is from mutation.",
+  "mutation_proofs": {
+    "http spec, each removed alone and restored, every one failed at least one test": [
+      "tenant, school, learner, unconsumed, published-kind predicates",
+      "undecided-kind filter",
+      "keyset bound",
+      "id ordering",
+      "page bound",
+      "policy gate (list and kinds)",
+      "learner-at-school gate",
+      "learner-status gate",
+      "scope assertion (list and kinds)",
+      "cursor learner binding",
+      "capability guard",
+      "release refusal (route marked as authority probe)"
+    ],
+    "database test": [
+      "unconsumed predicate: 1 failed, 1 passed",
+      "keyset bound: 1 failed, 1 passed",
+      "undecided-kind filter: 1 failed, 1 passed"
+    ]
+  },
+  "changed_assertions": [],
+  "commits": [
+    "7ca52dc8 feat(enrolment): read a learner's unused prerequisite records and the published kinds",
+    "bc6a5e0a test(enrolment): prove the prerequisite reads against the whole migration chain",
+    "6771d14b fix(enrolment): state the prerequisite page cap as a literal the bounds scanners read",
+    "then the commit carrying this report"
+  ],
+  "tests": [
+    "pnpm --filter backend exec jest src/enrolment-prerequisite-reads --maxWorkers=2 -> Tests: 41 passed, 41 total",
+    "NODE_PATH=<tslib> pnpm --filter backend exec jest -c jest.repo-contract.config.js src/enrolment-prerequisite-reads --maxWorkers=2 -> Tests: 2 passed, 2 total (PGlite, all committed migrations; prints one pg \"Connection terminated unexpectedly\" line at shutdown)",
+    "jest src/release-catalogue + release-operation-disabled census + response-projection-route-wide + separation-of-duty census -> Tests: 459 passed, 459 total (before the page-cap literal)",
+    "jest on the 102 specs that walk controllers or the catalogue -> 4 failed, 2212 passed (before the page-cap literal); after it, src/common/security-content + this folder + src/common/dto -> Tests: 664 passed, 664 total; the fourth is reds_left[0]",
+    "jest.repo-contract on the 10 files that read controllers or the catalogue -> Tests: 96 passed, 96 total (not the whole repo-contract suite)",
+    "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs -> # pass 319, # fail 0",
+    "NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit --incremental false -> exit 0; the excluded spec files of this folder were checked with a temporary tsconfig -> exit 0 (before the page-cap literal, which touches no spec)",
+    "eslint src/enrolment-prerequisite-reads -> exit 0",
+    "check-tenancy-invariants: 114 current / 114 recorded identities; security-inventories --check: current; check-backend-jest-mount-scope: PASS; check-release-catalogue: unmapped_new=0 on the committed inventory; check-openapi-freshness: PASS (module unregistered)"
+  ],
+  "coverage": {
+    "module": "100% statements, 100% functions, 100% lines, 81.25% branches (decorator metadata branches and default parameters)",
+    "base": "new module",
+    "uncovered_changed_lines": []
+  },
+  "reds_left": [
+    {
+      "check": "src/common/validation/openapi-projected-response.spec.ts :: publishes the schema of every @ProjectedResponse DTO",
+      "cause": "EnrolmentPrerequisiteRecordPageView and PublishedPrerequisiteKindsView are not in backend/openapi.json until the wiring steps run",
+      "red_on_base": false,
+      "proof_it_clears": "in a scratch copy with the module registered and both files regenerated, this spec, route-wide projection, app.module and the openapi*.spec.ts files gave 15 suites, 102 tests passed"
+    },
+    {
+      "check": "node scripts/generate-operation-catalogue.mjs --check",
+      "cause": "it reads controller sources; two new routes",
+      "red_on_base": false,
+      "note": "after regenerating, check-release-catalogue reports UNMAPPED_ROUTE for both routes until they have entries"
+    }
+  ],
+  "for_the_wiring_owner": [
+    "1. backend/src/app.module.ts: add `import { EnrolmentPrerequisiteReadsModule } from './enrolment-prerequisite-reads/enrolment-prerequisite-reads.module';` after line 36 and `EnrolmentPrerequisiteReadsModule,` after `EnrolmentCreateModule,` (line 251).",
+    "2. node scripts/generate-operation-catalogue.mjs   (must precede 3: the build refuses uncatalogued built routes)",
+    "3. cd backend && npm run swagger:export   (scratch result: openapi.json additions only, no line removed)",
+    "4. shared-ts-projection, regenerate_contract_apis and mobile-dart-sdk generators",
+    "5. Add the two release-catalogue entries; move census.operations.length in supabase/migrations/tests/preflight-g3-4.helper.mjs (176 -> 178) and any FR-007 pins in the same commit. The unmapped baseline is shrink-only.",
+    "6. Proposed spec text for features/feature-31-record-boundaries.md (id to be assigned): \"(BP-ENROLMENT-CREATE-001): A holder of the enrolment capability at a school MUST be able to read that school's published prerequisite kinds, never a draft, and one learner's unused prerequisite records that enrolment would accept now, at most 100 per keyset page; where enrolment would refuse every record (no published policy, learner not at the school, or a status permitting no membership) the read MUST give that refusal and never an empty page.\"",
+    "7. Then the portal can replace the typed record id and kind with these reads."
+  ],
+  "module_registration_needed": [
+    "EnrolmentPrerequisiteReadsModule (backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-reads.module.ts)"
+  ],
+  "catalogue_entries_needed": [
+    {
+      "binding": "GET /api/v1/enrolment-prerequisites",
+      "suggested_id": "enrolment.prerequisite.list",
+      "requirement_id": "BP-ENROLMENT-CREATE-001",
+      "like": "enrolment.prerequisite.authorize, as a read"
+    },
+    {
+      "binding": "GET /api/v1/enrolment-prerequisite-policies/published-kinds",
+      "suggested_id": "enrolment.prerequisite-policy.published-kinds",
+      "requirement_id": "BP-ENROLMENT-CREATE-001",
+      "like": "enrolment.prerequisite-policy.draft, as a read"
+    }
+  ],
+  "owner_must_add": [],
+  "picks_for_the_owner": [
+    {
+      "question": "Which capability may list learners and classes for an enrolment-capability holder? No read of either was added; the screen still needs typed ids for those.",
+      "pick": "Owner decision."
+    },
+    {
+      "question": "A learner whose status permits no membership: refusal or empty list?",
+      "pick": "Built: the create operation's own 409, so a blocked state never looks like \"no records\"."
+    },
+    {
+      "question": "Authorize accepts an undecided-application kind (for example APPLICATION_SCORE) and a learner whose status permits no membership; create then refuses both.",
+      "pick": "Refuse at authorize/publish (enrolment-create, another job's folder). Until then the list hides such records; the kinds read still returns the published kinds as published."
+    },
+    {
+      "question": "List order",
+      "pick": "Built: by record id, a stable keyset. authorized_at order would need a composite cursor."
+    }
+  ],
+  "ports": [],
+  "rows_not_built": [],
+  "not_done": [
+    "module registration, catalogue entries, openapi and generated clients (out of lane)",
+    "real multi-connection PostgreSQL regression: merge path (no Docker). PGlite here is one connection",
+    "no staging or device run; the routes are not reachable until registered",
+    "semgrep invariants ratchet (semgrep is not installed here); the whole backend suite, the whole repo-contract suite and ci-local-gates.sh were not run",
+    "RAG index and other tools outside the repository",
+    "the independent read-only verifier the brief requires before any join"
+  ],
+  "standing_answers_applied": [
+    "A6 (new operations stay refused in a release runtime; listed, catalogue not edited)",
+    "A1 (no kind or default invented)"
+  ],
+  "LESSONS": [
+    "A page cap written as @Max(CONSTANT) | literal @Max(100) | the bounds scanners read only literals | existing ratchet (fr-014 and fr-001 specs) | 3 specs red, then 664 passed",
+    "git checkout -b refused by the bash guard | git switch -c | guard-dangerous-bash.mjs treats a positional checkout argument as a path and says to use switch | the guard itself | branch created with a clean tree",
+    "List cursors need ENCRYPTION_KEY in specs | spec sets and restores a test-only root | jest setup provides none | the paging tests answered 500 without it | 500 then passed"
+  ]
+}

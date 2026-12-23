@@ -10228,6 +10228,74 @@ model kcse_results {
   @@schema("public")
 }
 
+/// Feature 55 GR-01: CONTROL_PLANE governed drafts (append-only).
+model platform_record_drafts {
+  id             String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  family         String                        @db.VarChar(48)
+  record_key     String                        @db.VarChar(300)
+  version        Int
+  content        Json
+  drafted_by     String                        @db.Uuid
+  drafted_at     DateTime                      @default(now()) @db.Timestamptz(6)
+  intent_id      String                        @unique(map: "platform_record_drafts_intent_key") @db.Uuid
+  request_digest String                        @db.Char(64)
+  publication    platform_record_publications?
+
+  @@unique([family, record_key, version], map: "platform_record_drafts_version_key")
+  @@unique([id, drafted_by], map: "platform_record_drafts_author_key")
+  @@schema("public")
+}
+
+model platform_record_publications {
+  draft_id       String                 @id @db.Uuid
+  drafted_by     String                 @db.Uuid
+  published_by   String                 @db.Uuid
+  published_at   DateTime               @default(now()) @db.Timestamptz(6)
+  intent_id      String                 @unique(map: "platform_record_publications_intent_key") @db.Uuid
+  request_digest String                 @db.Char(64)
+  draft          platform_record_drafts @relation(fields: [draft_id, drafted_by], references: [id, drafted_by], onDelete: Restrict, onUpdate: NoAction, map: "platform_record_publications_draft_fk")
+
+  @@unique([draft_id, drafted_by], map: "platform_record_publications_author_key")
+  @@schema("public")
+}
+
+/// Feature 55 GR-01: school-scoped governed drafts (append-only).
+model school_record_drafts {
+  id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                      @db.Uuid
+  organization_id String                      @db.Uuid
+  family          String                      @db.VarChar(48)
+  record_key      String                      @db.VarChar(300)
+  version         Int
+  content         Json
+  drafted_by      String                      @db.Uuid
+  drafted_at      DateTime                    @default(now()) @db.Timestamptz(6)
+  intent_id       String                      @db.Uuid
+  request_digest  String                      @db.Char(64)
+  publication     school_record_publications?
+
+  @@unique([tenant_id, organization_id, family, record_key, version], map: "school_record_drafts_version_key")
+  @@unique([tenant_id, intent_id], map: "school_record_drafts_intent_key")
+  @@unique([id, tenant_id, organization_id, drafted_by], map: "school_record_drafts_scope_key")
+  @@schema("public")
+}
+
+model school_record_publications {
+  draft_id        String               @id @db.Uuid
+  tenant_id       String               @db.Uuid
+  organization_id String               @db.Uuid
+  drafted_by      String               @db.Uuid
+  published_by    String               @db.Uuid
+  published_at    DateTime             @default(now()) @db.Timestamptz(6)
+  intent_id       String               @db.Uuid
+  request_digest  String               @db.Char(64)
+  draft           school_record_drafts @relation(fields: [draft_id, tenant_id, organization_id, drafted_by], references: [id, tenant_id, organization_id, drafted_by], onDelete: Restrict, onUpdate: NoAction, map: "school_record_publications_draft_fk")
+
+  @@unique([draft_id, tenant_id, organization_id, drafted_by], map: "school_record_publications_scope_key")
+  @@unique([tenant_id, intent_id], map: "school_record_publications_intent_key")
+  @@schema("public")
+}
+
 model signup_intents {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email      String    @unique

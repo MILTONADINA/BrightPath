@@ -18,7 +18,7 @@ import { type KcseRow, scopedKcseRows } from './kcse-analytics-scope.helper';
  */
 @Injectable()
 export class KcseAnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(protected readonly prisma: PrismaService) {}
 
   private async resolveTenant(userId: string): Promise<string> {
     const profile = await this.prisma.profiles.findUnique({
@@ -31,7 +31,7 @@ export class KcseAnalyticsService {
     return profile.tenant_id;
   }
 
-  private async rows(
+  protected async rows(
     tenantId: string,
     year: number,
     context?: AnalyticsAccessContext,

@@ -92,9 +92,14 @@ describe('DVC pending approval pagination', () => {
 
 describe('SEC-F8-SIB-6 DVC pending queues are bounded to the caller university', () => {
   const SCHOOL_A = { tenantWide: false, organizationIds: ['uni-a'] };
-  const learners = { tenant_id: 't1', organization_id: { in: ['uni-a'] } };
+  // FR-022, BM-050: a project's school is its current programme's school.
+  const ownSchool = {
+    tenant_id: 't1',
+    students: { tenant_id: 't1' },
+    programs: { tenant_id: 't1', organization_id: { in: ['uni-a'] } },
+  };
 
-  it('SEC-F8-SIB-6 a school-scoped DVC sees only its own learners theses', async () => {
+  it('SEC-F8-SIB-6 a school-scoped DVC sees only theses of its own school', async () => {
     const prisma = {
       thesis_submissions: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -113,7 +118,7 @@ describe('SEC-F8-SIB-6 DVC pending queues are bounded to the caller university',
     }
   });
 
-  it('SEC-F8-SIB-6 a school-scoped DVC sees only its own learners research projects', async () => {
+  it('SEC-F8-SIB-6 a school-scoped DVC sees only research projects of its own school', async () => {
     const prisma = {
       research_projects: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -124,6 +129,6 @@ describe('SEC-F8-SIB-6 DVC pending queues are bounded to the caller university',
     expect(
       prisma.research_projects.findMany.mock.calls[0][0].where
         .student_program_enrollments,
-    ).toEqual({ tenant_id: 't1', students: learners });
+    ).toEqual(ownSchool);
   });
 });

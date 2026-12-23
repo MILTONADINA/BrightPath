@@ -25,6 +25,30 @@ export interface ResearchProjectInScope {
   readonly programId: string;
 }
 
+/**
+ * The same rule for lists and counts, as the enrolment filter of a
+ * research_projects query: a school-scoped caller is bounded by the school of
+ * the project's current programme, never by the learner's school.
+ */
+export function researchEnrolmentInScope(
+  tenantId: string,
+  scope: ActorOrganizationScope,
+) {
+  const enrolment = {
+    tenant_id: tenantId,
+    students: { tenant_id: tenantId },
+  };
+  return scope.tenantWide
+    ? enrolment
+    : {
+        ...enrolment,
+        programs: {
+          tenant_id: tenantId,
+          organization_id: { in: [...scope.organizationIds] },
+        },
+      };
+}
+
 export async function loadResearchProjectInScope(
   prisma: PrismaService,
   tenantId: string,

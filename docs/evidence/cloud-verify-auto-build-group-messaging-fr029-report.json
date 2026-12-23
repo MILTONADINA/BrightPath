@@ -66,6 +66,15 @@
       "command": "read only",
       "last_line": "",
       "what": "GET of a file by id is not membership-aware for conversation_message attachments: ownership is checked only for learner-role callers, and an uploader always passes. A removed member keeps their own attachment, and a staff caller who knows a file id can read it whether or not they are in the group. Message responses do not return the file id."
+    },
+    {
+      "file": "backend/src/messages/conversation-audience.helper.ts",
+      "line": 72,
+      "clause": "FR-029 (school/tenant scoped); add-path admission unchanged by this diff",
+      "severity": "low",
+      "command": "read only",
+      "last_line": "",
+      "what": "Adding a member checks tenant, live role and relationship rules, with no predicate on the group's school, and the conversation rows carry no school column. Where those rules allow it (for example between staff), a user of another school in the same tenant can be admitted. Settle this before FR-029 is enabled."
     }
   ],
   "criteria": [
@@ -91,8 +100,8 @@
     },
     {
       "criterion": "tenant and school boundary; nothing admitted or enabled",
-      "status": "proven",
-      "evidence": "New queries carry tenant_id. Direct database access: conv_messages_select still exists, but 20260904220000 revokes all table and schema privileges from anon and authenticated and no later migration was found that grants conversation tables back, so the join boundary is not bypassed there (read, not executed). No capability, profile, catalogue or flag change in the diff."
+      "status": "tenant proven; the diff widens no admission; school is not enforced by a predicate on add (last finding)",
+      "evidence": "New queries carry tenant_id. The school is used for the staff grant request and the audit row only. Direct database access (read, not executed): conv_messages_select still exists, but 20260904220000 revokes table and schema privileges from anon and authenticated; 20261209095800_conversation_participants_deny_browser_writes.sql adds a deny policy and no grant; an unanchored grep of the migrations from 20260904220000 on showed no grant on a conversation table. The protection rests on the revoked privileges. No capability, profile, catalogue or flag change in the diff."
     }
   ],
   "tests_run": {

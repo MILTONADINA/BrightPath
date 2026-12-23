@@ -35,6 +35,7 @@ The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base
 ## Product rules
 - The portal calls only operations published in `backend/openapi.json`, through the existing generated client and API wrappers. Never hand-write a request to a path that file does not publish.
 - A failed read is never shown as empty, zero, "not configured" or "not set up" (INV-TRUTH-001). Standard copy: "Could not load. Try again." with a retry. A function that the school's release does not offer shows: "This is not available in your school's release."
+- Where a reader must still return `null` for "there is none", read how the backend handler says so (200 with null, or 404) and cite that file and line in your report.
 - Backend queries carry the tenant predicate, and the school or resource predicate where one applies.
 - Nothing is enabled or admitted: no operation catalogue, release profile, capability, role or feature-flag change.
 - Portal: MUI v7 only, `sx` or `styled()`. Status is text plus icon, never colour alone. Errors are announced (`role="alert"`). Touch targets at least 48 px on new controls.

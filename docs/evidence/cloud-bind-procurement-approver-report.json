@@ -1,0 +1,100 @@
+{
+  "verdict": "PARTIAL",
+  "base": "a6d8cc84aa (feature/q-finance-governance-20261223), plus a merge of origin/feature/approver-grants-20261222 (de17820a54)",
+  "code_head": "190c2a55",
+  "items": {
+    "J109": {
+      "approver_binding": "CONNECTED",
+      "item": "NOT CONNECTED: bar (d) fails on the route gate and on approver membership (missing_bindings)",
+      "route_write_proved": "POST /finance/procurement/governed/drafts/:draftId/publish of a purchase order, 201, with a stored nomination written by the naming route"
+    },
+    "J110": {
+      "approver_binding": "CONNECTED",
+      "item": "NOT CONNECTED: bar (d) fails on the route gate and on approver membership (missing_bindings)",
+      "route_write_proved": "POST /finance/procurement/governed/drafts/:draftId/publish of a supplier, 201, with a stored nomination written by the naming route"
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC5",
+      "clause": "feature 19 FR-031-AC-5",
+      "test": "backend/src/finance/procurement-approver-binding.repo-contract.test.ts :: FR-031-AC-5 FR-031-AC-6 a person the school named publishes a supplier and a purchase order",
+      "red": "expected 201 \"Created\", got 409 \"Conflict\" (publish after the FINANCE_SUPPLIER naming was stored)",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/finance/finance.module.ts:263"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "feature 19 FR-031-AC-6; feature 30 FR-033",
+      "test": "backend/src/finance/procurement-governance.spec.ts :: FR-031-AC-6 asks in the publishing transaction before locking the school row",
+      "red": "Received: \"11111111-1111-4111-8111-111111111111\", \"FINANCE_PURCHASE_ORDER\", \"approver\" (no transaction passed)",
+      "green": "Tests:       65 passed, 65 total",
+      "code": "backend/src/finance/procurement-governance-publish.helper.ts:46; backend/src/finance/procurement-approvers.helper.ts:12"
+    }
+  ],
+  "other_tests": [
+    "backend/src/finance/module-build-finance.procurement.repo-contract.test.ts (the existing J109/J110 lifecycle, unchanged): Tests:       1 passed, 1 total"
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8325 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8240 source files scanned with four per-tree floors"
+  },
+  "missing_bindings": [
+    {
+      "module": "finance",
+      "token": "RolesGuard with @Roles(ADMIN, FINANCE, BURSAR)",
+      "file": "backend/src/finance/procurement-governance.controller.ts",
+      "line": "46, 56, 69, 80, 96; refusal at backend/src/auth/roles.guard.ts:220-221",
+      "why": "All three routes admit user_roles rows only. A school provisioned by the platform operator holds none (role grants write no role row), so nobody there can draft or publish. The PROVISIONAL grant table lists no procurement capability."
+    },
+    {
+      "module": "approver-grants",
+      "token": "schoolMember",
+      "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+      "line": "174-188; used by approver-grants-store.helper.ts:188 (APPROVER_PERSON_NOT_IN_SCHOOL) and named-approver.service.ts:100",
+      "why": "Only a person with a user_roles row at the school can be named or stays named, so the same schools can name nobody. origin/feature/shared-capability-grant-reader-20261223 has a grant-store membership rule (isStaffMemberOfSchool) that approver naming does not use."
+    },
+    {
+      "module": "app",
+      "token": "ApproverGrantsHttpModule",
+      "file": "backend/src/app.module.ts",
+      "line": "not imported on this branch",
+      "why": "The merged approver branch does not mount the naming routes; origin/dev does (app.module.ts:240). The join with dev supplies it. The test imports the module itself."
+    }
+  ],
+  "owner_questions": [
+    "Which stored record lets a person of a platform-provisioned school draft and publish procurement records? Default taken: the routes keep their role gate; nobody new is admitted.",
+    "Should approver naming accept grant-store membership (a live staff role grant) in place of a user_roles row? It changes who can be named for every family. Default taken: unchanged."
+  ],
+  "design_choices": [
+    "Merged origin/feature/approver-grants-20261222 (de17820a54) into this branch: NamedApproverService is not on the pinned base. The rules file says 'Merge nothing'; the brief narrows this to 'merge nothing into dev'. de17820a54 is an ancestor of dev and conflicts in one generated file only, where merging dev conflicts in eight.",
+    "The port is bound through a small adapter (useFactory), not useExisting: feature 30 FR-033 requires the in-transaction form, which answers 403, while FR-031-AC-1 requires 409 APPROVER_REQUIRED.",
+    "The approver check now runs before the school row lock. It takes the school grant advisory lock, and a grant writer holds that lock while its foreign key takes a key share on the organizations row, so the other order could deadlock. Read from the code and schema; no race test was run.",
+    "The route test builds its module from FinanceModule's own provider and import metadata, so removing the binding turns it red. It does not boot AppModule.",
+    "The only double in the route test is SupabaseGuard (no auth provider). The administrator grant, step-up proof, people and the drafter's and approver's user_roles rows are written directly; the nominations are written by the naming route."
+  ],
+  "changed_assertions": [
+    {
+      "test": "backend/src/finance/procurement-governance.spec.ts :: FR-031-AC-1 refuses by default and never lets the drafter publish",
+      "old": "toHaveBeenCalledWith(SCHOOL, 'FINANCE_PURCHASE_ORDER', 'approver')",
+      "new": "toHaveBeenCalledWith(SCHOOL, 'FINANCE_PURCHASE_ORDER', 'approver', { tx: db, tenantId: 'tenant-1' })",
+      "also": "the REFUSING_PROCUREMENT_APPROVERS call passes the new fourth argument"
+    }
+  ],
+  "commits": [
+    "7efc578d merge: origin/feature/approver-grants-20261222 (de17820a54)",
+    "d66e8a49 spec(finance): FR-031-AC-5/AC-6",
+    "4f12675f test(finance): a named approver publishes through the real route",
+    "190c2a55 feat(finance): bind the procurement approver to the school's named approvers",
+    "then this report"
+  ],
+  "migrations": [],
+  "owner_must_add": [],
+  "not_done": [
+    "J109 and J110 are not CONNECTED under the bar: see missing_bindings.",
+    "No portal screen exists for either item; none was built. The routes stay catalogued DISABLED; nothing is admitted.",
+    "docs/security/inventories/crypto-inventory.json keeps the base content after the merge and is stale. No generator or inventory was run.",
+    "Not run, by the owner's order: the G3.3 tenancy rows for these routes, the approver family census, lint and any gate section."
+  ]
+}

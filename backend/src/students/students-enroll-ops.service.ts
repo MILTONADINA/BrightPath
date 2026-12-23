@@ -7,6 +7,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { assertSectionHasCapacity } from '../enrollments/enrollment-capacity-guard';
+import {
+  assertYearNotHeld,
+  closeUnheldEnrollments,
+} from '../enrollments/enrollment-held-year.helper';
 import { ImportStudentRecordDto } from './dto/import-student-record.dto';
 import {
   ENROLLED_STATUSES,
@@ -153,6 +157,13 @@ export class StudentsEnrollOpsService {
     );
     return runStudentSerializableTransaction(this.prisma, async (tx) => {
       await lockLiveStudentForAssignment(tx, tenantId, student.id);
+      // FR-021: a held year takes no stored row; held rows stay as they are.
+      await assertYearNotHeld(
+        tx,
+        tenantId,
+        student.id,
+        classRow.academic_year_id,
+      );
       const existingTarget = await tx.student_enrollments.findFirst({
         where: {
           student_id: student.id,
@@ -169,15 +180,7 @@ export class StudentsEnrollOpsService {
 
       await assertSectionHasCapacity(tx, tenantId, section.id);
       // Close any other active enrollment so a student has a single active class.
-      await tx.student_enrollments.updateMany({
-        where: {
-          student_id: student.id,
-          tenant_id: tenantId,
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-        },
-        data: { status: 'transferred', updated_at: new Date() },
-      });
+      await closeUnheldEnrollments(tx, tenantId, student.id);
 
       return tx.student_enrollments.create({
         data: {

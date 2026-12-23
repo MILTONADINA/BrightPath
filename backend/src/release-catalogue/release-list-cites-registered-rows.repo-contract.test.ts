@@ -75,6 +75,30 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/practice/signup/school',
     ledger: 'BM-041',
   },
+  {
+    operation: 'progression.policy.version.draft',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.approve',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'POST /api/v1/progression/policy-versions/:id/approve',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.versions.list',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions',
+    ledger: 'BM-111',
+  },
+  {
+    operation: 'progression.policy.version.read',
+    requirement: 'BP-PROGRESSION-POLICY-001',
+    binding: 'GET /api/v1/progression/policy-versions/:id',
+    ledger: 'BM-111',
+  },
 ] as const;
 
 const product = (path: string): string =>

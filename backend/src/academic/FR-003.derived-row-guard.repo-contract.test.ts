@@ -355,6 +355,21 @@ describe('a derived subject', () => {
     await prisma.subjects.deleteMany({ where: { id: typed.id } });
   });
 
+  it('refuses to move it to a department, and moves a typed subject', async () => {
+    const department = await prisma.departments.create({
+      data: { tenant_id: founder.tenant, name: `D-${randomUUID()}` },
+    });
+    const body = { department_id: department.id };
+    const derived = await subject(true);
+    await refused(
+      server().patch(`/academic/subjects/${derived.id}`).send(body),
+    );
+    expect((await stored.subject(derived.id))?.department_id).toBeNull();
+    const typed = await subject(false);
+    await ok(server().patch(`/academic/subjects/${typed.id}`).send(body));
+    expect((await stored.subject(typed.id))?.department_id).toBe(department.id);
+  });
+
   it('refuses to delete it, and deletes a typed subject', async () => {
     const derived = await subject(true);
     await refused(server().delete(`/academic/subjects/${derived.id}`));

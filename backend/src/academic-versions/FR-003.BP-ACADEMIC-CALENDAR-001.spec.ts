@@ -197,7 +197,15 @@ describe('BP-ACADEMIC-CALENDAR-001 FR-003 one versioned calendar record', () => 
       data: { publish_intent_id: INTENT },
     });
     // Advisory lock, publish function, then the derived-row guard on and off.
-    expect((prisma as any).$executeRaw).toHaveBeenCalledTimes(4);
+    const statements = (prisma as any).$executeRaw.mock.calls.map(
+      ([parts]: [readonly string[]]) => parts.join('?'),
+    );
+    expect(statements).toHaveLength(4);
+    expect(
+      statements.filter((sql: string) =>
+        sql.includes('public.academic_calendar_publish('),
+      ),
+    ).toHaveLength(1);
     expect((prisma as any).$transaction.mock.calls[0][1]).toEqual({
       isolationLevel: 'Serializable',
     });

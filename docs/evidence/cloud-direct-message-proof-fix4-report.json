@@ -1,0 +1,113 @@
+{
+  "verdict": "DONE",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-direct-message-sender-fix3.md (branch chore/b86-cloud-briefs-20261222)",
+  "base": "70cc621d7bd2a15376ababbceb213352c37610de",
+  "branch": "feature/cloud-direct-message-proof-fix4-20261222",
+  "head": "c384cccc (code head; this report is the commit after it)",
+  "summary": "A sender with no live, recognised role row in the tenant is now refused with MESSAGE_RECIPIENT_UNAVAILABLE, on send, conversation start and participant add, before the participant list or anything about a recipient is read. Nothing is admitted or enabled.",
+  "spec_map": [
+    {
+      "criterion": "AC1 sender with no role row, against a guardian of another school and a staff recipient",
+      "clause": "FR-027 (features/feature-31-record-boundaries.md:121)",
+      "test": "direct-message-proof.repo-contract.test.ts: 'a sender who has no role row cannot message ... or start a conversation with them' (2 cases)",
+      "red": "the send was accepted",
+      "green": "Tests: 147 passed, 147 total",
+      "code": "backend/src/messages/conversation-audience.helper.ts:22-37; backend/src/messages/conversation-send-policy.service.ts:57 and :89"
+    },
+    {
+      "criterion": "AC2 sender with only unknown labels, against the same two recipients",
+      "clause": "FR-027",
+      "test": "same file: 'a sender who holds only unknown role labels cannot message ...' (2 cases; labels 'former' and 'alumnus')",
+      "red": "the send was accepted",
+      "green": "Tests: 147 passed, 147 total",
+      "code": "backend/src/messages/conversation-audience.helper.ts:33"
+    },
+    {
+      "criterion": "AC3 sender whose only role has ended, against the same two recipients",
+      "clause": "FR-027",
+      "test": "same file: 'a sender who had one role and it has ended cannot message ...' (2 cases)",
+      "red": "the send was accepted",
+      "green": "Tests: 147 passed, 147 total",
+      "code": "backend/src/messages/conversation-audience.helper.ts:27-37"
+    },
+    {
+      "criterion": "AC4 the refusal comes before any recipient check",
+      "clause": "FR-027",
+      "test": "same file: 'the sender's role is judged before anything about the recipient is read' (an admitted send first, as the control for the spies)",
+      "red": "the send was accepted",
+      "green": "Tests: 147 passed, 147 total",
+      "code": "backend/src/messages/conversation-send-policy.service.ts:57-62 (before loadConversationRecipientIds) and :89 (before assertCanAddressRecipients)"
+    }
+  ],
+  "coverage_of_role_combinations": {
+    "scope": "The direct-message proof suite only (147 tests), over 62 canonical roles. Anything not listed under 'covered' is not covered.",
+    "covered": [
+      "parent -> parent: refused",
+      "parent -> teacher: accepted and refused",
+      "parent -> admin, principal, nurse, bursar (no link to the children): refused",
+      "parent -> student: refused",
+      "teacher -> parent: accepted and refused",
+      "teacher -> hod: accepted (ordering-test control and a group send)",
+      "teacher -> student: refused",
+      "hod -> parent: accepted and refused",
+      "hod -> teacher: refused only (recipient's roles all revoked)",
+      "admin -> student: refused (send and start)",
+      "student -> parent, teacher: refused",
+      "teacher+admin -> parent of another school: refused, but only under the product's deny-all grant source, so it does not exercise the audience rules",
+      "sender with no role row -> parent of another school, hod: refused (send and start)",
+      "sender with only unknown labels -> parent of another school, hod: refused (send and start)",
+      "sender whose only role has ended -> parent of another school, hod: refused (send and start)",
+      "recipient with no live role, from parent, teacher, hod: refused",
+      "recipient whose account is another tenant's, from parent: refused"
+    ],
+    "not_covered": [
+      "parent -> hod",
+      "teacher -> teacher, admin, principal, nurse, bursar",
+      "hod -> hod, admin, principal, nurse, bursar, student",
+      "hod -> teacher accepted",
+      "admin -> parent, teacher, hod, admin, principal, nurse, bursar (under a granted capability)",
+      "student -> hod, admin, principal, nurse, bursar, student",
+      "principal, nurse, bursar as sender, to any recipient",
+      "each of the other 54 canonical roles (class_teacher included) as sender or recipient",
+      "recipient with only unknown labels (a unit case in conversation-send-policy.service.spec.ts holds it, not the proof suite)",
+      "the three no-role sender states against any recipient role other than parent and hod"
+    ]
+  },
+  "spec_tests_last_lines": {
+    "red, before the code (jest.repo-contract, -t 'no live, recognised role')": "Tests:       7 failed, 140 skipped, 147 total",
+    "green (jest -c jest.repo-contract.config.js src/messages/direct-message-proof.repo-contract.test.ts)": "Tests:       147 passed, 147 total"
+  },
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0, no output",
+    "code-quality-subgates.py unbounded-queries": "PASS: 8271 backend files, 1693 findMany calls, zero unbounded",
+    "code-quality-subgates.py god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "A role is live while its user_roles row exists: the table has no end date or status (backend/prisma/schema.prisma:8255-8268) and the product ends a role by deleting the row (backend/src/auth/role-context-delete.helper.ts:34, backend/src/staff/staff-offboarding.helper.ts:306).",
+    "Recognised means normalizeRole returns a canonical role (backend/src/auth/app-roles.ts).",
+    "The refusal reuses MESSAGE_RECIPIENT_UNAVAILABLE, the code a student-only sender already gets.",
+    "The capability and moderation-restriction checks stay first (both are about the sender); the role check follows them.",
+    "The recipient role read moved unchanged into conversation-audience.helper.ts to keep the service under 200 lines (199)."
+  ],
+  "changed_assertions": [],
+  "other_test_changes": [
+    "direct-message-proof.spec-helper.ts: one new seeded person, 'roleless', with an account and no role row."
+  ],
+  "commits": [
+    "7ddc88bc test(messages): a sender with no live, recognised role is refused before any recipient check (FR-027)",
+    "c384cccc fix(messages): a sender with no live, recognised role is refused before any recipient check (FR-027)"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [],
+  "noticed_outside_the_items": [
+    "A send replayed with a known clientMessageId returns the sender's own stored message before the send policy runs (backend/src/messages/messages-send.service.ts:46-70), so a sender whose role has since ended still gets that reply. Nothing new is stored or delivered.",
+    "Platform labels such as 'vendor' are recognised roles, so a sender whose only tenant row is one of them passes this check."
+  ],
+  "join_steps": [
+    "The join steps of the fix2 report still apply."
+  ],
+  "not_done": [
+    "Unit specs that build the real send policy (FR-027, FR-029, fr-024, fr-010, conversation-send-policy.service.spec.ts) were not run: the brief limits the run. By reading, none depends on a sender without a recognised role.",
+    "No lint run, gate sections, whole suites, mutants, probes, Docker or /verify (owner order 05:45 2026-12-23). Coverage was not measured."
+  ]
+}

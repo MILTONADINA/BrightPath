@@ -169,10 +169,10 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
-  TVET_REQUEST: proveTvetRequest,
-  TVET_REVIEW: proveTvetReview,
+  TVET_REQUEST_LABEL_GATED: proveTvetRequest,
+  TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
-  WIRE_PREREQUISITE: proveWirePrerequisite,
+  WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -392,13 +392,19 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
-  TVET_REQUEST: [
+  // The three kinds below claim no admission. Reason: RolesGuard reads a role
+  // label for the TVET and wire routes, and the activation register refuses
+  // the wire routes, so no grant-only holder is admitted. Ledger BM-W08 (TVET)
+  // and BM-W09 (wire). Review file:
+  // merge-receipts/verifier-wave-c1-delta-c227f6f579.json. supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  TVET_REQUEST_LABEL_GATED: [
     'tvet.assessor_qualification_request.create',
     'tvet.assessor_qualification_request.list',
     'tvet.placement_record_request.create',
     'tvet.placement_record_request.list',
   ],
-  TVET_REVIEW: [
+  TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
   ],
@@ -411,7 +417,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.cost_owner_approval.approve',
     'alumni.cost_owner_approval.list',
   ],
-  WIRE_PREREQUISITE: [
+  WIRE_PREREQUISITE_ADMITS_NOBODY: [
     'alumni.wire_prerequisite.list',
     'alumni.wire_prerequisite.draft',
     'alumni.wire_prerequisite.publish',

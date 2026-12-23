@@ -63,7 +63,17 @@ function build(world: World) {
     },
     conversation_messages: { findFirst: jest.fn().mockResolvedValue(null) },
     $queryRaw: jest.fn(async () => world.relationshipRows),
-    $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    $transaction: jest.fn(
+      async (fn: (t: unknown) => unknown): Promise<unknown> =>
+        // FR-029: the send transaction locks and re-reads authority.
+        fn({
+          ...tx,
+          $executeRaw: jest.fn().mockResolvedValue(1),
+          conversation_participants: prisma.conversation_participants,
+          comm_user_blocks: prisma.comm_user_blocks,
+          comm_moderation_restrictions: prisma.comm_moderation_restrictions,
+        }),
+    ),
   };
   const notify = jest.fn();
   const settings = {

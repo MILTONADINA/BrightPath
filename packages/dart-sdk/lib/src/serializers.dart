@@ -866,6 +866,7 @@ import 'package:brightpath_api/src/model/attendance_controller_remove_record200_
 import 'package:brightpath_api/src/model/attendance_controller_update_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_view_dto.dart';
+import 'package:brightpath_api/src/model/attendance_markable_classes_controller_find_markable_classes200_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_configuration_dto.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_create_draft201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
@@ -6104,6 +6105,7 @@ part 'serializers.g.dart';
   AttendanceControllerUpdateRecord200Response,
   AttendanceCorrectionControllerCorrect201Response,
   AttendanceCorrectionViewDto,
+  AttendanceMarkableClassesControllerFindMarkableClasses200Response,
   AttendancePolicyConfigurationDto,
   AttendancePolicyControllerCreateDraft201Response,
   AttendancePolicyControllerList200Response,

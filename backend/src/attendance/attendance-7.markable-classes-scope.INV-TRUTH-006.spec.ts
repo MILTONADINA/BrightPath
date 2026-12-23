@@ -38,9 +38,18 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       role: 'teacher',
     })) as never;
 
+  const root = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'markable-scope-spec-root-0123456789abcdef';
+  });
+  afterAll(() => {
+    if (root === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = root;
+  });
+
   it('matches no school for a caller with no grant', async () => {
     const { prisma, service } = build([]);
-    await service.findPage('teacher-a', 'tenant-a', at(), 1, 100);
+    await service.findPage('teacher-a', 'tenant-a', at(), 100);
     expect(prisma.classes.findMany.mock.calls[0][0].where).toMatchObject({
       OR: [
         { organization_id: { in: [] } },
@@ -55,7 +64,6 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       'teacher-a',
       'tenant-a',
       at('school-a', 'school-c'),
-      1,
       100,
     );
     expect(prisma.classes.findMany.mock.calls[0][0].where).toMatchObject({
@@ -72,25 +80,23 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
     const classes = Array.from({ length: 5 }, (_, i) => ({ id: `c-${i}` }));
     const { service } = build(classes);
     const page = (cursor?: string) =>
-      service.findPage('teacher-a', 'tenant-a', at('school-a'), 1, 2, cursor);
+      service.findPage('teacher-a', 'tenant-a', at('school-a'), 2, cursor);
 
     const first = await page();
     expect(first.data).toEqual([{ id: 'c-0' }, { id: 'c-1' }]);
     expect(first.meta).toEqual({
-      page: 1,
       limit: 2,
       hasMore: true,
-      nextCursor: 'c-1',
+      nextCursor: expect.any(String),
     });
 
     const second = await page(first.meta.nextCursor ?? undefined);
     expect(second.data).toEqual([{ id: 'c-2' }, { id: 'c-3' }]);
-    expect(second.meta.nextCursor).toBe('c-3');
+    expect(second.meta.nextCursor).toEqual(expect.any(String));
 
     const last = await page(second.meta.nextCursor ?? undefined);
     expect(last.data).toEqual([{ id: 'c-4' }]);
     expect(last.meta).toEqual({
-      page: 1,
       limit: 2,
       hasMore: false,
       nextCursor: null,

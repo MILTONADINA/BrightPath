@@ -270,8 +270,8 @@ export async function capabilitiesHeldAt(
     take: ROW_BOUND + 1,
   });
   if (rows.length > ROW_BOUND) return overBound();
-  const asked = new Set(
-    rows.flatMap((row) =>
+  const asked = new Set<string>(
+    rows.flatMap((row): readonly string[] =>
       row.role && isSchoolRole(row.role)
         ? ROLE_CAPABILITIES[row.role]
         : row.operations,

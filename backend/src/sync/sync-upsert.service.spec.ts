@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { DomainException as F25DomainException } from '../common/errors/domain.exception';
 import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
 import {
@@ -22,7 +23,6 @@ import {
   capturingTeacher,
   ORGANIZATION_1_TEACHER_CAPTURE,
 } from '../attendance/attendance-capture-grant.spec-helper';
-import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 // The grade grant (BP-GRADE-DRAFT-001) and the direct route's narrowing
 // (GradesOwnershipService) are proved against a predicate-applying fake
@@ -194,6 +194,11 @@ describe('SyncUpsertService', () => {
       // not-enrolled test overrides student_enrollments to []/a subset.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        // The grade create reads the section's school (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
       },
       student_enrollments: {
         findMany: jest.fn().mockImplementation(({ where }: any) =>
@@ -263,7 +268,12 @@ describe('SyncUpsertService', () => {
         // absent here so authz falls through to the class_subjects.findFirst
         // (default: assigned), so an assigned teacher passes.
         class_sections: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
+          // A real section has a school through its class (BM-079).
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'cs',
+            classes: { organization_id: 'school-a' },
+            programs: null,
+          }),
           findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
         },
         terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },

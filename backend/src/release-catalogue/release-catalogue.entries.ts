@@ -4960,7 +4960,52 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:enrolment.membership.create',
   },
+  {
+    catalogue_operation_id: 'progression.enrolment.withdraw',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/enrollments/:id/withdraw',
+    client_versions: [],
+    requirement_id: 'BP-PROGRESSION-WITHDRAW-001',
+    acceptance_ids: [
+      'BP-PROGRESSION-WITHDRAW-AC-001',
+      'BP-BLUEPRINT-0034-R01-AC-001',
+      'BP-BLUEPRINT-0210-R04-AC-001',
+      'BP-BLUEPRINT-0213-R01-AC-001',
+      'BP-BLUEPRINT-0548-R04-AC-001',
+      'BP-BLUEPRINT-0557-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'throttle-withdraw',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the recorded exit; a terminal enrolment is refused under the status compare-and-set',
+    purpose:
+      'end one active enrolment at an explicit past effective time and reason, closing only active operational memberships',
+    resource_scope:
+      'one enrolment (path id) inside the session tenant whose learner belongs to a school the caller withdrawal grant covers',
+    duty_separation:
+      'withdrawal implies no other progression decision; financial, academic and audit history is retained; corrections are a separate operation',
+    projection:
+      'the exit view (exit id, effective time, reason, closed memberships) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:progression.enrolment.withdraw',
+  },
   // Feature 31 FR-041/FR-042, kept equal to fragments/enrolment-reads.entries.ts.
+  // After the rows 15-22 block, which holds that profile's mapped routes only.
   {
     catalogue_operation_id: 'enrolment.prerequisite-policy.read',
     operation_class: 'BUSINESS_HTTP',
@@ -5026,50 +5071,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'the declared membership list fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:enrolment.membership.list',
-  },
-  {
-    catalogue_operation_id: 'progression.enrolment.withdraw',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'POST /api/v1/enrollments/:id/withdraw',
-    client_versions: [],
-    requirement_id: 'BP-PROGRESSION-WITHDRAW-001',
-    acceptance_ids: [
-      'BP-PROGRESSION-WITHDRAW-AC-001',
-      'BP-BLUEPRINT-0034-R01-AC-001',
-      'BP-BLUEPRINT-0210-R04-AC-001',
-      'BP-BLUEPRINT-0213-R01-AC-001',
-      'BP-BLUEPRINT-0548-R04-AC-001',
-      'BP-BLUEPRINT-0557-AC-001',
-    ],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_ACADEMIC_RECORD',
-    effect_class: 'ZERO_OR_ONE',
-    idempotency: 'INTENT_ID',
-    gates: [
-      'supabase-session',
-      'school-capability',
-      'tenant-school-predicate',
-      'throttle-withdraw',
-      'intent-idempotency',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path:
-      'intent replay returns the recorded exit; a terminal enrolment is refused under the status compare-and-set',
-    purpose:
-      'end one active enrolment at an explicit past effective time and reason, closing only active operational memberships',
-    resource_scope:
-      'one enrolment (path id) inside the session tenant whose learner belongs to a school the caller withdrawal grant covers',
-    duty_separation:
-      'withdrawal implies no other progression decision; financial, academic and audit history is retained; corrections are a separate operation',
-    projection:
-      'the exit view (exit id, effective time, reason, closed memberships) only',
-    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:progression.enrolment.withdraw',
   },
 
   // ------------- ATTENDANCE (FIRST_SCHOOL_PORTAL_V1 rows 23-28)

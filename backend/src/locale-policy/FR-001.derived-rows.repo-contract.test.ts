@@ -1,23 +1,34 @@
 /**
  * Feature 24 (BM-085, PROVISIONAL): a published level structure writes the
  * school's `grade_levels` rows and a published subject version writes its
- * `subjects` row, in the publishing transaction. Driven through the services on
- * the replayed chain; the subject and level routes are not admitted yet.
+ * `subjects` row, in the publishing transaction, on the replayed chain. Level
+ * publishing also runs through its real route and guards with a grant-only
+ * administrator; subject versions cannot be published through a route yet
+ * (register cells pending), so they are driven through the service.
  */
+import { type ExecutionContext, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
+import request from 'supertest';
 import { deleteGradeLevelSafely } from '../academic/academic-delete-guard';
 import { updateGradeLevelWithFeeGuard } from '../academic/grade-level-reparent.helper';
 import { deleteSubjectSafely } from '../academic/subject-delete-guard.helper';
 import { SubjectsAdminController } from '../academic/subjects-admin.controller';
 import { ClassesGradeLevelsService } from '../classes/classes-grade-levels.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   admittedCurriculumVariant,
+  grantSchoolAdministrator,
   siblingSchool,
   signUpSchool,
   startWholeChain,
+  tenantPerson,
 } from '../common/testing/whole-chain-school.spec-helper';
-import type { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
+import { LocalePolicyCapabilityGuard } from './locale-policy-capability.guard';
+import { LocalePolicyCapabilityService } from './locale-policy-capability.service';
+import { LocalePolicyLevelStructureController } from './locale-policy-level-structure.controller';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
 
@@ -234,6 +245,64 @@ describe('a published level structure writes the grade levels', () => {
       organization_id: school,
       is_active: true,
     });
+  });
+});
+
+describe('through the real route, with a grant-only administrator', () => {
+  it('publishing a level structure writes that school’s grade levels', async () => {
+    const third = await siblingSchool(prisma, tenantId);
+    const administrator = await tenantPerson(prisma, tenantId, third);
+    await grantSchoolAdministrator(prisma, {
+      tenantId,
+      schoolId: third,
+      personId: administrator,
+      capability: 'BP-ACADEMIC-LEVEL-001',
+    });
+    const module = await Test.createTestingModule({
+      controllers: [LocalePolicyLevelStructureController],
+      providers: [
+        LocalePolicyCapabilityGuard,
+        LocalePolicyCapabilityService,
+        LocalePolicyLevelStructureService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest<{ user: object }>().user = {
+            sub: administrator,
+            tenant_id: tenantId,
+          };
+          return true;
+        },
+      })
+      .compile();
+    const app = module.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
+    );
+    await app.init();
+    try {
+      const answer = await request(app.getHttpServer())
+        .post('/academic/level-structures')
+        .send({
+          intent_id: randomUUID(),
+          organization_id: third,
+          schema_variant_id: variantId,
+          effective_from: '2020-01-01',
+          levels: levelList('R1'),
+        });
+      expect(answer.status).toBe(201);
+    } finally {
+      await app.close();
+    }
+    expect(
+      await prisma.grade_levels.findMany({
+        where: { tenant_id: tenantId, organization_id: third },
+        select: { code: true, source_record: true },
+      }),
+    ).toEqual([{ code: 'R1', source_record: STRUCTURE_RECORD }]);
   });
 });
 

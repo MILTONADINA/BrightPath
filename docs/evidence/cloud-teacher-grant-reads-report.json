@@ -400,34 +400,22 @@
         "binding": "GET /api/v1/events",
         "client_versions": [],
         "requirement_id": "BP-EVENT-FEED-READ-001",
-        "acceptance_ids": [
-          "BP-EVENT-FEED-READ-AC-001"
-        ],
+        "acceptance_ids": ["BP-EVENT-FEED-READ-AC-001"],
         "scope_kind": "TENANT",
         "authentication_class": "USER",
         "dependencies": [],
         "data_class": "TENANT_EVENT_METADATA",
         "effect_class": "NONE",
         "idempotency": "NONE",
-        "gates": [
-          "supabase-session",
-          "tenant-predicate",
-          "manifest-admission"
-        ],
+        "gates": ["supabase-session", "tenant-predicate", "manifest-admission"],
         "audit_policy": "denial-audited-no-payload",
-        "signals": [
-          "operation_gate_denied_total"
-        ],
+        "signals": ["operation_gate_denied_total"],
         "recovery_path": "repeat the read after session or grant refresh",
         "purpose": "catch up on durable event hints addressed to or visible to the caller",
         "resource_scope": "hints inside the caller tenant; a grant-only teacher receives own addressed hints and register hints of assigned classes in granted schools",
         "duty_separation": "read-only; a hint grants no access to the record it names",
         "projection": "minimal event hints and an opaque cursor",
-        "effect_time_revalidation": [
-          "ENTITLEMENT",
-          "RELATIONSHIP",
-          "PROFILE"
-        ],
+        "effect_time_revalidation": ["ENTITLEMENT", "RELATIONSHIP", "PROFILE"],
         "semantic_digest": "sem.v1:events.feed.read"
       }
     },
@@ -442,34 +430,22 @@
         "binding": "GET /api/v1/attendance/markable-classes",
         "client_versions": [],
         "requirement_id": "BP-ATTENDANCE-SESSION-001",
-        "acceptance_ids": [
-          "BP-ATTENDANCE-SESSION-AC-001"
-        ],
+        "acceptance_ids": ["BP-ATTENDANCE-SESSION-AC-001"],
         "scope_kind": "TENANT",
         "authentication_class": "USER",
         "dependencies": [],
         "data_class": "TENANT_ACADEMIC_RECORD",
         "effect_class": "NONE",
         "idempotency": "NONE",
-        "gates": [
-          "supabase-session",
-          "tenant-predicate",
-          "manifest-admission"
-        ],
+        "gates": ["supabase-session", "tenant-predicate", "manifest-admission"],
         "audit_policy": "denial-audited-no-payload",
-        "signals": [
-          "operation_gate_denied_total"
-        ],
+        "signals": ["operation_gate_denied_total"],
         "recovery_path": "repeat the read after session or grant refresh",
         "purpose": "list the classes the caller may open an attendance session for",
         "resource_scope": "class ids inside the caller tenant; a grant-only teacher sees assigned current-year classes of granted schools",
         "duty_separation": "read-only; it opens and marks nothing",
         "projection": "class ids and paging facts only",
-        "effect_time_revalidation": [
-          "ENTITLEMENT",
-          "RELATIONSHIP",
-          "PROFILE"
-        ],
+        "effect_time_revalidation": ["ENTITLEMENT", "RELATIONSHIP", "PROFILE"],
         "semantic_digest": "sem.v1:attendance.markable_classes.read"
       }
     }

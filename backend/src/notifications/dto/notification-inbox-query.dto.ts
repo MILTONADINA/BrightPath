@@ -12,10 +12,11 @@ import {
 
 /**
  * Query of the caller's notification list (features/feature-09 NI-3): cursor
- * paging only.
+ * paging only. There is no page number, so one is refused rather than accepted
+ * and ignored (INV-VERIFY-202).
  *
- * `before`, `page` and `sort` stay because the released contract publishes
- * them. The list has never applied any of them.
+ * `before` and `sort` stay because the released contract publishes them. The
+ * list has never applied either one; their bounds are the shared ones.
  */
 export class NotificationInboxQueryDto {
   @ApiPropertyOptional({
@@ -51,23 +52,6 @@ export class NotificationInboxQueryDto {
   @IsString()
   @MaxLength(2048)
   before?: string;
-
-  @ApiPropertyOptional({
-    description:
-      'Deprecated page number: accepted and ignored. Use after for later pages.',
-    type: 'integer',
-    minimum: 1,
-    maximum: 100000,
-    deprecated: true,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100000)
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' && value.trim() !== '' ? Number(value) : value,
-  )
-  page?: number;
 
   @ApiPropertyOptional({
     description: 'Sort field and direction (e.g., created_at:desc)',

@@ -32,7 +32,6 @@ class NotificationsApi {
   /// * [limit] - Number of items per page
   /// * [after] - Cursor for forward pagination
   /// * [before] - Cursor for backward pagination
-  /// * [page] - Deprecated page number: accepted and ignored. Use after for later pages.
   /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [unreadOnly] - Filter to unread only
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -49,7 +48,6 @@ class NotificationsApi {
     int? limit = 25,
     String? after,
     String? before,
-    @Deprecated('page is deprecated') int? page,
     String? sort,
     String? unreadOnly,
     CancelToken? cancelToken,
@@ -88,8 +86,6 @@ class NotificationsApi {
       if (before != null)
         r'before':
             encodeQueryParameter(_serializers, before, const FullType(String)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort':
             encodeQueryParameter(_serializers, sort, const FullType(String)),

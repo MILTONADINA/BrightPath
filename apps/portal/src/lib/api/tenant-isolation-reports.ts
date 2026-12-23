@@ -78,12 +78,16 @@ export interface ReportProjectionResponse {
 const PROJECTION_NAME = /^[a-z][a-z0-9-]{1,63}$/;
 
 /**
- * Projection names the portal links to. Empty on purpose: the backend registry
- * (report-projection.registry.ts) holds no definition until an owning feature
- * registers one with a report_projection_versions row (O-37 open question 3),
- * and no list endpoint exists. Never invent a name here.
+ * Projection names the portal links to: only one whose owning feature registers
+ * a definition in the backend registry (report-projection.definitions.ts) with
+ * a report_projection_versions row. No list endpoint exists, so the name is
+ * added here with its definition. Never invent a name here.
  */
-export const LINKED_REPORT_PROJECTIONS: readonly string[] = [];
+export const LINKED_REPORT_PROJECTIONS: readonly string[] = ['assessment-mean-scores'];
+
+export const REPORT_PROJECTION_TITLES: Readonly<Record<string, string>> = {
+  'assessment-mean-scores': 'Mean scores',
+};
 
 export function reportProjectionPath(projection: string): string {
   return `/principal/reports/projections/${encodeURIComponent(projection)}`;

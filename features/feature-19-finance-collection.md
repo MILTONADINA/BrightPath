@@ -155,6 +155,17 @@
   - `BP-FEE-POLICY-DRAFT-001`, `BP-FEE-POLICY-PUBLISH-001`, `BP-INVOICE-WAIVER-001`, `BP-PAYMENT-SETTLE-001`, `BP-FINANCE-DUE-POLICY-001` and `BP-PAYMENT-ACCESSIBLE-UX-001` (unlisted): `BP_GLOBAL_AC_001` to `012` `PENDING`, `013` `APPLIES`.
   Recommended disposition for the LB-06 review (OPEN, not decided here): for the three list A rows, `BP_GLOBAL_AC_005` is `APPLIES`, satisfied for an online-only profile by FR-006 and FR-013 (explicit offline state, nothing saved locally, committed versus indeterminate distinguished, lost response reconciled under the same `intent_id`), with the LB-18 decision cited as evidence; it is not `N/A`, because the indeterminate and committed states still apply online. Until the review records each cell, the implementation MUST satisfy every `PENDING` cell as if it applied.
 
+### Staff finance records admitted by the stored grant (cloud screens 2026-12-23, PROVISIONAL)
+
+This clause adds no operation, capability, role or release admission. It binds two existing published reads (roadmap J076 and J080) to the OWNER-GRANT-001 grant store and names their portal screens. **PROVISIONAL**, pending the owner: (a) the admitting capability is `BP-STATEMENT-VIEW-001`, held by `finance_preparer` and `finance_approver`, because the learner statement it already admits discloses the same invoice and payment facts; (b) role labels no longer admit these staff reads, so a label with no grant is refused; (c) neither new screen binding is added to the release's enabled screens.
+
+**J076, staff payment status**
+
+- **AC-SCREENS-J076-1**: `GET /finance/payments/{id}` MUST admit a person whose current school role grant, written through `POST /access/role-grants`, contains `BP-STATEMENT-VIEW-001`, with no role label, and answer the stored status, exact amount and currency of a payment of a granted school.
+- **AC-SCREENS-J076-2**: the same read MUST refuse a role label without such a grant with 403, and MUST answer 404 for a payment of a school outside the grant.
+- **AC-SCREENS-J076-3**: `GET /me/capabilities` for that person MUST emit `BP-STATEMENT-VIEW-001` when the release authority publishes it.
+- **AC-SCREENS-J076-4**: the portal screen `/finance/payments/{paymentId}` MUST open for a holder of `BP-STATEMENT-VIEW-001` and for no grant-only person without it, read only `GET /finance/payments/{paymentId}`, and show the stored status as text with an icon, the amount with its currency, the receipt number, method and date. A failed read MUST show "Could not load. Try again." with a retry and MUST NOT show any payment status; a missing payment MUST be shown as not found.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -311,7 +322,7 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform for out-o
 | `GET` | `/finance/payment-gateways` | `listGateways` | `finance-payment-gateways.controller.ts` | ...FIN_ROLES |
 | `GET` | `/finance/invoices/unreconciled` | `unreconciledInvoices` | `finance-payments-extra.controller.ts` | ...FIN_ROLES |
 | `GET` | `/finance/invoices/:id/receipts` | `invoiceReceipts` | `finance-payments-extra.controller.ts` | ...FIN_ROLES |
-| `GET` | `/finance/invoices/:id/payments` | `getInvoicePayments` | `finance-payments.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR |
+| `GET` | `/finance/invoices/:id/payments` | `getInvoicePayments` | `finance-payments.controller.ts` | SchoolCapabilityGuard `BP-STATEMENT-VIEW-001` |
 | `POST` | `/finance/invoices/:id/payments` | `recordSubscriptionPayment` | `finance-platform-writes.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN |
 | `GET` | `/finance/invoices/unpaid` | `unpaid` | `finance-reconciliation-candidates.controller.ts` | UserRole.ADMIN, UserRole.FINANCE |
 | `GET` | `/finance/invoices/:id/tenant` | `invoiceTenant` | `finance-students.controller.ts` | ...FIN_ROLES |

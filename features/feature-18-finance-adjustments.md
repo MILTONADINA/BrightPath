@@ -281,7 +281,7 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform for out-o
 | `GET` | `/finance/payments` | `findAllPayments` | `finance-payments.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR |
 | `GET` | `/finance/payments/recent` | `getRecentPayments` | `finance-payments.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR |
 | `GET` | `/finance/payments/by-invoices` | `getPaymentsByInvoices` | `finance-payments.controller.ts` | UserRole.ADMIN,     UserRole.FINANCE,     UserRole.BURS |
-| `GET` | `/finance/payments/:id` | `findOnePayment` | `finance-payments.controller.ts` | UserRole.ADMIN, UserRole.FINANCE |
+| `GET` | `/finance/payments/:id` | `findOnePayment` | `finance-payments.controller.ts` | SchoolCapabilityGuard `BP-STATEMENT-VIEW-001` |
 | `GET` | `/finance/payments/unmatched` | `unmatched` | `finance-reconciliation-candidates.controller.ts` | UserRole.ADMIN, UserRole.FINANCE |
 | `GET` | `/finance/payments/quarantine` | `quarantinePage` | `finance-reconciliation-candidates.controller.ts` | UserRole.ADMIN |
 | `GET` | `/finance/credit-notes` | `listCreditNotes` | `finance-reconciliation.controller.ts` | ...RECONCILIATION_ROLES |

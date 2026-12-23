@@ -20,6 +20,8 @@ import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
+import { StaffStatementRead } from './finance-staff-read.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
@@ -99,7 +101,6 @@ export class FinancePaymentsController {
       req.organizationScope,
     );
   }
-
   @Get('payments/by-invoices')
   @ApiOperation({
     summary: 'Payments across a comma-separated invoiceIds list',
@@ -124,7 +125,8 @@ export class FinancePaymentsController {
   }
   @Get('invoices/:id/payments')
   @ApiOperation({ summary: 'Payments recorded against an invoice' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @UseGuards(SchoolCapabilityGuard)
+  @StaffStatementRead()
   getInvoicePayments(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -135,10 +137,10 @@ export class FinancePaymentsController {
       req.organizationScope,
     );
   }
-
   @Get('payments/:id')
   @ApiOperation({ summary: 'Get a payment by ID' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @UseGuards(SchoolCapabilityGuard)
+  @StaffStatementRead()
   findOnePayment(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

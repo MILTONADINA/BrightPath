@@ -1,3 +1,4 @@
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 import { ForbiddenException } from '@nestjs/common';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -6,7 +7,11 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
 describe('ConversationSendPolicyService', () => {
   let senderRows: Array<{ role: string; organization_id: string | null }>;
   let recipientRows: Array<{ user_id: string; role: string }>;
-  let relationshipRows: Array<{ id: string; full_name: string }>;
+  let relationshipRows: Array<{
+    id: string;
+    full_name: string;
+    organization_id: string;
+  }>;
   let dailyRows: Array<{ count: number }>;
   let prisma: {
     user_roles: { findMany: jest.Mock };
@@ -51,6 +56,8 @@ describe('ConversationSendPolicyService', () => {
           : relationshipRows;
       }),
     };
+    // The teacher is employed at school-a (Feature 31 FR-001).
+    staffedAt(prisma, 'school-a');
     settings = {
       getSettings: jest.fn().mockResolvedValue({
         parents_can_message_teachers: true,
@@ -148,7 +155,13 @@ describe('ConversationSendPolicyService', () => {
       { role: 'student', organization_id: 'school-b' },
     ];
     recipientRows = [{ user_id: 'recipient-1', role: 'teacher' }];
-    relationshipRows = [{ id: 'recipient-1', full_name: 'Assigned Teacher' }];
+    relationshipRows = [
+      {
+        id: 'recipient-1',
+        full_name: 'Assigned Teacher',
+        organization_id: 'school-a',
+      },
+    ];
 
     await expect(
       service.assertCanSend('conversation-1', 'parent-1', 'tenant-1'),
@@ -169,7 +182,13 @@ describe('ConversationSendPolicyService', () => {
   it('enforces the saved parent-to-teacher policy before accepting a related recipient', async () => {
     senderRows = [{ role: 'parent', organization_id: 'school-a' }];
     recipientRows = [{ user_id: 'recipient-1', role: 'teacher' }];
-    relationshipRows = [{ id: 'recipient-1', full_name: 'Assigned Teacher' }];
+    relationshipRows = [
+      {
+        id: 'recipient-1',
+        full_name: 'Assigned Teacher',
+        organization_id: 'school-a',
+      },
+    ];
     settings.getSettings.mockResolvedValue({
       parents_can_message_teachers: false,
       parents_can_message_principal: true,

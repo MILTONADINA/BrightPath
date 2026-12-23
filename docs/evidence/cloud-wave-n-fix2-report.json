@@ -14,7 +14,8 @@
       "failing_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION progression_policy_intents.result - no versioned extension registration (validator, index plan, migration cases); publication spec: Tests: 1 failed, 21 passed, 22 total",
       "passing_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt (exit 0); publication spec: Tests: 23 passed, 23 total",
       "commit": "94f3869d",
-      "why_left": ""
+      "why_left": "",
+      "note": "The database column progression_policy_intents.result remains, a nullable jsonb column with no writer, and is absent from the Prisma model. Gate [72] reads only the model, so it does not see that column; dropping it is a join step."
     },
     {
       "id": "F2",
@@ -25,7 +26,7 @@
       "failing_line": "FAIL: inventoryFloor 484 is below the measured 486; mappedFloor 34 is below the measured 36; new unmapped field not in baseline: progression_policy_intents.answered_effective_to; baseline lists progression_policy_versions.effective_from as unmapped but it is mapped or gone; committed scripts/wire-contract-inventory.json is stale",
       "passing_line": "",
       "commit": "",
-      "why_left": "The files are under scripts/. Three of the five lines were there on the base (floors and effective_from, plus the stale inventory). The new-unmapped line is caused by this round's F1 repair. See join_steps and needs_decision."
+      "why_left": "The files are under scripts/. Four of the five lines were there on the base (both floors, effective_from and the stale inventory); only the new-unmapped line is caused by this round's F1 repair, which also moves the measured inventory from 485 to 486. See join_steps and needs_decision."
     }
   ],
   "spec_map": [
@@ -122,6 +123,8 @@
   "not_done": [
     "F2.",
     "Gate sections [36], [43], [44], [60] and the full backend suite: not run (owner order 05:45). No new test file or table was added.",
-    "Two-connection real-database proof of draft, approval and revocation races (Docker)."
+    "Two-connection real-database proof of draft, approval and revocation races (Docker).",
+    "The rest of gate [17]: only the restore-note checker ran, so nothing else in [17] has judged migration 20261223060701, including its NOT NULL column with no default.",
+    "Two entries of the round 1 piece list were not rerun: eslint (not required; owner order 05:45 allows no extra scans) and the 60 specs that read openapi.json or operation-catalogue.json (git diff 9b16a50f..HEAD shows neither file changed)."
   ]
 }

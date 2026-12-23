@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=88 UNCATALOGUED=4485 NOT-ENABLED=621; unsuppressed failures=5106. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=88 UNCATALOGUED=4469 NOT-ENABLED=637; unsuppressed failures=5106. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -281,8 +281,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleBasedLayout / (shared protected layout) | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
 | RoleBasedLayout / (shared protected layout) | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | RoleBasedLayout / (shared protected layout) | ItSupportController_createTicket | POST /api/v1/it-support/tickets | — | no | UNCATALOGUED | apps/portal/src/lib/api/itSupport.ts:85 |
-| RoleBasedLayout / (shared protected layout) | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
-| RoleBasedLayout / (shared protected layout) | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
+| RoleBasedLayout / (shared protected layout) | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
+| RoleBasedLayout / (shared protected layout) | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
 | RoleBasedLayout / (shared protected layout) | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | RoleBasedLayout / (shared protected layout) | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | RoleBasedLayout / (shared protected layout) | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
@@ -654,8 +654,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | LearnerBatchController_get | GET /api/v1/enrollments/batches/:batchId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
@@ -1701,8 +1701,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsClassQueriesController_findByClass | GET /api/v1/enrollments/class/:classSectionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:98 |
 | MarkAttendance / /attendance/mark/:classId | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/core.ts:98 |
 | MarkAttendance / /attendance/mark/:classId | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
-| MarkAttendance / /attendance/mark/:classId | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
-| MarkAttendance / /attendance/mark/:classId | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
+| MarkAttendance / /attendance/mark/:classId | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
+| MarkAttendance / /attendance/mark/:classId | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
 | MarkAttendance / /attendance/mark/:classId | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | MarkAttendance / /attendance/mark/:classId | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | MarkAttendance / /attendance/mark/:classId | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
@@ -2734,8 +2734,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
 | AssessmentDetail / /grades/assessment/:id | GradesVerificationController_getAssessmentDetail | GET /api/v1/grades/assessments/:id/detail | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:147 |
 | AssessmentDetail / /grades/assessment/:id | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
-| AssessmentDetail / /grades/assessment/:id | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
-| AssessmentDetail / /grades/assessment/:id | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
+| AssessmentDetail / /grades/assessment/:id | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
+| AssessmentDetail / /grades/assessment/:id | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
 | AssessmentDetail / /grades/assessment/:id | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | AssessmentDetail / /grades/assessment/:id | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | AssessmentDetail / /grades/assessment/:id | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
@@ -3303,8 +3303,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | FinanceAnalyticsController_monthlyRevenue | GET /api/v1/finance/analytics/monthly-revenue | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscriptions.ts:98 |
 | InvoiceDetail / /invoice/:id | FinanceReportsController_reportByTerm | GET /api/v1/finance/reports/by-term | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/term-report-pages.ts:230 |
 | InvoiceDetail / /invoice/:id | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
-| InvoiceDetail / /invoice/:id | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
-| InvoiceDetail / /invoice/:id | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
+| InvoiceDetail / /invoice/:id | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
+| InvoiceDetail / /invoice/:id | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
 | InvoiceDetail / /invoice/:id | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | InvoiceDetail / /invoice/:id | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | InvoiceDetail / /invoice/:id | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
@@ -3616,8 +3616,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
-| TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
+| TenantProvisioningStatus / /platform-admin/tenants/provisioning | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | TenantProvisioningStatus / /platform-admin/tenants/provisioning | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
@@ -3891,7 +3891,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | PrincipalController_assessmentsCount | GET /api/v1/principal/approvals/assessments/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:55 |
 | PrincipalDashboard / /principal/dashboard | PrincipalController_expensesCount | GET /api/v1/principal/approvals/expenses/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:58 |
 | PrincipalDashboard / /principal/dashboard | PrincipalController_leaveRequestsCount | GET /api/v1/principal/approvals/leave-requests/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:61 |
-| PrincipalDashboard / /principal/dashboard | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:88 |
+| PrincipalDashboard / /principal/dashboard | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/principal-portal/dashboard.ts:88 |
 | PrincipalDashboard / /principal/dashboard | StaffController_getStats | GET /api/v1/staff/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/staff/departments.ts:136 |
 | PrincipalDashboard / /principal/dashboard | BillingPaymentMethodsController_remove | DELETE /api/v1/organization/billing/payment-methods/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:103 |
 | PrincipalDashboard / /principal/dashboard | BillingPaymentMethodsController_setDefault | POST /api/v1/organization/billing/payment-methods/:id/set-default | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:107 |
@@ -3967,7 +3967,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeRelease / /principal/grade-release | PrincipalController_assessmentsCount | GET /api/v1/principal/approvals/assessments/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:55 |
 | GradeRelease / /principal/grade-release | PrincipalController_expensesCount | GET /api/v1/principal/approvals/expenses/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:58 |
 | GradeRelease / /principal/grade-release | PrincipalController_leaveRequestsCount | GET /api/v1/principal/approvals/leave-requests/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:61 |
-| GradeRelease / /principal/grade-release | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/principal-portal/dashboard.ts:88 |
+| GradeRelease / /principal/grade-release | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/principal-portal/dashboard.ts:88 |
 | GradeRelease / /principal/grade-release | BillingPaymentMethodsController_remove | DELETE /api/v1/organization/billing/payment-methods/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:103 |
 | GradeRelease / /principal/grade-release | BillingPaymentMethodsController_setDefault | POST /api/v1/organization/billing/payment-methods/:id/set-default | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:107 |
 | GradeRelease / /principal/grade-release | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/tenant/billing.ts:122 |
@@ -4157,8 +4157,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Reports / /reports | AssignmentsController_findOne | GET /api/v1/assignments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/lms/materials.ts:90 |
 | Reports / /reports | LmsAssignmentsController_update | PATCH /api/v1/lms/assignments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/lms/materials.ts:94 |
 | Reports / /reports | AssignmentsAdminController_remove | DELETE /api/v1/assignments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/lms/materials.ts:97 |
-| Reports / /reports | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
-| Reports / /reports | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
+| Reports / /reports | NotificationController_getNotifications | GET /api/v1/notifications | notification.inbox.list | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:114 |
+| Reports / /reports | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | notification.inbox.unread-count | no | NOT-ENABLED | apps/portal/src/lib/api/notifications.ts:129 |
 | Reports / /reports | OwnerDirectoryPagesController_organizations | GET /api/v1/owner/directory-pages/organizations | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | Reports / /reports | OwnerDirectoryPagesController_schools | GET /api/v1/owner/directory-pages/organizations/:id/schools | — | no | UNCATALOGUED | apps/portal/src/lib/api/owner-directory-pages.ts:7 |
 | Reports / /reports | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |

@@ -79,7 +79,9 @@ const COMPILED_BINDINGS = 3241;
 // Catalogue owner pass 1: two school-own reads and three manifest-gated
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
-const TYPED_CATALOGUE_BINDINGS = 169;
+// Feature 09 inbox types three existing bindings (notification.inbox.*), listed
+// DISABLED: 169 -> 172, compiled total unchanged (measured). Not enabling.
+const TYPED_CATALOGUE_BINDINGS = 172;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

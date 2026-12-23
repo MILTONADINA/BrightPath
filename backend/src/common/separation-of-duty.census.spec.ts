@@ -178,6 +178,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'scheduler.attendance.notice_dispatch',
   // SEC-090/092: read-only lockout disclosure; no second mutation actor.
   'security.lockouts.read',
+  // Feature 09 inbox: the caller's own notification rows; no second actor.
+  'notification.inbox.list',
+  'notification.inbox.unread-count',
+  'notification.inbox.mark-read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

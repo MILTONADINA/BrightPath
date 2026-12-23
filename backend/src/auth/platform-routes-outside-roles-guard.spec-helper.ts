@@ -280,7 +280,11 @@ async function proveOperatorGrantInService(
     tenants: { findUnique: jest.fn().mockResolvedValue(null) },
   });
   const grantRead = jest.spyOn(prisma.access_grants, 'findMany');
-  let session = { sub: CALLER.live, actorSub: 'support-1', secondFactor: true };
+  let session: { sub: string; actorSub: string; secondFactor: boolean } = {
+    sub: CALLER.live,
+    actorSub: 'support-1',
+    secondFactor: true,
+  };
   const module = await Test.createTestingModule({
     controllers: [route.controller as Type<unknown>],
     providers: [

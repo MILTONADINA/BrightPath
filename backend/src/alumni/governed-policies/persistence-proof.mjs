@@ -5,45 +5,26 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const root = resolve(process.argv[2]);
-const require = createRequire(resolve(root, 'backend/package.json'));
+// Product code is required by literal relative path, so gate [36] can see that
+// the suite which runs this file reaches it.
+const require = createRequire(import.meta.url);
 process.env.TS_NODE_PROJECT = resolve(root, 'backend/tsconfig.json');
 require('ts-node/register/transpile-only');
-const { AlumniQuietHoursService } = require(
-  resolve(root, 'backend/src/alumni/governed-policies/quiet-hours.service.ts'),
-);
-const { AlumniFeedbackGrantsService } = require(
-  resolve(
-    root,
-    'backend/src/alumni/governed-policies/feedback-grants.service.ts',
-  ),
-);
-const { AlumniDirectoryDisclosureService } = require(
-  resolve(
-    root,
-    'backend/src/alumni/governed-policies/directory-disclosure.service.ts',
-  ),
-);
-const { AlumniCostApprovalService } = require(
-  resolve(
-    root,
-    'backend/src/alumni/governed-policies/cost-approval.service.ts',
-  ),
-);
-const { costApprovalInForce } = require(
-  resolve(
-    root,
-    'backend/src/alumni/governed-policies/cost-approval-read.helper.ts',
-  ),
-);
-const { currentDisclosurePolicy } = require(
-  resolve(root, 'backend/src/alumni/alumni-directory-mentorship.helper.ts'),
-);
-const { submitEventFeedback } = require(
-  resolve(root, 'backend/src/alumni/alumni-event-feedback.helper.ts'),
-);
-const { enqueuePurposeMessage, runAlumniDispatchBatch } = require(
-  resolve(root, 'backend/src/alumni/alumni-consent-dispatch.helper.ts'),
-);
+const { AlumniQuietHoursService } = require('./quiet-hours.service.ts');
+const { AlumniFeedbackGrantsService } = require('./feedback-grants.service.ts');
+const {
+  AlumniDirectoryDisclosureService,
+} = require('./directory-disclosure.service.ts');
+const { AlumniCostApprovalService } = require('./cost-approval.service.ts');
+const { costApprovalInForce } = require('./cost-approval-read.helper.ts');
+const {
+  currentDisclosurePolicy,
+} = require('../alumni-directory-mentorship.helper.ts');
+const { submitEventFeedback } = require('../alumni-event-feedback.helper.ts');
+const {
+  enqueuePurposeMessage,
+  runAlumniDispatchBatch,
+} = require('../alumni-consent-dispatch.helper.ts');
 const { PrismaClient } = require('@prisma/client');
 const { PrismaPg } = require('@prisma/adapter-pg');
 // pglite-socket is a dependency of the `prisma` CLI package, resolved from there

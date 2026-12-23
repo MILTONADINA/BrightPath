@@ -24,7 +24,7 @@ export class HostelRoomViewDto {
   @ApiProperty() is_available!: boolean;
 }
 
-export class PageMetaDto {
+export class AccommodationPageMetaDto {
   @ApiProperty() total!: number;
   @ApiProperty() limit!: number;
   @ApiProperty() hasMore!: boolean;
@@ -33,7 +33,8 @@ export class PageMetaDto {
 
 export class HostelRoomPageDto {
   @ApiProperty({ type: [HostelRoomViewDto] }) data!: HostelRoomViewDto[];
-  @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
+  @ApiProperty({ type: AccommodationPageMetaDto })
+  meta!: AccommodationPageMetaDto;
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
@@ -55,7 +56,8 @@ export class HostelAllocationViewDto {
 export class HostelAllocationPageDto {
   @ApiProperty({ type: [HostelAllocationViewDto] })
   data!: HostelAllocationViewDto[];
-  @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
+  @ApiProperty({ type: AccommodationPageMetaDto })
+  meta!: AccommodationPageMetaDto;
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 

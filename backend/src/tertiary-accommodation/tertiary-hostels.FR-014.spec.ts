@@ -1,6 +1,11 @@
 /**
  * Feature 06 FR-014 (J088): hostel and room lifecycle.
  */
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import {
+  HostelRoomPageDto,
+  HostelViewDto,
+} from './dto/tertiary-accommodation-response.dto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { asPrisma } from '../common/testing/in-memory-where';
 import {
@@ -217,7 +222,7 @@ describe('FR-014 hostel lifecycle (J088)', () => {
   });
 
   it('pages the rooms of one hostel', async () => {
-    const { rooms, hostelId } = await withRoom();
+    const { hostels, rooms, hostelId } = await withRoom();
     await rooms.add(actor, hostelId, { room_number: '102', capacity: 1 });
 
     const first = await rooms.list(actor, hostelId, { limit: 1 });
@@ -229,6 +234,9 @@ describe('FR-014 hostel lifecycle (J088)', () => {
     expect(first.meta).toMatchObject({ total: 2, limit: 1, hasMore: true });
     expect(second.meta.hasMore).toBe(false);
     expect(first.pagination).toBe('LIVE_KEYSET');
+    expect(undeclaredResponseKeys(HostelRoomPageDto, first)).toEqual([]);
+    const view = await hostels.amend(actor, hostelId, {});
+    expect(undeclaredResponseKeys(HostelViewDto, view)).toEqual([]);
     expect(
       [...first.data, ...second.data].map((r) => r.room_number).sort(),
     ).toEqual(['101', '102']);

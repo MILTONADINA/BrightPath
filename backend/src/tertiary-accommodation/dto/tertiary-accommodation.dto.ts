@@ -130,7 +130,7 @@ export class AddRoomDto {
   room_type?: string;
 }
 
-export class AllocateBedDto {
+export class TertiaryAllocateBedDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   room_id!: string;

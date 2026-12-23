@@ -11,7 +11,7 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
-  AllocateBedDto,
+  TertiaryAllocateBedDto,
   AllocationListQueryDto,
 } from './dto/tertiary-accommodation.dto';
 import type {
@@ -38,7 +38,7 @@ export class TertiaryAllocationsService {
 
   async allocate(
     actor: AccommodationActor,
-    dto: AllocateBedDto,
+    dto: TertiaryAllocateBedDto,
   ): Promise<HostelAllocationViewDto> {
     const bed = dto.bed_number.trim().toUpperCase();
     return accommodationWrite(this.prisma, actor.tenantId, async (tx) => {

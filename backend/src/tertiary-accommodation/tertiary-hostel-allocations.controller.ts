@@ -22,7 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
-  AllocateBedDto,
+  TertiaryAllocateBedDto,
   AllocationListQueryDto,
   CheckInDto,
   CheckOutDto,
@@ -70,7 +70,7 @@ export class TertiaryHostelAllocationsController {
     status: 409,
     description: 'Full, bed taken or already housed',
   })
-  allocate(@Body() dto: AllocateBedDto, @Req() req: RoleScopedRequest) {
+  allocate(@Body() dto: TertiaryAllocateBedDto, @Req() req: RoleScopedRequest) {
     return this.allocations.allocate(accommodationActor(req), dto);
   }
 

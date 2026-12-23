@@ -1,6 +1,8 @@
 /**
  * Feature 06 FR-015 (J104): allocation lifecycle.
  */
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import { HostelAllocationPageDto } from './dto/tertiary-accommodation-response.dto';
 import {
   BadRequestException,
   ConflictException,
@@ -204,6 +206,7 @@ describe('FR-015 allocation (J104)', () => {
 
     expect(page.meta).toMatchObject({ total: 2, limit: 1, hasMore: true });
     expect(page.pagination).toBe('LIVE_KEYSET');
+    expect(undeclaredResponseKeys(HostelAllocationPageDto, page)).toEqual([]);
     expect(page.data[0]).not.toHaveProperty('payment_status');
     await expect(
       allocations.list({ ...actor, schools: [SIBLING] }, {}),

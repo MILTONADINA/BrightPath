@@ -2,6 +2,8 @@
  * Feature 06 FR-016 (J104, O81): accommodation bills through the one fee
  * ledger as its own fee category.
  */
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import { AccommodationChargeViewDto } from './dto/tertiary-accommodation-response.dto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import { asPrisma } from '../common/testing/in-memory-where';
@@ -65,6 +67,9 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
     const { store, charges, allocationId } = await setup();
 
     const charge = await charges.charge(actor, allocationId, bill);
+    expect(undeclaredResponseKeys(AccommodationChargeViewDto, charge)).toEqual(
+      [],
+    );
 
     expect(charge).toMatchObject({
       allocation_id: allocationId,

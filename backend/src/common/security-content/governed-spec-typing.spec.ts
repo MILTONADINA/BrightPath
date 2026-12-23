@@ -27,6 +27,16 @@ const ERASING = new Set([
   ts.SyntaxKind.UnknownKeyword,
 ]);
 
+/** Also through parentheses, arrays, unions and intersections. */
+function erases(type: ts.TypeNode): boolean {
+  if (ts.isParenthesizedTypeNode(type)) return erases(type.type);
+  if (ts.isArrayTypeNode(type)) return erases(type.elementType);
+  if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) {
+    return type.types.some(erases);
+  }
+  return ERASING.has(type.kind);
+}
+
 /** One `line: text` entry for each assertion that erases a type. */
 function erasures(source: string): string[] {
   const file = ts.createSourceFile('spec.ts', source, ts.ScriptTarget.Latest);
@@ -34,7 +44,7 @@ function erasures(source: string): string[] {
   const visit = (node: ts.Node): void => {
     if (
       (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
-      ERASING.has(node.type.kind)
+      erases(node.type)
     ) {
       const start = node.getStart(file);
       const { line } = file.getLineAndCharacterOfPosition(start);
@@ -54,11 +64,17 @@ describe('feature 33 governed specs keep their types (F3)', () => {
       'const c = <any>d;',
       'const e = f as unknown as G;',
       "const text = 'h as never';",
+      'const i = j as (any);',
+      'const k = l as any | null;',
+      'const m = n as never[];',
     ].join('\n');
     expect(erasures(sample).map((entry) => entry.split(':')[0])).toEqual([
       '1',
       '3',
       '4',
+      '6',
+      '7',
+      '8',
     ]);
   });
 

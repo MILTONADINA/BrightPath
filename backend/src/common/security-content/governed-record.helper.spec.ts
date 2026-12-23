@@ -1,5 +1,5 @@
 import { securityIntentConflict } from '../../security-ops/security-governance-conflict.helper';
-import { refusalOf } from './governed-fake-db.spec-helper';
+import { GovernedFakeDb, refusalOf } from './governed-fake-db.spec-helper';
 import {
   applyOnce,
   governedPageLimit,
@@ -135,5 +135,19 @@ describe('feature 33 governed lists are bounded (F2)', () => {
       },
     );
     expect(taken).toEqual([101]);
+  });
+});
+
+describe('the governed fake database', () => {
+  it('gives its transaction back when a spy on it is restored', async () => {
+    const db = new GovernedFakeDb();
+    const spy = jest.spyOn(db.client, '$transaction').mockImplementation(() => {
+      throw new Error('lost');
+    });
+    expect(() => db.client.$transaction([])).toThrow('lost');
+    spy.mockRestore();
+    await expect(
+      db.client.$transaction(() => Promise.resolve('ran')),
+    ).resolves.toBe('ran');
   });
 });

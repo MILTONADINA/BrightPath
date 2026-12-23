@@ -93,24 +93,31 @@ export class GovernedFakeDb {
         throw error;
       }
     };
-    // What a spec may replace (a spy) lives here, never on the service.
-    const own = new Map<PropertyKey, unknown>([['$transaction', transaction]]);
+    // What a spec replaces (a spy) lives here, never on the service; a
+    // restore removes it again.
+    const replaced = new Map<PropertyKey, unknown>();
+    const own = (property: PropertyKey): unknown =>
+      property === '$transaction'
+        ? transaction
+        : Reflect.get(Object.prototype, property);
     // A constructed service gives the fake its type; no property of it is
     // reached, so nothing connects.
     this.client = new Proxy(new PrismaService(), {
       get: (_service, property) => {
-        if (own.has(property) || property in Object.prototype) {
-          const value: unknown = own.has(property)
-            ? own.get(property)
-            : Reflect.get(Object.prototype, property);
-          return value;
+        if (replaced.has(property)) return replaced.get(property);
+        if (property === '$transaction' || property in Object.prototype) {
+          return own(property);
         }
         return property === 'then'
           ? undefined
           : this.delegate(String(property));
       },
       set: (_service, property, value: unknown) => {
-        own.set(property, value);
+        replaced.set(property, value);
+        return true;
+      },
+      deleteProperty: (_service, property) => {
+        replaced.delete(property);
         return true;
       },
     });

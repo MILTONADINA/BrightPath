@@ -1,7 +1,19 @@
 {
-  "verdict": "PARTIAL: round 2 is coded; three things on this head fail and each needs someone else (route rule, one breaking-change exception, two defects in the copied localisation tests); a release runtime would still refuse the phone (native installed set)",
+  "verdict": "PARTIAL: round 2 is coded; OUT OF LANE: the /notifications route rule, one breaking-change exception, two defects in the copied localisation tests, one test file already red on dev; a release runtime would still refuse the phone (native installed set)",
   "branch": "feature/flutter-notification-inbox-20261222",
   "base": "44978dfb4c",
+  "what_the_other_owners_must_add": [
+    "route rules owner: route_rule_needed",
+    "reviewer: breaking_exception_needed",
+    "release authority owner: decide whether the three operations join NATIVE_V1_OPERATION_IDS",
+    "reset-path builder: the freshness test's source-only proof and the guard test's trailing comma",
+    "attendance owner: apps/flutter/test/core/offline/configured_commit_reconcile_test.dart is red on dev (already_red_on_dev)",
+    "communication owner: GET /communication/notifications still sends tenantId, userId and all metadata (ordered separately by the CTO)",
+    "communication owner: mark-read accepts but does not require an Idempotency-Key and takes no body intent_id; the catalogue declares INTENT_ID",
+    "navigation owner: nothing in the app links to /notifications yet, and NotificationRouter does not list it",
+    "join: re-pin projectionTreeDigests.dart and regenerate the derived files after merging dev",
+    "environment: cp -cR copied backend/.env into this job checkout; suites run from backend/ in round 1 may have loaded it"
+  ],
   "red_on_this_head": [
     {
       "what": "apps/flutter/test/features/notifications/notification_inbox_route_test.dart :: an admitted session reaches the inbox",
@@ -15,7 +27,7 @@
     },
     {
       "what": "node scripts/check-cross-surface-source-proofs.mjs (gate 44)",
-      "why": "apps/flutter/test/i18n/gen_l10n_freshness_test.dart line 20 counts as one new source-only proof (flutter 1 > 0)",
+      "why": "apps/flutter/test/i18n/gen_l10n_freshness_test.dart counts as one new source-only proof (flutter 1 > 0)",
       "needs": "reset-path builder: that file is copied byte for byte and was not edited"
     },
     {
@@ -24,6 +36,11 @@
       "needs": "reset-path builder: that file is copied byte for byte and was not edited"
     }
   ],
+  "already_red_on_dev": {
+    "what": "apps/flutter/test/core/offline/configured_commit_reconcile_test.dart: 3 tests",
+    "why": "CommittedMarkVersionPageDto requires pagination and pagingMode on 44978dfb4c and the test's fixture gives neither, so decoding throws and reconciliation answers unavailable",
+    "how_known": "decode error printed by a temporary probe on this head; the model and the test are unchanged from 44978dfb4c; not run on a dev checkout"
+  },
   "release_blocker_not_in_this_lane": "backend/src/release-authority/native-execution-policy.helper.ts: nativeExecutionPermitted refuses native requests for any operation outside NATIVE_V1_OPERATION_IDS (seven ids). The three inbox operations are not in it, so a release runtime refuses the phone even when a profile admits them. Adding them grants native authority (INV-SEC-257) and was not done.",
   "route_rule_needed": {
     "file": "apps/flutter/lib/core/capabilities/capability_destination_rules.dart",
@@ -32,7 +49,7 @@
     "also": "the comment above it then says only approvals has no native screen",
     "why": "the projection speaks requirement ids (as /timetable does with BP-TIMETABLE-VIEW-001), and notification.inbox.list carries this one. The inbox is server backed, so it is not added to the ungated list",
     "checked": "with this rule injected through the test's provider overrides all 4 route tests pass; without the route they fail; the rules file was not edited",
-    "note": "the requirement is shared with message read acknowledgement: a profile enabling only that would show the inbox, which the server would then refuse"
+    "existing_tests_that_pin_the_route_unbound": "none found (searched; feature73_provider_custody_rows_b_test pins only payment and integration routes)"
   },
   "breaking_exception_needed": {
     "file": "scripts/openapi-breaking-exceptions.json",
@@ -60,7 +77,7 @@
       "test": "backend/src/notifications/notification-inbox.spec.ts :: typed responses (NI-1) and wire bodies",
       "red": "getNotifications publishes 0 typed 2xx responses",
       "green": "Tests: 481 passed (src/notifications)",
-      "code": "backend/src/notifications/dto/notification-inbox.dto.ts, notification-inbox.helper.ts, notification.controller.ts"
+      "commit": "18b1922629 (round 1 head)"
     },
     {
       "criterion": "AC2",
@@ -68,7 +85,7 @@
       "test": "backend/src/notifications/notification-inbox.spec.ts :: caller and tenant scope",
       "red": "each predicate removed once (mutants M1 to M9): 1 failed, 24 passed",
       "green": "Tests: 481 passed (src/notifications)",
-      "code": "backend/src/notifications/notification-records.service.ts"
+      "commit": "18b1922629"
     },
     {
       "criterion": "AC3",
@@ -76,23 +93,23 @@
       "test": "backend/src/notifications/notification-inbox.spec.ts :: paging and cursor paging only",
       "red": "mutants M10 to M13: 1 failed, 24 passed; refuses a page number: Received promise resolved instead of rejected",
       "green": "Tests: 481 passed (src/notifications)",
-      "code": "notification.controller.ts, dto/notification-inbox-query.dto.ts, notification-records.service.ts"
+      "commit": "01d0b74486"
     },
     {
       "criterion": "AC4",
       "clause": "NI-5",
       "test": "notification_inbox_unavailable_test.dart, notification_session_binding_test.dart",
-      "red": "missing-file error before round 1; mutants B1 (bound without a session) +2 -4 and B2 (ignores session change) +4 -2",
-      "green": "unavailable +4, binding +6: All tests passed",
-      "code": "providers/notification_feed_provider.dart, data/generated_notification_feed.dart"
+      "red": "a token refresh passing through hydration keeps the instance [E] (00:00 +5 -1) before the fix; mutants B1 to B7 all killed",
+      "green": "00:13 +78 -1 across test/features/notifications, the one failure being the route test",
+      "commit": "dcd49d2253, 6682beb401"
     },
     {
       "criterion": "AC5",
       "clause": "NI-6",
       "test": "notification_inbox_states_test.dart, notification_inbox_controller_test.dart, notification_generated_feed_test.dart",
-      "red": "missing-file error before round 1; mutants F2 to F12 and A1 to A7 all killed",
-      "green": "states +20, controller +2, adapter +17: All tests passed",
-      "code": "providers/notification_inbox_controller.dart, widgets/, data/"
+      "red": "badCertificate is offline [E] (00:00 +13 -1) before the fix; mutants F2 to F12, A1 to A8 killed",
+      "green": "same folder run as AC4",
+      "commit": "dcd49d2253, 6682beb401"
     },
     {
       "criterion": "AC6",
@@ -100,7 +117,7 @@
       "test": "notification_inbox_destinations_test.dart",
       "red": "missing-file error before round 1; mutants F17 to F24 killed",
       "green": "+17: All tests passed",
-      "code": "domain/notification_destination.dart, widgets/notification_inbox_row.dart"
+      "commit": "18b1922629"
     },
     {
       "criterion": "AC7",
@@ -108,7 +125,7 @@
       "test": "backend/src/notifications/notification-inbox.spec.ts :: truthful receipt",
       "red": "received success true without read; mutant M14: 3 failed",
       "green": "Tests: 481 passed (src/notifications)",
-      "code": "notification.controller.ts, notification-records.service.ts"
+      "commit": "18b1922629"
     },
     {
       "criterion": "AC8",
@@ -116,7 +133,7 @@
       "test": "notification_inbox_session_test.dart",
       "red": "mutants F13 to F16 killed",
       "green": "+6: All tests passed",
-      "code": "providers/notification_inbox_controller.dart, screens/notification_inbox_screen.dart"
+      "commit": "18b1922629"
     },
     {
       "criterion": "AC9 (opening marks read)",
@@ -124,7 +141,7 @@
       "test": "notification_inbox_destinations_test.dart",
       "red": "commit 507562d647: Expected ['mark a'], Actual [] (00:05 +12 -5)",
       "green": "+17: All tests passed; mutants O1 to O3 killed",
-      "code": "widgets/notification_inbox_row.dart"
+      "commit": "053a230286"
     },
     {
       "criterion": "AC10 (route)",
@@ -132,60 +149,78 @@
       "test": "notification_inbox_route_test.dart",
       "red": "an admitted session reaches the inbox: Expected '/notifications', Actual '/capability-unavailable' (still red)",
       "green": "signed out, other tenant and unadmitted: 3 passed; 4 of 4 with the proposed rule injected",
-      "code": "notification_routes.dart, core/router/app_router.dart"
+      "commit": "dcd49d2253"
     }
   ],
   "checks": [
-    "catalogue, census and projection specs: 41 suites, 485 tests passed",
-    "src/notifications: 32 suites, 481 tests; statements 98.07% (1019/1039), was 98.05% in round 1",
+    "every census, inventory, coverage-register and catalogue spec: 93 suites, 1085 tests passed (on the head with all fixes)",
+    "src/notifications: 32 suites, 481 tests; statements 98.07% (1019/1039), was 98.05% in round 1; base not measured",
+    "repo-contract: 90 suites, 518 of 519; the one failure was the Dart tree digest, re-pinned, then its file passed 18 of 18",
     "G3.4 domain proofs: academic 59, finance 46, identity-platform 214, all passed; operations=179 tables=316",
-    "node tests: mobile extractor 30, Flutter call census 11, portal call census 21, traceability, unmapped baseline and registration 28, all passed",
-    "apps/flutter/test/features/notifications: 75 passed, 1 failed (the route test above); router and agreement 113 passed; startup, app root, i18n and source scans 38 passed; localisation freshness 2 and guard 4 passed",
-    "backend tsc clean; eslint clean on changed backend files and scripts",
-    "check-release-catalogue failures=0 unmapped_new=0; generate-operation-catalogue --check exit 0; openapi freshness PASS; wire contract, response schemas, Dart name collisions, DTO bindings, tenancy, god-files, mount scope PASS; gates 36 and 43 PASS; check-behavioural-proofs PASS"
+    "node tests: mobile extractor 30, Flutter call census 11, portal call census 21, traceability, unmapped baseline and registration 28, preflight and release build 23, SDK script selftest 17, all passed",
+    "Flutter: test/features/notifications 78 passed 1 failed; test/i18n 44 passed; router and agreement 113 passed; nearby SDK, scan and rule tests 35 passed 3 failed (already_red_on_dev)",
+    "backend tsc clean on the final code (needs NODE_OPTIONS=--max-old-space-size=8192; the default heap runs out); eslint clean on changed backend files and scripts",
+    "catalogue, operation catalogue, openapi freshness, wire contract (849 to 852), response schemas (missing-schema baseline shrank 1360 to 1358), Dart name collisions, DTO bindings, tenancy, god files, mount scope, security inventories, vendored baseline, transport trust, behavioural proofs, gates 36 and 43: PASS"
   ],
-  "generated_diff_review": "openapi.json: 3 operations and 6 new schemas, nothing else. Mobile SDK: additions only. Full SDK: the inbox classes plus a rename of the conversations unread-count response, because the generator had named one inline count schema after the notification route. TypeScript projection: unchanged. The other regenerated files differ only by the three operations",
+  "pins_moved_because_the_counts_moved": [
+    "G3.3 first half: 73 to 74 guard ids, new last operation finance.due_policy.record",
+    "native-bearer.http.spec.ts: census 89 to 92; installed native set stays 7",
+    "production-mode admission census: 176 to 179 entries, 342 to 348 requests (BFF session admitted, native bearer refused 503)",
+    "G3.4 operations 176 to 179; disabled-operation census 169 to 172; Flutter call census 89 to 92, catalogued 13 to 16",
+    "vendored copies under backend/test/fixtures/canonical-mount refreshed by scripts/vendor-backend-jest-inputs.mjs"
+  ],
+  "dart_tree_digest_review": {
+    "pin": "backend/src/common/surface-repo-conformance.baseline.json projectionTreeDigests.dart (FR-011)",
+    "before": "sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713",
+    "after": "sha256:4e6ace83f70bceb1726e428547b2f220a477dff4d5a4a918af2bb24b62369c92",
+    "files": [
+      "brightpath_api.dart and serializers.dart: exports and registrations of the models below",
+      "api/notifications_api.dart: three typed responses, page parameter removed",
+      "added: notification_inbox_item_dto, notification_inbox_meta_dto, notification_inbox_page_dto, notification_read_receipt_dto, notification_route_dto, notification_unread_count_dto (6 new schemas)",
+      "added: notification_controller_get_notifications200_response; changed: notification_controller_get_unread_count200_response",
+      "api/conversations_api.dart, conversations_parent_teacher_controller_unread_count200_response and _data: type name only; the generator had shared one inline count schema named after the notification route"
+    ]
+  },
+  "generated_diff_review": "openapi.json: 3 operations and 6 new schemas, nothing else. Mobile SDK: additions only. Full SDK: see dart_tree_digest_review. TypeScript projection: unchanged. The other regenerated files differ only by the three operations",
   "l10n": {
     "set": "apps/flutter/lib/l10n/notifications/notifications_<locale>.arb",
     "command": "cd apps/flutter && flutter pub get && tool/gen_l10n.sh",
     "untranslated_in_am_ar_fr_ha_sw_yo": "all 21 keys: inboxTitle, inboxRefresh, inboxLoading, inboxUnavailable, inboxUnavailableDetail, inboxEmpty, inboxOffline, inboxRefused, inboxFailed, inboxLoadMore, inboxMoreOffline, inboxMoreFailed, inboxRead, inboxUnread, inboxMarkRead, inboxMarking, inboxMarkFailed, inboxMarkOffline, inboxOpens, inboxUnreadCount, inboxMarkReadLabel",
     "reused": "retry, from the main set"
   },
+  "limits": [
+    "the phone sends a fresh UUID as Idempotency-Key on every tap, which gives no replay protection; repeating mark-read is harmless only because the server write sets status to read",
+    "seen by reading, not tested, present before this work: the router's capability redirect uses a principal that is null while a token refresh hydrates, so a refresh may bounce any gated screen"
+  ],
   "deviations_from_the_brief": [
     "npm run swagger:export was not run as written: backend/.env exists in this clone and the app reads it from the working directory. The same build and export mode ran from an empty folder with the freshness gate's placeholder settings, and that gate matches the result",
     "the route lives in notification_routes.dart and the two clinic routes moved to core/router/clinic_routes.dart: app_router.dart was at its 200 line limit after the formatter rewrapped one call",
     "the controller now depends on NotificationRecordsService, not NotificationService",
     "mark-read sends 200 (it sent 201), the released contract's status"
   ],
-  "what_the_other_owners_must_add": [
-    "route rules owner: route_rule_needed",
-    "reviewer: breaking_exception_needed",
-    "reset-path builder: the freshness test's source-only proof and the guard test's trailing comma",
-    "release authority owner: decide whether the three operations join NATIVE_V1_OPERATION_IDS",
-    "communication owner: GET /communication/notifications still sends tenantId, userId and all metadata (ordered separately by the CTO)",
-    "communication owner: mark-read accepts but does not require an Idempotency-Key and takes no body intent_id; the catalogue declares INTENT_ID and the phone sends the header",
-    "navigation owner: nothing in the app links to /notifications yet, and NotificationRouter does not list it",
-    "environment: cp -cR copied backend/.env into this job checkout; suites run from backend/ in round 1 may have loaded it"
-  ],
   "not_done": [
     "no device, emulator or signed build",
     "full backend and Flutter suites, the canonical Docker backend run and full ci-local-gates",
-    "no independent review yet; the advisor was available once this round",
+    "no independent review: the verify skill asks for verification-gatekeeper and a builder may not start an agent",
     "real-PostgreSQL regression: merge path (no migration and no changed database write)"
   ],
   "picks_for_the_owner": [
     "mark-read answers {success, read}; a missing id and another person's id look the same",
     "a 401 on mark-read is a failed mark, not a lost inbox, because the transport does not resend a POST",
-    "only a failure to connect is shown as offline; a timeout after sending is a failed mark",
+    "offline means nothing reached the server (no connection or rejected certificate); a timeout after sending is a failed mark",
     "a row with no destination is marked only by the button",
     "page size on the phone is 25; the server cap stays 100"
   ],
-  "questions_for_the_owner": [],
+  "questions_for_the_owner": [
+    "feature 09 says a notification is not a message, but the entries carry BP-COMMS-READ-ACK-001, the message read-acknowledgement row. A profile enabling only that row would show the inbox. Should the inbox have its own requirement id?"
+  ],
   "lessons": [
     "launch correction assumed no checkout existed | stopped, then reused it | sonnet-job.sh:8 | test the path first | job row sonnet-fallback-1222.tsv:155",
-    "cataloguing a list route turns on the paging rule, which reads the controller's whole import closure | narrowed the dependency and the query | release-catalogue-list-paging.census.spec.ts | run that census before adding a list entry | 4 violations before, 41 suites pass after",
+    "cataloguing a list route turns on the paging rule, which reads the controller's whole import closure | narrowed the dependency and the query | release-catalogue-list-paging.census.spec.ts | run that census before adding a list entry | 4 violations before, suites pass after",
     "I bound the route rule in a shared file before knowing another builder held it | reverted, file identical to dev | lane named the router, not the rules file | ask before touching a shared table | git status shows it unchanged",
     "backend/.env is present in a prepared job checkout | exported from an empty folder with placeholders | cp -cR of a checkout that has it | refuse to prepare a clone holding .env | find listed backend/.env",
-    "backticks inside a double-quoted search pattern ran as commands | none existed, nothing happened | shell quoting | single quotes for patterns | 'command not found: POST' in the output"
+    "backticks inside a double-quoted search pattern ran as commands | none existed, nothing happened | shell quoting | single quotes for patterns | 'command not found: POST' in the output",
+    "three count pins failed after my first report | ran every census spec, moved the pins | I chose specs by name, and a stale vendored copy kept one green | after any catalogue or route change run vendor --check, then all census specs | 93 suites, 1085 passed",
+    "a token refresh dropped the inbox while the spec said it did not | keyed the provider on identity | the clause was written without a failing test for hydration | one test per clause sentence | red +5 -1, then green; mutant B3 killed"
   ]
 }

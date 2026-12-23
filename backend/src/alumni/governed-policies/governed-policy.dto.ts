@@ -107,4 +107,5 @@ export class PolicyWriteResultDto {
 export class PolicyReceiptPageDto {
   @ApiProperty({ type: [PolicyReceiptDto] }) data!: PolicyReceiptDto[];
   @ApiProperty({ nullable: true, type: String }) nextCursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

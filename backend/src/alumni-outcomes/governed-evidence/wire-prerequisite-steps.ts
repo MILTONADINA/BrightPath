@@ -323,5 +323,6 @@ export async function listWirePrerequisites(
       };
     }),
     next_cursor: rows.length > limit ? page[page.length - 1].id : null,
+    pagination: 'LIVE_KEYSET' as const,
   };
 }

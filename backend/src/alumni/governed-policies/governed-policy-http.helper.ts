@@ -71,4 +71,5 @@ export const pageView = (page: {
 }): PolicyReceiptPageDto => ({
   data: page.data.map(receiptView),
   nextCursor: page.nextCursor,
+  pagination: 'LIVE_KEYSET',
 });

@@ -132,5 +132,6 @@ export async function listGovernedRequests(
   return {
     data: page.data.map(stripTvetDigest),
     next_cursor: page.next_cursor,
+    pagination: 'LIVE_KEYSET' as const,
   };
 }

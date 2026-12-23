@@ -197,6 +197,7 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
       ).toEqual({
         data: [expect.not.objectContaining({ request_digest: 'd' })],
         next_cursor: null,
+        pagination: 'LIVE_KEYSET',
       });
       expect(service.requests).toHaveBeenLastCalledWith(
         'tenant-1',

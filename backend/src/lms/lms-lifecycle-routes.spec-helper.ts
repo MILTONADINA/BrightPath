@@ -79,6 +79,7 @@ export async function lifecycleApp() {
     });
   const tables = {
     lms_governance_versions: memoryTable(),
+    lms_access_decision_drafts: memoryTable(),
     lms_access_policy_versions: memoryTable(),
     lms_guardian_grant_decisions: memoryTable(),
     lms_accommodation_decisions: memoryTable(),

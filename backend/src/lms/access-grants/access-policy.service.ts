@@ -1,7 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
-import { canonicalLmsId } from '../lms-canonical-id';
+import { requireAccessDraft } from './access-draft-check';
+import { canonicalDecision } from './access-inputs';
 import {
   accessScope,
   assertApprover,
@@ -41,10 +42,7 @@ export class LmsAccessPolicyService {
 
   async publish(actor: AccessActor, typed: PublishAccessPolicy) {
     assertDecision(typed);
-    const input = {
-      ...typed,
-      requestedBy: canonicalLmsId(typed.requestedBy),
-    };
+    const input = canonicalDecision(typed);
     if (!(await this.admission.isAdmitted(actor, policyOperation))) {
       unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
     }
@@ -107,6 +105,7 @@ export class LmsAccessPolicyService {
           orderBy: { version_no: 'desc' },
         });
         assertBase(latest?.version_no ?? 0, input.baseVersion);
+        await requireAccessDraft(tx, actor, policyOperation, input);
         const row = await tx.lms_access_policy_versions.create({
           data: {
             ...decisionData(actor, input, policyOperation),

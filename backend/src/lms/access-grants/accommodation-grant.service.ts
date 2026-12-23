@@ -17,6 +17,8 @@ import {
   type AccessAdmissionPort,
   type NamedApproverPort,
 } from './access-governance';
+import { requireAccessDraft } from './access-draft-check';
+import { canonicalAccommodationDecision } from './access-inputs';
 import { auditAccess, requireAccessPolicy } from './access-policy.service';
 import {
   activeDecision,
@@ -46,14 +48,7 @@ export class LmsAccommodationGrantService {
 
   async decide(actor: AccessActor, typed: AccommodationDecisionInput) {
     assertDecision(typed);
-    const input = {
-      ...typed,
-      requestedBy: canonicalLmsId(typed.requestedBy),
-      target: {
-        ...typed.target,
-        studentId: canonicalLmsId(typed.target.studentId),
-      },
-    };
+    const input = canonicalAccommodationDecision(typed);
     if (!(await this.admission.isAdmitted(actor, accommodationOperation)))
       unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
     await assertApprover(
@@ -113,6 +108,7 @@ export class LmsAccommodationGrantService {
           !policyAllows(policy.values, 'accommodationRules', input.target.rule)
         )
           unavailable('LMS.ACCESS.POLICY_DENIED');
+        await requireAccessDraft(tx, actor, accommodationOperation, input);
         let recordRef: string | null = null;
         if (input.state === 'approved') {
           const existing = await tx.lms_accommodation_partitions.findFirst({

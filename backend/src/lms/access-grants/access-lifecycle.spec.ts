@@ -21,6 +21,8 @@ import {
   receiptTarget,
 } from './decision-receipt';
 import { assertGuardianContext } from './guardian-context';
+import { LmsAccessDraftService } from './access-draft.service';
+import { memoryTable } from '../lms-lifecycle.spec-helper';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { ErrorCode } from '../../common/errors/error-codes';
 
@@ -87,6 +89,9 @@ function harness() {
     .mockImplementation(
       (fn: (tx: Prisma.TransactionClient) => Promise<unknown>) => fn(prisma),
     );
+  prisma.lms_access_decision_drafts.findFirst = jest
+    .fn()
+    .mockResolvedValue({ id: 'draft-1' });
   prisma.lms_access_policy_versions.findFirst = jest
     .fn()
     .mockResolvedValue(policy);
@@ -1073,4 +1078,169 @@ describe('J191 channel refusal', () => {
       }
     },
   );
+});
+
+describe('the second person is a stored draft, not a name typed by the approver', () => {
+  const none = () => ({ findFirst: jest.fn().mockResolvedValue(null) });
+
+  it.each([
+    ['policy', 'lms_access_policy_versions'],
+    ['guardian', 'lms_guardian_grant_decisions'],
+    ['accommodation', 'lms_accommodation_decisions'],
+  ] as const)(
+    'refuses a %s decision naming a colleague who stored no draft, and writes nothing',
+    async (family, table) => {
+      const h = harness();
+      Object.assign(h.prisma, { lms_access_decision_drafts: none() });
+      if (family === 'policy')
+        jest
+          .mocked(h.prisma.lms_access_policy_versions.findFirst)
+          .mockResolvedValue(null);
+      if (family === 'accommodation') h.policy.values = accommodationValues;
+      const call = {
+        policy: () => h.policies.publish(actor, pi()),
+        guardian: () => h.guardians.decide(actor, gi()),
+        accommodation: () => h.accommodations.decide(actor, ai()),
+      }[family];
+      await expect(call()).rejects.toMatchObject({
+        response: { code: 'LMS.ACCESS.DRAFT_REQUIRED' },
+      });
+      expect(h.prisma[table].create).not.toHaveBeenCalled();
+      expect(
+        h.prisma.lms_material_guardian_grants.create,
+      ).not.toHaveBeenCalled();
+      expect(
+        h.prisma.lms_accommodation_partitions.create,
+      ).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('a decision needs exactly what its requester drafted', () => {
+  const requester: AccessActor = { ...actor, userId: decision.requestedBy };
+
+  function drafted(admitted = true) {
+    const h = harness();
+    const drafts = memoryTable();
+    Object.assign(h.prisma, { lms_access_decision_drafts: drafts });
+    const admission = { isAdmitted: jest.fn().mockResolvedValue(admitted) };
+    h.prisma.lms_access_policy_versions.findFirst = jest.fn((query) =>
+      Promise.resolve(query?.where?.intent_id ? null : h.policy),
+    );
+    return {
+      ...h,
+      drafts,
+      store: new LmsAccessDraftService(h.prisma, admission),
+    };
+  }
+
+  it('accepts the guardian decision its requester drafted', async () => {
+    const h = drafted();
+    const receipt = await h.store.guardian(requester, gi());
+    expect(receipt).toEqual({ id: h.drafts.rows[0].id, version: 1 });
+    await expect(h.guardians.decide(actor, gi())).resolves.toMatchObject({
+      version: 1,
+    });
+    expect(h.drafts.findFirst).toHaveBeenLastCalledWith({
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+        operation_id: 'lms.access.guardian.decide',
+        intent_id: decision.intentId,
+        drafter_id: decision.requestedBy,
+        request_digest: h.drafts.rows[0].request_digest,
+      },
+      select: { id: true },
+    });
+    expect(jest.mocked(writeAuditWithFact).mock.calls[0][1]).toEqual({
+      data: expect.objectContaining({
+        action: 'lms.access.guardian.decide.draft',
+        user_id: decision.requestedBy,
+        school_id: actor.organizationId,
+      }),
+    });
+  });
+
+  it('accepts the drafted accommodation and keeps none of its evidence', async () => {
+    const h = drafted();
+    h.policy.values = accommodationValues;
+    await h.store.accommodation(requester, ai());
+    expect(JSON.stringify(h.drafts.rows)).not.toContain('school-evidence-1');
+    await expect(h.accommodations.decide(actor, ai())).resolves.toMatchObject({
+      version: 1,
+    });
+  });
+
+  it('accepts the drafted policy, however the requester id is typed', async () => {
+    const h = drafted();
+    h.prisma.lms_access_policy_versions.findFirst = jest
+      .fn()
+      .mockResolvedValue(null);
+    await h.store.policy(requester, {
+      ...pi(),
+      requestedBy: decision.requestedBy.toUpperCase(),
+    });
+    await expect(h.policies.publish(actor, pi())).resolves.toEqual({
+      id: 'policy-2',
+      version: 1,
+    });
+  });
+
+  it('refuses a decision that changes one field of the draft', async () => {
+    const h = drafted();
+    await h.store.guardian(requester, gi());
+    for (const changed of [
+      { ...gi(), target: { ...target, projection: 'content' as const } },
+      { ...gi(), effectiveUntil: new Date('2099-06-01T00:00:00Z') },
+      { ...gi(), reason: 'Another reason' },
+    ])
+      await expect(h.guardians.decide(actor, changed)).rejects.toMatchObject({
+        response: { code: 'LMS.ACCESS.DRAFT_REQUIRED' },
+      });
+    expect(h.prisma.lms_guardian_grant_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another school', { organizationId: 'school-2' }],
+    ['another tenant', { tenantId: 'tenant-2' }],
+  ])('does not count a draft stored in %s', async (_name, elsewhere) => {
+    const h = drafted();
+    await h.store.guardian({ ...requester, ...elsewhere }, gi());
+    await expect(h.guardians.decide(actor, gi())).rejects.toMatchObject({
+      response: { code: 'LMS.ACCESS.DRAFT_REQUIRED' },
+    });
+  });
+
+  it('lets only the named requester store the draft', async () => {
+    const h = drafted();
+    await expect(h.store.guardian(actor, gi())).rejects.toMatchObject({
+      response: { code: 'LMS.ACCESS.DRAFTER_MISMATCH' },
+    });
+    expect(h.drafts.create).not.toHaveBeenCalled();
+  });
+
+  it('stores no draft while the operation is not admitted', async () => {
+    const h = drafted(false);
+    await expect(h.store.guardian(requester, gi())).rejects.toMatchObject({
+      response: { code: 'LMS.ACCESS.OPERATION_NOT_AVAILABLE' },
+    });
+    await expect(
+      new LmsAccessDraftService(h.prisma).guardian(requester, gi()),
+    ).rejects.toMatchObject({
+      response: { code: 'LMS.ACCESS.OPERATION_NOT_AVAILABLE' },
+    });
+    expect(h.drafts.create).not.toHaveBeenCalled();
+  });
+
+  it('replays one draft and refuses other content under its intent', async () => {
+    const h = drafted();
+    const first = await h.store.guardian(requester, gi());
+    await expect(h.store.guardian(requester, gi())).resolves.toEqual(first);
+    await expect(
+      h.store.guardian(requester, { ...gi(), reason: 'Another reason' }),
+    ).rejects.toMatchObject({
+      response: { code: 'LMS.ACCESS.INTENT_CONFLICT' },
+    });
+    expect(h.drafts.rows).toHaveLength(1);
+  });
 });

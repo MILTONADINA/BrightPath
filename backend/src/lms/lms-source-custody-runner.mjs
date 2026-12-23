@@ -305,6 +305,44 @@ try {
     await assert.rejects(db.exec(statement), appendOnly, `${name} was not refused`);
     console.log(`LMS_CUSTODY_HELD ${name}`);
   }
+
+  // The requester's stored draft of an access decision (FR-003, two people).
+  const { LmsAccessDraftService } = require('./access-grants/access-draft.service');
+  const { requireAccessDraft } = require('./access-grants/access-draft-check');
+  const drafts = new LmsAccessDraftService(prisma, { isAdmitted: async () => true });
+  const requester = { tenantId: tenant, organizationId: school, userId: author };
+  const asked = {
+    intentId: 'draft-intent-1', baseVersion: 0, requestedBy: author, reason: 'Review',
+    evidenceRef: 'evidence-1', provenanceRef: 'provenance-1',
+    effectiveFrom: new Date(past), effectiveUntil: new Date(future),
+    family: 'lms_accommodation',
+    values: { purposes: [], projections: [], accommodationRules: ['rule-1'] },
+  };
+  await drafts.policy(requester, asked);
+  const relied = (input) => prisma.$transaction((tx) => requireAccessDraft(
+    tx, { ...requester, userId: approver }, 'lms.access.policy.publish', input,
+  ));
+  await relied(asked);
+  await assert.rejects(relied({ ...asked, reason: 'Other' }), /not available/);
+  console.log('LMS_ACCESS_DRAFT stored matched changed=refused');
+  const privilege = async (role, kind) => (await db.query(
+    `SELECT has_table_privilege($1, 'public.lms_access_decision_drafts', $2) AS ok`, [role, kind],
+  )).rows[0].ok;
+  for (const [role, kind, held] of [
+    ['service_role', 'SELECT', true], ['service_role', 'INSERT', true],
+    ['service_role', 'UPDATE', false], ['service_role', 'DELETE', false],
+    ['anon', 'SELECT', false], ['authenticated', 'INSERT', false],
+  ])
+    assert.equal(await privilege(role, kind), held, `${role} ${kind}`);
+  console.log('LMS_ACCESS_DRAFT grants');
+  for (const [name, statement] of [
+    ['access draft rewrite', `UPDATE public.lms_access_decision_drafts SET intent_id = 'other'`],
+    ['access draft removal', `DELETE FROM public.lms_access_decision_drafts`],
+    ['access draft truncate', `TRUNCATE public.lms_access_decision_drafts`],
+  ]) {
+    await assert.rejects(db.exec(statement), /LMS\.ACCESS\.APPEND_ONLY/, `${name} was not refused`);
+    console.log(`LMS_CUSTODY_HELD ${name}`);
+  }
 } finally {
   await prisma.$disconnect();
   await pool.end();

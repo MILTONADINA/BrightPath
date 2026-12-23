@@ -14,6 +14,7 @@ import {
   SIBLING,
   ADMIN,
   PERSON,
+  OTHER,
   TENANT,
 } from './lms-lifecycle-routes.spec-helper';
 
@@ -289,6 +290,42 @@ const WRITES: [string, string, object, string][] = [
     'LMS.ACCESS.BASE_VERSION_STALE',
   ],
   [
+    'access policy draft',
+    '/lms/access/policy-drafts',
+    {
+      ...decision,
+      family: 'lms_accommodation',
+      values: {
+        purposes: [],
+        projections: [],
+        accommodationRules: ['rule-1'],
+      },
+      baseVersion: 0,
+    },
+    'LMS.ACCESS.DRAFTER_MISMATCH',
+  ],
+  [
+    'guardian decision draft',
+    '/lms/access/guardian-decision-drafts',
+    { ...decision, state: 'approved', target },
+    'LMS.ACCESS.DRAFTER_MISMATCH',
+  ],
+  [
+    'accommodation decision draft',
+    '/lms/access/accommodation-decision-drafts',
+    {
+      ...decision,
+      state: 'approved',
+      target: {
+        studentId: STUDENT,
+        rule: 'rule-1',
+        evidenceState: 'clear',
+        evidence: {},
+      },
+    },
+    'LMS.ACCESS.DRAFTER_MISMATCH',
+  ],
+  [
     'discussion policy publish',
     '/lms/evidence/discussion-policies',
     { ...evidence, appealWindowDays: 1, quarantineHidesDescendants: true },
@@ -382,4 +419,22 @@ it('answers a guardian only about their own grant', async () => {
     ),
   });
   expect(answer.body.code).toBe('LMS.ACCESS.GUARDIAN_SCOPE_DENIED');
+});
+
+it('publishes through two signed-in people: the requester drafts, another decides', async () => {
+  const body = {
+    ...decision,
+    requestedBy: OTHER,
+    family: 'lms_accommodation',
+    values: { purposes: [], projections: [], accommodationRules: ['rule-1'] },
+    baseVersion: 2,
+  };
+  const before = await post('/lms/access/policies', body);
+  expect(before.body.code).toBe('LMS.ACCESS.DRAFT_REQUIRED');
+  t.session.user = { sub: OTHER, tenant_id: TENANT };
+  await post('/lms/access/policy-drafts', body).expect(201);
+  t.session.user = { sub: PERSON, tenant_id: TENANT };
+  const published = await post('/lms/access/policies', body);
+  expect(published.status).toBe(201);
+  expect(published.body.version).toBe(3);
 });

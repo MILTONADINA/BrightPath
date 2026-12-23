@@ -8,6 +8,8 @@ import {
   REFUSE_ACCESS_ADMISSION,
   type AccessAdmissionPort,
 } from './access-governance';
+import { LmsAccessDraftService } from './access-draft.service';
+import { LmsAccessDraftsController } from './lms-access-drafts.controller';
 import { LmsAccessDecisionReadsController } from './lms-access-decision-reads.controller';
 import { LmsAccessPolicyReadsController } from './lms-access-policy-reads.controller';
 import { LmsAccessReads } from './lms-access-reads.service';
@@ -21,6 +23,7 @@ import { LmsChannelAuthorizationService } from './channel-authorization.service'
   imports: [PrismaModule, LmsApproverBindingsModule],
   controllers: [
     LmsAccessController,
+    LmsAccessDraftsController,
     LmsAccessPolicyReadsController,
     LmsAccessDecisionReadsController,
   ],
@@ -39,6 +42,12 @@ import { LmsChannelAuthorizationService } from './channel-authorization.service'
         admission: AccessAdmissionPort,
       ) => new service(prisma, approvers, admission),
     })),
+    {
+      provide: LmsAccessDraftService,
+      inject: [PrismaService, LMS_ACCESS_ADMISSION],
+      useFactory: (prisma: PrismaService, admission: AccessAdmissionPort) =>
+        new LmsAccessDraftService(prisma, admission),
+    },
     LmsAccessReads,
     LmsChannelAuthorizationService,
   ],

@@ -42,5 +42,13 @@ it('retains referenced LMS sources and refuses a revoked grant through real Pris
   ])
     expect(output).toContain(`LMS_GOVERNED_WRITES ${proof}`);
   expect(output).toContain('LMS_CUSTODY_HELD governed record rewrite');
+  for (const draft of [
+    'LMS_ACCESS_DRAFT stored matched changed=refused',
+    'LMS_ACCESS_DRAFT grants',
+    'LMS_CUSTODY_HELD access draft rewrite',
+    'LMS_CUSTODY_HELD access draft removal',
+    'LMS_CUSTODY_HELD access draft truncate',
+  ])
+    expect(output).toContain(draft);
   process.stdout.write(output);
 }, 310_000);

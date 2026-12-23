@@ -29595,6 +29595,21 @@ model lms_access_policy_versions {
   @@schema("public")
 }
 
+/// A requester's own stored draft of an access decision; only its digest is kept.
+model lms_access_decision_drafts {
+  operation_id    String
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String
+  drafter_id      String   @db.Uuid
+  request_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, operation_id, intent_id, drafter_id], map: "lms_access_draft_intent_key")
+  @@schema("public")
+}
+
 model lms_guardian_grant_decisions {
   operation_id    String
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

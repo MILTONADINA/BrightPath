@@ -1,6 +1,5 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { canonicalLmsId } from '../lms-canonical-id';
 import { LMS_GUARDIAN_PURPOSE } from '../lms-content.helper';
 import {
   accessScope,
@@ -18,6 +17,8 @@ import {
   type AccessAdmissionPort,
   type NamedApproverPort,
 } from './access-governance';
+import { requireAccessDraft } from './access-draft-check';
+import { canonicalGuardianDecision } from './access-inputs';
 import { auditAccess, requireAccessPolicy } from './access-policy.service';
 import {
   assertGuardianContext,
@@ -44,11 +45,7 @@ export class LmsGuardianGrantService {
 
   async decide(actor: AccessActor, typed: GuardianDecisionInput) {
     assertDecision(typed);
-    const input = {
-      ...typed,
-      requestedBy: canonicalLmsId(typed.requestedBy),
-      target: canonicalGuardianTarget(typed.target),
-    };
+    const input = canonicalGuardianDecision(typed);
     if (!(await this.admission.isAdmitted(actor, guardianOperation)))
       unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
     await assertApprover(
@@ -111,6 +108,7 @@ export class LmsGuardianGrantService {
           !policyAllows(policy.values, 'projections', input.target.projection)
         )
           unavailable('LMS.ACCESS.POLICY_DENIED');
+        await requireAccessDraft(tx, actor, guardianOperation, input);
         let recordRef: string | null = null;
         if (input.state === 'approved') {
           await assertGuardianContext(tx, actor, input.target);

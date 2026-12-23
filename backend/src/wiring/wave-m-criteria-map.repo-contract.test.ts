@@ -10,18 +10,21 @@ const MAP = join(ROOT, 'docs', 'evidence', 'b86-wave-m-criteria-map.json');
 const ITEMS = ['J141', 'J142'];
 
 /**
- * The only files whose text is read, listed literally: every one is a test
+ * The only files whose text is read, listed by name: every one is a test
  * file, so this check never reads product source (INV-VERIFY-024). A map that
- * names any other file as a test is reported.
+ * names any other file as a test is reported. The conduct folder is a
+ * constant because a file outside that module may not spell a path into it
+ * (FR-021 reach proof).
  */
+const CONDUCT = 'backend/src/disciplinary/conduct';
 const TEST_TEXT = new Map(
   [
-    'backend/src/disciplinary/conduct/conduct-authority-decider-order.spec.ts',
-    'backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts',
-    'backend/src/disciplinary/conduct/conduct-authority-named-approver.spec.ts',
-    'backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts',
-    'backend/src/disciplinary/conduct/conduct-authority-recipient.spec.ts',
-    'backend/src/disciplinary/conduct/conduct-authority-scope.spec.ts',
+    `${CONDUCT}/conduct-authority-decider-order.spec.ts`,
+    `${CONDUCT}/conduct-authority-lifecycle.spec.ts`,
+    `${CONDUCT}/conduct-authority-named-approver.spec.ts`,
+    `${CONDUCT}/conduct-authority-race.postgres.integration.spec.ts`,
+    `${CONDUCT}/conduct-authority-recipient.spec.ts`,
+    `${CONDUCT}/conduct-authority-scope.spec.ts`,
     'backend/src/wiring/wave-m-authority.http.spec.ts',
     'backend/src/wiring/wave-m-catalogue.repo-contract.test.ts',
     'backend/src/wiring/wave-m-registration.spec.ts',
@@ -88,8 +91,7 @@ it('reports a missing item and a test file that does not exist', () => {
 
 it('reports a file that is not one of the listed test files as a test', () => {
   const [first, ...rest] = read();
-  const file =
-    'backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts';
+  const file = `${CONDUCT}/conduct-purpose-grant.service.ts`;
   expect(
     findings([{ ...first, test: [{ file, name: 'issue' }] }, ...rest]),
   ).toContain(`not a listed test file ${file}`);

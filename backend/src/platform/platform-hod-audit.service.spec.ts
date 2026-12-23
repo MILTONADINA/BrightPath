@@ -107,6 +107,8 @@ describe('PlatformHodAuditService', () => {
       expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
         where: {
           user_id: 'u1',
+          tenant_id: null,
+          organization_id: null,
           role: {
             in: ['platform_admin', 'super_admin'],
             mode: 'insensitive',

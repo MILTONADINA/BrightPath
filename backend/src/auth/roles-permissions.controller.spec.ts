@@ -74,9 +74,11 @@ describe('RolesPermissionsController', () => {
         expect.objectContaining({
           user_id: 'target-user',
           OR: [{ tenant_id: 't-A' }],
-          role: { in: expect.arrayContaining(['platform_admin', 'owner']) },
+          role: { in: expect.arrayContaining(['owner']) },
         }),
       );
+      // INV-AUTHZ-350: a platform label is no authority inside a tenant.
+      expect(where.role.in).not.toContain('platform_admin');
     });
 
     it('does NOT leak a cross-tenant platform_admin (target out of tenant => deny)', async () => {
@@ -350,7 +352,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     const roles: string[] =
       prisma.user_roles.findFirst.mock.calls[0][0].where.role.in;
     expect(roles).not.toContain('nurse');
-    expect(roles.sort()).toEqual(['owner', 'platform_admin']);
+    expect(roles.sort()).toEqual(['owner']);
 
     // Specification review: with no inventory the custody and disclosure
     // threats are named and admission is refused without a capability owner.

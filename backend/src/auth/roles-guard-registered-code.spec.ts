@@ -138,7 +138,8 @@ const TABLE: readonly Row[] = [
     assigned: ['platform_admin'],
     required: [A.ADMIN],
     allowed: false,
-    message: insufficient([A.ADMIN]),
+    // INV-AUTHZ-350: the label is dropped, so no role remains.
+    message: NO_ROLES,
   },
   {
     name: 'tenant-less teacher on a platform route',

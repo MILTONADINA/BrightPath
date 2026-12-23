@@ -127,7 +127,7 @@ describe('QueueStatusService', () => {
   });
 
   it('tenant scope wins even for a platform admin who has a tenant', async () => {
-    grant('u-platform', APP_ROLES.PLATFORM_ADMIN, 'tenant-1');
+    grant('u-platform', APP_ROLES.ADMIN, 'tenant-1');
     grant('u-platform', APP_ROLES.PLATFORM_ADMIN, null);
     await service.getStatus({ tenantId: 'tenant-1', userId: 'u-platform' });
     expect(count).toHaveBeenCalled();
@@ -136,6 +136,14 @@ describe('QueueStatusService', () => {
         expect.objectContaining({ tenant_id: 'tenant-1' }),
       );
     }
+  });
+
+  it('a platform label on a school account gives no queue view (INV-AUTHZ-350)', async () => {
+    grant('u-school', APP_ROLES.PLATFORM_ADMIN, 'tenant-1');
+    await expect(
+      service.getStatus({ tenantId: 'tenant-1', userId: 'u-school' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(count).not.toHaveBeenCalled();
   });
 
   // Global scope is granted by a GLOBAL platform-admin capability row, never

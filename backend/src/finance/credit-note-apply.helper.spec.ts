@@ -30,6 +30,8 @@ describe('assertPlatformAdminCaller', () => {
     expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
       where: {
         user_id: 'platform-user',
+        tenant_id: null,
+        organization_id: null,
         role: {
           in: ['platform_admin', 'super_admin'],
           mode: 'insensitive',

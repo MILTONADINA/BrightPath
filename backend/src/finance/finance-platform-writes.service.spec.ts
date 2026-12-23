@@ -447,6 +447,8 @@ describe('FinancePlatformWritesService', () => {
     expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
       where: {
         user_id: U,
+        tenant_id: null,
+        organization_id: null,
         role: {
           in: ['platform_admin', 'super_admin'],
           mode: 'insensitive',

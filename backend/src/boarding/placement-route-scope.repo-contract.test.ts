@@ -17,13 +17,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { BoardingModule } from './boarding.module';
 
 /*
- * BP-BOARDING-PLACE-001 through the real route. The person holds everything a
- * placement can ask for: a school role grant, a role label and BOARDING_PLACE
- * for the dormitory. Only SupabaseGuard is stubbed, for the session. This file
- * reads supabase/, so it is a repo-contract test (gate [84]).
- *
- * RED today, and kept red: the route is @SkipRoles(), RolesGuard returns before
- * it sets the school scope, and the service reads no scope as no school.
+ * BP-BOARDING-PLACE-001 through the real route: the school comes from the room
+ * row under the caller's tenant. People hold access_grants rows only; only
+ * SupabaseGuard is stubbed, for the session. This file reads supabase/, so it
+ * is a repo-contract test (gate [84]). The route was unreachable for everyone
+ * while it was @SkipRoles() with nothing setting the school scope.
  */
 const REPO = resolve(__dirname, '../../..');
 const SERVER = join(
@@ -39,34 +37,86 @@ const tenant = ref(1);
 const school = ref(2);
 const placer = ref(5);
 const other = ref(6);
-const dormitory = ref(20);
-const room = ref(30);
+const sibling = ref(3);
+const otherTenant = ref(8);
+const otherSchool = ref(9);
 const learner = ref(31);
+/** One dormitory with one room at each school. */
+const places = [
+  { tenant, school, dormitory: ref(20), room: ref(30) },
+  { tenant, school: sibling, dormitory: ref(21), room: ref(32) },
+  {
+    tenant: otherTenant,
+    school: otherSchool,
+    dormitory: ref(22),
+    room: ref(33),
+  },
+] as const;
+const [home, away, foreign] = places;
 
 let server: ChildProcess;
 let prisma: PrismaService;
 let app: INestApplication;
+let caller = placer;
+let impersonation: string | undefined;
 
-async function seed(): Promise<void> {
-  await prisma.tenants.create({
+/** A live teacher grant: how an invited staff member holds a school. */
+function staffGrant(person: string) {
+  return prisma.access_grants.create({
     data: {
-      id: tenant,
-      name: 'Placement route',
-      type: 'school',
-      slug: 'placement-route',
-      country_code: 'KE',
-      status: 'active',
-      subscription_status: 'active',
+      tenant_id: tenant,
+      organization_id: school,
+      principal_id: person,
+      scope_kind: 'SCHOOL',
+      status: 'ACTIVE',
+      role: 'teacher',
+      granted_by: person === placer ? other : placer,
+      operations: [...ROLE_CAPABILITIES.teacher],
+      effective_from: new Date('2000-01-01Z'),
+      mfa_condition: 'NONE',
+      intent_id: randomUUID(),
+      request_digest: 'test-digest',
+      grant_key: `test-teacher-${person}`,
     },
   });
-  await prisma.$transaction(async (tx) => {
-    await tx.organizations.create({
-      data: { id: school, tenant_id: tenant, name: 'School', type: 'school' },
+}
+
+async function seed(): Promise<void> {
+  for (const [id, slug] of [
+    [tenant, 'placement-route'],
+    [otherTenant, 'placement-route-other'],
+  ]) {
+    await prisma.tenants.create({
+      data: {
+        id,
+        name: slug,
+        type: 'school',
+        slug,
+        country_code: 'KE',
+        status: 'active',
+        subscription_status: 'active',
+      },
     });
-    await tx.schools.create({
-      data: { tenant_id: tenant, organization_id: school, name: 'School' },
+  }
+  for (const place of places) {
+    await prisma.$transaction(async (tx) => {
+      await tx.organizations.create({
+        data: {
+          id: place.school,
+          tenant_id: place.tenant,
+          name: place.school,
+          type: 'school',
+        },
+      });
+      await tx.schools.create({
+        data: {
+          tenant_id: place.tenant,
+          organization_id: place.school,
+          name: place.school,
+        },
+      });
     });
-  });
+  }
   for (const id of [placer, other]) {
     const email = `${id}@example.invalid`;
     await prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${id}::uuid)`;
@@ -76,35 +126,14 @@ async function seed(): Promise<void> {
       VALUES (${id}::uuid, ${tenant}::uuid, ${school}::uuid, 'active')
       ON CONFLICT (id) DO UPDATE SET status = 'active', tenant_id = EXCLUDED.tenant_id, organization_id = EXCLUDED.organization_id`;
   }
-  await prisma.user_roles.create({
-    data: {
-      tenant_id: tenant,
-      organization_id: school,
-      user_id: placer,
-      role: 'teacher',
-    },
-  });
-  await prisma.access_grants.create({
-    data: {
-      tenant_id: tenant,
-      organization_id: school,
-      principal_id: placer,
-      scope_kind: 'SCHOOL',
-      status: 'ACTIVE',
-      role: 'teacher',
-      granted_by: other,
-      operations: [...ROLE_CAPABILITIES.teacher],
-      effective_from: new Date('2000-01-01Z'),
-      mfa_condition: 'NONE',
-      intent_id: randomUUID(),
-      request_digest: 'test-digest',
-      grant_key: 'test-teacher-placer',
-    },
-  });
-  await prisma.$executeRaw`INSERT INTO public.dormitories(id, tenant_id, organization_id, name, capacity)
-    VALUES (${dormitory}::uuid, ${tenant}::uuid, ${school}::uuid, 'Proof dormitory', 1)`;
-  await prisma.$executeRaw`INSERT INTO public.dormitory_rooms(id, tenant_id, dormitory_id, room_number, capacity)
-    VALUES (${room}::uuid, ${tenant}::uuid, ${dormitory}::uuid, 'R-1', 1)`;
+  await staffGrant(placer);
+  await staffGrant(other);
+  for (const place of places) {
+    await prisma.$executeRaw`INSERT INTO public.dormitories(id, tenant_id, organization_id, name, capacity)
+      VALUES (${place.dormitory}::uuid, ${place.tenant}::uuid, ${place.school}::uuid, 'Proof dormitory', 1)`;
+    await prisma.$executeRaw`INSERT INTO public.dormitory_rooms(id, tenant_id, dormitory_id, room_number, capacity)
+      VALUES (${place.room}::uuid, ${place.tenant}::uuid, ${place.dormitory}::uuid, 'R-1', 1)`;
+  }
   await prisma.students.create({
     data: {
       id: learner,
@@ -136,25 +165,30 @@ async function seed(): Promise<void> {
       intent_id: randomUUID(),
     },
   });
-  await prisma.boarding_placement_assignments.create({
-    data: {
-      tenant_id: tenant,
-      organization_id: school,
-      dormitory_id: dormitory,
-      staff_user_id: placer,
-      capability: 'BOARDING_PLACE',
-      granted_by: other,
-      granted_at: new Date('2026-01-01Z'),
-    },
-  });
+  // BOARDING_PLACE at home and at the sibling school, where the placer holds no
+  // grant: the assignment alone must not admit there.
+  for (const place of [home, away]) {
+    await prisma.boarding_placement_assignments.create({
+      data: {
+        tenant_id: tenant,
+        organization_id: place.school,
+        dormitory_id: place.dormitory,
+        staff_user_id: placer,
+        capability: 'BOARDING_PLACE',
+        granted_by: other,
+        granted_at: new Date('2026-01-01Z'),
+      },
+    });
+  }
 }
 
 async function application(): Promise<INestApplication> {
   const signedIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
       context.switchToHttp().getRequest<{ user?: object }>().user = {
-        sub: placer,
+        sub: caller,
         tenant_id: tenant,
+        impersonationSessionId: impersonation,
       };
       return true;
     },
@@ -209,26 +243,61 @@ afterAll(async () => {
   await closed;
 });
 
-it('POST /boarding/placements places a learner for a person who holds BOARDING_PLACE', async () => {
-  const placed = await request(app.getHttpServer())
-    .post('/api/v1/boarding/placements')
-    .send({
-      intent_id: randomUUID(),
-      learner_id: learner,
-      room_id: room,
-      bed_number: '1',
-      start_date: '2026-02-01',
-      reason: 'Proof placement',
-    });
-
-  const { error } = placed.body as { error?: { message?: string } };
-  expect({ status: placed.status, refusal: error?.message }).toEqual({
-    status: 201,
-    refusal: undefined,
+const place = (roomId: string) =>
+  request(app.getHttpServer()).post('/api/v1/boarding/placements').send({
+    intent_id: randomUUID(),
+    learner_id: learner,
+    room_id: roomId,
+    bed_number: '1',
+    start_date: '2026-02-01',
+    reason: 'Proof placement',
   });
-  await expect(
-    prisma.bed_allocations.count({
-      where: { tenant_id: tenant, student_id: learner },
-    }),
-  ).resolves.toBe(1);
+const answer = (res: { status: number; body: unknown }) => ({
+  status: res.status,
+  refusal: (res.body as { error?: { message?: string } }).error?.message,
+});
+const placed = () =>
+  prisma.bed_allocations.count({ where: { tenant_id: tenant } });
+const notFound = { status: 404, refusal: 'Room not found' };
+
+describe('BP-BOARDING-PLACE-001 placement route admission', () => {
+  beforeEach(() => {
+    caller = placer;
+    impersonation = undefined;
+  });
+
+  it('AS-PR-AC2: a room of a sibling school is not found and nothing is written', async () => {
+    expect(answer(await place(away.room))).toEqual(notFound);
+    await expect(placed()).resolves.toBe(0);
+  });
+
+  it('AS-PR-AC3: a room of another tenant and a missing room are not found', async () => {
+    expect(answer(await place(foreign.room))).toEqual(notFound);
+    expect(answer(await place(ref(99)))).toEqual(notFound);
+    await expect(placed()).resolves.toBe(0);
+  });
+
+  it('AS-PR-AC4: a support session is answered as for a missing room', async () => {
+    impersonation = ref(98);
+    expect(answer(await place(home.room))).toEqual(notFound);
+    await expect(placed()).resolves.toBe(0);
+  });
+
+  it('AS-PR-AC5: staff of the school without BOARDING_PLACE are refused', async () => {
+    caller = other;
+    const refused = await place(home.room);
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({
+      error: { code: 'BOARDING_CAPABILITY_REQUIRED' },
+    });
+    await expect(placed()).resolves.toBe(0);
+  });
+
+  it('AS-PR-AC1: a grant holder with BOARDING_PLACE places a learner', async () => {
+    expect(answer(await place(home.room))).toEqual({
+      status: 201,
+      refusal: undefined,
+    });
+    await expect(placed()).resolves.toBe(1);
+  });
 });

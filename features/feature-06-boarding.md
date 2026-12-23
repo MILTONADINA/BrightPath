@@ -189,6 +189,17 @@ Acceptance, for each of the two lifecycles (PROVISIONAL, CTO ruling 2026-12-23, 
 - **AS-BA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409).
 - **AS-BA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
 
+- **Placement route admission (BP-BOARDING-PLACE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: `POST /boarding/placements` MUST take the school from the stored room under the caller's tenant, never from the request. Only a live staff member of that school (feature-30 FR-072) outside a support session is admitted, and the service still requires `BOARDING_PLACE` for the dormitory.
+
+Acceptance of the placement route (PROVISIONAL, ledger BM-152):
+
+- **AS-PR-AC1**: A staff member who holds only access grants and `BOARDING_PLACE` for the dormitory places a learner.
+- **AS-PR-AC2**: A room of a sibling school where the caller is not staff answers 404 "Room not found", even when a `BOARDING_PLACE` assignment names the caller there.
+- **AS-PR-AC3**: A room of another tenant and a room that does not exist answer the same 404 "Room not found".
+- **AS-PR-AC4**: A support or impersonated session answers the same 404 "Room not found".
+- **AS-PR-AC5**: A staff member of the school without `BOARDING_PLACE` is refused (403 `BOARDING_CAPABILITY_REQUIRED`).
+- Every refusal above writes nothing.
+
 ## Assumptions
 
 - FIRST_SCHOOL_PORTAL_V1 (draft) lists none of the nine boarding rows; the LB-04 planning default is a fee-charging day school with "no boarding, transport or clinic". The family is specified in full but ships disabled.

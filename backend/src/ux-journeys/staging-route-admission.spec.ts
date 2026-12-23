@@ -144,8 +144,11 @@ function database(world: World = {}) {
         role: 'school_administrator',
         organization_id: SIBLING,
       }),
-      grant(APPROVER, { role: 'teacher' }),
-      grant(APPROVER, { role: 'teacher', organization_id: SIBLING }),
+      // A live staff grant at the session's school is the membership.
+      grant(APPROVER, {
+        role: 'teacher',
+        organization_id: world.approverAt ?? SCHOOL,
+      }),
       grant(DRAFTER, { role: 'teacher' }),
       nomination(world.nomination),
       ...(world.conflicting
@@ -184,15 +187,8 @@ function database(world: World = {}) {
       profile(APPROVER, world.approverAt ?? SCHOOL),
       profile(DRAFTER, SCHOOL),
     ]),
-    // The approver is a member of the school their session acts in.
-    user_roles: table([
-      {
-        id: 'member-1',
-        tenant_id: TENANT,
-        organization_id: world.approverAt ?? SCHOOL,
-        user_id: APPROVER,
-      },
-    ]),
+    // Membership is the live staff grant above; no role label row is seeded.
+    user_roles: table(),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
     public_users: table(),

@@ -1,14 +1,9 @@
 {
-  "verdict": "PARTIAL: round 2b. The inbox is CODED, NOT ENABLED. Open: keeping the released page parameter breaks INV-VERIFY-202; three pins wait for the joiner; the reset-path l10n files are still to be stacked",
+  "verdict": "PARTIAL: stacked on the accepted reset path. The inbox is CODED, NOT ENABLED. Open: the owner's breaking-change exception (BM-010) and three pins for the joiner",
   "branch": "feature/flutter-notification-inbox-20261222",
-  "base": "44978dfb4c",
-  "conflict_for_the_cto": {
-    "ruling": "round 2 ruling (2): keep query parameter page on GET /api/v1/notifications, ignored and deprecated",
-    "clause": "INV-VERIFY-202: a catalogued LIVE_KEYSET list MUST NOT take a page, offset or skip parameter",
-    "effect": "release-catalogue/release-catalogue-list-paging.census.spec.ts line 165 adds OFFSET_PARAM for this binding; deprecated is not looked at",
-    "how_known": "read from the census code; the census was not run (owner order O84)",
-    "choices": "an owner exception for removing page (undo commit 1d69c619a4); an owner amendment of the clause for a deprecated ignored parameter; or no catalogue entry for the list"
-  },
+  "base": "44978dfb4c, with 0e21861de3 merged in (7a05b6b94f)",
+  "awaiting_the_owner": "removed-parameter GET /api/v1/notifications query:page: exception entry awaits the owner (BM-010)",
+  "page_parameter_history": "CTO ruling (2) kept page as a deprecated ignored parameter (1d69c619a4). INV-VERIFY-202 forbids page on a catalogued cursor list, so the CTO withdrew it and 257517f8cc undoes that commit. The list stays catalogued and page stays removed; no entry was added to scripts/openapi-breaking-exceptions.json",
   "coded_not_enabled": "The three entries are DISABLED and the operations are not in NATIVE_V1_OPERATION_IDS (backend/src/release-authority/native-execution-policy.helper.ts), so a release runtime refuses the phone. Adding them is a release decision (CTO ruling 3).",
   "requirement_id": {
     "id": "BP-COMMS-READ-ACK-001",
@@ -19,7 +14,7 @@
     {
       "pin": "backend/src/common/surface-repo-conformance.baseline.json projectionTreeDigests.dart",
       "committed": "sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713",
-      "observed": "sha256:4e6ace83f70bceb1726e428547b2f220a477dff4d5a4a918af2bb24b62369c92 at 71b9e0614c; the page argument added since changes it again (not measured)",
+      "observed": "sha256:4e6ace83f70bceb1726e428547b2f220a477dff4d5a4a918af2bb24b62369c92 at 71b9e0614c; packages/ at this head is identical to that commit",
       "red": "surface-repo-conformance.repo-contract.test.ts, FR-011 projection identities"
     },
     {
@@ -43,10 +38,34 @@
     "script-written: release-catalogue-unmapped.baseline (3 lines removed), .openapi-response-schema-baseline.json (1360 to 1358), production-mode admission census, call censuses and their vendored copies"
   ],
   "red_on_this_head": [
-    "release-catalogue-list-paging.census.spec.ts (conflict_for_the_cto; read, not run)",
-    "the three tests under pins_the_joiner_must_measure (not rerun after the revert, per O84)",
-    "check-cross-surface-source-proofs.mjs: the copied gen_l10n_freshness_test.dart (replaced by the reset-path head)",
-    "flutter analyze: one info in the copied gen_l10n_guard_test.dart (replaced by the reset-path head)"
+    "check-openapi-breaking.mjs: query:page removed (awaiting_the_owner; blocks main, not dev)",
+    "the three tests under pins_the_joiner_must_measure (not rerun after the revert, per O84)"
+  ],
+  "not_rerun_after_the_merge": [
+    "check-cross-surface-source-proofs.mjs: the source-reading test it named is replaced by the reset path's version",
+    "check-flutter-release-calls.mjs --check and the security inventories: the merged reset path changes Flutter files they may record"
+  ],
+  "stacking": {
+    "merge": "7a05b6b94f",
+    "taken_whole": "tool/gen_l10n.sh and test/i18n/gen_l10n_{freshness,guard}_test.dart, identical to 0e21861de3",
+    "conflicts_outside_those": "lib/app_root.dart and lib/startup_recovery.dart: both sides registered a delegate at the same spot; both are kept",
+    "regenerated": "tool/gen_l10n.sh; the eight notification files came out unchanged"
+  },
+  "spec_test_runs_on_the_final_code": [
+    "notification-inbox.spec.ts Tests: 33 passed, 33 total",
+    "notification-inbox.entries.spec.ts Tests: 5 passed, 5 total",
+    "notification_inbox_unavailable_test.dart +4: All tests passed",
+    "notification_session_binding_test.dart +8: All tests passed",
+    "notification_inbox_states_test.dart +20: All tests passed",
+    "notification_inbox_controller_test.dart +2: All tests passed",
+    "notification_generated_feed_test.dart +18: All tests passed",
+    "notification_inbox_destinations_test.dart +17: All tests passed",
+    "notification_inbox_session_test.dart +6: All tests passed",
+    "notification_inbox_route_test.dart +4: All tests passed",
+    "gen_l10n_freshness_test.dart +3: All tests passed",
+    "gen_l10n_guard_test.dart +4: All tests passed",
+    "fr_010_prototype_destinations_test.dart +7: All tests passed",
+    "flutter analyze: No issues found; backend tsc --noEmit: clean"
   ],
   "already_red_on_dev": {
     "what": "apps/flutter/test/core/offline/configured_commit_reconcile_test.dart: 3 tests",
@@ -59,17 +78,13 @@
       "tests": "notification_inbox_route_test.dart 00:01 +4: All tests passed; fr_010_prototype_destinations_test.dart 00:00 +7: All tests passed",
       "note": "fr_010 pins which rules carry an operation id and gained this entry. My earlier statement that no test required the route to stay unbound was wrong"
     },
-    "page_parameter": {
-      "commit": "1d69c619a4",
-      "red": "accepts the retired page number and changes nothing with it: BadRequestException (1 failed, 32 passed)",
-      "green": "notification-inbox.spec.ts Tests: 33 passed, 33 total"
-    },
+    "page_parameter": { "commit": "1d69c619a4", "undone_by": "257517f8cc" },
     "pin_reverts": { "commit": "9df9c5d10c" }
   },
   "spec_map": [
     { "criterion": "AC1", "clause": "NI-1", "test": "notification-inbox.spec.ts", "commit": "18b1922629" },
     { "criterion": "AC2", "clause": "NI-2", "test": "notification-inbox.spec.ts", "commit": "18b1922629" },
-    { "criterion": "AC3", "clause": "NI-3", "test": "notification-inbox.spec.ts", "commit": "01d0b74486, 1d69c619a4" },
+    { "criterion": "AC3", "clause": "NI-3", "test": "notification-inbox.spec.ts", "commit": "01d0b74486" },
     { "criterion": "AC4", "clause": "NI-5", "test": "notification_inbox_unavailable_test.dart, notification_session_binding_test.dart", "commit": "dcd49d2253, 6682beb401" },
     { "criterion": "AC5", "clause": "NI-6", "test": "notification_inbox_states_test.dart, notification_inbox_controller_test.dart, notification_generated_feed_test.dart", "commit": "dcd49d2253, 6682beb401" },
     { "criterion": "AC6", "clause": "NI-8", "test": "notification_inbox_destinations_test.dart", "commit": "18b1922629" },
@@ -84,7 +99,7 @@
     "untranslated_in_am_ar_fr_ha_sw_yo": "all 21 keys: inboxTitle, inboxRefresh, inboxLoading, inboxUnavailable, inboxUnavailableDetail, inboxEmpty, inboxOffline, inboxRefused, inboxFailed, inboxLoadMore, inboxMoreOffline, inboxMoreFailed, inboxRead, inboxUnread, inboxMarkRead, inboxMarking, inboxMarkFailed, inboxMarkOffline, inboxOpens, inboxUnreadCount, inboxMarkReadLabel",
     "reused": "retry, from the main set"
   },
-  "generated_diff_review": "openapi.json: 3 operations, 6 new schemas and the deprecated page parameter. Mobile SDK: additions only. Full SDK: the inbox classes, and a type-name change on the conversations unread-count response (the generator had shared one inline count schema named after the notification route). TypeScript projection: unchanged",
+  "generated_diff_review": "openapi.json: 3 operations and 6 new schemas; page removed from the list. Mobile SDK: additions only. Full SDK: the inbox classes, and a type-name change on the conversations unread-count response (the generator had shared one inline count schema named after the notification route). TypeScript projection: unchanged",
   "limits": [
     "the phone sends a fresh UUID as Idempotency-Key on every tap, which gives no replay protection; repeating mark-read is harmless only because the server write sets status to read",
     "seen by reading, not tested, present before this work: the router's capability redirect uses a principal that is null while a token refresh hydrates, so a refresh may bounce any gated screen"
@@ -96,7 +111,7 @@
     "mark-read sends 200 (it sent 201), the released contract's status"
   ],
   "what_the_other_owners_must_add": [
-    "CTO: conflict_for_the_cto",
+    "owner: awaiting_the_owner",
     "joiner: pins_the_joiner_must_measure",
     "communication owner: GET /communication/notifications still sends tenantId, userId and all metadata (ordered separately by the CTO)",
     "communication owner: mark-read accepts but does not require an Idempotency-Key and takes no body intent_id; the catalogue declares INTENT_ID",

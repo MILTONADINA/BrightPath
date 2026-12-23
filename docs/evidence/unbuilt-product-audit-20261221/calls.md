@@ -93,3 +93,14 @@ The stored census yielded ten explicit missing-handler candidates; source review
 ## Source-only academic-policy prerequisite
 
 backend/src/academic-publication/academic-publication-policy.controller.ts:67 and :83 implement draft/sign; portal source has no path/operation reference found. They are not present among the extracted literal list A release bindings. J004 therefore starts with the policy-store and admission decision, not an invented missing backend handler.
+
+## Correction, checked at dev 78382c48b9 (J007)
+
+The paragraph above is stale: do not dispatch a portal screen from it. The portal now calls both routes
+(`apps/portal/src/lib/api/academic-publication/policy.ts:49` draft, `:56` sign) from
+`PublicationPolicySection`, which `apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:296` renders at
+`/academic/assessment-policies` (`apps/portal/src/routes/shared.routes.tsx:243`). The routes are
+`backend/src/academic-publication/academic-publication-policy.controller.ts:78` and `:94`, and both are in
+`backend/operation-catalogue.json`. This says nothing about admission or enablement.
+
+The lists above are history too. Current route and screen rows come from `census.py` (spec.md).

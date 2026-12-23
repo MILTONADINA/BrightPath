@@ -1,0 +1,1115 @@
+{
+ "verdict": "FIX",
+ "verdict_line": "FIX: do not join this branch to a batch as money code yet (F1-F5 HIGH). Nothing is wired or admitted, so no school is affected today.",
+ "reviewed": {
+  "head": "f98ec0c86af743c2e4696f0d2d66fc90ba5f4982",
+  "round": "8c0bc679db..f98ec0c86a",
+  "base": "a8ab815ae7",
+  "module_judged_from_base": true
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "HIGH",
+   "file_line": [
+    "backend/src/platform-billing/billing-period.store.ts:52-59",
+    "backend/src/platform-billing/billing-period-freeze.helper.ts:54",
+    "backend/src/platform-billing/billing-period.service.ts:156-157"
+   ],
+   "title": "A term-billed school (Kenya and rest of Africa) leaving a trial can never be billed",
+   "failing_scenario": "The term calendar is matched with starts_at = the period start, exactly. After a trial the start is the trial end, an arbitrary server instant (opening + 30 days), and scope() requires trialEndsAt = firstStartsAt. With a published KE calendar 2026-01-05..05-01..09-01 and trial end 2026-01-31T13:47:12.345Z: early prepare, open and tick all refuse BILLING_TERM_CALENDAR_UNPUBLISHED, 0 periods, school read_only after the trial with nothing it can pay. tick throws before refreshStanding, so the scheduler delivers no standing at all.",
+   "evidence": "probe kenyaTrialSchool {\"earlyPrepare\":\"BILLING_TERM_CALENDAR_UNPUBLISHED\",\"tickAfterTrial\":\"BILLING_TERM_CALENDAR_UNPUBLISHED\",\"standingDeliveredByTick\":false,\"periods\":0,\"standingAfter\":\"read_only\"}",
+   "smallest_repair": "Decide the mid-term rule (owner: what a first period that starts inside or between terms costs and when it ends), then select the calendar row by containment or next start instead of equality. Make tick refresh standing even when open refuses. Add a test with a term country and an unaligned trial end."
+  },
+  {
+   "id": "F2",
+   "severity": "HIGH",
+   "file_line": [
+    "backend/src/platform-billing/billing-period.service.ts:126-134",
+    "backend/src/platform-billing/billing-period.store.ts:83",
+    "backend/src/subscriptions/lifecycle/saas-collection.service.ts:72-75"
+   ],
+   "title": "A second verified provider charge for a paid period is accepted and discarded (collected, not recorded)",
+   "failing_scenario": "Pay period with ev-1/prov-1, then verifiedPayment with ev-2/prov-2 for the same period. Both resolve. The canonical service converges on the same outcome without storing the new evidence, and the paid event insert is ON CONFLICT DO NOTHING. prov-2 is stored nowhere, so it can be neither reconciled nor refunded.",
+   "evidence": "probe secondChargeRealService (real SaasRenewalService and SaasCollectionService): {\"first\":\"resolved\",\"second\":\"resolved\",\"intentProviderRef\":\"prov-1\",\"billingPaid\":[{\"evidenceRef\":\"ev-1\",\"providerRef\":\"prov-1\"}]}",
+   "smallest_repair": "Under the subscription lock, compare the stored paid providerRef: equal converges; different is durably recorded as an excess charge for refund and refused with a stable code (needs a new event kind or table by additive migration)."
+  },
+  {
+   "id": "F3",
+   "severity": "HIGH",
+   "file_line": [
+    "backend/src/platform-billing/billing-period.service.ts:89-103",
+    "backend/src/common/graph-workflow-account-release-recovery-policy-helper.ts:320",
+    "backend/src/subscriptions/lifecycle/saas-collection.service.ts:76-78"
+   ],
+   "title": "A period whose first collection attempt failed can never be marked paid",
+   "failing_scenario": "The period is bound for life to one intent/effect (renewal_linked). Once that intent is reconciled failed (a declined card or cancelled mobile prompt), canReconcileIntent refuses failed -> settled. A later good payment is refused SUBSCRIPTION.TRANSITION_REFUSED on every retry; the money is taken and billing never records it.",
+   "evidence": "probe failedAttemptThenPaid (real services): {\"intentAfterFailure\":\"failed\",\"laterGoodPayment\":\"SUBSCRIPTION.TRANSITION_REFUSED\",\"paidEvents\":0}",
+   "smallest_repair": "Give a failed attempt a new collection intent/effect for the same term (an append-only relink), or never send failed to the period intent. The wiring brief must name which."
+  },
+  {
+   "id": "F4",
+   "severity": "HIGH",
+   "file_line": [
+    "backend/src/platform-billing/billing-period-freeze.helper.ts:33-35",
+    "backend/src/platform-billing/billing-period-freeze.helper.ts:50-52",
+    "backend/src/platform-billing/billing-period.service.ts:61-68"
+   ],
+   "title": "Preparing a trial early payment freezes count and price for good, even unpaid",
+   "failing_scenario": "Day 1 of the trial: openForTrialPayment with 1 student. Roster grows to 2000. Pay one millisecond before the trial ends: charged 10000 minor (the minimum) instead of 400000 (lost 390000 minor = USD 3,900 for one month). No path re-freezes; a price version published for the trial end is ignored too. Kenya/Africa term prices have the same shape.",
+   "evidence": "probe dayOneFreezeThenPayLater {\"frozenCount\":1,\"charged\":\"10000\",\"ifCountedAtTrialEnd\":\"400000\",\"lostMinor\":\"390000\"}. The builder disclosed the mechanism; the amount is measured here.",
+   "smallest_repair": "Owner decision first. Smallest engineering form: preparation returns a quote and persists nothing until a payment is initiated, with a short quote lifetime; or freeze at the trial end."
+  },
+  {
+   "id": "F5",
+   "severity": "HIGH",
+   "file_line": [
+    "backend/src/platform-billing/billing-period.service.ts:79-82",
+    "backend/src/platform-billing/billing-period-freeze.helper.ts:85",
+    "backend/src/common/graph-workflow-account-release-recovery-policy-helper.ts:283-289",
+    "backend/src/subscriptions/lifecycle/saas-renewal.service.ts:103-111"
+   ],
+   "title": "The immutable invoice is committed before renewal accepts the term; a refused renewal leaves an unpayable, dunned period",
+   "failing_scenario": "freeze commits in one transaction, renew runs after it. If renewal refuses, the period exists for ever and verifiedPayment calls the same refusing renew. Reproduced with the real service for: status trialing; cancel_at_period_end; current_period_end differing from the trial end; an operator term already holding the number (permanent). A paid school that cancelled at period end is still issued the next invoice, gets a reminder and is shown read_only.",
+   "evidence": "probes realLifecycle.trialing/activeCancelAtPeriodEnd/periodEndNotTrialEnd/operatorTermTookTheNumber: periodFrozenAnyway true; cancelledSchoolIsStillInvoiced {\"tick\":\"SUBSCRIPTION.TRANSITION_REFUSED\",\"invoicesIssued\":[\"PRACTICE-ONLY\"],\"reminders\":1,\"standing\":\"read_only\"}",
+   "smallest_repair": "Inside the freeze transaction, refuse before insert when the subscription cannot renew (status, cancel_at_period_end, previous end); derive the term number so an operator term cannot strand a period; never dun a period that has no renewal_linked event."
+  },
+  {
+   "id": "F6",
+   "severity": "MEDIUM",
+   "file_line": [
+    "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql:22",
+    "backend/src/platform-billing/billing-period.store.ts:27-33"
+   ],
+   "title": "Only one school of a tenant can ever be billed",
+   "failing_scenario": "platform_billing_accounts is keyed by subscription_id and a tenant has one tenant_subscription. A second school refuses BILLING_SCHOOL_SUBSCRIPTION_CONFLICT for open and for standing: its students are never counted or charged and nothing makes it read-only. Refusing is safe against wrong charges, but it is revenue not collected, and the builder only PROPOSED this rule (BP-07).",
+   "evidence": "probe twoSchoolsOfOneTenant {\"secondSchool\":\"BILLING_SCHOOL_SUBSCRIPTION_CONFLICT\",\"secondSchoolStanding\":\"BILLING_SCHOOL_SUBSCRIPTION_CONFLICT\",\"secondSubscriptionForTenant\":\"23505\",\"periodsForTenant\":1}",
+   "smallest_repair": "Owner decision: per-school accounts (key on tenant_id, school_id) or one account that sums the schools of the tenant. Record it before wiring."
+  },
+  {
+   "id": "F7",
+   "severity": "MEDIUM",
+   "file_line": [
+    "backend/src/platform-billing/billing-period.store.ts:16-21",
+    "backend/src/platform-billing/billing-period.service.ts:126-130"
+   ],
+   "title": "A payment for a school deactivated or archived after the invoice is settled canonically but never recorded by billing",
+   "failing_scenario": "Open period, set the school is_active=false, pay. The collection is reconciled settled, then lock() refuses BILLING_SCHOOL_NOT_FOUND before the paid event. Every retry fails the same way.",
+   "evidence": "probe paymentAfterSchoolDeactivated {\"result\":\"BILLING_SCHOOL_NOT_FOUND\",\"canonicalReconciled\":[\"prov-arch\"],\"paidEvents\":0} (collection stub)",
+   "smallest_repair": "Recording a payment should lock the subscription and check tenant/school ownership without requiring the school to be active."
+  },
+  {
+   "id": "F8",
+   "severity": "MEDIUM",
+   "file_line": [
+    "backend/src/platform-billing/billing-standing.helper.ts:33-38",
+    "backend/src/platform-billing/billing-period.service.ts:156-157"
+   ],
+   "title": "A paid school loses the 14-day grace when the next period has not been frozen",
+   "failing_scenario": "Period 1 paid. At its end the next freeze fails (count, price or calendar port refuses) or the scheduler has not run yet. There is no due period, so the deadline is the old period end: refreshStanding gives read_only at once. When open fails, tick also delivers no standing.",
+   "evidence": "probe paidSchoolNextPeriodNotFrozen {\"tick\":\"BILLING_COUNT_UNVERIFIABLE\",\"refreshAtPeriodEnd\":\"read_only\",\"periods\":1}",
+   "smallest_repair": "With no unpaid due period, set the deadline to the latest period end + 14 days; refresh standing in a finally block in tick."
+  },
+  {
+   "id": "F9",
+   "severity": "MEDIUM",
+   "file_line": [
+    "backend/src/platform-billing/billing-period.service.ts:111-127",
+    "backend/src/subscriptions/lifecycle/saas-collection.service.ts:160-167"
+   ],
+   "title": "Paying an older period after a newer one moves the subscription period backwards",
+   "failing_scenario": "Periods 1 and 2 open. Pay 2 then 1: current_period_end goes from 2026-03-01 back to 2026-02-01. Both payments are collected; readers of the subscription period see the school as expired a month early.",
+   "evidence": "probe payOlderAfterNewer (real services; term 1 mirrored into the database) {\"endAfterNewer\":\"2026-03-01T00:00:00.000Z\",\"endAfterOlder\":\"2026-02-01T00:00:00.000Z\"}",
+   "smallest_repair": "Collection must only advance current_period forward, or billing must refuse to settle a newer period while an older one is unpaid."
+  },
+  {
+   "id": "F10",
+   "severity": "MEDIUM",
+   "file_line": [
+    "backend/src/platform-billing/billing-standing.helper.ts:20-23",
+    "backend/src/platform-billing/billing-standing.helper.ts:33-34"
+   ],
+   "title": "A lapsed trial school that pays the current period stays read-only",
+   "failing_scenario": "Trial ends unpaid; tick opens periods 1 and 2. School pays period 2 only: \"unconverted\" looks only at the first period, so standing stays read_only although money was just taken.",
+   "evidence": "probe lapsedTrialPaysCurrentPeriodOnly {\"periods\":2,\"paid\":1,\"standing\":\"read_only\"}",
+   "smallest_repair": "Refuse payment of a later period while the opening period is unpaid, or treat any paid period covering now as converted. Depends on the builder's open owner question about periods for lapsed trials."
+  },
+  {
+   "id": "F11",
+   "severity": "MEDIUM",
+   "file_line": [
+    "backend/src/platform-billing/billing-period.store.ts:12",
+    "backend/src/platform-billing/billing-period.store.ts:18",
+    "backend/src/platform-billing/billing-period-policy.helper.ts:36",
+    "backend/src/platform-billing/billing-period-policy.helper.ts:39-40",
+    "backend/src/platform-billing/billing-period.store.ts:54",
+    "backend/src/platform-billing/billing-standing.helper.ts:15",
+    "backend/src/platform-billing/billing-period-freeze.helper.ts:60",
+    "backend/src/platform-billing/billing-period.service.ts:106",
+    "backend/src/platform-billing/billing-period.service.ts:130"
+   ],
+   "title": "Guards with no failing test (AC7)",
+   "failing_scenario": "Removing each of these leaves all 34 tests green: FOR UPDATE; organizations type=school; is_active; archived_at; price cadence check; tax status and tax rate checks; calendar published_at <= now; the startsAt <= now filter on due periods; empty invoice number; the lock before renewal_linked; the lock before paid. Without the cadence check a \"year\" price would be billed as one month.",
+   "evidence": "refusal_mutants: status SURVIVED",
+   "smallest_repair": "One test each; for FOR UPDATE a real-PostgreSQL two-connection test (the only proof of AC3 concurrency)."
+  },
+  {
+   "id": "F12",
+   "severity": "LOW",
+   "file_line": [
+    "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql:41-47",
+    "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql:48",
+    "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql:100-103"
+   ],
+   "title": "Direct SQL as service_role can add wrong rows the database accepts",
+   "failing_scenario": "INSERT of a second period 1 ms after the first (overlap, double billing); JSON null count or null rate passes the CHECKs and yields amount = minimum; standing revision can be reset to 1; a paid event can be inserted by hand. UPDATE, DELETE, TRUNCATE, upsert, trigger disable and replica role are all refused, so frozen rows themselves do not change. No application path does any of the accepted writes.",
+   "evidence": "probe freezeAsServiceRole {\"overlappingPeriod\":\"resolved\",\"nullCountGetsMinimum\":\"resolved\",\"nullRateGetsMinimum\":\"resolved\",\"revisionReset\":\"resolved\",\"forgedPaidEvent\":\"resolved\"}",
+   "smallest_repair": "Additive migration: range exclusion per subscription; jsonb_typeof checks for count/rate/cutoff; monotonic-revision trigger."
+  },
+  {
+   "id": "F13",
+   "severity": "LOW",
+   "file_line": [
+    "backend/src/platform-billing/billing-period-policy.helper.ts:49-61",
+    "backend/src/platform-billing/billing-period-freeze.helper.ts:37"
+   ],
+   "title": "Monthly anchor drifts after a short month",
+   "failing_scenario": "A school starting on 31 January ends on the 28th for every later month (start = previous end), so 12 charges cover less than a year by up to 3 days.",
+   "evidence": "probe monthEndDrift: 2026-02-28, 2026-03-28 ... 2027-01-28",
+   "smallest_repair": "Keep the anchor day from firstStartsAt when computing the next month."
+  },
+  {
+   "id": "F14",
+   "severity": "LOW",
+   "file_line": [
+    "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql:64",
+    "backend/src/platform-billing/billing-period.service.ts:128-134"
+   ],
+   "title": "One provider reference can mark two periods paid",
+   "failing_scenario": "Nothing in billing makes providerRef unique. It relies on the payment port returning the periodId bound to the charge; a port that does not would settle two invoices with one charge.",
+   "evidence": "probe oneProviderChargeSettlesTwo {\"a\":\"resolved\",\"b\":\"resolved\",\"paidEvents\":2} (fake port returned both period ids)",
+   "smallest_repair": "Unique index on the paid event providerRef, and state the port contract."
+  }
+ ],
+ "criteria": [
+  {
+   "id": "AC1",
+   "result": "PARTIAL",
+   "evidence": "probe amounts: zero/49/50 students = 10000 (minimum), 51 = 10200; 2^53 refused BILLING_COUNT_UNVERIFIABLE; MAX_SAFE_INTEGER and 2 x 999999999999999 refused BILLING_AMOUNT_OUT_OF_RANGE; 1.5 and -1 refused. BigInt arithmetic, no Number() on amounts. Two schools of one tenant: second refused (F6). A student enrolled twice could not be tested: ActiveStudentCountPort has no implementation on this branch (billing-period.ports.ts:14-17, only the refusing UnconfiguredBillingDependencies)."
+  },
+  {
+   "id": "AC2",
+   "result": "FIX",
+   "evidence": "Frozen rows cannot be changed or deleted as service_role (42501 for update, delete, truncate, upsert, disable trigger, replica role). Gaps: F12 (accepted inserts). Day-1 freeze reproduced with money effect: F4."
+  },
+  {
+   "id": "AC3",
+   "result": "FIX",
+   "evidence": "Holds: early period starts at trial end; replay records one payment and one period (billing-trial-payment.spec.ts and isolation runner pass); two concurrent prepares gave one period when transactions were serialized by the probe (not real row-lock contention, and removing FOR UPDATE fails no test); unpaid trial projects read_only at trial end; unpaid not-started period confers nothing. Fails: F1 (term countries), F2, F3. read_only exists only as a StandingProjection: no consumer applies it and subscription.guard.ts:57-61,134 still admits trial/trialing/active regardless of dates (disclosed wiring gap)."
+  },
+  {
+   "id": "AC4",
+   "result": "PASS with untested redundancy",
+   "evidence": "Each predicate removed one at a time. KILLED by billing-isolation.repo-contract.test.ts: subscription tenant, school tenant, school id, periods tenant/school/subscription, events tenant/school, calendar country, adapter version tenant. SURVIVED singly: accounts SELECT tenant (the missing mutant), accounts SELECT subscription, term number tenant, term number subscription; removing BOTH of a pair is KILLED (accounts-select-both, term-no-both), so each is redundant with its partner under the composite FK, not a leak."
+  },
+  {
+   "id": "AC5",
+   "result": "ANSWERED",
+   "evidence": "Today a trial early payment meets: (1) backend/src/common/graph-workflow-account-release-recovery-policy-helper.ts:283-284 STATE_NOT_RENEWABLE unless status is active and not cancel_at_period_end; (2) same file :285-289 TERM_NOT_CONTIGUOUS unless the previous term end or current_period_end (backend/src/subscriptions/lifecycle/saas-renewal.service.ts:106) equals the trial end to the millisecond; (3) tenancy-lifecycle/tenant-trial.service.ts:76-87 creates no tenant_subscription row, billing-period.store.ts:11-15 refuses without one; (4) saas-collection.service.ts:142-149 marks the term cancelled when the subscription is not active; (5) :160-167 on an active one moves current_period_start/end to the future period at once (observed: 2026-01-31..02-28 set on 2026-01-10); (6) :72-78 gives F2 and F3; (7) subscription.guard.ts:57-61 ignores dates for trial/active. Probes used the real services over the repository in-memory Prisma fixture (saas-lifecycle-fixture.spec-helper.ts), not a database-backed Prisma."
+  },
+  {
+   "id": "AC6",
+   "result": "PASS",
+   "evidence": "git diff --name-only a8ab815ae7 HEAD: backend/prisma/schema.prisma (additive); backend/src/platform-billing/{billing-adapters.spec.ts, billing-database.ts, billing-isolation-runner.mjs, billing-isolation.repo-contract.test.ts, billing-period-freeze.helper.ts, billing-period-policy.helper.ts, billing-period-policy.spec.ts, billing-period.ports.ts, billing-period.service.spec.ts, billing-period.service.ts, billing-period.spec-helper.ts, billing-period.store.ts, billing-period.types.ts, billing-persistence-runner.mjs, billing-persistence.repo-contract.test.ts, billing-standing.helper.ts, billing-trial-payment.spec.ts, saas-billing-lifecycle.adapter.ts}; docs/evidence/platform-billing-periods-20261222.md; docs/evidence/platform-billing-periods-r2-report.json; supabase/migrations/20261222194000_platform_billing_period_snapshots.sql. All inside the builder lanes. No as any / as unknown as / as never / suppression found in the added lines; no pin, baseline or floor touched; round 2 only added assertions to the spec and persistence runner. Every product file is under its size cap."
+  },
+  {
+   "id": "AC7",
+   "result": "FIX",
+   "evidence": "77 single mutants: 61 KILLED by named collected tests, 16 SURVIVED (F11 plus the 4 redundant predicates of AC4), 0 invalid. 2 extra paired mutants KILLED. Every file restored byte for byte; git status --porcelain empty afterwards."
+  },
+  {
+   "id": "AC8",
+   "result": "DONE",
+   "evidence": "14 doubts below."
+  }
+ ],
+ "refusal_mutants": [
+  {
+   "id": "lock-subscription-tenant",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 12,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "lock-for-update-removed",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 12,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "school-tenant",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 17,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "school-id",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 17,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "school-type",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 18,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "school-active",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 18,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "school-archived",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 18,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "accounts-select-tenant",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 29,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "accounts-select-subscription",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 29,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "periods-tenant",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 43,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "periods-school",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 43,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "periods-subscription",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 43,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "calendar-country",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 54,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: reads a term calendar only for the school country"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "calendar-published-at",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 54,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "events-tenant",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 109,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "events-school",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 109,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "subscription-not-found",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 15,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "school-not-found",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 21,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "school-subscription-conflict",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 33,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "adapter-version-tenant",
+   "file": "backend/src/platform-billing/saas-billing-lifecycle.adapter.ts",
+   "line": 25,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "adapter-subscription-not-found",
+   "file": "backend/src/platform-billing/saas-billing-lifecycle.adapter.ts",
+   "line": 28,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+    "billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "adapter-assert-payment",
+   "file": "backend/src/platform-billing/saas-billing-lifecycle.adapter.ts",
+   "line": 58,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "term-no-tenant",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 64,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "term-no-subscription",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 64,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "scope-mismatch",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 47,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "trial-boundary",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 49,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "not-in-trial",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 66,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "linked-short-circuit",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 102,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
+    "billing-period.service.spec.ts :: freezes current enrolment and prices, charges additions/new versions only next period"
+   ],
+   "failed_count": 7
+  },
+  {
+   "id": "period-not-found",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 123,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: refuses every operation that reaches into another tenant or school, writing nothing",
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "service-assert-payment",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 126,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+    "billing-trial-payment.spec.ts :: writes no payment for unverified or mismatched evidence"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "paid-lock",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 130,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "linked-lock",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 106,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "tick-due-boundary",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "line": 154,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
+    "billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only"
+   ],
+   "failed_count": 4
+  },
+  {
+   "id": "existing-reused",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 35,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: freezes current enrolment and prices, charges additions/new versions only next period",
+    "billing-period.service.spec.ts :: recovers lost renewal and standing responses without repricing or duplicate invoices"
+   ],
+   "failed_count": 4
+  },
+  {
+   "id": "not-next",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 38,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "not-due",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 40,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering",
+    "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "trial-ended",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 41,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "previous-pending",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 48,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: recovers lost renewal and standing responses without repricing or duplicate invoices"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "country-mismatch",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 50,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "invoice-empty",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 60,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "invoice-not-practice",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 60,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period.service.spec.ts :: refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "counted-at",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 74,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: stores one early-paid period starting at the trial end and one payment",
+    "billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "instant-invalid",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 13,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: keeps UTC month ends, leap dates and exact integer conversion"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "count-safe-integer",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 23,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "count-negative",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 24,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "count-cutoff",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 25,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "count-source",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 26,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-version",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 31,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-region-version",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 32,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-region",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 33,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-country",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 34,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-currency",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 35,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-cadence",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 36,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "price-rate",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 37,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-minimum",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 38,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-tax-status",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 39,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "price-tax-rate",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 40,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "count-evidence",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 27,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "price-effective",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 41,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "amount-zero",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 47,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "amount-max",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 47,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: refuses unverifiable counts and overflowing/invalid money instead of rounding"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-tenant",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 73,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-school",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 74,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-subscription",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 75,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-period",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 76,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-effect",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 77,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-amount",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 78,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation",
+    "billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services"
+   ],
+   "failed_count": 3
+  },
+  {
+   "id": "pay-currency",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 79,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-evidence-ref",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 80,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "pay-provider-ref",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "line": 80,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-period-policy.spec.ts :: matches provider evidence to every frozen dimension before reconciliation"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "standing-trial-deadline",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "line": 33,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace",
+    "billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "standing-unconverted-ignores-paid",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "line": 23,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+    "billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period"
+   ],
+   "failed_count": 2
+  },
+  {
+   "id": "standing-trial-scope-fallback",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "line": 22,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "standing-paid-filter",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "line": 15,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period",
+    "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff"
+   ],
+   "failed_count": 3
+  },
+  {
+   "id": "standing-started-filter",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "line": 15,
+   "status": "SURVIVED",
+   "failing_tests": [],
+   "failed_count": 0
+  },
+  {
+   "id": "standing-boundary",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "line": 38,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
+    "billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace"
+   ],
+   "failed_count": 6
+  },
+  {
+   "id": "standing-revision",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "line": 49,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff"
+   ],
+   "failed_count": 1
+  },
+  {
+   "id": "accounts-select-both",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "line": 29,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: reads nothing of a school under another tenant, school or subscription",
+    "billing-isolation.repo-contract.test.ts :: numbers terms from the own subscription only"
+   ],
+   "failed_count": 5
+  },
+  {
+   "id": "term-no-both",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "line": 64,
+   "status": "KILLED",
+   "failing_tests": [
+    "billing-isolation.repo-contract.test.ts :: numbers terms from the own subscription only"
+   ],
+   "failed_count": 1
+  }
+ ],
+ "doubts": [
+  {
+   "doubt": "D1 an unaligned trial end can find a term calendar",
+   "result": "REFUTED: F1"
+  },
+  {
+   "doubt": "D2 a second charge is recorded",
+   "result": "REFUTED: F2"
+  },
+  {
+   "doubt": "D3 a retry after a failed collection can settle",
+   "result": "REFUTED: F3"
+  },
+  {
+   "doubt": "D4 a cancelled school is not invoiced",
+   "result": "REFUTED: F5"
+  },
+  {
+   "doubt": "D5 a payment after school deactivation is recorded",
+   "result": "REFUTED: F7"
+  },
+  {
+   "doubt": "D6 a paid school keeps grace when the next freeze fails",
+   "result": "REFUTED: F8"
+  },
+  {
+   "doubt": "D7 out-of-order payment keeps the newest period",
+   "result": "REFUTED: F9"
+  },
+  {
+   "doubt": "D8 paying the current period restores a lapsed trial school",
+   "result": "REFUTED: F10"
+  },
+  {
+   "doubt": "D9 the database rejects every inconsistent insert",
+   "result": "REFUTED: F12"
+  },
+  {
+   "doubt": "D10 month ends keep their anchor",
+   "result": "REFUTED: F13"
+  },
+  {
+   "doubt": "D11 one provider charge settles one period",
+   "result": "REFUTED in billing alone: F14"
+  },
+  {
+   "doubt": "D12 a later trial end after an early prepare is honoured",
+   "result": "REFUTED but not reachable today (tenant-trial.service.ts:21-22 says nothing extends a trial): probe trialExtendedAfterEarlyPrepare {\"prepare\":\"BILLING_PERIOD_NOT_NEXT\",\"standingInsideExtendedTrial\":\"read_only\"}. Note for any future extension operation."
+  },
+  {
+   "doubt": "D13 amount boundaries and overflow",
+   "result": "HOLDS: probe amounts"
+  },
+  {
+   "doubt": "D14 service_role cannot alter or remove a frozen period",
+   "result": "HOLDS: probe freezeAsServiceRole, all six attempts 42501"
+  }
+ ],
+ "commands": [
+  {
+   "cmd": "CI=true timeout 600 pnpm install --frozen-lockfile --prefer-offline",
+   "last_line": "Done in 1m 19.1s"
+  },
+  {
+   "cmd": "pnpm --filter backend exec jest src/platform-billing --testRegex='.*(\\.spec\\.ts|\\.repo-contract\\.test\\.ts)$' --maxWorkers=2 --coverage (platform-billing only)",
+   "last_line": "Test Suites: 6 passed, 6 total; Tests: 34 passed, 34 total; statements 238/238, branches 135/135, functions 53/53, lines 223/223"
+  },
+  {
+   "cmd": "pnpm --filter backend exec eslint 'src/platform-billing/*.ts' --max-warnings=0",
+   "last_line": "exit 0"
+  },
+  {
+   "cmd": "node scripts/check-tenancy-invariants.mjs",
+   "last_line": "tenancy invariants: 436 findings ...; 114 current / 114 recorded identities"
+  },
+  {
+   "cmd": "node scripts/security-inventories.mjs --check",
+   "last_line": "security inventories: current"
+  },
+  {
+   "cmd": "node scripts/check-backend-jest-mount-scope.mjs",
+   "last_line": "PASS: 7075 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+  },
+  {
+   "cmd": "node <scratch>/probe.cjs <repo> (PGlite, 736 migrations replayed, 0 failures)",
+   "last_line": "probe lines quoted in findings"
+  },
+  {
+   "cmd": "python3 -I <scratch>/mutate.py <repo> (one mutant at a time, restored)",
+   "last_line": "79 mutants: 63 KILLED, 16 SURVIVED"
+  }
+ ],
+ "could_not_check": [
+  "Real PostgreSQL: row-lock contention for two concurrent early payments, and the R124 regression script for the round-1 migration (not done in the cloud).",
+  "Docker, staging, devices, mem-guard.py, the RAG index (not done in the cloud).",
+  "Distinct active-student counting, including a student enrolled twice: no implementation exists behind the port.",
+  "A real price list, payment provider or standing consumer: ports only.",
+  "The real feature-93 services against a database-backed Prisma: probes used the repository in-memory fixture, so SERIALIZABLE retries and term status updates were not observed.",
+  "Whole-backend coverage and type check (forbidden or out of scope for this brief; no product file changed).",
+  "The builder's individual red lines were not replayed one by one; the mutant run above replaces them.",
+  "The stronger-reviewer consultation was rate limited, so these judgements have had no second read."
+ ]
+}

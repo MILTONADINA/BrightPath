@@ -1,0 +1,5 @@
+{
+  "syncConflictRegisterNeedsCorrection": "This register has already been submitted, so changing a mark needs the correction step, which you do online. Your change is kept on this device and was not saved to the school.",
+  "syncConflictServerVersionUnknown": "The school's version of this record is not known, so your change cannot be sent over it. It is still kept on this device.",
+  "syncConflictEarlierChoiceUnconfirmed": "Your earlier choice could not be confirmed. Review this change again."
+}

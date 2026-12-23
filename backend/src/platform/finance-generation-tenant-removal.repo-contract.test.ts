@@ -72,10 +72,8 @@ describe('finance generation trigger on tenant removal (FR-019)', () => {
     const out = execFileSync(process.execPath, [RUNNER], {
       maxBuffer: 16 * 1024 * 1024,
     });
-    ({ before, after } = JSON.parse(out.toString()) as {
-      before: Chain;
-      after: Chain;
-    });
+    const report: { before: Chain; after: Chain } = JSON.parse(out.toString());
+    ({ before, after } = report);
   });
 
   it('replays the whole chain on both sides', () => {

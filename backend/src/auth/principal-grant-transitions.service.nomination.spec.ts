@@ -10,9 +10,11 @@ import {
   grant,
   MemoryGrantStore,
   SCHOOL_A,
+  T1,
   TEACHER,
 } from './principal-capabilities.spec-helper';
 import { PrincipalGrantTransitionsService } from './principal-grant-transitions.service';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /** feature-30 FR-025: a nomination is ended by withdrawal, nothing else. */
 const FAMILY_OPERATION = 'school.named_approver.quiz.policy';
@@ -35,6 +37,79 @@ beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 });
 afterAll(() => jest.restoreAllMocks());
+
+/** feature-30 FR-037: putting a grant back is held to the duty rules too. */
+describe('a reinstatement beside a named approver (FR-037)', () => {
+  const DUTY = 'access.grant.revoke';
+
+  function world(named: boolean, pairSchool: string | null) {
+    const revoked = grant({
+      principal_id: TEACHER,
+      operations: [DUTY],
+      status: 'REVOKED',
+    });
+    const held = named
+      ? [grant({ principal_id: TEACHER, operations: [FAMILY_OPERATION] })]
+      : [];
+    const store = new MemoryGrantStore([adminGrant(), revoked, ...held]);
+    store.conflicts.push({
+      operation_a: DUTY,
+      operation_b: FAMILY_OPERATION,
+      tenant_id: T1,
+      organization_id: pairSchool,
+    });
+    const { service: grants } = issueHarness(store);
+    const reinstate = async () => {
+      const { authorityStamp } = await grants.delegableSet(
+        actor(),
+        'SCHOOL',
+        SCHOOL_A,
+        store,
+        new Date(),
+      );
+      return new PrincipalGrantTransitionsService(grants).reinstate(
+        actor(),
+        revoked.id,
+        { ...dto(), grantor_authority_stamp: authorityStamp },
+      );
+    };
+    return { store, revoked, reinstate };
+  }
+
+  it.each([
+    ['tenant-wide', null],
+    ['recorded for the school', SCHOOL_A],
+  ])('refuses under a pair %s', async (_label, pairSchool) => {
+    const { store, revoked, reinstate } = world(true, pairSchool);
+    await expect(reinstate()).rejects.toMatchObject({
+      code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+    });
+    expect(revoked.status).toBe('REVOKED');
+    expect(store.events).toHaveLength(0);
+  });
+
+  it('refuses when the live read cannot show every duty held', async () => {
+    const { store, reinstate } = world(false, null);
+    // Cut only the read of the person, not the actor's own delegable set.
+    const read = store.findLiveGrantSet.bind(store);
+    jest
+      .spyOn(store, 'findLiveGrantSet')
+      .mockImplementation((input) =>
+        input.principalId === TEACHER
+          ? Promise.resolve({ grants: [], complete: false })
+          : read(input),
+      );
+    await expect(reinstate()).rejects.toMatchObject({
+      code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+    });
+    expect(store.events).toHaveLength(0);
+  });
+
+  it('reinstates when the person holds nothing forbidden beside it', async () => {
+    const { reinstate } = world(false, null);
+    await expect(reinstate()).resolves.toMatchObject({ status: 'ACTIVE' });
+  });
+});
 
 describe('grant transitions aimed at a nomination id (FR-025)', () => {
   it.each(['revoke', 'narrow', 'reinstate'] as const)(

@@ -46,6 +46,11 @@ function grant(over: Record<string, unknown> = {}) {
 function harness(found: unknown = grant()) {
   const store = {
     findGrant: jest.fn().mockResolvedValue(found),
+    // Reinstatement reads the duties held and the forbidden pairs.
+    findLiveGrantSet: jest
+      .fn()
+      .mockResolvedValue({ grants: [], complete: true }),
+    dutyConflicts: jest.fn().mockResolvedValue([]),
     transaction: jest.fn((fn: (s: unknown) => Promise<unknown>) => fn(store)),
   };
   const caps = {

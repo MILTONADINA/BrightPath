@@ -656,6 +656,7 @@ describe('committed register read: who committed (J045)', () => {
     id: 'emp-1',
     tenant_id: TENANT_A,
     staff_id: 'staff-1',
+    updated_at: new Date('2025-01-01T00:00:00.000Z'),
     ...over,
   });
   const exitRow = (over: Row = {}): Row => ({
@@ -691,6 +692,16 @@ describe('committed register read: who committed (J045)', () => {
     });
     await expect(
       committedBy(exited(undefined, undefined, [older, exitRow()])),
+    ).resolves.toBeNull();
+  });
+
+  it('measures the grant against the instant a late exit was carried out', async () => {
+    const carriedOut = employmentRow({
+      updated_at: new Date('2025-03-01T00:00:00.000Z'),
+    });
+    const between = grant({ created_at: new Date('2025-02-01T00:00:00.000Z') });
+    await expect(
+      committedBy(exited(undefined, [carriedOut], undefined, [between])),
     ).resolves.toBeNull();
   });
 

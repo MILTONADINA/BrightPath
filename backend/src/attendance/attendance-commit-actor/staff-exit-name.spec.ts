@@ -71,6 +71,8 @@ function world(otherRoles: Row[], grants: Row[] = []) {
     tenant_id: TENANT,
     organization_id: ORG,
     staff_id: 'staff-1',
+    status: 'active',
+    updated_at: new Date('2020-01-01T00:00:00.000Z'),
   };
   const staff: Row = {
     id: 'staff-1',
@@ -82,21 +84,26 @@ function world(otherRoles: Row[], grants: Row[] = []) {
     jest.fn(({ where }: { where: Row }) =>
       Promise.resolve(matches(row, where) ? row : null),
     );
+  const write = (row: Row) =>
+    jest.fn(({ where, data }: { where: Row; data: Row }) => {
+      if (!matches(row, where)) return Promise.resolve({ count: 0 });
+      Object.assign(row, data);
+      return Promise.resolve({ count: 1 });
+    });
+  const found = (row: Row) =>
+    jest.fn(({ where }: { where: Row }) =>
+      Promise.resolve(matches(row, where) ? [row] : []),
+    );
   const tx = {
     hr_exit_transitions: {
       findFirst: find(transition),
-      updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
-        if (!matches(transition, where)) return Promise.resolve({ count: 0 });
-        Object.assign(transition, data);
-        return Promise.resolve({ count: 1 });
-      }),
+      findMany: found(transition),
+      updateMany: write(transition),
     },
     hr_employments: {
       findFirst: find(employment),
-      findMany: jest.fn(({ where }: { where: Row }) =>
-        Promise.resolve(matches(employment, where) ? [employment] : []),
-      ),
-      updateMany: count,
+      findMany: found(employment),
+      updateMany: write(employment),
     },
     staff: {
       findFirst: find(staff),
@@ -237,6 +244,18 @@ describe('J045: committer name after a staff exit', () => {
     const state = world(
       [role(OTHER_TENANT, ORG)],
       [commitGrant(BEFORE_EXIT, SIBLING_ORG)],
+    );
+    await expect(exit(state)).resolves.toEqual({
+      person_id: USER,
+      display_name: null,
+    });
+  });
+
+  it('shows no name when the grant was made after the exit was due but before it was fenced', async () => {
+    // Due 09:00, fenced at NOW (10:00): the exit takes effect when it is fenced.
+    const state = world(
+      [role(OTHER_TENANT, ORG)],
+      [commitGrant('2026-11-12T09:30:00.000Z')],
     );
     await expect(exit(state)).resolves.toEqual({
       person_id: USER,

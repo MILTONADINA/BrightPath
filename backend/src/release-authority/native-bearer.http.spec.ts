@@ -208,7 +208,7 @@ describe('v1 native Bearer production HTTP envelope', () => {
     expect([...NATIVE_V1_OPERATION_IDS].sort()).toEqual(
       modelled.map((row) => row.operation).sort(),
     );
-    expect(CENSUS).toHaveLength(89);
+    expect(CENSUS).toHaveLength(92);
     // 7 = the four original native operations plus batch 81 wave 3's three
     // catalogued attendance reads (commit, roster, policies/current).
     expect(modelled).toHaveLength(7);

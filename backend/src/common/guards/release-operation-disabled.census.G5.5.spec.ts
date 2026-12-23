@@ -83,7 +83,8 @@ const COMPILED_BINDINGS = 3244;
 // Feature 09 inbox types three existing bindings (notification.inbox.*), listed
 // DISABLED: 169 -> 172, compiled total unchanged (measured). Not enabling.
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-const TYPED_CATALOGUE_BINDINGS = 172;
+// Joined, the two together: 175 (measured on the joined tree).
+const TYPED_CATALOGUE_BINDINGS = 175;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

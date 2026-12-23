@@ -6,6 +6,7 @@ import 'reflect-metadata';
 import { RequestMethod, type Type } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { OperationEvidencePublicationsController } from '../../audit/operation-evidence-publications.controller';
+import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.catalogue';
 import { authenticationClassEntryFindings } from '../../common/release-operation-authentication-class.helper';
 import {
   gateOperation,
@@ -76,6 +77,19 @@ it('passes the catalogue own validation for every entry', () => {
       ...validateCatalogueEntry(entry),
       ...authenticationClassEntryFindings(entry),
     ]),
+  ).toEqual([]);
+});
+
+it('is picked up by no derived release list: no first-school or TCB requirement', () => {
+  // backend/scripts/hosted-release-root.cjs admits every entry whose
+  // requirement is in list A or the release TCB.
+  const derived = new Set<string>([
+    ...LIST_A_OPERATION_IDS,
+    'BP-RELEASE-TCB-001',
+  ]);
+  expect(WAVE_B_ENTRIES).toHaveLength(38);
+  expect(
+    WAVE_B_ENTRIES.filter((entry) => derived.has(entry.requirement_id)),
   ).toEqual([]);
 });
 

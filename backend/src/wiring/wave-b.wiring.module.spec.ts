@@ -37,14 +37,23 @@ const MODULES: Type<object>[] = [
   SyncModule,
 ];
 
+const isClass = (value: unknown): value is Type<object> =>
+  typeof value === 'function';
+const isProvider = (value: unknown): value is Provider =>
+  isClass(value) ||
+  (typeof value === 'object' && value !== null && 'provide' in value);
+
 const tokenOf = (provider: Provider) =>
   typeof provider === 'function' ? provider : provider.provide;
 
+function listedIn(key: string, module: Type<object>): unknown[] {
+  const listed: unknown = Reflect.getMetadata(key, module) ?? [];
+  return Array.isArray(listed) ? listed : [];
+}
+
 const tokensOf = (module: Type<object>) => [
-  ...((Reflect.getMetadata('providers', module) ?? []) as Provider[]).map(
-    tokenOf,
-  ),
-  ...((Reflect.getMetadata('controllers', module) ?? []) as Type<object>[]),
+  ...listedIn('providers', module).filter(isProvider).map(tokenOf),
+  ...listedIn('controllers', module).filter(isClass),
 ];
 
 it('imports every module of the wave', () => {

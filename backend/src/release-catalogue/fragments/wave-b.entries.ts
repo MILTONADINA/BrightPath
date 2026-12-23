@@ -11,8 +11,8 @@ import { BACKEND_ARTIFACT_MEMBER } from '../release-catalogue.entries';
 const DENIAL_SIGNAL = 'operation_gate_denied_total';
 
 function waveBEntries(): CatalogueEntry[] {
-  // [id, 'METHOD path', purpose, projection]
-  type Row = readonly [string, string, string, string];
+  // [id, 'METHOD path', purpose, projection, duty when it differs]
+  type Row = readonly [string, string, string, string, string?];
   interface Group {
     readonly requirement: string;
     readonly acceptance: readonly string[];
@@ -25,6 +25,7 @@ function waveBEntries(): CatalogueEntry[] {
     readonly recovery: string;
     /** A route that only answers a refusal has no effect to declare. */
     readonly refusalOnly?: true;
+    readonly writeGates?: readonly string[];
     readonly rows: readonly Row[];
   }
   const school = [
@@ -48,7 +49,7 @@ function waveBEntries(): CatalogueEntry[] {
       scope: 'TENANT_SCHOOL',
       authentication: 'USER',
       data: 'TENANT_SECURITY_CONFIGURATION',
-      gates: [...school, 'school-named-approver'],
+      gates: [...school, 'school-authority'],
       resource: schoolScope,
       duty: 'a visitor-capability holder drafts; a different person the school named publishes',
       recovery: published,
@@ -91,7 +92,7 @@ function waveBEntries(): CatalogueEntry[] {
       scope: 'TENANT_SCHOOL',
       authentication: 'USER',
       data: 'TENANT_SECURITY_CONFIGURATION',
-      gates: [...school, 'school-named-approver'],
+      gates: [...school, 'school-authority'],
       resource: schoolScope,
       duty: 'a record-capability holder drafts; a different person the school named publishes',
       recovery: published,
@@ -220,7 +221,7 @@ function waveBEntries(): CatalogueEntry[] {
       scope: 'TENANT_SCHOOL_RESOURCE',
       authentication: 'USER',
       data: 'TENANT_SECURITY_RECORD',
-      gates: [...school, 'school-appointment'],
+      gates: [...school, 'school-authority'],
       resource: schoolScope,
       duty: 'a current school appointment decides; the appointee never appoints themselves',
       recovery:
@@ -231,6 +232,7 @@ function waveBEntries(): CatalogueEntry[] {
           'POST /api/v1/security-ops/work-order-types',
           'publish the next version of one work-order type',
           'the published type version',
+          'one appointed person publishes; no second approver is named',
         ],
         [
           'facility.workorder_type.read',
@@ -243,6 +245,7 @@ function waveBEntries(): CatalogueEntry[] {
           'POST /api/v1/security-ops/work-orders/:id/safety-decisions',
           'record or correct one site-safety decision',
           'the appended decision',
+          'an appointed holder who is not the assignee or completer; the order creator is not yet excluded',
         ],
         [
           'facility.workorder.safety.read',
@@ -295,7 +298,8 @@ function waveBEntries(): CatalogueEntry[] {
       scope: 'TENANT_SCHOOL',
       authentication: 'USER',
       data: 'TENANT_OPERATION_EVIDENCE',
-      gates: [...school, 'school-named-approver', 'evidence-pipeline'],
+      gates: [...school, 'school-named-approver'],
+      writeGates: ['evidence-pipeline'],
       resource: schoolScope,
       duty: 'a named collector who did not produce the evidence',
       recovery:
@@ -321,7 +325,7 @@ function waveBEntries(): CatalogueEntry[] {
       scope: 'TENANT_SCHOOL_RESOURCE',
       authentication: 'USER',
       data: 'TENANT_ACADEMIC_RECORD',
-      gates: [...school, 'school-named-approver'],
+      gates: [...school, 'school-authority'],
       resource: schoolScope,
       duty: 'the preparer, issuer or recipient never approves or records their own work',
       recovery:
@@ -391,7 +395,7 @@ function waveBEntries(): CatalogueEntry[] {
     {
       requirement: 'BP-OFFLINE-DOCUMENT-CUSTODY-001',
       acceptance: ['BP-OFFLINE-DOCUMENT-CUSTODY-AC-001'],
-      scope: 'TENANT_SCHOOL_RESOURCE',
+      scope: 'TENANT_SCHOOL',
       authentication: 'USER',
       data: 'NO_TENANT_DATA',
       gates: ['supabase-session', 'release-applicability', 'counsel-policy'],
@@ -410,7 +414,7 @@ function waveBEntries(): CatalogueEntry[] {
     },
   ];
   return groups.flatMap((group) =>
-    group.rows.map(([id, binding, purpose, projection]) => {
+    group.rows.map(([id, binding, purpose, projection, duty]) => {
       const writes = binding.startsWith('POST ') && !group.refusalOnly;
       return {
         catalogue_operation_id: id,
@@ -428,7 +432,9 @@ function waveBEntries(): CatalogueEntry[] {
         idempotency: writes ? 'INTENT_ID' : 'NONE',
         gates: [
           ...group.gates,
-          ...(writes ? ['intent-idempotency'] : []),
+          ...(writes
+            ? ['intent-idempotency', ...(group.writeGates ?? [])]
+            : []),
           'manifest-admission',
         ],
         audit_policy: 'denial-audited-no-payload',
@@ -437,7 +443,11 @@ function waveBEntries(): CatalogueEntry[] {
           writes || group.refusalOnly ? group.recovery : 'repeat the read',
         purpose,
         resource_scope: group.resource,
-        duty_separation: group.duty,
+        duty_separation:
+          duty ??
+          (writes || group.refusalOnly
+            ? group.duty
+            : 'a read; it names no second actor'),
         projection,
         effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
         semantic_digest: `sem.v1:${id}`,

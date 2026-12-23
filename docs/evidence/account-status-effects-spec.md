@@ -30,8 +30,14 @@ through an injection token; no environment value, database row or request can ch
   on an account whose every grant in the tenant is in their schools; anything else answers the
   uniform not-found. Nobody changes the status of an account holding a role above their own ceiling
   (INV-TENANCY-002).
-- AC8. `profiles.status` is one value per identity, so an account holding any grant outside the
-  actor's tenant is refused and nothing is written.
+- AC8. `profiles.status` is one value per identity, so it changes only when a bound custody source
+  says that this value is the caller's tenant's alone to change. The request itself reads no other
+  tenant: with the same source answer, rows another tenant holds for the identity (role, platform
+  role, grant, platform grant) change neither the answer nor what is written. Production binds no
+  source: it answers "not proven" without touching the database, so every new change is refused with
+  `IDENTITY.STATUS.EDGE_FORBIDDEN` and nothing is written. A source may be bound only if it proves
+  that the identity holds no role or live grant outside the tenant, without reading another tenant
+  in the request (`INV-TENANCY-001`). AC2 to AC10 describe a change the source has allowed.
 - AC9. A transition that removes access from the final tenant owner is refused. An owner whose own
   status is not `active` does not count as a remaining owner, so two owners cannot lock the tenant
   out by suspending each other.
@@ -65,5 +71,8 @@ finding of `cloud-verify-auto-account-status-effects-report.json`.
 - AC18. The reason code is one of a closed, reviewed list bound like the edge table. The list is empty
   until the owner decides it, so no free text reaches the audit row.
 
-AC8 is unchanged, and its cross-tenant read is **not** sanctioned by `INV-TENANCY-001`: see
-`owner_must_add` in `cloud-account-status-effects-fix1-report.json`.
+## Changed by repair round 2 (finding F4)
+
+AC8 was rewritten before its tests and code. Until this round it was enforced by a cross-tenant
+read (`reachesElsewhere`) that selected the response, which `INV-TENANCY-001` does not sanction.
+That read is removed. The `INV-TENANCY-001` amendment the round 1 report asked for is not needed.

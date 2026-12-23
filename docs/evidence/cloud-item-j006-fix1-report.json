@@ -1,0 +1,196 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "PARTIAL. 7 of the 9 findings are closed (F1, F3, F4, F5, F6, F8, F9) and 2 are left (F2, F7). F2 is high and stays open because only a join step may regenerate the release-call inventory, so this head is still red at the gate [6] census test. F3 is closed by narrowing AC-003: a student or guardian still cannot see their own published grades. Nothing is admitted, enabled or activated.",
+  "base": "18cdd3049e546a06341ba9b26fce302fe3a7672b",
+  "branch": "feature/cloud-item-j006-fix1-20261222",
+  "judged_head": "542fe689ac5ae8201cf4a5ad7a9f22a73daf85b3 (every commit after it changes this report only)",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "apps/portal/src/tests/components/assessments/GradesTable.test.tsx > failed and refused reads > 'never calls the assessment list empty while its read is paused offline' and 'never says nothing is published while the grade read is paused offline'",
+      "failing_line": "Both: TestingLibraryElementError: Unable to find role=\"alert\" (the screen read 'No assessments yet.' and 'No grade on this assessment is currently published.'); Tests 2 failed | 14 passed (16)",
+      "passing_line": "Tests 16 passed (16)",
+      "commit": "f9a1d98ca629278700dfb491b44db296eb3860a6 (tests), c3312be74e13bc708d4bc58a55e02aba350b2cf3 (fix)",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "status": "left",
+      "test": "scripts/check-portal-release-calls.test.mjs > 'real-tree inventory is deterministic, complete by verdict and contains manual-finance and shared-shell evidence'",
+      "failing_line": "On 542fe689: not ok 21; # pass 20 # fail 1. node scripts/check-portal-release-calls.mjs --check-fresh: portal_release_calls_exit 1 (freshness only): inventory STALE",
+      "passing_line": "Measured only, not committed: after --write in this tree the same test gave # pass 21 # fail 0; both inventory files were then restored byte for byte",
+      "commit": "",
+      "why_left": "The fix is a regenerated inventory (docs/security/inventories/portal-release-calls.json and .md). The rules file and the supervisor's standing answer make generated inventories a join step, not a builder change. See owner_must_add 1."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "GradesTable.test.tsx > student and guardian sessions > 'shows a student|guardian session no assessment choice, grade row or value when both reads are refused'; backend/src/academic-publication/fr-019.learner-guardian-refusal.spec.ts (4 cases, real AssessmentListReadGuard and admitAcademicOperation)",
+      "failing_line": "Portal, assessment refusal guard removed: 3 failed (both session cases showed 'No assessments yet.'). Backend, STUDENT and PARENT added to ASSESSMENT_READ_ROLES and the no-grant refusal replaced by an admit: 'Received promise resolved instead of rejected'; Tests: 4 failed, 4 total",
+      "passing_line": "Guards restored: portal Tests 18 passed (18); backend Tests: 4 passed, 4 total",
+      "commit": "6fe57d3b80f31d37660b8e69c612e571991c33ed (AC-003 narrowed), b915ed86e9e4334eb1eb6cabebe71b2ccc4960f8 (portal tests), e86bfb7c5dce07f522fe5c8bde1c15a2cba4cc69 (backend spec)",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "GradesTable.test.tsx > failed and refused reads > 'says the release does not offer it (503 RELEASE.AUTHORITY.UNAVAILABLE)'",
+      "failing_line": "Expected element to have text content: ... Received: Could not load. Try again.Retry; Tests 1 failed | 16 passed (17)",
+      "passing_line": "Tests 17 passed (17)",
+      "commit": "e070eaa518bfbce5ce05fab794542a4d10a61645 (test), 0142b743e8cb3d9d054805c63d518594f21d6108 (fix)",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "apps/portal/src/tests/lib/api/grades.test.ts > retired grade list read > 'requests GET /grades/list from no exported function, whatever its name'",
+      "failing_line": "With the verifier's mutant (fetchGradeRows in reports.ts GETs '/grades/list'): AssertionError: expected [ '/grades/list' ] to deeply equal []; Tests 1 failed | 86 passed (87)",
+      "passing_line": "Mutant removed: Tests 87 passed (87)",
+      "commit": "986bb806dd4062ac6e74eee6d65a4e7bce58536b",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "GradesTable.test.tsx > published grades > 'shows only projection fields: no derived letter or percentage, no scale read'",
+      "failing_line": "× shows only projection fields ... (column headers included 'Grade'); Tests 1 failed | 15 passed (16)",
+      "passing_line": "Tests 16 passed (16)",
+      "commit": "a4f575957b85b73a7cf52bf125bee12e9c58862c (test), 43e7b8ce20bc61d27eff52d016cce235ef381666 (fix)",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "left",
+      "test": "none written",
+      "failing_line": "git grep on apps/portal/src (tests excluded): AssessmentsManagement is declared and imported by no route",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Mounting the page would expose a whole screen (create assessment, assessment statistics, quizzes and this list) that nobody has admitted, and nothing is to be enabled here. Learner names need a backend DTO, OpenAPI and client change. See needs_decision 2 and owner_must_add 2."
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/academic-publication/fr-019.published-read-scope.spec.ts (10 cases, each predicate with another tenant and a sibling school)",
+      "failing_line": "Each mutant fails exactly its 2 cases (2 failed, 8 passed): P1 projections query unscoped; P3 definition lookup unscoped; and on sibling queries: page versions query, history query, definition version lookup",
+      "passing_line": "Tests: 10 passed, 10 total",
+      "commit": "542fe689ac5ae8201cf4a5ad7a9f22a73daf85b3",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "No runnable test: a documentation citation. Check used: git grep -n -w O81 -- . ':!*.json' ':!*.lock'",
+      "failing_line": "Only features/feature-01-academic-publication.md:214, citing an 'owner-decisions record' that is not in the repository",
+      "passing_line": "The citation now names where the number is written (docs/evidence/cloud-tasks/lead-build-j006.md on branch chore/b86-cloud-briefs-20261222, which reads 'owner-decisions record O81') and says the repository holds no record",
+      "commit": "6fe57d3b80f31d37660b8e69c612e571991c33ed",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1: only projection fields",
+      "clause": "FR-019-AC-001",
+      "test": "GradesTable.test.tsx 'shows only projection fields'",
+      "red": "Tests 1 failed | 15 passed",
+      "green": "Tests 16 passed",
+      "code": "apps/portal/src/components/assessments/GradesTable.tsx (PublishedRows table)"
+    },
+    {
+      "criterion": "AC2: a failed or paused read is never empty; both release code forms",
+      "clause": "FR-019-AC-002; INV-TRUTH-001",
+      "test": "GradesTable.test.tsx, the two offline cases and the dotted-code case",
+      "red": "Unable to find role=\"alert\"; Received: Could not load. Try again.Retry",
+      "green": "Tests 17 passed",
+      "code": "apps/portal/src/components/assessments/GradesTable.tsx (Unanswered, NOT_IN_RELEASE_CODES)"
+    },
+    {
+      "criterion": "AC3 (narrowed): a learner or guardian session is refused both reads and sees no row",
+      "clause": "FR-019-AC-003",
+      "test": "fr-019.learner-guardian-refusal.spec.ts; the two portal session cases",
+      "red": "4 failed, 4 total (backend) and 3 failed (portal) with the guards removed",
+      "green": "4 passed; 18 passed",
+      "code": "No product change: backend/src/assessments/assessment-read-roles.ts and academic-publication-actor.helper.ts:72 already refuse"
+    }
+  ],
+  "needs_decision": [
+    "1. 'A student or guardian sees only their own published grades' (the build brief) is not delivered. Options: (a) keep no learner or guardian audience in FIRST_SCHOOL_PORTAL_V1 (FR-014); (b) approve an audience and build a learner-scoped read. Default taken: (a), which admits nobody.",
+    "2. Whether to mount AssessmentsManagement. Options: (a) leave it unrouted; (b) mount it under a release-profile decision. Default taken: (a)."
+  ],
+  "changed_assertions": [
+    {
+      "file": "apps/portal/src/tests/components/assessments/GradesTable.test.tsx",
+      "old": "\"badges a mark with the tenant's own band label\" (MERIT shown) and 'shows the percentage when no scale is available' (70% shown)",
+      "new": "one case: columns are exactly Learner, Version, Score; no MERIT, no 70%, and no read of /grading/scale/effective (F6)"
+    },
+    {
+      "file": "features/feature-01-academic-publication.md",
+      "old": "FR-019-AC-003: a student or guardian session is refused by the server and the list shows no grade row and no grade value",
+      "new": "a session without a staff publication grant is refused both reads and the list shows no choice, row or value; it does not show that a learner can see their own grades. FR-019-AC-002 also now covers paused reads and both release code forms"
+    }
+  ],
+  "design_choices": [
+    "F1: the guards test isPending, not isLoading. A paused read with no answer shows the standard failure copy with Retry and resumes by itself when the connection returns. The app's networkMode is unchanged. While offline, Retry and Load more do nothing visible; rows already read stay on screen.",
+    "F6: the Grade column is removed rather than the clause widened. The clause says projection fields only, the staff published table shows no letter, and no pass mark or scale is to be invented (FR-014). The client now derives nothing from a mark, so INV-CONTRACT-006 is not engaged.",
+    "F5: the test calls every grades API export and inspects the requested paths, not the source text (gate [44] counts source-only proofs)."
+  ],
+  "owner_must_add": [
+    "1. Join step for F2: run node scripts/check-portal-release-calls.mjs --write and commit docs/security/inventories/portal-release-calls.json and .md, with no allowlist entry. The command itself exits 1 because of findings that were there before; that is expected. Measured on 542fe689: rows 5194 to 5192; UNCATALOGUED 4485 to 4483; OK 88 and NOT-ENABLED 621 unchanged; the two GET /api/v1/grades/list rows go; two GET /api/v1/students/by-profile/:profileId/id rows are replaced by rows with the same binding and a different import chain; findings after the write 5104. Measure again if the portal changes before the join.",
+    "2. F7, after needs_decision 2: import apps/portal/src/pages/assessments/AssessmentsManagement.tsx from a guarded route under apps/portal/src/routes. For learner names: add the field to AcademicPublicationPublishedPageDto (backend/src/academic-publication/dto/academic-publication-grade-response.dto.ts), select it in grade-published-read.service.ts, then regenerate the OpenAPI file and clients.",
+    "3. Same defect as F1, outside the lane: apps/portal/src/components/grades/lifecycle-publication/PublishedGradesTable.tsx:46 tests query.isLoading, so a paused read can show as nothing published. Change: guard on query.isPending, show the failure state when query.isPaused, and add an offline test.",
+    "4. Sibling found in a lane file, not changed (not this piece's read; its consumers are outside the lane): apps/portal/src/lib/api/grades/reports.ts:150-163 fetchMeanScores returns [] on every failure (INV-TRUTH-001). Change: let the error propagate and have pages/hod/MeanScoresDashboard.tsx and components/department-head/HODDashboard.tsx show 'Could not load. Try again.'.",
+    "5. From the builder report, still open: apps/portal/src/pages/parent/ParentGrades.tsx does not handle the grade query error.",
+    "6. F9: add an owner-decisions record for the J006 decision under docs/product/owner-decisions; only the CTO or owner can write it."
+  ],
+  "owner_questions": [
+    "See needs_decision 1 and 2; both took the default that admits nobody."
+  ],
+  "gates_on_head": "red: [6 release-call census test: red on 542fe689, green with the base portal files; caused by the piece; F2; not a merge-bar section]; green: [36, 43, 44]",
+  "gate_last_lines": {
+    "own_tests_portal": "GradesTable.test, grades.test, tables-accessibility.test, AssessmentsManagement.test: Test Files 4 passed (4); Tests 114 passed (114)",
+    "own_tests_backend": "fr-019.published-read-scope.spec: 10 passed; fr-019.learner-guardian-refusal.spec: 4 passed",
+    "36": "PASS: 7171 backend suites — 0 orphans; PASS: 627 Flutter test files — 0 orphans",
+    "43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8565 files; PASS",
+    "44": "behavioural proofs: PASS; cross-surface source proofs: PASS",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors",
+    "operation_catalogue": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
+    "backend_tsc": "exit 0",
+    "eslint": "exit 0 on the three changed portal files and the two new backend specs",
+    "feature_file": "PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2"
+  },
+  "commits": [
+    "6fe57d3b80f31d37660b8e69c612e571991c33ed",
+    "f9a1d98ca629278700dfb491b44db296eb3860a6",
+    "c3312be74e13bc708d4bc58a55e02aba350b2cf3",
+    "e070eaa518bfbce5ce05fab794542a4d10a61645",
+    "0142b743e8cb3d9d054805c63d518594f21d6108",
+    "a4f575957b85b73a7cf52bf125bee12e9c58862c",
+    "43e7b8ce20bc61d27eff52d016cce235ef381666",
+    "986bb806dd4062ac6e74eee6d65a4e7bce58536b",
+    "b915ed86e9e4334eb1eb6cabebe71b2ccc4960f8",
+    "e86bfb7c5dce07f522fe5c8bde1c15a2cba4cc69",
+    "542fe689ac5ae8201cf4a5ad7a9f22a73daf85b3",
+    "plus the commit that adds this report"
+  ],
+  "outside_lane": [
+    "backend/src/academic-publication/fr-019.learner-guardian-refusal.spec.ts (new test only, commit e86bfb7c)",
+    "backend/src/academic-publication/fr-019.published-read-scope.spec.ts (new test only, commit 542fe689)"
+  ],
+  "not_done": [
+    "F2 (join step) and F7 (decision needed).",
+    "No student or guardian view of their own grades exists.",
+    "No Docker, hosted backend or real browser: the list was not exercised against a live server.",
+    "No other gate section was run (merge bar O83)."
+  ]
+}

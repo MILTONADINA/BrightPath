@@ -23,6 +23,7 @@ import {
   SIBLING,
   TENANT,
   actor,
+  at,
   input,
   world,
 } from './approver-grants.spec-helper';
@@ -34,9 +35,7 @@ describe('school-named approver authorization', () => {
     const check = new NamedApproverService(w.prisma, {
       user: { tenant_id: TENANT },
     });
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(
-      false,
-    );
+    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(false);
   });
   it('has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values', () => {
     expect(new Set(APPROVER_FAMILIES).size).toBe(APPROVER_FAMILIES.length);
@@ -51,15 +50,16 @@ describe('school-named approver authorization', () => {
     const check = new NamedApproverService(w.prisma, {
       user: { tenant_id: TENANT },
     });
-    expect(await check.decision(SCHOOL, FAMILY, ADMIN, NOW)).toBe(
+    expect(await check.decision(SCHOOL, FAMILY, ADMIN)).toBe(
       'APPROVER_NOT_NAMED_YET',
     );
     await expect(
-      check.requireNamedApprover(SCHOOL, FAMILY, ADMIN, NOW),
+      check.requireNamedApprover(SCHOOL, FAMILY, ADMIN),
     ).rejects.toMatchObject({
       response: {
         code: 'APPROVER_NOT_NAMED_YET',
-        message: 'No approver named yet',
+        message:
+          'No approver named yet. Invite a person and name them as an approver.',
       },
     });
     w.seed({
@@ -69,7 +69,7 @@ describe('school-named approver authorization', () => {
       tenant_id: null,
       organization_id: null,
     });
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, OTHER, NOW)).toBe(false);
+    expect(await check.isNamedApprover(SCHOOL, FAMILY, OTHER)).toBe(false);
     expect(await check.isNamedApprover(SCHOOL, FAMILY, ADMIN)).toBe(false);
   });
 
@@ -81,14 +81,13 @@ describe('school-named approver authorization', () => {
     const check = new NamedApproverService(w.prisma, {
       user: { tenant_id: TENANT },
     });
-    expect(await check.decision(SCHOOL, FAMILY, ADMIN, NOW)).toBe(
+    expect(await check.decision(SCHOOL, FAMILY, ADMIN)).toBe(
       'APPROVER_NOT_NAMED_YET',
     );
     await expect(
       new ApproverGrantsService(w.prisma).issue(
         actor(),
         input({ personId: ADMIN }),
-        NOW,
       ),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_SELF_NAMING' } });
     expect(w.db.access_grant_events.rows).toHaveLength(0);
@@ -100,28 +99,24 @@ describe('school-named approver authorization', () => {
     const check = new NamedApproverService(w.prisma, {
       user: { tenant_id: TENANT },
     });
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(true);
+    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(true);
     await expect(
-      check.requireNamedApprover(SCHOOL, FAMILY, PERSON, NOW),
+      check.requireNamedApprover(SCHOOL, FAMILY, PERSON),
     ).resolves.toBeUndefined();
-    expect(await check.decision(SCHOOL, FAMILY, ADMIN, NOW)).toBe(
+    expect(await check.decision(SCHOOL, FAMILY, ADMIN)).toBe(
       'APPROVER_NOT_NAMED',
     );
     await expect(
-      check.requireNamedApprover(SCHOOL, FAMILY, ADMIN, NOW),
+      check.requireNamedApprover(SCHOOL, FAMILY, ADMIN),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_NOT_NAMED' } });
-    expect(await check.isNamedApprover(SIBLING, FAMILY, PERSON, NOW)).toBe(
-      false,
-    );
+    expect(await check.isNamedApprover(SIBLING, FAMILY, PERSON)).toBe(false);
     expect(
-      await check.isNamedApprover(SCHOOL, 'university.waivers', PERSON, NOW),
+      await check.isNamedApprover(SCHOOL, 'university.waivers', PERSON),
     ).toBe(false);
     const foreign = new NamedApproverService(w.prisma, {
       user: { tenant_id: FOREIGN },
     });
-    expect(await foreign.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(
-      false,
-    );
+    expect(await foreign.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(false);
     expect(w.db.access_grants.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -135,21 +130,22 @@ describe('school-named approver authorization', () => {
   });
 
   it.each([
-    ['before start', new Date('2026-12-20T10:00:00.000Z'), false],
-    ['at start', new Date('2026-12-21T10:00:00.000Z'), true],
+    ['before start', at(-2), false],
+    ['at start', at(-1), true],
     ['before end', NOW, true],
     ['at end', END, false],
   ])('uses half-open effective windows: %s', async (_label, at, allowed) => {
     const w = world();
     w.nominated();
+    w.clock.now = at;
     expect(
       await new NamedApproverService(w.prisma, {
         user: { tenant_id: TENANT },
-      }).isNamedApprover(SCHOOL, FAMILY, PERSON, at),
+      }).isNamedApprover(SCHOOL, FAMILY, PERSON),
     ).toBe(allowed);
   });
 
-  it('sees append-only revocation immediately and applies its exact tenant/school/time', async () => {
+  it('sees append-only revocation immediately and applies its exact tenant/school', async () => {
     const w = world();
     const grant = w.nominated();
     const check = new NamedApproverService(w.prisma, {
@@ -167,30 +163,22 @@ describe('school-named approver authorization', () => {
       organization_id: SIBLING,
       revoked_at: NOW,
     });
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(true);
+    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(true);
     w.db.access_grant_revocations.rows.push({
       grant_id: grant.id,
       tenant_id: TENANT,
       organization_id: SCHOOL,
       revoked_at: END,
     });
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(true);
-    w.db.access_grant_revocations.rows.push({
-      grant_id: grant.id,
-      tenant_id: TENANT,
-      organization_id: SCHOOL,
-      revoked_at: NOW,
-    });
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(
-      false,
-    );
+    // Committed is revoked, whatever revoked_at says (FR-026).
+    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(false);
     expect(w.db.access_grant_revocations.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
+        where: {
           tenant_id: TENANT,
           organization_id: SCHOOL,
-          revoked_at: { lte: NOW },
-        }),
+          grant_id: { in: [grant.id] },
+        },
       }),
     );
   });
@@ -210,38 +198,30 @@ describe('school-named approver authorization', () => {
           SCHOOL,
           FAMILY,
           PERSON,
-          NOW,
         ),
       ).toBe(false);
       expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
     },
   );
 
-  it('refuses invalid instants, suspended people and archived schools; store failure never grants', async () => {
+  it('refuses suspended people and archived schools; store failure never grants', async () => {
     const w = world();
     w.nominated();
     const check = new NamedApproverService(w.prisma, {
       user: { tenant_id: TENANT },
     });
-    expect(
-      await check.isNamedApprover(SCHOOL, FAMILY, PERSON, new Date('invalid')),
-    ).toBe(false);
     w.db.profiles.rows.find((row) => row.id === PERSON)!.status = 'suspended';
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(
-      false,
-    );
+    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(false);
     w.db.profiles.rows.find((row) => row.id === PERSON)!.status = 'active';
     w.db.organizations.rows[0].archived_at = NOW;
-    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(
-      false,
-    );
+    expect(await check.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(false);
     w.db.organizations.rows[0].archived_at = null;
     w.db.access_grants.findMany.mockRejectedValueOnce(
       new Error('store unavailable'),
     );
-    await expect(
-      check.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW),
-    ).rejects.toThrow('store unavailable');
+    await expect(check.isNamedApprover(SCHOOL, FAMILY, PERSON)).rejects.toThrow(
+      'store unavailable',
+    );
   });
 
   it('does not turn a capped lookup into no approver or an allow', async () => {
@@ -316,10 +296,8 @@ describe('school-named approver authorization', () => {
       NAMED_APPROVER,
       context,
     );
-    expect(await port.isNamedApprover(SCHOOL, FAMILY, PERSON, NOW)).toBe(true);
-    expect(await port.isNamedApprover(SIBLING, FAMILY, PERSON, NOW)).toBe(
-      false,
-    );
+    expect(await port.isNamedApprover(SCHOOL, FAMILY, PERSON)).toBe(true);
+    expect(await port.isNamedApprover(SIBLING, FAMILY, PERSON)).toBe(false);
     await module.close();
   });
 });
@@ -329,9 +307,9 @@ describe('canonical grant lifecycle specialization', () => {
     const w = world();
     const service = new ApproverGrantsService(w.prisma);
     const body = input();
-    const grant = await service.issue(actor(), body, NOW);
+    const grant = await service.issue(actor(), body);
     await Promise.all([
-      service.issue(actor(), body, NOW),
+      service.issue(actor(), body),
       service.revoke(
         actor(),
         {
@@ -352,15 +330,15 @@ describe('canonical grant lifecycle specialization', () => {
     expect(
       await new NamedApproverService(w.prisma, {
         user: { tenant_id: TENANT },
-      }).isNamedApprover(SCHOOL, FAMILY, PERSON, NOW),
+      }).isNamedApprover(SCHOOL, FAMILY, PERSON),
     ).toBe(false);
   });
   it('issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing', async () => {
     const w = world();
     const service = new ApproverGrantsService(w.prisma);
     const body = input();
-    const first = await service.issue(actor(), body, NOW);
-    expect(await service.issue(actor(), body, NOW)).toEqual(first);
+    const first = await service.issue(actor(), body);
+    expect(await service.issue(actor(), body)).toEqual(first);
     expect(w.db.access_grants.rows).toHaveLength(2);
     expect(w.db.access_grant_events.rows).toEqual([
       expect.objectContaining({
@@ -377,7 +355,7 @@ describe('canonical grant lifecycle specialization', () => {
     expect(first.effective_from).toEqual(NOW);
     expect(first.effective_to).toEqual(END);
     await expect(
-      service.issue(actor(), { ...body, reason: 'different' }, NOW),
+      service.issue(actor(), { ...body, reason: 'different' }),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_INTENT_CONFLICT' } });
   });
 
@@ -385,20 +363,16 @@ describe('canonical grant lifecycle specialization', () => {
     const w = world();
     const service = new ApproverGrantsService(w.prisma);
     await expect(
-      service.issue(actor(), input({ personId: ADMIN }), NOW),
+      service.issue(actor(), input({ personId: ADMIN })),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_SELF_NAMING' } });
     w.seed({ principal_id: OTHER, granted_by: ADMIN });
-    const grant = await service.issue(
-      actor(OTHER),
-      input({ personId: ADMIN }),
-      NOW,
-    );
+    const grant = await service.issue(actor(OTHER), input({ personId: ADMIN }));
     expect(grant.principal_id).toBe(ADMIN);
     expect(grant.granted_by).toBe(OTHER);
     expect(
       await new NamedApproverService(w.prisma, {
         user: { tenant_id: TENANT },
-      }).isNamedApprover(SCHOOL, FAMILY, ADMIN, NOW),
+      }).isNamedApprover(SCHOOL, FAMILY, ADMIN),
     ).toBe(true);
   });
 
@@ -441,7 +415,7 @@ describe('canonical grant lifecycle specialization', () => {
       if (mode === 'impersonated') principal.impersonated = true;
       if (mode === 'no step-up') principal.mfaVerified = false;
       await expect(
-        new ApproverGrantsService(w.prisma).issue(principal, input(), NOW),
+        new ApproverGrantsService(w.prisma).issue(principal, input()),
       ).rejects.toMatchObject({
         response: { code: 'APPROVER_ISSUER_REQUIRED' },
       });
@@ -456,7 +430,7 @@ describe('canonical grant lifecycle specialization', () => {
       return Promise.resolve(1);
     });
     await expect(
-      new ApproverGrantsService(w.prisma).issue(actor(), input(), NOW),
+      new ApproverGrantsService(w.prisma).issue(actor(), input()),
     ).rejects.toThrow();
     expect(w.db.$executeRaw).toHaveBeenCalledTimes(1);
     expect(w.db.access_grant_events.rows).toHaveLength(0);
@@ -471,22 +445,20 @@ describe('canonical grant lifecycle specialization', () => {
       { effectiveTo: new Date('invalid') },
       { reason: '' },
       { reason: 'x'.repeat(501) },
-      { effectiveFrom: new Date('2026-12-21T10:00:00.000Z') },
+      { effectiveFrom: at(-1) },
       { personId: 'missing' },
       { organizationId: 'missing' },
       { organizationId: SIBLING },
     ]) {
-      await expect(
-        service.issue(actor(), input(change), NOW),
-      ).rejects.toThrow();
+      await expect(service.issue(actor(), input(change))).rejects.toThrow();
     }
     w.db.profiles.rows[1].status = 'suspended';
-    await expect(service.issue(actor(), input(), NOW)).rejects.toMatchObject({
+    await expect(service.issue(actor(), input())).rejects.toMatchObject({
       response: { code: 'APPROVER_PERSON_UNAVAILABLE' },
     });
     w.db.profiles.rows[1].status = 'active';
     w.db.user_roles.rows.splice(1, 1);
-    await expect(service.issue(actor(), input(), NOW)).rejects.toMatchObject({
+    await expect(service.issue(actor(), input())).rejects.toMatchObject({
       response: { code: 'APPROVER_PERSON_NOT_IN_SCHOOL' },
     });
     expect(w.db.access_grant_events.rows).toHaveLength(0);
@@ -497,11 +469,11 @@ describe('canonical grant lifecycle specialization', () => {
     const w = world();
     const service = new ApproverGrantsService(w.prisma);
     const existing = w.nominated();
-    await expect(service.issue(actor(), input(), NOW)).rejects.toMatchObject({
+    await expect(service.issue(actor(), input())).rejects.toMatchObject({
       response: { code: 'APPROVER_ALREADY_NAMED' },
     });
     existing.effective_from = END;
-    await expect(service.issue(actor(), input(), NOW)).rejects.toThrow();
+    await expect(service.issue(actor(), input())).rejects.toThrow();
     existing.operations = [approverOperation('university.waivers')];
     w.db.access_duty_conflicts.rows.push({
       tenant_id: TENANT,
@@ -509,14 +481,14 @@ describe('canonical grant lifecycle specialization', () => {
       operation_a: approverOperation(FAMILY),
       operation_b: approverOperation('university.waivers'),
     });
-    await expect(service.issue(actor(), input(), NOW)).rejects.toThrow();
+    await expect(service.issue(actor(), input())).rejects.toThrow();
     expect(w.db.access_grant_events.rows).toHaveLength(0);
   });
 
   it('appends revoke, replays by actor-bound intent, and never edits the original grant', async () => {
     const w = world();
     const service = new ApproverGrantsService(w.prisma);
-    const grant = await service.issue(actor(), input(), NOW);
+    const grant = await service.issue(actor(), input());
     const before = structuredClone(w.db.access_grants.rows);
     const body = {
       organizationId: SCHOOL,
@@ -525,8 +497,8 @@ describe('canonical grant lifecycle specialization', () => {
       intentId: 'intent-revoke-1',
       reason: 'Appointment ended',
     };
-    expect(await service.revoke(actor(), body, NOW)).toEqual(grant);
-    expect(await service.revoke(actor(), body, NOW)).toEqual(grant);
+    expect(await service.revoke(actor(), body)).toEqual(grant);
+    expect(await service.revoke(actor(), body)).toEqual(grant);
     expect(w.db.access_grants.rows).toEqual(before);
     expect(w.db.access_grant_revocations.rows).toHaveLength(1);
     expect(w.db.access_grant_events.rows.map((row) => row.kind)).toEqual([
@@ -534,10 +506,10 @@ describe('canonical grant lifecycle specialization', () => {
       'REVOKED',
     ]);
     await expect(
-      service.revoke(actor(), { ...body, reason: 'different' }, NOW),
+      service.revoke(actor(), { ...body, reason: 'different' }),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_INTENT_CONFLICT' } });
     await expect(
-      service.revoke(actor(), { ...body, intentId: 'intent-revoke-2' }, NOW),
+      service.revoke(actor(), { ...body, intentId: 'intent-revoke-2' }),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_ALREADY_REVOKED' } });
   });
 
@@ -553,13 +525,13 @@ describe('canonical grant lifecycle specialization', () => {
       reason: 'Ended',
     };
     await expect(
-      service.revoke(actor(), { ...body, family: 'university.waivers' }, NOW),
+      service.revoke(actor(), { ...body, family: 'university.waivers' }),
     ).rejects.toThrow();
     grant.organization_id = SIBLING;
-    await expect(service.revoke(actor(), body, NOW)).rejects.toThrow();
+    await expect(service.revoke(actor(), body)).rejects.toThrow();
     grant.organization_id = SCHOOL;
     grant.principal_id = ADMIN;
-    await expect(service.revoke(actor(), body, NOW)).rejects.toMatchObject({
+    await expect(service.revoke(actor(), body)).rejects.toMatchObject({
       response: { code: 'APPROVER_SELF_NAMING' },
     });
   });
@@ -567,16 +539,16 @@ describe('canonical grant lifecycle specialization', () => {
   it('corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history', async () => {
     const w = world();
     const service = new ApproverGrantsService(w.prisma);
-    const first = await service.issue(actor(), input(), NOW);
+    const first = await service.issue(actor(), input());
     const body = input({
       supersedesGrantId: first.id,
       reason: 'Correct effective window',
-      effectiveTo: new Date('2026-12-24T10:00:00.000Z'),
+      effectiveTo: at(2),
     });
-    const next = await service.issue(actor(), body, NOW);
+    const next = await service.issue(actor(), body);
     expect(next.parent_grant_id).toBe(first.id);
     expect(next.id).not.toBe(first.id);
-    expect(await service.issue(actor(), body, NOW)).toEqual(next);
+    expect(await service.issue(actor(), body)).toEqual(next);
     expect(w.db.access_grants.rows).toHaveLength(3);
     expect(w.db.access_grant_revocations.rows[0].grant_id).toBe(first.id);
     expect(w.db.access_grant_events.rows.map((row) => row.kind)).toEqual([
@@ -588,14 +560,13 @@ describe('canonical grant lifecycle specialization', () => {
       service.issue(
         actor(),
         input({ personId: OTHER, supersedesGrantId: next.id }),
-        NOW,
       ),
     ).rejects.toMatchObject({
       response: { code: 'APPROVER_CORRECTION_SUBJECT_MISMATCH' },
     });
     w.db.audit_logs.create.mockRejectedValueOnce(new Error('audit failed'));
     await expect(
-      service.issue(actor(), input({ supersedesGrantId: next.id }), NOW),
+      service.issue(actor(), input({ supersedesGrantId: next.id })),
     ).rejects.toThrow('audit failed');
     expect(w.db.access_grants.rows).toHaveLength(3);
     expect(w.db.access_grant_revocations.rows).toHaveLength(1);
@@ -607,8 +578,8 @@ describe('canonical grant lifecycle specialization', () => {
     const service = new ApproverGrantsService(w.prisma);
     const body = input();
     const issued = await Promise.all([
-      service.issue(actor(), body, NOW),
-      service.issue(actor(), body, NOW),
+      service.issue(actor(), body),
+      service.issue(actor(), body),
     ]);
     expect(issued[0].id).toBe(issued[1].id);
     const revocation = {
@@ -618,16 +589,8 @@ describe('canonical grant lifecycle specialization', () => {
       reason: 'Ended',
     };
     const results = await Promise.allSettled([
-      service.revoke(
-        actor(),
-        { ...revocation, intentId: 'intent-revoke-1' },
-        NOW,
-      ),
-      service.revoke(
-        actor(),
-        { ...revocation, intentId: 'intent-revoke-2' },
-        NOW,
-      ),
+      service.revoke(actor(), { ...revocation, intentId: 'intent-revoke-1' }),
+      service.revoke(actor(), { ...revocation, intentId: 'intent-revoke-2' }),
     ]);
     expect(results.map((result) => result.status)).toEqual([
       'fulfilled',

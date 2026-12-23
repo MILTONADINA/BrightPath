@@ -5,8 +5,11 @@ import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
 import {
   assertGranteeInTenant,
   assertLeafSchool,
-  lockSchoolGrants,
 } from '../auth/role-grants/role-grant-rules.helper';
+import {
+  databaseNow,
+  lockApproverSchool,
+} from './approver-grants-clock.helper';
 import {
   requestDigest,
   type DelegableSet,
@@ -16,18 +19,24 @@ import {
   activePerson,
   nominations,
   schoolGrant,
+  schoolMember,
+  tenantDuties,
   type SchoolGrant,
 } from './approver-grants-read.helper';
 import { approverOperation } from './approver-families';
+import { dutyRules } from './approver-grants-duty.helper';
+import { lockPersonDuties } from '../auth/person-duty-lock.helper';
 
 export async function nominationAuthority(
   tx: Prisma.TransactionClient,
   actor: PrincipalActor,
   organizationId: string,
   family: string,
-  at: Date,
-): Promise<DelegableSet> {
-  await lockSchoolGrants(tx, actor.tenantId, organizationId);
+): Promise<{ authority: DelegableSet; at: Date }> {
+  await lockApproverSchool(tx, actor.tenantId, organizationId);
+  // The time of this decision is read only now, after the lock (FR-026).
+  const at = await databaseNow(tx);
+  if (!at) throw new ConflictException({ code: 'APPROVER_CLOCK_UNAVAILABLE' });
   await assertLeafSchool(tx, actor.tenantId, organizationId);
   const admins = await liveSchoolRoleGrants(tx, {
     tenantId: actor.tenantId,
@@ -47,7 +56,7 @@ export async function nominationAuthority(
   }
   // The current decision authorizes nomination, not approval, by a school's
   // independently issued administrator. Do not add approval to its role catalogue.
-  return {
+  const authority: DelegableSet = {
     canIssue: true,
     scopeKind: 'SCHOOL',
     organizationId,
@@ -65,6 +74,7 @@ export async function nominationAuthority(
       },
     ],
   };
+  return { authority, at };
 }
 
 /** Retains the canonical issuer's self/ceiling/duty/intent rules and grant/event
@@ -95,28 +105,31 @@ export function nominationStore(
       return row ? schoolGrant(row) : null;
     },
     async findLiveGrantSet(query: { principalId: string; at: Date }) {
-      const rows = await nominations(tx, {
+      // Every duty held here: at this school and tenant-wide (FR-035). Each
+      // read refuses past its cap, so what is returned is the whole set.
+      await lockPersonDuties(tx, input.tenantId, query.principalId);
+      const school = await nominations(tx, {
         tenantId: input.tenantId,
         organizationId: input.organizationId,
         personId: query.principalId,
         at: query.at,
         includeScheduled: true,
       });
-      return { grants: rows, complete: true };
+      const wide = await tenantDuties(
+        tx,
+        input.tenantId,
+        query.principalId,
+        query.at,
+      );
+      return { grants: [...school, ...wide], complete: true };
     },
-    async dutyConflicts(tenantId: string, organizationId: string | null) {
-      const rows = await tx.access_duty_conflicts.findMany({
-        where: {
-          tenant_id: tenantId,
-          OR: [{ organization_id: null }, { organization_id: organizationId }],
-        },
-        select: { operation_a: true, operation_b: true },
-        take: 201,
-      });
-      if (rows.length > 200)
-        throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
-      return rows;
-    },
+    /** The recorded pairs, refused past the cap (the store's read stops there
+     * without saying so), plus whatever the grant store itself holds in force:
+     * it is the one reader that knows the published duty rules (feature-82
+     * FR-017), so a nomination is held to the rules every grant is held to.
+     */
+    dutyConflicts: (tenantId: string, organizationId: string | null) =>
+      dutyRules(tx, tenantId, organizationId),
     createGrant: (grant: Parameters<typeof base.createGrant>[0]) =>
       base.createGrant({
         ...grant,
@@ -172,16 +185,7 @@ export async function assertNominee(
     new Logger('ApproverGrants').warn('nomination denied: person unavailable');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_UNAVAILABLE' });
   }
-  // Membership is exact-school, not merely a profile in the same tenant.
-  const membership = await tx.user_roles.findFirst({
-    where: {
-      tenant_id: actor.tenantId,
-      organization_id: organizationId,
-      user_id: personId,
-    },
-    select: { id: true },
-  });
-  if (!membership) {
+  if (!(await schoolMember(tx, actor.tenantId, organizationId, personId))) {
     new Logger('ApproverGrants').warn('nomination denied: membership required');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_NOT_IN_SCHOOL' });
   }

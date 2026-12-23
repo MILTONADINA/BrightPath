@@ -66,6 +66,7 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
+const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 
 /**
  * Feature 89's author/publisher restriction is policy-dependent, not approved:
@@ -146,6 +147,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Feature 30 FR-021: nobody names, or withdraws, their own nomination
+  // (APPROVER_SELF_NAMING in the proof, for both).
+  { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
+  { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -266,6 +271,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'identity.invitation.reissue',
   'identity.recovery_link.issue',
   'access.role_grant.revoke',
+  // The school's own list of its named approvers; a read, no second actor.
+  'access.named_approver.read',
   'academic.calendar.draft',
   'academic.year.create',
   'academic.calendar.publish',

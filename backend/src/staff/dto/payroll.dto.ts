@@ -39,10 +39,13 @@ export class PayrollAdjustmentDto extends PayrollAmountDto {
 }
 
 export class PayrollMemberDto {
-  @ApiProperty() @IsString() @MaxLength(64) employeeId!: string;
+  @ApiProperty({ format: 'uuid', description: 'Staff record id of the school' })
+  @IsString()
+  @MaxLength(64)
+  employeeId!: string;
+
   @ApiProperty() @IsString() @MaxLength(64) employmentVersionId!: string;
   @ApiProperty() @IsString() @MaxLength(64) compensationVersionId!: string;
-  @ApiProperty() @IsString() @MaxLength(64) payeeAccountId!: string;
   @ApiProperty() @IsString() @MaxLength(128) inputsDigest!: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })

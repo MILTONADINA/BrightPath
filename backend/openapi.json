@@ -23963,6 +23963,368 @@
         ]
       }
     },
+    "/api/v1/access/schools/{organizationId}/approvers": {
+      "get": {
+        "operationId": "ApproverNominationsController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "family",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "admissions.evidence_criteria",
+                "admissions.offer_terms",
+                "admissions.expiry",
+                "admissions.capacity",
+                "progression.policy",
+                "conduct.purpose_grants",
+                "conduct.safety_appointments",
+                "conduct.retention_appointments",
+                "university.research_panels",
+                "university.research_capabilities",
+                "university.research_progress",
+                "university.research_submission",
+                "university.research_ethics",
+                "university.research_examination",
+                "university.research_awards",
+                "university.exam_moderation",
+                "university.exam_results",
+                "university.exam_progression",
+                "university.exam_classification",
+                "university.qualification_verification",
+                "university.provider_admission",
+                "university.prior_achievement",
+                "university.waivers",
+                "university.conflict_clearance",
+                "boarding.placement_assignments",
+                "boarding.welfare_assignments",
+                "security.round_assignments",
+                "security.entry_procedures",
+                "security.work_order_types",
+                "security.facility_safety",
+                "access.duty_conflicts",
+                "lms.external_resources",
+                "lms.guardian_access",
+                "lms.accommodations",
+                "lms.discussion_policy",
+                "lms.completion_evidence",
+                "lms.transfer_limits",
+                "lms.measurement_evidence",
+                "lms.media_representations",
+                "tvet.competency_rules",
+                "tvet.evidence_invalidation",
+                "alumni.quiet_hours",
+                "academic.publication_policy",
+                "academic.assessment_policy",
+                "institution.programme",
+                "analytics.participation_definition",
+                "exchange.external_identifiers",
+                "staff_department",
+                "staff_subject_assignment",
+                "developmental_milestone",
+                "student-achievement",
+                "student-certificate",
+                "sports-team-membership",
+                "privacy.legal_hold",
+                "academic.subject_catalogue",
+                "security.retention_policy",
+                "operation_evidence_collection",
+                "report_card_delivery",
+                "competency_assessor_qualifications",
+                "placement_records",
+                "alumni.directory_disclosure",
+                "alumni.cost_owner",
+                "METRIC_VALUES",
+                "GEOGRAPHY",
+                "JOURNEY",
+                "WIRE_PREREQUISITE",
+                "communication.audience",
+                "communication.quiet_hours",
+                "lms.discussion_holds",
+                "lms.discussion_retention",
+                "lms.offline_quiz_proofs",
+                "attendance_session",
+                "attendance_unit",
+                "attendance_qr",
+                "attendance_remark",
+                "attendance_capture",
+                "attendance_card_revocation",
+                "tertiary_attendance_capability_grant",
+                "tertiary_attendance_rule",
+                "quiz.policy",
+                "quiz.accommodation",
+                "FINANCE_SUPPLIER",
+                "FINANCE_PURCHASE_ORDER",
+                "national_exam_result",
+                "evidence_hold",
+                "employment.assignments"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApproverNominationPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The school's named approvers, ended ones too",
+        "tags": [
+          "Access - Named approvers"
+        ]
+      },
+      "post": {
+        "operationId": "ApproverNominationsController_name",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameApproverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApproverNominationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Name another person to approve one family",
+        "tags": [
+          "Access - Named approvers"
+        ]
+      }
+    },
+    "/api/v1/access/schools/{organizationId}/approvers/{id}/withdrawals": {
+      "post": {
+        "operationId": "ApproverNominationsController_withdraw",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawApproverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApproverNominationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End a nomination by appending its withdrawal",
+        "tags": [
+          "Access - Named approvers"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UsersController_getMyProfile",
@@ -222418,15 +222780,14 @@
         "type": "object",
         "properties": {
           "employeeId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff record id of the school"
           },
           "employmentVersionId": {
             "type": "string"
           },
           "compensationVersionId": {
-            "type": "string"
-          },
-          "payeeAccountId": {
             "type": "string"
           },
           "inputsDigest": {
@@ -222450,7 +222811,6 @@
           "employeeId",
           "employmentVersionId",
           "compensationVersionId",
-          "payeeAccountId",
           "inputsDigest",
           "base",
           "adjustments"
@@ -229416,6 +229776,339 @@
         "required": [
           "items",
           "next_cursor"
+        ]
+      },
+      "ApproverNominationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string"
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "named_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED",
+              "WITHDRAWN"
+            ]
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawal_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "person_id",
+          "named_by",
+          "effective_from",
+          "effective_to",
+          "state",
+          "withdrawn_at",
+          "withdrawal_reason",
+          "supersedes_id"
+        ]
+      },
+      "ApproverNominationPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApproverNominationDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "NameApproverDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Applied once per school"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "admissions.evidence_criteria",
+              "admissions.offer_terms",
+              "admissions.expiry",
+              "admissions.capacity",
+              "progression.policy",
+              "conduct.purpose_grants",
+              "conduct.safety_appointments",
+              "conduct.retention_appointments",
+              "university.research_panels",
+              "university.research_capabilities",
+              "university.research_progress",
+              "university.research_submission",
+              "university.research_ethics",
+              "university.research_examination",
+              "university.research_awards",
+              "university.exam_moderation",
+              "university.exam_results",
+              "university.exam_progression",
+              "university.exam_classification",
+              "university.qualification_verification",
+              "university.provider_admission",
+              "university.prior_achievement",
+              "university.waivers",
+              "university.conflict_clearance",
+              "boarding.placement_assignments",
+              "boarding.welfare_assignments",
+              "security.round_assignments",
+              "security.entry_procedures",
+              "security.work_order_types",
+              "security.facility_safety",
+              "access.duty_conflicts",
+              "lms.external_resources",
+              "lms.guardian_access",
+              "lms.accommodations",
+              "lms.discussion_policy",
+              "lms.completion_evidence",
+              "lms.transfer_limits",
+              "lms.measurement_evidence",
+              "lms.media_representations",
+              "tvet.competency_rules",
+              "tvet.evidence_invalidation",
+              "alumni.quiet_hours",
+              "academic.publication_policy",
+              "academic.assessment_policy",
+              "institution.programme",
+              "analytics.participation_definition",
+              "exchange.external_identifiers",
+              "staff_department",
+              "staff_subject_assignment",
+              "developmental_milestone",
+              "student-achievement",
+              "student-certificate",
+              "sports-team-membership",
+              "privacy.legal_hold",
+              "academic.subject_catalogue",
+              "security.retention_policy",
+              "operation_evidence_collection",
+              "report_card_delivery",
+              "competency_assessor_qualifications",
+              "placement_records",
+              "alumni.directory_disclosure",
+              "alumni.cost_owner",
+              "METRIC_VALUES",
+              "GEOGRAPHY",
+              "JOURNEY",
+              "WIRE_PREREQUISITE",
+              "communication.audience",
+              "communication.quiet_hours",
+              "lms.discussion_holds",
+              "lms.discussion_retention",
+              "lms.offline_quiz_proofs",
+              "attendance_session",
+              "attendance_unit",
+              "attendance_qr",
+              "attendance_remark",
+              "attendance_capture",
+              "attendance_card_revocation",
+              "tertiary_attendance_capability_grant",
+              "tertiary_attendance_rule",
+              "quiz.policy",
+              "quiz.accommodation",
+              "FINANCE_SUPPLIER",
+              "FINANCE_PURCHASE_ORDER",
+              "national_exam_result",
+              "evidence_hold",
+              "employment.assignments"
+            ]
+          },
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Never the caller"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Omit to start now, by the database clock"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The nomination of the same person this one corrects"
+          }
+        },
+        "required": [
+          "intent_id",
+          "family",
+          "person_id",
+          "effective_to",
+          "reason"
+        ]
+      },
+      "WithdrawApproverDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "admissions.evidence_criteria",
+              "admissions.offer_terms",
+              "admissions.expiry",
+              "admissions.capacity",
+              "progression.policy",
+              "conduct.purpose_grants",
+              "conduct.safety_appointments",
+              "conduct.retention_appointments",
+              "university.research_panels",
+              "university.research_capabilities",
+              "university.research_progress",
+              "university.research_submission",
+              "university.research_ethics",
+              "university.research_examination",
+              "university.research_awards",
+              "university.exam_moderation",
+              "university.exam_results",
+              "university.exam_progression",
+              "university.exam_classification",
+              "university.qualification_verification",
+              "university.provider_admission",
+              "university.prior_achievement",
+              "university.waivers",
+              "university.conflict_clearance",
+              "boarding.placement_assignments",
+              "boarding.welfare_assignments",
+              "security.round_assignments",
+              "security.entry_procedures",
+              "security.work_order_types",
+              "security.facility_safety",
+              "access.duty_conflicts",
+              "lms.external_resources",
+              "lms.guardian_access",
+              "lms.accommodations",
+              "lms.discussion_policy",
+              "lms.completion_evidence",
+              "lms.transfer_limits",
+              "lms.measurement_evidence",
+              "lms.media_representations",
+              "tvet.competency_rules",
+              "tvet.evidence_invalidation",
+              "alumni.quiet_hours",
+              "academic.publication_policy",
+              "academic.assessment_policy",
+              "institution.programme",
+              "analytics.participation_definition",
+              "exchange.external_identifiers",
+              "staff_department",
+              "staff_subject_assignment",
+              "developmental_milestone",
+              "student-achievement",
+              "student-certificate",
+              "sports-team-membership",
+              "privacy.legal_hold",
+              "academic.subject_catalogue",
+              "security.retention_policy",
+              "operation_evidence_collection",
+              "report_card_delivery",
+              "competency_assessor_qualifications",
+              "placement_records",
+              "alumni.directory_disclosure",
+              "alumni.cost_owner",
+              "METRIC_VALUES",
+              "GEOGRAPHY",
+              "JOURNEY",
+              "WIRE_PREREQUISITE",
+              "communication.audience",
+              "communication.quiet_hours",
+              "lms.discussion_holds",
+              "lms.discussion_retention",
+              "lms.offline_quiz_proofs",
+              "attendance_session",
+              "attendance_unit",
+              "attendance_qr",
+              "attendance_remark",
+              "attendance_capture",
+              "attendance_card_revocation",
+              "tertiary_attendance_capability_grant",
+              "tertiary_attendance_rule",
+              "quiz.policy",
+              "quiz.accommodation",
+              "FINANCE_SUPPLIER",
+              "FINANCE_PURCHASE_ORDER",
+              "national_exam_result",
+              "evidence_hold",
+              "employment.assignments"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "family",
+          "reason"
         ]
       },
       "UpdateProfileDto": {

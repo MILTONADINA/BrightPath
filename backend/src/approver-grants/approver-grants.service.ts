@@ -15,15 +15,14 @@ export class ApproverGrantsService {
     this.lifecycle = new ApproverGrantsLifecycle(prisma);
   }
 
-  issue(actor: PrincipalActor, input: NominationInput, at?: Date) {
-    return this.lifecycle.issue(actor, input, at);
+  issue(actor: PrincipalActor, input: NominationInput) {
+    return this.lifecycle.issue(actor, input);
   }
 
   revoke(
     actor: PrincipalActor,
     input: Parameters<ApproverGrantsLifecycle['revoke']>[1],
-    at?: Date,
   ) {
-    return this.lifecycle.revoke(actor, input, at);
+    return this.lifecycle.revoke(actor, input);
   }
 }

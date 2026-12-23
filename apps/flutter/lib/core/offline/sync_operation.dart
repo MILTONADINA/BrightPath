@@ -1,3 +1,9 @@
+import 'conflict_resolution.dart';
+import 'conflict_resolution_codec.dart';
+
+export 'conflict_resolution.dart'
+    show ConflictResolution, ConflictState, ServerVersion;
+
 part 'sync_operation_codec.dart';
 
 /// Offline sync queue — queues operations when offline, processes when connected
@@ -20,13 +26,6 @@ enum SyncStatus {
   quarantined,
 }
 
-/// LEGACY queue label only (file uploads, chat messages). FR-020 retires the
-/// timestamp/server-wins/client-wins modes: catalogue mutations are typed
-/// intents (core/offline/intent/) whose conflicts are recorded CONFLICTED for
-/// the conflict UI. New operations default to [manual]; the three retired
-/// values remain only until their last readers are migrated (wiring note).
-enum ConflictStrategy { lastWriteWins, serverWins, clientWins, manual }
-
 class SyncOperation {
   final String id;
   final SyncOperationType type;
@@ -45,7 +44,9 @@ class SyncOperation {
   final bool indeterminateReconciliation;
   int retries;
   SyncStatus status;
-  final ConflictStrategy conflictStrategy;
+
+  /// Held for review unless a person recorded a choice (FR-020).
+  ConflictState conflict;
   final String tenantId;
 
   /// Identity of the user who created this op (Supabase session user id at
@@ -116,7 +117,7 @@ class SyncOperation {
     this.userId = '',
     this.organizationId = '',
     this.captureGeneration = '',
-    this.conflictStrategy = ConflictStrategy.manual,
+    this.conflict = ConflictState.held,
     this.retries = 0,
     this.status = SyncStatus.pending,
     this.superseded = false,
@@ -144,7 +145,7 @@ class SyncOperation {
     int? retries,
     SyncStatus? status,
     bool? superseded,
-    ConflictStrategy? conflictStrategy,
+    ConflictState? conflict,
     String? tenantId,
     String? userId,
     String? organizationId,
@@ -167,7 +168,7 @@ class SyncOperation {
       userId: userId ?? this.userId,
       organizationId: organizationId ?? this.organizationId,
       captureGeneration: captureGeneration ?? this.captureGeneration,
-      conflictStrategy: conflictStrategy ?? this.conflictStrategy,
+      conflict: conflict ?? this.conflict,
       retries: retries ?? this.retries,
       status: status ?? this.status,
       superseded: superseded ?? this.superseded,

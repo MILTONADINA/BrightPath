@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:0529585d33479805b775471e8f82e31ba4d80c9565a79a8c7ab40c8b3482ee4b",
-  "count": 3336,
+  "digest": "sha256:bf632e4dd94837f8ea14c8295bc11496190c7aa33c092ab7d63b9dbefbcddcab",
+  "count": 3339,
   "unclassified_count": 67,
   "operations": [
     {
@@ -2360,6 +2360,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/auth/role-grants/role-grants.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/approvers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/approvers",
+      "owning_module": "approver-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/approver-grants/approver-nominations.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/activities",
@@ -24879,6 +24893,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/auth/role-grants/role-grants.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/approvers",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/approvers",
+      "owning_module": "approver-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/approver-grants/approver-nominations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/approvers/:id/withdrawals",
+      "owning_module": "approver-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/approver-grants/approver-nominations.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities",

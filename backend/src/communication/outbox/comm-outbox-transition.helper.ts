@@ -50,7 +50,7 @@ export async function claimOutboxRows(
      WHERE o.id = picked.id
     RETURNING o.id, o.tenant_id, o.organization_id, o.purpose,
       o.recipient_relationship_id, o.body, o.generation, o.enqueued_by,
-      o.effect_id, o.message_id, o.recipient_operation_id`);
+      o.effect_id, o.message_id, o.recipient_operation_id, o.budget_version`);
 }
 
 /**

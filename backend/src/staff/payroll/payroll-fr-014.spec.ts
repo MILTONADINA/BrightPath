@@ -39,7 +39,9 @@ describe('payroll never combines or converts currencies and names each bad input
   ) {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
-      m.employeeId === 'emp-1' ? { ...m, ...patch } : m,
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
+        ? { ...m, ...patch }
+        : m,
     );
     return { ...dto, members };
   }
@@ -59,7 +61,7 @@ describe('payroll never combines or converts currencies and names each bad input
       issues: [
         {
           code: 'payroll.input_invalid',
-          path: 'emp-1.adjustments.usd-bonus',
+          path: 'e1111111-1111-4111-8111-111111111111.adjustments.usd-bonus',
           reason: 'CURRENCY_MISMATCH',
         },
       ],
@@ -80,7 +82,7 @@ describe('payroll never combines or converts currencies and names each bad input
     ).toMatchObject({
       issues: [
         {
-          path: 'emp-1.base',
+          path: 'e1111111-1111-4111-8111-111111111111.base',
           reason: 'CURRENCY_MISMATCH',
         },
       ],
@@ -97,7 +99,12 @@ describe('payroll never combines or converts currencies and names each bad input
     expect(
       await refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
     ).toMatchObject({
-      issues: [{ path: 'emp-1.base', reason: 'MISSING' }],
+      issues: [
+        {
+          path: 'e1111111-1111-4111-8111-111111111111.base',
+          reason: 'MISSING',
+        },
+      ],
     });
   });
 
@@ -117,7 +124,7 @@ describe('payroll never combines or converts currencies and names each bad input
     ).toMatchObject({
       issues: [
         {
-          path: 'emp-1.adjustments.adj-1',
+          path: 'e1111111-1111-4111-8111-111111111111.adjustments.adj-1',
           reason: 'CONFLICTING',
         },
       ],
@@ -132,7 +139,7 @@ describe('payroll never combines or converts currencies and names each bad input
       run.runId,
       {
         members: dto.members.map((m) =>
-          m.employeeId === 'emp-1'
+          m.employeeId === 'e1111111-1111-4111-8111-111111111111'
             ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
             : m,
         ),
@@ -151,13 +158,16 @@ describe('payroll never combines or converts currencies and names each bad input
     expect(result.currency).toBe('ZAR');
     expect(
       result.lines.filter((l) => l.kind === 'NET').map((l) => l.employeeId),
-    ).toEqual(['emp-1', 'emp-2']);
+    ).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+    ]);
   });
 
   it('BP-PAYROLL-INPUT-VALIDATION-001 names every cross-currency line and converts nothing', async () => {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
-      m.employeeId === 'emp-1'
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? { ...m, base: { amount: '1000.00', currency: 'USD' } }
         : {
             ...m,
@@ -179,12 +189,12 @@ describe('payroll never combines or converts currencies and names each bad input
       issues: [
         {
           code: 'payroll.input_invalid',
-          path: 'emp-1.base',
+          path: 'e1111111-1111-4111-8111-111111111111.base',
           reason: 'CURRENCY_MISMATCH',
         },
         {
           code: 'payroll.input_invalid',
-          path: 'emp-2.adjustments.usd-bonus',
+          path: 'e2222222-2222-4222-8222-222222222222.adjustments.usd-bonus',
           reason: 'CURRENCY_MISMATCH',
         },
       ],

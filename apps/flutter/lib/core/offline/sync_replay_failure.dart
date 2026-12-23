@@ -21,8 +21,8 @@ Future<void> handleSyncReplayError(
     case LegacyAttachmentUrlIntent():
       // FR-025: retained under its owner, never sent, never dropped.
       await queue.quarantine(op.id);
-    case CreateReplayConflict(:final message):
-      await queue.markConflicted(op.id, message);
+    case CreateReplayConflict(:final message, :final server):
+      await queue.markConflicted(op.id, message, server: server);
     case FileUploadNonRetryableException(:final message):
       // R4-44: source file gone — dead-letter (banner shows it), not drop.
       await queue.markFailed(op.id, message, permanent: true);

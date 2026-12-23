@@ -1,0 +1,57 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "docs/evidence/cloud-tasks/lead-resource-change-invalidated-bookings.md (branch chore/b86-cloud-briefs-20261222)",
+  "base": "584e3b74eefdd79a48bc0a1cd145d690c1239d0a",
+  "stop_reason": "The brief requires a stop: a timetable reservation of a room or resource carries public.facilities.id, not academic_resource_versions.resource_key, and nothing links the two. No clause, test or code was written.",
+  "gap": {
+    "reservation_side": [
+      "supabase/migrations/20261110124354_timetable_versions_functions.sql:56 and :62 - reservation resource_id is slot.room_id ('room') or unnest(slot.resource_ids) ('resource')",
+      "supabase/migrations/20261110124354_timetable_versions_functions.sql:214-226 - validation accepts those ids only when they are public.facilities.id of the same tenant and school",
+      "supabase/migrations/20261110124354_timetable_versions_functions.sql:512 - publish copies them into public.timetable_reservations",
+      "backend/src/timetable/timetable-version-draft.helper.ts:76 and :79 - the draft writer stores the caller's room_id and resource_ids"
+    ],
+    "resource_version_side": [
+      "backend/src/academic-versions/academic-resource-version.service.ts:52 - publish mints resource_key with randomUUID()",
+      "supabase/migrations/20261110124411_31_academic_version_intents.sql:141 and backend/prisma/schema.prisma:21801 - no column of academic_resource_versions refers to a facility"
+    ],
+    "searches": [
+      {
+        "command": "grep -rniE \"resource_key|academic_resource\" backend/src/timetable backend/src/maintenance supabase/migrations/20261110124353_timetable_versions_tables.sql supabase/migrations/20261110124354_timetable_versions_functions.sql",
+        "last_line": "(no output, exit 1)"
+      },
+      {
+        "command": "grep -rniE \"facilit\" backend/src/academic-versions",
+        "last_line": "backend/src/academic-versions/FR-037.BP-ACADEMIC-RESOURCE-VERSION-001.spec.ts:60:      evidence_provenance: 'Facilities audit', (only two free-text test values match)"
+      }
+    ],
+    "consequence": "A join of reservation.resource_id to resource_key would match nothing, so every change would report an empty list: a false 'nothing is invalidated' that mocked tests would not catch."
+  },
+  "spec_map": [
+    { "criterion": "AC1", "clause": "FR-038", "test": "none", "red": "", "green": "", "code": "not written: blocked on the identity gap" },
+    { "criterion": "AC2", "clause": "FR-038", "test": "none", "red": "", "green": "", "code": "not written: no key selects the reservations of a resource" },
+    { "criterion": "AC3", "clause": "FR-038", "test": "none", "red": "", "green": "", "code": "not written: blocked on the identity gap; see also the replay question in owner_must_add" },
+    { "criterion": "AC4", "clause": "FR-038", "test": "none added; FR-038.no-silent-booking-change.spec.ts already covers timetables and timetable_entries, not timetable_reservations or timetable_version_slots", "red": "", "green": "", "code": "no production change, so no new write exists" },
+    { "criterion": "AC5", "clause": "FR-038", "test": "none", "red": "", "green": "", "code": "not written: blocked on the identity gap" },
+    { "criterion": "AC6", "clause": "FR-038", "test": "src/academic-versions/FR-038 (3 suites)", "red": "", "green": "Tests:       7 passed, 7 total (untouched base)", "code": "NOT_PROVEN titles kept: invalidated future bookings still cannot be reported" }
+  ],
+  "changed_assertions": [],
+  "commits": ["this report is the only commit on the branch"],
+  "owner_must_add": [
+    "DECIDE how a resource version identifies the thing a timetable books. Recommended: a facility reference on the resource identity (new migration on academic_resource_versions, backend/prisma/schema.prisma:21801, dto/record-boundary-resource.dto.ts, academic-resource-version.service.ts). Timetable writers stay as they are and existing reservations become resolvable without rewriting them.",
+    "Alternative: timetable slots carry resource_key (new migration replacing the validation at 20261110124354:214-226, room-name lookup in backend/src/timetable/timetable-version-slot-names.helper.ts, portal room options). Existing reservations cannot be re-keyed: timetable_reservations_guard (20261110124353, timetable_reservations) refuses every update except a release.",
+    "CHECK with the facility option: no backend service or migration sets facilities.organization_id (backend/src/maintenance/maintenance-facilities.service.ts:47 and :66 omit it), while timetable validation requires it to equal the school (20261110124354:214-219). Rooms created through the maintenance API are refused by a timetable unless the column is set some other way.",
+    "DECIDE how 'a replay returns the same list' (AC3) is met. academic_resource_versions has no column for the list and published versions are immutable. Storing the list needs a migration (outside this lane); recomputing it on replay can differ once a booking passes or is released.",
+    "After the build: the new response field changes backend/openapi.json and the generated clients, for the regeneration owner."
+  ],
+  "not_done": [
+    "AC1 to AC5: not started beyond analysis, for the reason in gap.",
+    "features/feature-31-record-boundaries.md:134 unchanged: a clause cannot truthfully say which reservations belong to a resource yet.",
+    "The header comment of FR-038.BP-ACADEMIC-RESOURCE-VERSION-001.spec.ts and the header and describe title of FR-038.no-silent-booking-change.spec.ts say no booking or reference store exists. Accurate wording: timetable_reservations exists but carries facilities.id, which no resource version refers to.",
+    "Proposed clause input for AC1 (not adopted): consider only unreleased reservations not yet ended, of this tenant and school, dated on or after the new version's effective_from, at most 100 with a has-more marker.",
+    "Proposed, availability: convert 'during' (margins included) to the timetable version's school_timezone and compare with the weekday windows; an empty availability list needs an owner reading.",
+    "Proposed, capacity and kind: a reservation stores no headcount or required kind, so a lower capacity or a changed resource_kind lists the booking as needing revalidation.",
+    "Proposed, status: it cannot change today. The CHECK allows only 'published' and 'superseded' (20261110124411:151), the DTO has no status field and a supersede always publishes. A withdraw or retire state would have to be specified first.",
+    "Proposed, safety: every recorded assertion is UNVERIFIED or EXPIRED (academic-resource-version.helper.ts:47-58). Listing on any unverified assertion therefore flags every booking of a resource that has one; the owner should confirm that, or limit it to added, changed or expired assertions.",
+    "No type check or lint run: no source file changed."
+  ]
+}

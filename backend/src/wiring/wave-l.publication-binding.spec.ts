@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import {
   OTHER as REVIEWER_PERSON,
   ADMIN,
@@ -98,6 +99,8 @@ function catalogueDatabase() {
   const writes: Sql[] = [];
   /** Connections a governed publication has published. */
   const connections = new Set(['test-exchange']);
+  /** What the database answers to the projection write, when it refuses. */
+  const fault: { write?: Error } = {};
 
   const query = (sql: Sql): Promise<unknown[]> => {
     const v = sql.values;
@@ -178,6 +181,7 @@ function catalogueDatabase() {
       sources.set(key, { author: sql.values[3], body });
       return Promise.resolve(1);
     }
+    if (fault.write) return Promise.reject(fault.write);
     writes.push(sql);
     return Promise.resolve(1);
   };
@@ -221,6 +225,7 @@ function catalogueDatabase() {
     writes,
     publications,
     connections,
+    fault,
     seed,
     nominate,
   };
@@ -367,6 +372,32 @@ describe('wave l publication through the built module', () => {
     );
     expect(t.writes).toHaveLength(0);
     expect(t.publications).toHaveLength(0);
+  });
+
+  /** The shape Prisma 7's driver adapter gives a raw query's SQLSTATE. */
+  const databaseError = (sqlState: string) =>
+    new Prisma.PrismaClientKnownRequestError('Raw query failed', {
+      code: 'P2010',
+      clientVersion: 'test',
+      meta: { driverAdapterError: { cause: { originalCode: sqlState } } },
+    });
+
+  it.each(['23P01', '23505', '23503'])(
+    'answers a constraint violation %s with a stable code, not the database error',
+    async (sqlState) => {
+      const publish = await reviewedMapping(LEARNER);
+      t.fault.write = databaseError(sqlState);
+      await expect(publish()).rejects.toEqual(
+        refused('CATALOGUE_PROJECTION_CONFLICT'),
+      );
+      expect(t.publications).toHaveLength(0);
+    },
+  );
+
+  it('leaves any other database failure a failure', async () => {
+    const publish = await reviewedMapping(LEARNER);
+    t.fault.write = databaseError('08006');
+    await expect(publish()).rejects.toBe(t.fault.write);
   });
 
   it('refuses the same approver for a sibling school', async () => {

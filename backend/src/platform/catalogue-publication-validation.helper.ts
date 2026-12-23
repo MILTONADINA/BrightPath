@@ -1,4 +1,5 @@
 import { HttpException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type {
   CatalogueProjection,
   PublicationRequest,
@@ -12,6 +13,8 @@ const REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
   CATALOGUE_ACTOR_MISMATCH: 'You can act only as the signed-in person.',
   CATALOGUE_INTERNAL_RECORD_REQUIRED:
     'The mapping must name a student or staff record of this school.',
+  CATALOGUE_PROJECTION_CONFLICT:
+    'The publication conflicts with records already stored.',
 };
 
 export function refusePublication(code: string): never {
@@ -29,6 +32,25 @@ export function refusePublication(code: string): never {
     },
     409,
   );
+}
+const field = (value: unknown, name: string): unknown =>
+  typeof value === 'object' && value !== null
+    ? Reflect.get(value, name)
+    : undefined;
+
+/** A write that breaks a database constraint (SQLSTATE class 23, as Prisma 7's
+ * driver adapter reports it for a raw query) refuses with a stable code. Every
+ * other failure stays the failure it was. */
+export function refuseConstraintViolation(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2010'
+  ) {
+    const cause = field(field(error.meta, 'driverAdapterError'), 'cause');
+    if (String(field(cause, 'originalCode')).startsWith('23'))
+      refusePublication('CATALOGUE_PROJECTION_CONFLICT');
+  }
+  throw error;
 }
 function requireValue(condition: boolean): void {
   if (!condition) refusePublication('CATALOGUE_PUBLICATION_INVALID');

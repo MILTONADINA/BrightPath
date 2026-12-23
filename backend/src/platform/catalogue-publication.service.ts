@@ -24,6 +24,7 @@ import {
 } from './catalogue-publication.types';
 import {
   publicationScope,
+  refuseConstraintViolation,
   refusePublication,
 } from './catalogue-publication-validation.helper';
 
@@ -51,11 +52,16 @@ export class CataloguePublicationService {
     this.source = source ?? new DatabasePublicationSource();
     this.review = review ?? new NoPublicationReview();
   }
+  /** One command, one transaction. */
+  private command<T>(work: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.prisma.$transaction(work).catch(refuseConstraintViolation);
+  }
+
   async publish(request: PublicationRequest) {
     const { tenantId } = requireSignedInActor(this.caller, request.actorId);
     // Failure (including a lost commit response) is not reported as success.
     // Retry the same authoritative source version; the retained fact resolves it.
-    return this.prisma.$transaction((tx) =>
+    return this.command((tx) =>
       publishCatalogueVersion(
         tx,
         { ...request, tenantId },
@@ -71,14 +77,14 @@ export class CataloguePublicationService {
     const scope = publicationScope(draft.projection);
     if (scope && scope.tenantId !== tenantId)
       refusePublication('CATALOGUE_NAMED_APPROVER_REQUIRED');
-    return this.prisma.$transaction((tx) =>
+    return this.command((tx) =>
       stageCatalogueSource(tx, actorId, draft, this.review),
     );
   }
 
   async decideSource(decision: SourceDecision) {
     const { tenantId } = requireSignedInActor(this.caller, decision.actorId);
-    return this.prisma.$transaction((tx) =>
+    return this.command((tx) =>
       decideCatalogueSource(
         tx,
         { ...decision, tenantId },

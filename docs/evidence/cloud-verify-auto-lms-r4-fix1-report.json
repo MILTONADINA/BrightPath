@@ -1,0 +1,202 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F14 and F16 (both LOW) are listed findings that are still open. The other 14 are fixed, each with a test that fails when the repair is removed; the regression run passes; no new blocking finding.",
+  "head": "eaa69275350e62e508c4e8175fcef9ca223a1a34",
+  "how_the_verdict_was_read": "The brief says ACCEPT only when every listed finding is fixed. F14 needs an owner rule decision and F16 needs owner acceptance with no code change; the earlier verifier marked both non-blocking and the repair brief let a LOW finding be left with a reason. Those reasons check out. A supervisor who does not count owner-decision items as open findings can read this report as ACCEPT: nothing else stands in the way.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'typing their id in another case' (repair removed)",
+      "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 1 failed, 26 skipped, 27 total"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'strictly increasing as the row clock' (repair removed)",
+      "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 1 failed, 26 skipped, 27 total",
+      "note": "Tie half: the named tie test fails when the old last-id-wins behaviour is put back (1 failed). It does not fail when only the guard at lms-completion-override.helper.ts:36 is deleted; see follow_ups."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'never saw is not undone|does not say which version' (repair removed)",
+      "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 2 failed, 25 skipped, 27 total"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/access-grants/access-lifecycle.spec.ts --maxWorkers=2 --no-coverage -t 'self-approval typed in another case' (repair removed)",
+      "last_line": "on head: Tests: 80 passed, 80 total | repair removed: Tests: 1 failed, 79 skipped, 80 total",
+      "note": "Chain key, guardian own read and history read were removed one at a time; each failed its own test."
+    },
+    {
+      "finding": "F15",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-guardian-grant.helper.spec.ts --maxWorkers=2 --no-coverage",
+      "last_line": "on head: Tests: 11 passed, 11 total | repair removed: Tests: 7 failed, 4 passed, 11 total",
+      "note": "Also probed on the replayed chain with real Prisma: a revoked chain is DENIED beside a 40-version chain, so distinct+take does not drop it."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/material-progress.controller.spec.ts --maxWorkers=2 --no-coverage ; same for material-progress.service.spec.ts (completion overrides never apply)",
+      "last_line": "on head: Tests: 3 passed, 3 total ; Tests: 8 passed, 8 total | repair removed: Tests: 1 failed, 2 passed, 3 total ; Tests: 1 failed, 7 passed, 8 total",
+      "note": "Against branch base a8ab815ae7 the two specs differ only by dated fixtures, seen_evidence_version and the capability double; the version 1 assertions are back."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'unlocks nothing for another learner' (repair removed)",
+      "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 1 failed, 26 skipped, 27 total"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants.spec.ts --maxWorkers=2 --no-coverage -t 'typed in another case' (repair removed)",
+      "last_line": "on head: Tests: 40 passed, 40 total | repair removed: Tests: 1 failed, 39 skipped, 40 total",
+      "note": "The nomination path now sends a lower-case personId to both comparisons. The separate access/grants route is in follow_ups."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/access-grants/access-lifecycle.spec.ts --maxWorkers=2 --no-coverage -t 'stored no draft|one field of the draft' (repair removed)",
+      "last_line": "on head: Tests: 80 passed, 80 total | repair removed: Tests: 4 failed, 76 skipped, 80 total",
+      "note": "Removing the digest predicate, and removing the drafter identity check, each failed a named test. The draft store, digest match and append-only guards also run through real Prisma in the custody repo-contract runner."
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'in effect at its very instant' (repair removed)",
+      "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 1 failed, 26 skipped, 27 total"
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/lms/lms-source-custody.repo-contract.test.ts (file_url clause of the migration replaced by true, then restored)",
+      "last_line": "on head: Tests: 1 passed, 1 total | repair removed: Tests: 1 failed, 1 total"
+    },
+    {
+      "finding": "F11",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'naming a revoked version is ignored' (repair removed)",
+      "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 1 failed, 26 skipped, 27 total"
+    },
+    {
+      "finding": "F12",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/evidence/lms-completion-evidence-lifecycle.spec.ts --maxWorkers=2 --no-coverage -t 'another case' (repair removed)",
+      "last_line": "on head: Tests: 20 passed, 20 total | repair removed: Tests: 1 failed, 18 skipped, 1 passed, 20 total (once for learnerId, once for preparedBy)"
+    },
+    {
+      "finding": "F13",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'older than the newest 500' (repair removed) ; -t \"not on file\"",
+      "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 1 failed, 26 skipped, 27 total (both mutants)"
+    },
+    {
+      "finding": "F14",
+      "result": "FAIL",
+      "command": "temporary spec src/lms/zz-verify-probe.spec.ts on the order-spec fixture, deleted after the run",
+      "last_line": "F14 {\"before\":false,\"afterSelfPin\":true,\"afterNewerGraph\":true}",
+      "note": "Not repaired, no test. A gated learner who holds the override capability still unlocks their own module with a prerequisite override, and a later graph that adds the requirement is ignored. FR-014.a restricts only completion overrides, so the spec is silent as the builder says."
+    },
+    {
+      "finding": "F16",
+      "result": "FAIL",
+      "command": "git diff --stat 32f381f9...HEAD -- features",
+      "last_line": "no output: the repair did not touch features/",
+      "note": "Not closed. The sub-clauses the earlier builder added are still on the branch, awaiting lead or owner acceptance. No code change can close it."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "line": 85,
+      "severity": "LOW",
+      "what": "F14 (inherited from a8ab815ae7, reproduced): the prerequisite branch has no self check and lms-unlocking-state.service.ts:105 pins the module to the named graph for good. Needs the two owner decisions the builder listed under needs_decision."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "features/feature-66-lms-content.md",
+      "line": 80,
+      "severity": "LOW",
+      "what": "F16: builder-written sub-clauses (feature-66, -67, -69) still await lead or owner acceptance. No code change needed."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/auth/principal-grant-issue.helper.ts",
+      "line": 40,
+      "severity": "LOW",
+      "what": "POST access/grants compares principal_id case-sensitively. An upper-case own id passes this check; the database CHECK access_grants_not_self_granted then refuses the row (proven on the replayed chain), so it is an unmapped error and not a self-grant. The builder listed it under owner_must_add."
+    },
+    {
+      "file": "backend/src/auth/principal-capabilities.helper.ts",
+      "line": 81,
+      "severity": "LOW",
+      "what": "Code reading, inherited, not run: grantKey hashes principal_id as typed, and the unique index includes that hash, so the same grant typed in another case may be stored twice for one principal. Same repair as above: lower-case the id first."
+    },
+    {
+      "file": "backend/src/lms/lms-completion-override.helper.ts",
+      "line": 36,
+      "severity": "LOW",
+      "what": "Deleting this tie guard leaves all 27 order-spec tests green; the lowest id would then win a tie. The tie test sorts the unlocking version last only. Add the mirrored ordering with two unrevoked versions or with ids swapped."
+    },
+    {
+      "file": "backend/src/lms/access-grants/access-lifecycle.spec.ts",
+      "line": 902,
+      "severity": "LOW",
+      "what": "The repair added one `as never` on a test double (none in this file before). The brief asks for no cast. It builds a mock approver only and does not make the history-read test vacuous."
+    },
+    {
+      "file": "backend/src/lms/lms-guardian-decided.helper.ts",
+      "line": 60,
+      "severity": "LOW",
+      "what": "Prisma applies distinct and take in memory (the probe saw no DISTINCT ON or LIMIT in the SQL), so each guardian read loads the whole decision history of its chains. Results are correct; cost grows with history."
+    },
+    {
+      "file": "backend/src/lms/access-grants/lms-access.controller.ts",
+      "line": 84,
+      "severity": "LOW",
+      "what": "Once the operations are admitted, any signed-in person in the school scope can append draft rows (no drafter authority; only the global throttle), and a draft receipt {id, version} looks like a decision receipt. A draft confers nothing."
+    },
+    {
+      "file": "backend/src/lms/access-grants/lms-access.controller.ts",
+      "line": 132,
+      "severity": "LOW",
+      "what": "Code reading, not run: schoolId is used as typed. For a tenant-wide caller an upper-case schoolId passes scope.resolve and builds a different school advisory-lock key, so that write is not serialised with lower-case writers. The unlocking routes refuse an upper-case school id."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 0,
+      "severity": "MEDIUM",
+      "what": "Before admission: regenerate the OpenAPI document and clients, and make the portal send seen_evidence_version, or every completion override from it is refused 409. Listed by the builder under owner_must_add; openapi.json was already stale on the base."
+    }
+  ],
+  "regression": {
+    "per_file": "43 spec files, one jest process each, --maxWorkers=2: 43 files, 725 passed, 0 failed, 0 skipped",
+    "folder_sweep": "jest src/lms src/approver-grants: Test Suites: 178 passed; Tests: 1900 passed, 1900 total",
+    "repo_contract": "jest -c jest.repo-contract.config.js src/lms: Tests: 3 passed, 3 total",
+    "census": "release-catalogue, G5.5, common/validation, separation-of-duty: 8 failed, 804 passed on head AND on base 32f381f9, same names and messages (inherited)",
+    "node_tests": "27 script test files, one process each, head and base identical: 4 failures on both (image-pins 1, k14-reconciliation-freshness 3); masterpiece/run-round.test.mjs exits 1 with 0 tests on both",
+    "tsc": "tsc --noEmit --incremental false: exit 0",
+    "eslint": "eslint on the changed backend .ts files: exit 0",
+    "checks": "check-tenancy-invariants (114/114), check-backend-jest-mount-scope, check-migration-review, check-migration-rls, check-migration-order --base a8ab815ae7, check-spec-traceability: PASS",
+    "test_changes": "No removed or weakened expectation, no skip. Changed specs add fixtures, doubles or seen_evidence_version; the override cov spec moved one query assertion to at(-2) and added one. One `as never` added (follow_ups). scripts/ci-local-gates.sh gained one spec line; no floor or baseline moved."
+  },
+  "next_round_section": "The repair brief has no \"next round\" section.",
+  "not_done": [
+    "Docker backend verification and real-PostgreSQL two-session lock contention.",
+    "Staging, hosted services, devices.",
+    "Whole backend unit suite, coverage, and the whole scripts/ci-local-gates.sh. The builder figure of 23 inherited failures was not re-measured.",
+    "Portal tests: the repair changes no portal file."
+  ],
+  "process_notes": [
+    "Only this report is committed. Mutants were applied one at a time by a scratch script that restores the original bytes; git status was clean after each. The temporary F14 spec was deleted.",
+    "Command shape differs from the rules in places: scratch scripts spawned one jest or node process per file or mutant, and some steps chained commands or ran a whole folder.",
+    "A base worktree at 32f381f9 was made in the scratch directory for the inherited-failure comparison.",
+    "pnpm install ran the prepare script, which set core.hooksPath=.husky in this container."
+  ]
+}

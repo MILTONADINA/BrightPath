@@ -1650,7 +1650,7 @@
       "last_line": "Test Suites: 7 failed, 7040 passed, 7047 total; Tests: 7 failed, 74720 passed, 74727 total"
     },
     {
-      "command": "the six failing specs not yet explained, each alone on head and on the base export",
+      "command": "the five other failing specs, each alone on head and on the base export",
       "last_line": "see full_suite"
     },
     {

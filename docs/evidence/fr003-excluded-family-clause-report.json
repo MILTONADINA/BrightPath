@@ -1,17 +1,35 @@
 {
+  "first_line": "OUT-OF-LANE: backend/src/release-catalogue/release-catalogue-startup.service.ts:76-95 still requires every catalogue entry to be routed when RELEASE_BUILD_ALLOWLIST_JSON is unset; in a release-restricted runtime it throws and the application does not start. Merging waves b and c2 would add 22 such bindings. DECISION NEEDED before the waves merge.",
   "job": "fr003 excluded family clause",
-  "verdict": "DONE",
+  "verdict": "DONE for the brief (clause, test, 22-entry proof); the waves have one more blocker outside this lane",
+  "startup_check_finding": {
+    "enforcers": "release-catalogue-startup.service.ts:76-95 validates admittedReleaseEntries(entries, RELEASE_BUILD_ALLOWLIST_JSON) against the compiled routes; common/release-operation-catalogue.helper.ts:375-379 reports UNRECOGNIZED_BINDING for an entry with no route; the service throws RELEASE.CATALOGUE.REFUSED in a restricted runtime.",
+    "measured": "evaluateCatalogueTotality() on wave b's release build (BFF switch on) with all its entries: 18 UNRECOGNIZED_BINDING, exactly the 18 security routes. c2's four are not routed in its release build either, so the same applies to them (derived, not run).",
+    "who_is_safe": "The hosted function (backend/api/index.js -> configureHostedReleaseRoot, which always sets the allowlist) and deploy/selfhost/docker-compose.practice-release.yml (allowlist required). deploy/selfhost/docker-compose.staging.yml runs NODE_ENV=development (report only).",
+    "who_is_exposed": "A restricted runtime started as node dist/main.js without the allowlist. deploy/selfhost/docker-compose.yml is NODE_ENV=production with no allowlist; it also passes no BFF_WEB_SESSION_ENABLED, so by reading it would already be refused on dev for the 11 BFF bindings. By reading only; no stack was booted.",
+    "note": "The old FR-003 test was, in effect, also the pre-merge proof that such a boot passes. The amended clause no longer gives that for excluded families.",
+    "options": "(1) the startup totality check treats excluded-family bindings as the FR-003 test does; (2) every restricted deployment must set RELEASE_BUILD_ALLOWLIST_JSON. Neither was built: product and deployment code, not this lane."
+  },
+  "other_enforcers_checked": {
+    "backend/scripts/verify-build-catalogue.js:186-233": "reads operation-catalogue.json, not the release catalogue; an unregistered family controller counts as compiled, so withheld, not failed. No conflict.",
+    "release-catalogue/adr007-release-build.helper.ts:50-59,163-175": "requires only the allowlist projection; an unlisted excluded-family entry is not in it. No conflict.",
+    "release-catalogue/adr007-release-exclusion.helper.ts:9-21,28-46": "subtractive, asks no handler for an entry. No conflict.",
+    "scripts/check-release-catalogue.mjs:316": "compares with the generated source inventory, which holds family routes (by reading). No conflict."
+  },
   "branch": "fix/fr003-excluded-family-clause-20261223",
   "base": "origin/dev 44978dfb4c",
   "commits": [
     "40caf0bc6a clause and planted tests, helper still on the old rule (red on purpose)",
     "cd6ec7837c rule applied to the helper and the real-build contract",
-    "this report"
+    "af69641be2 first report",
+    "abdc6dfdfc fail-closed planted rows (red on purpose)",
+    "the next commit: disabled means plain manifest admission only",
+    "this report, corrected"
   ],
   "clause_text": {
     "file": "features/feature-13-department-policy.md, FR-003",
     "kept": "A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in.",
-    "added": "In the release catalogue: (a) every catalogued operation that any release list or profile can admit MUST exist in the release build; (b) every catalogued operation of a department family that the release build excludes MUST be disabled (no manifest-independent boot rule and no control-plane or scheduled declaration), MUST carry no requirement id that any release list admits, and MUST be on no release list or profile, directly or as a dependency of an operation that is; an excluded-family operation that is enabled, admissible or listed fails the check. A catalogued operation that is not of an excluded family MUST exist in the release build.",
+    "added": "In the release catalogue: (a) every catalogued operation that any release list or profile can admit MUST exist in the release build; (b) every catalogued operation of a department family that the release build excludes MUST be disabled (no boot route, no boot rule other than manifest admission, and no control-plane or scheduled declaration), MUST carry no requirement id that any release list admits, and MUST be on no release list or profile, directly or as a dependency of an operation that is; an excluded-family operation that is enabled, admissible or listed fails the check. A catalogued operation that is not of an excluded family MUST exist in the release build.",
     "dated_line": "Amended 2026-12-23 (CTO under the owner's delegation): (a) and (b) replace the reading \"every catalogued route exists in the release build\", which cannot hold once every operation is catalogued while the release build leaves the department families out."
   },
   "sources_of_truth": {
@@ -19,15 +37,15 @@
     "family_exclusion": "backend/src/common/department-family-release.helper.ts: familyInBuild() is false in a release-restricted runtime unless DEPARTMENT_FAMILY_CATALOGUE_INPUT (common/graph-department-policy-policy-helper.ts) admits an operation of the family. Membership comes from declaredFamilyControllers() and declaredFamilyHandlers(). The catalogue entry carries no family field, so membership is the compiled owner of the binding in the unrestricted build, never a path or id prefix.",
     "admission_by_requirement_id": "LIST_A_OPERATION_IDS (auth/role-grants/first-school-role.catalogue.ts) and BP-RELEASE-TCB-001, both as used by backend/scripts/hosted-release-root.cjs buildAllowlist(); deploy/selfhost/practice uses list A too. The signed staging manifest (release-authority/staging-boot-policy.loader.ts) also admits IDENTITY_REQUIREMENT_IDS and a finance subset of list A.",
     "admission_by_operation_id_or_profile": "The hosted release root's buildAllowlist() result (run for real from the contract, with the sources standing in for dist/) and ACTIVE_RELEASE_PROFILE.enabled_operation_ids (subscriptions/release/release-operation-catalogue.ts, empty today). Dependencies are closed over in the helper.",
-    "disabled": "Definition chosen by this job, because CatalogueEntry has no state field: enabled = a control_plane or scheduled_control_plane declaration, or a boot_rule in MANIFEST_INDEPENDENT_BOOT_RULES (release-catalogue-gate.helper.ts). Anything else is served only if a signed manifest names it. VERIFIER: please confirm this reading of DISABLED."
+    "disabled": "Definition chosen by this job, because CatalogueEntry has no state field, and fail closed: disabled = no control_plane, no scheduled_control_plane, no boot_route_kind, and boot_rule unset or MANIFEST_ADMITTED. release-authority serves PRE_PRINCIPAL only from an enabled PUBLICATION manifest and its CONTROL_PLANE paths by exact id or TCB_ONLY, so no authentication_class was added. VERIFIER: please confirm this reading of DISABLED."
   },
   "spec_map": [
     {
       "criterion": "AC1 (planted i): an excluded-family operation that is enabled fails",
       "clause": "FR-003 (b), features/feature-13-department-policy.md",
-      "test": "backend/src/release-artifact/excluded-family-route.spec.ts :: FR-003 planted (i): refused with a manifest-independent boot rule / a control-plane declaration / a scheduled declaration",
+      "test": "backend/src/release-artifact/excluded-family-route.spec.ts :: FR-003 planted (i): refused with a manifest-independent, pre-principal or provider boot rule / a boot route / a control-plane declaration / a scheduled declaration",
       "red": "- Array [ \"planted.family.decide EXCLUDED_FAMILY_ENABLED\" ] + Array []",
-      "green": "Tests: 12 passed, 12 total",
+      "green": "Tests: 15 passed, 15 total",
       "code": "backend/src/release-artifact/excluded-family-route.spec-helper.ts"
     },
     {
@@ -75,7 +93,10 @@
     { "id": "M1", "removed": "the ENABLED refusal", "result": "3 failed, 9 passed" },
     { "id": "M2", "removed": "control_plane in isEnabled", "result": "1 failed, 11 passed" },
     { "id": "M3", "removed": "scheduled_control_plane in isEnabled", "result": "1 failed, 11 passed" },
-    { "id": "M4", "removed": "manifest-independent boot rule in isEnabled", "result": "1 failed, 11 passed" },
+    { "id": "M4", "removed": "manifest-independent boot rule in isEnabled (first version)", "result": "1 failed, 11 passed" },
+    { "id": "M12", "removed": "boot_route_kind in isEnabled", "result": "1 failed, 14 passed" },
+    { "id": "M13", "removed": "the MANIFEST_ADMITTED allowance", "result": "1 failed, 14 passed" },
+    { "id": "note", "removed": "M1 to M11 ran on the 12-case file; M12 and M13 on the 15-case file. The boot-rule clause itself was red before it existed (3 failed, 12 passed)", "result": "-" },
     { "id": "M5", "removed": "the ADMISSIBLE branch (still refused, as LISTED: defence in depth)", "result": "1 failed, 11 passed" },
     { "id": "M6", "removed": "the LISTED branch", "result": "3 failed, 9 passed" },
     { "id": "M7", "removed": "dependency closure", "result": "2 failed, 10 passed" },
@@ -122,8 +143,10 @@
     { "command": "npx jest -c jest.repo-contract.config.js src/release-artifact/FR-003.release-catalogue-route-survival", "last_line": "Tests: 1 passed, 1 total" },
     { "command": "npx jest src/release-catalogue src/release-artifact src/common/department-family-release.helper.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts", "last_line": "Test Suites: 41 passed, 41 total; Tests: 479 passed, 479 total" },
     { "command": "npx jest -c jest.repo-contract.config.js src/release-catalogue src/release-artifact", "last_line": "Test Suites: 6 passed, 6 total; Tests: 30 passed, 30 total" },
-    { "command": "npx tsc --noEmit --incremental false (backend)", "last_line": "exit 0, no output" },
-    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7079 backend jest specs read only inside backend/ (INV-VERIFY-097)" },
+    { "command": "npx tsc --noEmit --incremental false (backend; run again after the fail-closed change)", "last_line": "exit 0" },
+    { "command": "npx jest src/release-artifact src/common/department-family-release.helper.spec.ts (after the fail-closed change)", "last_line": "Test Suites: 5 passed, 5 total; Tests: 32 passed, 32 total" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "tests 15, pass 15, fail 0" },
+    { "command": "node scripts/check-backend-jest-mount-scope.mjs","last_line": "PASS: 7079 backend jest specs read only inside backend/ (INV-VERIFY-097)" },
     { "command": "node scripts/check-spec-traceability.mjs", "last_line": "PASS" },
     { "command": "python3 features/check_specs.py <checkout> BPA-DEPARTMENT-POLICY", "last_line": "problems: 0" },
     { "command": "npx eslint <the three changed test files> --max-warnings=0", "last_line": "exit 0, no findings" }
@@ -131,7 +154,7 @@
   "not_changed": "No gate script, workflow, baseline, signed file, docs/product/receipts, catalogue entry or product code.",
   "limits_and_undetermined": [
     "DISABLED has no field in CatalogueEntry; the definition above is this job's reading.",
-    "Release lists under deploy/ (practice TCB_ALLOWED, publication and step-up ids, staging REQUEST_PROFILES) cannot be read by a backend test (INV-VERIFY-097). By reading them: they add auth, probe and operator ids, or requirement ids already covered. A new list added only under deploy/ would not be seen by this check.",
+    "Gap: id lists written under deploy/ (practice TCB_ALLOWED, publication and step-up ids) are not fed to the check. A repo-contract test may read outside backend/, but the practice core exports only buildPracticeRoot, so these constants cannot be read without generating a root or parsing source. By reading: they are auth, probe and operator ids; the staging REQUEST_PROFILES ids are covered by the requirement sources. A family id added only there would not be seen.",
     "Release profiles that exist only as signed manifests or database rows, or as documents under docs/product/release-profiles, are not read.",
     "Only HTTP bindings are checked, as before. A catalogued non-HTTP operation (job:) of a family carries no family field and has no compiled route owner, so (b) does not reach it.",
     "DepartmentsController (/departments, made absent by its profile) is not a department family: a catalogued /departments route missing from the build still fails, as before.",
@@ -143,6 +166,7 @@
   "lessons": [
     "stale dist/ behind a stand-in | sentinel row in the contract test | a clone of w-devtip carries an old backend/dist that hosted-release-root.cjs reads | the sentinel assertion | stand-in removed: red; in place: green",
     "heredoc used to write a script | not run, Edit tool used | habit, not a tool | none built | none",
-    "commit-graph warning in the checkout | git commit-graph write --reachable --split=replace | clone borrows the main repository's objects through alternates (already in the lessons log) | none built | git status clean after"
+    "a second enforcer of catalogued-means-routed (the startup totality check) was not in the brief and my first report missed it | reported as OUT-OF-LANE | the FR-003 test was its only pre-merge proof and no document links the two | none built (needs the CTO's choice of fix) | measured: 18 UNRECOGNIZED_BINDING on wave b",
+    "commit-graph warning in the checkout |git commit-graph write --reachable --split=replace | clone borrows the main repository's objects through alternates (already in the lessons log) | none built | git status clean after"
   ]
 }

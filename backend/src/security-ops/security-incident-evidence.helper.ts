@@ -37,6 +37,7 @@ export type IncidentRow = {
   occurred_at: Date;
   status: string;
   retention_class: string | null;
+  retention_policy_version?: number | null;
   legal_hold: boolean;
   created_at: Date;
 };
@@ -88,6 +89,32 @@ export async function latestRetentionPolicy(
   });
 }
 
+/**
+ * The policy a recorded incident is held to: the version it was recorded under,
+ * never a later publication. A row with no stored version takes the newest one
+ * published no later than the incident.
+ */
+function retentionPolicyOfIncident(
+  prisma: Pick<PrismaService, 'security_retention_policies'>,
+  actor: SecurityActor,
+  incident: IncidentRow,
+  retentionClass: string,
+) {
+  const pinned = incident.retention_policy_version;
+  return prisma.security_retention_policies.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+      record_kind: 'incident_evidence',
+      retention_class: retentionClass,
+      ...(typeof pinned === 'number'
+        ? { version: pinned }
+        : { created_at: { lte: incident.created_at } }),
+    },
+    orderBy: { version: 'desc' },
+  });
+}
+
 export async function findIncidentInSchool(
   prisma: Pick<PrismaService, 'security_incidents'>,
   actor: SecurityActor,
@@ -124,10 +151,10 @@ export async function authorizeEvidenceRead(
     take: INCIDENT_ACTOR_READ_CAP,
   });
   const policy = incident.retention_class
-    ? await latestRetentionPolicy(
+    ? await retentionPolicyOfIncident(
         prisma,
         actor,
-        'incident_evidence',
+        incident,
         incident.retention_class,
       )
     : null;

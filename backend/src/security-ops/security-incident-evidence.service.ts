@@ -75,6 +75,7 @@ export class SecurityIncidentEvidenceService {
             persons_involved: [],
             status: 'open',
             retention_class: policy.retention_class,
+            retention_policy_version: policy.version,
             legal_hold: false,
             created_at: now,
             updated_at: now,

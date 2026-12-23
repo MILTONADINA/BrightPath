@@ -8742,6 +8742,7 @@ model security_incidents {
   organization_id  String?   @db.Uuid
   retention_class  String?   @db.VarChar(60)
   legal_hold       Boolean   @default(false)
+  retention_policy_version Int?
 
   @@index([tenant_id], map: "idx_security_incidents_tenant")
   @@index([tenant_id, organization_id], map: "idx_security_incidents_tenant_org")

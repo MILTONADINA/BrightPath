@@ -84,7 +84,7 @@
       "failing_line": "Test Suites: 3 failed, 3 total; Tests: 49 failed, 49 total; 'TRUST_PROXY_HOPS must be an integer from 0 to 10'",
       "passing_line": "With the patch applied, then reverted: Test Suites: 3 passed; Tests: 49 passed, 49 total",
       "commit": "",
-      "why_left": "The three suites are outside the lane. The fix sets the variable in the suites; it does not give server-runtime.helper.ts a default, which would undo the refusal this wave added. See owner_must_add."
+      "why_left": "The three suites are outside the lane. The patch follows INV-TRUTH-247 and sets the variable in the suites, but INV-SEC-051 still says the variable has a default of 1. That conflict is open: see needs_decision."
     }
   ],
   "criteria": [
@@ -127,7 +127,7 @@
     },
     {
       "finding": "F8",
-      "spec": "INV-SEC-051 (proxy hop count); see owner_must_add for its stale text.",
+      "spec": "INV-TRUTH-247 (the boot refuses, and each booting environment provides the setting). In conflict with INV-SEC-051: see needs_decision.",
       "proof": "Patch only."
     }
   ],
@@ -143,6 +143,16 @@
         "Let route survival exempt operations of a family that is not admitted. This changes an expectation and is outside the lane.",
         "Remove familyControllersInBuild from the assignment controllers. In the lane, but it contradicts feature 13 FR-003, so it was not done."
       ]
+    },
+    {
+      "finding": "F8 and the 34 sibling reds",
+      "question": "Is TRUST_PROXY_HOPS required, or does it default to 1? INV-TRUTH-247, added by this wave, says no built-in default may stand in, and that every environment that boots the built artifact must provide each setting the boot refuses without. Its 'Applies to' list does not clearly name a proxy hop count. INV-SEC-051 still says 'default 1'. The wave made the variable required in commit e934550ae without editing INV-SEC-051.",
+      "file": "backend/src/server-runtime.helper.ts",
+      "line": 21,
+      "options": [
+        "(a) Required. Amend INV-SEC-051 and apply the test patch. The saved patch assumes this option.",
+        "(b) Default 1. Restore the default in server-runtime.helper.ts and drop the F8 part of the patch. This should close F8 and the sibling reds with no test edits (not run). The tests that expect a refusal for an unset value would then need to change."
+      ]
     }
   ],
   "changed_assertions": [
@@ -155,7 +165,8 @@
   "design_choices": [
     "F2 and F3 cases were added to specs inside the lane instead of editing the two named specs.",
     "F4 names take in each of the three queries instead of passing it through a shared object.",
-    "F7 keeps the family boundary."
+    "F7 keeps the family boundary.",
+    "The four changed spec files each mock ../auth/bff-request-intake.guard for the whole file, so a request with the header x-test-channel: bff counts as a web session. Only hasValidatedBffPrincipal is provided. No older test in those files mounts the intake guard or its gate, or sends that header, so the real function and the mock both answer false for them. The web session in the new cases is therefore a test double: the real intake is not exercised here."
   ],
   "owner_must_add": [
     {
@@ -174,7 +185,7 @@
       "finding": "F6",
       "file": "backend/src/server-runtime.helper.config-refusal-source.spec.ts",
       "line": 1,
-      "change": "Add: // INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none reads the removed built-in portal address."
+      "change": "Add: // INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none reads the removed built-in portal address. This marker is a classification exemption: the spec stays a source-reading proof. The alternative is to rewrite it as a behavioural test."
     },
     {
       "finding": "F8",
@@ -210,7 +221,7 @@
       "finding": "Noticed while closing F8, not a listed finding",
       "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
       "line": 17010,
-      "change": "INV-SEC-051 still says TRUST_PROXY_HOPS has 'default 1'. The code now refuses an unset value. Say that it is required and that an unset or malformed value stops the boot."
+      "change": "Only if needs_decision option (a) is taken: INV-SEC-051 says TRUST_PROXY_HOPS has 'default 1'. Say that it is required and that an unset or malformed value stops the boot."
     },
     {
       "finding": "Verifier follow-up, not checked here",
@@ -227,19 +238,74 @@
     "F8: the same missing variable fails 34 tests in the two adr007-unregistered-route unit specs. The verifier did not list them. The patch covers them."
   ],
   "tests": [
-    { "command": "jest src/wiring/wave-c2.wiring.spec.ts", "last_line": "Tests: 6 passed, 6 total" },
-    { "command": "jest src/boarding/boarding-assignments.binding.spec.ts", "last_line": "Tests: 36 passed, 36 total" },
-    { "command": "jest src/boarding/assignment-http.spec.ts", "last_line": "Tests: 101 passed, 101 total" },
-    { "command": "jest src/university/qualifications/university-qualifications.service.spec.ts", "last_line": "Tests: 55 passed, 55 total" },
-    { "command": "node --test backend/src/university/qualifications/qualification-persistence.test.mjs", "last_line": "pass 10, fail 0" },
-    { "command": "jest repo-contract: billing-persistence, billing-isolation, assignment-approver, policy-persistence, module-graph, rows-views, finance-bindings, profile-contract-set, practice-release-root, release-control-journey-preflight, release-catalogue-route-survival", "last_line": "Tests: 1 failed, 62 passed, 63 total (the failure is F7)" },
-    { "command": "jest src/staff src/guardians src/auth/principal-capabilities.grant-rows.spec.ts", "last_line": "278 suites, 2174 passed" },
-    { "command": "jest src/boarding src/university src/common/errors src/server-runtime.helper", "last_line": "399 suites, 3943 passed" },
-    { "command": "jest src/release-authority src/misc src/import src/owner src/hod", "last_line": "Tests: 3 failed, 4274 passed, 4277 total (all 3 in production-mode-admission-census.spec.ts, a red the builder recorded)" },
-    { "command": "jest src/release-catalogue src/wiring src/common/guards src/common/separation-of-duty.census.spec.ts", "last_line": "Tests: 39 failed, 1222 passed, 1261 total (34 are the F8 siblings; 5 are the census reds: G5.5 3, separation of duty 1, release-catalogue-fr-007 1; not rerun on the base)" },
-    { "command": "tsc --noEmit --incremental false", "last_line": "exit 0" },
-    { "command": "eslint on every changed file and every file in the patch", "last_line": "exit 0" },
-    { "command": "node scripts/check-tenancy-invariants.mjs; check-behavioural-proofs.mjs; check-backend-jest-mount-scope.mjs", "last_line": "114 current / 114 recorded identities; PASS; PASS: 7136 backend jest specs" }
+    {
+      "command": "jest src/wiring/wave-c2.wiring.spec.ts",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "jest src/boarding/boarding-assignments.binding.spec.ts",
+      "last_line": "Tests: 36 passed, 36 total"
+    },
+    {
+      "command": "jest src/boarding/assignment-http.spec.ts",
+      "last_line": "Tests: 101 passed, 101 total"
+    },
+    {
+      "command": "jest src/university/qualifications/university-qualifications.service.spec.ts",
+      "last_line": "Tests: 55 passed, 55 total"
+    },
+    {
+      "command": "node --test backend/src/university/qualifications/qualification-persistence.test.mjs",
+      "last_line": "pass 10, fail 0"
+    },
+    {
+      "command": "jest repo-contract: billing-persistence, billing-isolation, assignment-approver, policy-persistence, module-graph, rows-views, finance-bindings, profile-contract-set, practice-release-root, release-control-journey-preflight, release-catalogue-route-survival",
+      "last_line": "Tests: 1 failed, 62 passed, 63 total (the failure is F7)"
+    },
+    {
+      "command": "jest src/staff src/guardians src/auth/principal-capabilities.grant-rows.spec.ts",
+      "last_line": "278 suites, 2174 passed"
+    },
+    {
+      "command": "jest src/boarding src/university src/common/errors src/server-runtime.helper",
+      "last_line": "399 suites, 3943 passed"
+    },
+    {
+      "command": "jest src/release-authority src/misc src/import src/owner src/hod",
+      "last_line": "Tests: 3 failed, 4274 passed, 4277 total (all 3 in production-mode-admission-census.spec.ts, a red the builder recorded)"
+    },
+    {
+      "command": "jest src/release-catalogue src/wiring src/common/guards src/common/separation-of-duty.census.spec.ts",
+      "last_line": "Tests: 39 failed, 1222 passed, 1261 total (34 are the F8 siblings; 5 are the census reds: G5.5 3, separation of duty 1, release-catalogue-fr-007 1; not rerun on the base)"
+    },
+    {
+      "command": "tsc --noEmit --incremental false",
+      "last_line": "exit 0"
+    },
+    {
+      "command": "eslint on every changed file and every file in the patch",
+      "last_line": "exit 0"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs; check-behavioural-proofs.mjs; check-backend-jest-mount-scope.mjs",
+      "last_line": "114 current / 114 recorded identities; PASS; PASS: 7136 backend jest specs"
+    },
+    {
+      "command": "node scripts/check-migration-review.mjs",
+      "last_line": "PASS: migration review - 968 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks"
+    },
+    {
+      "command": "node scripts/check-grant-before-rls.mjs",
+      "last_line": "PASS: 746 migrations replayed; 1486 public tables, 1945 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "command": "node scripts/check-migration-order.mjs --base 7a0113f30a",
+      "last_line": "check-migration-order: PASS (746 migrations at HEAD, 11 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_line": "tests 15, pass 15, fail 0"
+    }
   ],
   "commits": [
     "92fcbfaf7e4b143bdd0564723570494ee05b6144",
@@ -248,12 +314,13 @@
     "3ae6bc875e86302bdfb85c93e9b5cc85d9175479",
     "2a6e85c1cd0a3100bbbaa4ce24b2cd2f9d9a992c",
     "0063dcd051375467e96f08e74a6fe41bac2e972e",
-    "the commit that adds this report"
+    "e8455ba7f5b864969d8a37b18e13a5490e33ec16"
   ],
   "not_done": [
     "F5, F6, F8: not applied to the source; patch only.",
     "F7: waits for a decision.",
     "The full ci-local-gates.sh run, the full backend suite, the full repo-contract set and the Docker canonical run. No Docker here.",
-    "Gates G3.3, G3.6 and the production-mode census stay red as the builder recorded; no pin, baseline, floor or generated file was moved."
+    "Gates G3.3, G3.6 and the production-mode census stay red as the builder recorded; no pin, baseline, floor or generated file was moved.",
+    "node scripts/check-release-catalogue.mjs --inventory <scratch regeneration>, which the builder report names: it needs a regenerated inventory and was not run."
   ]
 }

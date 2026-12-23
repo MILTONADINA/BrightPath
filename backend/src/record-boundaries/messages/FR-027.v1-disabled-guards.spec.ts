@@ -51,6 +51,9 @@ const TITLE =
 
 function send(options: V1DbOptions, body = 'hello', files?: string[]) {
   const db = v1Db(options);
+  // The root client reads no blocks of its own: only the transaction's do.
+  const rootBlockFind = jest.fn(() => Promise.resolve([]));
+  Object.assign(db.prisma, { comm_user_blocks: { findMany: rootBlockFind } });
   const service = new RecordBoundariesMessageDirectService(
     db.prisma,
     new RecordBoundariesMessageDispatchService(db.prisma),
@@ -62,7 +65,7 @@ function send(options: V1DbOptions, body = 'hello', files?: string[]) {
     body,
     attachment_file_ids: files,
   });
-  return { db, result };
+  return { db, result, rootBlockFind };
 }
 
 describe('FR-027 direct message guards (disabled in V1)', () => {
@@ -86,8 +89,9 @@ describe('FR-027 direct message guards (disabled in V1)', () => {
   );
 
   it(`${TITLE}: the block read is tenant scoped, active only, and runs inside the writing transaction`, async () => {
-    const { db, result } = send({});
+    const { db, result, rootBlockFind } = send({});
     await result;
+    expect(rootBlockFind).not.toHaveBeenCalled();
     expect(db.prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(db.blockFind).toHaveBeenCalledWith(
       expect.objectContaining({

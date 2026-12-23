@@ -1,7 +1,7 @@
 {
   "verdict": "ACCEPT",
   "head": "0f7c0dbd8076d0ca8d9a8e14e64e20a7849ba6c1",
-  "summary": "AC1 to AC5 each fail without their code and pass with it. All six tenant and school predicates of the new name read now fail a test when removed, which repairs the two medium findings of the first round (head 8e5b3878). No finding above low. ACCEPT rates the change under review only: it must land together with the portal change (first finding), and the generated contract still has to be regenerated.",
+  "summary": "AC1 to AC5 each fail without their code and pass with it. All six tenant and school predicates of the new name read now fail a test when removed, which repairs the four medium findings of the first round (head 8e5b3878). Its low findings on the added cast and the unpublished 404 are repaired too. No finding above low. ACCEPT rates the change under review only: it must land together with the portal change (first finding), and the generated contract still has to be regenerated.",
   "findings": [
     {
       "file": "apps/portal/src/pages/tertiary/staff/ProgrammeDraftForm.tsx",
@@ -117,7 +117,7 @@
     {
       "criterion": "check 7 (no cast, suppression, weakened test or lowered floor)",
       "result": "PASS",
-      "proof": "git diff -G over backend for as any, as unknown as, eslint-disable, ts directives, skip, only and todo returns no file. The type assertions left in tertiary-programme-draft.spec.ts are base lines; the one the first round reported is gone. No it() title or expect line was removed from the two existing specs, and selectHonouringPrisma still reaches the transaction client. eslint on the 10 changed backend files: no finding."
+      "proof": "git diff -G over backend for as any, as unknown as, eslint-disable, ts directives, skip, only and todo returns no file. The type assertions left in tertiary-programme-draft.spec.ts are base lines; the one the first round reported is gone. No it() title or expect line was removed from the two existing specs, and selectHonouringPrisma still reaches the transaction client. The rewritten response-shape spec fails when resultOf returns the whole stored row (1 of 1 fails). eslint on the 10 changed backend files: no finding. university-programme-draft.service.ts is 195 lines (cap 200), the controller 77 (cap 150)."
     },
     {
       "criterion": "check 8 (nothing admitted or enabled)",
@@ -137,7 +137,7 @@
     {
       "criterion": "builder brief module coverage",
       "result": "PASS",
-      "proof": "jest src/university with coverage over university/**/*.ts without spec, spec-helper, test and d.ts files. Base: statements 98.95% (10957/11073), 2415 tests. Head: 98.96% (10989/11105), 2436 tests. No uncovered statement, function or branch arm on an added product line."
+      "proof": "jest src/university with coverage over university/**/*.ts without spec, spec-helper, test and d.ts files. Base: statements 98.95% (10957/11073), 2415 tests. Head: 98.95% (10989/11105), 2436 tests. No uncovered statement, function or branch arm on an added product line. This is not the builder brief's literal command: it also excludes *.test.ts, as the repository's own coverage configuration does (backend/package.json:201). With the brief's globs the builder reports 98.60% at head, caused by counting the new database test as unrun source; that figure was not re-measured."
     },
     {
       "criterion": "other runs at head",

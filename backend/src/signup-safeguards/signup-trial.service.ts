@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import {
   assertSignupPractice,
   type SignupDatabase,
@@ -38,17 +39,11 @@ export class SignupTrialService {
         schoolDigest: scope.schoolDigest,
         mailboxDigest: scope.row.mailbox_digest,
       });
-      await sql.query(
-        `INSERT INTO public.signup_safeguard_trial_decisions
-         (id, school_digest, mailbox_digest, actor_id, reason) VALUES ($1,$2,$3,$4,$5)`,
-        [
-          input.id,
-          scope.schoolDigest,
-          scope.row.mailbox_digest,
-          input.actorId,
-          input.reason,
-        ],
-      );
+      await sql.query(Prisma.sql`
+        INSERT INTO public.signup_safeguard_trial_decisions
+        (id, school_digest, mailbox_digest, actor_id, reason)
+        VALUES (${input.id}::uuid, ${scope.schoolDigest}, ${scope.row.mailbox_digest},
+          ${input.actorId}::uuid, ${input.reason})`);
       await signupAudit(
         sql,
         'signup.second_trial_authorized',
@@ -72,11 +67,9 @@ export class SignupTrialService {
     },
   ): Promise<SignupTrialClaim> {
     assertSignupPractice(this.runtime);
-    await sql.query('SELECT pg_advisory_xact_lock(22133003)::text');
-    const replay = await sql.query<SignupTrialClaim>(
-      'SELECT * FROM public.signup_safeguard_trial_claims WHERE id = $1',
-      [input.id],
-    );
+    await sql.query(Prisma.sql`SELECT pg_advisory_xact_lock(22133003)::text`);
+    const replay = await sql.query<SignupTrialClaim>(Prisma.sql`
+      SELECT * FROM public.signup_safeguard_trial_claims WHERE id = ${input.id}::uuid`);
     const scope = await this.scope(
       sql,
       input.registrationId,
@@ -88,43 +81,31 @@ export class SignupTrialService {
       }
       return replay.rows[0];
     }
-    const previous = await sql.query<{ id: string }>(
-      `SELECT id FROM public.signup_safeguard_trial_claims
-       WHERE school_digest = $1 OR mailbox_digest = $2 LIMIT 1`,
-      [scope.schoolDigest, scope.row.mailbox_digest],
-    );
+    const previous = await sql.query<{ id: string }>(Prisma.sql`
+      SELECT id FROM public.signup_safeguard_trial_claims
+      WHERE school_digest = ${scope.schoolDigest}
+        OR mailbox_digest = ${scope.row.mailbox_digest} LIMIT 1`);
     if (previous.rows[0]) {
-      const decision = await sql.query<{ id: string }>(
-        `UPDATE public.signup_safeguard_trial_decisions SET consumed_at = clock_timestamp()
-         WHERE id = $1 AND school_digest = $2 AND mailbox_digest = $3
-         AND consumed_at IS NULL RETURNING id`,
-        [
-          input.decisionId ?? null,
-          scope.schoolDigest,
-          scope.row.mailbox_digest,
-        ],
-      );
+      const decision = await sql.query<{ id: string }>(Prisma.sql`
+        UPDATE public.signup_safeguard_trial_decisions SET consumed_at = clock_timestamp()
+        WHERE id = ${input.decisionId ?? null}::uuid
+          AND school_digest = ${scope.schoolDigest}
+          AND mailbox_digest = ${scope.row.mailbox_digest}
+          AND consumed_at IS NULL RETURNING id`);
       if (!decision.rows[0])
         throw new Error('SIGNUP_SECOND_TRIAL_DECISION_REQUIRED');
     }
     const policy = await readSignupPolicy(sql, scope.row.policy_version);
-    const { rows } = await sql.query<SignupTrialClaim>(
-      `INSERT INTO public.signup_safeguard_trial_claims
-       (id, registration_id, tenant_id, school_id, school_digest, mailbox_digest,
+    const { rows } = await sql.query<SignupTrialClaim>(Prisma.sql`
+      INSERT INTO public.signup_safeguard_trial_claims
+      (id, registration_id, tenant_id, school_id, school_digest, mailbox_digest,
         policy_version, sms_allowance, decision_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-      [
-        input.id,
-        input.registrationId,
-        scope.row.tenant_id,
-        scope.row.school_id,
-        scope.schoolDigest,
-        scope.row.mailbox_digest,
-        policy.version,
-        policy.trialSmsAllowance,
-        previous.rows[0] ? input.decisionId : null,
-      ],
-    );
+      VALUES (${input.id}::uuid, ${input.registrationId}::uuid,
+        ${scope.row.tenant_id}::uuid, ${scope.row.school_id}::uuid,
+        ${scope.schoolDigest}, ${scope.row.mailbox_digest}, ${policy.version},
+        ${policy.trialSmsAllowance},
+        ${previous.rows[0] ? input.decisionId : null}::uuid)
+      RETURNING *`);
     await signupAudit(sql, 'signup.trial_reserved', input.registrationId, {
       claimId: input.id,
     });

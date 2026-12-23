@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { signupSafeguardSql } from './signup-safeguards-sql.helper';
 import { SignupApprovalBoundary } from './signup-approval-boundary.helper';
 import { UnconfiguredSchoolPayment } from '../tenancy-lifecycle/trial-lifecycle.port';
@@ -30,20 +30,16 @@ const paid = (): SignupPaymentRecord => ({
   binding: { providerRef: 'provider-1' },
   status: 'paid',
 });
-describe('safeguard statements as one parameterized Prisma query', () => {
-  it('binds every value, repeats a reused placeholder and casts uuid and jsonb targets', async () => {
+describe('safeguard statements on the Prisma connection', () => {
+  it('passes the tagged statement through untouched and returns its rows', async () => {
     const queryRaw = jest.fn().mockResolvedValue([{ id: 'row' }]);
-    const id = '10000000-0000-4000-8000-000000000001';
     const sql = signupSafeguardSql({ $queryRaw: queryRaw });
-    await expect(
-      sql.query('SELECT $2, $1, $2, $3', [id, 4, '{"a":1}']),
-    ).resolves.toEqual({ rows: [{ id: 'row' }] });
-    const [statement] = queryRaw.mock.calls[0] as [Prisma.Sql];
-    expect(statement.text).toBe('SELECT $1, $2::uuid, $3, $4::jsonb');
-    expect(statement.values).toEqual([4, id, 4, '{"a":1}']);
-    await sql.query('SELECT 1');
-    const [bare] = queryRaw.mock.calls[1] as [Prisma.Sql];
-    expect([bare.text, bare.values]).toEqual(['SELECT 1', []]);
+    const statement = Prisma.sql`SELECT ${4}, ${'a'}::text`;
+    await expect(sql.query(statement)).resolves.toEqual({
+      rows: [{ id: 'row' }],
+    });
+    expect(queryRaw).toHaveBeenCalledWith(statement);
+    expect(statement.values).toEqual([4, 'a']);
   });
 });
 

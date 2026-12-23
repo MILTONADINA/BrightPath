@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { SignupSql } from './signup-safeguards.ports';
 
 export const SIGNUP_DIMENSIONS = [
@@ -42,17 +43,15 @@ export async function readSignupPolicy(
   sql: SignupSql,
   version: string,
 ): Promise<SignupPolicy> {
-  const { rows } = await sql.query<{ data: SignupPolicy }>(
-    'SELECT data FROM public.signup_safeguard_policies WHERE version = $1',
-    [version],
-  );
+  const { rows } = await sql.query<{ data: SignupPolicy }>(Prisma.sql`
+    SELECT data FROM public.signup_safeguard_policies WHERE version = ${version}`);
   if (!rows[0]) throw new Error('SIGNUP_POLICY_UNAVAILABLE');
   validateSignupPolicy(rows[0].data);
   return rows[0].data;
 }
 export async function signupNow(sql: SignupSql): Promise<Date> {
   const { rows } = await sql.query<{ now: Date }>(
-    'SELECT clock_timestamp() AS now',
+    Prisma.sql`SELECT clock_timestamp() AS now`,
   );
   return rows[0].now;
 }
@@ -82,9 +81,7 @@ export async function signupAudit(
   details: Record<string, unknown> = {},
 ): Promise<void> {
   requireAuditDetails(action, details);
-  await sql.query(
-    `INSERT INTO public.signup_safeguard_audit (action, registration_id, details)
-     VALUES ($1, $2, $3)`,
-    [action, registrationId, JSON.stringify(details)],
-  );
+  await sql.query(Prisma.sql`
+    INSERT INTO public.signup_safeguard_audit (action, registration_id, details)
+    VALUES (${action}, ${registrationId}::uuid, ${JSON.stringify(details)}::jsonb)`);
 }

@@ -24,7 +24,11 @@ for await (const line of createInterface({ input: process.stdin })) {
     const result =
       request.kind === 'exec'
         ? await database.exec(request.text)
-        : readable(await database.query(request.text, request.values));
+        : readable(
+            await database.query(request.text, request.values, {
+              paramTypes: request.paramTypes,
+            }),
+          );
     process.stdout.write(JSON.stringify({ id: request.id, result }) + '\n');
   } catch (error) {
     process.stdout.write(

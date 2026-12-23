@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { ceremonyDigest } from '../auth/web-ceremonies/ceremony-digest.helper';
 import {
   assertSignupPractice,
@@ -25,10 +26,9 @@ export class SignupBudgetsService {
     assertSignupPractice(this.runtime);
     validateSignupPolicy(policy);
     await this.database.transaction(async (sql) => {
-      await sql.query(
-        'INSERT INTO public.signup_safeguard_policies (version, data) VALUES ($1, $2)',
-        [policy.version, JSON.stringify(policy)],
-      );
+      await sql.query(Prisma.sql`
+        INSERT INTO public.signup_safeguard_policies (version, data)
+        VALUES (${policy.version}, ${JSON.stringify(policy)}::jsonb)`);
     });
   }
 
@@ -67,11 +67,11 @@ export class SignupBudgetsService {
       // A global budget already serializes admissions. Lock before loading clock
       // and counters so independent instances cannot oversubscribe any dimension.
       // `::text`: Prisma cannot read a void column (INV-CONC-037).
-      await sql.query('SELECT pg_advisory_xact_lock(22133001)::text');
+      await sql.query(Prisma.sql`SELECT pg_advisory_xact_lock(22133001)::text`);
       const policy = await readSignupPolicy(sql, input.policyVersion);
       const replay = await sql.query<{ fingerprint: string; expires_at: Date }>(
-        'SELECT fingerprint, expires_at FROM public.signup_safeguard_reservations WHERE id = $1',
-        [input.requestId],
+        Prisma.sql`SELECT fingerprint, expires_at
+          FROM public.signup_safeguard_reservations WHERE id = ${input.requestId}::uuid`,
       );
       if (replay.rows[0]) {
         if (replay.rows[0].fingerprint !== fingerprint) {
@@ -82,37 +82,28 @@ export class SignupBudgetsService {
       const now = await signupNow(sql);
       const bucket = Math.floor(now.getTime() / (policy.windowSeconds * 1000));
       for (const dimension of SIGNUP_DIMENSIONS) {
-        const counter = await sql.query<{ used: number }>(
-          `SELECT used FROM public.signup_safeguard_budgets
-           WHERE version = $1 AND dimension = $2 AND identity_digest = $3 AND bucket = $4`,
-          [policy.version, dimension, subjects[dimension], bucket],
-        );
+        const counter = await sql.query<{ used: number }>(Prisma.sql`
+          SELECT used FROM public.signup_safeguard_budgets
+          WHERE version = ${policy.version} AND dimension = ${dimension}
+            AND identity_digest = ${subjects[dimension]} AND bucket = ${bucket}`);
         if ((counter.rows[0]?.used ?? 0) >= policy.limits[dimension]) {
           return { admitted: false };
         }
       }
       for (const dimension of SIGNUP_DIMENSIONS) {
-        await sql.query(
-          `INSERT INTO public.signup_safeguard_budgets
-           (version, dimension, identity_digest, bucket, used) VALUES ($1,$2,$3,$4,1)
-           ON CONFLICT (version, dimension, identity_digest, bucket)
-           DO UPDATE SET used = public.signup_safeguard_budgets.used + 1`,
-          [policy.version, dimension, subjects[dimension], bucket],
-        );
+        await sql.query(Prisma.sql`
+          INSERT INTO public.signup_safeguard_budgets
+          (version, dimension, identity_digest, bucket, used)
+          VALUES (${policy.version}, ${dimension}, ${subjects[dimension]}, ${bucket}, 1)
+          ON CONFLICT (version, dimension, identity_digest, bucket)
+          DO UPDATE SET used = public.signup_safeguard_budgets.used + 1`);
       }
-      await sql.query(
-        `INSERT INTO public.signup_safeguard_reservations
-         (id, fingerprint, policy_version, mailbox_digest, purpose, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [
-          input.requestId,
-          fingerprint,
-          policy.version,
-          subjects.mailbox,
-          input.purpose,
-          new Date((bucket + 1) * policy.windowSeconds * 1000),
-        ],
-      );
+      await sql.query(Prisma.sql`
+        INSERT INTO public.signup_safeguard_reservations
+        (id, fingerprint, policy_version, mailbox_digest, purpose, expires_at)
+        VALUES (${input.requestId}::uuid, ${fingerprint}, ${policy.version},
+          ${subjects.mailbox}, ${input.purpose},
+          ${new Date((bucket + 1) * policy.windowSeconds * 1000)})`);
       return { admitted: true };
     });
   }

@@ -16,7 +16,9 @@
 --   signup_safeguard_continuations    PROVISIONING owner: self sign-up person ceremony
 --   signup_safeguard_trial_decisions  CONTROL_PLANE owner: platform operators
 --   signup_safeguard_audit            CONTROL_PLANE owner: platform sign-up audit
---   signup_safeguard_sms_spends       PROVISIONING owner: self sign-up abuse controls
+-- signup_safeguard_trial_claims and signup_safeguard_sms_spends hold one school's
+-- rows only and are tenant tables, not a closed class (tenant_id NOT NULL; spends
+-- gain theirs in 20261222133001).
 BEGIN;
 
 CREATE TABLE public.signup_safeguard_policies (
@@ -110,6 +112,9 @@ CREATE TABLE public.signup_safeguard_audit (
   details jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
+-- One registration's history, oldest first.
+CREATE INDEX signup_safeguard_audit_registration
+  ON public.signup_safeguard_audit(registration_id, created_at);
 
 CREATE FUNCTION public.signup_safeguard_immutable_record() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$

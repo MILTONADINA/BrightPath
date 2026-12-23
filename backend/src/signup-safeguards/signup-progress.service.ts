@@ -17,6 +17,7 @@ import {
   requireSignupCheckpoint,
   signupOwner,
 } from './signup-progress.helper';
+import { Prisma } from '@prisma/client';
 
 export class SignupProgressService {
   constructor(
@@ -36,12 +37,10 @@ export class SignupProgressService {
       input.mailbox.trim().toLowerCase(),
     );
     return this.database.transaction(async (sql) => {
-      const reserved = await sql.query<{ policy_version: string }>(
-        `SELECT policy_version FROM public.signup_safeguard_reservations
-         WHERE id = $1 AND mailbox_digest = $2 AND purpose = 'registration'
-         AND expires_at > clock_timestamp()`,
-        [input.reservationId, digest],
-      );
+      const reserved = await sql.query<{ policy_version: string }>(Prisma.sql`
+        SELECT policy_version FROM public.signup_safeguard_reservations
+        WHERE id = ${input.reservationId}::uuid AND mailbox_digest = ${digest}
+          AND purpose = 'registration' AND expires_at > clock_timestamp()`);
       if (!reserved.rows[0]) throw new Error('SIGNUP_RESERVATION_REQUIRED');
       const policy = await readSignupPolicy(
         sql,
@@ -51,12 +50,12 @@ export class SignupProgressService {
       const expires = new Date(
         now.getTime() + policy.unconfirmedSeconds * 1000,
       );
-      await sql.query(
-        `INSERT INTO public.signup_safeguard_registrations
-         (id, mailbox_digest, policy_version, reservation_id, expires_at)
-         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING`,
-        [input.id, digest, policy.version, input.reservationId, expires],
-      );
+      await sql.query(Prisma.sql`
+        INSERT INTO public.signup_safeguard_registrations
+        (id, mailbox_digest, policy_version, reservation_id, expires_at)
+        VALUES (${input.id}::uuid, ${digest}, ${policy.version},
+          ${input.reservationId}::uuid, ${expires})
+        ON CONFLICT (id) DO NOTHING`);
       const row = await liveSignup(sql, input.id);
       if (
         row.mailbox_digest !== digest ||
@@ -79,12 +78,11 @@ export class SignupProgressService {
       const expires = new Date(
         now.getTime() + policy.confirmedWithoutSchoolSeconds * 1000,
       );
-      const { rows } = await sql.query<SignupRegistration>(
-        `UPDATE public.signup_safeguard_registrations
-         SET subject_id = $2, step = 'school_details', expires_at = $3, revision = revision + 1
-         WHERE id = $1 RETURNING *`,
-        [id, subject, expires],
-      );
+      const { rows } = await sql.query<SignupRegistration>(Prisma.sql`
+        UPDATE public.signup_safeguard_registrations
+        SET subject_id = ${subject}::uuid, step = 'school_details',
+          expires_at = ${expires}, revision = revision + 1
+        WHERE id = ${id}::uuid RETURNING *`);
       await signupAudit(sql, 'signup.confirmed', id);
       return rows[0];
     });
@@ -110,11 +108,12 @@ export class SignupProgressService {
       if (!row.subject_id || row.revision !== input.revision) {
         throw new Error('SIGNUP_PROGRESS_CONFLICT');
       }
-      const { rows } = await sql.query<SignupRegistration>(
-        `UPDATE public.signup_safeguard_registrations
-         SET step = $2, checkpoint = $3, revision = revision + 1 WHERE id = $1 RETURNING *`,
-        [input.id, input.step, JSON.stringify(input.checkpoint)],
-      );
+      const { rows } = await sql.query<SignupRegistration>(Prisma.sql`
+        UPDATE public.signup_safeguard_registrations
+        SET step = ${input.step},
+          checkpoint = ${JSON.stringify(input.checkpoint)}::jsonb,
+          revision = revision + 1
+        WHERE id = ${input.id}::uuid RETURNING *`);
       return rows[0];
     });
   }
@@ -133,11 +132,11 @@ export class SignupProgressService {
       ) {
         throw new Error('SIGNUP_SCHOOL_BINDING_CONFLICT');
       }
-      await sql.query(
-        `UPDATE public.signup_safeguard_registrations SET tenant_id = $2, school_id = $3
-         WHERE id = $1`,
-        [id, binding.tenantId, binding.schoolId],
-      );
+      await sql.query(Prisma.sql`
+        UPDATE public.signup_safeguard_registrations
+        SET tenant_id = ${binding.tenantId}::uuid,
+          school_id = ${binding.schoolId}::uuid
+        WHERE id = ${id}::uuid`);
       await signupAudit(sql, 'signup.school_bound', id);
     });
   }

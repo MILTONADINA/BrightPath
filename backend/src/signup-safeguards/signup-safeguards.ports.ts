@@ -1,10 +1,13 @@
+import type { Prisma } from '@prisma/client';
 import type { QueryResultRow } from 'pg';
 
 /** Internal ports only. No HTTP route or school-session authority is created. */
 export interface SignupSql {
+  /** A tagged `Prisma.sql` statement (INV-SEC-033): SQL text is never built.
+   * Every uuid and jsonb parameter is cast in the statement, because Prisma
+   * sends a string as text. */
   query<R extends QueryResultRow>(
-    text: string,
-    values?: unknown[],
+    statement: Prisma.Sql,
   ): Promise<{ rows: R[] }>;
 }
 export interface SignupDatabase {

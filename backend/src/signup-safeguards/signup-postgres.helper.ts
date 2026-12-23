@@ -9,7 +9,9 @@ export class SignupPostgresDatabase implements SignupDatabase {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-      const result = await work(client);
+      const result = await work({
+        query: (statement) => client.query(statement.text, statement.values),
+      });
       await client.query('COMMIT');
       return result;
     } catch (error) {

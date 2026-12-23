@@ -48,7 +48,19 @@ try {
   console.log(
     `PASS whole-chain replay: ${files.length} migrations, 0 failures`,
   );
-  const database = { transaction: (work) => db.transaction(work) };
+  // Tagged statements, bound as Prisma binds them: a string is text (25) and a
+  // date timestamptz (1184), so a missing uuid or jsonb cast fails here.
+  const bind = (client) => ({
+    query: ({ text, values }) =>
+      client.query(text, values, {
+        paramTypes: values.map((value) =>
+          typeof value === 'string' ? 25 : value instanceof Date ? 1184 : 0,
+        ),
+      }),
+  });
+  const database = {
+    transaction: (work) => db.transaction((tx) => work(bind(tx))),
+  };
   const sql = (text, values = []) => db.query(text, values);
   const tenant = '00000000-0000-4000-8000-000000000001';
   const organization = '00000000-0000-4000-8000-000000000002';

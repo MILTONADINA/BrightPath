@@ -1,6 +1,6 @@
 import { ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import { createHmac, randomUUID } from 'node:crypto';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { SignupBudgetsService } from '../signup-safeguards/signup-budgets.service';
 import { SignupContinuationService } from '../signup-safeguards/signup-continuation.service';
@@ -103,11 +103,10 @@ export function createSignupSafeguards(options: SignupSafeguardsOptions) {
     school?: SignupSchoolBinding,
   ) => signupIdentities(digest, deviceHandle, person, school);
   const pendingId = async (sql: SignupSql, email: string) => {
-    const { rows } = await sql.query<{ id: string }>(
-      `SELECT id FROM public.signup_safeguard_registrations
-       WHERE mailbox_digest = $1 AND status = 'pending' AND step <> 'complete'`,
-      [digest('mailbox', email.trim().toLowerCase())],
-    );
+    const { rows } = await sql.query<{ id: string }>(Prisma.sql`
+      SELECT id FROM public.signup_safeguard_registrations
+      WHERE mailbox_digest = ${digest('mailbox', email.trim().toLowerCase())}
+        AND status = 'pending' AND step <> 'complete'`);
     return rows[0]?.id ?? null;
   };
   const inTransaction = (tx: Connection): SignupDatabase => ({

@@ -19,7 +19,7 @@ import {
   validateSignupPolicy,
 } from '../../signup-safeguards/signup-policy.helper';
 import { requireSignupCheckpoint } from '../../signup-safeguards/signup-progress.helper';
-import { requireTrialPolicy } from '../../tenancy-lifecycle/trial-lifecycle-state.helper';
+import { requireTrialPolicy } from '../../tenancy-lifecycle/trial-policy.helper';
 import {
   JSON_EXTENSION_REGISTRY,
   reviewJsonColumns,

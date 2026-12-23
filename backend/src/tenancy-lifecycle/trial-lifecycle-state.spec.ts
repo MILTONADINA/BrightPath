@@ -2,8 +2,8 @@ import { TrialLifecycleAccess } from './trial-lifecycle-access.helper';
 import {
   trialAccessAt,
   requireTrialWrite,
-  requireTrialPolicy,
 } from './trial-lifecycle-state.helper';
+import { requireTrialPolicy } from './trial-policy.helper';
 import { UnconfiguredSchoolPayment } from './trial-lifecycle.port';
 import {
   account,

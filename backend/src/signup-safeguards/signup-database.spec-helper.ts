@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
+import type { Prisma } from '@prisma/client';
 import type { QueryResultRow } from 'pg';
 import type { SignupDatabase, SignupSql } from './signup-safeguards.ports';
 
@@ -47,15 +48,35 @@ export class SignupTestDatabase implements SignupDatabase, SignupSql {
     kind: string,
     text = '',
     values: unknown[] = [],
+    paramTypes: number[] = [],
   ): Promise<unknown> {
     const id = ++this.next;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.child.stdin.write(JSON.stringify({ id, kind, text, values }) + '\n');
+      this.child.stdin.write(
+        JSON.stringify({ id, kind, text, values, paramTypes }) + '\n',
+      );
     });
   }
-  async query<R extends QueryResultRow>(text: string, values: unknown[] = []) {
-    return (await this.request('query', text, values)) as { rows: R[] };
+  /** A tagged statement is bound as Prisma binds it: a string is `text` and a
+   * date `timestamptz`, so a missing uuid or jsonb cast fails here too. A test's
+   * own SQL text keeps the server's type inference. */
+  async query<R extends QueryResultRow>(
+    statement: string | Prisma.Sql,
+    values: unknown[] = [],
+  ) {
+    const tagged = typeof statement !== 'string';
+    const bound = tagged ? statement.values : values;
+    return (await this.request(
+      'query',
+      tagged ? statement.text : statement,
+      bound,
+      tagged
+        ? bound.map((value) =>
+            typeof value === 'string' ? 25 : value instanceof Date ? 1184 : 0,
+          )
+        : [],
+    )) as { rows: R[] };
   }
   async exec(text: string): Promise<void> {
     await this.request('exec', text);

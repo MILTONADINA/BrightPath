@@ -8,11 +8,8 @@ import type {
   TrialScope,
   ServerVerifiedSchoolPaymentPort,
 } from './trial-lifecycle.port';
-import {
-  trialAccessAt,
-  requireTrialPolicy,
-  TRIAL_DAY_MS,
-} from './trial-lifecycle-state.helper';
+import { trialAccessAt, TRIAL_DAY_MS } from './trial-lifecycle-state.helper';
+import { requireTrialPolicy } from './trial-policy.helper';
 import {
   insertTrialAccount,
   lockTrialSchool,

@@ -3,6 +3,7 @@ import type {
   SignupRegistration,
   SignupSql,
 } from './signup-safeguards.ports';
+import { Prisma } from '@prisma/client';
 import { signupNow } from './signup-policy.helper';
 
 /**
@@ -26,10 +27,9 @@ export async function liveSignup(
   id: string,
   allowComplete = false,
 ): Promise<SignupRegistration> {
-  const { rows } = await sql.query<SignupRegistration>(
-    'SELECT * FROM public.signup_safeguard_registrations WHERE id = $1 FOR UPDATE',
-    [id],
-  );
+  const { rows } = await sql.query<SignupRegistration>(Prisma.sql`
+    SELECT * FROM public.signup_safeguard_registrations
+    WHERE id = ${id}::uuid FOR UPDATE`);
   const now = await signupNow(sql);
   const row = rows[0];
   if (

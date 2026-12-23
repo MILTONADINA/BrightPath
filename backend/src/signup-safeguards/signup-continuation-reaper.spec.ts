@@ -174,13 +174,14 @@ it('consumption rechecks expiry at the atomic spend and rolls back a lost expiry
   const original = database.query.bind(database);
   const intercept = jest
     .spyOn(database, 'query')
-    .mockImplementation(async (text, values) => {
+    .mockImplementation(async (statement, values) => {
+      const text = typeof statement === 'string' ? statement : statement.text;
       if (text.includes('SET consumed_at =')) {
         await original(
           "UPDATE public.signup_safeguard_continuations SET expires_at=clock_timestamp()-interval '1 second'",
         );
       }
-      return original(text, values);
+      return original(statement, values);
     });
   try {
     await expect(

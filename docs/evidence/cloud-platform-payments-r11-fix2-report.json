@@ -1,0 +1,78 @@
+{
+  "verdict": "PARTIAL",
+  "stop_reason": {
+    "summary": "Stopped at the brief's head check. No spec, test or code work was done and no test was run.",
+    "required_head": "e494d36b9f97fd2970e0e46a37623515583a2078",
+    "found_head": "6b7914a442f2aa839d62fcdb595066e88a47e917",
+    "base_branch": "feature/cloud-platform-payments-r11-fix1-20261222",
+    "relation": "The required head is an ancestor of the found head.",
+    "commits_after_required_head": [
+      "d3147129b test(payments): prove each settlement and late-success guard can fail",
+      "383a31d52 docs(evidence): add the settlement round to the platform payments report",
+      "fd5971406 test(payments): pin that a paid attempt is refused every release",
+      "6b7914a44 docs(evidence): record the wiring list, fixture edits and release premise"
+    ],
+    "not_only_tests_and_docs": "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts changed after the required head: lockPaidAttempt now excludes only 'contradicted' journal entries, no longer 'released' ones.",
+    "branch_note": "This branch carries only this file and sits on the found head, not on the required head, so a re-pinned run can add to it without a force-push."
+  },
+  "verifier_report_note": "The EARLIER-REPORT judged head a934006312c32a1d957d020d119ba125094f08aa. d79740790 and e494d36b9, which build the settlement round, come after it, so its evidence for F3 (and the retry half of F2) describes an older tree.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Not attempted (head check). The fix1 report also leaves it as a money-rule decision (its F7); see needs_decision."
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Not attempted (head check). At the required head, backend/src/finance/stripe-settlement.queries.ts:189 still reads process.env.STRIPE_SECRET_KEY. The fix1 report places that file outside the lane; see owner_must_add."
+    },
+    {
+      "id": "F3",
+      "severity": "medium (once wired)",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Not attempted (head check). backend/src/platform-payment-settlement/ exists at the required head and the fix1 report says the settlement round is built. Its acceptance criteria were not checked here."
+    }
+  ],
+  "spec_map": [],
+  "needs_decision": [
+    {
+      "item": "Pinned head: which commit should round 2 start from?",
+      "option_a": "Re-pin to 6b7914a442f2aa839d62fcdb595066e88a47e917, the current tip, which keeps the later guard tests and the one production change.",
+      "option_b": "Keep e494d36b9f97fd2970e0e46a37623515583a2078 and say that the four later commits are to be left out."
+    },
+    {
+      "item": "F1: exit for a held payment with a review reason (copied from the fix1 report, its F7)",
+      "option_a": "Keep refusing (as built). The school cannot pay that invoice until someone changes stored data.",
+      "option_b": "Operator resolution with actor and evidence, allowed only when a fresh provider query answers a terminal failure and the journal holds no paid report, receipt or differing amount."
+    }
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [
+    {
+      "file": "backend/src/finance/stripe-settlement.queries.ts",
+      "line": 189,
+      "finding": "F2",
+      "change": "Copied from the fix1 report: assertPlatformStripeSubscriptionProvenance reads process.env.STRIPE_SECRET_KEY. Take the expected livemode from the caller (platform custody mode) as an argument of reconcileStripeSubscriptionInTransaction, so a platform payment is not judged by the school-side key."
+    }
+  ],
+  "commits": [],
+  "not_done": [
+    "F1, F2 and F3: not attempted.",
+    "The piece's own tests were not run."
+  ]
+}

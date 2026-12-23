@@ -166,15 +166,12 @@ export class MessagesSendService {
       tenantId,
       content,
       suppressed,
+      message.id,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );
 
-    const response = await this.conversationsService.toMessageResponse(
-      message,
-      tenantId,
-    );
-    return response;
+    return this.conversationsService.toMessageResponse(message, tenantId);
   }
 
   /** FR-006: a replayed send answers as history would show the message now. */
@@ -188,11 +185,12 @@ export class MessagesSendService {
     tenantId: string,
     content: string,
     suppressedRecipientIds: ReadonlySet<string> = new Set(),
+    messageId?: string,
   ) {
     await notifyConversationRecipients(
       this.prisma,
       this.notificationService,
-      { conversationId, senderId, tenantId, content },
+      { conversationId, senderId, tenantId, content, messageId },
       suppressedRecipientIds,
     );
   }

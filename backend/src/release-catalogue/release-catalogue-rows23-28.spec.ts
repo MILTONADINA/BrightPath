@@ -116,6 +116,9 @@ const ROWS = [
     handler: commits.commit,
     effect: 'write',
   },
+  // The class list behind the row 26 commit (feature 31 FR-039). Ledger BM-128;
+  // review merge-receipts/verifier-class-list-b1381a0371.json; supervisor
+  // ruling 2026-12-23, owner confirms before main.
   {
     row: 26,
     requirement: 'BP-ATTENDANCE-COMMIT-001',

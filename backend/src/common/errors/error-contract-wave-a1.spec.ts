@@ -34,7 +34,7 @@ const exams = found('exams', /'(EXAMS\.PRACTICE_CATALOGUE\.[A-Z_]+)'/g);
 
 describe('BP-ERROR-CONTRACT-001 wave a1 codes', () => {
   it('finds the codes of all four branches', () => {
-    expect(approver).toHaveLength(23);
+    expect(approver).toHaveLength(24);
     expect(learner).toHaveLength(7);
     expect(school).toHaveLength(12);
     expect(exams).toHaveLength(1);

@@ -22,6 +22,7 @@ import { DepartmentMembershipService } from './department-membership.service';
 import {
   requireActor,
   requireDrafter,
+  requireReader,
   type ActorRequest,
 } from './school-record-actor.helper';
 import {
@@ -77,7 +78,7 @@ export class DepartmentMembershipController {
     @Query() query: SchoolRecordListQueryDto,
     @Req() req: ActorRequest,
   ) {
-    return this.memberships.list(requireActor(req), {
+    return this.memberships.list(requireReader(req), {
       ...query,
       school_id: organizationId,
     });

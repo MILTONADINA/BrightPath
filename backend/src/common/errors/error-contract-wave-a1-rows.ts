@@ -103,6 +103,7 @@ const APPROVER: ReadonlyArray<readonly [string, ErrorCode, Kind]> = [
   ['WINDOW_INVALID', E.APPROVER_NOMINATION_WINDOW_INVALID, 'conflict'],
   ['BACKDATE_REFUSED', E.APPROVER_NOMINATION_BACKDATE_REFUSED, 'conflict'],
   ['GRANT_INVALID', E.APPROVER_NOMINATION_GRANT_INVALID, 'refused'],
+  ['SCOPE_INVALID', E.APPROVER_NOMINATION_SCOPE_INVALID, 'refused'],
 ];
 
 export const WAVE_A1_LEGACY_ALIASES: Readonly<Record<string, string>> =

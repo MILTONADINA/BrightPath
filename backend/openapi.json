@@ -52538,6 +52538,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "One page of pending leave requests"
+          },
           "400": {
             "description": "Invalid query or PAGE.CURSOR.INVALID"
           },

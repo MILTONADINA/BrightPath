@@ -71,3 +71,36 @@ describe('wave a1 drafting routes refuse a support impersonation session', () =>
     },
   );
 });
+
+describe('wave a1 version lists refuse a support impersonation session', () => {
+  it.each(
+    [...SCHOOL_DRAFT_ROUTES, ...LEARNER_DRAFT_ROUTES].map((route) => [
+      route.name,
+      route,
+    ]),
+  )(
+    'SR-002 FR-012 %s: the drafter reads the list in person, never impersonated',
+    async (_name, route) => {
+      const own = await draftingApp();
+      await request(own.app.getHttpServer())
+        .post(route.path(W.schoolA))
+        .send(route.body())
+        .expect(201);
+      const listed = await request(own.app.getHttpServer()).get(
+        route.path(W.schoolA),
+      );
+      expect(listed.status).toBe(200);
+      await own.app.close();
+
+      const support = await draftingApp(true);
+      const refused = await request(support.app.getHttpServer()).get(
+        route.path(W.schoolA),
+      );
+      expect(refused.status).toBe(403);
+      expect(refused.text).toMatch(
+        /SCHOOL_RECORD\.READ_NOT_ALLOWED|LEARNER_RECORD\.AUTHORITY\.NOT_GRANTED/,
+      );
+      await support.app.close();
+    },
+  );
+});

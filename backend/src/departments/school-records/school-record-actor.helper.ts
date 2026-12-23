@@ -15,6 +15,12 @@ export function requireDrafter(req: ActorRequest): SchoolRecordActor {
   return requireActor(req);
 }
 
+/** Who reads a version list: the person, never a support session for them. */
+export function requireReader(req: ActorRequest): SchoolRecordActor {
+  if (isImpersonatedRequest(req)) throw refuse('READ_NOT_ALLOWED');
+  return requireActor(req);
+}
+
 /** The verified principal; nothing from the request body names the actor. */
 export function requireActor(req: ActorRequest): SchoolRecordActor {
   const tenantId = req.user?.tenant_id;

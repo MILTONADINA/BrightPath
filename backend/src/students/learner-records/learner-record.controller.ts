@@ -51,8 +51,8 @@ const caller = (req: Request) =>
     requireActorId(req.user?.sub),
   ] as const;
 
-/** Who drafts: a support impersonation session is refused, as at publication. */
-const drafter = (req: Request) => {
+/** Who drafts or lists: never a support session, as at publication. */
+const inPerson = (req: Request) => {
   if (isImpersonatedRequest(req))
     throw new LearnerRecordRefusal('LEARNER_RECORD.AUTHORITY.NOT_GRANTED');
   return caller(req);
@@ -87,21 +87,21 @@ export class LearnerRecordController {
   @ApiOperation({ summary: 'Draft a version of a student achievement' })
   @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftAchievement(@Body() dto: AchievementDraftDto, @Req() req: Request) {
-    return this.records.draft(...drafter(req), 'student-achievement', dto);
+    return this.records.draft(...inPerson(req), 'student-achievement', dto);
   }
 
   @Post('student-certificate/versions')
   @ApiOperation({ summary: 'Draft a version of a school certificate' })
   @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftCertificate(@Body() dto: CertificateDraftDto, @Req() req: Request) {
-    return this.records.draft(...drafter(req), 'student-certificate', dto);
+    return this.records.draft(...inPerson(req), 'student-certificate', dto);
   }
 
   @Post('sports-team-membership/versions')
   @ApiOperation({ summary: 'Draft a version of a sports team membership' })
   @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftMembership(@Body() dto: MembershipDraftDto, @Req() req: Request) {
-    return this.records.draft(...drafter(req), 'sports-team-membership', dto);
+    return this.records.draft(...inPerson(req), 'sports-team-membership', dto);
   }
 
   @Post(':family/versions/:versionId/publication')
@@ -126,6 +126,6 @@ export class LearnerRecordController {
     @Query() query: LearnerRecordListQueryDto,
     @Req() req: Request,
   ) {
-    return this.lists.list(...caller(req), family, query);
+    return this.lists.list(...inPerson(req), family, query);
   }
 }

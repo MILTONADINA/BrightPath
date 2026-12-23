@@ -5,6 +5,7 @@ import {
   ApiBearerAuth,
   ApiBadRequestResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
 import { PrincipalLeaveQueueQueryDto } from './dto/principal-query.dto';
@@ -41,6 +42,7 @@ export class PrincipalApprovalsListController {
   @Get('approvals/leave-requests')
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Staff leave requests awaiting approval' })
+  @ApiOkResponse({ description: 'One page of pending leave requests' })
   @ApiForbiddenResponse({
     description: 'WORK_LEAVE.CAPABILITY.NOT_GRANTED: no named leave reader',
   })

@@ -20,6 +20,7 @@ import { SupabaseGuard } from '../../../auth/supabase.guard';
 import {
   requireActor,
   requireDrafter,
+  requireReader,
   type ActorRequest,
 } from '../../../departments/school-records/school-record-actor.helper';
 import {
@@ -79,7 +80,7 @@ export class MilestoneDefinitionController {
     @Query() query: SchoolRecordListQueryDto,
     @Req() req: ActorRequest,
   ) {
-    return this.definitions.list(requireActor(req), {
+    return this.definitions.list(requireReader(req), {
       ...query,
       school_id: organizationId,
     });

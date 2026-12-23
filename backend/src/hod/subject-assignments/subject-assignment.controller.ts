@@ -20,6 +20,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import {
   requireActor,
   requireDrafter,
+  requireReader,
   type ActorRequest,
 } from '../../departments/school-records/school-record-actor.helper';
 import {
@@ -77,7 +78,7 @@ export class SubjectAssignmentController {
     @Query() query: SchoolRecordListQueryDto,
     @Req() req: ActorRequest,
   ) {
-    return this.assignments.list(requireActor(req), {
+    return this.assignments.list(requireReader(req), {
       ...query,
       school_id: organizationId,
     });

@@ -112,6 +112,9 @@ CREATE TABLE public.signup_safeguard_audit (
   details jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
+-- One registration's history, oldest first.
+CREATE INDEX signup_safeguard_audit_registration
+  ON public.signup_safeguard_audit(registration_id, created_at);
 
 CREATE FUNCTION public.signup_safeguard_immutable_record() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$

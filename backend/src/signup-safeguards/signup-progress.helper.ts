@@ -5,6 +5,22 @@ import type {
 } from './signup-safeguards.ports';
 import { signupNow } from './signup-policy.helper';
 
+/**
+ * Version 1 of `signup_safeguard_registrations.checkpoint` (FR-008): two opaque
+ * provider-neutral references and nothing else.
+ */
+export function requireSignupCheckpoint(checkpoint: object): void {
+  if (
+    Object.keys(checkpoint).sort().join(',') !== 'paymentAttemptRef,quoteRef' ||
+    Object.values(checkpoint).some(
+      (value) =>
+        value !== null && (typeof value !== 'string' || value.length > 200),
+    )
+  ) {
+    throw new Error('SIGNUP_CHECKPOINT_INVALID');
+  }
+}
+
 export async function liveSignup(
   sql: SignupSql,
   id: string,

@@ -56,12 +56,32 @@ export async function signupNow(sql: SignupSql): Promise<Date> {
   );
   return rows[0].now;
 }
+/**
+ * Version 1 of `signup_safeguard_audit.details` (FR-008): the keys each action
+ * records. An action that is not named here records none.
+ */
+const AUDIT_DETAIL_KEYS: Readonly<Record<string, readonly string[]>> = {
+  'signup.second_trial_authorized': ['actorId', 'decisionId', 'reason'],
+  'signup.trial_reserved': ['claimId'],
+};
+
+export function requireAuditDetails(
+  action: string,
+  details: Readonly<Record<string, unknown>>,
+): void {
+  const expected = [...(AUDIT_DETAIL_KEYS[action] ?? [])].sort().join(',');
+  if (Object.keys(details).sort().join(',') !== expected) {
+    throw new Error('SIGNUP_AUDIT_DETAILS_INVALID');
+  }
+}
+
 export async function signupAudit(
   sql: SignupSql,
   action: string,
   registrationId: string | null,
   details: Record<string, unknown> = {},
 ): Promise<void> {
+  requireAuditDetails(action, details);
   await sql.query(
     `INSERT INTO public.signup_safeguard_audit (action, registration_id, details)
      VALUES ($1, $2, $3)`,

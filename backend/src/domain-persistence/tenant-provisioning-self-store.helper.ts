@@ -5,6 +5,7 @@ import { readConfirmedProviderEmail } from '../auth/confirmed-provider-email.hel
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import { requireCountryPreset } from './tenant-provisioning-aggregate.helper';
 import { grantSignupFounder } from '../school-signup/school-signup-grant.helper';
+import { requireSignupResult } from '../school-signup/school-signup-result.helper';
 import type {
   SchoolSignupStore,
   SignupIdentityPort,
@@ -53,7 +54,11 @@ export function signupTransaction(
       const rows = await tx.$queryRaw<SignupReplay[]>`
         SELECT request, result FROM public.school_signup_commits
         WHERE founder_subject = ${subject}::uuid AND idempotency_key = ${idempotencyKey} LIMIT 1`;
-      return rows[0] ?? null;
+      if (!rows[0]) return null;
+      return {
+        request: rows[0].request,
+        result: requireSignupResult(rows[0].result),
+      };
     },
     async policy() {
       const rows = await tx.$queryRaw<SignupPolicy[]>`

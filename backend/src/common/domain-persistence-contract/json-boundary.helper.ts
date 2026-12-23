@@ -45,13 +45,17 @@ export interface JsonExtensionRegistration {
   migrationCases: string | null;
 }
 
+/** Version 1 migration cases of the sign-up and commercial-policy columns. */
+const SIGNUP_JSON_CASES =
+  'backend/src/common/domain-persistence-contract/signup-json-extensions.spec.ts';
+
 /**
  * Versioned extension registry. Only entries the feature specs name are
- * listed. `tenant_config_versions.value` is the spec's validated extension
- * (Data Model Requirements): its validator is the per-key registry (empty, so
- * every write is refused) and its access path is idx_tenant_config_versions_lookup.
- * No schema-version migration cases exist yet, so migrationCases is null and
- * the gate reports MIGRATION_CASES_MISSING until they are written.
+ * listed (feature 14, Data Model Requirements). `tenant_config_versions.value`
+ * has as its validator the per-key registry (empty, so every write is refused)
+ * and its access path is idx_tenant_config_versions_lookup. No schema-version
+ * migration cases exist for it yet, so migrationCases is null and the gate
+ * reports MIGRATION_CASES_MISSING until they are written.
  */
 export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
   {
@@ -63,6 +67,99 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
       'backend/src/domain-persistence/tenant-config-registry.helper.ts',
     indexName: 'idx_tenant_config_versions_lookup',
     migrationCases: null,
+  },
+  {
+    column: 'commercial_policy_drafts.terms',
+    schemaVersion: 1,
+    keys: [
+      'allows_immediate_cancel',
+      'appeal_period_days',
+      'appeal_window_hours',
+      'grace_period_hours',
+      'minimum_rights',
+      'notice_hours',
+      'notice_period_days',
+      'outage_rule',
+      'reactivation_window_days',
+      'retained_paths',
+      'skew_tolerance_seconds',
+      'source_ref',
+    ],
+    queriedKeys: [],
+    validator: 'backend/src/commercial-policies/commercial-policy.dto.ts',
+    indexName: 'commercial_policy_drafts_page',
+    migrationCases: SIGNUP_JSON_CASES,
+  },
+  {
+    column: 'school_signup_commits.result',
+    schemaVersion: 1,
+    keys: [
+      'duplicateReviewRequired',
+      'grantId',
+      'organizationId',
+      'rootOrganizationId',
+      'schoolId',
+      'signupId',
+      'tenantId',
+      'trialEndsAt',
+      'trialStartsAt',
+    ],
+    queriedKeys: [],
+    validator: 'backend/src/school-signup/school-signup-result.helper.ts',
+    indexName: 'school_signup_commits_founder_subject_idempotency_key_key',
+    migrationCases: SIGNUP_JSON_CASES,
+  },
+  {
+    column: 'school_trial_lifecycle.policy',
+    schemaVersion: 1,
+    keys: [
+      'graceDays',
+      'offerId',
+      'offerVersion',
+      'renewalReminderDays',
+      'smsAllowance',
+      'trialReminderDays',
+      'version',
+    ],
+    queriedKeys: [],
+    validator: 'backend/src/tenancy-lifecycle/trial-lifecycle-state.helper.ts',
+    indexName: 'school_trial_lifecycle_tenant_id_school_id_key',
+    migrationCases: SIGNUP_JSON_CASES,
+  },
+  {
+    column: 'signup_safeguard_audit.details',
+    schemaVersion: 1,
+    keys: ['actorId', 'claimId', 'decisionId', 'reason'],
+    queriedKeys: [],
+    validator: 'backend/src/signup-safeguards/signup-policy.helper.ts',
+    indexName: 'signup_safeguard_audit_registration',
+    migrationCases: SIGNUP_JSON_CASES,
+  },
+  {
+    column: 'signup_safeguard_policies.data',
+    schemaVersion: 1,
+    keys: [
+      'confirmedWithoutSchoolSeconds',
+      'continuationSeconds',
+      'limits',
+      'trialSmsAllowance',
+      'unconfirmedSeconds',
+      'version',
+      'windowSeconds',
+    ],
+    queriedKeys: [],
+    validator: 'backend/src/signup-safeguards/signup-policy.helper.ts',
+    indexName: 'signup_safeguard_policies_pkey',
+    migrationCases: SIGNUP_JSON_CASES,
+  },
+  {
+    column: 'signup_safeguard_registrations.checkpoint',
+    schemaVersion: 1,
+    keys: ['paymentAttemptRef', 'quoteRef'],
+    queriedKeys: [],
+    validator: 'backend/src/signup-safeguards/signup-progress.helper.ts',
+    indexName: 'signup_safeguard_registrations_tenant',
+    migrationCases: SIGNUP_JSON_CASES,
   },
 ];
 

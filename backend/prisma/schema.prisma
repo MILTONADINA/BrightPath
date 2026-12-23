@@ -29681,7 +29681,7 @@ model school_signup_commits {
   result                  Json
   created_at              DateTime @default(now()) @db.Timestamptz(6)
 
-  @@unique([founder_subject, idempotency_key])
+  @@unique([founder_subject, idempotency_key], map: "school_signup_commits_founder_subject_idempotency_key_key")
   @@index([verified_email], map: "school_signup_commits_email")
   @@index([country_code, normalized_name], map: "school_signup_commits_duplicate")
   @@schema("public")
@@ -29697,7 +29697,7 @@ model school_trial_lifecycle {
   policy       Json
   sms_used     Int @default(0)
 
-  @@unique([tenant_id, school_id])
+  @@unique([tenant_id, school_id], map: "school_trial_lifecycle_tenant_id_school_id_key")
   @@schema("public")
 }
 
@@ -29740,10 +29740,11 @@ model school_trial_reminders {
 
 /// CONTROL_PLANE; append-only safeguard policy versions. No browser role.
 model signup_safeguard_policies {
-  version    String   @id
+  version    String
   data       Json
   created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
 
+  @@id([version], map: "signup_safeguard_policies_pkey")
   @@schema("public")
 }
 
@@ -29858,6 +29859,7 @@ model signup_safeguard_audit {
   details         Json     @default("{}")
   created_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
 
+  @@index([registration_id, created_at], map: "signup_safeguard_audit_registration")
   @@schema("public")
 }
 

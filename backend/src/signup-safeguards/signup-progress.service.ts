@@ -12,7 +12,11 @@ import {
   signupAudit,
   signupNow,
 } from './signup-policy.helper';
-import { liveSignup, signupOwner } from './signup-progress.helper';
+import {
+  liveSignup,
+  requireSignupCheckpoint,
+  signupOwner,
+} from './signup-progress.helper';
 
 export class SignupProgressService {
   constructor(
@@ -96,15 +100,10 @@ export class SignupProgressService {
     if (
       !['school_details', 'quote', 'payment_pending', 'complete'].includes(
         input.step,
-      ) ||
-      Object.keys(input.checkpoint).sort().join(',') !==
-        'paymentAttemptRef,quoteRef' ||
-      Object.values(input.checkpoint).some(
-        (value) =>
-          value !== null && (typeof value !== 'string' || value.length > 200),
       )
     )
       throw new Error('SIGNUP_CHECKPOINT_INVALID');
+    requireSignupCheckpoint(input.checkpoint);
     return this.database.transaction(async (sql) => {
       const row = await liveSignup(sql, input.id);
       await signupOwner(this.identities, row);

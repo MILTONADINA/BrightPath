@@ -182,6 +182,28 @@ it('binds every store operation and grant/trial persistence to the same Prisma t
   expect(sql).toContain('INSERT INTO public.school_signup_commits');
   expect(sql).toContain('INSERT INTO public.school_signup_memberships');
 });
+it('replays only a stored answer of the version 1 shape (FR-008)', async () => {
+  const { store } = setup();
+  const id = '00000000-0000-4000-8000-000000000001';
+  const result = {
+    signupId: id,
+    tenantId: id,
+    rootOrganizationId: id,
+    organizationId: id,
+    schoolId: id,
+    grantId: id,
+    duplicateReviewRequired: false,
+    trialStartsAt: now.toISOString(),
+    trialEndsAt: now.toISOString(),
+  };
+  const replay = () =>
+    store.transaction((tx) => tx.replay('founder-a', 'idem-0001'));
+  mockDb.$queryRaw.mockResolvedValueOnce([{ request: '{}', result }]);
+  await expect(replay()).resolves.toEqual({ request: '{}', result });
+  mockDb.$queryRaw.mockResolvedValueOnce([{ request: '{}', result: {} }]);
+  await expect(replay()).rejects.toThrow('SCHOOL_SIGNUP_RESULT_INVALID');
+});
+
 it('builds a group root plus exactly one school leaf without granting the root', async () => {
   const { store } = setup();
   mockDb.organizations.create

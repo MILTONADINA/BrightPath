@@ -1,8 +1,8 @@
 import { isUUID } from 'class-validator';
-import type { RouteSchool } from '../auth/role-grants/staff-grant-route';
+import type { RouteSchool } from './staff-grant-route';
 
 /**
- * Where each staff LMS route acts. Guards run before validation, so every value
+ * Where each staff route that admits on a grant acts. Guards run before validation, so every value
  * taken from the request is type-checked here.
  */
 const uuidOrNull = (value: unknown): string | null =>
@@ -62,8 +62,21 @@ export const quizAnchorSchool: RouteSchool = async ({
   return row?.organization_id ?? null;
 };
 
-/** Every school lookup a staff route may declare; the census accepts no other. */
-export const LMS_STAFF_ROUTE_SCHOOLS: readonly RouteSchool[] = [
+/** A route that names its school in a path parameter. */
+export type PathSchool = RouteSchool & { pathParam: string };
+
+/** The school is the path parameter `param`; membership of it is then proved. */
+export function pathSchool(param: string): PathSchool {
+  const lookup: RouteSchool = ({ request }) =>
+    Promise.resolve(uuidOrNull(request.params?.[param]));
+  return Object.assign(lookup, { pathParam: param });
+}
+
+/**
+ * The record lookups a staff route may declare. Beside them the census accepts
+ * only `pathSchool` of a parameter the route's path carries.
+ */
+export const STAFF_ROUTE_SCHOOLS: readonly RouteSchool[] = [
   assignmentSchool,
   namedSchool,
   quizSchool,

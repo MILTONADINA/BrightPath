@@ -68,7 +68,11 @@ function world(
   return { prisma, tx };
 }
 
-async function boot(prisma: object, signed: Partial<Signed> = {}) {
+async function boot(
+  prisma: object,
+  signed: Partial<Signed> = {},
+  labels: Record<string, unknown>[] = [],
+) {
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
       const req = context.switchToHttp().getRequest<Record<string, unknown>>();
@@ -82,7 +86,7 @@ async function boot(prisma: object, signed: Partial<Signed> = {}) {
   })
     .overrideProvider(PrismaService)
     .useValue(
-      withPrincipalReads(prisma, [], { tenant: TENANT, school: SCHOOL }),
+      withPrincipalReads(prisma, labels, { tenant: TENANT, school: SCHOOL }),
     )
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
@@ -188,4 +192,56 @@ describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => 
     expect([400, 404]).not.toContain(status);
     expect((await send([member]))[0]).toBe(404);
   });
+});
+
+describe('LMS quiz staff routes answer every outsider alike', () => {
+  const unknownSchool = 'c0000000-0000-4000-8000-00000000dead';
+  const siblingLabel = {
+    role: 'teacher',
+    tenant_id: TENANT,
+    organization_id: OTHER_SCHOOL,
+  };
+  const siblingGrant = staffGrant({ ...here, organization_id: OTHER_SCHOOL });
+  const publish = {
+    intent_id: intent(7),
+    base_version: 1,
+    window_opens_local: '2026-11-20T08:00',
+    window_closes_local: '2026-11-20T17:00',
+    timezone: 'Africa/Nairobi',
+    calendar_version_id: intent(8),
+  };
+
+  it.each([
+    ['get', `/lms/quizzes/${QUIZ}/attempts`, {}],
+    ['post', `/lms/quizzes/${QUIZ}/publish`, publish],
+    [
+      'post',
+      `/lms/attempts/${ATTEMPT}/extensions`,
+      { intent_id: intent(1), extra_seconds: 60, reason: 'power cut' },
+    ],
+    ['post', `/lms/attempts/${ATTEMPT}/reconcile`, { intent_id: intent(9) }],
+  ] as ['get' | 'post', string, Record<string, unknown>][])(
+    '%s %s: one body for a sibling label, a sibling grant and an unknown school',
+    async (method, path, body) => {
+      const answer = async (
+        grants: Record<string, unknown>[],
+        labels: Record<string, unknown>[],
+        organization_id: string,
+      ) => {
+        const app = await boot(world(grants).prisma, {}, labels);
+        const call = request(app.getHttpServer())
+          [method](path)
+          .set('Idempotency-Key', 'alike-key-1');
+        const res = await (method === 'get'
+          ? call.query({ organization_id })
+          : call.send({ ...body, organization_id }));
+        await app.close();
+        return [res.status, res.body as unknown];
+      };
+      const label = await answer([], [siblingLabel], SCHOOL);
+      expect(label[0]).toBe(404);
+      expect(await answer([siblingGrant], [], SCHOOL)).toEqual(label);
+      expect(await answer([siblingGrant], [], unknownSchool)).toEqual(label);
+    },
+  );
 });

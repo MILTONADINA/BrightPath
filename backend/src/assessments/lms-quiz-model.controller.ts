@@ -38,7 +38,11 @@ import {
   LmsQuizViewDto,
 } from './dto/lms-quiz-model-response.dto';
 import { AdmitsStaffByGrant } from '../auth/role-grants/staff-grant-route';
-import { quizAnchorSchool, quizSchool } from '../lms/lms-staff-route-schools';
+import {
+  quizAnchorSchool,
+  quizSchool,
+} from '../auth/role-grants/staff-route-schools';
+import { quizCreateDenied, quizNotFound } from './lms-quiz-model.helper';
 import {
   ApiBindQuizPolicy,
   ApiCreateDraftQuiz,
@@ -65,7 +69,7 @@ export class LmsQuizModelController {
     private readonly questions: LmsQuizQuestionsService,
   ) {}
 
-  @AdmitsStaffByGrant(quizAnchorSchool)
+  @AdmitsStaffByGrant(quizAnchorSchool, quizCreateDenied)
   @Post()
   @Throttle(AUTHORING_LIMIT)
   @ApiCreateDraftQuiz()
@@ -73,7 +77,7 @@ export class LmsQuizModelController {
     return this.authoring.create(req.user.sub, dto);
   }
 
-  @AdmitsStaffByGrant(quizSchool)
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Patch(':id')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Edit a draft quiz (compare-and-set)' })
@@ -91,7 +95,7 @@ export class LmsQuizModelController {
     return this.authoring.update(req.user.sub, id, dto);
   }
 
-  @AdmitsStaffByGrant(quizSchool)
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Put(':id/policies')
   @Throttle(AUTHORING_LIMIT)
   @ApiBindQuizPolicy()
@@ -103,7 +107,7 @@ export class LmsQuizModelController {
     return this.authoring.bindPolicy(req.user.sub, id, dto);
   }
 
-  @AdmitsStaffByGrant(quizSchool)
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Post(':id/questions')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Add a typed question with exact points' })
@@ -125,7 +129,7 @@ export class LmsQuizModelController {
     return this.questions.addQuestion(req.user.sub, id, dto);
   }
 
-  @AdmitsStaffByGrant(quizSchool)
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Put(':id/questions/order')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({

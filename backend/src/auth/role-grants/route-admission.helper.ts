@@ -18,9 +18,11 @@ export async function admitOnRoleRefusal(
   request: RoleScopedRequest,
   principal: { userId: string; tenantId: string | undefined },
 ): Promise<boolean> {
-  if (isImpersonatedRequest(request)) return false;
-  return (
-    (await admitRecordedTenantOwner(deps, context, request, principal)) ||
-    (await admitStaffByGrant(deps, context, request, principal))
-  );
+  if (
+    !isImpersonatedRequest(request) &&
+    (await admitRecordedTenantOwner(deps, context, request, principal))
+  )
+    return true;
+  // Never admits a support session either; it answers it the route's refusal.
+  return admitStaffByGrant(deps, context, request, principal);
 }

@@ -2,7 +2,7 @@
  * Feature 30 FR-073: what the staff grant admission changes in RolesGuard, and
  * what it leaves alone.
  */
-import type { ExecutionContext } from '@nestjs/common';
+import { NotFoundException, type ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import {
   roleRowsAuthorizingCapabilities,
@@ -29,7 +29,9 @@ import {
   STAFF_GRANT_ROUTE,
   STAFF_GRANT_ROW,
   type StaffGrantRequest,
+  type RouteSchool,
 } from './staff-grant-route';
+import { pathSchool } from './staff-route-schools';
 
 const SCHOOL = 'school-x';
 const OTHER = 'school-y';
@@ -40,6 +42,7 @@ interface World {
   staff?: boolean;
   user?: Record<string, unknown>;
   body?: Record<string, unknown>;
+  school?: RouteSchool;
 }
 
 function world(options: World = {}) {
@@ -62,7 +65,12 @@ function world(options: World = {}) {
   const metadata: Record<string, unknown> = {
     [ROLES_KEY]: [APP_ROLES.TEACHER],
     [STAFF_GRANT_ROUTE]:
-      options.declared === false ? undefined : () => Promise.resolve(SCHOOL),
+      options.declared === false
+        ? undefined
+        : {
+            school: options.school ?? (() => Promise.resolve(SCHOOL)),
+            refuse: () => new NotFoundException('declared refusal'),
+          },
     [SKIP_ROLES_KEY]: undefined,
     [RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY]: undefined,
   };
@@ -89,6 +97,7 @@ function world(options: World = {}) {
 }
 
 const REFUSED = { response: { code: 'OPERATION.NOT_PERMITTED' } };
+const DECLARED = { response: { message: 'declared refusal' } };
 
 describe('FR-073 AS-R7-AC2 staff grant admission at the role refusal', () => {
   it('admits a staff member on a declared route with that one school and no role', async () => {
@@ -128,8 +137,27 @@ describe('FR-073 AS-R7-AC2 staff grant admission at the role refusal', () => {
       // The named-school reader takes ids in their real shape only.
       { body: { organization_id: '33333333-3333-4333-8333-333333333333' } },
     ],
-  ] as [string, World][])('refuses %s', async (_c, options) => {
-    await expect(world(options).run()).rejects.toMatchObject(REFUSED);
+    ['a school that cannot be found', { school: () => Promise.resolve(null) }],
+  ] as [string, World][])(
+    "answers %s with the route's own refusal",
+    async (_c, options) => {
+      await expect(world(options).run()).rejects.toMatchObject(DECLARED);
+    },
+  );
+
+  it('takes the school from a named path parameter (membership routes)', async () => {
+    const id = '44444444-4444-4444-8444-444444444444';
+    const school = pathSchool('schoolId');
+    expect(school.pathParam).toBe('schoolId');
+    const at = (params: Record<string, string>) =>
+      school({
+        request: { params } as unknown as RoleScopedRequest,
+        prisma: {} as never,
+        tenantId: 'tenant-1',
+      });
+    await expect(at({ schoolId: id })).resolves.toBe(id);
+    await expect(at({ schoolId: 'not-an-id' })).resolves.toBeNull();
+    await expect(at({ id })).resolves.toBeNull();
   });
 });
 

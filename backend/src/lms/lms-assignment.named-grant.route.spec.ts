@@ -13,12 +13,11 @@ import {
   intent,
   lmsWorld,
   namedGrant,
-  REFUSED_AT_THE_ROLE_GATE,
   refusals,
-  ROLE_REFUSED,
   SIBLING,
   staffGrant,
   TEACHER,
+  TENANT,
 } from './lms-named-grant.spec-helper';
 
 const EXTEND = 'lms.assignment.extend';
@@ -76,9 +75,7 @@ describe('LMS assignment capabilities by named school grant (FR-008)', () => {
       const res = await extend();
       expect([res.status, res.body.code]).toEqual([
         403,
-        REFUSED_AT_THE_ROLE_GATE.has(_name)
-          ? ROLE_REFUSED
-          : ErrorCode.LMS_CAPABILITY_DENIED,
+        ErrorCode.LMS_CAPABILITY_DENIED,
       ]);
       expect(world.tables.lms_assignment_policy_versions.rows).toHaveLength(
         before,
@@ -91,7 +88,10 @@ describe('LMS assignment capabilities by named school grant (FR-008)', () => {
     world.tables.lms_assignments.rows[0].organization_id = SIBLING;
     app = await bootLmsRoutes(world.prisma, { sub: TEACHER });
     const res = await extend();
-    expect([res.status, res.body.code]).toEqual([403, ROLE_REFUSED]);
+    expect([res.status, res.body.code]).toEqual([
+      403,
+      ErrorCode.LMS_CAPABILITY_DENIED,
+    ]);
   });
 
   it('OWNER-GRANT-001 FR-008: the lateness read is admitted by its own named grant', async () => {
@@ -145,6 +145,56 @@ describe('LMS assignment staff routes on a staff role grant (FR-073)', () => {
         403,
         ErrorCode.LMS_CAPABILITY_DENIED,
       ]);
+    },
+  );
+});
+
+/**
+ * Feature 06 and FR-073: whoever the role gate and the staff grant do not admit
+ * gets the route's own refusal, so no answer tells whether a record exists.
+ */
+describe('LMS assignment staff routes answer every outsider alike', () => {
+  let app: INestApplication;
+  afterEach(() => app.close());
+
+  const unknown = 'c0000000-0000-4000-8000-00000000dead';
+  const fact = 'b0000000-0000-4000-8000-00000000fac7';
+  const siblingLabel = {
+    role: 'teacher',
+    tenant_id: TENANT,
+    organization_id: SIBLING,
+  };
+  const siblingGrant = () => staffGrant({ organization_id: SIBLING });
+
+  it.each([
+    ['post', 'publish'],
+    ['post', 'extensions'],
+    ['get', 'lateness'],
+    ['post', `lateness/${fact}/consequence`],
+  ] as ['get' | 'post', string][])(
+    '%s %s: one body for a sibling label, a sibling grant and an unknown record',
+    async (method, path) => {
+      const answer = async (
+        grants: Parameters<typeof lmsWorld>[0],
+        labels: Record<string, unknown>[],
+        assignment: string,
+      ) => {
+        app = await bootLmsRoutes(
+          lmsWorld(grants).prisma,
+          { sub: TEACHER },
+          labels,
+        );
+        const res = await request(app.getHttpServer())
+          [method](`/lms/assignments/${assignment}/${path}`)
+          .set('Idempotency-Key', 'alike-key-1')
+          .send(method === 'get' ? undefined : {});
+        await app.close();
+        return [res.status, res.body as unknown];
+      };
+      const label = await answer([], [siblingLabel], ASSIGNMENT);
+      expect(label[0]).toBe(403);
+      expect(await answer([siblingGrant()], [], ASSIGNMENT)).toEqual(label);
+      expect(await answer([siblingGrant()], [], unknown)).toEqual(label);
     },
   );
 });

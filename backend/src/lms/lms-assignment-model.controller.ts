@@ -35,6 +35,7 @@ import {
 import {
   LmsAssignmentModelCapabilityGuard,
   RequireLmsAssignmentModelCapability,
+  assignmentCapabilityDenied,
 } from './lms-assignment-model-capability.guard';
 import { LmsAssignmentPublishService } from './lms-assignment-publish.service';
 import { LmsAssignmentExtensionService } from './lms-assignment-extension.service';
@@ -43,7 +44,7 @@ import {
   AdmitsStaffByGrant,
   reachRows,
 } from '../auth/role-grants/staff-grant-route';
-import { assignmentSchool } from './lms-staff-route-schools';
+import { assignmentSchool } from '../auth/role-grants/staff-route-schools';
 
 /**
  * Staff operations of the LMS assignment model: publish and reasoned extension. Every route needs its exact capability (deny-by-default, OWNER-GRANT-001)
@@ -66,7 +67,7 @@ export class LmsAssignmentModelController {
     private readonly extensionService: LmsAssignmentExtensionService,
   ) {}
 
-  @AdmitsStaffByGrant(assignmentSchool)
+  @AdmitsStaffByGrant(assignmentSchool, assignmentCapabilityDenied)
   @Post('assignments/:id/publish')
   @HttpCode(HttpStatus.OK)
   @RequireLmsAssignmentModelCapability(CAP.PUBLISH)
@@ -98,7 +99,7 @@ export class LmsAssignmentModelController {
     return this.publishService.publish(req.user.sub, id, dto, reachRows(req));
   }
 
-  @AdmitsStaffByGrant(assignmentSchool)
+  @AdmitsStaffByGrant(assignmentSchool, assignmentCapabilityDenied)
   @Post('assignments/:id/extensions')
   @HttpCode(HttpStatus.OK)
   @RequireLmsAssignmentModelCapability(CAP.EXTEND)

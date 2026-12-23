@@ -4,7 +4,7 @@ import {
   LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY,
   LmsAssignmentModelCapabilityGuard,
 } from '../../lms/lms-assignment-model-capability.guard';
-import { LMS_STAFF_ROUTE_SCHOOLS } from '../../lms/lms-staff-route-schools';
+import { STAFF_ROUTE_SCHOOLS, type PathSchool } from './staff-route-schools';
 import { RolesGuard } from '../roles.guard';
 import {
   declaredStaffGrantRoutes,
@@ -36,10 +36,22 @@ describe('FR-073 the staff grant admission census', () => {
         route.binding,
         true,
       ]);
+      const { pathParam } = route.school as Partial<PathSchool>;
       expect([
         route.binding,
-        LMS_STAFF_ROUTE_SCHOOLS.includes(route.school),
+        pathParam
+          ? route.binding.includes(`/:${pathParam}`)
+          : STAFF_ROUTE_SCHOOLS.includes(route.school),
       ]).toEqual([route.binding, true]);
+    }
+  });
+
+  it('each declared route answers the refusal its entry names', () => {
+    for (const route of declared) {
+      expect([route.binding, route.refuse]).toEqual([
+        route.binding,
+        STAFF_GRANT_ROUTES[route.binding].refuse,
+      ]);
     }
   });
 

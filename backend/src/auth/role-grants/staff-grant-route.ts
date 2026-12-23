@@ -1,6 +1,11 @@
-import { SetMetadata, type ExecutionContext } from '@nestjs/common';
+import {
+  SetMetadata,
+  type ExecutionContext,
+  type HttpException,
+} from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import type { ActorRoleRow } from '../../common/organization-scope.helper';
+import { isImpersonatedRequest } from '../../common/request-identity';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { getNamedOrganizationIds } from '../authorization-snapshot.helper';
 import type { RoleScopedRequest } from '../roles.guard';
@@ -21,6 +26,17 @@ export type RouteSchool = (input: {
   tenantId: string;
 }) => Promise<string | null>;
 
+/** What a handler declares: where it acts, and how it says no. */
+export interface StaffGrantDeclaration {
+  school: RouteSchool;
+  /**
+   * The body the route already answers a caller it does not admit. Thrown for a
+   * sibling school, an unknown one, no grant and a support session alike, so the
+   * role gate never says whether a school exists.
+   */
+  refuse: () => HttpException;
+}
+
 export type StaffGrantRequest = RoleScopedRequest & {
   /** Set only when the request was admitted on a staff role grant. */
   staffGrantSchool?: string;
@@ -28,29 +44,26 @@ export type StaffGrantRequest = RoleScopedRequest & {
 
 /**
  * Feature 30 FR-073: where the role gate would refuse, a live staff role grant
- * at the route's school admits. Only on a handler whose capability check follows
- * and whose queries have been read; the staff grant census lists every one.
+ * at the route's school admits. Only on a handler whose own check follows and
+ * whose queries have been read; the staff grant census lists every one.
  */
-export const AdmitsStaffByGrant = (school: RouteSchool) =>
-  SetMetadata(STAFF_GRANT_ROUTE, school);
+export const AdmitsStaffByGrant = (
+  school: RouteSchool,
+  refuse: () => HttpException,
+) => SetMetadata(STAFF_GRANT_ROUTE, { school, refuse });
 
-export async function admitStaffByGrant(
-  deps: { reflector: Reflector; prisma: PrismaService },
-  context: ExecutionContext,
+const isDeclaration = (value: unknown): value is StaffGrantDeclaration =>
+  typeof (value as StaffGrantDeclaration | undefined)?.school === 'function' &&
+  typeof (value as StaffGrantDeclaration).refuse === 'function';
+
+/** Makes the grant holder of the route's school the caller, or answers false. */
+async function admit(
+  prisma: PrismaService,
+  school: RouteSchool,
   request: RoleScopedRequest,
-  principal: { userId: string; tenantId: string | undefined },
+  { userId, tenantId }: { userId: string; tenantId: string },
 ): Promise<boolean> {
-  const school = deps.reflector.getAllAndOverride<RouteSchool | undefined>(
-    STAFF_GRANT_ROUTE,
-    [context.getHandler()],
-  );
-  const { userId, tenantId } = principal;
-  if (typeof school !== 'function' || !tenantId) return false;
-  const organizationId = await school({
-    request,
-    prisma: deps.prisma,
-    tenantId,
-  });
+  const organizationId = await school({ request, prisma, tenantId });
   if (!organizationId) return false;
   // Every school the request names must be the one the membership is shown for.
   const named = getNamedOrganizationIds(request, []);
@@ -60,7 +73,7 @@ export async function admitStaffByGrant(
     organizationId,
     userId,
     new Date(),
-    deps.prisma,
+    prisma,
   );
   if (!staff) return false;
   request.tenantId = tenantId;
@@ -71,6 +84,31 @@ export async function admitStaffByGrant(
   request.authorizedRoleRows = [];
   (request as StaffGrantRequest).staffGrantSchool = organizationId;
   return true;
+}
+
+/**
+ * False on a handler that declares nothing. On a declared one the caller is
+ * admitted or answered the route's own refusal; a support session never is.
+ */
+export async function admitStaffByGrant(
+  deps: { reflector: Reflector; prisma: PrismaService },
+  context: ExecutionContext,
+  request: RoleScopedRequest,
+  principal: { userId: string; tenantId: string | undefined },
+): Promise<boolean> {
+  const declared = deps.reflector.getAllAndOverride<unknown>(
+    STAFF_GRANT_ROUTE,
+    [context.getHandler()],
+  );
+  if (!isDeclaration(declared)) return false;
+  const { userId, tenantId } = principal;
+  if (
+    tenantId &&
+    !isImpersonatedRequest(request) &&
+    (await admit(deps.prisma, declared.school, request, { userId, tenantId }))
+  )
+    return true;
+  throw declared.refuse();
 }
 
 /**

@@ -138,16 +138,6 @@ export function grantTables(
 }
 
 /**
- * The refusals where the caller is no member of the school (or is support): the
- * role gate answers them, before any capability check is reached.
- */
-export const REFUSED_AT_THE_ROLE_GATE: ReadonlySet<string> = new Set([
-  'a named grant to a person who is not school staff',
-  'an impersonated request',
-]);
-export const ROLE_REFUSED = 'OPERATION.NOT_PERMITTED';
-
-/**
  * The refusals every binding shows, each one fact away from the admitting set
  * of a staff role grant and a named grant of `capability`.
  */

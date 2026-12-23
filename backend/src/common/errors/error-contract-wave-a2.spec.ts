@@ -92,6 +92,10 @@ describe('BP-ERROR-CONTRACT-001 wiring wave a2 codes', () => {
     });
   });
 
+  it.each(cases)('documents for %s the status sent (%i)', (code, status) => {
+    expect(registryEntryFor(code)?.status).toBe(status);
+  });
+
   it('binds each namespaced code to its own row with the emitted status', () => {
     for (const [code, status] of cases.filter(([c]) => c.includes('.'))) {
       expect(registryEntryFor(code)).toMatchObject({ code, status });

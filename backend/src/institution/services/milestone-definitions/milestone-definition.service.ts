@@ -16,10 +16,10 @@ export const MILESTONE_DEFINITION_DRAFTERS = 'MILESTONE_DEFINITION_DRAFTERS';
 const FAMILY = 'developmental_milestone' as const;
 
 /** An old definition of this school or of no school; never another school's. */
-const oldRowsOf = (scope: { tenantId: string; schoolId: string }) => ({
-  tenant_id: scope.tenantId,
-  OR: [{ organization_id: scope.schoolId }, { organization_id: null }],
-});
+const ownOrNoSchool = (schoolId: string) => [
+  { organization_id: schoolId },
+  { organization_id: null },
+];
 
 export const MILESTONE_DEFINITION_RULES: SchoolRecordRules<MilestoneDefinitionDraftDto> =
   {
@@ -29,7 +29,8 @@ export const MILESTONE_DEFINITION_RULES: SchoolRecordRules<MilestoneDefinitionDr
     async existingRow(prisma, scope, input) {
       const rows = await prisma.developmental_milestones.findMany({
         where: {
-          ...oldRowsOf(scope),
+          tenant_id: scope.tenantId,
+          OR: ownOrNoSchool(scope.schoolId),
           id: {
             in: input.milestone_id
               ? [input.milestone_id]
@@ -68,7 +69,11 @@ export const MILESTONE_DEFINITION_RULES: SchoolRecordRules<MilestoneDefinitionDr
         const known =
           series ??
           (await prisma.developmental_milestones.findFirst({
-            where: { ...oldRowsOf(scope), id: input.milestone_id },
+            where: {
+              tenant_id: scope.tenantId,
+              OR: ownOrNoSchool(scope.schoolId),
+              id: input.milestone_id,
+            },
             select: { id: true },
           }));
         if (!known) throw refuse('NOT_FOUND');

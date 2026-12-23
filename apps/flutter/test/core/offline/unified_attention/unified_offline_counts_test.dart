@@ -298,18 +298,17 @@ void main() {
         },
       );
       addTearDown(subscription.close);
-      Future<void> settle() =>
-          Future<void>.delayed(const Duration(milliseconds: 50));
-      await settle();
+      await container.read(offlineOperationCountsProvider.future);
 
+      // A drift insert notifies the registered table by itself.
       await stores.intent('i-1');
-      stores.db.notifyUpdates({const TableUpdate('offline_intents')});
-      await settle();
+      await until(() => seen.isNotEmpty && seen.last.containsKey(_grades));
       expect(seen.last, {_grades: '1/0'});
 
+      // The outbox is written with plain SQL, so its writer has to notify.
       await stores.outbox('o-1');
       stores.db.notifyUpdates({const TableUpdate('operation_outbox')});
-      await settle();
+      await until(() => seen.last.containsKey(_attendance));
       expect(seen.last, {_grades: '1/0', _attendance: '1/0'});
     });
   });

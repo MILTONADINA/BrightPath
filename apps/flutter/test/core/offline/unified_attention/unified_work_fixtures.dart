@@ -153,6 +153,18 @@ class WorkStores {
   }
 }
 
+/// Waits for [condition] instead of a fixed time, so a loaded machine only
+/// makes the test slower. Fails after ten seconds.
+Future<void> until(bool Function() condition) async {
+  final waited = Stopwatch()..start();
+  while (!condition()) {
+    if (waited.elapsed > const Duration(seconds: 10)) {
+      throw StateError('the condition never became true');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
+
 IntentPartition partitionOf(Scope scope) => IntentPartition.require(
       principalId: scope.principal,
       tenantId: scope.tenant,

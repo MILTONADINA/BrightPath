@@ -341,7 +341,7 @@ void main() {
         (_, __) {},
       );
       addTearDown(subscription.close);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await container.read(offlineOperationCountsProvider.future);
       expect(
         subscription.read().single.status,
         OfflineEntryStatus.needsAttention,
@@ -352,7 +352,7 @@ void main() {
 
       expect(during.status, OfflineEntryStatus.ready);
       expect(during.countsRead, OfflineWorkRead.checking);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await container.read(offlineOperationCountsProvider.future);
       final after = subscription.read().single;
       expect(after.countsRead, OfflineWorkRead.complete);
       expect(after.status, OfflineEntryStatus.ready);

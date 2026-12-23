@@ -1,0 +1,231 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ed5f5cb0575cb7ee1f45cd063ebd544d36193d60",
+  "criteria": [
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2 ; red run: same spec in a disposable worktree with the 7 delivery source files of c8a61a329^",
+      "last_line": "AC1 green: Tests: 30 passed, 30 total | without the change: Tests: 29 failed, 1 passed, 30 total | own mutants killed: record-school check, observation-list tenant, own-school tenant/group/role-scope/several-schools, deliveryScope school and tenant, school_id accepted on writes and on queries | survived (follow-up): tenant predicate on the draft lookup and on the observe issue lookup"
+    },
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/validation/dto-invariants.spec.ts --maxWorkers=2 ; red run: same spec in a disposable worktree with the delivery DTO of c8a61a329^",
+      "last_line": "AC1 green: Tests: 7 passed, 7 total | without the change: Tests: 1 failed, 6 passed, 7 total"
+    },
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-approver-binding.spec.ts --maxWorkers=2 ; and security-approver-unlisted.spec.ts, operation-evidence-lifecycle.spec.ts, one file per command",
+      "last_line": "AC2 retention publisher green: Tests: 24 passed, 24 total; unlisted: 2 passed | mutants killed: binding removed (5 failed), check on the writing transaction removed (2), transaction argument dropped (1), drafter may publish (1), adapter port drops the transaction (1), unlisted family asked anyway (2)"
+    },
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-approver-binding.spec.ts --maxWorkers=2 ; and src/audit/operation-evidence-lifecycle.spec.ts",
+      "last_line": "AC2 evidence collectors green: Tests: 24 passed, 24 total | mutants killed: binding removed (6 failed), both writer asks outside the transaction (1), producer collects own (1), writer approver not asked (1), reader approver not asked (1), second writer ask outside the transaction (survives the binding spec, killed by the lifecycle spec: 1 failed, 27 passed)"
+    },
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-approver-binding.spec.ts --maxWorkers=2 ; red run: same spec in a disposable worktree with the sources of b0ea64dcd^",
+      "last_line": "AC3 five refusal codes through the real HttpExceptionFilter in production mode: green 24 passed | without the change: Tests: 4 failed, 20 passed | delivery code with its prompt dropped: 1 failed"
+    },
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "node scripts/check-migration-review.mjs ; red run: the 3 migrations of 43592bb0a^ in the disposable worktree",
+      "last_line": "AC4 PASS: migration review - 966 reviewed tables, 0 baselined findings | without the change: exit 1, RESTORE_PATH_MISSING on 4 tables in 3 migrations; the commit changes comment lines only"
+    },
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "git diff 7a0113f30a ed5f5cb05 -- backend/src, added lines matched against the cast and suppression pattern",
+      "last_line": "AC5 2 matches, both the words \"was never named\" in test titles; asPrisma( on 29 added lines, as the builder states"
+    },
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/wiring/wave-b.wiring.module.spec.ts --maxWorkers=2 ; and src/release-catalogue/fragments/wave-b.entries.spec.ts",
+      "last_line": "wiring 2 passed; fragment 5 passed | empty module: 2 failed; empty fragment: 5 failed; list-A requirement id on the delivery group: 1 failed; shared copy drifts: 1 failed | criteria map: 38 rows, 15 item ids (document, no red)"
+    },
+    {
+      "point": "2a",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/audit/operation-evidence-routes.spec.ts --maxWorkers=2",
+      "last_line": "NOT BLOCKING (follow-up). The list is filtered by the caller tenant and school from the profile, needs membership and the named grant, and omits digests; nothing crosses a school or tenant. Mutant removing the reader scope is killed here (1 failed, 18 passed) though four other specs miss it. At this head the family is unlisted so both routes refuse; with the family listed and no pipeline the list answers, against the FR-017 sentence \"With no binding both routes refuse\""
+    },
+    {
+      "point": "2b",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2",
+      "last_line": "NOT BLOCKING (follow-up). No school or several schools in scope answers 404 or 403 before any read or write of delivery rows; a school is never guessed. It costs availability only; the own-school mutants are all killed"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-governed-routes.spec.ts --maxWorkers=2",
+      "last_line": "1/14 POST security-ops/work-order-types: scoped on server. Actor tenant and school come from the profile; capability facility.workorder.manage (grant source unbound, refuses); publish also needs lifecycle authority (unbound, 503). mutants on lifecycleScope: school dropped kills governed-routes (5 failed) and lifecycle (13); tenant dropped kills 2 and 13"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-governed-routes.spec.ts --maxWorkers=2",
+      "last_line": "2/14 GET security-ops/work-order-types: scoped on server. Actor tenant and school come from the profile; capability facility.workorder.manage (grant source unbound, refuses); query uses lifecycleScope(actor). mutants on lifecycleScope: school dropped kills governed-routes (5 failed) and lifecycle (13); tenant dropped kills 2 and 13"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-governed-routes.spec.ts --maxWorkers=2",
+      "last_line": "3/14 POST security-ops/work-orders/:id/safety-decisions: scoped on server. No capability decorator; SECURITY_LIFECYCLE_AUTHORITY is unbound so it answers 503; work order read is tenant+school; assignee and completer refused. mutants on lifecycleScope: school dropped kills governed-routes (5 failed) and lifecycle (13); tenant dropped kills 2 and 13"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-governed-routes.spec.ts --maxWorkers=2",
+      "last_line": "4/14 GET security-ops/work-orders/:id/safety-decisions: scoped on server. Capability guard, requireWorkOrder and lifecycleScope. mutants on lifecycleScope: school dropped kills governed-routes (5 failed) and lifecycle (13); tenant dropped kills 2 and 13"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-round-assignment-lifecycle.spec.ts --maxWorkers=2 ; and src/security-ops/security-governed-routes.spec.ts for the reader mutant",
+      "last_line": "5/14 POST security-ops/round-appointments: scoped on server. SupabaseGuard, then the named security.round_assignments grant checked in the handler; actor and officer must belong to the school; every query uses lifecycleScope(actor). officer membership unchecked: 1 failed; approver not asked: 4 failed; reader not asked: killed by security-governed-routes.spec (2 failed, 20 passed); lifecycleScope school or tenant dropped: 8 failed"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-round-assignment-lifecycle.spec.ts --maxWorkers=2 ; and src/security-ops/security-governed-routes.spec.ts for the reader mutant",
+      "last_line": "6/14 GET security-ops/round-appointments: scoped on server. SupabaseGuard, then the named security.round_assignments grant checked in the handler; actor and officer must belong to the school; every query uses lifecycleScope(actor). officer membership unchecked: 1 failed; approver not asked: 4 failed; reader not asked: killed by security-governed-routes.spec (2 failed, 20 passed); lifecycleScope school or tenant dropped: 8 failed"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-round-assignment-lifecycle.spec.ts --maxWorkers=2 ; and src/security-ops/security-governed-routes.spec.ts for the reader mutant",
+      "last_line": "7/14 POST security-ops/round-appointments/:id/revoke: scoped on server. SupabaseGuard, then the named security.round_assignments grant checked in the handler; actor and officer must belong to the school; every query uses lifecycleScope(actor). officer membership unchecked: 1 failed; approver not asked: 4 failed; reader not asked: killed by security-governed-routes.spec (2 failed, 20 passed); lifecycleScope school or tenant dropped: 8 failed"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/security-ops/security-round-assignment-lifecycle.spec.ts --maxWorkers=2 ; and src/security-ops/security-governed-routes.spec.ts for the reader mutant",
+      "last_line": "8/14 POST security-ops/round-appointments/:id/reassign: scoped on server. SupabaseGuard, then the named security.round_assignments grant checked in the handler; actor and officer must belong to the school; every query uses lifecycleScope(actor). officer membership unchecked: 1 failed; approver not asked: 4 failed; reader not asked: killed by security-governed-routes.spec (2 failed, 20 passed); lifecycleScope school or tenant dropped: 8 failed"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2",
+      "last_line": "9/14 POST report-cards/deliveries/policy-drafts: scoped on server (one school of the caller scope). RolesGuard with empty grants and service admission false both refuse today. Tests: 30 passed, 30 total (guard overridden in this spec)"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2",
+      "last_line": "10/14 GET report-cards/deliveries/policy-drafts: scoped on server (one school of the caller scope). RolesGuard with empty grants and service admission false both refuse today. Tests: 30 passed, 30 total (guard overridden in this spec)"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2",
+      "last_line": "11/14 POST report-cards/deliveries/policy-versions: scoped on server (school of the stored record, then scopeCoversOrganization). RolesGuard with empty grants and service admission false both refuse today. Tests: 30 passed, 30 total (guard overridden in this spec)"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2",
+      "last_line": "12/14 GET report-cards/deliveries/policy-versions: scoped on server (one school of the caller scope). RolesGuard with empty grants and service admission false both refuse today. Tests: 30 passed, 30 total (guard overridden in this spec)"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2",
+      "last_line": "13/14 POST report-cards/deliveries/observations: scoped on server (school of the stored record, then scopeCoversOrganization). RolesGuard with empty grants and service admission false both refuse today. Tests: 30 passed, 30 total (guard overridden in this spec)"
+    },
+    {
+      "point": "2c",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts --maxWorkers=2",
+      "last_line": "14/14 GET report-cards/deliveries/observations: scoped on server (school of the stored record, then scopeCoversOrganization). RolesGuard with empty grants and service admission false both refuse today. Tests: 30 passed, 30 total (guard overridden in this spec)"
+    },
+    {
+      "point": "3",
+      "result": "PASS",
+      "command": "jest of my own scratch spec (disposable worktree, not committed) intersecting wave-b requirement ids with every release list, plus reading hosted-release-root.cjs and practice-root-core.cjs",
+      "last_line": "entries=214, wave=38, hostedAdmitted=118, waveInHosted=[], admittedSharingWaveReq=[], olderEntriesWithWaveReq=[], dependersOnWave=[] -> 1 passed; the practice root adds only auth, meta and identity ids"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/audit/operation-evidence-publication.service.ts",
+      "line": 110,
+      "severity": "medium",
+      "what": "A school-named collector writes into the platform-wide operation_evidence_links table: the first school to publish holds the (operation, artifact) slot and every other school is refused. FR-015 itself marks which school may hold it OPEN. Unreachable today (no pipeline bound, family unlisted, ops.evidence.read granted to nobody). Decide the owner of a control-plane slot before a pipeline is bound."
+    },
+    {
+      "file": "backend/src/security-ops/facility-safety-decision.service.ts",
+      "line": 107,
+      "severity": "medium",
+      "what": "Only the assignee and completer are refused, so the creator of a work order may certify it safe (builder states this; FR-024 asks no more). Unreachable while SECURITY_LIFECYCLE_AUTHORITY is unbound. Decide before binding it."
+    },
+    {
+      "file": "backend/src/release-catalogue/fragments/wave-b.entries.ts",
+      "line": 323,
+      "severity": "medium",
+      "what": "The six delivery entries carry BP-REPORT-CARD-ISSUE-001, an owner-decision candidate in FIRST_SCHOOL_PORTAL_V1 (line 153). Adding it to the first list would admit them by derivation; the service admission helper and empty role grants would still refuse."
+    },
+    {
+      "file": "features/feature-55-api-provider-observability.md",
+      "line": 75,
+      "severity": "low",
+      "what": "FR-017 says both routes refuse with no binding; once operation_evidence_collection is listed, a named collector can list own-school publications with no pipeline bound (operation-evidence-publication-reader.service.ts:52). Amend the clause or the reader."
+    },
+    {
+      "file": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts",
+      "line": 85,
+      "severity": "low",
+      "what": "No test pins the tenant predicate on the draft lookup (line 85) or the observe issue lookup (line 109): mutants dropping either stay green in FR-046, lifecycle, isolation and refusals specs. The code is correct and a second scoped read follows."
+    },
+    {
+      "file": "backend/src/record-boundaries/report-cards/report-card-delivery-actor.helper.ts",
+      "line": 56,
+      "severity": "low",
+      "what": "The one-school rule has no clause, does not exclude archived or inactive schools, and accepts non-school non-group types while the approver adapter requires type school."
+    },
+    {
+      "file": "backend/src/security-ops/security-round-assignment-persistence.helper.ts",
+      "line": 29,
+      "severity": "low",
+      "what": "An appointment accepts any round_id UUID: no existence or school check and no foreign key. The row stays in the caller tenant and school, so nothing of another school is read."
+    },
+    {
+      "file": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts",
+      "line": 83,
+      "severity": "low",
+      "what": "Delivery rows are keyed by a client-chosen id alone. The replay read is tenant+school scoped, so another school gets a retry refusal and no data. The issue is also read before the approver check, and lists use offset pages."
+    },
+    {
+      "file": "backend/src/common/security-content/governed-record.helper.ts",
+      "line": 84,
+      "severity": "low",
+      "what": "Until approver-grants round 4 lists security.retention_policy, the refusal asks the screen to invite and name an approver who cannot yet be named. OPERATION_EVIDENCE_COLLECTOR_REQUIRED and SECURITY_ROUND_APPROVER_REQUIRED carry no message."
+    },
+    {
+      "file": "backend/src/common/capabilities/record-boundaries.capabilities.ts",
+      "line": 72,
+      "severity": "info",
+      "what": "Delivery routes declare empty role grants, so even a school-named approver is refused by RolesGuard. Fail-closed; the guard-to-scope path is therefore not exercised end to end."
+    },
+    {
+      "file": "backend/src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts",
+      "line": 136,
+      "severity": "info",
+      "what": "Facts only, supervisor ruling, not judged: jest -c jest.repo-contract.config.js on this file gives Tests: 1 failed, 1 total; exactly 18 security-ops bindings are not routed in the release build (5 entry-procedures, 5 retention-policies, 2 work-order-types, 2 safety-decisions, 4 round-appointments)."
+    }
+  ],
+  "not_done": [
+    "Real-PostgreSQL regression, pglite/Docker proofs, staging and hosted checks (excluded by the brief).",
+    "Full backend suite, whole tsc and eslint were not rerun.",
+    "The builder reds_left other than FR-003 route survival and the G3.3 catalogue scope census (2 failed, 8 passed; 119 expected, 133 found) were not rerun or judged; tcb-import-closure is among them.",
+    "Retention and evidence adapter paths are proven on in-memory doubles only; real RolesGuard with organization scope was not driven for delivery."
+  ]
+}

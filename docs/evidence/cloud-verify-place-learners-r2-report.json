@@ -4,7 +4,7 @@
   "head": "404e3353e9 (feature/place-learners-20261223)",
   "judged_diff": "8d0cddd89b..404e3353e9 (0b08475c0a, b4f629b1e8, 302777a0c1, 404e3353e9)",
   "dev_head_note": "origin/dev was e686d7eb1 during this run. The head is not in dev and was judged as pinned; dev was not merged into it.",
-  "method": "Read the diff and the code it calls; ran the spec tests, one file per command. No mutants or probes (owner order 05:45 CST 2026-12-23), so every follow-up is from code reading and none was reproduced by a test.",
+  "method": "Read the diff and the code it calls; ran the spec tests, one file per command. No mutants or probes (owner order 05:45 CST 2026-12-23), so every follow-up is from code reading and none was reproduced by a test. After the first push: the pinned head was still 404e3353e9 on the remote; a search of the head for callers of the changed signatures (writePrerequisiteRecord, authorizeExistingRecord, new EnrolmentBatchService, the context's audit field) found none stale, and the portal's new imports are exported (academic-versions.ts:39,64,70). This is a search, not a type check.",
   "criteria": [
     {
       "n": 1,
@@ -29,7 +29,8 @@
         "Creator names are read by tenant (:120) and only for created_by of this school's page. Both batch writers check a live grant at the batch school before the insert (learner-batch.service.ts:63 for learner-onboard). So a name appears only for someone who made a batch at THIS school, even if their grants are elsewhere now. A person who never held this school cannot appear.",
         "Keyset, max 100, no page or offset: DTO :24-25, service :66-72. Signed cursor bound to endpoint, caller, tenant and school: service :37-45.",
         "Row fields are only batch id, created time, creator name, state and the three counts. No learner personal data.",
-        "Chain test 4/4 at this head (302777a0c1 had three cases; the fourth came with 404e3353e9). '2 fail without the school predicate': agrees by reading (the sibling-school batch of 2026-03-15 would enter the first and the paging case). Not reproduced, no mutants."
+        "Chain test 4/4 at this head (302777a0c1 had three cases; the fourth came with 404e3353e9). '2 fail without the school predicate': agrees by reading (the sibling-school batch of 2026-03-15 would enter the first and the paging case). Not reproduced, no mutants.",
+        "Keyset precision checked: created_at is Timestamptz(6) and the anchor passes through a JS Date, but both batch writers leave created_at to Prisma, whose runtime generates now() at millisecond precision, so rows made by the product are not skipped. No follow-up."
       ]
     },
     {
@@ -64,7 +65,7 @@
     {
       "id": "F-2",
       "severity": "MEDIUM",
-      "what": "Join step. GET /enrollments/batches is not in backend/openapi.json (only POST), yet the portal calls it; the published-policy read the form uses is not there either. Neither builder rule nor generated file was touched. A release-restricted runtime refuses a route with no compiled catalogue entry (release-operation.guard.ts:100-108, by reading), and the list would then show 'Reload the page' instead of the release copy. Regenerate and add the catalogue row."
+      "what": "Join step. GET /enrollments/batches is not in backend/openapi.json (only POST), yet the portal calls it; the published-policy read the form uses is not there either. Builders may not regenerate backend/openapi.json or edit the catalogue, so this is for the integration (it matches the brief's one census red for the new list). A release-restricted runtime refuses a route with no compiled catalogue entry (release-operation.guard.ts:100-108, by reading), and the list would then show 'Reload the page' instead of the release copy. Regenerate and add the catalogue row."
     },
     {
       "id": "F-3",
@@ -151,7 +152,7 @@
   "not_done": [
     "Mutants and probes (owner order), including the school-predicate removal",
     "The builder's full related run (16743 pass, 11 census pins) was not repeated",
-    "Type checks and ledger sections [36], [43], [44] (verifier runs spec tests only under the owner order)",
+    "Type checks and gate sections [36], [43], [44] of scripts/ci-local-gates.sh (verifier runs spec tests only under the owner order)",
     "The global APP_GUARDs of the whole AppModule, a release-restricted runtime, a browser run",
     "The named-permissions branch and its test (edge 5b was read, not run)"
   ]

@@ -89,7 +89,7 @@ export class ProcurementGovernanceService {
           input.record_id,
         );
         if (!previous) throw new NotFoundException('Record not found');
-        assertAmendable(previous, content);
+        assertAmendable(previous, content, input.event_kind);
         content ??= previous.content;
         currency ??= previous.currency;
       }
@@ -147,14 +147,17 @@ export class ProcurementGovernanceService {
   }
 }
 
-/** A withdrawn order is terminal, and an order keeps its number for life. */
+/** A withdrawn order is terminal, and an order keeps its number for life. A
+ * cancellation not yet in effect may still be brought forward. */
 function assertAmendable(
   previous: ProcurementVersion,
   content: Prisma.JsonObject | null,
+  eventKind: ProcurementDraftInput['event_kind'],
 ): void {
   if (previous.kind !== 'PURCHASE_ORDER') return;
   if (
-    previous.event_kind === 'WITHDRAW' ||
+    (previous.event_kind === 'WITHDRAW' &&
+      !(eventKind === 'WITHDRAW' && previous.effective_from > new Date())) ||
     (content !== null && content.po_number !== previous.content.po_number)
   )
     procurementConflict();

@@ -338,7 +338,7 @@ describe('FR-031/FR-032 drafting and publication', () => {
     });
     await expect(
       publish({ expected_previous_id: 'version-1' }),
-    ).rejects.toMatchObject(conflict);
+    ).resolves.toEqual(version);
     mocked.latestVersion.mockResolvedValue({
       ...version,
       event_kind: 'WITHDRAW',
@@ -763,5 +763,52 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
       { currency: 'UGX', amount: '90071992547409.93' },
     ]);
     expect(addGovernedSpend(held, [], from, to)).toBe(held);
+  });
+});
+
+describe('FR-031/FR-032 a version dated ahead does not freeze the record', () => {
+  const pending = { ...version, effective_from: new Date('2999-01-01') };
+  const cancellation = { ...draft, event_kind: 'WITHDRAW' as const };
+  const after = (over: Record<string, unknown> = {}) =>
+    service.publish(approver, draft.id, {
+      ...publication,
+      expected_previous_id: 'version-1',
+      ...over,
+    });
+
+  it('cancels or replaces over an amendment that has not taken effect', async () => {
+    mocked.latestVersion.mockResolvedValue(pending);
+    mocked.findDraft.mockResolvedValue(cancellation);
+    await after();
+    mocked.findDraft.mockResolvedValue(draft);
+    await after();
+    expect(mocked.insertVersion).toHaveBeenCalledTimes(2);
+  });
+
+  it('brings a cancellation that has not taken effect forward, never anything else', async () => {
+    mocked.latestVersion.mockResolvedValue({
+      ...pending,
+      event_kind: 'WITHDRAW',
+    });
+    await expect(after()).rejects.toMatchObject(conflict);
+    mocked.findDraft.mockResolvedValue(cancellation);
+    await expect(
+      after({ effective_from: '3000-01-01T00:00:00Z' }),
+    ).rejects.toMatchObject(conflict);
+    await after();
+    expect(mocked.insertVersion).toHaveBeenCalledTimes(1);
+    const amend = (over: Partial<ProcurementDraftInput>) =>
+      service.draft(
+        drafter,
+        input({ kind: 'PURCHASE_ORDER', record_id: 'record-1', ...over }),
+      );
+    await amend({
+      event_kind: 'WITHDRAW',
+      content: undefined,
+      currency: undefined,
+    });
+    await expect(
+      amend({ content: order, currency: 'KES' }),
+    ).rejects.toMatchObject(conflict);
   });
 });

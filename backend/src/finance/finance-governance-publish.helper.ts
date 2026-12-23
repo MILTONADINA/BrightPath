@@ -6,6 +6,7 @@ import { requestDigest } from '../auth/principal-capabilities.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import {
   type FinanceGovernanceActor,
+  type FinanceGovernanceFamily,
   type GovernanceDraft,
   type GovernancePublication,
   type GovernanceVersion,
@@ -80,11 +81,16 @@ export async function publishGovernanceVersion(
   );
   if ((previous?.id ?? null) !== input.expected_previous_id)
     governanceConflict();
-  if (previous && from < previous.effective_from) governanceConflict();
+  // A version dated ahead never freezes the record: any later version may
+  // replace it, and a retirement may still name the version in force.
+  const retiring =
+    input.event_kind === 'RETIRE'
+      ? await retirementTarget(tx, actor, draft, previous, from)
+      : null;
   const isPolicy = ['FUND_POLICY', 'PROVIDER_POLICY'].includes(draft.family);
   let policyId: string | null = null;
-  if (!isPolicy && input.event_kind === 'RETIRE') {
-    policyId = previous?.policy_version_id ?? null;
+  if (!isPolicy && retiring) {
+    policyId = retiring.policy_version_id;
     if (!policyId) governanceConflict();
   } else if (!isPolicy) {
     const policy = await latestGovernanceVersion(
@@ -105,20 +111,13 @@ export async function publishGovernanceVersion(
   }
   if (draft.family === 'FUND' && input.event_kind === 'PUBLISH')
     await assertFundNotLive(tx, actor, draft, previous, from);
-  if (
-    input.event_kind === 'RETIRE' &&
-    (!previous ||
-      previous.event_kind !== 'PUBLISH' ||
-      previous.draft_id !== draft.id)
-  )
-    governanceConflict();
   const id = randomUUID();
   const materialize = input.event_kind === 'PUBLISH';
   const fundId =
     draft.family === 'FUND'
       ? materialize
         ? randomUUID()
-        : previous!.fund_id
+        : retiring!.fund_id
       : null;
   const providerId =
     draft.family === 'PROVIDER'
@@ -177,4 +176,32 @@ export async function publishGovernanceVersion(
     },
   });
   return version;
+}
+
+/**
+ * The publication a retirement ends: the one made from the named draft that is
+ * the latest version, or the one in force when the retirement takes effect.
+ */
+async function retirementTarget(
+  tx: Prisma.TransactionClient,
+  actor: FinanceGovernanceActor,
+  draft: { id: string; family: FinanceGovernanceFamily; subject_ref: string },
+  previous: GovernanceVersion | null | undefined,
+  from: Date,
+): Promise<GovernanceVersion> {
+  const inForce =
+    previous && previous.effective_from > from
+      ? await latestGovernanceVersion(
+          tx,
+          actor,
+          draft.family,
+          draft.subject_ref,
+          from,
+        )
+      : null;
+  const target = [previous, inForce].find(
+    (v) => v?.event_kind === 'PUBLISH' && v.draft_id === draft.id,
+  );
+  if (!target) governanceConflict();
+  return target;
 }

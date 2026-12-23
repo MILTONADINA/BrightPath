@@ -462,7 +462,7 @@ describe('J175/J196 school policy values and independent publication', () => {
         f.input(pd.id, { expected_previous_id: String(policyRow.id) }),
         now,
       ),
-    ).rejects.toMatchObject(refusal);
+    ).resolves.toMatchObject({ supersedes_id: String(policyRow.id) });
   });
 
   it('validates effective windows, evidence and retirement links before writing', async () => {
@@ -968,5 +968,99 @@ describe('FR-035 a fund is published once', () => {
       now,
     );
     expect(again.fund_id).not.toBe(v.fund_id);
+  });
+});
+
+describe('FR-035 a version dated ahead does not freeze the record', () => {
+  const ahead = {
+    effective_from: new Date(now.getTime() + 3_600_000).toISOString(),
+  };
+  const current = (f: ReturnType<typeof fixture>, id: string) =>
+    governedPublicationCurrent(
+      f.db as never,
+      actor.tenantId,
+      actor.organizationId,
+      id,
+      now,
+    );
+
+  it('replaces a version that has not taken effect yet', async () => {
+    const f = fixture();
+    const d = await f.draft('FUND_POLICY', { rules: [fund] });
+    const pending = await f.service.publish(actor, f.input(d.id, ahead), now);
+    const replacement = await f.service.publish(
+      actor,
+      f.input(d.id, { expected_previous_id: pending.id }),
+      now,
+    );
+    expect(replacement).toMatchObject({
+      supersedes_id: pending.id,
+      version: 2,
+    });
+  });
+
+  it('retires the fund now although a later retirement is already dated ahead', async () => {
+    const f = fixture();
+    const p = await f.draft('FUND_POLICY', { rules: [fund] });
+    await f.service.publish(actor, f.input(p.id), now);
+    const d = await f.draft('FUND', fund, 'fund-1');
+    const v = await f.service.publish(actor, f.input(d.id), now);
+    const mistyped = await f.service.publish(
+      actor,
+      f.input(d.id, {
+        ...ahead,
+        event_kind: 'RETIRE',
+        expected_previous_id: v.id,
+      }),
+      now,
+    );
+    expect(await current(f, v.id)).toBe(true);
+    const retired = await f.service.publish(
+      actor,
+      f.input(d.id, {
+        event_kind: 'RETIRE',
+        expected_previous_id: mistyped.id,
+      }),
+      now,
+    );
+    expect(retired).toMatchObject({
+      fund_id: v.fund_id,
+      policy_version_id: v.policy_version_id,
+    });
+    expect(await current(f, v.id)).toBe(false);
+  });
+
+  it('retires the version in force although another one is dated ahead', async () => {
+    const f = fixture();
+    const p = await f.draft('PROVIDER_POLICY', { rules: [provider] });
+    await f.service.publish(actor, f.input(p.id), now);
+    const first = await f.draft('PROVIDER', provider, 'provider-1');
+    const v = await f.service.publish(actor, f.input(first.id), now);
+    const second = await f.draft('PROVIDER', provider, 'provider-1');
+    const pending = await f.service.publish(
+      actor,
+      f.input(second.id, { ...ahead, expected_previous_id: v.id }),
+      now,
+    );
+    const other = await f.draft('PROVIDER', provider, 'provider-1');
+    await expect(
+      f.service.publish(
+        actor,
+        f.input(other.id, {
+          event_kind: 'RETIRE',
+          expected_previous_id: pending.id,
+        }),
+        now,
+      ),
+    ).rejects.toMatchObject(conflict);
+    await f.service.publish(
+      actor,
+      f.input(first.id, {
+        event_kind: 'RETIRE',
+        expected_previous_id: pending.id,
+      }),
+      now,
+    );
+    expect(await current(f, v.id)).toBe(false);
   });
 });

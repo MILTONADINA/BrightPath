@@ -72,9 +72,15 @@ export async function publishProcurementDraft(
   );
   if ((previous?.id ?? null) !== input.expected_previous_id)
     procurementConflict();
-  if (previous && from < previous.effective_from) procurementConflict();
+  // A version dated ahead never freezes the record: a later version replaces
+  // it. A cancelled order stays cancelled; a cancellation dated ahead may only
+  // be replaced by one that takes effect earlier.
   if (draft.kind === 'PURCHASE_ORDER') {
-    if (previous?.event_kind === 'WITHDRAW') procurementConflict();
+    if (
+      previous?.event_kind === 'WITHDRAW' &&
+      !(draft.event_kind === 'WITHDRAW' && from < previous.effective_from)
+    )
+      procurementConflict();
     if (draft.event_kind === 'PUBLISH')
       await assertOrderPublishable(tx, tenantId, draft, from);
   }

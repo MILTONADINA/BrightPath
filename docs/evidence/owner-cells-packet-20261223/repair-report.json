@@ -1,0 +1,83 @@
+{
+  "verdict": "DONE",
+  "branch": "feature/owner-cells-row17-packet-r2-20261223",
+  "base": "feature/owner-cells-row17-packet-20261223 at bdd80235cd",
+  "dev_merged": "e686d7eb190cc8599f5221ef47436c226555529b (merged c2d77b06ce first; dev moved during the session)",
+  "code_head_before_this_report": "a95c896867",
+  "spec_map": [
+    {
+      "criterion": "F3 / AC5",
+      "clause": "INV-AUTHZ-323 (method); SPEC.md AC5",
+      "test": "scripts/owner-cells-row17-packet.test.mjs: 'AC5: refuses a PGP-armoured commit the owner never signed, with or without an override (repair F3)' and 'AC5: takes no caller-supplied signers file, even for a genuine signature (repair F3)'",
+      "red": "on the unmodified verifier: 'gate --allowed-signers ...' printed 'OWNER ACCEPT VERIFIED: docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md signed by the owner in 303708715c...' for the forged commit (# fail 1)",
+      "green": "# tests 19 / # pass 19 / # fail 0",
+      "code": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:146; apply-after-owner-decision.sh step 1"
+    },
+    {
+      "criterion": "F1 / AC1",
+      "clause": "SPEC.md AC1; features/feature-24-locale-policy.md ADM-1",
+      "test": "scripts/owner-cells-row17-packet.test.mjs: 'AC1: what the owner reads says what admission really does (ADM-1, repair F1)'",
+      "red": "AssertionError on OWNER-CELLS-ROW17.draft.md, which read 'No operation is admitted until a signed release manifest names it'",
+      "green": "# tests 19 / # pass 19 / # fail 0",
+      "code": "OWNER-CELLS-ROW17.draft.md:27-39; OWNER-DECISION.md 'What yes does, and does not do'; apply-after-owner-decision.sh commit message and last lines; scripts/sign-owner-receipt.py status line and title"
+    },
+    {
+      "criterion": "F2 / AC6",
+      "clause": "SPEC.md AC6",
+      "test": "scratch run of apply-after-owner-decision.sh in a disposable clone, and every subject-touching backend spec on the patched tree",
+      "red": "old rebind.patch on current dev: 'Test Suites: 3 failed, 16 passed, 19 total; Tests: 4 failed, 258 passed' (ADM-1, runtime-operation-admission.helper.spec.ts:298, feature-24-fr-004-audit-atomicity.spec.ts:341)",
+      "green": "apply exit 0, 'ALL GREEN: row 17 AC-005 and AC-006 read APPLIES' on a95c896867 (node tests 42, 12, 19, 3; jest 8 suites/63 and 2 suites/3; traceability PASS). After it: 'Test Suites: 19 passed; Tests: 262 passed'; backend tsc exit 0",
+      "code": "rebind.patch (now 10 files); apply-after-owner-decision.sh:107-108"
+    },
+    {
+      "criterion": "F4 / AC3",
+      "clause": "SPEC.md AC3",
+      "test": "scripts/sign-owner-receipt.test.mjs: 'OWNER-CELLS-ROW17 the degraded test must be on origin/dev at the commit the line records'; packet test: 'AC3: complete-packet names only a test that origin/dev holds...' and 'AC5: the verifier requires the recorded commit on origin/dev before a write, and in history after'",
+      "red": "old tool: show printed 'Signable now: yes' (expected 2, actual 0); old complete-packet.py printed 'BOUND: ...' for a test with no dev commit",
+      "green": "# tests 42 / # pass 42 / # fail 0",
+      "code": "complete-packet.py:40; verify-owner-commit.py:116-140; scripts/sign-owner-receipt.py:176"
+    }
+  ],
+  "spec_tests": {
+    "node --test scripts/owner-cells-row17-packet.test.mjs": "# tests 19 / # pass 19 / # fail 0",
+    "node --test scripts/sign-owner-receipt.test.mjs": "# tests 42 / # pass 42 / # fail 0"
+  },
+  "check_lines": {
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8343 backend files, 1719 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8289 source files scanned with four per-tree floors",
+    "git diff --stat origin/dev...HEAD -- docs/product": "empty"
+  },
+  "scratch_run_method": "Disposable clone only. A throwaway ssh-keygen key stood in for the owner's: the clone's copy of verify-owner-commit.py set OWNER_FINGERPRINT to it (the existing fixtures' method), a stand-in degraded test was committed and pointed at by the clone's own origin/dev ref, and the three signed files were committed with that key. No owner key was read, no passphrase asked, nothing pushed from the clone.",
+  "changed_assertions": [
+    "packet test, unsigned commit: was 'REFUSED: the signing commit <id> has no valid owner SSH signature'; now 'REFUSED: the receipt's last commit <id> carries no SSH signature' (refused earlier, by the armour check).",
+    "packet test: the verifier and apply invocations no longer pass --allowed-signers.",
+    "sign-owner-receipt test, filled line: values now carry a dev commit id; the line without one is refused.",
+    "sign-owner-receipt test, ACCEPT: status line was '... activates nothing).'; now '... activates nothing for production).'",
+    "rebind.patch, ADM-1 spec: admitted list was the 4 BP-ACADEMIC-LEVEL-001 operations; now those and the 4 subject operations.",
+    "rebind.patch, runtime-operation-admission.helper.spec.ts (c): subject create was refused in development/test; now admitted, and PRIVACY_ERASURE_PLAN_APPROVE is the refused PENDING case.",
+    "rebind.patch, feature-24-fr-004-audit-atomicity.spec.ts: the refused operation in the denial-log check was LOCALE_SUBJECT_CREATE; now PRIVACY_ERASURE_PLAN_APPROVE."
+  ],
+  "commits": [
+    "76a5b2993a docs(owner-cells): acceptance criteria for the row 17 packet repair (F1 to F4)",
+    "56452191c9 fix(owner-cells): repair the row 17 signing packet (F1 to F4)",
+    "a95c896867 Merge remote-tracking branch 'origin/dev' (e686d7eb19)"
+  ],
+  "design_choices": [
+    "Anchor: the committed OWNER_FINGERPRINT with the public key taken from the commit's own SSH signature; see owner_questions.",
+    "Dev commit: complete-packet.py takes it as a second argument and records the full id.",
+    "origin/dev ancestry is checked by the completion tooling and verifier mode gate. Mode signed (reconcile.py, also run in clones without origin/dev) checks the commit is in the signed commit's history and holds the same bytes.",
+    "The row 17 status line now reads 'activates nothing for production', because the owner signs that line too."
+  ],
+  "owner_questions": [
+    "The brief names the owner's committed allowed-signers file. No such file was ever added on any branch. Default taken: trust only the committed OWNER_FINGERPRINT, accept no caller file, create no trusted key. To use a committed signers file instead, the owner adds their public key and one line of verifier code reads it.",
+    "ADM-1 is PROVISIONAL (BM-057). Signing row 17 also opens the four subject operations to school administrators (LG-5, PROVISIONAL) in development and test runtimes. The draft and decision page now say so; the owner confirms or not."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "The draft still reads EVIDENCE-DEGRADED-PORTAL: MISSING: the degraded-network test of SubjectVersionsPage is not on dev. The packet stays not signable until it is.",
+    "The apply script was run end to end only with the throwaway anchor, never with the owner's key.",
+    "Outside the four findings: scripts/owner-cells-accept.py (the 12-18 gate) still takes --allowed-signers without an armour check, so by reading it has the F3 weakness (not run, not edited).",
+    "Join step: scripts/owner-cells-row17-packet.test.mjs is not wired into scripts/ci-local-gates.sh.",
+    "After an apply, seven PROFILE-R2 section 5 pins need a re-bind (printed by the apply script)."
+  ]
+}

@@ -160,11 +160,13 @@ beforeAll(async () => {
     'NOW1',
   );
   await structure(mine, variant.id, 3, { from: '2099-01-01' }, 'LATER1');
+  // Later than this school's own version: without the school predicate the
+  // latest start would be this one, so a tie on the date cannot hide its loss.
   await structure(
     { ...mine, school: sibling.id },
     variant.id,
     1,
-    { from: '2021-01-01' },
+    { from: '2022-01-01' },
     'SIBLING1',
   );
   await structure(

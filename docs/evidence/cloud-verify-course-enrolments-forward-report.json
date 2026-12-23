@@ -1,0 +1,609 @@
+{
+  "verdict": "FIX",
+  "commit": "7554073b5f9e5e5b24d69c9f4e0e7f5ba0328c56",
+  "reviewed_range": "7a0113f30a..7554073b5f",
+  "summary": "The design holds through the application paths. Before merge: revoke the extra service_role privileges (F1), stop a transition delete from reviving a dropped enrolment (F2), and cover the two unguarded rules (F3, F4). All are small and in the new migration, which is not yet applied.",
+  "findings": [
+    {
+      "id": "F1",
+      "file": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql",
+      "line": 157,
+      "clause": "brief AC1; FR-020.2 (append-only)",
+      "severity": "medium",
+      "blocks_merge": true,
+      "scenario": "service_role still holds UPDATE, DELETE, TRUNCATE and TRIGGER on both tables: platform default privileges grant ALL and the migration revokes only PUBLIC, anon and authenticated, so lines 157-158 (GRANT SELECT, INSERT) add nothing. A direct verb is refused by the trigger, but the DELETE guard (line 64) lets any delete made at trigger depth > 1 through. As service_role, a TEMP table with its own trigger deleted every row of both tables. Needs arbitrary SQL as service_role; no application path does this today.",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.verifier.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       3 failed, 2 passed, 5 total (cases \"AC1 the backend role holds no UPDATE, DELETE or TRUNCATE\" and \"AC1 the backend role cannot delete append-only rows from inside a trigger of its own\")",
+      "repair": "Before the two GRANT lines add: REVOKE ALL ON public.tertiary_course_enrolments, public.tertiary_course_enrolment_ends FROM service_role; Verified: cascades from seat, learner and tenant still work (they run as the table owner), builder contract 12/12."
+    },
+    {
+      "id": "F2",
+      "file": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql",
+      "line": 50,
+      "clause": "FR-020.2, FR-020.3; brief AC5 and AC6",
+      "severity": "medium",
+      "blocks_merge": true,
+      "scenario": "The end fact cascades from tertiary_registration_transitions, which has no append-only guard. Deleting one drop, withdraw or swap transition (no seat references it, so nothing restricts it) removes the end fact and the enrolment is in force again while its seat still says dropped: the personal timetable would show a dropped course. History is removed silently. No application code deletes transitions today.",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.verifier.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       3 failed, 2 passed, 5 total (case \"AC5 deleting a drop transition never brings the dropped enrolment back into force\")",
+      "repair": "Preferred: remove the constraint tertiary_course_enrolment_ends_transition_fk (lines 48-50), as enrolments.transition_id already has none, and drop \"or transition\" from FR-020.2 and the migration header. Ends still leave with their enrolment. Alternative that keeps integrity: ON DELETE CASCADE removed and DEFERRABLE INITIALLY DEFERRED (then a direct delete of the transition is refused, which FR-020.2 wording must allow). Do NOT use a plain NO ACTION key: it breaks learner deletion (probed). Both verified: verifier 5/5, builder 12/12."
+    },
+    {
+      "id": "F3",
+      "file": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql",
+      "line": 75,
+      "clause": "brief AC7 (a guard with no failing test is a finding)",
+      "severity": "low",
+      "blocks_merge": true,
+      "scenario": "Removing the TRUNCATE guard of tertiary_course_enrolments leaves all 12 builder tests green: the test truncates with CASCADE and matches only /append-only/, which the end table guard also raises.",
+      "command": "remove lines 75-77 of the migration (mutant S05), then pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.repo-contract.test.ts",
+      "last_line": "Tests: 12 passed, 12 total (mutant survived)",
+      "repair": "Assert the table name in the refusal; the verifier case \"AC7 the enrolment table refuses TRUNCATE by its own guard\" does this and fails under the mutant."
+    },
+    {
+      "id": "F4",
+      "file": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql",
+      "line": 104,
+      "clause": "FR-020.1; brief AC7",
+      "severity": "low",
+      "blocks_merge": true,
+      "scenario": "Removing WHEN (NEW.outcome = 'reserved') from the start trigger leaves all tests green. Without it a seat inserted as dropped or withdrawn (import, repair script) would start a live enrolment.",
+      "command": "remove the WHEN clause on line 104 (mutant S09), then pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.repo-contract.test.ts",
+      "last_line": "Tests: 12 passed, 12 total (mutant survived)",
+      "repair": "Keep the verifier case \"AC7 a seat that is not reserved when inserted starts no enrolment\" (fails under the mutant) or add an equivalent."
+    },
+    {
+      "id": "F5",
+      "file": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql",
+      "line": 26,
+      "clause": "brief AC7",
+      "severity": "low",
+      "blocks_merge": false,
+      "scenario": "Further guards with no failing test: function REVOKEs (lines 139-141), deny_direct policies (146-153), service_role GRANTs (157-158, no effect, see F1), UNIQUE(reservation_id) (26), origin CHECK (28-29), reason CHECK, end->enrolment composite key (45-47; the only database rule that keeps an end fact in its enrolment tenant and school), end->transition key (48-50), tenant cascade (18) and offering key (21). The kind <> 'add' condition (136) and the reader de-duplication are near-equivalent in states the service can reach.",
+      "command": "mutants S11, S21-S23, S26, S27, S30-S32, S34-S37, S40, S41, T10",
+      "last_line": "each: all tests passed (mutant survived)",
+      "repair": "Add contract assertions for the composite end key, the unique reservation key and a tenant delete; assert has_function_privilege and pg_policies, or record the redundant ones as accepted."
+    },
+    {
+      "id": "F6",
+      "file": "backend/src/timetable/timetable-version-projection.service.ts",
+      "line": 50,
+      "clause": "INV-CONTRACT-008 (named pending migration)",
+      "severity": "low",
+      "blocks_merge": false,
+      "scenario": "personal_registration now needs migration 20261223016000, but the wrapper still names 20261110124354. With the timetable migrations applied and the new one pending, a personal timetable that rendered section registrations before now returns 503 naming the wrong migration.",
+      "command": "temporary spec: learnerRegistrations under requireAppliedSchema with tertiary_course_enrolments.findMany throwing P2021 (not committed)",
+      "last_line": "PendingMigrationException :: Timetable versions is unavailable on this deployment: database migration 20261110124354_timetable_versions_functions.sql has not been applied.",
+      "repair": "Name the new migration for the enrolment read (wrap offeringRegistrations in its own requireAppliedSchema)."
+    },
+    {
+      "id": "F7",
+      "file": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql",
+      "line": 92,
+      "clause": "brief AC3 (\"a row can never name an offering, learner or registration of another tenant\"); INV-TENANCY-001",
+      "severity": "low",
+      "blocks_merge": false,
+      "scenario": "The database does not enforce it. A seat inserted by direct SQL naming another tenant offering and learner is accepted (the seat table already allows this) and the start trigger copies it into an enrolment with no check. An end fact may also name a transition of another school or learner of the same tenant. Not reachable through the registration services, which read the offering and learner inside the leaf scope.",
+      "command": "PGlite probe on the replayed chain, SET ROLE service_role",
+      "last_line": "seatAttempt OK(1); crossTenantRows n=1; end fact naming another school transition OK(1)",
+      "repair": "Optional: have the start trigger insert via SELECT joining course_offerings and students on NEW.tenant_id and raise when no row results; otherwise record that the guarantee is the service, not the database."
+    },
+    {
+      "id": "F8",
+      "file": "features/feature-89-tertiary-timetable.md",
+      "line": 114,
+      "clause": "FR-020.2 \"no deletion possible before this requirement is refused\"",
+      "severity": "low",
+      "blocks_merge": false,
+      "scenario": "False for TRUNCATE: TRUNCATE public.tertiary_course_reservations CASCADE and TRUNCATE public.tertiary_registration_transitions CASCADE succeed on the chain without this migration and are refused with it. No script in the repository does either.",
+      "command": "PGlite probe: same statement on the chain up to 20261222 and on the full chain",
+      "last_line": "base: OK(0); with migration: \"tertiary_course_enrolments rows are append-only\"",
+      "repair": "Say \"no row delete\" in FR-020.2 and the migration header."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "FAIL",
+      "evidence": "Direct UPDATE, DELETE, TRUNCATE, upsert and MERGE are refused as service_role; anon and authenticated hold nothing; RLS is on. But F1: service_role keeps the privileges and deleted all rows from inside its own trigger."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "evidence": "Real writeRegistrationCommit and writeTransitionEffects through Prisma on a local PostgreSQL 16.16: rolled-back commit 0 rows; commit 1; second commit of a held seat P2002 and still 1; rolled-back drop left it in force; swap, withdraw, add, correct each end and start correctly; two concurrent drops: one ok, one P2034. Replay mutant U01 and start-trigger mutant S10 killed. A section registration writes none: no FR-020 trigger exists on course_enrollments (pg_trigger query on the replayed chain). Direct status changes are not tracked (see doubts)."
+    },
+    {
+      "id": "AC3",
+      "result": "FAIL",
+      "evidence": "Every predicate removed once fails a test (T01-T08, S12-S15, S17, S18). The \"a row can never name another tenant\" half is not enforced by the database: F7, low."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "evidence": "Contract test: legacy rows identical before and after apply; backfill mutant S42 and planted-write mutant T14 killed; the diff adds only reads in product code; no writer of course_enrollments found."
+    },
+    {
+      "id": "AC5",
+      "result": "FAIL",
+      "evidence": "F2 removes history silently; F8. No legitimate row delete became impossible (tenant, learner and seat delete probed). Table below."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "evidence": "src/timetable and src/course-enrolments: 62 suites, 662 tests passed; mutants H01, H02, H04, T09 killed; H03 (pre-existing section tenant predicate) killed by the existing timetable suite. Holds for every application path; the direct-SQL exception is F2."
+    },
+    {
+      "id": "AC7",
+      "result": "FAIL",
+      "evidence": "F3, F4, F5."
+    },
+    {
+      "id": "AC8",
+      "result": "PASS",
+      "evidence": "12 files, all inside the builder lane; no cast, suppression, skip, pin, baseline or floor change in the diff; the one edited test file (timetable-version.spec-helper.ts) only adds two empty delegates."
+    },
+    {
+      "id": "AC9",
+      "result": "PASS",
+      "evidence": "See doubts: probes on PGlite, plus local PostgreSQL 16 where two sessions are needed."
+    }
+  ],
+  "delete_rules": [
+    {
+      "fk": "enrolments.tenant_id -> tenants",
+      "on_delete": "CASCADE",
+      "effect": "leaves with the tenant; tenant delete behaves as on the base chain (both stop on an unrelated finance_materialization_generations key, both pass with it set aside)"
+    },
+    {
+      "fk": "enrolments.organization_id -> organizations",
+      "on_delete": "RESTRICT",
+      "effect": "refused; already refused by course_offerings and seats"
+    },
+    {
+      "fk": "enrolments.student_id -> students",
+      "on_delete": "CASCADE",
+      "effect": "learner delete removes enrolments and their ends, as it removes seats"
+    },
+    {
+      "fk": "enrolments.offering_id -> course_offerings",
+      "on_delete": "RESTRICT",
+      "effect": "refused; already refused by seats"
+    },
+    {
+      "fk": "enrolments.reservation_id -> tertiary_course_reservations",
+      "on_delete": "CASCADE",
+      "effect": "seat or aggregate delete (service_role may) silently removes enrolment and end; documented in FR-020.2"
+    },
+    {
+      "fk": "ends.tenant_id -> tenants",
+      "on_delete": "CASCADE",
+      "effect": "leaves with the tenant"
+    },
+    {
+      "fk": "ends.organization_id -> organizations",
+      "on_delete": "RESTRICT",
+      "effect": "refused, as above"
+    },
+    {
+      "fk": "ends.(enrolment_id,tenant_id,organization_id) -> enrolments",
+      "on_delete": "CASCADE",
+      "effect": "leaves with its enrolment"
+    },
+    {
+      "fk": "ends.(transition_id,tenant_id) -> tertiary_registration_transitions",
+      "on_delete": "CASCADE",
+      "effect": "F2: the dropped enrolment comes back into force"
+    },
+    {
+      "fk": "enrolments.aggregate_id, enrolments.transition_id, ends.ended_by",
+      "on_delete": "no key",
+      "effect": "plain identifiers"
+    },
+    {
+      "fk": "erasure",
+      "on_delete": "n/a",
+      "effect": "no erasure path deletes registration rows (no tertiary table in backend/src/gdpr); the new rows hold identifiers, reason and time only"
+    }
+  ],
+  "merge_conditions": [
+    "G3.4 table census pin 316 -> 318 (supabase/migrations/tests/preflight-g3-4.helper.mjs:361) must move in the same batch: as committed the 3 proofs fail with 318 !== 316; with only that pin moved, 321 passed, 0 failed (file restored).",
+    "The verifier test file fails 3 cases on 7554073b5f by design; merge it only together with the F1 and F2 repairs."
+  ],
+  "refusal_mutants": [
+    {
+      "id": "S01",
+      "mutant": "any delete allowed (no depth test)",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S02",
+      "mutant": "no cascade exception",
+      "result": "KILLED",
+      "failing_test": "AC5 removing a seat or a learner still takes its enrolment records"
+    },
+    {
+      "id": "S03",
+      "mutant": "enrolments: UPDATE unguarded",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S04",
+      "mutant": "enrolments: DELETE unguarded",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S05",
+      "mutant": "enrolments: TRUNCATE unguarded",
+      "result": "SURVIVED",
+      "failing_test": null,
+      "note": "survives the builder tests; killed by the verifier test"
+    },
+    {
+      "id": "S06",
+      "mutant": "ends: UPDATE unguarded",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S07",
+      "mutant": "ends: DELETE unguarded",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S08",
+      "mutant": "ends: TRUNCATE unguarded",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S09",
+      "mutant": "start fires for any outcome",
+      "result": "SURVIVED",
+      "failing_test": null,
+      "note": "survives the builder tests; killed by the verifier test"
+    },
+    {
+      "id": "S10",
+      "mutant": "no start trigger",
+      "result": "KILLED",
+      "failing_test": "AC2 each seat the registration commit writes has exactly one enrolment, and a replay writes none"
+    },
+    {
+      "id": "S11",
+      "mutant": "end fires on add too",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S12",
+      "mutant": "end: no tenant predicate",
+      "result": "KILLED",
+      "failing_test": "AC4 a release ends only the enrolment of that tenant, school, learner and offering"
+    },
+    {
+      "id": "S13",
+      "mutant": "end: no school predicate",
+      "result": "KILLED",
+      "failing_test": "AC4 a release ends only the enrolment of that tenant, school, learner and offering"
+    },
+    {
+      "id": "S14",
+      "mutant": "end: no learner predicate",
+      "result": "KILLED",
+      "failing_test": "AC4 a release ends only the enrolment of that tenant, school, learner and offering"
+    },
+    {
+      "id": "S15",
+      "mutant": "end: no offering predicate",
+      "result": "KILLED",
+      "failing_test": "AC2 drop and withdraw end the enrolment with their transition and actor; add starts a new one"
+    },
+    {
+      "id": "S16",
+      "mutant": "end: no NOT EXISTS",
+      "result": "KILLED",
+      "failing_test": "AC2 swap and correct end the released offering and start the target"
+    },
+    {
+      "id": "S17",
+      "mutant": "NOT EXISTS: no tenant predicate",
+      "result": "KILLED",
+      "failing_test": "AC4 an end fact of another tenant or school is never taken for the own end"
+    },
+    {
+      "id": "S18",
+      "mutant": "NOT EXISTS: no school predicate",
+      "result": "KILLED",
+      "failing_test": "AC4 an end fact of another tenant or school is never taken for the own end"
+    },
+    {
+      "id": "S19",
+      "mutant": "reason always dropped",
+      "result": "KILLED",
+      "failing_test": "AC2 drop and withdraw end the enrolment with their transition and actor; add starts a new one"
+    },
+    {
+      "id": "S20",
+      "mutant": "ended_by not the actor",
+      "result": "KILLED",
+      "failing_test": "AC2 drop and withdraw end the enrolment with their transition and actor; add starts a new one"
+    },
+    {
+      "id": "S21",
+      "mutant": "no REVOKE append_only fn",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S22",
+      "mutant": "no REVOKE start fn",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S23",
+      "mutant": "no REVOKE end fn",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S24",
+      "mutant": "enrolments: RLS off",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S25",
+      "mutant": "ends: RLS off",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S26",
+      "mutant": "enrolments: no deny policy",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S27",
+      "mutant": "ends: no deny policy",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S28",
+      "mutant": "enrolments: no table REVOKE",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S29",
+      "mutant": "ends: no table REVOKE",
+      "result": "KILLED",
+      "failing_test": "AC5 both tables are append-only, row secured and closed to the client roles"
+    },
+    {
+      "id": "S30",
+      "mutant": "enrolments: no service_role GRANT",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S31",
+      "mutant": "ends: no service_role GRANT",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S32",
+      "mutant": "no unique reservation key",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S33",
+      "mutant": "no unique end per enrolment",
+      "result": "KILLED",
+      "failing_test": "AC4 an end fact of another tenant or school is never taken for the own end"
+    },
+    {
+      "id": "S34",
+      "mutant": "no origin check",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S35",
+      "mutant": "no reason check",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S36",
+      "mutant": "no end->enrolment FK",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S37",
+      "mutant": "no end->transition FK",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S38",
+      "mutant": "learner FK RESTRICT",
+      "result": "KILLED",
+      "failing_test": "AC5 removing a seat or a learner still takes its enrolment records"
+    },
+    {
+      "id": "S39",
+      "mutant": "seat FK RESTRICT",
+      "result": "KILLED",
+      "failing_test": "AC5 removing a seat or a learner still takes its enrolment records"
+    },
+    {
+      "id": "S40",
+      "mutant": "enrolments tenant FK RESTRICT",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "S41",
+      "mutant": "no enrolment->offering FK",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "T01",
+      "mutant": "reader: tenant predicate dropped from both reads",
+      "result": "KILLED",
+      "failing_test": "AC4 an enrolment of another tenant is never read"
+    },
+    {
+      "id": "T02",
+      "mutant": "reader: school predicate dropped from both reads",
+      "result": "KILLED",
+      "failing_test": "AC4 an enrolment of another school is never read"
+    },
+    {
+      "id": "T03",
+      "mutant": "enrolment read only: tenant",
+      "result": "KILLED",
+      "failing_test": "AC4 an enrolment of another tenant is never read"
+    },
+    {
+      "id": "T04",
+      "mutant": "enrolment read only: school",
+      "result": "KILLED",
+      "failing_test": "AC4 an enrolment of another school is never read"
+    },
+    {
+      "id": "T05",
+      "mutant": "enrolment read: learner",
+      "result": "KILLED",
+      "failing_test": "AC4 an enrolment of another learner is never read"
+    },
+    {
+      "id": "T06",
+      "mutant": "end read only: tenant",
+      "result": "KILLED",
+      "failing_test": "AC4 an end fact of another tenant does not end the own enrolment"
+    },
+    {
+      "id": "T07",
+      "mutant": "end read only: school",
+      "result": "KILLED",
+      "failing_test": "AC4 an end fact of another school does not end the own enrolment"
+    },
+    {
+      "id": "T08",
+      "mutant": "end read: not restricted to learner enrolments",
+      "result": "KILLED",
+      "failing_test": "AC4 only the ends of the learner enrolments are read"
+    },
+    {
+      "id": "T09",
+      "mutant": "ended filter removed",
+      "result": "KILLED",
+      "failing_test": "AC3 returns the offerings enrolled and not ended, each once"
+    },
+    {
+      "id": "T10",
+      "mutant": "no de-duplication",
+      "result": "SURVIVED",
+      "failing_test": null
+    },
+    {
+      "id": "T11",
+      "mutant": "first page only",
+      "result": "KILLED",
+      "failing_test": "AC3 an ended enrolment past the first page is still left out, and no live one is lost"
+    },
+    {
+      "id": "T12",
+      "mutant": "no empty short cut",
+      "result": "KILLED",
+      "failing_test": "AC3 a learner with no enrolment reads no end facts"
+    },
+    {
+      "id": "T13",
+      "mutant": "end read capped at 100",
+      "result": "KILLED",
+      "failing_test": "AC3 an ended enrolment past the first page is still left out, and no live one is lost"
+    },
+    {
+      "id": "H01",
+      "mutant": "projection without offerings",
+      "result": "KILLED",
+      "failing_test": "AC3 shows the section registration as before and the offering enrolled, never the ended one"
+    },
+    {
+      "id": "H02",
+      "mutant": "projection without sections",
+      "result": "KILLED",
+      "failing_test": "AC3 shows the section registration as before and the offering enrolled, never the ended one"
+    },
+    {
+      "id": "H03",
+      "mutant": "section read: tenant dropped (pre-existing predicate)",
+      "result": "KILLED",
+      "failing_test": "FR-001 registrations are read only in current statuses for this tenant and learner",
+      "note": "survived the FR-020 specs; killed by src/timetable (2 failed, 648 passed)"
+    },
+    {
+      "id": "H04",
+      "mutant": "service passes the learner id as school",
+      "result": "KILLED",
+      "failing_test": "AC3 shows the section registration as before and the offering enrolled, never the ended one"
+    },
+    {
+      "id": "S42",
+      "mutant": "AC4: migration backfills existing seats",
+      "result": "KILLED",
+      "failing_test": "AC5 the migration applies on the replayed chain and every row already there is unchanged",
+      "note": "harness first marked this invalid; the failure is a real assertion or refusal (S42: old rows not empty; U01: replay refused STALE_REGISTRATION_BASE)"
+    },
+    {
+      "id": "U01",
+      "mutant": "AC2: replay short-circuit removed",
+      "result": "KILLED",
+      "failing_test": "AC5 the migration applies on the replayed chain and every row already there is unchanged",
+      "note": "harness first marked this invalid; the failure is a real assertion or refusal (S42: old rows not empty; U01: replay refused STALE_REGISTRATION_BASE)"
+    }
+  ],
+  "doubts": [
+    "Status change without a transition row (direct UPDATE of the seat to dropped) leaves the enrolment in force. PGlite probe: confirmed. The only application writer of seat outcome also writes the transition first, so no path does this today.",
+    "UPDATE of a released seat back to reserved starts no enrolment, and moving a seat to another offering_id leaves the enrolment on the old one. PGlite probe: confirmed. No application path does either.",
+    "Re-register after drop and correct with target equal to source: one ended and one live enrolment. PGlite probe: correct.",
+    "Upsert ON CONFLICT DO UPDATE and MERGE DELETE as service_role: refused. Duplicate seat ON CONFLICT DO NOTHING and a failing multi-row insert add no enrolment.",
+    "New 40001 between unrelated drops: on local PostgreSQL, two serializable transactions dropping different learners and offerings failed 10/10 with the end trigger and 0/10 without it while the transition table was near empty (relation-level predicate lock); 0/10 with 100000 transition rows. The service returns a retryable 409, and same-tenant overlaps already conflict on the audit chain. Not a finding.",
+    "offering_version_id now holds either a section id or course_offerings.id. Nothing binds or validates the column, and feature 89 speaks of published offering versions while tertiary_offering_publications exists. If an author puts a publication id there, the learner sees nothing. The builder lists this as a pick: the owner or CTO should confirm it, and the authoring screen must supply the same id.",
+    "Seats reserved before this ships: safe to MERGE (no regression, the old read never showed offering seats). Not safe to ACTIVATE the personal timetable for learners holding such seats without an owner decision: those classes are silently missing and are not counted in clash flags.",
+    "A changed course offering raises no version conflict, unlike a changed section (FR-002). Builder pick, listed.",
+    "The section registration read carries tenant and learner but no school predicate (unchanged by this branch; the learner is first checked to be in the school).",
+    "Enrolments are never ended at term end, so a learner read grows with history (bounded at 20000, then it throws)."
+  ],
+  "commands": [
+    "CI=true pnpm install --frozen-lockfile --prefer-offline -> Done in 1m 19.4s",
+    "jest.repo-contract course-enrolments-db.repo-contract.test.ts -> Tests: 12 passed, 12 total",
+    "jest offering-registrations.spec.ts -> Tests: 12 passed; FR-020.course-enrolment-projection.spec.ts -> Tests: 1 passed",
+    "jest src/timetable src/course-enrolments --coverage -> 662 passed; statements 97.58% (2065/2116); changed files have no uncovered statement; partial branches only on lines older than this change",
+    "31 other repo-contract files that read migrations, schema or features, one per command -> all passed",
+    "preflight_g3_4_{academic,finance,identity_platform} -> 3 failed (318 !== 316); with pin 318: 321 passed",
+    "backend tsc --noEmit --incremental false -> exit 0; eslint on changed files and the verifier test -> exit 0",
+    "check-spec-traceability PASS; check-tenancy-invariants 114 current / 114 recorded; check-migration-rls, -order (with origin/dev fetched), -only-ddl, -review, applied-schema-deps, credential scan PASS; release-catalogue unmapped_new=0; operation catalogue --check ok; security inventories current; jest mount scope PASS; unbounded-materialization OK"
+  ],
+  "could_not_check": [
+    "scripts/run-r124-finance-postgres-regression.sh (needs Docker). Local PostgreSQL 16 probes were run instead and are not that regression.",
+    "Canonical backend verification and whole-backend coverage (Docker).",
+    "Staging or hosted database.",
+    "Semgrep ratchet (semgrep not installed).",
+    "The full scripts/ci-local-gates.sh.",
+    "The builder's \"red before the code\" lines."
+  ]
+}

@@ -85,6 +85,8 @@ export class TertiaryAttendanceCaptureService {
     const rejectionReason = facts.learnerOnRoster ? null : 'roster_mismatch';
     const stored = await this.store.appendSignal(scope, sessionId, {
       intentId: dto.intent_id,
+      idempotencyKey: actor.idempotencyKey,
+      submittedBy: actor.actorId,
       method: dto.method,
       learnerId: dto.learner_id,
       outcome: rejectionReason ? 'rejected' : 'accepted_as_evidence',

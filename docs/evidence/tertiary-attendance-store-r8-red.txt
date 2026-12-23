@@ -1,0 +1,39 @@
+PASS round6 whole-chain replay: migrations=738; failures=0
+FAIL createDraftBatch: unexpected refusal: Tertiary course attendance is not enabled
+FAIL findBatchByKey: Tertiary course attendance is not enabled
+FAIL findBatch: Cannot read properties of undefined (reading 'batchId')
+FAIL staffAssignment: Tertiary course attendance is not enabled
+FAIL offeringFacts: Tertiary course attendance is not enabled
+FAIL currentTimetableVersion: Tertiary course attendance is not enabled
+FAIL commitPublication: unexpected refusal: Cannot read properties of undefined (reading 'batchId')
+FAIL findPublicationByKey: Cannot read properties of undefined (reading 'batchId')
+FAIL publicationVersions: Tertiary course attendance is not enabled
+FAIL sessionHistory: Tertiary course attendance is not enabled
+FAIL sessionTransitionPolicy: Tertiary course attendance is not enabled
+FAIL listPublishedSessions: Tertiary course attendance is not enabled
+FAIL sessionRoster: Tertiary course attendance is not enabled
+FAIL commitRecordAggregate: Tertiary course attendance is not enabled
+FAIL recordAggregate: Tertiary course attendance is not enabled
+FAIL appendSignal: unexpected refusal: Tertiary course attendance is not enabled
+FAIL captureSessionFacts: store.captureSessionFacts is not a function
+FAIL commitCaptureRecord: unexpected refusal: store.commitCaptureRecord is not a function
+FAIL captureRecord: store.captureRecord is not a function
+FAIL appendCaptureCorrection: unexpected refusal: store.appendCaptureCorrection is not a function
+FAIL remarkApproval: Tertiary course attendance is not enabled
+FAIL writeRemark: unexpected refusal: Tertiary course attendance is not enabled
+FAIL qrIssueContext: Tertiary course attendance is not enabled
+FAIL issueQrChallenge: unexpected refusal: Tertiary course attendance is not enabled
+FAIL qrChallenge: Tertiary course attendance is not enabled
+FAIL appendQrResponse: unexpected refusal: Tertiary course attendance is not enabled
+FAIL qrLearnerContext: Tertiary course attendance is not enabled
+FAIL nfcReader: Tertiary course attendance is not enabled
+FAIL nfcCard: Tertiary course attendance is not enabled
+FAIL appendNfcBatch: unexpected refusal: Tertiary course attendance is not enabled
+FAIL nfcContext: Tertiary course attendance is not enabled
+FAIL appendNfcReconciliation: unexpected refusal: Tertiary course attendance is not enabled
+FAIL revokeNfcCard: unexpected refusal: Tertiary course attendance is not enabled
+FAIL appendSessionVersion: unexpected refusal: Tertiary course attendance is not enabled
+FAIL in-flight session keeps its policy version: Tertiary course attendance is not enabled
+FAIL committed facts are append-only: Missing expected rejection: course_attendance update
+FAIL r8 persistence: 36 failing checks
+FAIL publishing needs a named approver: Expected values to be strictly deep-equal: / + actual - expected

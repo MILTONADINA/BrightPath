@@ -210,6 +210,8 @@ export interface NfcCardRevocationWrite {
   readonly idempotencyKey: string;
   readonly reason: 'lost' | 'shared';
   readonly revokedBy: string;
+  /** The session whose lecturer is acting; null when a named approver acts. */
+  readonly sessionId: string | null;
   readonly card: NfcCard;
 }
 
@@ -266,11 +268,6 @@ export class DisabledTertiaryAttendanceEvidenceStore extends TertiaryAttendanceE
     return disabled();
   }
 }
-
-export const TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER = {
-  provide: TertiaryAttendanceEvidenceStore,
-  useClass: DisabledTertiaryAttendanceEvidenceStore,
-};
 
 // ---- QR ----
 

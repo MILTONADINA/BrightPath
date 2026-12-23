@@ -1,0 +1,111 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Aggregate decision and draft ADR only; persistence stopped at the sealed-record contradiction under the brief's explicit contradiction rule. No runtime implementation or activation claim.",
+  "parts": [
+    {
+      "name": "Aggregate reconciliation",
+      "confirmed_at": ["features/feature-85-tertiary-attendance-capture.md:242", "features/feature-85-tertiary-attendance-capture.md:336", "features/feature-85-tertiary-attendance-capture.md:525"],
+      "changed": "Reconciled stale undecided aggregate wording with O-85-1 and the 2026-12-22 supervising-session decision. Added the requested DRAFT ADR. Requirement identifiers and release denials are preserved."
+    },
+    {
+      "name": "Prisma store, migration and module binding",
+      "confirmed_at": ["backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:299", "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:377", "backend/src/tertiary-attendance/tertiary-attendance.module.ts:22"],
+      "changed": "Not built. The persistence point is stopped because the existing ordinary-commit decision helper accepts changing an already committed mark without the required correction reason. A real adapter must not turn this dormant contradiction into persistent behaviour. No migration or Prisma model was authored; the disabled binding remains."
+    },
+    {
+      "name": "Release refusal",
+      "already_built_by": "369b010797",
+      "confirmed_at": ["backend/src/tertiary-attendance/tertiary-attendance-admission.service.ts:45", "backend/src/tertiary-attendance/tertiary-attendance-admission.service.ts:92", "backend/src/tertiary-attendance/tertiary-attendance.module.ts:32"],
+      "changed": "Skipped existing implementation; ran focused regression checks. Added no catalogue entry, grant or enablement."
+    },
+    {
+      "name": "Per-method cross-tenant and cross-school Prisma-store tests",
+      "confirmed_at": ["backend/src/tertiary-attendance/tertiary-attendance-store.port.spec.ts:53"],
+      "changed": "Not built: the existing suite proves only disabled-provider refusals, not real persistence isolation. Those passing tests are not evidence of a Prisma store."
+    }
+  ],
+  "contradiction": {
+    "requirement": "The supervising-session decision requires sealed records and reasoned corrections; feature 85:122 also requires complete registers and append-only corrections.",
+    "source": "backend/src/tertiary-attendance/tertiary-attendance-signal-decision.helper.ts:122-128 accepts a second ordinary submission and replaces the learner's prior decision. backend/src/tertiary-attendance/dto/capture-record.dto.ts:33-107 defines a one-learner ordinary commit without a correction reason. backend/src/tertiary-attendance/tertiary-attendance-capture-record.helper.ts:85-102 forwards it to commitCaptureRecord rather than the reasoned correction path at :108-153.",
+    "evidence_command": "pnpm --filter backend exec ts-node --transpile-only -e 'const { evaluateRecord } = require(\"./src/tertiary-attendance/tertiary-attendance-signal-decision.helper\"); const original = { sessionId: \"session-1\", rosterVersion: 1, policyVersion: 1, baseVersion: 1, decisions: { \"learner-1\": \"present\" }, committedIntentIds: [\"intent-1\"] }; const result = evaluateRecord(original, [\"learner-1\"], { sessionId: \"session-1\", intentId: \"intent-2\", rosterVersion: 1, policyVersion: 1, baseVersion: 1, learnerId: \"learner-1\", state: \"absent\", clientCapturedAtIso: \"2026-12-22T00:00:00.000Z\" }); console.log(\"SEALED_RECORD_CONTRADICTION accepted=\" + result.accepted + \" prior=\" + original.decisions[\"learner-1\"] + \" next=\" + result.next.decisions[\"learner-1\"] + \" reasonProvided=false\");'",
+    "evidence_log_line": "SEALED_RECORD_CONTRADICTION accepted=true prior=present next=absent reasonProvided=false",
+    "disposition": "Stopped this implementation point as explicitly instructed; the separate-aggregate decision is not reopened. Reconcile ordinary capture, complete-register seal and reasoned correction semantics before binding a writable store."
+  },
+  "tests": [
+    {
+      "command": "node --test docs/evidence/tertiary-attendance-store-decision.test.mjs",
+      "runs": [
+        { "phase": "failing_first", "exit_code": 1, "result_line": "ℹ fail 1", "last_line": "  }", "cause": "Feature file still contained the open aggregate decision wording." },
+        { "phase": "implemented", "exit_code": 0, "result_line": "ℹ pass 1", "last_line": "ℹ duration_ms 242.948709" },
+        { "phase": "mutation", "exit_code": 1, "result_line": "  AssertionError [ERR_ASSERTION]: Status: DRAFT", "last_line": "  }", "change": "Changed ADR Status: DRAFT to Status: PROPOSED." },
+        { "phase": "restored", "exit_code": 0, "result_line": "ℹ pass 1", "last_line": "ℹ duration_ms 363.819875", "change": "Restored ADR Status: DRAFT." }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/tertiary-attendance/tertiary-attendance-admission.service.spec.ts src/tertiary-attendance/tertiary-attendance-store.port.spec.ts src/tertiary-attendance/tertiary-attendance-controllers.spec.ts --maxWorkers=2",
+      "result_line": "Tests:       49 passed, 49 total",
+      "last_line": "Ran all test suites matching src/tertiary-attendance/tertiary-attendance-admission.service.spec.ts|src/tertiary-attendance/tertiary-attendance-store.port.spec.ts|src/tertiary-attendance/tertiary-attendance-controllers.spec.ts.",
+      "scope_limit": "Existing admission, disabled-provider and direct-controller unit tests; not an HTTP, release-authority or real-persistence receipt."
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "result_line": "ℹ pass 15",
+      "last_line": "ℹ duration_ms 252.4345"
+    },
+    {
+      "command": "node --check docs/evidence/tertiary-attendance-store-decision.test.mjs && printf 'PASS: decision evidence test syntax\\n'",
+      "last_line": "PASS: decision evidence test syntax"
+    }
+  ],
+  "catalogue_entries_needed": [
+    { "route": "POST /api/v1/tertiary/attendance/session-batches", "operation_id": "TertiaryAttendanceSessionsController_draft", "reason": "Future tertiary admission only; do not admit now." },
+    { "route": "POST /api/v1/tertiary/attendance/session-batches/:id/publish", "operation_id": "TertiaryAttendanceSessionsController_publish", "reason": "Future tertiary admission only; do not admit now." },
+    { "route": "GET /api/v1/tertiary/attendance/sessions", "operation_id": "TertiaryAttendanceSessionsController_list", "reason": "Future tertiary admission only; do not admit now." },
+    { "route": "POST /api/v1/tertiary/attendance/sessions/:id/corrections", "operation_id": "TertiaryAttendanceSessionsController_correct", "reason": "Future tertiary admission only; do not admit now." },
+    { "route": "GET /api/v1/tertiary/attendance/sessions/:id/roster", "operation_id": "TertiaryAttendanceSessionsController_roster", "reason": "Future tertiary admission only; do not admit now." },
+    { "route": "POST /api/v1/tertiary/attendance/sessions/:id/signals", "operation_id": "TertiaryAttendanceCaptureController_submitSignal", "reason": "Future tertiary admission only; capture methods remain independently gated." },
+    { "route": "POST /api/v1/tertiary/attendance/sessions/:id/records", "operation_id": "TertiaryAttendanceCaptureController_commitRecord", "reason": "Reconcile sealed-record contradiction before any future admission." },
+    { "route": "POST /api/v1/tertiary/attendance/records/:id/corrections", "operation_id": "TertiaryAttendanceCaptureController_correctRecord", "reason": "Future tertiary admission only; mandatory reason and preserved history." },
+    { "route": "PUT /api/v1/tertiary/attendance/records/:id/remark", "operation_id": "TertiaryAttendanceCaptureController_writeRemark", "reason": "Future tertiary admission only; purpose, audience and retention approval required." },
+    { "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges", "operation_id": "TertiaryAttendanceEvidenceController_issueQrChallenge", "reason": "Independent QR approval required; do not admit now." },
+    { "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-responses", "operation_id": "TertiaryAttendanceEvidenceController_submitQrResponse", "reason": "Independent QR approval required; evidence only." },
+    { "route": "POST /api/v1/tertiary/attendance/nfc/batches", "operation_id": "TertiaryAttendanceEvidenceController_submitNfcBatch", "reason": "Independent NFC approval required; evidence only." },
+    { "route": "POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations", "operation_id": "TertiaryAttendanceEvidenceController_revokeNfcCard", "reason": "Independent NFC approval and owner-defined revocation capability required." },
+    { "route": "POST /api/v1/tertiary/attendance/biometrics/enrolments", "operation_id": "TertiaryAttendanceEvidenceController_enrolBiometric", "reason": "Biometric prerequisites remain unapproved; do not admit." },
+    { "route": "POST /api/v1/tertiary/attendance/biometrics/matches", "operation_id": "TertiaryAttendanceEvidenceController_matchBiometric", "reason": "Biometric prerequisites remain unapproved; do not admit." }
+  ],
+  "regen_needed": [],
+  "baseline_changes_needed": [],
+  "follow_ups": [
+    "Reconcile the ordinary-commit helper and capture DTO/service contract with sealed complete-register and reasoned-correction semantics; preserve the separate-aggregate decision.",
+    "Then implement the Prisma adapter including capture/evidence extension methods, one reserved migration, atomic audit, scoped foreign keys, idempotency, compare-and-set and all per-method cross-scope negative cases.",
+    "Before committing a schema build, replay its writes through the migration chain in PGlite; perform the required isolated real-Postgres regression when Docker is authorized.",
+    "Add the decision evidence test to an owner-maintained CI entry if a permanent automatic documentation gate is desired; this manual evidence test changes no gate or registry."
+  ],
+  "unrun": [
+    { "command": "node scripts/canonical-backend-verification.mjs run", "reason": "Requires Docker, prohibited in this job; no canonical backend verification claim." },
+    { "command": "bash scripts/run-r124-finance-postgres-regression.sh", "reason": "Real-Postgres/Docker check deferred; this partial change adds no schema or database write." }
+  ],
+  "typecheck": "Not run: no TypeScript, DTO, controller, Prisma model or runtime code changed.",
+  "coverage": "Not run: no backend source changed. No module coverage or changed-line coverage claim.",
+  "LESSONS": [
+    {
+      "anomaly": "The aggregate boundary had already been decided by O-85-1, but several sections still described it as open.",
+      "instance_fix": "Reconciled only aggregate-decision wording, keeping requirement identifiers and release constraints.",
+      "tool_cause": "features/feature-85-tertiary-attendance-capture.md:242,336,525 retained stale duplicated decision summaries.",
+      "class_check": "The decision evidence test rejects the stale open wording and requires the DRAFT ADR and preserved FR identifiers.",
+      "proof": "Failing first; passes after reconciliation; fails when ADR draft status is mutated; passes after restoration."
+    },
+    {
+      "anomaly": "Ordinary capture accepts changing a prior decision without a correction reason.",
+      "instance_fix": "Not repaired: stopped persistence at this point under the explicit contradiction rule; no writable provider bound.",
+      "tool_cause": "backend/src/tertiary-attendance/tertiary-attendance-signal-decision.helper.ts:122-128 has no sealed-record distinction.",
+      "class_check": "The recorded ts-node probe exercises a second ordinary commit against a prior present decision.",
+      "proof": "SEALED_RECORD_CONTRADICTION accepted=true prior=present next=absent reasonProvided=false; future corrected negative and mutation proofs are still required."
+    }
+  ]
+}

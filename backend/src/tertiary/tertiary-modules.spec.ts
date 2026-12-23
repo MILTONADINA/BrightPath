@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { MODULE_METADATA } from '@nestjs/common/constants';
+import type { PrismaClient } from '@prisma/client';
+import { database } from '../tertiary-attendance/tertiary-attendance-prisma-components.spec-helper';
 import { TertiaryAttendanceModule } from '../tertiary-attendance/tertiary-attendance.module';
 import {
   DisabledTertiaryAttendanceStore,
@@ -21,7 +23,7 @@ const bound = (m: object, token: unknown) =>
       typeof p === 'object' &&
       p !== null &&
       (p as { provide?: unknown }).provide === token,
-  ) as { useClass?: unknown } | undefined;
+  ) as { useFactory?: (db: PrismaClient) => unknown } | undefined;
 
 describe('tertiary module wiring', () => {
   it('the tertiary module registers its controllers and the identifier service', () => {
@@ -32,13 +34,20 @@ describe('tertiary module wiring', () => {
     expect(providers(TertiaryModule)).toContain(TertiaryIdentifierService);
   });
 
-  it('the attendance module binds only the fail-closed stores', () => {
-    expect(
-      bound(TertiaryAttendanceModule, TertiaryAttendanceStore)?.useClass,
-    ).toBe(DisabledTertiaryAttendanceStore);
-    expect(
-      bound(TertiaryAttendanceModule, TertiaryAttendanceEvidenceStore)
-        ?.useClass,
-    ).toBe(DisabledTertiaryAttendanceEvidenceStore);
+  it('a release runtime resolves the attendance module to the fail-closed stores', () => {
+    const resolve = (token: unknown) =>
+      bound(TertiaryAttendanceModule, token)?.useFactory?.(database());
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      expect(resolve(TertiaryAttendanceStore)).toBeInstanceOf(
+        DisabledTertiaryAttendanceStore,
+      );
+      expect(resolve(TertiaryAttendanceEvidenceStore)).toBeInstanceOf(
+        DisabledTertiaryAttendanceEvidenceStore,
+      );
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
   });
 });

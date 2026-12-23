@@ -183,7 +183,7 @@
       "criterion": "AC1",
       "test": null,
       "code": null,
-      "missing": "Outside the lane. Disabled in V1 (OWNER-COMMS-001), and a block made after accept is not applied at dispatch or read: backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts, direct branch of currentRecipients."
+      "missing": "Outside the lane. Disabled in V1 (OWNER-COMMS-001), and a block made after accept is not applied at dispatch or read: backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54, direct branch of currentRecipients."
     },
     {
       "item": "P5#47",

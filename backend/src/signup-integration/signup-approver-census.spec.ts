@@ -1,4 +1,5 @@
 /** INV-AUTHZ-557: no joined sign-up operation waits for a school approver. */
+// INV-VERIFY-024-CLASS: Enumerates every production file of the joined sign-up parts to prove none consults an approver grant, which no single call can show.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { APPROVER_FAMILIES } from '../approver-grants/approver-families';

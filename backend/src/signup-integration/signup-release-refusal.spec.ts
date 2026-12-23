@@ -5,6 +5,7 @@
 import 'reflect-metadata';
 import type { INestApplication, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../app-setup';
@@ -109,6 +110,21 @@ describe('the sign-up modules in the booted application', () => {
   afterAll(async () => {
     await app?.close();
     jest.restoreAllMocks();
+  });
+
+  it('registers the read-only guard globally, ahead of the subscription guard', () => {
+    const guards = (
+      Reflect.getMetadata('providers', AppModule) as {
+        provide?: unknown;
+        useClass?: Type;
+      }[]
+    )
+      .filter((provider) => provider.provide === APP_GUARD)
+      .map((provider) => provider.useClass?.name);
+    expect(guards).toContain('SchoolReadOnlyGuard');
+    expect(guards.indexOf('SchoolReadOnlyGuard')).toBeLessThan(
+      guards.indexOf('SubscriptionGuard'),
+    );
   });
 
   it('resolves every controller and the refusing defaults', () => {

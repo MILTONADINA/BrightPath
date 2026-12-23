@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every production source to prove only the listed files consult the school standing, which no single call can show.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { RequestMethod } from '@nestjs/common';

@@ -8,8 +8,6 @@ import {
 } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import request from 'supertest';
 import { Public } from '../auth/public.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -239,17 +237,6 @@ describe('INV-AUTHZ-555 read-only school at the global request boundary', () => 
     ).resolves.toMatchObject({ tenantId: scope.tenantId });
     await expect(standing.snapshot(held, OTHER)).rejects.toThrow(
       'TRIAL_SCOPE_UNAVAILABLE',
-    );
-  });
-
-  it('is registered globally, ahead of the subscription guard', () => {
-    // Read as text: importing AppModule needs a configured environment.
-    const source = readFileSync(join(__dirname, '../app.module.ts'), 'utf8');
-    const guard = (name: string) =>
-      source.indexOf(`{ provide: APP_GUARD, useClass: ${name} }`);
-    expect(guard('SchoolReadOnlyGuard')).toBeGreaterThan(-1);
-    expect(guard('SchoolReadOnlyGuard')).toBeLessThan(
-      guard('SubscriptionGuard'),
     );
   });
 });

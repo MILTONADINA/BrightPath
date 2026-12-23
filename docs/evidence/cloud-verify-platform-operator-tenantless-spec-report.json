@@ -1,0 +1,71 @@
+{
+  "verdict": "ACCEPT",
+  "head": "bf28502714723da31b73d8c2f342c2c6b90c9e74",
+  "judged_range": "ca8899d2a8..bf28502714",
+  "dev_head_seen": "69ac3027d68dbde9effa4e286fb3b71cec7803e5",
+  "criteria": [
+    {
+      "criterion": "Only one file changed: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "holds": true,
+      "evidence": "git diff --stat ca8899d2a8..bf28502714: 1 file, 31 insertions, 9 deletions."
+    },
+    {
+      "criterion": "The two deciding points named as covered are narrowed in code",
+      "holds": true,
+      "evidence": "platform/platform-operator-grant.guard.ts:24 calls holdsLivePlatformOperator; auth/role-grants/role-grant.resolver.ts:442-449 holdsOnPlatform returns it; the function (resolver.ts:226-239) refuses a missing profile or a profile with a tenant before the grant read."
+    },
+    {
+      "criterion": "The 13 files listed as NOT yet covered do not use the one rule",
+      "holds": true,
+      "evidence": "Each of the 13 takes its platform decision from livePlatformRoleGrants or livePlatformRoleGrantRead (directly, or through assertProvisioningOperator or the ceremony closures), not from holdsLivePlatformOperator. See the first follow-up: several also check a tenant of their own."
+    },
+    {
+      "criterion": "The clause says no more than the code does",
+      "holds": "true for every coverage claim; one exposure sentence is overstated",
+      "evidence": "No claim says the code protects more than it does. The sentence 'a school-bound account holding a platform row still passes them' is not true for every listed path (first follow-up). The error is in the fail-safe direction: it reports more debt than exists, so it was not treated as blocking."
+    },
+    {
+      "criterion": "The recovery-assist ceiling, the last-operator check and the second-factor requirement are un-narrowed",
+      "holds": true,
+      "evidence": "identity/identity-recovery-assist-target.helper.ts:72-76 refuses on any live platform row; auth/role-grants/platform-grant-revoke.helper.ts:143 counts liveOperatorGrants; role-grant.resolver.ts:374-386 principalHoldsMfaRequiredRole reads livePlatformRoleGrantRead with no tenant narrowing."
+    },
+    {
+      "criterion": "Gates-cited-by-a-clause check and UNENFORCED ratchet did not move",
+      "holds": true,
+      "evidence": "node scripts/check-spec-traceability.mjs printed the same line at bf28502714 and at ca8899d2a8: '567 clauses, 109 gates, 552 mechanical, 13 PROCESS, 0 UNENFORCED, 565 falsifiable / 0 not, 565 justified' then PASS. --selftest: PASS: 32 selftest cases. git diff names nothing under scripts/."
+    },
+    {
+      "criterion": "Spec test named by the clause",
+      "holds": true,
+      "evidence": "pnpm --filter backend exec jest src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts --maxWorkers=2: 'Tests: 9 passed, 9 total'."
+    },
+    {
+      "criterion": "Required check scripts",
+      "holds": true,
+      "evidence": "unbounded-queries: 'PASS: 8350 backend files, 1719 findMany calls, zero unbounded' (exit 0). god-files: 'PASS: 8292 source files scanned with four per-tree floors' (exit 0)."
+    },
+    {
+      "criterion": "The bar's six points",
+      "holds": "not applicable",
+      "evidence": "Document-only diff: it adds no route, screen, capability or stored row."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "All items below are pre-existing code or wording; the diff adds no exposure. All paths are under backend/src/.",
+    "Wording: 'still passes them' is overstated. audit/audit-search-authority.guard.ts:56 sends a tenant principal to the school lane before the platform grant read; release-authority/control-plane-prerequisite-admission.helper.ts:208-212 refuses a tenant or leaf school before the grant read. A session or request tenant check also sits in front of tenant-provisioning-operator.guard.ts and the step-up guard, release-authority-operator-session.source.ts, web-credentials/release-control-elevation.helper.ts:61 and the ceremony closures (ceremony-context.helper.ts plus purposeScopeMatches). Where that check reads only the tenant stored on the session row, a school given after sign-in can still pass. Suggested lead-in: 'these decide without the one rule; some have a tenant check of their own'.",
+    "Missing BM-177 row: ux-journeys/platform-operator-operations.helper.ts:53-65 (heldWithLiveGrant) decides on livePlatformRoleGrants alone and feeds GET /me/capabilities for tenant principals too (verified-release-catalogue.adapter.ts:177, staging-release-catalogue.adapter.ts:101). It is in none of the clause's three groups. It projects navigation only and admits no act.",
+    "Priority inside BM-177: roleGrantActorOf (auth/role-grants/role-grants.service.ts:90-96) requires a tenant, so on the access/role-grants list, candidates, issue and revoke routes the platform branch is reachable only by a school-bound holder of a platform row.",
+    "'Exactly two deciding points' leaves out three callers that already use holdsLivePlatformOperator: the label filter in auth/platform-operator-authority.helper.ts, finance/credit-note-apply.helper.ts:142 and platform/platform-hod-audit.service.ts:69. The clause does not require them to stay narrowed (INV-AUTHZ-350 covers the label).",
+    "The last-operator count (platform-grant-revoke.helper.ts:143) and the bootstrap count (platform-operator-bootstrap.helper.ts:71) still count a school-bound holder, whom the two deciding points now refuse. The last operator able to act there can therefore be revoked. The bootstrap count is also not named as un-narrowed.",
+    "The unchanged falsifier 'a second definition of the rule' is already met by the separate tenant-plus-grant checks above.",
+    "INV-AUTHZ-174 names the recovery-assist ceiling and the last-operator rule; the second-factor requirement is covered only by its general sentence.",
+    "Outside this piece: the base branch uses the retired fix/* prefix (CLAUDE.md, canonical branch topology)."
+  ],
+  "not_done": [
+    "Ledger BM-177 was not checked: no BM-17x id appears in the repository outside this clause.",
+    "Sections [36], [43] and [44] of ci-local-gates.sh were not run (verifier of a document-only diff).",
+    "No type check: no code changed.",
+    "Call sites were read to judge the wording, not to prove every route for all 13 files; no probe or mutant was run."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "item": "J103",
+  "requirement": "FR-024, features/feature-88-tertiary-registration.md",
+  "note": "Paths are under backend/src. These rows prove one backend reader. No browser screen and no real-PostgreSQL run is claimed. The database rows run on PGlite holding the committed migration chain.",
+  "items": [
+    {"id": "AC1", "criterion": "The vice-chancellor course figure counts published courses, not unpublished drafts", "test": "university/university-vc-course-figure.repo-contract.test.ts", "title": "counts the courses a school published, not the drafts it did not"},
+    {"id": "AC2", "criterion": "Only each school's current publication counts, summed over the schools", "test": "university/university-vc-course-figure.repo-contract.test.ts", "title": "counts only the current publication of each school and sums the schools"},
+    {"id": "AC3", "criterion": "Only manifest items of kind course count", "test": "university/university-vc-course-figure.repo-contract.test.ts", "title": "counts manifest items of kind course only"},
+    {"id": "AC4", "criterion": "An old university_courses row is neither counted nor changed", "test": "university/university-vc-course-figure.repo-contract.test.ts", "title": "neither counts nor changes an old university_courses row"},
+    {"id": "AC5", "criterion": "Another institution is never counted; no publication reads zero", "test": "university/university-vc-course-figure.repo-contract.test.ts; university/university-vc-course-figure.spec.ts", "title": "never counts another institution and reads zero with no publication; binds only the caller tenant into the published read"},
+    {"id": "AC6", "criterion": "A failed read refuses the request and is not shown as zero", "test": "university/university-vc-course-figure.spec.ts", "title": "refuses the request instead of showing zero when the published read fails"}
+  ]
+}

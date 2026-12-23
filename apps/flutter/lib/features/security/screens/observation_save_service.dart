@@ -8,6 +8,7 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_scope.dart';
+import '../../../core/offline/sync_school_stamp.dart';
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
 import '../data/observation_operation.dart';
 import '../providers/round_providers.dart';
@@ -17,7 +18,16 @@ class ObservationSaveResult {
   final ObservationSyncOutcome outcome;
   final String? errorMessage;
 
-  const ObservationSaveResult(this.outcome, {this.errorMessage});
+  const ObservationSaveResult(this.outcome, {this.errorMessage})
+      : nothingSaved = false;
+
+  /// The send failed and the observation could not be kept on the device.
+  ObservationSaveResult.unsent()
+      : outcome = ObservationSyncOutcome.rejected,
+        nothingSaved = true,
+        errorMessage = notSentNothingSaved;
+
+  final bool nothingSaved;
 
   bool get success =>
       outcome == ObservationSyncOutcome.recorded ||
@@ -50,11 +60,16 @@ class ObservationSaveService {
   final OutboxSettle _keep;
   final IdentityRead _tenantId;
   final IdentityRead _userId;
+  final bool Function(SyncOperation) _keeps;
 
   ObservationSaveService(WidgetRef ref)
-      : _send = _sendFromRef(ref),
+      : _keeps = isKeepable,
+        _send = _sendFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueue = ref.read(enqueueSyncProvider),
+        // The online journal is not offline queueing (feature 27 FR-003).
+        _enqueue = ((op) => ref.read(isOnlineProvider)
+            ? ref.read(syncQueueProvider).enqueue(op)
+            : ref.read(enqueueSyncProvider)(op)),
         _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
         _keep = ((_) => ref.read(syncQueueProvider).settleCustody()),
         _tenantId = (() => ref.read(authProvider).tenantId),
@@ -69,7 +84,9 @@ class ObservationSaveService {
     required IdentityRead tenantId,
     required IdentityRead userId,
     OutboxSettle? keep,
-  })  : _send = send,
+    bool Function(SyncOperation)? keeps,
+  })  : _keeps = keeps ?? isKeepable,
+        _send = send,
         _keep = keep ?? ((_) async {}),
         _isOnline = isOnline,
         _enqueue = enqueue,
@@ -124,15 +141,20 @@ class ObservationSaveService {
       locationPresent: locationPresent,
       status: status,
     );
-    try {
-      await _enqueue(op);
-    } catch (error) {
-      return ObservationSaveResult(
-        ObservationSyncOutcome.rejected,
-        errorMessage: error is StateError ? error.message : '$error',
-      );
+    // Feature 27 FR-005: an observation that may not be kept is still sent.
+    final kept = _keeps(op);
+    if (kept) {
+      try {
+        await _enqueue(op);
+      } catch (error) {
+        return ObservationSaveResult(
+          ObservationSyncOutcome.rejected,
+          errorMessage: error is StateError ? error.message : '$error',
+        );
+      }
     }
     if (!_isOnline()) {
+      if (!kept) return ObservationSaveResult.unsent();
       await _keep(op.id);
       return const ObservationSaveResult(ObservationSyncOutcome.retry);
     }
@@ -142,7 +164,9 @@ class ObservationSaveService {
     } catch (error) {
       outcome = classifyObservationError(error);
     }
-    await (outcome == ObservationSyncOutcome.retry ? _keep : _complete)(op.id);
+    final unconfirmed = outcome == ObservationSyncOutcome.retry;
+    if (kept) await (unconfirmed ? _keep : _complete)(op.id);
+    if (!kept && unconfirmed) return ObservationSaveResult.unsent();
     return ObservationSaveResult(outcome);
   }
 }

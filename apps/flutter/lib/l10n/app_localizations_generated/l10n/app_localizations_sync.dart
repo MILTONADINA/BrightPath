@@ -252,6 +252,12 @@ abstract class SyncLocalizations {
   /// **'Incident not sent. It is saved on this phone only. If it is urgent, follow your school\'s emergency process.'**
   String get syncIncidentNotSent;
 
+  /// No description provided for @syncNotSentNothingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be sent. Nothing was saved on this device.'**
+  String get syncNotSentNothingSaved;
+
   /// No description provided for @syncUnmatchedHeading.
   ///
   /// In en, this message translates to:

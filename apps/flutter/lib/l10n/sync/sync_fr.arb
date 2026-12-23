@@ -22,6 +22,7 @@
   "syncConflictAlreadyHandled":"This change was already updated.",
   "syncPreloadUnavailable": "Downloading data to use offline is not available.",
   "syncIncidentNotSent": "Incident not sent. It is saved on this phone only. If it is urgent, follow your school's emergency process.",
+  "syncNotSentNothingSaved": "Could not be sent. Nothing was saved on this device.",
   "syncUnmatchedHeading": "Cannot be matched to a school",
   "syncUnmatchedExplanation": "These changes were saved on this phone without a school, so BrightPath will not send them. Copy any you need before deleting it.",
   "syncUnmatchedNotice": "{count, plural, =1{1 change on this phone cannot be matched to a school.} other{{count} changes on this phone cannot be matched to a school.}}",

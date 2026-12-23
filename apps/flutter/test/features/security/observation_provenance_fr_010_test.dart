@@ -17,6 +17,8 @@ void main() {
     final queued = <SyncOperation>[];
     final device = DateTime.utc(2026, 11, 12, 5, 45, 10);
     await ObservationSaveService.withDeps(
+      // Reads the kept record; production does not keep an observation.
+      keeps: (_) => true,
       send: (_) async => ObservationSyncOutcome.recorded,
       isOnline: () => false,
       enqueue: (op) async => queued.add(op),

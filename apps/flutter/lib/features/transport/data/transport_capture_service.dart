@@ -21,12 +21,24 @@ class TransportCaptureResult {
   final String message;
   final String? code;
 
+  /// The send failed and nothing could be kept; [advice] is what to do now.
+  final String? advice;
+
   const TransportCaptureResult(
     this.state,
     this.message, {
     this.duplicate = false,
     this.code,
-  });
+  }) : advice = null;
+
+  TransportCaptureResult.unsent(String this.advice)
+      : state = TransportCaptureState.refused,
+        message = '$notSentNothingSaved $advice',
+        duplicate = false,
+        code = null;
+
+  /// The words to show; [notSent] is the localised "nothing was saved" line.
+  String shown(String notSent) => advice == null ? message : '$notSent $advice';
 }
 
 /// Captures a boarding, alighting or incident durably first, then sends it
@@ -43,6 +55,9 @@ class TransportCaptureService {
   /// Writes the queue after a capture stays unsent, so it reads as it is.
   final TransportQueueStep? keep;
 
+  /// Whether a capture may be kept on the device (feature 27 FR-005).
+  final bool Function(SyncOperation operation) keeps;
+
   const TransportCaptureService({
     required this.send,
     required this.isOnline,
@@ -51,6 +66,7 @@ class TransportCaptureService {
     required this.complete,
     required this.commit,
     this.keep,
+    this.keeps = isKeepable,
   });
 
   /// [captureId] is the `event_id` (custody) or `id` (incident).
@@ -80,32 +96,39 @@ class TransportCaptureService {
       userId: scope.userId,
       data: {...payload, offlineActionKey: action},
     );
-    try {
-      await enqueue(operation);
-    } catch (error) {
-      // Not durably held: say so and pin the manual procedure.
-      return TransportCaptureResult(
-        TransportCaptureState.refused,
-        error is SyncSchoolUnconfirmed
-            ? '${error.message} ${TransportCopy.notConfirmedManual}'
-            : TransportCopy.notConfirmedManual,
-      );
+    // Feature 27 FR-005: a capture that may not be kept is still sent.
+    final kept = keeps(operation);
+    if (kept) {
+      try {
+        await enqueue(operation);
+      } catch (_) {
+        // Not durably held: say so and pin the manual procedure.
+        return const TransportCaptureResult(
+          TransportCaptureState.refused,
+          TransportCopy.notConfirmedManual,
+        );
+      }
     }
-    if (!isOnline()) return _keptUnsent(action, operation.id);
+    Future<TransportCaptureResult> unsent() async => kept
+        ? _keptUnsent(action, operation.id)
+        : TransportCaptureResult.unsent(
+            action == transportIncidentOfflineAction
+                ? TransportCopy.emergencyNow
+                : TransportCopy.notConfirmedManual,
+          );
+    if (!isOnline()) return unsent();
     try {
       final answer = await runInSyncReplayScope(
         operation,
         () => send(operation.data),
       );
-      await commit(operation.id);
+      if (kept) await commit(operation.id);
       return _fromAnswer(action, answer);
     } catch (error) {
       final failure = classifyTransportFailure(error);
-      if (failure.kind == TransportFailureKind.unconfirmed) {
-        return _keptUnsent(action, operation.id);
-      }
+      if (failure.kind == TransportFailureKind.unconfirmed) return unsent();
       // A decided refusal recorded nothing; the capture leaves the device.
-      await complete(operation.id);
+      if (kept) await complete(operation.id);
       return TransportCaptureResult(
         TransportCaptureState.refused,
         failure.message,

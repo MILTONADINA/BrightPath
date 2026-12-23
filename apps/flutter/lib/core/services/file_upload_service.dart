@@ -31,6 +31,7 @@ export 'file_upload_models.dart'
         FileUploadException,
         FileUploadOfflineException,
         FileUploadNonRetryableException,
+        FileUploadNotSavedException,
         legacyUploadCapabilityKeys;
 export 'file_upload_outbox.dart' show FileUploadOutbox, UploadOutboxDirectory;
 export 'file_upload_protocol.dart'
@@ -122,7 +123,7 @@ class FileUploadService {
     if (!online) {
       _requireOfflineAdmission(NativeCatalogueOperation.fileUploadTransfer);
     }
-    final operation = await _stageAndEnqueue(
+    final (:operation, :kept) = await _stageAndEnqueue(
       file,
       claimed: online,
       context: context,
@@ -151,8 +152,10 @@ class FileUploadService {
         return result;
       });
     } on _FileUploadOwnerChanged catch (error) {
+      if (!kept) await _dropUnkept(operation, error);
       await _pauseForOwnerChange(operation, error);
     } on DioException catch (error) {
+      if (!kept) await _dropUnkept(operation, error);
       if (!_hasCurrentOwner(operation)) {
         await _pauseForOwnerChange(operation, const _FileUploadOwnerChanged());
       }
@@ -167,6 +170,7 @@ class FileUploadService {
       await _syncQueue.markFailed(operation.id, message);
       throw FileUploadException(message);
     } catch (error) {
+      if (!kept) await _dropUnkept(operation, error);
       await _syncQueue.markFailed(operation.id, error.toString());
       rethrow;
     }

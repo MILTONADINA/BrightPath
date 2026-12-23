@@ -168,6 +168,9 @@ void main() {
       queued = [];
       completed = [];
       return ObservationSaveService.withDeps(
+        // These cases cover the kept record: an observation is not in the
+        // native catalogue, so production sends it unkept (feature 27 FR-005).
+        keeps: (_) => true,
         send: (op) async {
           if (fail != null) throw fail;
           return ObservationSyncOutcome.recorded;
@@ -197,16 +200,15 @@ void main() {
     );
 
     test('online typed refusal removes the record and says why', () async {
-      final result =
-          await service(
-            online: true,
-            fail: _refusal(403, 'SECURITY.ROUND.NOT_ASSIGNED'),
-          ).record(
-            roundId: _roundId,
-            checkpoint: 'Gate A',
-            status: 'clear',
-            locationPresent: false,
-          );
+      final result = await service(
+        online: true,
+        fail: _refusal(403, 'SECURITY.ROUND.NOT_ASSIGNED'),
+      ).record(
+        roundId: _roundId,
+        checkpoint: 'Gate A',
+        status: 'clear',
+        locationPresent: false,
+      );
       expect(result.success, isFalse);
       expect(result.outcome, ObservationSyncOutcome.roundNotAssigned);
       expect(completed.single, queued.single.id);

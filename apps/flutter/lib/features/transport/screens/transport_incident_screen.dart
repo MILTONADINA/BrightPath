@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/offline/sync_replay_actions.dart';
+import '../../../l10n/sync/sync_l10n.dart';
 import '../data/transport_capture_service.dart';
 import '../data/transport_copy.dart';
 import '../data/transport_custody_payloads.dart';
@@ -51,9 +52,7 @@ class _TransportIncidentScreenState
   Future<void> _submit() async {
     setState(() => _saving = true);
     _capturedAt ??= DateTime.now();
-    final result = await ref
-        .read(transportCaptureServiceProvider)
-        .capture(
+    final result = await ref.read(transportCaptureServiceProvider).capture(
           transportIncidentOfflineAction,
           _reportId,
           transportIncidentPayload(
@@ -156,7 +155,9 @@ class _ResultView extends StatelessWidget {
           ],
         );
       case TransportCaptureState.refused:
-        return TransportManualProcedurePanel(detail: result.message);
+        return TransportManualProcedurePanel(
+          detail: result.shown(context.syncL10n.syncNotSentNothingSaved),
+        );
       case TransportCaptureState.recorded:
       case TransportCaptureState.uncertain:
         return ListTile(

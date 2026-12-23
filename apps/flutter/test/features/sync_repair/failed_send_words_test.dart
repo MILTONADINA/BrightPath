@@ -1,20 +1,18 @@
 // test/features/sync_repair/failed_send_words_test.dart
 //
-// Feature 27 FR-005, school binding (ruled 2026-12-23): each online writer
-// binds its record to the signed-in school or refuses it, and after a failed
-// send no words promise a later send the release will not make. The record
-// reads as held at once, in the production queue under the release rules.
+// Feature 27 FR-005 (ruled 2026-12-23): after a failed send of a record that IS
+// kept, no words promise a later send the release will not make, and the record
+// reads as held at once. What is sent without being kept is proved in
+// `online_writers_test.dart`.
 
 import 'dart:io';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
-import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
+import 'package:brightpath/core/database/app_database.dart' show AppDatabase;
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_owner_scope.dart';
-import 'package:brightpath/features/security/screens/observation_save_service.dart';
-import 'package:brightpath/features/transport/data/transport_capture_service.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/offline/sync_replay_actions.dart';
@@ -23,17 +21,16 @@ import 'package:brightpath/core/offline/sync_service.dart'
 import 'package:brightpath/core/services/file_upload_service.dart';
 import 'package:brightpath/features/security/data/observation_operation.dart';
 import 'package:brightpath/features/security/screens/incident_save_service.dart';
+import 'package:brightpath/features/security/screens/observation_save_service.dart';
+import 'package:brightpath/features/transport/data/transport_capture_service.dart';
 import 'package:brightpath/features/transport/data/transport_copy.dart';
 import 'package:brightpath/features/transport/data/transport_custody_payloads.dart';
-import 'package:brightpath/features/transport/providers/transport_providers.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/offline/sync_service_test_helpers.dart'
-    show InMemorySyncQueueLock;
 import '../../helpers/fake_secure_storage.dart';
 import 'conflict_exit_host.dart' show RecordingBoundary;
 import 'reset_path_host.dart' show SwitchingAuth;
@@ -55,50 +52,33 @@ const _incident = <String, dynamic>{
   'occurred_at': '2026-08-10T09:15:00.000Z',
 };
 
-Future<void> _signIn({String? school = 'org-a'}) async {
+Future<void> _signIn() async {
   final keys = FakeSecureStorage();
   await writeSyncSessionUserFence(keys, 'user-a');
   await writeSyncSessionTenantFence(keys, 'tenant-1');
-  await writeSyncSessionOrganizationFence(keys, school);
+  await writeSyncSessionOrganizationFence(keys, 'org-a');
   addTearDown(() => clearSyncSessionFence(keys));
 }
 
-typedef _App = ({
-  WidgetRef ref,
-  SyncQueueManager queue,
-  RecordingBoundary api,
-});
-
-/// The production store has no catalogue entry for a transport action and
-/// refuses it, so that writer is checked against the plain queue.
-bool _stores(String writer) => writer != 'transport capture';
-
-/// The production writers over the production queue; the network refuses.
-Future<_App> _app(
-  WidgetTester tester, {
-  String? school = 'org-a',
-  bool stored = true,
-}) async {
-  await _signIn(school: school);
+/// The production incident writer over the production queue; the network
+/// refuses.
+Future<({WidgetRef ref, SyncQueueManager queue})> _app(
+  WidgetTester tester,
+) async {
+  await _signIn();
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
-  final queue = stored
-      ? driftSyncQueue(db, legacyStorage: FakeSecureStorage())
-      : SyncQueueManager(
-          storage: FakeSecureStorage(),
-          lock: InMemorySyncQueueLock(),
-        );
+  final queue = driftSyncQueue(db, legacyStorage: FakeSecureStorage());
   await tester.runAsync(queue.init);
-  final api = RecordingBoundary();
   late WidgetRef captured;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authProvider.overrideWith(
-          () => SwitchingAuth(fakeOrganizationId: school),
+          () => SwitchingAuth(fakeOrganizationId: 'org-a'),
         ),
         syncQueueProvider.overrideWithValue(queue),
-        apiClientProvider.overrideWithValue(api),
+        apiClientProvider.overrideWithValue(RecordingBoundary()),
         isOnlineProvider.overrideWithValue(true),
       ],
       child: Consumer(
@@ -109,58 +89,18 @@ Future<_App> _app(
       ),
     ),
   );
-  return (ref: captured, queue: queue, api: api);
+  return (ref: captured, queue: queue);
 }
 
-Map<String, dynamic> _boarding() => transportBoardingPayload(
-      tripId: '018f1111-1111-4111-8111-111111111111',
-      eventId: '018f2222-2222-4222-8222-222222222222',
-      studentId: '018f3333-3333-4333-8333-333333333333',
-      capturedAt: DateTime.utc(2026, 10, 12, 6, 40),
-    );
-
-/// Each online writer: what it shows the person for one send.
-final _writers = <String, Future<String> Function(_App)>{
-  'incident': (app) async {
-    final result = await IncidentSaveService(app.ref).save(_incident);
-    return result.errorMessage ?? '';
-  },
-  'transport capture': (app) async {
-    final result = await app.ref.read(transportCaptureServiceProvider).capture(
-          transportBoardingOfflineAction,
-          '018f2222-2222-4222-8222-222222222222',
-          _boarding(),
-        );
-    return result.message;
-  },
-};
-
 void main() {
-  for (final MapEntry(key: name, value: send) in _writers.entries) {
-    testWidgets('$name: with no school it is refused, said so, and not sent',
-        (tester) async {
-      final app = await _app(tester, school: null, stored: _stores(name));
-      final shown = await tester.runAsync(() => send(app));
-
-      expect(shown, contains('your school could not be confirmed'));
-      expect(app.queue.all, isEmpty);
-      expect(app.api.paths, isEmpty);
-    });
-
-    testWidgets('$name: the record a failed send leaves names the school',
-        (tester) async {
-      final app = await _app(tester, stored: _stores(name));
-      await tester.runAsync(() => send(app));
-
-      expect(app.queue.all.single.organizationId, 'org-a');
-    });
-  }
-
   testWidgets('incident: a failed send leaves a held record, at once',
       (tester) async {
     final app = await _app(tester);
-    await tester.runAsync(() => _writers['incident']!(app));
+    await tester.runAsync(
+      () => IncidentSaveService(app.ref).save(_incident),
+    );
 
+    expect(app.queue.all.single.organizationId, 'org-a');
     expect(app.queue.all.single.status, SyncStatus.failed);
     expect(app.queue.pending, isEmpty);
   });
@@ -200,22 +140,15 @@ void main() {
     expect(words, isNot(matches(_promise)));
   });
 
-  testWidgets('transport: the words after a failed send promise nothing',
-      (tester) async {
-    final app = await _app(tester, stored: false);
-    final shown = await tester.runAsync(
-      () => _writers['transport capture']!(app),
-    );
-
-    expect(shown, contains('not been sent'));
-    expect(shown, isNot(matches(_promise)));
-  });
-
+  // Observations and transport captures are not in the native catalogue, so
+  // the two cases below state that their record may be kept: they cover the
+  // path a release that admits them would take.
   test('observation: a send that stays unconfirmed writes the queue again',
       () async {
     final kept = <String>[];
     final settled = <String>[];
     final result = await ObservationSaveService.withDeps(
+      keeps: (_) => true,
       send: (_) async => ObservationSyncOutcome.retry,
       isOnline: () => true,
       enqueue: (_) async {},
@@ -241,6 +174,7 @@ void main() {
         'again after the capture stays unsent', () async {
       final kept = <String>[];
       final result = await TransportCaptureService(
+        keeps: (_) => true,
         send: (_) async => throw DioException.connectionError(
           requestOptions: RequestOptions(path: '/transport'),
           reason: 'no route',
@@ -257,7 +191,12 @@ void main() {
       ).capture(
         transportBoardingOfflineAction,
         '018f2222-2222-4222-8222-222222222222',
-        _boarding(),
+        transportBoardingPayload(
+          tripId: '018f1111-1111-4111-8111-111111111111',
+          eventId: '018f2222-2222-4222-8222-222222222222',
+          studentId: '018f3333-3333-4333-8333-333333333333',
+          capturedAt: DateTime.utc(2026, 10, 12, 6, 40),
+        ),
       );
 
       expect(result.state, TransportCaptureState.savedOnDevice);
@@ -275,65 +214,35 @@ void main() {
     }
   });
 
-  group('file upload', () {
-    Future<({FileUploadService service, SyncQueueManager queue})> upload({
-      String? school = 'org-a',
-    }) async {
-      await _signIn(school: school);
-      final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
-      final queue = driftSyncQueue(db, legacyStorage: FakeSecureStorage());
-      await queue.init();
-      final outbox = await Directory.systemTemp.createTemp('words_outbox_');
-      addTearDown(() => outbox.delete(recursive: true));
-      final service = FileUploadService(
-        apiClient: _NoRoute(),
-        isOnline: () => true,
-        syncQueue: queue,
-        currentTenantId: () => 'tenant-1',
-        currentUserId: () => 'user-a',
-        outbox: FileUploadOutbox(directory: () async => outbox),
-      );
-      return (service: service, queue: queue);
+  test('file upload: a failed send is held at once and promises nothing',
+      () async {
+    await _signIn();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final queue = driftSyncQueue(db, legacyStorage: FakeSecureStorage());
+    await queue.init();
+    final outbox = await Directory.systemTemp.createTemp('words_outbox_');
+    addTearDown(() => outbox.delete(recursive: true));
+    final service = FileUploadService(
+      apiClient: _NoRoute(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-a',
+      outbox: FileUploadOutbox(directory: () async => outbox),
+    );
+    final photo = File('${outbox.path}/source.bin')..writeAsStringSync('bytes');
+    var words = '';
+    try {
+      await service.upload(photo);
+    } on FileUploadException catch (error) {
+      words = error.message;
     }
 
-    File photo() {
-      final file = File('${Directory.systemTemp.path}/words_photo.bin')
-        ..writeAsStringSync('bytes');
-      addTearDown(() => file.deleteSync());
-      return file;
-    }
-
-    test('with no school it is refused and said so', () async {
-      final app = await upload(school: null);
-
-      await expectLater(
-        app.service.upload(photo()),
-        throwsA(
-          isA<FileUploadException>().having(
-            (error) => error.message,
-            'message',
-            contains('your school could not be confirmed'),
-          ),
-        ),
-      );
-      expect(app.queue.all, isEmpty);
-    });
-
-    test('a failed send is held at once and promises nothing', () async {
-      final app = await upload();
-      late String words;
-      try {
-        await app.service.upload(photo());
-      } on FileUploadException catch (error) {
-        words = error.message;
-      }
-
-      expect(words, contains('not sent'));
-      expect(words, isNot(matches(_promise)));
-      expect(app.queue.all.single.organizationId, 'org-a');
-      expect(app.queue.all.single.status, SyncStatus.failed);
-    });
+    expect(words, contains('not sent'));
+    expect(words, isNot(matches(_promise)));
+    expect(queue.all.single.organizationId, 'org-a');
+    expect(queue.all.single.status, SyncStatus.failed);
   });
 }
 

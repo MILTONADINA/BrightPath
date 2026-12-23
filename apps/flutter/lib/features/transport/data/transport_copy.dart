@@ -13,8 +13,10 @@ abstract final class TransportCopy {
       "We could not confirm this handover. Follow your school's procedure now.";
   static const notConfirmedManual =
       'Not confirmed - follow the manual procedure.';
+  static const emergencyNow =
+      "Follow your school's physical emergency process now.";
   static const emergencyProcess =
-      "Follow your school's physical emergency process now. This report is held on this device and is not yet recorded.";
+      '$emergencyNow This report is held on this device and is not yet recorded.';
   static const noTripsToday =
       "No trips today. Follow the school's manual transport procedure.";
   static const manualProcedureTitle = 'Manual procedure';

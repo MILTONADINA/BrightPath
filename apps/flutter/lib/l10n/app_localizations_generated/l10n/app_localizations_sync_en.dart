@@ -122,6 +122,10 @@ class SyncLocalizationsEn extends SyncLocalizations {
       'Incident not sent. It is saved on this phone only. If it is urgent, follow your school\'s emergency process.';
 
   @override
+  String get syncNotSentNothingSaved =>
+      'Could not be sent. Nothing was saved on this device.';
+
+  @override
   String get syncUnmatchedHeading => 'Cannot be matched to a school';
 
   @override

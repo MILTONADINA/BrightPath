@@ -2,7 +2,9 @@ part of 'file_upload_service.dart';
 
 extension _FileUploadServiceEnqueue on FileUploadService {
   /// Queue an upload; [reconcile] carries ids needed for replay write-back.
-  Future<SyncOperation> _stageAndEnqueue(
+  /// An online upload that may not be kept is staged only (feature 27 FR-005):
+  /// `kept` false, and nothing is queued.
+  Future<({SyncOperation operation, bool kept})> _stageAndEnqueue(
     File file, {
     required bool claimed,
     String? context,
@@ -20,6 +22,11 @@ extension _FileUploadServiceEnqueue on FileUploadService {
       context: context,
       reconcile: reconcile,
     );
+    if (!isKeepable(operation)) {
+      if (claimed) return (operation: operation, kept: false);
+      await _outbox.deleteIfOwned(staged.path);
+      throw FileUploadNotSavedException(notSentNothingSaved);
+    }
     var deferred = false;
     try {
       if (claimed) {
@@ -41,6 +48,19 @@ extension _FileUploadServiceEnqueue on FileUploadService {
         'saved on this device.',
       );
     }
-    return operation;
+    return (operation: operation, kept: true);
+  }
+
+  /// Nothing was journaled, so nothing is left: the staged copy goes too. A
+  /// server's decided refusal keeps its own words; anything else says that
+  /// nothing was saved.
+  Future<Never> _dropUnkept(SyncOperation operation, Object error) async {
+    _liveReservations.remove(operation.id);
+    await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
+    if (error is DioException && !SyncRetryPolicy.isConnectivityError(error)) {
+      throw FileUploadException(_friendlyDioMessage(error));
+    }
+    if (error is FileUploadException) throw error;
+    throw FileUploadNotSavedException(notSentNothingSaved);
   }
 }

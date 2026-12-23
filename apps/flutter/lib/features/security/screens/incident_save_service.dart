@@ -8,6 +8,7 @@ import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_actions.dart';
 import '../../../core/offline/sync_replay_scope.dart';
+import '../../../core/offline/sync_school_stamp.dart';
 import '../../../core/offline/sync_service.dart';
 import '../../../l10n/sync/sync_l10n.dart';
 import '../providers/security_providers.dart';
@@ -27,7 +28,16 @@ class IncidentSaveResult {
     required this.success,
     this.savedOffline = false,
     this.errorMessage,
-  });
+  }) : nothingSaved = false;
+
+  /// The send failed and the report could not be kept on the device.
+  IncidentSaveResult.unsent()
+      : success = false,
+        savedOffline = false,
+        nothingSaved = true,
+        errorMessage = notSentNothingSaved;
+
+  final bool nothingSaved;
 }
 
 /// Saves a field incident online or durably under its original owner.
@@ -39,9 +49,11 @@ class IncidentSaveService {
   final IncidentComplete _complete;
   final IncidentComplete _commit;
   final IncidentComplete _keep;
+  final bool Function(SyncOperation) _keeps;
 
   IncidentSaveService(WidgetRef ref)
-      : _create = ref.read(securityApiProvider).createIncident,
+      : _keeps = isKeepable,
+        _create = ref.read(securityApiProvider).createIncident,
         _isOnline = (() => ref.read(isOnlineProvider)),
         // Feature 27 FR-003: the online outbox journal is not offline
         // queueing; an offline save is refused unless the profile admits it.
@@ -70,7 +82,9 @@ class IncidentSaveService {
     IncidentComplete? complete,
     IncidentComplete? commit,
     IncidentComplete? keep,
+    bool Function(SyncOperation)? keeps,
   })  : _keep = keep ?? ((_) async {}),
+        _keeps = keeps ?? isKeepable,
         _create = create,
         _isOnline = isOnline,
         _enqueue = enqueue,
@@ -104,28 +118,35 @@ class IncidentSaveService {
         offlineActionKey: createSecurityIncidentOfflineAction,
       },
     );
-    try {
-      await _enqueue(operation);
-    } catch (error) {
-      return IncidentSaveResult(
-        success: false,
-        errorMessage: error is StateError ? error.message : error.toString(),
-      );
+    // Feature 27 FR-005: a report that may not be kept is still sent.
+    final kept = _keeps(operation);
+    if (kept) {
+      try {
+        await _enqueue(operation);
+      } catch (error) {
+        return IncidentSaveResult(
+          success: false,
+          errorMessage: error is StateError ? error.message : error.toString(),
+        );
+      }
     }
 
     if (!_isOnline()) {
-      return const IncidentSaveResult(success: true, savedOffline: true);
+      return kept
+          ? const IncidentSaveResult(success: true, savedOffline: true)
+          : IncidentSaveResult.unsent();
     }
     try {
       await runInSyncReplayScope(operation, () => _create(payload));
-      await _commit(operation.id);
+      if (kept) await _commit(operation.id);
       return const IncidentSaveResult(success: true);
     } catch (error) {
       if (retainSecurityOutboxAfter(error)) {
+        if (!kept) return IncidentSaveResult.unsent();
         await _keep(operation.id);
         return const IncidentSaveResult(success: true, savedOffline: true);
       }
-      await _complete(operation.id);
+      if (kept) await _complete(operation.id);
       return IncidentSaveResult(
         success: false,
         errorMessage: error.toString(),
@@ -143,6 +164,8 @@ void showIncidentSaveSnackBar(
     IncidentSaveResult(success: true, savedOffline: true) =>
       context.syncL10n.syncIncidentNotSent,
     IncidentSaveResult(success: true) => 'Incident reported',
+    IncidentSaveResult(nothingSaved: true) =>
+      context.syncL10n.syncNotSentNothingSaved,
     _ => 'Failed to report incident: ${result.errorMessage}',
   };
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

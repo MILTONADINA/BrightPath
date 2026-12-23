@@ -1,4 +1,8 @@
+import 'dart:ui' show Locale;
+
+import '../../l10n/app_localizations_generated/l10n/app_localizations_sync.dart';
 import '../auth/sync_session_fence.dart';
+import 'native_operation_catalogue.dart';
 import 'sync_operation.dart';
 
 const syncSchoolUnconfirmedMessage =
@@ -29,6 +33,24 @@ SyncOperation stampOperationSchool(SyncOperation operation) {
   }
   return operation.copyWith(organizationId: school);
 }
+
+/// Whether the queue may keep [operation] for later: its operation is in the
+/// native catalogue and it can be bound to a school (feature 27 FR-005, online
+/// actions). An online action that may not be kept is still sent.
+bool isKeepable(SyncOperation operation) {
+  if (catalogueOperationIdOf(operation) == null) return false;
+  try {
+    stampOperationSchool(operation);
+    return true;
+  } on SyncSchoolUnconfirmed {
+    return false;
+  }
+}
+
+/// The English of `syncNotSentNothingSaved`, for a result made outside a
+/// widget; a widget shows the key itself.
+String get notSentNothingSaved =>
+    lookupSyncLocalizations(const Locale('en')).syncNotSentNothingSaved;
 
 /// A row of this person and tenant that was written with no school.
 bool isUnmatchedRow(SyncOperation op, String? userId, String? tenantId) =>

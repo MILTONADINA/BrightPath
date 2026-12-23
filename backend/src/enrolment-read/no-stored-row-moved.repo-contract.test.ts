@@ -20,6 +20,10 @@ const READERS = [
   'finance-collection/obligations/finance-obligation-issue.helper.ts',
   'finance-collection/obligations/finance-obligation-capture.helper.ts',
   'students/students-list-page.helper.ts',
+  'enrollments/enrollment-write-scope.guard.ts',
+  'common/student-taught-by-staff.helper.ts',
+  'common/student-list-scope.helper.ts',
+  'guardians/guardians-teacher-relationship.helper.ts',
 ];
 
 const helpers = readdirSync(__dirname)

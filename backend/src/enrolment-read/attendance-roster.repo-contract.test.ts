@@ -32,6 +32,7 @@ describe('FR-016 attendance roster', () => {
     unplaced: '',
     ended: '',
     later: '',
+    lonely: '',
   };
 
   beforeAll(async () => {
@@ -43,16 +44,25 @@ describe('FR-016 attendance roster', () => {
     const linked = await seedCohort(prisma, school);
     const unlinked = await seedCohort(prisma, school);
     await publishLink(prisma, school, linked);
-    for (const key of Object.keys(ids) as (keyof typeof ids)[]) {
+    for (const key of [
+      'member',
+      'legacy',
+      'both',
+      'unplaced',
+      'ended',
+      'later',
+      'lonely',
+    ] as const) {
       ids[key] = await seedStudent(prisma, school);
     }
     await seedMembership(prisma, school, ids.member, linked);
     await seedLegacy(prisma, school, ids.legacy);
     await seedLegacy(prisma, school, ids.both);
     await seedMembership(prisma, school, ids.both, linked);
-    // Also holds a legacy row: the unlinked membership still supersedes it.
+    // Also holds a legacy row, read until the cohort is linked.
     await seedLegacy(prisma, school, ids.unplaced);
     await seedMembership(prisma, school, ids.unplaced, unlinked);
+    await seedMembership(prisma, school, ids.lonely, unlinked);
     await seedMembership(prisma, school, ids.later, linked, '2026-05-01');
     const ended = await seedMembership(prisma, school, ids.ended, linked);
     await prisma.enrolment_membership_ends.create({
@@ -79,16 +89,16 @@ describe('FR-016 attendance roster', () => {
 
   it('AC5 the roster of the linked section has members and legacy learners once each', async () => {
     await expect(roster('2026-04-01')).resolves.toEqual(
-      [ids.member, ids.legacy, ids.both].sort(),
+      [ids.member, ids.legacy, ids.both, ids.unplaced].sort(),
     );
   });
 
   it('AC5 the roster is as of the session date', async () => {
     await expect(roster('2026-02-01')).resolves.toEqual(
-      [ids.member, ids.legacy, ids.both, ids.ended].sort(),
+      [ids.member, ids.legacy, ids.both, ids.unplaced, ids.ended].sort(),
     );
     await expect(roster('2026-05-02')).resolves.toEqual(
-      [ids.member, ids.legacy, ids.both, ids.later].sort(),
+      [ids.member, ids.legacy, ids.both, ids.unplaced, ids.later].sort(),
     );
   });
 
@@ -110,7 +120,8 @@ describe('FR-016 attendance roster', () => {
     await expect(
       check([ids.member, ids.legacy, ids.both]),
     ).resolves.toBeUndefined();
-    await expect(check([ids.unplaced, ids.ended])).rejects.toMatchObject({
+    await expect(check([ids.unplaced])).resolves.toBeUndefined();
+    await expect(check([ids.lonely, ids.ended])).rejects.toMatchObject({
       response: { code: 'STUDENT.NOT_ENROLLED' },
     });
   });

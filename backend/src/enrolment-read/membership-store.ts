@@ -11,6 +11,7 @@ export type MembershipStore = Pick<
   | 'classes'
   | 'students'
   | 'terms'
+  | 'academic_years'
 >;
 
 /**

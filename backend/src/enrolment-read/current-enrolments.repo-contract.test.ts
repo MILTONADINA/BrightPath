@@ -3,6 +3,7 @@
  * migration chain, for two tenants with two schools each.
  */
 import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { listCurrentEnrolments } from './current-enrolments.helper';
 import {
@@ -28,7 +29,9 @@ interface Fixture {
   both: string;
   bothMembershipId: string;
   unplaced: string;
+  unplacedLegacyId: string;
   ended: string;
+  membershipIds: string[];
 }
 
 describe('FR-015 current enrolments', () => {
@@ -48,8 +51,8 @@ describe('FR-015 current enrolments', () => {
     const legacyId = await seedLegacy(prisma, school, legacy);
     await seedLegacy(prisma, school, both);
     const bothMembershipId = await seedMembership(prisma, school, both, linked);
-    // Also holds a legacy row: the unlinked membership still supersedes it.
-    await seedLegacy(prisma, school, unplaced);
+    // Also holds a legacy row, read until its cohort is linked.
+    const unplacedLegacyId = await seedLegacy(prisma, school, unplaced);
     await seedMembership(prisma, school, unplaced, unlinked);
     await seedLegacy(prisma, school, ended);
     const endedId = await seedMembership(prisma, school, ended, linked);
@@ -77,7 +80,14 @@ describe('FR-015 current enrolments', () => {
       both,
       bothMembershipId,
       unplaced,
+      unplacedLegacyId,
       ended,
+      membershipIds: (
+        await prisma.enrolment_memberships.findMany({
+          where: { organization_id: school.schoolId },
+          select: { id: true },
+        })
+      ).map((m) => m.id),
     };
   }
 
@@ -140,13 +150,15 @@ describe('FR-015 current enrolments', () => {
     ]);
   });
 
-  it('AC2 an unlinked cohort places nobody and says so', async () => {
+  it('AC2 an unlinked cohort places nobody, says so, and the legacy row is read', async () => {
     const f = schools[0];
     const out = await listCurrentEnrolments(prisma, {
       ...scope(f),
       learnerId: f.unplaced,
     });
-    expect(out.data).toEqual([]);
+    expect(out.data).toMatchObject([
+      { source: 'legacy', enrolmentId: f.unplacedLegacyId },
+    ]);
     expect(out.unplaced).toMatchObject([
       { learnerId: f.unplaced, cohortVersionId: f.unlinked },
     ]);
@@ -168,7 +180,9 @@ describe('FR-015 current enrolments', () => {
       ...scope(f),
       classSectionId: f.school.sectionId,
     });
-    expect(learners(section.data)).toEqual([f.member, f.legacy, f.both].sort());
+    expect(learners(section.data)).toEqual(
+      [f.member, f.legacy, f.both, f.unplaced].sort(),
+    );
     const first = await listCurrentEnrolments(prisma, {
       ...scope(f),
       limit: 2,
@@ -178,8 +192,8 @@ describe('FR-015 current enrolments', () => {
       limit: 2,
       page: 2,
     });
-    expect(first.meta).toMatchObject({ total: 3, hasMore: true });
-    expect(second.meta).toMatchObject({ total: 3, hasMore: false });
+    expect(first.meta).toMatchObject({ total: 4, hasMore: true });
+    expect(second.meta).toMatchObject({ total: 4, hasMore: false });
     expect(learners([...first.data, ...second.data])).toEqual(
       learners(section.data),
     );
@@ -216,8 +230,42 @@ describe('FR-015 current enrolments', () => {
     }
     const whole = await listCurrentEnrolments(prisma, scope(sibling));
     expect(learners(whole.data)).toEqual(
-      [sibling.member, sibling.legacy, sibling.both].sort(),
+      [sibling.member, sibling.legacy, sibling.both, sibling.unplaced].sort(),
     );
     expect(learners(whole.unplaced)).toEqual([sibling.unplaced]);
+  });
+
+  /** The real client, recording every membership row the database hands back. */
+  function recording(seen: string[]): PrismaService {
+    const memberships = {
+      findMany: async (args: Prisma.enrolment_membershipsFindManyArgs) => {
+        const rows = await prisma.enrolment_memberships.findMany(args);
+        seen.push(...rows.map((row) => row.id));
+        return rows;
+      },
+    };
+    return new Proxy(prisma, {
+      get: (target, key) =>
+        key === 'enrolment_memberships'
+          ? memberships
+          : Reflect.get(target, key),
+    });
+  }
+
+  it('AC3 the memberships query carries the school predicate', async () => {
+    const a = schools[0];
+    const seen: string[] = [];
+    await listCurrentEnrolments(recording(seen), scope(a));
+    expect(seen.sort()).toEqual([...a.membershipIds].sort());
+  });
+
+  it('AC3 the memberships query carries the tenant predicate', async () => {
+    const [a, foreign] = [schools[0], schools[2]];
+    const seen: string[] = [];
+    await listCurrentEnrolments(recording(seen), {
+      tenantId: foreign.school.tenantId,
+      organizationId: a.school.schoolId,
+    });
+    expect(seen).toEqual([]);
   });
 });

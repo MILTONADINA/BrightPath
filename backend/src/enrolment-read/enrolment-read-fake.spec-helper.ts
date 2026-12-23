@@ -1,4 +1,20 @@
 /** TEST support: a recording in-memory membership store for one school. */
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * A client double: the never-connected PrismaService with every member replaced
+ * by the given doubles (an absent one reads as undefined). A member name the
+ * client does not have fails the type check; method shapes and rows do not.
+ */
+export function prismaDouble<M extends object>(
+  members: M & Record<Exclude<keyof M, keyof PrismaService>, never>,
+): PrismaService {
+  process.env.DATABASE_URL ??= 'postgresql://double@127.0.0.1:1/double';
+  return new Proxy(new PrismaService(), {
+    get: (_client, key): unknown => Reflect.get(members, key),
+  });
+}
+
 export const SCHOOL = { tenantId: 't1', organizationId: 'o1' };
 export const DAY = (iso: string) => new Date(`${iso}T00:00:00Z`);
 

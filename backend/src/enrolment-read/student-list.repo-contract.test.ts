@@ -21,7 +21,14 @@ describe('FR-016 student list', () => {
   let prisma: PrismaService;
   let school: SeededSchool;
   let other: SeededSchool;
-  const ids = { member: '', legacy: '', both: '', unplaced: '', ended: '' };
+  const ids = {
+    member: '',
+    legacy: '',
+    both: '',
+    unplaced: '',
+    ended: '',
+    lonely: '',
+  };
   const enrolments: Record<string, string> = {};
 
   beforeAll(async () => {
@@ -33,7 +40,14 @@ describe('FR-016 student list', () => {
     const linked = await seedCohort(prisma, school);
     const unlinked = await seedCohort(prisma, school);
     await publishLink(prisma, school, linked);
-    for (const key of Object.keys(ids) as (keyof typeof ids)[]) {
+    for (const key of [
+      'member',
+      'legacy',
+      'both',
+      'unplaced',
+      'ended',
+      'lonely',
+    ] as const) {
       ids[key] = await seedStudent(prisma, school);
     }
     const join = (learner: string, cohort = linked) =>
@@ -42,9 +56,10 @@ describe('FR-016 student list', () => {
     enrolments.legacy = await seedLegacy(prisma, school, ids.legacy);
     await seedLegacy(prisma, school, ids.both);
     enrolments.both = await join(ids.both);
-    // Also holds a legacy row: the unlinked membership still supersedes it.
-    await seedLegacy(prisma, school, ids.unplaced);
+    // Also holds a legacy row, read until the cohort is linked.
+    enrolments.unplaced = await seedLegacy(prisma, school, ids.unplaced);
     await join(ids.unplaced, unlinked);
+    await join(ids.lonely, unlinked);
     await seedLegacy(prisma, school, ids.ended);
     await prisma.enrolment_membership_ends.create({
       data: {
@@ -99,15 +114,18 @@ describe('FR-016 student list', () => {
   });
 
   it('AC7 an unplaced or ended membership shows no class', async () => {
-    await expect(classOf(ids.unplaced)).resolves.toEqual([]);
+    await expect(classOf(ids.lonely)).resolves.toEqual([]);
+    await expect(classOf(ids.unplaced)).resolves.toMatchObject([
+      { id: enrolments.unplaced },
+    ]);
     await expect(classOf(ids.ended)).resolves.toEqual([]);
   });
 
   it('AC7 the class filter returns placed members and legacy learners, paged', async () => {
-    const expected = [ids.member, ids.legacy, ids.both].sort();
+    const expected = [ids.member, ids.legacy, ids.both, ids.unplaced].sort();
     const first = await list({ classId: school.classId, limit: 2 });
     const second = await list({ classId: school.classId, limit: 2, page: 2 });
-    expect(first.meta).toMatchObject({ total: 3, hasMore: true });
+    expect(first.meta).toMatchObject({ total: 4, hasMore: true });
     expect([...first.data, ...second.data].map((r) => r.id).sort()).toEqual(
       expected,
     );

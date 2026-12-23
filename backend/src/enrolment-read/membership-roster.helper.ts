@@ -1,6 +1,7 @@
 /**
  * Feature 96 FR-016: what a reader adds to its own legacy query. The caller
- * keeps its legacy predicate (minus `superseded`) and adds `placed`.
+ * keeps its legacy predicate (minus `superseded`) and adds `placed`;
+ * `unplaced` are live members no section can be named for.
  */
 import {
   liveLearnerIds,
@@ -20,11 +21,12 @@ export async function membershipRoster(
   const live = await liveLearnerIds(
     db,
     q,
-    candidates.map((m) => m.learnerId),
+    [...candidates, ...facts.unplaced].map((m) => m.learnerId),
   );
   return {
     superseded: facts.superseded,
     placed: candidates.filter((m) => live.has(m.learnerId)),
+    unplaced: facts.unplaced.filter((m) => live.has(m.learnerId)),
   };
 }
 

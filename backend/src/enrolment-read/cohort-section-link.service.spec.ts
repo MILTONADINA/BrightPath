@@ -1,4 +1,5 @@
 import { CohortSectionLinkService } from './cohort-section-link.service';
+import { prismaDouble } from './enrolment-read-fake.spec-helper';
 import {
   RefusingSectionLinkApprovers,
   SectionLinkApprovers,
@@ -40,7 +41,7 @@ function harness(named = true) {
     isNamedApprover = jest.fn().mockResolvedValue(named);
   }
   const service = new CohortSectionLinkService(
-    prisma as never,
+    prismaDouble(prisma),
     new Approvers(),
   );
   return { service, prisma, links };

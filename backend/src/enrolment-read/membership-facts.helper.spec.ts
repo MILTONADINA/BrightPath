@@ -1,5 +1,11 @@
 import { listCurrentEnrolments } from './current-enrolments.helper';
-import { DAY, fakeDb, SCHOOL } from './enrolment-read-fake.spec-helper';
+import {
+  DAY,
+  fakeDb,
+  prismaDouble,
+  SCHOOL,
+  type FakeStore,
+} from './enrolment-read-fake.spec-helper';
 import { liveLearnerIds, loadMembershipFacts } from './membership-facts.helper';
 import { excludingSuperseded } from './superseded.helper';
 
@@ -13,10 +19,17 @@ const store = () => ({
   links: { linked: 's1' },
 });
 
+const over = (data: FakeStore) => {
+  const fakes = fakeDb(data);
+  return { fakes, db: prismaDouble(fakes) };
+};
+const learnersOf = (rows: { learnerId: string }[]) =>
+  rows.map((m) => m.learnerId);
+
 describe('FR-015 membership facts', () => {
   it('AC3 every query carries the tenant and the school', async () => {
-    const db = fakeDb(store());
-    await listCurrentEnrolments(db as never, SCHOOL);
+    const { fakes, db } = over(store());
+    await listCurrentEnrolments(db, SCHOOL);
     const scoped = { tenant_id: 't1', organization_id: 'o1' };
     for (const name of [
       'enrolment_memberships',
@@ -25,18 +38,18 @@ describe('FR-015 membership facts', () => {
       'cohort_section_link_versions',
       'students',
     ] as const) {
-      expect(db[name].findMany.mock.calls.length).toBeGreaterThan(0);
-      for (const [args] of db[name].findMany.mock.calls) {
+      expect(fakes[name].findMany.mock.calls.length).toBeGreaterThan(0);
+      for (const [args] of fakes[name].findMany.mock.calls) {
         expect(args.where).toMatchObject(scoped);
       }
     }
-    for (const [args] of db.class_sections.findMany.mock.calls) {
+    for (const [args] of fakes.class_sections.findMany.mock.calls) {
       expect(args.where).toMatchObject({
         tenant_id: 't1',
         classes: { is: scoped },
       });
     }
-    const [[legacy]] = db.student_enrollments.findMany.mock.calls;
+    const [[legacy]] = fakes.student_enrollments.findMany.mock.calls;
     expect(JSON.stringify(legacy.where)).toContain(
       '"tenant_id":"t1","deleted_at":null',
     );
@@ -45,54 +58,60 @@ describe('FR-015 membership facts', () => {
     );
   });
 
-  it('AC2 current facts: placed, unplaced, ended and every superseded learner-year', async () => {
-    const facts = await loadMembershipFacts(fakeDb(store()) as never, SCHOOL);
-    expect(facts.placed.map((m) => m.learnerId)).toEqual(['l1', 'l4']);
-    expect(facts.unplaced.map((m) => m.learnerId)).toEqual(['l2']);
-    expect(facts.superseded.map((s) => s.learnerId)).toEqual([
-      'l1',
-      'l2',
-      'l3',
-      'l4',
-    ]);
+  it('AC2 an unlinked member keeps the legacy year; placed and ended ones own it', async () => {
+    const facts = await loadMembershipFacts(over(store()).db, SCHOOL);
+    expect(learnersOf(facts.placed)).toEqual(['l1', 'l4']);
+    expect(learnersOf(facts.unplaced)).toEqual(['l2']);
+    expect(learnersOf(facts.superseded)).toEqual(['l1', 'l3', 'l4']);
+  });
+
+  it('AC2 an ended membership beside an unplaced one does not own the year', async () => {
+    const facts = await loadMembershipFacts(
+      over({
+        memberships: [
+          { id: 'm1', learner: 'l1', cohort: 'linked', endedOn: '2026-03-01' },
+          { id: 'm2', learner: 'l1', cohort: 'unlinked' },
+        ],
+        links: { linked: 's1' },
+      }).db,
+      SCHOOL,
+    );
+    expect(facts.superseded).toEqual([]);
   });
 
   it('AC2 a dated read keeps an ended membership to its end day and ignores a later one', async () => {
-    const onEndDay = await loadMembershipFacts(fakeDb(store()) as never, {
+    const onEndDay = await loadMembershipFacts(over(store()).db, {
       ...SCHOOL,
       asOf: DAY('2026-03-01'),
     });
-    expect(onEndDay.placed.map((m) => m.learnerId)).toEqual(['l1', 'l3']);
-    expect(onEndDay.superseded.map((s) => s.learnerId)).not.toContain('l4');
-    const after = await loadMembershipFacts(fakeDb(store()) as never, {
+    expect(learnersOf(onEndDay.placed)).toEqual(['l1', 'l3']);
+    expect(learnersOf(onEndDay.superseded)).not.toContain('l4');
+    const after = await loadMembershipFacts(over(store()).db, {
       ...SCHOOL,
       asOf: DAY('2026-03-02'),
     });
-    expect(after.placed.map((m) => m.learnerId)).toEqual(['l1']);
-    expect(after.superseded.map((s) => s.learnerId)).toContain('l3');
+    expect(learnersOf(after.placed)).toEqual(['l1']);
+    expect(learnersOf(after.superseded)).toContain('l3');
   });
 
   it('AC2 reads nothing without the store, without memberships or for no learner', async () => {
     const empty = { superseded: [], placed: [], unplaced: [] };
     await expect(loadMembershipFacts({}, SCHOOL)).resolves.toEqual(empty);
     await expect(
-      loadMembershipFacts(
-        fakeDb({ memberships: [], links: {} }) as never,
-        SCHOOL,
-      ),
+      loadMembershipFacts(over({ memberships: [], links: {} }).db, SCHOOL),
     ).resolves.toEqual(empty);
-    const db = fakeDb(store());
+    const { fakes, db } = over(store());
     await expect(
-      loadMembershipFacts(db as never, { ...SCHOOL, learnerIds: [] }),
+      loadMembershipFacts(db, { ...SCHOOL, learnerIds: [] }),
     ).resolves.toEqual(empty);
-    expect(db.enrolment_memberships.findMany).not.toHaveBeenCalled();
+    expect(fakes.enrolment_memberships.findMany).not.toHaveBeenCalled();
     await expect(liveLearnerIds({}, SCHOOL, ['l1'])).resolves.toEqual(
       new Set(),
     );
   });
 
   it('AC2 the helper merges both stores, drops non-live pupils and pages', async () => {
-    const db = fakeDb({
+    const { db } = over({
       ...store(),
       gone: ['l4'],
       legacy: [
@@ -105,7 +124,7 @@ describe('FR-015 membership facts', () => {
         },
       ],
     });
-    const out = await listCurrentEnrolments(db as never, {
+    const out = await listCurrentEnrolments(db, {
       ...SCHOOL,
       classSectionId: 's1',
       limit: 1,
@@ -113,11 +132,11 @@ describe('FR-015 membership facts', () => {
     });
     expect(out.data).toMatchObject([{ source: 'legacy', learnerId: 'l9' }]);
     expect(out.meta).toMatchObject({ total: 2, unplacedTotal: 1 });
-    const other = await listCurrentEnrolments(db as never, {
+    const elsewhere = await listCurrentEnrolments(db, {
       ...SCHOOL,
       classSectionId: 'elsewhere',
     });
-    expect(other.data.map((r) => r.source)).toEqual(['legacy']);
+    expect(elsewhere.data.map((r) => r.source)).toEqual(['legacy']);
   });
 
   it('AC8 a predicate is left unchanged when nothing is superseded', () => {

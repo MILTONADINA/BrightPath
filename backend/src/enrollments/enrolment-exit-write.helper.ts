@@ -199,6 +199,29 @@ async function writeMembershipExit(
 }
 
 /**
+ * The learner-years whose legacy rows are no longer another active enrolment
+ * once this membership ends, including its own year while it is still unplaced.
+ */
+async function yearsEndedBy(
+  tx: Prisma.TransactionClient,
+  ctx: EnrolmentExitCtx,
+) {
+  const facts = await loadMembershipFacts(tx, {
+    ...ctx,
+    learnerIds: [ctx.studentId],
+  });
+  const own = [...facts.placed, ...facts.unplaced].find(
+    (m) => m.membershipId === ctx.enrolmentId,
+  );
+  return own
+    ? [
+        ...facts.superseded,
+        { learnerId: ctx.studentId, academicYearId: own.academicYearId },
+      ]
+    : facts.superseded;
+}
+
+/**
  * Bed and transport memberships close only when this enrolment is the
  * learner's last active one; another active enrolment keeps them open.
  */
@@ -210,14 +233,7 @@ async function activeMembershipFacts(
     { kind: 'enrolment', id: ctx.enrolmentId, active: true },
   ];
   const superseded =
-    ctx.store === 'membership'
-      ? (
-          await loadMembershipFacts(tx, {
-            ...ctx,
-            learnerIds: [ctx.studentId],
-          })
-        ).superseded
-      : [];
+    ctx.store === 'membership' ? await yearsEndedBy(tx, ctx) : [];
   const otherActive = await tx.student_enrollments.count({
     where: excludingSuperseded(
       {

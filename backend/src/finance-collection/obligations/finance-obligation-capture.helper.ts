@@ -13,6 +13,7 @@ import {
 import {
   billableMemberships,
   feeRoster,
+  unspokenFor,
 } from '../../enrolment-read/fee-roster.helper';
 import { excludingSuperseded } from '../../enrolment-read/superseded.helper';
 
@@ -215,7 +216,22 @@ export async function captureCohort(
       enrollment_id: id,
     })),
   ];
-  return captured.sort((a, b) => a.student_id.localeCompare(b.student_id));
+  // Members no section can be named for and no legacy row speaks for: captured
+  // with no enrolment, so issue records a visible refusal for each.
+  const unplaced = await unspokenFor(
+    tx,
+    {
+      tenantId,
+      organizationId: version.organizationId,
+      academicYearId: version.academicYearId,
+    },
+    members.unplaced,
+    new Set(captured.map((m) => m.student_id)),
+  );
+  return [
+    ...captured,
+    ...unplaced.map((student_id) => ({ student_id, enrollment_id: null })),
+  ].sort((a, b) => a.student_id.localeCompare(b.student_id));
 }
 
 export function cohortDigest(members: readonly CohortMember[]): string {

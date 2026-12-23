@@ -30,6 +30,7 @@ export interface UnplacedMembership {
   learnerId: string;
   academicYearId: string;
   cohortVersionId: string;
+  effectiveFrom: Date;
 }
 
 /** A learner-year the membership store owns: its legacy row is not read. */
@@ -182,16 +183,6 @@ export async function loadMembershipFacts(
   ]);
 
   const facts = none();
-  const seen = new Set<string>();
-  for (const m of memberships) {
-    const academicYearId = yearOf.get(m.calendar_version_id);
-    // A membership not yet effective on a dated read does not supersede it.
-    if (!academicYearId || (q.asOf && m.effective_from > q.asOf)) continue;
-    const key = `${m.learner_id}:${academicYearId}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    facts.superseded.push({ learnerId: m.learner_id, academicYearId });
-  }
   for (const m of inForce) {
     const academicYearId = yearOf.get(m.calendar_version_id);
     if (!academicYearId) continue;
@@ -200,6 +191,7 @@ export async function loadMembershipFacts(
       learnerId: m.learner_id,
       academicYearId,
       cohortVersionId: m.cohort_version_id,
+      effectiveFrom: m.effective_from,
     };
     const section = placements.get(m.cohort_version_id);
     if (!section?.classes) {
@@ -213,10 +205,38 @@ export async function loadMembershipFacts(
       sectionName: section.name,
       className: section.classes.name,
       gradeLevelId: section.classes.grade_level_id,
-      effectiveFrom: m.effective_from,
     });
   }
+  facts.superseded = supersededYears(memberships, yearOf, facts, q.asOf);
   return facts;
+}
+
+const yearKey = (m: SupersededYear) => `${m.learnerId}:${m.academicYearId}`;
+
+/**
+ * A learner-year is owned by the membership store when a membership of it is
+ * placed, or when it has only ended memberships. While one is in force but
+ * unplaced, the legacy row is still read: no learner drops out because a
+ * cohort is not linked yet.
+ */
+function supersededYears(
+  memberships: Awaited<ReturnType<typeof readMemberships>>,
+  yearOf: ReadonlyMap<string, string>,
+  facts: MembershipFacts,
+  asOf?: Date,
+): SupersededYear[] {
+  const placed = new Set(facts.placed.map(yearKey));
+  const unplaced = new Set(facts.unplaced.map(yearKey));
+  const owned = new Map<string, SupersededYear>();
+  for (const m of memberships) {
+    const academicYearId = yearOf.get(m.calendar_version_id);
+    // A membership not yet effective on a dated read does not supersede it.
+    if (!academicYearId || (asOf && m.effective_from > asOf)) continue;
+    const year = { learnerId: m.learner_id, academicYearId };
+    const key = yearKey(year);
+    if (placed.has(key) || !unplaced.has(key)) owned.set(key, year);
+  }
+  return [...owned.values()];
 }
 
 /**

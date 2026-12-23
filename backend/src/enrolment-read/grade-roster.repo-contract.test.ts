@@ -29,6 +29,7 @@ describe('FR-016 grade roster', () => {
   let legacy = '';
   let both = '';
   let unplaced = '';
+  let lonely = '';
 
   beforeAll(async () => {
     db = await startChainDb();
@@ -47,9 +48,11 @@ describe('FR-016 grade roster', () => {
     await seedLegacy(prisma, school, legacy);
     await seedLegacy(prisma, school, both);
     await seedMembership(prisma, school, both, linked);
-    // Also holds a legacy row: the unlinked membership still supersedes it.
+    // Also holds a legacy row, read until the cohort is linked.
     await seedLegacy(prisma, school, unplaced);
     await seedMembership(prisma, school, unplaced, unlinked);
+    lonely = await seedStudent(prisma, school);
+    await seedMembership(prisma, school, lonely, unlinked);
   }, 600_000);
 
   afterAll(async () => {
@@ -79,7 +82,7 @@ describe('FR-016 grade roster', () => {
           actor(school),
           assessment(school[key]),
         ),
-      ).resolves.toEqual([member, legacy, both].sort());
+      ).resolves.toEqual([member, legacy, both, unplaced].sort());
     },
   );
 
@@ -94,7 +97,8 @@ describe('FR-016 grade roster', () => {
     await expect(on(member)).resolves.toBeUndefined();
     await expect(on(both)).resolves.toBeUndefined();
     await expect(on(legacy)).resolves.toBeUndefined();
-    await expect(on(unplaced)).rejects.toMatchObject({
+    await expect(on(unplaced)).resolves.toBeUndefined();
+    await expect(on(lonely)).rejects.toMatchObject({
       code: 'GRADE.LEARNER.NOT_ON_ROSTER',
     });
     await expect(on(member, other)).rejects.toMatchObject({
@@ -113,7 +117,7 @@ describe('FR-016 grade roster', () => {
       school.sectionId,
     );
     expect(sheet.learners.map((l) => l.learner_id)).toEqual(
-      [member, legacy, both].sort(),
+      [member, legacy, both, unplaced].sort(),
     );
     expect(sheet.learners.every((l) => l.label.startsWith('ADM-'))).toBe(true);
     expect(sheet.truncated).toBe(false);

@@ -51,7 +51,15 @@ describe('FR-016 fee obligations', () => {
     await publishLink(prisma, school, linked);
     await publishLink(prisma, school, second);
     versionId = await seedFeeVersion(prisma, school);
-    for (const key of Object.keys(learners) as (keyof typeof learners)[]) {
+    for (const key of [
+      'member',
+      'legacy',
+      'both',
+      'twoCohorts',
+      'unplaced',
+      'ended',
+      'lateJoiner',
+    ] as const) {
       learners[key] = await seedStudent(prisma, school);
     }
     const join = async (
@@ -73,7 +81,7 @@ describe('FR-016 fee obligations', () => {
     await join('both');
     await join('twoCohorts');
     await seedMembership(prisma, school, learners.twoCohorts, second);
-    // Also holds a legacy row: the unlinked membership still supersedes it.
+    // Also holds a legacy row, billed until the cohort is linked.
     await seedLegacy(prisma, school, learners.unplaced);
     await join('unplaced', unlinked);
     await seedLegacy(prisma, school, learners.ended);
@@ -129,6 +137,7 @@ describe('FR-016 fee obligations', () => {
         learners.legacy,
         learners.both,
         learners.twoCohorts,
+        learners.unplaced,
       ].sort(),
     );
   });
@@ -140,6 +149,7 @@ describe('FR-016 fee obligations', () => {
       learners.both,
       learners.twoCohorts,
       learners.lateJoiner,
+      learners.unplaced,
     ].sort();
     const batch = await capture();
     const captured = await items(batch.id);

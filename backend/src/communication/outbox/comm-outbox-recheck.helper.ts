@@ -3,7 +3,7 @@ import {
   isOutboxRowRestricted,
   resolveOutboxBody,
 } from './comm-dispatch-effect-authority.helper';
-import { budgetAdmitsRow } from './comm-outbox-reserve.helper';
+import { budgetVerdictForRow } from './comm-outbox-reserve.helper';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
 import { findBlockedRecipientIds } from '../user-block-rules.helper';
 import { findCurrentPreference } from '../comm-preference-rules.helper';
@@ -14,6 +14,8 @@ import {
   reserveSmsDispatch,
 } from '../sms/sms-dispatch-governance.helper';
 import {
+  BUDGET_IN_FLIGHT_DEFERRED,
+  OUTBOX_LEASE_MS,
   SUPPRESS_BLOCKED,
   SUPPRESS_BUDGET,
   SUPPRESS_ENTITLEMENT,
@@ -48,8 +50,9 @@ export interface ClaimedOutboxRow {
 }
 
 /**
- * A failed recheck suppresses the row, except a quiet-hours deferral (deferUntil set):
- * the row returns to the queue until the window ends and is rechecked in full again.
+ * A failed recheck suppresses the row, except a deferral (deferUntil set), for quiet
+ * hours or for a budget count that a send in flight leaves undecided: the row returns
+ * to the queue until then and is rechecked in full again.
  */
 export type OutboxRecheck =
   | { ok: true; phone: string; body: string }
@@ -182,11 +185,17 @@ export async function recheckOutboxRow(
   }
 
   const policy = await findActiveSmsBudget(prisma, tenantId, now);
-  if (
-    !policy ||
-    !(await budgetAdmitsRow(prisma, tenantId, policy, row, body))
-  ) {
-    return { ok: false, reason: SUPPRESS_BUDGET };
+  const budget = policy
+    ? await budgetVerdictForRow(prisma, tenantId, policy, row, body)
+    : 'refused';
+  if (budget === 'refused') return { ok: false, reason: SUPPRESS_BUDGET };
+  if (budget === 'undecided') {
+    // The in-flight row is settled, or reclaimable as indeterminate, by then.
+    return {
+      ok: false,
+      reason: BUDGET_IN_FLIGHT_DEFERRED,
+      deferUntil: new Date(now.getTime() + OUTBOX_LEASE_MS),
+    };
   }
 
   const entitlement = await reserveSmsDispatch(

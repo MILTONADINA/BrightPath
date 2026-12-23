@@ -10341,6 +10341,7 @@
 "backend/src/privacy-rights/rights-case-fulfilment.controller.ts",
 "backend/src/privacy-rights/rights-case-fulfilment.service.ts",
 "backend/src/privacy-rights/rights-case-intake.service.ts",
+"backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
 "backend/src/privacy-rights/rights-case-policy.helper.ts",
 "backend/src/privacy-rights/rights-case-transition-helper.ts",
 "backend/src/privacy-rights/rights-case-view.select.ts",

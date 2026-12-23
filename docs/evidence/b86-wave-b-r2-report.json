@@ -1,0 +1,159 @@
+{
+  "verdict": "PARTIAL",
+  "first_line": "OUT-OF-LANE: backend/src/security-ops/wave-b-module-wiring.spec.ts and security-audit-lifecycle.pglite-runner.cjs (files only this wave adds, edited under the 19:16 order). DECISION NEEDED: 18 security-family catalogue entries fail Feature 13 FR-003; without them the same 18 routes are unmapped once the inventory is regenerated.",
+  "head": "384de497be (code head; the commit that adds this report follows it)",
+  "commits": [
+    "c8a61a3299 fix(report-cards): derive the delivery school on the server",
+    "71a18687e1 feat(approvers): bind retention publisher and evidence collectors",
+    "b0ea64dcdf fix(approvers): say in the message to invite and name an approver",
+    "43592bb0ae docs(migrations): forward-recovery notes for the wave b tables",
+    "b2d8dfdf30 feat(wiring): wave b aggregate module and catalogue fragment (committed with two known-red fragment tests)",
+    "4c075ceff7 fix(wiring): make the wave b entries state each route's own duty (the shared-catalogue test still red here)",
+    "384de497be wiring(wave-b): connecting lines"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-046 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts :: refuses a caller-named school in the validation pipe; files a publication and an observation under the school of the stored record; a caller of one school reads and writes nothing of another; no school is derived for a draft or a list",
+      "red": "post /report-cards/deliveries/policy-drafts refuses a caller-named school in the validation pipe: expected 400 \"Bad Request\", got 201 \"Created\" (old code; 29 of 30 failed)",
+      "green": "Tests: 30 passed, 30 total; dto-invariants: Tests: 7 passed, 7 total",
+      "code": "report-card-delivery-actor.helper.ts, report-card-delivery-lifecycle.service.ts, report-card-delivery-read.service.ts, the three delivery controllers, dto/report-card-delivery.dto.ts"
+    },
+    {
+      "criterion": "AC2 retention publisher",
+      "clause": "FR-030 features/feature-33-security-operations.md; FR-025..FR-028 features/feature-30",
+      "test": "backend/src/security-ops/security-approver-binding.spec.ts :: AC2 retention policy publication is bound to the named approver grant; security-approver-unlisted.spec.ts",
+      "red": "old binding: 'Rejected to value: [HttpException: Only a person the school named for this record may publish it]'. Mutant without the closed-list guard: 'Rejected to value: [Error: APPROVER_FAMILY_UNKNOWN]'. Mutant without the transaction: lockedSchool 'Expected: true Received: false'.",
+      "green": "Tests: 24 passed, 24 total; unlisted: Tests: 2 passed, 2 total",
+      "code": "security-ops/security-approver-bindings.helper.ts"
+    },
+    {
+      "criterion": "AC2 evidence collectors",
+      "clause": "FR-014, FR-018 features/feature-55-api-provider-observability.md",
+      "test": "backend/src/security-ops/security-approver-binding.spec.ts :: AC2 operation evidence collection is bound to the named approver grant",
+      "red": "unbound: expected code OPERATION_EVIDENCE_COLLECTOR_REQUIRED, received OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE (5 failed). Mutant without the writing transaction: lockedSchool 'Expected: true Received: false'.",
+      "green": "Tests: 24 passed, 24 total; publication on a real chain: security-audit-lifecycle.repo-contract.test.ts Tests: 1 passed (fake approver port)",
+      "code": "audit/operation-evidence-collectors.helper.ts, audit/audit.module.ts, operation-evidence-publication.service.ts, -reader.service.ts, -publication.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-027, FR-029 features/feature-33; FR-018 features/feature-55",
+      "test": "backend/src/security-ops/security-approver-binding.spec.ts :: AC3 every not-named refusal tells the screen to invite and name an approver (five codes, real filter, production mode)",
+      "red": "three codes arrived with \"message\": \"An unexpected error occurred\"; SECURITY.VERSION.APPROVER_REQUIRED without the prompt. The delivery case already passed: mutant message gives 1 failed.",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "security-governed-lifecycle.helper.ts, common/security-content/governed-record.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "brief AC4 (migration review FR-007)",
+      "test": "node scripts/check-migration-review.mjs",
+      "red": "security_round_assignment_revocations: RESTORE_PATH_MISSING (four tables, three migrations)",
+      "green": "PASS: migration review - 966 reviewed tables, 0 baselined findings",
+      "code": "20261222123000, 20261222125000, 20261222125100: comment lines only"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "brief AC5",
+      "test": "added lines of git diff 7a0113f30a -- backend/src, pattern: as never|as any|as unknown as|as object as|eslint-disable|@ts-ignore|@ts-expect-error|asDouble",
+      "red": "before: 2 matches, both the words 'was never named' in two approver-grants test titles; asPrisma( on 29 added lines",
+      "green": "after, at 384de497be: the same 2 matches and no other; asPrisma( on 29 added lines (round 2 adds none)",
+      "code": "no double was added through a cast or a new cast helper"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief AC6",
+      "test": "see reds_left",
+      "red": "see reds_left",
+      "green": "not applicable: the reds are listed, no pin, baseline or census was changed",
+      "code": "none"
+    },
+    {
+      "criterion": "WIRING aggregate (coordinator 19:16)",
+      "clause": "coordinator order; no feature clause",
+      "test": "backend/src/wiring/wave-b.wiring.module.spec.ts",
+      "red": "empty module: 'Nest could not find ApproverGrantsService element'",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/wiring/wave-b.wiring.module.ts"
+    },
+    {
+      "criterion": "WIRING catalogue entries, none admitted (coordinator 19:16)",
+      "clause": "feature 39 FR-007/FR-008; coordinator order",
+      "test": "backend/src/release-catalogue/fragments/wave-b.entries.spec.ts",
+      "red": "empty fragment: Tests: 4 failed, 4 total. Mutant requirement id from the first-school list: 'is picked up by no derived release list' fails.",
+      "green": "Tests: 5 passed, 5 total; check-release-catalogue with a freshly generated inventory: entries=214 failures=0 unmapped_new=0",
+      "code": "release-catalogue/fragments/wave-b.entries.ts, release-catalogue.entries.ts, app.module.ts"
+    },
+    {
+      "criterion": "WIRING criteria map",
+      "clause": "coordinator order",
+      "test": "docs/evidence/b86-wave-b-criteria-map.json (generated from jest --json outputs)",
+      "red": "not applicable: document",
+      "green": "rows=38 items=15",
+      "code": "docs/evidence/b86-wave-b-criteria-map.json"
+    }
+  ],
+  "tests": [
+    { "command": "jest security-ops audit record-boundaries/report-cards offline sync approver-grants wiring common/security-content common/session-custody release-catalogue/fragments plus 9 importer and census specs, --maxWorkers=2 --coverage", "last_line": "Test Suites: 348 passed, 348 total; Tests: 3440 passed, 3440 total; 92 changed statements in 20 files, 0 uncovered" },
+    { "command": "jest src/common --maxWorkers=2 (once)", "last_line": "Tests: 27 failed, 9034 passed, 9061 total (before the last catalogue edit; the two censuses it affects were rerun: scope 2 failed 8 passed, duty 1 failed 5 passed)" },
+    { "command": "jest src/release-catalogue src/release-authority --maxWorkers=2", "last_line": "Tests: 5 failed, 2989 passed, 2994 total" },
+    { "command": "jest -c jest.repo-contract.config.js --maxWorkers=2", "last_line": "Tests: 1 failed, 542 passed, 543 total" },
+    { "command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs", "last_line": "tests 3, pass 0, fail 3" },
+    { "command": "tsc --noEmit --incremental false (16 GB), final tree", "last_line": "exit 0" },
+    { "command": "eslint --max-warnings=0 on the changed .ts files", "last_line": "exit 0" },
+    { "command": "check-tenancy-invariants; check-backend-jest-mount-scope; script-tests-registered.test; features/test_check_specs.py", "last_line": "114 current / 114 recorded identities; PASS; tests 15 pass 15; Ran 8 tests OK" }
+  ],
+  "reds_left": [
+    { "check": "release-artifact/FR-003 release-catalogue route survival (repo contract)", "cause": "18 security-family entries are catalogued, and a release build drops those controllers", "on_batch_head": "no: added by round 2", "owner": "DECISION: see decision_needed" },
+    { "check": "release-authority/tcb-import-closure", "cause": "round 1 added error-contract-wave-b-rows, imported by the measured error registry; add '../common/errors/error-contract-wave-b-rows' to the module list in release-authority/production-boot-probe.helper.ts (next to error-contract-v1-rows). Not added: it is a trust measurement", "on_batch_head": "no: the module is the wave's", "owner": "release authority owner" },
+    { "check": "release-authority/production-mode-admission-census (3)", "cause": "reads the committed operation-catalogue.json. With a regenerated one, 2 pass and 1 fails: the committed matrix needs rows for the new entries", "on_batch_head": "no", "owner": "joiner" },
+    { "check": "release-catalogue-fr-007 PINNED", "cause": "38 ids added, none removed", "on_batch_head": "no", "owner": "joiner" },
+    { "check": "G5.5 census (3)", "cause": "compiled 3241 -> 3279, typed 164 -> 202, emergency 3236 -> 3274", "on_batch_head": "no", "owner": "joiner" },
+    { "check": "G3.3 first half (19)", "cause": "the half is floor(N/2) by position; 19 existing operations move in and need scenarios", "on_batch_head": "no", "owner": "census owner" },
+    { "check": "G3.3 catalogue scope census (2)", "cause": "119 -> 133 tenant resource routes; 14 are decided in the handler or by a guard the census does not know", "on_batch_head": "no", "owner": "census owner, reviewed classification" },
+    { "check": "separation-of-duty census (1)", "cause": "38 unclassified entries; proposed rows are in the owner list", "on_batch_head": "no", "owner": "census owner, reviewed classification" },
+    { "check": "G3.6 release route validation (1); openapi-projected-response FR-008 (1)", "cause": "openapi.json is not regenerated", "on_batch_head": "no", "owner": "joiner" },
+    { "check": "G3.4 preflight (3 files)", "cause": "reads the committed inventory first; the operation and table pins behind it are unproven", "on_batch_head": "no", "owner": "joiner" },
+    { "check": "check-release-catalogue: 38 UNRECOGNIZED_BINDING; generate-operation-catalogue --check: STALE", "cause": "operation-catalogue.json is generated once per batch", "on_batch_head": "no", "owner": "joiner" },
+    { "check": "security-inventories --check", "cause": "crypto-inventory.json stale since round 1; round 2 adds no crypto call", "on_batch_head": "not determined", "owner": "joiner" },
+    { "check": "check-migration-rls; check-domain-persistence-contract", "cause": "four control-plane tables without an allowlist entry or reviewed contract, one JSON column unregistered", "on_batch_head": "no: the tables are the wave's", "owner": "joiner and independent review" }
+  ],
+  "decision_needed": "FR-003 treats every catalogued binding as routed in the release build. The build check requires an entry for every new route, and its unmapped baseline may only shrink. For the 18 security-family routes both cannot hold. Recommended: the FR-003 test owner limits its comparison to entries some release list admits. Alternative: delete the four security groups from waveBEntries in both copies (18 entries) and accept 18 unmapped routes, which grows a baseline. Nothing is admitted or routed either way.",
+  "for_the_wiring_owner": "docs/evidence/b86-wave-b-owner-list.json: regeneration commands, values to measure, proposed census rows, allowlists, the jest.mock to delete at the approver-grants join, ports left refusing",
+  "behaviour_to_review": [
+    "A named evidence collector can now list publications while no pipeline is bound. Feature 55 FR-017 says 'With no binding both routes refuse'; publication still refuses.",
+    "Preparing a delivery draft and listing drafts or versions need exactly one school in the caller's scope. A caller with several gets 403 FORBIDDEN. No clause says so yet (the feature files were read only).",
+    "Before the approver-grants round 4 is joined, security.retention_policy and operation_evidence_collection are not listed: both ports refuse without asking the adapter.",
+    "The 38 catalogue ids are immutable once merged: review them before the join.",
+    "The catalogue's facility.workorder.safety.record states that the order creator is not yet excluded."
+  ],
+  "changed_expectations": [
+    "FR-046 delivery spec: school_id removed from bodies and queries; '404 for ?school_id=<other school>' replaced by 400 for any school_id on all six routes, plus seeded foreign records that are absent or 404",
+    "security-approver-binding.spec.ts: one title reworded ('without its own nomination'); its assertions are unchanged",
+    "operation-evidence-lifecycle.spec.ts: the collector is now asked with the writing transaction as a fourth argument",
+    "wave-b-module-wiring.spec.ts: the row 'AuditModule binds no OPERATION_EVIDENCE_COLLECTORS' is replaced by 'keeps the absent evidence pipeline behind the bound collectors'",
+    "security-audit-lifecycle.pglite-runner.cjs: the three-argument assertion now requires the transaction as a fourth"
+  ],
+  "round1_checker_change": "features/check_specs.py, commit eeb9adb2de, four added lines: a feature spec that defines a requirement id twice is now a problem. Why: two wave branches each added FR-016 onward to feature 33 and the merge was textually clean. Round 2 changed no checker.",
+  "ports": [
+    "REPORT_CARD_DELIVERY_APPROVERS: left refusing (delivery brief)",
+    "OPERATION_EVIDENCE_PIPELINE: new, bound to a refusing default; no pipeline validator exists and no one owns it"
+  ],
+  "not_done": [
+    "real-PostgreSQL regression: merge path",
+    "the retention and evidence adapter paths are proven on in-memory doubles; nominating the new families on a real chain is the approver-grants round 4",
+    "G3.6 input checks and the G3.4 whole-chain proof on the 38 new handlers: blocked until regeneration",
+    "module coverage compared with the base commit (only changed lines were checked)",
+    "Feature 13 FR-003 conflict and the TCB module list (above)",
+    "no screens",
+    "agent-lessons.jsonl not appended: it is outside the only checkout this job may change"
+  ],
+  "lessons": [
+    "A catalogue entry can become admitted: hosted-release-root admits by requirement id | pinned that no wave requirement is in that list | nothing checked it for new entries | wave-b.entries.spec 'picked up by no derived release list' | mutant with a list requirement fails it",
+    "A refusal without a message reaches a screen as 'An unexpected error occurred' | message added | the filter keeps only code and message | wire test per code through the real filter | three codes failed before",
+    "Round 1 added a module imported by a measured TCB module and never ran src/release-authority | listed with the exact line | round 1's test list was per touched folder | tcb-import-closure already catches it: run it after any change under common/errors | red today",
+    "Unquoted jest globs were expanded by zsh and nothing ran | quoted | rule already says quote every glob | none added | second run started",
+    "jest --outputFile into a missing folder exits 1 with every test green and writes nothing | created the folder, reran | jest does not create it | the criteria-map generator fails when a result is absent | 348 suites on rerun",
+    "My lock helper crashed on a tagged-template $executeRaw, so one mutant kill was invalid | helper reads values safely, mutant rerun | helper assumed Prisma.sql only | the rerun failed on the assertion | 'Expected: true Received: false'"
+  ]
+}

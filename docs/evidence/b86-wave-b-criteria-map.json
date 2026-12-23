@@ -1,0 +1,310 @@
+{
+  "note": "Generated from jest --json outputs. Nothing here enables or admits an operation.",
+  "head_when_generated": "384de497be",
+  "rows": [
+    {
+      "item_id": "J105",
+      "acceptance_criterion": "F33 FR-033: public.user_2fa gains no producer (no code in this wave)",
+      "test_file": "backend/src/auth-ceremonies/G3.2.secret-authority-census.spec.ts",
+      "test_title": "G3.2 BrightPath holds no parallel password/TOTP/backup-secret authority confines writes of quarantined factor material to the closed legacy writer set",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 10 passed of 10, run 2026-12-23T03:16:31.820Z"
+    },
+    {
+      "item_id": "J129",
+      "acceptance_criterion": "F33 FR-029: publish and supersede entry procedures; the version in force is the newest publication",
+      "test_file": "backend/src/security-ops/security-entry-procedures.service.spec.ts",
+      "test_title": "feature 33 FR-028/FR-029 visitor entry procedure lifecycle AC2 drafts, publishes and supersedes; the reader takes each published version",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 11 passed of 11, run 2026-12-23T03:17:17.167Z"
+    },
+    {
+      "item_id": "J129",
+      "acceptance_criterion": "F33 FR-029: the drafter cannot publish",
+      "test_file": "backend/src/security-ops/security-entry-procedures.service.spec.ts",
+      "test_title": "feature 33 FR-028/FR-029 visitor entry procedure lifecycle AC2 refuses the drafter as publisher even when named, with the invite prompt",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 11 passed of 11, run 2026-12-23T03:17:17.167Z"
+    },
+    {
+      "item_id": "J129",
+      "acceptance_criterion": "F33 FR-029: only the school-named person publishes, through the real adapter",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC3 entry procedure publication is bound to the named approver grant admits the person the school named and no one else",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J129",
+      "acceptance_criterion": "F33 FR-029: a nomination withdrawn before the write writes nothing",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC3 entry procedure publication is bound to the named approver grant writes nothing when the nomination is revoked between the check and the write",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J129",
+      "acceptance_criterion": "F33 FR-028: another school or tenant reads and publishes nothing",
+      "test_file": "backend/src/security-ops/security-entry-procedures.service.spec.ts",
+      "test_title": "feature 33 FR-028/FR-029 visitor entry procedure lifecycle AC4 another school or tenant reads nothing and publishes nothing",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 11 passed of 11, run 2026-12-23T03:17:17.167Z"
+    },
+    {
+      "item_id": "J130",
+      "acceptance_criterion": "F33 FR-019: append-only issue, revoke and reassign by a named approver",
+      "test_file": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts",
+      "test_title": "J130 additive school-appointed round authority atomically reassigns with a new immutable row, current authority and actor-bound paired retry",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 29 passed of 29, run 2026-12-23T03:16:57.764Z"
+    },
+    {
+      "item_id": "J130",
+      "acceptance_criterion": "F33 FR-019: the named approver is admitted, never for themselves",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC3 round assignment is bound to the named approver grant admits the named approver, never for themselves and never anyone else",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J130",
+      "acceptance_criterion": "F33 FR-020: a revocation refuses fresh and duplicate offline sync",
+      "test_file": "backend/src/security-ops/security-round-assignment-lifecycle.spec.ts",
+      "test_title": "J130 additive school-appointed round authority revokes by append, refuses fresh offline sync AND duplicate replay, hides preload, retains original history",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 29 passed of 29, run 2026-12-23T03:16:57.764Z"
+    },
+    {
+      "item_id": "J131",
+      "acceptance_criterion": "F33 FR-030: publish and supersede retention policies",
+      "test_file": "backend/src/security-ops/security-retention-policies.service.spec.ts",
+      "test_title": "feature 33 FR-028/FR-030 retention policy lifecycle AC2 publishes and supersedes; the newest publication is in force",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 11 passed of 11, run 2026-12-23T03:17:14.241Z"
+    },
+    {
+      "item_id": "J131",
+      "acceptance_criterion": "F33 FR-030: a named person publishes; a person nobody named is refused",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC2 retention policy publication is bound to the named approver grant a named person publishes; a person nobody named is refused",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J131",
+      "acceptance_criterion": "F33 FR-030: the named drafter is refused",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC3 entry procedure publication is bound to the named approver grant refuses the drafter even when the school named them",
+      "cases": 2,
+      "last_passing_line": "passed 2 of 2 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J131",
+      "acceptance_criterion": "F33 FR-030: a nomination withdrawn before the write writes nothing",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC2 retention policy publication is bound to the named approver grant writes nothing when the nomination is withdrawn before the write",
+      "cases": 2,
+      "last_passing_line": "passed 2 of 2 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J132",
+      "acceptance_criterion": "F33 FR-017: immutable work-order type versions, one per intent",
+      "test_file": "backend/src/security-ops/security-governed-lifecycle.spec.ts",
+      "test_title": "J132 governed work-order type publication publishes immutable versions, replays one intent, and binds old/new closures to their own version",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 41 passed of 41, run 2026-12-23T03:17:13.461Z"
+    },
+    {
+      "item_id": "J132",
+      "acceptance_criterion": "F33 FR-016: no authority source bound, the write refuses",
+      "test_file": "backend/src/security-ops/security-governed-lifecycle.spec.ts",
+      "test_title": "current, independently appointed school authority fails visibly without a bound authority source",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 41 passed of 41, run 2026-12-23T03:17:13.461Z"
+    },
+    {
+      "item_id": "J133",
+      "acceptance_criterion": "F33 FR-018: a separately appointed, append-only safety decision",
+      "test_file": "backend/src/security-ops/security-governed-lifecycle.spec.ts",
+      "test_title": "J133 separately authorized append-only safety decisions writes and reads back a separate decision, retries once and appends a correction without changing closure",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 41 passed of 41, run 2026-12-23T03:17:13.461Z"
+    },
+    {
+      "item_id": "J134",
+      "acceptance_criterion": "F33 FR-031: draft, approve and supersede security profile versions",
+      "test_file": "backend/src/common/session-custody/security-profile-lifecycle.service.spec.ts",
+      "test_title": "feature 33 FR-031security profile version lifecycle AC2 drafts, publishes and supersedes; the reader loads the bound version only",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 20 passed of 20, run 2026-12-23T03:17:14.309Z"
+    },
+    {
+      "item_id": "J134",
+      "acceptance_criterion": "F33 FR-031: the drafter cannot approve",
+      "test_file": "backend/src/common/session-custody/security-profile-lifecycle.service.spec.ts",
+      "test_title": "feature 33 FR-031security profile version lifecycle AC2 refuses the drafter as approver",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 20 passed of 20, run 2026-12-23T03:17:14.309Z"
+    },
+    {
+      "item_id": "J140",
+      "acceptance_criterion": "F55 FR-014: a named collector publishes and lists; anyone else does neither",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC2 operation evidence collection is bound to the named approver grant a named collector publishes and lists; a person nobody named does neither",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J140",
+      "acceptance_criterion": "F55 FR-014: the producer cannot collect their own evidence",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC2 operation evidence collection is bound to the named approver grant refuses the producer even when the school named them",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J140",
+      "acceptance_criterion": "F55 FR-014: with no pipeline bound nothing is published",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC2 operation evidence collection is bound to the named approver grant with no pipeline bound nothing is published, while a named collector lists",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "J140",
+      "acceptance_criterion": "F55 FR-015: append-only, audited, replayed once",
+      "test_file": "backend/src/audit/operation-evidence-lifecycle.spec.ts",
+      "test_title": "J140 school-named artifact-bound collection appends independent validated provenance and atomic audit, with actor/body-bound retry",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 28 passed of 28, run 2026-12-23T03:17:17.505Z"
+    },
+    {
+      "item_id": "J166",
+      "acceptance_criterion": "F27 FR-012: publishing a surface boundary refuses before any access",
+      "test_file": "backend/src/offline/custody-creation-unavailable.spec.ts",
+      "test_title": "offline custody creation A5 refuses new custody pending counsel without touching existing records",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 1 passed of 1, run 2026-12-23T03:16:59.545Z"
+    },
+    {
+      "item_id": "J169",
+      "acceptance_criterion": "F31 FR-045: a draft is published by another person, exactly as stored",
+      "test_file": "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts",
+      "test_title": "FR-045 and FR-046 delivery routes saves a draft for the signed-in preparer and publishes exactly it by another person",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 30 passed of 30, run 2026-12-23T03:16:24.463Z"
+    },
+    {
+      "item_id": "J169",
+      "acceptance_criterion": "F31 FR-046: a caller-named school is refused by the validation pipe",
+      "test_file": "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts",
+      "test_title": "FR-045 and FR-046 delivery routes post /report-cards/deliveries/policy-drafts refuses a caller-named school in the validation pipe",
+      "cases": 6,
+      "last_passing_line": "passed 6 of 6 case(s); file: 30 passed of 30, run 2026-12-23T03:16:24.463Z"
+    },
+    {
+      "item_id": "J169",
+      "acceptance_criterion": "F31 FR-046: the school comes from the stored record",
+      "test_file": "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts",
+      "test_title": "FR-045 and FR-046 delivery routes files a publication and an observation under the school of the stored record",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 30 passed of 30, run 2026-12-23T03:16:24.463Z"
+    },
+    {
+      "item_id": "J169",
+      "acceptance_criterion": "F31 FR-044: a caller of one school reads and writes nothing of another",
+      "test_file": "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts",
+      "test_title": "FR-045 and FR-046 delivery routes a caller of one school reads and writes nothing of another",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 30 passed of 30, run 2026-12-23T03:16:24.463Z"
+    },
+    {
+      "item_id": "J169",
+      "acceptance_criterion": "F31 FR-046: no single school in scope, nothing derived",
+      "test_file": "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts",
+      "test_title": "FR-045 and FR-046 delivery routes with two school rows no school is derived for a draft or a list",
+      "cases": 5,
+      "last_passing_line": "passed 5 of 5 case(s); file: 30 passed of 30, run 2026-12-23T03:16:24.463Z"
+    },
+    {
+      "item_id": "J199",
+      "acceptance_criterion": "F33 FR-032: a published version replaces the list for its surface",
+      "test_file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts",
+      "test_title": "feature 33 FR-032redirect allowlist lifecycle AC2/AC3 a published version replaces the list for its surface only",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 18 passed of 18, run 2026-12-23T03:17:19.313Z"
+    },
+    {
+      "item_id": "J199",
+      "acceptance_criterion": "F33 FR-032: the drafter and unnamed people are refused",
+      "test_file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts",
+      "test_title": "feature 33 FR-032redirect allowlist lifecycle AC2 refuses the drafter and people no port names",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 18 passed of 18, run 2026-12-23T03:17:19.313Z"
+    },
+    {
+      "item_id": "J203",
+      "acceptance_criterion": "F57 FR-030: creating a retained report refuses before any access",
+      "test_file": "backend/src/sync/custody-creation-unavailable.spec.ts",
+      "test_title": "sync custody creation A5 refuses new custody pending counsel without touching existing records",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 1 passed of 1, run 2026-12-23T03:17:15.168Z"
+    },
+    {
+      "item_id": "R2-AC3",
+      "acceptance_criterion": "every not-named refusal reaches the wire with its code and the invite prompt",
+      "test_file": "backend/src/security-ops/security-approver-binding.spec.ts",
+      "test_title": "AC3 every not-named refusal tells the screen to invite and name an approver SECURITY_ROUND_APPROVER_NOT_NAMED reaches the wire with the prompt",
+      "cases": 5,
+      "last_passing_line": "passed 5 of 5 case(s); file: 24 passed of 24, run 2026-12-23T03:16:40.634Z"
+    },
+    {
+      "item_id": "R2-AC2",
+      "acceptance_criterion": "a family that is not on the closed list is refused, never asked",
+      "test_file": "backend/src/security-ops/security-approver-unlisted.spec.ts",
+      "test_title": "refuses a retention publisher without asking the adapter",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 2 passed of 2, run 2026-12-23T03:17:00.238Z"
+    },
+    {
+      "item_id": "WIRING",
+      "acceptance_criterion": "the aggregate imports every module of the wave",
+      "test_file": "backend/src/wiring/wave-b.wiring.module.spec.ts",
+      "test_title": "imports every module of the wave",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 2 passed of 2, run 2026-12-23T03:16:41.290Z"
+    },
+    {
+      "item_id": "WIRING",
+      "acceptance_criterion": "every provider and controller of the wave resolves",
+      "test_file": "backend/src/wiring/wave-b.wiring.module.spec.ts",
+      "test_title": "boots as one graph and resolves every provider and controller",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 2 passed of 2, run 2026-12-23T03:16:41.290Z"
+    },
+    {
+      "item_id": "WIRING",
+      "acceptance_criterion": "one complete catalogue entry per new route",
+      "test_file": "backend/src/release-catalogue/fragments/wave-b.entries.spec.ts",
+      "test_title": "holds one entry for every new route of the wave and no other",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 5 passed of 5, run 2026-12-23T03:16:56.641Z"
+    },
+    {
+      "item_id": "WIRING",
+      "acceptance_criterion": "no entry is admitted",
+      "test_file": "backend/src/release-catalogue/fragments/wave-b.entries.spec.ts",
+      "test_title": "admits nothing: each entry is refused until a manifest names it",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 5 passed of 5, run 2026-12-23T03:16:56.641Z"
+    },
+    {
+      "item_id": "WIRING",
+      "acceptance_criterion": "the shared catalogue holds exactly the fragment entries",
+      "test_file": "backend/src/release-catalogue/fragments/wave-b.entries.spec.ts",
+      "test_title": "is what the shared catalogue holds for these routes",
+      "cases": 1,
+      "last_passing_line": "passed 1 of 1 case(s); file: 5 passed of 5, run 2026-12-23T03:16:56.641Z"
+    }
+  ]
+}

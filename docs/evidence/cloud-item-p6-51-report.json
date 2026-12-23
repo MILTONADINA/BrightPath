@@ -3,7 +3,7 @@
   "date": "2026-12-23",
   "base": "78382c48b9913dd802a61687c928bec2ff8ba912",
   "branch": "feature/cloud-item-p6-51-20261222",
-  "head": "a99d0cdbd48 is the last code commit; this report is the one commit after it",
+  "head": "a99d0cdbbd0 is the last code commit; this report is the one commit after it",
   "ledger_source": "The full ledger is private. Used: docs/security/FINDINGS_LEDGER_SUMMARY.md (2026-12-10) and docs/evidence/ledger-recount-F-92b7e80ed9.json (2026-12-14, 123 findings), each open row then checked against the base. Findings raised after SEC-124 cannot be enumerated from the repository.",
   "items": [
     {

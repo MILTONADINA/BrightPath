@@ -6,7 +6,7 @@ import '../providers/notification_inbox_controller.dart';
 import 'notification_inbox_copy.dart';
 
 /// One notification: its text, its read state in words and, when unread, the
-/// explicit action that records a receipt. Opening a row records none.
+/// action that records a receipt. Opening an unread row records one too.
 class NotificationInboxRow extends StatelessWidget {
   const NotificationInboxRow({
     required this.notification,
@@ -39,7 +39,14 @@ class NotificationInboxRow extends StatelessWidget {
             button: destination != null,
             hint: destination != null ? NotificationInboxCopy.opens : null,
             child: InkWell(
-              onTap: destination == null ? null : () => onOpen(destination),
+              // NI-9: the receipt is requested, never awaited, so a slow or
+              // failed mark cannot hold the screen the row leads to.
+              onTap: destination == null
+                  ? null
+                  : () {
+                      if (!notification.read) onMarkRead();
+                      onOpen(destination);
+                    },
               child: Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 8),
                 child: Column(

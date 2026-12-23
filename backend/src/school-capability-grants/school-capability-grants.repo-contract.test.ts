@@ -18,6 +18,7 @@ import {
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { holdsForbiddenDuty } from '../approver-grants/approver-grants-duty.helper';
+import { ApproverGrantsLifecycle } from '../approver-grants/approver-grants-lifecycle.helper';
 import { holdsTenantMembership } from '../attendance/attendance-commit-actor/tenant-membership.helper';
 import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
@@ -956,6 +957,44 @@ describe('FR-084 drafting and approving one record are two people', () => {
           at: new Date(Date.now() + 1000),
         }),
       ).resolves.toBe(true);
+    },
+  );
+
+  it.each(['evidence_hold', 'national_exam_result'])(
+    'a named approver of %s is refused its draft grant',
+    async (family) => {
+      const w = await asAdmin();
+      // Naming asks for a role row at the school.
+      await prisma.user_roles.create({
+        data: {
+          tenant_id: w.tenantId,
+          organization_id: w.a,
+          user_id: w.staff,
+          role: 'teacher',
+        },
+      });
+      // Named through the naming service itself, as an administrator does.
+      await new ApproverGrantsLifecycle(prisma).issue(
+        {
+          tenantId: w.tenantId,
+          principalId: w.admin,
+          impersonated: false,
+          mfaVerified: true,
+        },
+        {
+          organizationId: w.a,
+          family,
+          personId: w.staff,
+          intentId: randomUUID(),
+          effectiveTo: new Date(Date.now() + 30 * DAY),
+          reason: 'names the approver of this record',
+        },
+      );
+      const response = await grant(w.a, w.staff, {
+        capability: `${family}.draft`,
+      });
+      expect(answer(response)).toEqual([409, 'ACCESS.GRANT.DUTY_CONFLICT']);
+      await expect(namedGrants(w, w.staff)).resolves.toBe(1);
     },
   );
 });

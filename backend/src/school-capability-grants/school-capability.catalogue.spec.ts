@@ -10,6 +10,8 @@ import {
   SCHOOL_CAPABILITY_PAIRS,
   isSchoolCapability,
 } from '../auth/role-grants/school-capability.catalogue';
+import { TIMETABLE_CATALOGUE_OPERATION_ID } from '../common/capabilities/timetable.capabilities';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 
 describe('FR-080 the closed school capability catalogue', () => {
   const ids = Object.keys(SCHOOL_CAPABILITIES);
@@ -191,6 +193,22 @@ describe('FR-080 the closed school capability catalogue', () => {
       'BP-FIN-CORRECTION-001',
     );
     expect(SCHOOL_CAPABILITIES['department.read'].requirement).toBeUndefined();
+  });
+
+  // The timetable map's operation ids are the requirement ids themselves.
+  it('takes each requirement from the source its own operation cites', () => {
+    const cited = new Map<string, string>(
+      RELEASE_CATALOGUE_ENTRIES.map((e) => [
+        e.catalogue_operation_id,
+        e.requirement_id,
+      ]),
+    );
+    const timetable: Readonly<Record<string, string>> =
+      TIMETABLE_CATALOGUE_OPERATION_ID;
+    const named = ids.filter((id) => SCHOOL_CAPABILITIES[id].requirement);
+    expect(
+      named.map((id) => [id, SCHOOL_CAPABILITIES[id].requirement]),
+    ).toEqual(named.map((id) => [id, timetable[id] ?? cited.get(id)]));
   });
 
   it.each([

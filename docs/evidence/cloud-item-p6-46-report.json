@@ -36,16 +36,24 @@
     {
       "criterion": "AC4 a row whose school or window no longer matches the signed manifest releases nothing",
       "clause": "FR-005",
-      "test": "same file: refuses when the row was widened from one school to the whole tenant; refuses when the row window no longer matches the signed window",
+      "test": "same file: refuses when the row was widened from one school to the whole tenant; refuses when the row window no longer matches the signed window (window start)",
       "red": "Expected constructor: HttpException / Received constructor: Object (both tests)",
       "green": "Tests: 7 passed, 7 total",
       "code": "backend/src/audit/audit-export-purpose.helper.ts:87"
     },
     {
+      "criterion": "AC6 a changed window end, or a signed manifest naming another tenant, releases nothing",
+      "clause": "FR-005",
+      "test": "same file: refuses when only the row window end no longer matches the signed window; refuses a validly signed manifest that names another tenant",
+      "red": "Expected constructor: HttpException / Received constructor: Object / Tests: 2 failed, 7 passed, 9 total (these two tests were added after the code, so their red run is with the tenant and window_end comparisons removed, not on the base)",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "backend/src/audit/audit-export-purpose.helper.ts:93 and :96"
+    },
+    {
       "criterion": "AC5 a whitespace-only recipient or destination is refused",
       "clause": "FR-005",
       "test": "same file: refuses a recipient or destination made only of whitespace",
-      "red": "expect(received).toEqual(expected) // deep equality, expected [\"recipient\"], received []",
+      "red": "expect(received).toEqual(expected) // deep equality / - Expected  - 3 / + Received  + 1",
       "green": "Tests: 7 passed, 7 total",
       "code": "backend/src/audit/dto/security-audit.dto.ts:85 and :94"
     }
@@ -66,7 +74,8 @@
         "backend/src/audit/bp-audit-export-001-proof-b.spec.ts"
       ],
       "old_fixture": "object literal with digest and manifest_digest 'd'.repeat(64), no signature",
-      "new_fixture": "buildAuditExportManifest(...) signed with the test's own signer; manifest_digest: manifest.digest"
+      "new_fixture": "buildAuditExportManifest(...) signed with the test's own signer; manifest_digest: manifest.digest",
+      "hash_pins": "None found: no spec header declares one, and git grep over scripts/, .github/ and .claude/ names none of the four."
     }
   ],
   "design_choices": [
@@ -96,12 +105,14 @@
   "commits": [
     "655944dc docs(spec): feature 78 FR-005 says what artifact identity and confirmation mean",
     "fc8aab75 fix(audit): refuse an export download whose manifest is not the signed one of its snapshot",
-    "(this report)"
+    "2aadd1ee docs(evidence): cloud item p6-46 report, spec 78 FR-005",
+    "48fd041c test(audit): cover the tenant and window-end parts of export artifact identity",
+    "(the commit that updates this report)"
   ],
   "catalogue_check_last_line": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
   "checks": {
     "required_sections": "[36], [43], [44] of scripts/ci-local-gates.sh: PASS. No route changed, so nothing was regenerated.",
-    "tests": "new spec 7/7; backend/src/audit 74 suites, 549 tests passed; src/common/validation and src/common/graph-security-audit 21 suites, 423 passed; census pattern suites 226 suites, 2320 passed; three portal audit-export test files 13/13",
+    "tests": "new spec 9/9; backend/src/audit 74 suites, 551 tests passed; src/common/validation and src/common/graph-security-audit 21 suites, 423 passed; census pattern suites 226 suites, 2320 passed; three portal audit-export test files 13/13",
     "static": "backend tsc --noEmit and eslint --max-warnings=0 on the changed files passed; openapi freshness PASS; spec traceability, security inventories, reachability, backend vacuous ratchet PASS",
     "run_one_at_a_time_after_the_full_run_stopped": "DTO column bounds, controller DTO bindings, query contract drift, endpoint DTO binding, guard preservation, test double reimplementation, tenancy invariants, skip ratchet: PASS",
     "full_gate_run": "Extra, not required by the brief. CI_LOCAL_GATES_PREFLIGHT=report bash scripts/ci-local-gates.sh was stopped by the 30-minute background limit during section [21], so it has no overall result. FAIL lines up to there came from this container: no Docker daemon, initdb/pg_ctl, ssh-keygen or deno, and commits missing from the shallow clone. Section [8] skipped its TypeScript semgrep ratchet because semgrep is not installed, so that ratchet was not evaluated for these files."

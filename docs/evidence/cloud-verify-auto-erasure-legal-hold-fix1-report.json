@@ -1,0 +1,182 @@
+{
+  "verdict": "FIX",
+  "head": "af992f5198db6b4c5b790eb3c1e02994dcd49439",
+  "summary": "F1, F2, F3, F4, F6, F8 and F9 are fixed. F5 and F7 are not (the repair report also marks both left). The piece also turns gate [48] red. No new money, tenant-boundary or sign-in/permission defect was found.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/gdpr/gdpr-erasure-legal-hold.repo-contract.test.ts --maxWorkers=2, with one line mutated at a time: (a) gdpr-erasure-case.guard.ts:185 '.concat(grantSchools)' removed; (b) :190 'grantSchools.includes(null) ||' removed; (c) each of the principal, tenant, status and revocation predicates in gdpr-canonical-membership.helper.ts:13-16 removed",
+      "last_line": "(a) Tests: 2 failed, 9 passed, 11 total, 'ERASURE ADMITTED' (unit spec: 1 failed, 30 passed); (b) 1 failed, 10 passed (unit: 1 failed, 30 passed); (c) each 1 failed, 10 passed; restored head: Tests: 11 passed, 11 total"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/gdpr/gdpr-erasure-legal-hold.spec.ts --maxWorkers=2, with 'subjectUserId,' removed at gdpr-erasure-case.guard.ts:196",
+      "last_line": "Tests: 1 failed, 30 passed, 31 total ('AC1 honours a hold on the user id when the case names the learner record'); restored: 31 passed"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "same unit spec, with 'approved,' (guard.ts:177) removed, then separately '...(profile ? [profile] : []),' (guard.ts:182)",
+      "last_line": "each mutant: Tests: 1 failed, 30 passed, 31 total ('ERASURE ADMITTED'); restored: 31 passed"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "same unit spec, with tenant_id removed from one identity read at a time: guard.ts:132 learner, :138 staff, :145 guardian, :151 role, :155 profile, :162 clinic visit",
+      "last_line": "each of six mutants: Tests: 1 failed, 30 passed, 31 total (the matching 'AC3 reads no <read> row of another tenant'); restored: 31 passed"
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "git grep -n \"RIGHTS_ERASURE_LEGAL_HOLD\\|RIGHTS.ERASURE.LEGAL_HOLD\" -- backend/src/common",
+      "last_line": "no output, exit 1: neither code is registered. No repair and no test exist on this head."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "the unit spec and the repo-contract test, with the LOCK TABLE statement at privacy-register-legal-holds.ts:37 replaced by SELECT 1",
+      "last_line": "unit: Tests: 2 failed, 29 passed, 31 total; db: Tests: 1 failed, 10 passed, 11 total (Expected \"ShareLock\", Received [\"AccessShareLock\"]). Proven by lock mode on PGlite, not by two sessions. The erasure $transaction sets no isolation level, so each statement after the lock takes a new snapshot (READ COMMITTED, by code reading)."
+    },
+    {
+      "finding": "F7",
+      "result": "FAIL",
+      "command": "git cat-file -e HEAD:backend/src/privacy-rights/rights-case-legal-hold.helper.ts; git show origin/dev:backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "last_line": "fatal: path does not exist in 'HEAD' (exit 128). On origin/dev 44978dfb4c, registerHoldBasis still narrows to the case's school (line 92) and matches learner and profile ids only. No repair and no test exist."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "git grep -n -E \" as (Row|unknown|string|any|never)|eslint-disable|ts-ignore|...\" -- backend/src/gdpr/gdpr-erasure-legal-hold.spec.ts (a source check; no runtime test is possible)",
+      "last_line": "no match, exit 1 at head; 11 matching lines at c8876713a. See follow_ups: the repair added casts in a different spec."
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "gdpr-subject-organization.guard.spec.ts and the repo-contract test, with ', ...grantSchools' removed at gdpr-subject-organization.guard.ts:102",
+      "last_line": "unit: Tests: 2 failed, 6 passed, 8 total; db: Tests: 1 failed, 10 passed, 11 total ('Received promise resolved instead of rejected'); restored: 8 passed and 11 passed"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/gdpr/gdpr-erasure-case.guard.ts",
+      "line": 204,
+      "severity": "low",
+      "what": "F5. RIGHTS.ERASURE.LEGAL_HOLD and RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE are not in the error registry. Closing it needs backend/src/common/errors/**, outside the builder lane (repair report owner_must_add 1)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 92,
+      "severity": "low",
+      "what": "F7 (file on origin/dev only). The decision and completion checks use a narrower hold scope than the execution check. Closing it needs a file outside the lane (repair report owner_must_add 2)."
+    },
+    {
+      "kind": "gate-red",
+      "file": "scripts/masterpiece/reachable_files.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Not one of the brief's four kinds; reported here under 'A red the piece causes is a failure'. Gate [48] reachability.py --check: 'reachable manifest is stale (expected 12679 paths but recorded 12678; missing 1; first missing: backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts)'. The same check passes on 42b87d950 ('reachable manifest: exact current-tree match'), and origin/dev's manifest does not list the file. The original piece's import (87180e61) made it reachable; neither builder report mentions it. Fix, on the tree joined with dev: python3 scripts/masterpiece/reachability.py --write, and commit the manifest (outside the builder lane)."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/gdpr/gdpr-subject-organization.guard.spec.ts",
+      "line": 87,
+      "severity": "low",
+      "what": "The repair added three 'as never' casts (lines 87, 101, 115); the rules allow no cast. The older tests in this file already use 'as any'."
+    },
+    {
+      "file": "backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts",
+      "line": 36,
+      "severity": "low",
+      "what": "The SHARE lock is table-wide: a hold insert or release in any tenant waits while any erasure is in flight. No production writer exists today."
+    },
+    {
+      "file": "backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts",
+      "line": 36,
+      "severity": "low",
+      "what": "LOCK TABLE needs more than SELECT on privacy_legal_holds. Only the test harness's service_role grant was checked; a deployed role without it would answer 503 to every erasure (fails closed)."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-legal-hold.repo-contract.test.ts",
+      "line": 454,
+      "severity": "low",
+      "what": "The database AC4 test now exercises a failed LOCK, not a failed read. The failed read stays proven by the unit spec only (mutant: catch answers 'clear' -> 2 unit tests fail)."
+    }
+  ],
+  "regression": {
+    "how": "one jest process per file, --maxWorkers=2; *.repo-contract.test.ts with jest.repo-contract.config.js",
+    "scope": "every src/gdpr spec and repo-contract test, the three legal-holds suites, src/common/errors",
+    "result": "files=37 green=37 red=0 tests=374, none skipped",
+    "typecheck": "tsc --noEmit --incremental false: exit 0",
+    "lint": "eslint on the 9 backend files the repair changed, --max-warnings=0: exit 0",
+    "weakened_tests": "The repair removes no expect() line: the only removed test lines are fixture casts in the piece's own unit spec. Two older fixtures gained an empty $queryRaw. No baseline, floor, pin, workflow or generated file is in the diff."
+  },
+  "gates": {
+    "how": "Each section's text was copied unchanged out of scripts/ci-local-gates.sh with its shared shell functions and run as its own bash script; preflight (needs Docker) was not run. The tree stayed clean.",
+    "last_lines": {
+      "1": "PASS (1329 files)",
+      "2": "PASS: 8231 source files scanned with four per-tree floors",
+      "5": "PASS (1/1, floor 1)",
+      "5a": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+      "6": "RED, same as base. Build and receipt PASS; last: PASS (21/21, floor 21). FAIL: hosted operator PostgreSQL contention (spawnSync initdb ENOENT); ADR-007 signing script 3/13, owner signature receipt 2/35, owner-cells packet 2/12 (no /usr/bin/ssh-keygen). Same failing tests on 42b87d950.",
+      "8": "exit 0; the semgrep ratchet itself: SKIP: semgrep not installed. Last: REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+      "10": "PASS (15437 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
+      "11": "PASS",
+      "14": "PASS",
+      "15a": "PASS: scripts/deploy zero-warning lint (section includes backend lint:ci and portal lint; exit 0)",
+      "25": "PASS (4/4, floor 4)",
+      "26": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "34b": "PASS (improved; tighten with portal-vacuous-test-ratchet.sh --update, not run)",
+      "36": "PASS: 627 Flutter test files, 0 orphans (backend suites: 0 orphans in the same run)",
+      "37": "PASS: 19817 source files, every role-rank call site is declared",
+      "38": "Tests: 41 passed, 41 total",
+      "41": "RED, same as base. FAIL: detector execution contract 4 of 141 (profile auth home must be an absolute canonical directory); reconcile-cli 8/9; K14 freshness 0/3; identical on 42b87d950. The three steps the failed && chain skipped (blueprint catalog selftest and --check, blueprint_reconciliation --structure) were run by hand: all PASS.",
+      "42": "PASS: 94 DTO->column bounds",
+      "43": "PASS",
+      "44": "PASS",
+      "46": "PASS: 2224 whole request-object bindings use validated DTO classes",
+      "48": "RED, CAUSED BY THE PIECE: RuntimeError: reachable manifest is stale (missing privacy-register-legal-holds.ts). Its other proofs pass (control-plane 115 tests, floor 114).",
+      "51": "OK: unbounded=0 trim=0 (baseline matched)",
+      "52": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns",
+      "53": "OK: 0 advertised-but-rejected query keys",
+      "54": "OK: 0 unvalidated binding(s)",
+      "55": "PASS: 14573 executable sources contain no direct schema/privilege execution bypass",
+      "63": "PASS (18/18, floor 18)",
+      "64": "PASS (11/11, floor 11)",
+      "67": "PASS (17 tests, floor 17)",
+      "68": "PASS: no third-party source text",
+      "82": "PASS evidence-records.cli",
+      "84": "exit 0; repo-contract PASS (530/530, floor 439)",
+      "85": "PASS: INV-VERIFY-010",
+      "87": "PASS (8/8, floor 8)",
+      "89": "PASS: no new guard lacks an admission proof",
+      "90": "PASS: no suite mocks its own subject",
+      "91": "Tests: 17 passed, 17 total; tenancy invariants 114 current / 114 recorded identities",
+      "92": "PASS (1/1, floor 1)",
+      "93": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+      "94": "mutation score: allowlist intact, no allowlisted file changed",
+      "96": "PASS (15/15, floor 15)",
+      "97": "PASS: repository root layout",
+      "99": "security inventories: current"
+    }
+  },
+  "standalone": {
+    "against": "origin/dev 44978dfb4c (22 commits ahead of the piece's merge base)",
+    "brings": "15 commits, 15 files (before this report)",
+    "merge": "git merge-tree --write-tree: exit 0, no conflict; dev changed nothing under backend/src/gdpr or platform/tenant-lifecycle since the base",
+    "module": "no new module; GdprModule is registered (backend/src/app.module.ts:348)",
+    "lane": "every repair file is inside the original brief's lane plus its report"
+  },
+  "not_done": [
+    "Real PostgreSQL and a two-session race: database proofs ran on PGlite.",
+    "A school record or grant added between the guard's identity reads and the commit was not exercised.",
+    "Docker, canonical backend verification, staging and hosted services (forbidden).",
+    "Semgrep ratchet (semgrep not installed). The full backend unit suite.",
+    "Gate sections judged not fed by these files or needing Docker or another surface were not run: 3, 4, 7-7c, 9, 12, 13, 16-24, 27-33, 35, 39, 40, 45-47, 49, 50, 56-62, 65, 66, 69-81, 83, 86, 88, 95, 98.",
+    "Typecheck and gates on the tree merged with origin/dev."
+  ]
+}

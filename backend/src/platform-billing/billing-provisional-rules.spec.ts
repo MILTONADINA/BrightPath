@@ -357,4 +357,19 @@ describe('PBR-5: a lapsed trial school pays the current period', () => {
     await payPeriod(2, 'provider-3');
     expect(f.current?.standing).toBe('full');
   });
+  it('ends the lapse once: a period skipped afterwards still stops access', async () => {
+    const { f, payPeriod, tick, paid } = await lapsed();
+    await payPeriod(1, 'provider-2');
+    f.setNow(SECOND_END);
+    await tick();
+    // Period 3 is left unpaid; period 4 opens and is the only one paid.
+    f.setNow('2026-04-30T00:00:00.000Z');
+    await tick();
+    await payPeriod(3, 'provider-4');
+    expect(paid().map((e) => e.period_id)).toEqual([
+      f.periods[1].id,
+      f.periods[3].id,
+    ]);
+    expect(f.current?.standing).toBe('read_only');
+  });
 });

@@ -35,7 +35,7 @@ export async function assertRefUnused(
 }
 
 /** PBR-5: a payment for a current or coming period, made while the period that
- * followed the trial is unpaid, ends the lapse.
+ * followed the trial is unpaid, ends the lapse. Only the first one does.
  */
 async function endsTrialLapse(
   store: BillingPeriodStore,
@@ -45,10 +45,10 @@ async function endsTrialLapse(
   const [opening] = await store.periods();
   if (!opening?.snapshot.scope.trialEndsAt || opening.id === period.id)
     return false;
-  const openingPaid = (await store.events()).some(
-    (e) => e.kind === 'paid' && e.period_id === opening.id,
-  );
-  return !openingPaid && new Date(period.snapshot.endsAt) > now;
+  const settled = (await store.events()).filter((e) => e.kind === 'paid');
+  if (settled.some((e) => e.period_id === opening.id)) return false;
+  if (settled.some((e) => e.payload.endsTrialLapse)) return false;
+  return new Date(period.snapshot.endsAt) > now;
 }
 
 /** One verified charge against one period: it pays the period once, and any

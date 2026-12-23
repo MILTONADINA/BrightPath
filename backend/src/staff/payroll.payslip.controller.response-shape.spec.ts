@@ -8,11 +8,15 @@ describe('INV-CONTRACT-023 payroll payslip matches its published DTO', () => {
   it('payslip: read by the employee and by the approver', async () => {
     const f = await payrollShapeWorld();
     try {
-      const own = await f.payslips.payslip(f.req(EMP1_USER), f.runId, 'emp-1');
+      const own = await f.payslips.payslip(
+        f.req(EMP1_USER),
+        f.runId,
+        'e1111111-1111-4111-8111-111111111111',
+      );
       const granted = await f.payslips.payslip(
         f.req(APPROVER),
         f.runId,
-        'emp-2',
+        'e2222222-2222-4222-8222-222222222222',
       );
       for (const body of [own, granted]) {
         expect(

@@ -13,7 +13,6 @@ export interface PayrollCohortMember {
   employeeId: string;
   employmentVersionId: string;
   compensationVersionId: string;
-  payeeAccountId: string;
   inputsDigest: string;
 }
 

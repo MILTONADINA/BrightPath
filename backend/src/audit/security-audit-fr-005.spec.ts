@@ -8,6 +8,7 @@ import {
   unavailableAuditCheckpointMirror,
   hmacAuditCheckpointSigner,
 } from './audit-checkpoint.port';
+import { buildAuditExportManifest } from '../common/graph-security-audit-policy-helper';
 
 jest.mock('./audit-export-stream.helper', () => ({
   verifyAuditCohort: jest.fn(),
@@ -35,6 +36,28 @@ const actor: AuditExportActor = {
 };
 
 function snapshot(over: Record<string, unknown> = {}) {
+  const manifest = buildAuditExportManifest(
+    {
+      snapshot_id: 'snap-1',
+      chain_scope: TENANT,
+      tenant_id: TENANT,
+      organization_id: null,
+      purpose: 'LEGAL_HOLD',
+      window_start: '2026-11-01T00:00:00.000Z',
+      window_end: '2026-11-02T00:00:00.000Z',
+      upper_sequence: 2,
+      policy_version: 'p1',
+      first_sequence: 1,
+      last_sequence: 2,
+      first_prev_hash: null,
+      head_hash: 'h',
+      fact_count: 2,
+      declared_total: 2,
+      checkpoint: { id: 'cp-1', through_sequence: 2, head_hash: 'h' },
+      created_at: '2026-11-02T00:00:00.000Z',
+    },
+    hmacAuditCheckpointSigner('test-key', Buffer.from('k')).sign,
+  );
   return {
     id: 'snap-1',
     tenant_id: TENANT,
@@ -43,14 +66,8 @@ function snapshot(over: Record<string, unknown> = {}) {
     purpose: 'LEGAL_HOLD',
     window_start: new Date('2026-11-01T00:00:00Z'),
     window_end: new Date('2026-11-02T00:00:00Z'),
-    manifest: {
-      digest: 'd'.repeat(64),
-      purpose: 'LEGAL_HOLD',
-      checkpoint: { id: 'cp-1' },
-      first_sequence: 1,
-      last_sequence: 2,
-    },
-    manifest_digest: 'd'.repeat(64),
+    manifest,
+    manifest_digest: manifest.digest,
     expires_at: new Date(Date.now() + 60_000),
     ...over,
   };
@@ -68,6 +85,14 @@ function build(snap = snapshot(), activeDownloads = 0) {
       }),
     },
     audit_chain_checkpoints: { findFirst: jest.fn().mockResolvedValue(null) },
+    // The download place is taken in one transaction over these same tables.
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(function (
+      this: unknown,
+      work: (tx: unknown) => unknown,
+    ) {
+      return work(this);
+    }),
   };
   const alerts = { recordBreak: jest.fn().mockResolvedValue({ id: 'run-1' }) };
   const service = new AuditExportService(

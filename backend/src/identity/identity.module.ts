@@ -5,6 +5,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { IdentityAccountController } from './identity-account.controller';
 import { IdentityAccountService } from './identity-account.service';
 import {
+  ACCOUNT_STATUS_CUSTODY_PROVIDER,
   ACCOUNT_STATUS_EDGES_PROVIDER,
   ACCOUNT_STATUS_REASONS_PROVIDER,
 } from './identity-account-status-edges.token';
@@ -65,6 +66,7 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     // FR-016: the reviewed, empty edge table (DECISION::BP-ACCOUNT-STATUS-001).
     ACCOUNT_STATUS_EDGES_PROVIDER,
     ACCOUNT_STATUS_REASONS_PROVIDER,
+    ACCOUNT_STATUS_CUSTODY_PROVIDER,
     IdentityInvitationsService,
     IdentityRecoveryAssistService,
     RecoveryAssistGate,

@@ -140,13 +140,6 @@ function answer(data: World, query: { sql: string; values: unknown[] }) {
   if (sql.includes('last_active_owner')) {
     return [{ last_active_owner: isLastActiveOwner(data, values) }];
   }
-  if (sql.includes('reaches_elsewhere')) {
-    const [subjectId, tenantId] = values;
-    const elsewhere = ofSubject(data, subjectId).some(
-      (g: Row) => g.tenant_id !== tenantId,
-    );
-    return [{ reaches_elsewhere: elsewhere }];
-  }
   const [tenantId, subjectId] = values;
   return ofSubject(data, subjectId).filter(
     (g: Row) => g.tenant_id === tenantId,
@@ -226,8 +219,8 @@ export function statusWorld(data: World = baseWorld()) {
   });
   const tx = {
     $executeRaw: facts.$executeRaw,
-    // The raw reads of the product code: the subject's grants in every tenant,
-    // and whether the subject is the last owner who can still act.
+    // The raw reads of the product code: the subject's grants in the caller's
+    // tenant, and whether the subject is the last owner who can still act.
     $queryRaw: jest.fn((query: { sql: string; values: unknown[] }) =>
       Promise.resolve(answer(data, query)),
     ),

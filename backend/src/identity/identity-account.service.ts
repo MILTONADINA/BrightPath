@@ -22,13 +22,16 @@ import {
   operationDisabled,
 } from './identity-requirement-gate';
 import {
+  ACCOUNT_STATUS_CUSTODY,
   ACCOUNT_STATUS_EDGES,
   ACCOUNT_STATUS_REASONS,
+  UNPROVEN_STATUS_CUSTODY,
+  type AccountStatusCustody,
   type AccountStatusEdges,
   type AccountStatusReasons,
 } from './identity-account-status-edges.token';
 import {
-  assertStatusChangeAdmissible,
+  refuseRoutedStatusChange,
   resolveStatusCaller,
 } from './identity-account-status-check.helper';
 import {
@@ -52,12 +55,11 @@ import type {
 
 /**
  * Feature 21 account-level operations. Each method calls the release gate
- * first, then refuses where an OPEN decision owns the behaviour:
+ * first, then refuses, writing nothing, where an OPEN decision owns it:
  * - bind: DECISION::BP-PRINCIPAL-BIND-001 (ceremony approval);
  * - contact change: FR-027; routed in IdentityContactChangeService, not here;
  * - authority transition: DECISION::BP-ACCOUNT-AGE-TRANSITION-001 (LB-08);
- * - status: DECISION::BP-ACCOUNT-STATUS-001 (empty edge table and reason list).
- * No success path writes their records until those decisions are made.
+ * - status: DECISION::BP-ACCOUNT-STATUS-001 (no edge, reason or custody bound).
  */
 @Injectable()
 export class IdentityAccountService {
@@ -72,6 +74,9 @@ export class IdentityAccountService {
     @Optional()
     @Inject(ACCOUNT_STATUS_REASONS)
     private readonly reasonCodes: AccountStatusReasons = ACCOUNT_STATUS_REASON_CODES,
+    @Optional()
+    @Inject(ACCOUNT_STATUS_CUSTODY)
+    private readonly custody: AccountStatusCustody = UNPROVEN_STATUS_CUSTODY,
   ) {}
 
   bind(_req: RoleScopedRequest, _body: IdentityPrincipalBindingDto): never {
@@ -117,19 +122,13 @@ export class IdentityAccountService {
     principalId: string,
     body: IdentityAccountStatusTransitionDto,
   ): Promise<never> {
-    const caller = resolveStatusCaller(req, this.release, () =>
-      this.actor(req),
-    );
-    await assertStatusChangeAdmissible(
+    return refuseRoutedStatusChange(
       this.prisma,
-      caller,
+      resolveStatusCaller(req, this.release, () => this.actor(req)),
       principalId,
       body.to_status,
       this.statusEdges,
     );
-    // The route publishes no success contract yet, so an allowed edge stays
-    // disabled and unwritten here; applyStatusTransition performs it (AC11).
-    throw operationDisabled();
   }
 
   async applyStatusTransition(
@@ -142,6 +141,7 @@ export class IdentityAccountService {
         prisma: this.prisma,
         edges: this.statusEdges,
         reasonCodes: this.reasonCodes,
+        custody: this.custody,
       },
       resolveStatusCaller(req, this.release, () => this.actor(req)),
       principalId,

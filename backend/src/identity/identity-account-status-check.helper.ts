@@ -14,7 +14,10 @@ import {
   parseAccountStatus,
   type AccountStatus,
 } from './identity-account-status.rules';
-import { assertRequirementAdmitted } from './identity-requirement-gate';
+import {
+  assertRequirementAdmitted,
+  operationDisabled,
+} from './identity-requirement-gate';
 
 /** The verified caller of one status operation; never taken from a body. */
 export interface AccountStatusCaller {
@@ -80,7 +83,7 @@ export function assertStatusEdge(
  * not the path text, and an account outside the actor's school scope answers
  * like an unknown one.
  */
-export async function assertStatusChangeAdmissible(
+async function assertStatusChangeAdmissible(
   prisma: PrismaService,
   caller: AccountStatusCaller,
   principalId: string,
@@ -96,4 +99,16 @@ export async function assertStatusChangeAdmissible(
   await assertAccountInActorScope(prisma, caller.tenantId, actorId, profile.id);
   const actorIsSubject = actorId === uuidSpelling(profile.id);
   assertStatusEdge(actorIsSubject, profile.status, to, edges);
+}
+
+/**
+ * The routed operation. The route publishes no success contract yet, so an
+ * allowed edge stays disabled and unwritten here; applyStatusTransition
+ * performs it (AC11).
+ */
+export async function refuseRoutedStatusChange(
+  ...args: Parameters<typeof assertStatusChangeAdmissible>
+): Promise<never> {
+  await assertStatusChangeAdmissible(...args);
+  throw operationDisabled();
 }

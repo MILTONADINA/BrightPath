@@ -17,6 +17,7 @@ import {
   type AccountStatusCaller,
 } from './identity-account-status-check.helper';
 import type {
+  AccountStatusCustody,
   AccountStatusEdges,
   AccountStatusReasons,
 } from './identity-account-status-edges.token';
@@ -29,7 +30,10 @@ import {
   STATUS_RESOURCE,
   type StatusChange,
 } from './identity-account-status-effects.helper';
-import { accountNotFound } from './identity-account-status-refusals.helper';
+import {
+  accountNotFound,
+  statusEdgeForbidden,
+} from './identity-account-status-refusals.helper';
 import {
   parseAccountStatus,
   type AccountStatus,
@@ -61,6 +65,7 @@ export interface AccountStatusDeps {
   prisma: PrismaService;
   edges: AccountStatusEdges;
   reasonCodes: AccountStatusReasons;
+  custody: AccountStatusCustody;
 }
 
 /** The reason-code shape of the DTO: checked before anything is read. */
@@ -176,7 +181,10 @@ export async function applyAccountStatusTransition(
       );
       const replay = await replayedAnswer(tx, tenantId, intentId, digest);
       if (replay) return replay;
-      await authority.assertNoReachElsewhere();
+      // AC8: one status per identity. No other tenant is read to learn this.
+      if (!(await deps.custody(tx, tenantId, subjectId))) {
+        throw statusEdgeForbidden();
+      }
       const from = assertStatusEdge(
         actorId === subjectId,
         profile.status,

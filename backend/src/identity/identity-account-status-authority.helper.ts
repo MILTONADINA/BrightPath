@@ -24,7 +24,6 @@ import {
   aboveOwnAuthority,
   accountNotFound,
   lastAdministrator,
-  statusEdgeForbidden,
 } from './identity-account-status-refusals.helper';
 
 /**
@@ -107,38 +106,6 @@ function subjectGrantsHere(
          WHERE r.tenant_id = a.tenant_id AND r.grant_id = a.id)`);
 }
 
-/**
- * NOT YET SANCTIONED (INV-TENANCY-001): a cross-tenant read that selects the
- * response, outside the four flows of the closed IDENTITY_LIFECYCLE class.
- * Without it a tenant administrator would change an identity that also acts in
- * another tenant. One boolean leaves the database. It is raw SQL, so
- * check-tenancy-invariants does not judge it; the clause owner must decide it
- * before any status edge is admitted.
- */
-async function reachesElsewhere(
-  db: Prisma.TransactionClient,
-  tenantId: string,
-  subjectId: string,
-): Promise<boolean> {
-  const [row] = await db.$queryRaw<{ reaches_elsewhere: boolean }[]>(Prisma.sql`
-    SELECT EXISTS (
-      SELECT 1 FROM public.user_roles u
-       WHERE u.user_id = ${subjectId}::uuid
-         AND u.tenant_id IS DISTINCT FROM ${tenantId}::uuid
-      UNION ALL
-      SELECT 1 FROM public.access_grants a
-       WHERE a.principal_id = ${subjectId}::uuid
-         AND a.tenant_id IS DISTINCT FROM ${tenantId}::uuid
-         AND a.status = 'ACTIVE'
-         AND (a.effective_to IS NULL OR a.effective_to > statement_timestamp())
-         AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
-           WHERE r.tenant_id = a.tenant_id AND r.grant_id = a.id)
-         AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r
-           WHERE r.grant_id = a.id)
-    ) AS reaches_elsewhere`);
-  return row.reaches_elsewhere;
-}
-
 /** A school-scoped actor sees only an account wholly inside their schools. */
 function assertWhollyInScope(
   actorRows: ActorRoleRow[],
@@ -208,11 +175,10 @@ async function assertMayMutate(
  * Refuses unless the actor administers users where the subject is: a
  * school-scoped actor only an account wholly inside their schools (otherwise
  * the uniform not-found), and nobody an account holding access above their own
- * authority.
+ * authority. Every read carries the caller's tenant.
  *
- * Returns the two checks that run only for a new change: the subject's other
- * tenants (it answers as a forbidden edge, so it names no other tenant) and the
- * last school administrator.
+ * Returns the check that runs only for a new change: the last school
+ * administrator.
  */
 export async function assertActorMayChangeStatus(
   tx: Prisma.TransactionClient,
@@ -227,11 +193,6 @@ export async function assertActorMayChangeStatus(
     await assertMayMutate(tx, tenantId, actorId, actorRows, grant);
   }
   return {
-    assertNoReachElsewhere: async () => {
-      if (await reachesElsewhere(tx, tenantId, subjectId)) {
-        throw statusEdgeForbidden();
-      }
-    },
     assertAnAdministratorRemains: () =>
       assertAnActiveAdministratorRemains(tx, tenantId, subjectId, here),
   };
@@ -280,8 +241,9 @@ async function assertAnActiveAdministratorRemains(
  * the lock the canonical grant issuer and revoker take, for each school of the
  * tenant, so no school grant is issued or revoked here before the commit. Then
  * the subject's identity row, which every `user_roles` and `access_grants`
- * write locks in any tenant (lock_profile_membership_identity), so the reach
- * check cannot miss one. That order is the issuer's: school, then identity.
+ * write locks in any tenant (lock_profile_membership_identity), so no role or
+ * grant of the subject changes while its custody is judged. That order is the
+ * issuer's: school, then identity.
  */
 export async function lockSubjectAuthority(
   tx: Prisma.TransactionClient,

@@ -21,11 +21,11 @@ const {
 } = require('../auth/provider-session-revoke-owed.helper');
 const { ACCOUNT_STATUSES } = require('./identity-account-status.rules');
 const {
-  UNSOURCED_ACCOUNT_STATUS_CUSTODY,
+  UNPROVEN_STATUS_CUSTODY,
 } = require('./identity-account-status-edges.token');
 
 // Stands in for a bound source that answers "this status is this tenant's
-// alone to change". Production binds UNSOURCED_ACCOUNT_STATUS_CUSTODY.
+// alone to change". Production binds UNPROVEN_STATUS_CUSTODY.
 const SOLE_CUSTODY = async () => true;
 
 // OWNER-GRANT-001 is undecided, so the shipped capability table is empty and
@@ -822,7 +822,7 @@ async function main() {
         (e) => ({ status: e.getStatus(), response: e.getResponse() }),
       );
     // The shipped binding: the same refusal for both, nothing written.
-    const unsourced = { custody: UNSOURCED_ACCOUNT_STATUS_CUSTODY };
+    const unsourced = { custody: UNPROVEN_STATUS_CUSTODY };
     const refused = await outcome(alone, unsourced);
     assert.equal(refused.response?.code, 'IDENTITY.STATUS.EDGE_FORBIDDEN');
     assert.deepEqual(await outcome(held, unsourced), refused);
@@ -880,36 +880,33 @@ async function main() {
     },
   );
 
-  await scenario(
-    'a revoked grant does not raise the ceiling',
-    async () => {
-      const target = await person({ role: 'teacher' });
-      for (const [tenant, school] of [
-        [TENANT, SCHOOL],
-        [OTHER_TENANT, OTHER_SCHOOL],
-      ]) {
-        const grantId = await grant(target, 'finance_approver', {
-          tenant,
-          school,
-        });
-        await db.query(
-          `INSERT INTO public.access_grant_revocations
+  await scenario('a revoked grant does not raise the ceiling', async () => {
+    const target = await person({ role: 'teacher' });
+    for (const [tenant, school] of [
+      [TENANT, SCHOOL],
+      [OTHER_TENANT, OTHER_SCHOOL],
+    ]) {
+      const grantId = await grant(target, 'finance_approver', {
+        tenant,
+        school,
+      });
+      await db.query(
+        `INSERT INTO public.access_grant_revocations
              (tenant_id, organization_id, grant_id, revoked_by, revoked_at, intent_id, request_digest)
            VALUES ($1, $2, $3, $4, now(), $5, $6)`,
-          [tenant, school, grantId, ADMIN, next(), 'b'.repeat(64)],
-        );
-      }
-      const platformGrant = await grant(target, 'platform_operator');
-      await db.query(
-        `INSERT INTO public.platform_grant_revocations
+        [tenant, school, grantId, ADMIN, next(), 'b'.repeat(64)],
+      );
+    }
+    const platformGrant = await grant(target, 'platform_operator');
+    await db.query(
+      `INSERT INTO public.platform_grant_revocations
            (grant_id, revoked_by, revoked_at, intent_id, request_digest)
          VALUES ($1, $2, now(), $3, $4)`,
-        [platformGrant, ADMIN, next(), 'c'.repeat(64)],
-      );
-      await apply(target, 'suspended');
-      assert.equal(await statusOf(target), 'suspended');
-    },
-  );
+      [platformGrant, ADMIN, next(), 'c'.repeat(64)],
+    );
+    await apply(target, 'suspended');
+    assert.equal(await statusOf(target), 'suspended');
+  });
 
   await scenario(
     'every role and grant write locks the identity row in the database',

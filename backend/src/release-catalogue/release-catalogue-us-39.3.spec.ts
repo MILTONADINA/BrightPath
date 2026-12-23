@@ -65,7 +65,18 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     const retained = RELEASE_CATALOGUE_ENTRIES.filter(
       (e) => e.deny_only === true,
     );
-    expect(retained).toHaveLength(5);
+    // Named, not counted: a row turning deny-only, or ceasing to be, shows which.
+    // The three drafts stay disabled until no release root enables them.
+    expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      'operations.signal_inventory.draft',
+      'profile.locale.evidence_submit',
+      'release.control.activate_manifest',
+      'release.control.admit_manifest',
+      'release.control.emergency_disable',
+      'release.control.list_receipts',
+      'release.control.rollback_manifest',
+      'release.manifest.draft',
+    ]);
     for (const entry of retained) {
       expect(
         gate(entry.binding, new Set([entry.catalogue_operation_id])),

@@ -276,6 +276,9 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // The grant-only teacher's by-id assessment read adds one immutable binding;
+  // it is not release admission.
+  'assessments.assessment.read': 'GET /api/v1/assessments/:id',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

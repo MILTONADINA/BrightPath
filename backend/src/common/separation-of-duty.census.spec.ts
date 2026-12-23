@@ -178,6 +178,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'scheduler.attendance.notice_dispatch',
   // SEC-090/092: read-only lockout disclosure; no second mutation actor.
   'security.lockouts.read',
+  // Grant-only teacher by-id assessment read: read-only; no second actor.
+  'assessments.assessment.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

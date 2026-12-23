@@ -17,7 +17,7 @@ its evidence-owed list; this file supersedes its tables as the current per-ID vi
 | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
 | `docs/audit/RECLASS_COMPARISON_20261129.md` | `0dfc08324040c2b84acd37d19d655f2442967545b4b8c6add2bdcb7bf330db67` |
-| `backend/src/release-catalogue/release-catalogue.entries.ts` | `3c18314036615b2d6f27235bf363b649dec6ce0490949daececafe1d9f34d724` |
+| `backend/src/release-catalogue/release-catalogue.entries.ts` | `cf0d9b4c72045096ce5562435e4cb1d64f46fabd83c27c37ea8e4d8b0d0bb6b9` |
 
 ## 1. The 19 compared classifications and their live register cells
 
@@ -84,7 +84,7 @@ operation enables nothing; a signed manifest must admit it.
 | 27 | `BP-ATTENDANCE-CORRECT-001` | 25 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.commit.read`, `attendance.mark.correct` |
 | 28 | `BP-ATTENDANCE-PROJECTION-001` | 27 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.session.list`, `attendance.session.read`, `attendance.session.roster` |
 | 29 | `BP-ASSESSMENT-DEFINE-001` | 20 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assessment_definition.change`, `academic.assessment_definition.define` |
-| 30 | `BP-GRADE-DRAFT-001` | 59 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `publication.grade.draft.cohort.read`, `publication.grade.draft.save` |
+| 30 | `BP-GRADE-DRAFT-001` | 59 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `assessments.assessment.read`, `publication.grade.draft.cohort.read`, `publication.grade.draft.save` |
 | 31 | `BP-GRADE-SUBMIT-001` | 62 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.submit` |
 | 32 | `BP-GRADE-APPROVE-001` | 57 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.decide`, `publication.grade.history.read` |
 | 33 | `BP-GRADE-PUBLISH-001` | 61 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.grade.publish`, `publication.grade.published.read` |

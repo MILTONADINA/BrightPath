@@ -34,16 +34,31 @@
     "1 real route or routed screen": "HOLDS. HTTP journey (screen.http.spec) and the routed screen test, which starts from the menu link.",
     "2 stored holder admitted in real wiring": "HOLDS for the list, naming and withdrawal routes (real services and route guards over a storage double). The candidates route is mocked in the portal test and not called by the journey; by code it admits the same school_administrator grant (backend/src/auth/role-grants/role-grant-school-authority.helper.ts).",
     "3 capability ids are emitted BP ids": "HOLDS by code. BP-GRANT-ISSUE-001 and BP-GRANT-REVOKE-001 are school_administrator capabilities (backend/src/auth/role-grants/first-school-role.catalogue.ts:202-203). No test of this brief calls the real GET /me/capabilities.",
-    "4 admitting record written by a product chain": "HOLDS by code. school_administrator is issuable on POST /access/role-grants (role-grants.dto.ts:37); the nominee's teacher grant is written through that route in the journey. The administrator's own row is seeded in the test.",
+    "4 admitting record written by a product chain": "HOLDS by code; the journey seeds the administrator's row. POST /access/role-grants (role-grants.controller.ts:81) runs issueRoleGrant (role-grant-issue.helper.ts:232), where only a live platform operator may issue school_administrator (ROLE_GRANTORS, first-school-role.catalogue.ts:308; grantorAuthorized, role-grant-rules.helper.ts:82-93), and writeRoleGrant inserts the SCHOOL row with that role (same file as the issuer). The seeded row (approver-grants.spec-helper.ts:228) lists fewer operations than that writer would; admission here reads the role column. The nominee's teacher grant is written through the route in the journey.",
     "5 way in": "HOLDS in non-release builds only. Menu 'School access' (apps/portal/src/hooks/useRoleNavigation/nav-admin.ts:37-38) then the Approvers tab (SchoolAccessTabs.tsx:38,41). Hidden in a production-mode build: the known, ruled fix to come.",
     "6 needed record can be produced": "HOLDS by code. The nominee needs a profile and a staff role grant at the school; the grant is given from the same School access screen."
   },
   "tests": [
-    { "command": "vitest run src/tests/pages/admin/role-grants/FR-073.approvers-panel.test.tsx", "last_line": "Tests  5 passed (5)" },
-    { "command": "jest src/approver-grants/approver-nominations.screen.http.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
-    { "command": "jest src/approver-grants/approver-nominations.http.spec.ts", "last_line": "Tests:       41 passed, 41 total" },
-    { "command": "jest src/approver-grants/approver-nominations.release.http.spec.ts", "last_line": "Tests:       23 passed, 23 total" },
-    { "command": "jest src/approver-grants/approver-nominations.grant-member.http.spec.ts", "last_line": "Tests:       8 passed, 8 total" }
+    {
+      "command": "vitest run src/tests/pages/admin/role-grants/FR-073.approvers-panel.test.tsx",
+      "last_line": "Tests  5 passed (5)"
+    },
+    {
+      "command": "jest src/approver-grants/approver-nominations.screen.http.spec.ts",
+      "last_line": "Tests:       1 passed, 1 total"
+    },
+    {
+      "command": "jest src/approver-grants/approver-nominations.http.spec.ts",
+      "last_line": "Tests:       41 passed, 41 total"
+    },
+    {
+      "command": "jest src/approver-grants/approver-nominations.release.http.spec.ts",
+      "last_line": "Tests:       23 passed, 23 total"
+    },
+    {
+      "command": "jest src/approver-grants/approver-nominations.grant-member.http.spec.ts",
+      "last_line": "Tests:       8 passed, 8 total"
+    }
   ],
   "checks": {
     "unbounded-queries": "PASS: 8350 backend files, 1722 findMany calls, zero unbounded",
@@ -52,7 +67,7 @@
   "findings": [],
   "follow_ups": [
     "Known and ruled: the tab is offered by build mode (SchoolAccessTabs.tsx:38); re-gate it on what the capability projection publishes.",
-    "The nominee picker lists every active person of the tenant, not the school's members (backend/src/auth/role-grants/role-grant-candidates-helper.ts:42-46, unchanged by this piece). It can offer people of another school, whose names the administrator sees, and naming them is then refused APPROVER_PERSON_NOT_IN_SCHOOL.",
+    "The nominee picker lists every active person of the tenant, not the school's members (backend/src/auth/role-grants/role-grant-candidates-helper.ts:42-46, unchanged by this piece). It can offer people of another school, whose names the administrator sees, and naming them is then refused APPROVER_PERSON_NOT_IN_SCHOOL. Not listed under findings: the route is unchanged by this piece and already shows the same administrator the same tenant-wide names in the Grant access workspace, and the server refuses the naming.",
     "FR-022 transitional label path (approver-grants-read.helper.ts, labelledAtSchool): a user_roles row with any label at the school, guardian or learner included, still makes an eligible nominee and keeps membership after the staff grant is revoked. Declared PROVISIONAL in the spec and no wider than dev, where the label row was the only test.",
     "FR-073 says every refusal shows its reason and code. A candidate lookup refusal goes through grantError (ApproverDialogs.tsx:64), which shows no code and calls a code it does not know an unconfirmed outcome.",
     "A failed list read shows approverError's write wording ('outcome could not be confirmed. Retry the same request') when there is no code (ApproversPanel.tsx:104, approvers-api.ts:79), not 'Could not load. Try again.'",
@@ -64,10 +79,11 @@
   ],
   "not_done": [
     "Dart SDK regeneration check (no dart in this container).",
-    "No type check: this branch changes no product file.",
+    "No type check: the verifier changed no product file. The hand-resolved SchoolAccessTabs.tsx was exercised by the routed test but not type-checked.",
     "The app's global APP_GUARD chain was not run; no test of this brief mounts it.",
     "No real database, browser or staging run.",
     "The named-permissions screen, routes and capability projection changes on this branch were not judged."
   ],
-  "owner_questions": []
+  "owner_questions": [],
+  "tests_note": "The brief's 42 HTTP specs are http (41) + screen (1). release (23) and grant-member (8) were run as well and pass."
 }

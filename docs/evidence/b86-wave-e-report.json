@@ -2,7 +2,16 @@
   "fr_010_on_batch_head": "RED on 7a0113f30a before any merge: 6 passed, 1 failed ('ships exactly the reviewed list A bindings'; extra /platform-admin/administrator-invitations)",
   "verdict": "PARTIAL",
   "out_of_lane": "OUT-OF-LANE: attendance (d0df64bb0f) is not merged; it conflicts in 16 files under backend/, scripts/ and supabase/ and carries two migrations. See the owner list.",
-  "head": "the commit that adds this report; the last code commit is 51e8818db6",
+  "head": "the commit that last changes this report; the last code commit is 51e8818db6",
+  "effect_of_merging": "In a release build the gate withholds every teaching route from EVERY role, not only teachers. Enabled screens (enabled-screens.ts) that now show 'Not available': for everyone /teacher/home, /teacher/dashboard, /teacher/attendance, /teacher/attendance/configured, /teacher/assessments, /teacher/grade-entry, /teacher/grade-entry/:assessmentId, /grades/class-entry; for a teacher-only account also /dashboard, /students, /attendance/tracker, /academic/assessment-definitions, /grades/manager. /attendance/configured/mark is enabled, mounts the same screen as /teacher/attendance/configured and is NOT gated. To overrule (navigation report): gate only on the operation that opens each screen.",
+  "clauses_by_branch": {
+    "portal bindings 2": "INV-TRUTH-001, INV-TRUTH-003, INV-TRUTH-015; FR-008, FR-009, FR-011 feature-35; FR-003, FR-013 feature-19; FR-024 feature-09; FR-003, FR-008 feature-54",
+    "portal bindings 1": "FR-017 feature-91; FR-028 feature-09; FR-020, FR-021 feature-52",
+    "first dashboard": "FR-005, FR-006, FR-009, FR-010, FR-014, FR-015 feature-41",
+    "portal grades": "PG-90-1, PG-90-2, PG-90-3 feature-90; PG-01-1 feature-01 (PG-01-2 and PG-01-3 not met, as that branch reports)",
+    "portal navigation": "wrote none; proposed FR-010 text in its report is unwritten",
+    "attendance": "not merged"
+  },
   "branches": [
     {"branch": "portal bindings 2", "tip": "5b8d8a6ae3", "merge_commit": "98f3ce7c2d", "conflicts": "none", "did": "merged"},
     {"branch": "portal bindings 1", "tip": "d97b2ce62a", "merge_commit": "d5e1e84cf3", "conflicts": "none", "did": "merged; rewrote the five superseded tests; MessageComposer not-available state and named selects; FeatureFlagsManager heading order"},
@@ -41,7 +50,8 @@
     "route and navigation set (before the last fixes): 104 of 107 files passed; the three red files were Dashboard and US-16.3 (fixed) and FR-010 (inherited)",
     "vitest related on changed sources (before the last fixes): 621 of 626 files passed; of the five red files three were fixed and two are listed in reds_left",
     "scripts/check-portal-release-calls.test.mjs: tests 21, pass 21, fail 0",
-    "portal typecheck: PASS, 0 errors"
+    "portal typecheck: PASS, 0 errors",
+    "tests that read source from disk (receipts, security, e2e contracts, web-session, auth and others): Test Files 1 failed | 327 passed (328); Tests 4 failed | 3229 passed (3233); the 4 are the emergency console cases in reds_left"
   ],
   "census": {
     "after_merges_before_wiring": "OK=87 UNCATALOGUED=4411 NOT-ENABLED=621 failures=5032 (inventory stale)",
@@ -51,8 +61,10 @@
   },
   "reds_left": [
     {"test": "FR-010.prototypeModulesAbsent.test.ts, list A bindings snapshot", "red_on_batch_head": true, "proof": "run on 7a0113f30a; same diff after the navigation merge. The wave adds only an export line and a blank line to navOperationBindings.ts. Reviewed snapshot not updated"},
-    {"test": "tests/pages/grantOnlyLanding.test.tsx 'grants with no bound screen are explained'", "red_on_batch_head": "inferred, not run", "proof": "test, SetupRequired and useCapabilities are unchanged; '/grades/class-entry' is bound to BP-GRADE-DRAFT-001 on the batch head, and the added gate is inactive in a test build"},
-    {"test": "tests/pages/communication/AnnouncementsPage.test.tsx row dates", "red_on_batch_head": "inferred, not run", "proof": "no file of it changed; passes with TZ=UTC (2 of 2), fails in local time"}
+    {"test": "tests/pages/grantOnlyLanding.test.tsx 'grants with no bound screen are explained'", "red_on_batch_head": "not run on 7a0113f30a", "proof": "same failure with the wave's two declaredEntryInRelease conditions removed from grantRouting.ts (1 failed, 9 passed), then restored; test, SetupRequired and useCapabilities have no diff, and '/grades/class-entry' is bound to BP-GRADE-DRAFT-001 on the batch head"},
+    {"test": "tests/pages/communication/AnnouncementsPage.test.tsx row dates", "red_on_batch_head": "depends on the timezone", "proof": "page and test have no diff; red in local time (America/Chicago), 2 of 2 pass with TZ=UTC"},
+    {"test": "tests/pages/communication/us-09.3-emergency-console.test.tsx, 4 cases", "red_on_batch_head": "not run; the cause is in unchanged files", "proof": "lib/api/comm-safety.ts fetchCommCapabilities returns an empty set, so the page always denies; comm-safety, the page, its hooks and the test have no diff from 7a0113f30a"},
+    {"test": "features/check_specs.py, 19 problems (anchor files outside write paths, all backend)", "red_on_batch_head": "not run; its failing inputs are unchanged", "proof": "features/anchors and docs/product have no diff from 7a0113f30a, and every listed problem names a backend anchor path"}
   ],
   "findings": [
     "A teacher with no legacy role rows (grant only), or a session released by the 8 second auth safety timeout, is not recognised as teacher-only, so shared screens mount; the server still authorizes",
@@ -69,6 +81,8 @@
   "LESSONS": [
     "Old tests red that no branch report named | updated | superseded tests listed by hand | run vitest related on changed sources | 35 failures found, then only reds_left",
     "Prefix strip read as UNPUBLISHED | screen reader resolves it | check-portal-release-calls.mjs value() cannot follow replace() | declarations test | red then 53 passed",
-    "Branch from another integration line in the brief | not merged, reported | tip diff not compared with lanes | merge-tree plus diff-vs-lanes preview at launch | 16 out-of-lane conflicts"
+    "Branch from another integration line in the brief | not merged, reported | tip diff not compared with lanes | merge-tree plus diff-vs-lanes preview at launch | 16 out-of-lane conflicts",
+    "Type errors arrived inside an accepted branch (two consent tests lacked timeout) | added it | the branch was accepted without the portal type check | run the portal typecheck before a branch is accepted | 0 -> 3 errors, then PASS",
+    "A date assertion depends on the machine timezone (AnnouncementsPage test) | not changed, listed | no TZ pinned in the vitest config | pin TZ=UTC in the test config (owner of the config) | red in local time, 2 of 2 under TZ=UTC"
   ]
 }

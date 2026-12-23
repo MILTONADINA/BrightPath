@@ -1,6 +1,12 @@
 {
   "for": "wiring owner",
   "branch": "feature/b86-wave-e-portal-20261222",
+  "effect_of_merging": {
+    "not_available_for_every_role_in_release": ["/teacher/home", "/teacher/dashboard", "/teacher/attendance", "/teacher/attendance/configured", "/teacher/assessments", "/teacher/grade-entry", "/teacher/grade-entry/:assessmentId", "/grades/class-entry"],
+    "not_available_for_teacher_only_accounts_in_release": ["/dashboard", "/students", "/attendance/tracker", "/academic/assessment-definitions", "/grades/manager"],
+    "same_screen_still_open": "/attendance/configured/mark mounts ConfiguredSessionMark without the gate",
+    "overrule_option": "gate only on the operation that opens each screen (docs/evidence/portal-navigation-report.json, picks_for_the_owner)"
+  },
   "enabled_screens_to_add_now": [],
   "enabled_screens_notes": [
     "Nothing was added to apps/portal/src/release/enabled-screens.ts and nothing is admitted.",

@@ -1,5 +1,5 @@
 {
-  "verdict": "ACCEPT",
+  "verdict": "FIX",
   "head": "da5f9caf5b",
   "compared_with": "dev c898248525 (merge base). dev is now b1381a0371: a trial merge has no conflict, and the capability, census and release-catalogue specs pass on it.",
   "base_branch_moved": "feature/school-capability-catalogue-addendum-20261223 moved to b5d1c2e136 during this check. Its diff from da5f9caf5b is comment lines only (school-capability.catalogue.ts, school-capability.sole-writer.spec.ts). The verdict is on the pinned da5f9caf5b.",
@@ -20,8 +20,8 @@
     {
       "id": 3,
       "criterion": "A retired id is never issued, held or published; relisting one turns the reader and issue cases red",
-      "result": "HOLDS",
-      "evidence": "Reader school-capability-holding.helper.ts:104, school read school-capability-schools.helper.ts:31, school list :206, projection :281. The only admitting use of a retired id is withdrawal (lifecycle.helper.ts:248). Some alumni and privacy routes still ask retired ids through their own sources, none of which reads a named grant row. Mutation: privacy.erasure.approve relisted in the catalogue gave 2 failures in FR-089 of the repo-contract test (reader, issue) and 2 in the catalogue spec. Restored, git status clean, 44 of 44 pass."
+      "result": "HOLDS (no retired id is issued, held or published); withdrawal of a stored one is broken by finding F1",
+      "evidence": "Reader school-capability-holding.helper.ts:104, school read school-capability-schools.helper.ts:31, school list :206, projection :281. The privacy routes reach the same school read (locale-policy/locale-policy-capability.service.ts:40), so for a retired privacy id they now refuse everyone, as FR-089 intends; the alumni event source is deny-all (alumni/alumni.module.ts:193). The only admitting use of a retired id is withdrawal (lifecycle.helper.ts:248), which F1 blocks in real wiring. Mutation: privacy.erasure.approve relisted in the catalogue gave 2 failures in FR-089 of the repo-contract test (reader, issue) and 2 in the catalogue spec. Restored, 44 of 44 pass."
     },
     {
       "id": 4,
@@ -32,14 +32,14 @@
     {
       "id": 5,
       "criterion": "Boarding rows bind no route; library line corrections",
-      "result": "HOLDS",
-      "evidence": "catalogue.ts:173-181. The only other source uses of these strings are audit action names (boarding/boarding-handover.helper.ts:171, boarding/boarding-welfare-event.helper.ts:165). Feature 23 lines 205-212 each name the id that now cites them (catalogue.ts:287-297)."
+      "result": "HOLDS, with two inaccuracies",
+      "evidence": "catalogue.ts:173-181. The only other source uses of these strings are audit action names (boarding/boarding-handover.helper.ts:171, boarding/boarding-welfare-event.helper.ts:165). Ten library citations moved (catalogue.ts:287-297), not nine; they match feature 23 lines 205-212, except that library.loss.correct cites 23:211, which names only record and review."
     },
     {
       "id": 6,
       "criterion": "Admitting cases use the real route with access_grants rows only; the retired list carries reason and ledger row",
-      "result": "HOLDS, with a note",
-      "evidence": "school-capability-grants.repo-contract.test.ts: HTTP through the real controller, RecentReauthGuard and ApproverPathSchoolGuard; only SupabaseGuard and the BFF session lookup stand in, and the step-up row is written by the elevation store. Admitted people hold access_grants rows only; the one user_roles seed is in a refusal case. Reverse pair at :998-1030 uses lms.quiz.accommodation.record. At da5f9caf5b the retired list gives its purpose in the catalogue (:567-571, FR-089) and its ledger row only in features/feature-30-principal-capabilities.md FR-089 (BM-155). b5d1c2e136 adds both in the code."
+      "result": "DOES NOT HOLD",
+      "evidence": "Admitting cases: school-capability-grants.repo-contract.test.ts uses HTTP through the real controller, RecentReauthGuard and ApproverPathSchoolGuard, and admitted people hold access_grants rows only (the one user_roles seed is in a refusal case; the reverse pair at :998-1030 uses lms.quiz.accommodation.record). But the test gives the BFF session id and the provider session id one value (:94 and :369 area), so it does not model real wiring and passes over F1. List entry: at da5f9caf5b the catalogue gives the retired list a purpose (:567-571, FR-089) but no ledger row; BM-155 is only in feature 30 FR-089. The comment-only b5d1c2e136 adds reason and ledger row in the code."
     },
     {
       "id": 7,
@@ -56,23 +56,44 @@
     {
       "id": 9,
       "criterion": "Spec tests and pins",
-      "result": "HOLDS",
+      "result": "HOLDS as run, but see F1: the route tests are green over a broken route",
       "evidence": "Repo-contract 44 of 44. school-capability-grants, approver-grants, G5.5 census, G3.3 and staging adapter run: 689 of 690, the red being ux-journeys/staging-release-catalogue.adapter.spec.ts, which also fails on untouched c898248525 (the list it receives here also carries the new ids). G5.5 pins 3246 and 174 at common/guards/release-operation-disabled.census.G5.5.spec.ts:61 and :86."
     }
   ],
   "not_one_school": [],
-  "findings": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH (fails closed: no bypass; every legitimate caller is refused)",
+      "title": "In real wiring both grant routes refuse every school administrator with 403 CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED",
+      "where": "backend/src/school-capability-grants/school-capability-grants.service.ts:50 and school-capability-grants.authority.helper.ts:88-105 (bindStepUp)",
+      "why": "bindStepUp looks up session_elevations by req.user.sessionId. For a browser session that is the provider token's session_id (auth/supabase.strategy.ts:294; auth/bff-session-authenticator.ts returns that principal). The step-up row is written under the BFF session id (auth/web-ceremonies/elevation-proof.helper.ts:227 with ctx.sessionId from ceremony-context.helper.ts:59), which is its own randomUUID (auth/bff-session.store.ts:167). The two never match, so no row is found. RecentReauthGuard uses the BFF id and passes, then the service refuses. Bearer callers are refused too (service.ts:52), so nobody can issue or withdraw.",
+      "proof": "Temporary probe on the repo-contract test giving the ceremony context and the elevation row a session id different from the principal's: '201, one row', 'is withdrawn through the route, once' and 'one step-up does not serve a second school' all got 403; the first shows code CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED. Test file restored.",
+      "regression": "Yes. bindStepUp is new in this branch; on dev c898248525 these routes did not look up a session id for a browser caller.",
+      "fix": "Take the id the guard used: bffSessionIdOf(req.user) (auth/bff-session-authenticator.ts:22), as release-authority-control.transport.helper.ts:51 does. In the route test give the BFF session and the provider session different ids, and run it red first. The test's stub principal is not registered by the authenticator, so it must be produced through BffSessionAuthenticator or BffRequestIntakeGuard for bffSessionIdOf to answer."
+    }
+  ],
   "follow_ups": [
     "catalogue.ts:425 tertiary.office.policy.record cites 62:120, which names a selected office policy but states no act of recording one and no scope for it. No route or table records it. Fix the citation, or confirm the policy is per school, before a route binds the id.",
     "catalogue.ts:337 lms.quiz.accommodation.record cites 71:133, which describes a partition and states no recording act.",
     "07:171 limits clinical content to a purpose-limited professional audience. The grant path checks staff membership only, so an administrator can give CLINICAL_CONTENT_READ to any staff member. A route that binds CLINICAL_* to this reader must add the professional check.",
-    "This piece adds the first requirement fields to the catalogue (18 rows). A release runtime will now show those ids to a grant holder where the school's signed profile lists the requirement (ux-journeys/verified-release-catalogue.adapter.ts, namedAt). Display only, but new against dev.",
+    "This piece adds the first requirement fields to the catalogue (18 rows, 16 distinct ids). A release runtime will show those ids to a grant holder where the school's signed profile lists the requirement (ux-journeys/verified-release-catalogue.adapter.ts, namedAt). On list A of FIRST_SCHOOL_PORTAL_V1: BP-ASSESSMENT-DEFINE-001, BP-FIN-CORRECTION-001, BP-FIN-VIEW-001, BP-PAYMENT-ALLOCATE-001. Display only, but new against dev.",
     "The reverse duty direction (a holder is refused as named approver) is proven by calling holdsForbiddenDuty, not through the naming route (repo-contract test :1001).",
     "Ledger row BM-155 is not in the repository, and the b5d1c2e136 comments point to merge-receipts/verifier-catalogue-addendum-da5f9caf5b.json, which is not in the repository either.",
-    "Two specs are red on dev itself: auth/principal-access.controller.response-shape.spec.ts and ux-journeys/staging-release-catalogue.adapter.spec.ts."
+    "Two specs are red on dev itself: auth/principal-access.controller.response-shape.spec.ts and ux-journeys/staging-release-catalogue.adapter.spec.ts.",
+    "A named payroll.recovery grant now ends at exit, although feature 29 FR-018 says restricted recovery authority persists despite exit. Feature 30 FR-085 records the conflict as ruled, owner to decide."
   ],
   "not_done": [
     "Gate sections [36], [43], [44], type check, lint and the other related spec groups were not run (owner order: spec tests only).",
     "No Docker or canonical backend run."
-  ]
+  ],
+  "six_points": {
+    "item": "school capability grant issue and withdraw",
+    "1_real_route_test": "holds",
+    "2_admits_stored_holder_in_real_wiring": "fails (F1)",
+    "3_screen_asks_BP_ids": "no screen in this piece",
+    "4_written_through_product_routes": "fails (F1)",
+    "5_way_in": "no screen in this piece",
+    "6_record_producible_on_the_chain": "fails (F1)"
+  }
 }

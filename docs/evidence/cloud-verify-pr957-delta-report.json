@@ -3,7 +3,11 @@
   "head": "81991d4c798e0d92aa28c5993baab61abb979f82",
   "scope": {
     "last_safe": "0ac73d7ef9",
-    "own_commits": ["a38be41e71", "fed9cac6dd", "c5c1aab43f"],
+    "own_commits": [
+      "a38be41e71",
+      "fed9cac6dd",
+      "c5c1aab43f"
+    ],
     "dev_in_head": "e42243e27c",
     "dev_now": "69ac3027d6 (moved, product code differs, not judged)",
     "product_delta": "Over the 77 non-test apps/portal/src files the piece changes against dev, the added and removed lines differ from those at 0ac73d7ef9 in one file only: teacherDeclarations.shared.ts ('/grades/manager' opens ['AssessmentsReadController_findAll'] to [])."
@@ -89,7 +93,7 @@
     },
     {
       "id": "six-point bar, J006",
-      "result": "1 holds (routed screen). 2 by code reading only: the published and list reads admit a stored grant; no backend test run (no backend files in the piece). 3 holds: BP-GRADE-PUBLISH-001 is in capability-ids.generated.json. 4 not checked in this delta. 5 holds: AppSidebar 'Grades' and the command palette. 6 not checked in this delta; see follow_ups 1."
+      "result": "1 holds (routed screen). 2 by code reading only: the published and list reads admit a stored grant; no backend test run (no backend files in the piece). 3 holds: BP-GRADE-PUBLISH-001 is in capability-ids.generated.json. 4 not shown: the only admitted case with the real page holds an admin label, so by the rule's wording it does not show this point; the stored grant chain was not checked. 5 holds: AppSidebar 'Grades' and the command palette. 6 not checked in this delta; see follow_ups 1."
     },
     {
       "id": "six-point bar, J045 correction",
@@ -98,19 +102,114 @@
     {
       "id": "tests and type check",
       "result": "PASS with the known red",
-      "judgement": "See tests. FR-010.everyBoundScreenEntry fails one case, and the only missing entry is /teacher/attendance/configured, as the brief expects until pull request 1008."
+      "judgement": "See tests: the files the own commits changed, the declarations and bound-entry tests, 17 unchanged files that exercise the grades route or the gate (139 tests, all pass), and the type check. FR-010.everyBoundScreenEntry fails one case, and the only missing entry is /teacher/attendance/configured, as the brief expects until pull request 1008."
     }
   ],
   "tests": [
-    { "file": "tests/pages/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.correction-screen.test.tsx", "last": "Tests  6 passed (6)" },
-    { "file": "tests/routes/FR-019.grade-list-release.test.tsx", "last": "Tests  3 passed (3)" },
-    { "file": "tests/wave-e/opening-operations.test.ts", "last": "Tests  25 passed (25)" },
-    { "file": "tests/wave-e/route-gate.release.test.tsx", "last": "Tests  147 passed (147)" },
-    { "file": "tests/wave-e/teacher-routes.release.test.tsx", "last": "Tests  57 passed (57)" },
-    { "file": "tests/portal-navigation/teacherEntries.release.test.tsx", "last": "Tests  27 passed (27)" },
-    { "file": "tests/portal-navigation/teacherEntries.declarations.test.ts", "last": "Tests  21 passed (21)" },
-    { "file": "components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx", "last": "Tests  1 failed | 54 passed (55)" },
-    { "file": "pnpm --filter @brightpath/portal typecheck", "last": "PASS (portal typecheck: 0 errors, baseline 0)" }
+    {
+      "file": "tests/pages/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.correction-screen.test.tsx",
+      "last": "Tests  6 passed (6)"
+    },
+    {
+      "file": "tests/routes/FR-019.grade-list-release.test.tsx",
+      "last": "Tests  3 passed (3)"
+    },
+    {
+      "file": "tests/wave-e/opening-operations.test.ts",
+      "last": "Tests  25 passed (25)"
+    },
+    {
+      "file": "tests/wave-e/route-gate.release.test.tsx",
+      "last": "Tests  147 passed (147)"
+    },
+    {
+      "file": "tests/wave-e/teacher-routes.release.test.tsx",
+      "last": "Tests  57 passed (57)"
+    },
+    {
+      "file": "tests/portal-navigation/teacherEntries.release.test.tsx",
+      "last": "Tests  27 passed (27)"
+    },
+    {
+      "file": "tests/portal-navigation/teacherEntries.declarations.test.ts",
+      "last": "Tests  21 passed (21)"
+    },
+    {
+      "file": "components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+      "last": "Tests  1 failed | 54 passed (55)"
+    },
+    {
+      "file": "components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.grantRouting.test.ts",
+      "last": "Tests  30 passed (30)"
+    },
+    {
+      "file": "components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "last": "Tests  7 passed (7)"
+    },
+    {
+      "file": "hooks/useCapabilities/list-a-route-ownership.test.ts",
+      "last": "Tests  12 passed (12)"
+    },
+    {
+      "file": "pages/grades/GradesManager.test.tsx",
+      "last": "Tests  4 passed (4)"
+    },
+    {
+      "file": "tests/a11y/first-school-academic.a11y.test.tsx",
+      "last": "Tests  6 passed (6)"
+    },
+    {
+      "file": "tests/components/mobile/BottomNavigation.test.tsx",
+      "last": "Tests  4 passed (4)"
+    },
+    {
+      "file": "tests/components/mobile/MobileNav.test.tsx",
+      "last": "Tests  2 passed (2)"
+    },
+    {
+      "file": "tests/components/navigation/CommandMenu.test.tsx",
+      "last": "Tests  7 passed (7)"
+    },
+    {
+      "file": "tests/pages/grades/GradesManager.test.tsx",
+      "last": "Tests  1 passed (1)"
+    },
+    {
+      "file": "tests/portal-navigation/teacherEntries.surfaces.test.tsx",
+      "last": "Tests  27 passed (27)"
+    },
+    {
+      "file": "tests/routes/FR-019.grade-list-route.test.tsx",
+      "last": "Tests  4 passed (4)"
+    },
+    {
+      "file": "tests/routes/J052-J054.grade-lifecycle-route.test.tsx",
+      "last": "Tests  6 passed (6)"
+    },
+    {
+      "file": "tests/unsaved-input/grade-config-round2.test.tsx",
+      "last": "Tests  2 passed (2)"
+    },
+    {
+      "file": "tests/wave-e/route-gate.walk.test.ts",
+      "last": "Tests  5 passed (5)"
+    },
+    {
+      "file": "tests/wave-e/route-gate.requests.release.test.tsx",
+      "last": "Tests  9 passed (9)"
+    },
+    {
+      "file": "tests/wave-e/mounted-sidebar.release.test.tsx",
+      "last": "Tests  2 passed (2)"
+    },
+    {
+      "file": "tests/pages/grantOnlyLanding.test.tsx",
+      "last": "Tests  11 passed (11)"
+    },
+    {
+      "file": "pnpm --filter @brightpath/portal typecheck",
+      "last": "PASS (portal typecheck: 0 errors, baseline 0)"
+    }
   ],
   "checks": {
     "unbounded-queries": "PASS: 8353 backend files, 1719 findMany calls, zero unbounded",
@@ -123,7 +222,7 @@
     "3. components/mobile/BottomNavigation.tsx lists 'teacher' for /grades/manager and has no canAccessRoute check, so it would now offer a teacher a tab that redirects. Nothing imports its only user, MobileLayout, so this is latent.",
     "4. Make the teacher cases in teacherEntries.release and teacher-routes.release say that they test the declaration filter or entry gate alone, or use the real role check.",
     "5. Add a grant-only case (no role row) to FR-019.grade-list-release so one test shows the list to a grant holder with the real page.",
-    "6. Merging dev 69ac3027d6 into this head is textually clean (git merge-tree), but dev changed tests/support/capability-stand-in.ts, which the correction test imports. Run the eight files again on the joined tree."
+    "6. Merging dev 69ac3027d6 into this head is textually clean (git merge-tree), but dev changed tests/support/capability-stand-in.ts, which the correction test imports. Run the files in tests again on the joined tree."
   ],
   "owner_questions": [],
   "not_done": [

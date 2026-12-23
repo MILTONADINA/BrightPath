@@ -5,6 +5,11 @@ import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from './comm-capability-grants';
+import {
+  isConversationSendRestricted,
+  isMessageRestricted,
+  type RestrictionEnforceClient,
+} from '../moderation/comm-moderation-restriction-enforce.helper';
 
 /** Reference queues carry no content; read only the scoped accepted snapshot. */
 export async function resolveOutboxBody(
@@ -24,6 +29,40 @@ export async function resolveOutboxBody(
     select: { body_sanitized: true },
   });
   return accepted?.body_sanitized ?? null;
+}
+
+/**
+ * FR-023 restriction gate, both FR-010 scopes: the message is withheld, or its sender
+ * may no longer send in its conversation. A raw SMS batch names no conversation.
+ */
+export async function isOutboxRowRestricted(
+  prisma: RestrictionEnforceClient & Pick<PrismaService, 'comm_messages'>,
+  row: ClaimedOutboxRow,
+  now: Date,
+): Promise<boolean> {
+  const tenantId = row.tenant_id;
+  if (!row.message_id) return false;
+  if (await isMessageRestricted(prisma, tenantId, row.message_id, now))
+    return true;
+  if (!row.recipient_operation_id) return false;
+  const accepted = await prisma.comm_messages.findFirst({
+    where: {
+      id: row.message_id,
+      tenant_id: tenantId,
+      organization_id: row.organization_id,
+      sender_principal_id: row.enqueued_by,
+    },
+    select: { conversation_id: true },
+  });
+  // No accepted snapshot: resolveOutboxBody refuses the row.
+  if (!accepted?.conversation_id) return false;
+  return isConversationSendRestricted(
+    prisma,
+    tenantId,
+    row.enqueued_by,
+    accepted.conversation_id,
+    now,
+  );
 }
 
 /** FR-023/FR-024: a queued conversation effect never inherits an acceptance-time grant. */

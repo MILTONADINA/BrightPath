@@ -1,0 +1,125 @@
+{
+  "verdict": "DONE",
+  "items": [
+    "J167"
+  ],
+  "decision_applied": "CTO under owner delegation, 2026-12-23 (owner-decisions record O81): payroll payee accounts are not stored; the export carries the staff id only. The brief and the decision agree.",
+  "base": "origin/dev 5e4c37e8127165ac0093d06c53676dcf546e93a7 (the brief's 44978dfb had moved). Wave c2 has no payroll or export code, so the branch does not depend on it.",
+  "touches": {
+    "money": "yes: payroll cohort membership (who is paid), the payroll bank file bytes and columns, the cohort-export payroll columns, and the cohort digest (backend/src/staff/payroll/payroll-documents.ts, payroll-staff-scope.helper.ts, payroll-run-persist.helper.ts, payroll-run-hydrate.helper.ts, backend/src/export/cohort-export-payroll.source.ts)",
+    "tenant_scope": "yes: the staff binding by tenant and school that replaces the payee-account lookup (payroll-staff-scope.helper.ts, predecessorMemberIds in payroll-run-persist.helper.ts)",
+    "permission": "no capability, role, guard or release entry changed",
+    "sign_in": "no"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC-J167-1",
+      "clause": "D29-NOPAYEE-001, features/feature-29-payroll.md",
+      "test": "backend/src/staff/payroll/payroll-no-payee-account.spec.ts :: AC-J167-1",
+      "red": "NotFoundException: Not Found Exception",
+      "green": "Tests: 7 passed, 7 total (whole file)",
+      "code": "backend/src/staff/payroll/payroll-staff-scope.helper.ts"
+    },
+    {
+      "criterion": "AC-J167-2",
+      "clause": "D29-NOPAYEE-001",
+      "test": "payroll-no-payee-account.spec.ts :: AC-J167-2 (no account read or written; freeze and source change refuse payeeAccountId)",
+      "red": "NotFoundException: Not Found Exception; Received promise rejected instead of resolved",
+      "green": "Tests: 7 passed, 7 total (whole file)",
+      "code": "backend/src/staff/dto/payroll.dto.ts; payroll-run-hydrate.helper.ts"
+    },
+    {
+      "criterion": "AC-J167-3",
+      "clause": "D29-NOPAYEE-002",
+      "test": "payroll-payee-injection.spec.ts :: refuses missing/tenant/school/deleted/row-injection staff; every staff lookup names the tenant, the school and live records; a record lost before the write transaction",
+      "red": "NotFoundException: Not Found Exception (lookup test). The refusal cases passed for the wrong reason before the code, so their red is by mutation: deleted, tenant and school predicates each removed, 2, 2 and 3 tests failed",
+      "green": "Tests: 40 passed, 40 total (whole file)",
+      "code": "backend/src/staff/payroll/payroll-staff-scope.helper.ts"
+    },
+    {
+      "criterion": "AC-J167-4",
+      "clause": "D29-NOPAYEE-002",
+      "test": "payroll-payee-injection.spec.ts :: AC-J167-4 (database spelling; two spellings are one person)",
+      "red": "NotFoundException: Not Found Exception; expect(received).toEqual(expected)",
+      "green": "Tests: 40 passed, 40 total (whole file)",
+      "code": "backend/src/staff/payroll/payroll-staff-scope.helper.ts"
+    },
+    {
+      "criterion": "AC-J167-5",
+      "clause": "D29-NOPAYEE-003",
+      "test": "payroll-no-payee-account.spec.ts :: AC-J167-5 (kept frozen member; new member checked)",
+      "red": "NotFoundException: Not Found Exception",
+      "green": "Tests: 7 passed, 7 total (whole file)",
+      "code": "backend/src/staff/payroll/payroll-run.repository.ts; payroll-run-persist.helper.ts"
+    },
+    {
+      "criterion": "AC-J167-6",
+      "clause": "D29-NOPAYEE-004",
+      "test": "payroll-no-payee-account.spec.ts :: AC-J167-6; backend/src/export/cohort-export-fr-008-fr-009-fr-010.spec.ts :: FR-010 money stays a currency-bearing decimal string",
+      "red": "expect(received).toEqual(expected) // deep equality, - Expected - 1 + Received + 1",
+      "green": "Tests: 7 passed, 7 total; Tests: 32 passed, 32 total",
+      "code": "backend/src/staff/payroll/payroll-documents.ts; backend/src/export/cohort-export-payroll.source.ts"
+    },
+    {
+      "criterion": "AC-J167-7",
+      "clause": "D29-NOPAYEE-001",
+      "test": "node docs/evidence/cloud-item-j167-pglite-probe.mjs <checkout root> [last migration to replay]; base run passes 20261222091000_receipt_reference_case_insensitive.sql",
+      "red": "without the migration: cohort member with no payee account: refused (null value in column \"payee_account_id\" ... violates not-null constraint)",
+      "green": "736 migrations, 0 failed: cohort member with no payee account: accepted; an unknown account still refused by the foreign key; update of a frozen member refused (append-only); row security enabled: true",
+      "code": "supabase/migrations/20261223120000_payroll_cohort_member_no_payee_account.sql"
+    }
+  ],
+  "runs_before_the_05_45_order": "Payroll, cohort-export, DTO-invariant specs: 103 suites, 939 tests passed, every changed source line covered. 10 of 10 mutants killed. tsc --noEmit --incremental false exit 0 on the final source. eslint exit 0 on the touched backend files.",
+  "gates_on_head": "green: [36][43][44] plus [8], [51], spec traceability, migration review, tenancy invariants, security inventories, jest mount scope (run on the code commit's tree); unbounded-queries and god-files on the final tree; wire-contract was red (stale inventory after the helper removal), regenerated and green. red: reachable-files manifest (scripts/masterpiece/reachable_files.json: missing payroll-staff-scope.helper.ts, extra payroll-payee-scope.helper.ts), left to the merge-time central script by the 05:45 order.",
+  "operation_catalogue": "No route added or removed and no entry added. The swagger build reported: PASS: operation catalogue matches the built artifact (sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 built_routes=2916 withheld=326).",
+  "design_choices": [
+    "employeeId is treated as staff.id: nothing in the code bound it to any record except the payee row, and the decision calls it the staff id.",
+    "A member must be a current (not soft-deleted) staff record at a new freeze; a member the predecessor version already froze is kept without a new read, so a leave or transfer does not block the linked version.",
+    "Bank file column is staff_id (was employee_id, payee_account_id, account_mask); the cohort-export payroll column payee_reference became staff_id too.",
+    "The table payroll_payee_accounts, the column and the PayrollPayeeVault name stay; only the NOT NULL was relaxed."
+  ],
+  "changed_assertions": [
+    "Bank file row: employee_id,payee_account_id,account_mask,currency,net_amount -> staff_id,currency,net_amount (payroll-fr-003, payroll-documents, requirement-rows 001-009, payee-injection specs).",
+    "Payee refusals (unknown, tenant, school, other staff account) -> staff refusals (unknown, tenant, school, deleted) with the same 404.",
+    "payroll-fr-027: sealed payee accounts -> no account row or reference anywhere, export bytes sealed; requirement-rows 023-030 likewise.",
+    "payroll-fr-006: the linked-version change is an employment version instead of a payee account.",
+    "Specs of the removed payee reads (sealedPayees, bounded take, paginated payee read, hydrate payees) removed with the code; the bounded-take file now checks the predecessor read.",
+    "Fixture employee ids emp-1/2/3 became staff UUIDs.",
+    "Two test titles that claimed a masked payee projection or an account cohort were reworded.",
+    "payroll-payee-injection \"export rechecks the payee staff relationship and writes nothing if it no longer resolves\" is removed with no replacement: export reads no member record again; the frozen cohort decides (feature 29, edge cases).",
+    "payroll-payee-injection \"a legitimate reference is retained, never copied into a new account or replaced by plaintext bank details\" is removed: there is no reference to retain (AC-J167-2 covers that no account is read or written)."
+  ],
+  "lane": "backend/src/staff/payroll/**, backend/src/staff/payroll.*.response-shape.spec.ts, backend/src/staff/dto/payroll.dto.ts, backend/src/export/cohort-export-payroll.source.ts and its fr-008 spec, backend/prisma/schema.prisma (one column), one migration, features/feature-29-payroll.md, two passages of PLATFORM_INVARIANTS_SPEC.md, backend/openapi.json, one Dart model, scripts/wire-contract-inventory.json",
+  "waits_on": [],
+  "commits": [
+    "c13853893d83b004e042d5b0ee7be22617980f1f spec",
+    "864a12dbbd61a7e9cdba1bb414010a917d049126 failing tests",
+    "e4e81cf6c9b2b8216f24189e28e0b7bec11ffe55 code",
+    "446d5fceb19cffd5caa375b7779f1751e051ab99 generated files"
+  ],
+  "owner_must_add": [
+    "Register and roadmap wording: BP-PAYROLL-BANK-EXPORT-001 and FR-003 still say account cohort and protected payee projection; D29-NOPAYEE governs. decisions.jsonl CTO-PAYROLL-PAYEE-001 and owner-decisions-20261222 item 12 are superseded by O81.",
+    "Payment initiation (FR-015, exact account authority) cannot be admitted without a destination account source; it stays disabled."
+  ],
+  "not_done": [
+    "Not Finished: no profile admits payroll or its export, so nothing is proven populated on dev.",
+    "No portal screen freezes a payroll run.",
+    "Real-PostgreSQL regression and the canonical Docker run: merge path.",
+    "Independent verifier ACCEPT (money and tenant scope): not requested by me.",
+    "verification-gatekeeper was not invoked: a builder starts no agent.",
+    "node scripts/generate-operation-catalogue.mjs --check: not run.",
+    "Join proof still needed on real PostgreSQL through real Prisma: freeze to export with a real staff row, and a sibling-school staff id refused.",
+    "apps/portal/src/integrations/supabase/types.ts still types payee_account_id as non-null. The generated-types-freshness job (.github/workflows/schema-validation.yml) runs on pull requests that add a migration and regenerates it with supabase gen types --local, which needs Docker: regenerate at the join."
+  ],
+  "for_other_owners": [
+    "backend/src/staff/payroll/payroll-payslip.service.ts:40-42: the member's userId is supplied by the preparer and decides who reads a payslip as self; bind it to staff.user_id.",
+    "backend/src/staff/payroll/payroll-run.service.ts createRun: rule sets, employment and compensation version ids and base amounts come from the request and are not checked against stored records.",
+    "backend/src/export/export.module.ts:75: the cohort-export payroll snapshot reader is still the unavailable default, so that export refuses everyone.",
+    "apps/portal/src/lib/csv/serializeCsv.test.ts:34: fixture text still shows the old columns (harmless).",
+    "backend/package.json:30 swagger:export needs application settings a fresh clone lacks; scripts/check-openapi-freshness.mjs:128-137 already holds placeholders and could offer a write mode.",
+    "Wave c2 also changes schema.prisma, openapi.json and the Dart client: regenerate at the join rather than hand-merge.",
+    "docs/audit/SEC-013_PAYROLL_PAYEE.md lines 28, 89 and 106 describe the removed payee-account behaviour."
+  ],
+  "outside_payroll_folder": "backend/src/export/cohort-export-payroll.source.ts (feature 52): column and port field payee_reference renamed to staff_id under O81; no spec named the column and no other remote branch had changed the file in the last 3 days.",
+  "database_binding": "No key in the database binds a cohort member to a school now: the old same-scope foreign key ran through the payee row and employee_id is text with no key to staff. The binding is the application lookup, proven against the in-memory double only."
+}

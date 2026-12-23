@@ -56,6 +56,9 @@ const drain = async (gen: AsyncGenerator<string>) => {
   return out;
 };
 
+/** The requester stays authorized at every page boundary. */
+const authorized = () => Promise.resolve(true);
+
 beforeEach(() => {
   readPage.mockReset();
   verify.mockReset();
@@ -66,7 +69,7 @@ describe('auditExportNdjson', () => {
   it('emits manifest, redacted facts and a trailer, scoping every page read to the tenant', async () => {
     readPage.mockResolvedValueOnce([row(1), row(2)]);
     const lines = (
-      await drain(auditExportNdjson(prisma, manifest(), scope()))
+      await drain(auditExportNdjson(prisma, manifest(), scope(), authorized))
     ).map((l) => JSON.parse(l));
     expect(lines.map((l) => l.type)).toEqual([
       'manifest',
@@ -100,6 +103,7 @@ describe('auditExportNdjson', () => {
           prisma,
           manifest(),
           scope({ schoolScoped: true, schoolId: 'sch-1' }),
+          authorized,
         ),
       )
     ).map((l) => JSON.parse(l));
@@ -126,6 +130,7 @@ describe('auditExportNdjson', () => {
           prisma,
           manifest({ last_sequence: 1 }),
           scope({ schoolScoped: true, schoolId: null }),
+          authorized,
         ),
       )
     ).map((l) => JSON.parse(l));
@@ -138,19 +143,22 @@ describe('auditExportNdjson', () => {
         prisma,
         manifest({ first_sequence: null, last_sequence: null, fact_count: 0 }),
         scope(),
+        authorized,
       ),
     );
     expect(empty).toHaveLength(2);
     expect(readPage).not.toHaveBeenCalled();
     readPage.mockResolvedValueOnce([]);
     expect(
-      await drain(auditExportNdjson(prisma, manifest(), scope())),
+      await drain(auditExportNdjson(prisma, manifest(), scope(), authorized)),
     ).toHaveLength(2);
   });
 
   it('pages forward from the last returned sequence', async () => {
     readPage.mockResolvedValueOnce([row(1)]).mockResolvedValueOnce([row(2)]);
-    const lines = await drain(auditExportNdjson(prisma, manifest(), scope()));
+    const lines = await drain(
+      auditExportNdjson(prisma, manifest(), scope(), authorized),
+    );
     expect(lines).toHaveLength(4);
     expect(readPage.mock.calls[1][2]).toBe(2);
   });

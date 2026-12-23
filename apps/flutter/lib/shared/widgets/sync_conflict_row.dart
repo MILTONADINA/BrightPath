@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/offline/conflict_resolution_retry.dart' show mayTryAgain;
 import '../../core/offline/sync_queue.dart';
+import '../../l10n/l10n_context.dart';
 
 /// One conflict decision with a bounded, non-PII summary. Never render the raw
 /// payload: grades, clinic visits, and messages can contain sensitive fields.
@@ -10,19 +12,24 @@ class SyncConflictRow extends StatelessWidget {
     required this.operation,
     required this.busy,
     required this.onKeepMine,
-    required this.onAcceptServer,
+    required this.onReview,
   });
 
   final SyncOperation operation;
   final bool busy;
   final VoidCallback onKeepMine;
-  final VoidCallback onAcceptServer;
+
+  /// Opens the conflicts screen. This row never discards the local change.
+  final VoidCallback onReview;
 
   @override
   Widget build(BuildContext context) {
+    final reviewLabel = context.l10n.syncNextReviewConflict;
     final label = _operationLabel(operation.table);
     final summary = _safeSummary(operation);
     final reference = _shortReference(operation.id);
+    // A refused add-only record is only sent again: nothing is kept over.
+    final send = mayTryAgain(operation) ? 'Try again' : 'Keep my changes';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -40,26 +47,26 @@ class SyncConflictRow extends StatelessWidget {
               children: [
                 _actionSemantics(
                   key: ValueKey('sync-conflict-keep-${operation.id}'),
-                  label: 'Keep my changes for $label, $summary, '
+                  label: '$send for $label, $summary, '
                       'reference $reference',
                   busy: busy,
                   onTap: onKeepMine,
                   child: FilledButton.icon(
                     icon: const Icon(Icons.upload),
-                    label: const Text('Keep my changes'),
+                    label: Text(send),
                     onPressed: busy ? null : onKeepMine,
                   ),
                 ),
                 _actionSemantics(
-                  key: ValueKey('sync-conflict-accept-${operation.id}'),
-                  label: 'Use the server version for $label, $summary, '
+                  key: ValueKey('sync-conflict-review-${operation.id}'),
+                  label: '$reviewLabel: $label, $summary, '
                       'reference $reference',
                   busy: busy,
-                  onTap: onAcceptServer,
+                  onTap: onReview,
                   child: OutlinedButton.icon(
-                    icon: const Icon(Icons.cloud_download),
-                    label: const Text('Use the server version'),
-                    onPressed: busy ? null : onAcceptServer,
+                    icon: const Icon(Icons.call_split),
+                    label: Text(reviewLabel),
+                    onPressed: busy ? null : onReview,
                   ),
                 ),
               ],
@@ -87,6 +94,11 @@ class SyncConflictRow extends StatelessWidget {
         child: ExcludeSemantics(child: child),
       );
 }
+
+/// The change named for a person: its kind, a safe summary and its reference.
+String describeConflictedChange(SyncOperation operation) =>
+    '${_operationLabel(operation.table)}, ${_safeSummary(operation)}, '
+    'reference ${_shortReference(operation.id)}';
 
 String _safeSummary(SyncOperation operation) {
   switch (operation.table) {

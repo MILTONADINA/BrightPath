@@ -4,9 +4,10 @@ import { EncryptionService } from '../../common/encryption.service';
 const SEALED_PREFIX = 'enc:v1:';
 
 /**
- * Payee bank-account data is sealed (AES-256-GCM, the shared EncryptionService)
- * wherever a payroll run is held at rest and opened only inside the process
- * that renders a bank file (FR-027). An unsealed value at rest is refused.
+ * Payroll documents (bank-file bytes and payslips) are sealed (AES-256-GCM, the
+ * shared EncryptionService) wherever they are held at rest and opened only
+ * inside the process that serves them (FR-027). An unsealed value at rest is
+ * refused. No payee account is stored (D29-NOPAYEE-001); the name is kept.
  */
 @Injectable()
 export class PayrollPayeeVault {

@@ -429,7 +429,7 @@
       "table": "academic_departments",
       "field": "established_date",
       "kind": "Date",
-      "serializer": "backend/src/university/university-dashboard.service.ts:40"
+      "serializer": "backend/src/university/university-dashboard.service.ts:47"
     },
     {
       "model": "academic_level_structures",
@@ -1073,14 +1073,14 @@
       "table": "course_enrollments",
       "field": "attendance_percentage",
       "kind": "Decimal",
-      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:11"
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:18"
     },
     {
       "model": "course_enrollments",
       "table": "course_enrollments",
       "field": "grade_points",
       "kind": "Decimal",
-      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:11"
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:18"
     },
     {
       "model": "credit_note_applications",
@@ -1577,14 +1577,14 @@
       "table": "hr_employments",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-linkage.service.ts:157"
+      "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
     },
     {
       "model": "hr_employments",
       "table": "hr_employments",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-linkage.service.ts:157"
+      "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
     },
     {
       "model": "hr_staff_assignments",
@@ -2319,21 +2319,21 @@
       "table": "payroll_calculations",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:164"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
     },
     {
       "model": "payroll_calculations",
       "table": "payroll_calculations",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:164"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
     },
     {
       "model": "payroll_cohort_inputs",
       "table": "payroll_cohort_inputs",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:147"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:146"
     },
     {
       "model": "payroll_corrections",
@@ -2368,21 +2368,21 @@
       "table": "payroll_lines",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:286"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:285"
     },
     {
       "model": "payroll_payee_accounts",
       "table": "payroll_payee_accounts",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-payee-scope.helper.ts:22"
+      "serializer": "NONE"
     },
     {
       "model": "payroll_payee_accounts",
       "table": "payroll_payee_accounts",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-payee-scope.helper.ts:22"
+      "serializer": "NONE"
     },
     {
       "model": "payroll_provider_evidence",
@@ -2403,28 +2403,28 @@
       "table": "payroll_rule_sets",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:344"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:330"
     },
     {
       "model": "payroll_rule_sets",
       "table": "payroll_rule_sets",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:344"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:330"
     },
     {
       "model": "payroll_runs",
       "table": "payroll_runs",
       "field": "period_end",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:89"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:88"
     },
     {
       "model": "payroll_runs",
       "table": "payroll_runs",
       "field": "period_start",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:89"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:88"
     },
     {
       "model": "payroll_settlements",

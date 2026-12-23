@@ -115,13 +115,40 @@ describe('RolesPermissionsController', () => {
       });
     });
 
-    it('still allows platform_admin when it is a tenant-global row in scope', async () => {
-      prisma.user_roles.findFirst.mockResolvedValue({ id: 'global-platform' });
+    // The double applies the query's user, tenant and role terms, so the answer
+    // follows what is asked for rather than what the mock was told to return.
+    it.each([
+      ['a tenant-filed platform_admin row', 'platform_admin', 't-A', false],
+      ['a global platform_admin row', 'platform_admin', null, false],
+      ['a tenant owner row (control)', 'owner', 't-A', true],
+    ])(
+      'INV-AUTHZ-350: a permission check for a target holding %s',
+      async (_name, role, tenantId, allowed) => {
+        const row = { id: 'held', user_id: 'target-user', role, tenantId };
+        prisma.user_roles.findFirst.mockImplementation(
+          ({
+            where,
+          }: {
+            where: {
+              user_id: string;
+              OR: Array<{ tenant_id: string | null }>;
+              role: { in: string[] };
+            };
+          }) =>
+            Promise.resolve(
+              where.user_id === row.user_id &&
+                where.OR.some((term) => term.tenant_id === row.tenantId) &&
+                where.role.in.includes(row.role)
+                ? { id: row.id }
+                : null,
+            ),
+        );
 
-      const result = await controller.checkPermission(req, dto());
+        const result = await controller.checkPermission(req, dto());
 
-      expect(result).toEqual({ allowed: true });
-    });
+        expect(result.allowed).toBe(allowed);
+      },
+    );
 
     it('grants per-entity permission for an in-tenant role', async () => {
       prisma.user_roles.findFirst.mockResolvedValue({ id: 'teacher-grant' });

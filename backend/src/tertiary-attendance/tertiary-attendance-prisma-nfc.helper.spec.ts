@@ -121,6 +121,22 @@ describe('reader batches (FR-012)', () => {
     );
   });
 
+  it('loads only the cards the batch tapped', async () => {
+    const t = setup();
+    await t.store.appendNfcReconciliation(scope, 'reader-1', {
+      ...provenance,
+      batch,
+      verdict: { code: null, signals: [] },
+    });
+    expect(t.db.attendance_nfc_cards.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          card_uid: { in: batch.signals.map((s) => s.cardUid) },
+        }),
+      }),
+    );
+  });
+
   it('refuses a batch outside the scope, reader or identity', async () => {
     const t = setup();
     await expect(

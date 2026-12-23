@@ -43,6 +43,7 @@ export class LmsGovernanceReads {
     page: PageWindow,
   ) {
     await this.governance.admitted(actor, family, 'read');
+    const { skip, take } = pageWindow(page.page, page.limit);
     const rows = await this.prisma.lms_governance_versions.findMany({
       where: {
         tenant_id: actor.tenantId,
@@ -50,7 +51,8 @@ export class LmsGovernanceReads {
         family,
       },
       orderBy: { version_no: 'desc' },
-      ...pageWindow(page.page, page.limit),
+      skip,
+      take,
     });
     return rows.map(governanceView);
   }

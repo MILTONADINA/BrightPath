@@ -126,6 +126,7 @@ export class PrismaTertiaryAttendanceNfc {
       const context = await new PrismaTertiaryAttendanceRoster(tx).nfcContext(
         scope,
         batch.sessionId,
+        batch.signals.map((s) => s.cardUid),
       );
       if (!context) notFound();
       // Recomputed under the lock: a verdict from the caller is not trusted.

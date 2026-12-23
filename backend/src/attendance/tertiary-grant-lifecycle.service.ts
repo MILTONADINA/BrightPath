@@ -139,13 +139,15 @@ export class TertiaryGrantLifecycleService {
       await requireNamedApprover(this.approvers, actor, FAMILY);
       const limit = query.limit ?? 25;
       const grants = this.prisma.tertiary_attendance_capability_grants;
+      const window = tertiaryCursorArgs(limit, query.cursor);
       const rows = await grants.findMany({
         where: {
           tenant_id: actor.tenantId,
           organization_id: actor.organizationId,
         },
         select: GRANT_VIEW,
-        ...tertiaryCursorArgs(limit, query.cursor),
+        ...window,
+        take: window.take,
       });
       const page = tertiaryPage(rows.map(grantView), limit);
       return { ...page, pagination: 'LIVE_KEYSET' };

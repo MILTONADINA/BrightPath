@@ -47,6 +47,7 @@ export class LmsGovernedRecordsReads {
     window: PageWindow,
   ) {
     await this.allow(actor, family);
+    const { skip, take } = pageWindow(window.page, window.limit);
     const rows: GovernedRow[] = await this.prisma.lms_governed_records.findMany(
       {
         where: {
@@ -57,7 +58,8 @@ export class LmsGovernedRecordsReads {
           stage: 'published',
         },
         orderBy: { version_no: 'desc' },
-        ...pageWindow(window.page, window.limit),
+        skip,
+        take,
       },
     );
     return rows.map(governedView);

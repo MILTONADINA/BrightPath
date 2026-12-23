@@ -11,6 +11,10 @@ import type {
   TertiaryAttendanceScope,
   TertiaryAttendanceStore,
 } from './tertiary-attendance-store.port';
+import {
+  TERTIARY_HISTORY_VERSION_CEILING,
+  wholeOrRefuse,
+} from './tertiary-attendance-ceiling.helper';
 
 type StoredVersion = Pick<
   Prisma.course_session_versionsGetPayload<Record<string, never>>,
@@ -119,8 +123,9 @@ export class PrismaTertiaryAttendanceHistory implements Pick<
         session_id: sessionId,
       },
       orderBy: { version: 'asc' },
+      take: TERTIARY_HISTORY_VERSION_CEILING + 1,
     });
-    return rows.map(project);
+    return wholeOrRefuse(rows, TERTIARY_HISTORY_VERSION_CEILING).map(project);
   }
 
   async appendSessionVersion(

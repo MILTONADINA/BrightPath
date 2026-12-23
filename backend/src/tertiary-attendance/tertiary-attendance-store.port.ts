@@ -288,6 +288,7 @@ export abstract class TertiaryAttendanceStore {
   abstract nfcContext(
     scope: TertiaryAttendanceScope,
     sessionId: string,
+    cardUids?: readonly string[],
   ): Promise<NfcContext | null>;
   abstract appendNfcBatch(
     scope: TertiaryAttendanceScope,

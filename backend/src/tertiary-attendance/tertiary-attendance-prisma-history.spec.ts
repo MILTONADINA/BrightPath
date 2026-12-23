@@ -75,6 +75,7 @@ describe('Prisma course-session history persistence', () => {
         session_id: 'session-1',
       },
       orderBy: { version: 'asc' },
+      take: 1001,
     });
   });
 
@@ -270,6 +271,7 @@ describe('Prisma course-session history persistence', () => {
       expect(f.tx.course_session_versions.findMany).toHaveBeenCalledWith({
         where: { ...where, session_id: 'session-1' },
         orderBy: { version: 'asc' },
+        take: 1001,
       });
       expect(f.tx.course_session_versions.findFirst).toHaveBeenCalledWith({
         where: { ...where, session_id: 'session-1', version: 2 },
@@ -304,6 +306,22 @@ describe('Prisma course-session history persistence', () => {
     ]);
     await expect(f.store.sessionHistory(scope, 'session-1')).rejects.toThrow(
       'Version conflict',
+    );
+  });
+});
+
+// A read that must be complete to be correct refuses over its ceiling; it never truncates.
+const over = (row: object, ceiling: number) =>
+  Array.from({ length: ceiling + 1 }, () => row);
+describe('session history ceiling', () => {
+  it('refuses a session history over the ceiling', async () => {
+    const f = fixture();
+    f.tx.course_session_versions.findMany.mockResolvedValue(over({}, 1000));
+    await expect(
+      f.store.sessionHistory(scope, 'session-1'),
+    ).rejects.toMatchObject({ code: 'VALIDATION.COLLECTION.TOO_LARGE' });
+    expect(f.tx.course_session_versions.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 1001 }),
     );
   });
 });

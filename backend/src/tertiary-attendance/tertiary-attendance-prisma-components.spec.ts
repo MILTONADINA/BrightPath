@@ -477,3 +477,34 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
     }
   });
 });
+
+// A read that must be complete to be correct refuses over its ceiling; it never truncates.
+const over = (row: object, ceiling: number) =>
+  Array.from({ length: ceiling + 1 }, () => row);
+describe('record aggregate ceiling', () => {
+  it.each(['course_attendance', 'course_attendance_corrections'] as const)(
+    'refuses an aggregate with %s over the ceiling',
+    async (table) => {
+      const db = database();
+      jest.spyOn(db.course_sessions, 'findFirst').mockResolvedValue(session);
+      jest.spyOn(db.course_attendance, 'findMany').mockResolvedValue([]);
+      jest
+        .spyOn(db.course_attendance_corrections, 'findMany')
+        .mockResolvedValue([]);
+      const read = jest
+        .spyOn(db[table], 'findMany')
+        .mockImplementation(
+          jest.fn().mockResolvedValue(over({ state: 'present' }, 10_000)),
+        );
+      await expect(
+        new PrismaTertiaryAttendanceReads(db).recordAggregate(
+          scope,
+          session.id,
+        ),
+      ).rejects.toMatchObject({ code: 'VALIDATION.COLLECTION.TOO_LARGE' });
+      expect(read).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10_001 }),
+      );
+    },
+  );
+});

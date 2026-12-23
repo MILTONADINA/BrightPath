@@ -17,6 +17,11 @@ import {
 } from './tertiary-attendance-prisma-bodies.helper';
 import type { NfcCard, NfcContext } from './tertiary-attendance-nfc.helper';
 import type { QrLearnerContext } from './tertiary-attendance-qr.helper';
+import {
+  TERTIARY_NFC_SESSION_BATCH_CEILING,
+  TERTIARY_SESSION_ROW_CEILING,
+  wholeOrRefuse,
+} from './tertiary-attendance-ceiling.helper';
 
 function strings(value: Prisma.JsonValue, name: string): string | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -105,9 +110,13 @@ export class PrismaTertiaryAttendanceRoster implements Pick<
     if (!challenge) return null;
     const sessionId = challenge.session_id;
     const members = await rosterMembers(this.db, scope, sessionId);
-    const signals = await this.db.attendance_capture_signals.findMany({
-      where: { ...scopeWhere(scope), session_id: sessionId, method: 'qr' },
-    });
+    const signals = wholeOrRefuse(
+      await this.db.attendance_capture_signals.findMany({
+        where: { ...scopeWhere(scope), session_id: sessionId, method: 'qr' },
+        take: TERTIARY_SESSION_ROW_CEILING + 1,
+      }),
+      TERTIARY_SESSION_ROW_CEILING,
+    );
     const answered = signals.filter(
       (s) => strings(s.signal_data, 'challengeId') === challengeId,
     );
@@ -143,15 +152,24 @@ export class PrismaTertiaryAttendanceRoster implements Pick<
   async nfcContext(
     scope: TertiaryAttendanceScope,
     sessionId: string,
+    cardUids?: readonly string[],
   ): Promise<NfcContext | null> {
     const session = await this.db.course_sessions.findFirst({
       where: { ...scopeWhere(scope), id: sessionId },
     });
     if (!session) return null;
     const members = await rosterMembers(this.db, scope, sessionId);
-    const rows = await this.db.attendance_nfc_cards.findMany({
-      where: scopeWhere(scope),
-    });
+    // A batch names at most 100 cards; only those can change its verdict.
+    const rows = wholeOrRefuse(
+      await this.db.attendance_nfc_cards.findMany({
+        where: {
+          ...scopeWhere(scope),
+          ...(cardUids ? { card_uid: { in: [...new Set(cardUids)] } } : {}),
+        },
+        take: TERTIARY_SESSION_ROW_CEILING + 1,
+      }),
+      TERTIARY_SESSION_ROW_CEILING,
+    );
     const cards: Record<string, NfcCard> = {};
     for (const row of rows)
       cards[row.card_uid] = {
@@ -160,9 +178,13 @@ export class PrismaTertiaryAttendanceRoster implements Pick<
         revoked: row.revoked,
         shared: row.shared,
       };
-    const batches = await this.db.attendance_nfc_batches.findMany({
-      where: { ...scopeWhere(scope), session_id: sessionId },
-    });
+    const batches = wholeOrRefuse(
+      await this.db.attendance_nfc_batches.findMany({
+        where: { ...scopeWhere(scope), session_id: sessionId },
+        take: TERTIARY_NFC_SESSION_BATCH_CEILING + 1,
+      }),
+      TERTIARY_NFC_SESSION_BATCH_CEILING,
+    );
     return {
       cards,
       enrolledPrincipalIds: profiles(members),

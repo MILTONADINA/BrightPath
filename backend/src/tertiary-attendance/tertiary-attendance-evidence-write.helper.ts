@@ -105,7 +105,11 @@ export async function submitNfcBatchEvidence(
   });
   const idempotencyKey = requireEvidenceIdempotencyKey(key);
   const scope = evidenceScope(actor, dto.organization_id);
-  const ctx = await store.nfcContext(scope, dto.session_id);
+  const ctx = await store.nfcContext(
+    scope,
+    dto.session_id,
+    dto.signals.map((s) => s.card_uid),
+  );
   if (!ctx) throw evidenceNotFound();
   const reader = await store.nfcReader(scope, dto.reader_id);
   const batch = toNfcBatch(scope, dto);

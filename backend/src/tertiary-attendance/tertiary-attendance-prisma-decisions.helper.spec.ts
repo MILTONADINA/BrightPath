@@ -551,3 +551,41 @@ describe('stored values are read strictly', () => {
     ).rejects.toThrow('Version conflict');
   });
 });
+
+// A read that must be complete to be correct refuses over its ceiling; it never truncates.
+const over = (row: object, ceiling: number) =>
+  Array.from({ length: ceiling + 1 }, () => row);
+describe('decision read ceilings', () => {
+  it.each([
+    ['course_attendance', 10_000],
+    ['course_attendance_corrections', 10_000],
+  ] as const)(
+    'refuses to decide with %s over the ceiling and writes nothing',
+    async (table, ceiling) => {
+      const t = setup();
+      const read = jest
+        .mocked(t.db[table].findMany)
+        .mockImplementation(jest.fn().mockResolvedValue(over(record, ceiling)));
+      await expect(commitAggregate(t)).rejects.toMatchObject({
+        code: 'VALIDATION.COLLECTION.TOO_LARGE',
+      });
+      expect(read).toHaveBeenCalledWith(
+        expect.objectContaining({ take: ceiling + 1 }),
+      );
+      expect(t.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a record with remarks over the ceiling', async () => {
+    const t = setup({ records: [record] });
+    const read = jest
+      .mocked(t.db.attendance_remarks.findMany)
+      .mockImplementation(
+        jest.fn().mockResolvedValue(over({ intent_id: null }, 1000)),
+      );
+    await expect(
+      t.store.captureRecord(scope, record.id, 'actor-1'),
+    ).rejects.toMatchObject({ code: 'VALIDATION.COLLECTION.TOO_LARGE' });
+    expect(read).toHaveBeenCalledWith(expect.objectContaining({ take: 1001 }));
+  });
+});

@@ -33,6 +33,8 @@ import {
   same,
   sessionVersion,
 } from './tertiary-attendance-prisma-values.helper';
+import { wholeOrRefuse } from './tertiary-attendance-ceiling.helper';
+import { TERTIARY_ATTENDANCE_BATCH_MAX_SESSIONS } from './dto/session-batch.dto';
 
 interface PublishedRow {
   session_id: string;
@@ -214,8 +216,12 @@ export class PrismaTertiaryAttendancePublication implements Pick<
       const sessions = await tx.course_sessions.findMany({
         where: { ...scopeWhere(scope), batch_id: batchId },
         select: { id: true },
+        take: TERTIARY_ATTENDANCE_BATCH_MAX_SESSIONS + 1,
       });
-      for (const session of sessions) {
+      for (const session of wholeOrRefuse(
+        sessions,
+        TERTIARY_ATTENDANCE_BATCH_MAX_SESSIONS,
+      )) {
         const moved = await tx.course_sessions.updateMany({
           where: {
             ...scopeWhere(scope),

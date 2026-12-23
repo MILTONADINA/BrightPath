@@ -14,6 +14,10 @@ import {
   committedBatch,
 } from './tertiary-attendance-prisma-batches.helper';
 import { conflict } from './tertiary-attendance-prisma-values.helper';
+import {
+  TERTIARY_SESSION_ROW_CEILING,
+  wholeOrRefuse,
+} from './tertiary-attendance-ceiling.helper';
 
 export function publications(value: Prisma.JsonValue): PublicationVersion[] {
   if (!Array.isArray(value)) conflict();
@@ -117,17 +121,25 @@ export class PrismaTertiaryAttendanceReads implements Pick<
           where: { ...scopeWhere(scope), id: sessionId },
         });
         if (!session) return null;
-        const records = await tx.course_attendance.findMany({
-          where: { ...scopeWhere(scope), session_id: sessionId },
-          orderBy: { id: 'asc' },
-        });
-        const corrections = await tx.course_attendance_corrections.findMany({
-          where: {
-            ...scopeWhere(scope),
-            record_id: { in: records.map((r) => r.id) },
-          },
-          orderBy: [{ version: 'asc' }, { id: 'asc' }],
-        });
+        const records = wholeOrRefuse(
+          await tx.course_attendance.findMany({
+            where: { ...scopeWhere(scope), session_id: sessionId },
+            orderBy: { id: 'asc' },
+            take: TERTIARY_SESSION_ROW_CEILING + 1,
+          }),
+          TERTIARY_SESSION_ROW_CEILING,
+        );
+        const corrections = wholeOrRefuse(
+          await tx.course_attendance_corrections.findMany({
+            where: {
+              ...scopeWhere(scope),
+              record_id: { in: records.map((r) => r.id) },
+            },
+            orderBy: [{ version: 'asc' }, { id: 'asc' }],
+            take: TERTIARY_SESSION_ROW_CEILING + 1,
+          }),
+          TERTIARY_SESSION_ROW_CEILING,
+        );
         const decisions: Record<string, DecisionState> = {};
         const committedIntentIds: string[] = [];
         for (const row of records) {

@@ -306,3 +306,82 @@ describe('shared scoped access', () => {
       expect(() => receiptText(value, 'a')).toThrow('Not found');
   });
 });
+
+// A read that must be complete to be correct refuses over its ceiling; it never truncates.
+const over = (row: object, ceiling: number) =>
+  Array.from({ length: ceiling + 1 }, () => row);
+describe('evidence context ceilings', () => {
+  const card = {
+    card_uid: 'c',
+    principal_id: 'pa',
+    revoked: false,
+    shared: false,
+  };
+  function contexts() {
+    const t = setup();
+    const cards = jest
+      .spyOn(t.db.attendance_nfc_cards, 'findMany')
+      .mockImplementation(jest.fn().mockResolvedValue([card]));
+    const batches = jest
+      .spyOn(t.db.attendance_nfc_batches, 'findMany')
+      .mockImplementation(jest.fn().mockResolvedValue([]));
+    jest.mocked(t.db.$queryRaw).mockResolvedValue([member('a', 'pa')]);
+    return { ...t, cards, batches };
+  }
+
+  it('loads only the tapped cards', async () => {
+    const t = contexts();
+    await t.store.nfcContext(scope, session.id, ['c', 'c', 'd']);
+    expect(t.cards).toHaveBeenCalledWith({
+      where: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+        card_uid: { in: ['c', 'd'] },
+      },
+      take: 10_001,
+    });
+  });
+
+  it('refuses the context with cards over the ceiling', async () => {
+    const t = contexts();
+    t.cards.mockImplementation(jest.fn().mockResolvedValue(over(card, 10_000)));
+    await expect(t.store.nfcContext(scope, session.id)).rejects.toMatchObject({
+      code: 'VALIDATION.COLLECTION.TOO_LARGE',
+    });
+  });
+
+  it('refuses the context with reader batches over the ceiling', async () => {
+    const t = contexts();
+    t.batches.mockImplementation(
+      jest.fn().mockResolvedValue(over({ batch_data: null }, 1000)),
+    );
+    await expect(t.store.nfcContext(scope, session.id)).rejects.toMatchObject({
+      code: 'VALIDATION.COLLECTION.TOO_LARGE',
+    });
+    expect(t.batches).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 1001 }),
+    );
+  });
+
+  it('refuses a QR context with signals over the ceiling', async () => {
+    const t = contexts();
+    jest
+      .spyOn(t.db.attendance_qr_challenges, 'findFirst')
+      .mockResolvedValue(qrRow);
+    const signals = jest
+      .spyOn(t.db.attendance_capture_signals, 'findMany')
+      .mockImplementation(
+        jest
+          .fn()
+          .mockResolvedValue(
+            over({ outcome: 'rejected', signal_data: null }, 10_000),
+          ),
+      );
+    await expect(
+      t.store.qrLearnerContext(scope, qrRow.id),
+    ).rejects.toMatchObject({ code: 'VALIDATION.COLLECTION.TOO_LARGE' });
+    expect(signals).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 10_001 }),
+    );
+  });
+});

@@ -47,6 +47,11 @@ import {
   json,
   notFound,
 } from './tertiary-attendance-prisma-values.helper';
+import {
+  TERTIARY_HISTORY_VERSION_CEILING,
+  TERTIARY_SESSION_ROW_CEILING,
+  wholeOrRefuse,
+} from './tertiary-attendance-ceiling.helper';
 
 const ACTIVE_STATES: readonly string[] = [
   'published',
@@ -102,17 +107,25 @@ async function effective(
   scope: TertiaryAttendanceScope,
   sessionId: string,
 ): Promise<{ decisions: Record<string, DecisionState>; intents: string[] }> {
-  const records = await tx.course_attendance.findMany({
-    where: { ...scopeWhere(scope), session_id: sessionId },
-    orderBy: { id: 'asc' },
-  });
-  const corrections = await tx.course_attendance_corrections.findMany({
-    where: {
-      ...scopeWhere(scope),
-      record_id: { in: records.map((r) => r.id) },
-    },
-    orderBy: [{ version: 'asc' }, { id: 'asc' }],
-  });
+  const records = wholeOrRefuse(
+    await tx.course_attendance.findMany({
+      where: { ...scopeWhere(scope), session_id: sessionId },
+      orderBy: { id: 'asc' },
+      take: TERTIARY_SESSION_ROW_CEILING + 1,
+    }),
+    TERTIARY_SESSION_ROW_CEILING,
+  );
+  const corrections = wholeOrRefuse(
+    await tx.course_attendance_corrections.findMany({
+      where: {
+        ...scopeWhere(scope),
+        record_id: { in: records.map((r) => r.id) },
+      },
+      orderBy: [{ version: 'asc' }, { id: 'asc' }],
+      take: TERTIARY_SESSION_ROW_CEILING + 1,
+    }),
+    TERTIARY_SESSION_ROW_CEILING,
+  );
   const decisions: Record<string, DecisionState> = {};
   const intents: string[] = [];
   for (const row of records) {
@@ -211,10 +224,14 @@ async function recordRow(
     where: { ...scopeWhere(scope), record_id: recordId },
     orderBy: { version: 'desc' },
   });
-  const remarks = await tx.attendance_remarks.findMany({
-    where: { ...scopeWhere(scope), record_id: recordId },
-    orderBy: { version: 'desc' },
-  });
+  const remarks = wholeOrRefuse(
+    await tx.attendance_remarks.findMany({
+      where: { ...scopeWhere(scope), record_id: recordId },
+      orderBy: { version: 'desc' },
+      take: TERTIARY_HISTORY_VERSION_CEILING + 1,
+    }),
+    TERTIARY_HISTORY_VERSION_CEILING,
+  );
   const remark = remarks.at(0);
   const session = await tx.course_sessions.findFirst({
     where: { ...scopeWhere(scope), id: record.session_id },

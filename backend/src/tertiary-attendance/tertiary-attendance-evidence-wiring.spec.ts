@@ -399,6 +399,11 @@ describe('FR-012 / US-85.7 NFC evidence wiring', () => {
           v.evidence_retained,
       ),
     ).toBe(true);
+    expect(s.store.nfcContext).toHaveBeenCalledWith(
+      expect.anything(),
+      SESSION,
+      ['CARD1', 'CARD1'],
+    );
     expect(s.evidence.appendNfcReconciliation).toHaveBeenCalledTimes(1);
     expect(s.store.appendSignal).not.toHaveBeenCalled();
   });

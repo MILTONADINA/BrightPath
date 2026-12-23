@@ -107,6 +107,7 @@ export class TertiaryRuleLifecycleService {
     return withTertiarySchema(async () => {
       await requireNamedApprover(this.approvers, actor, FAMILY);
       const limit = query.limit ?? 25;
+      const window = tertiaryCursorArgs(limit, query.cursor);
       const rows = await this.prisma.tertiary_attendance_policy_rules.findMany({
         where: {
           tenant_id: actor.tenantId,
@@ -114,7 +115,8 @@ export class TertiaryRuleLifecycleService {
           ...(query.kind ? { kind: query.kind } : {}),
         },
         select: RULE_VIEW,
-        ...tertiaryCursorArgs(limit, query.cursor),
+        ...window,
+        take: window.take,
       });
       const page = tertiaryPage(rows.map(ruleView), limit);
       return { ...page, pagination: 'LIVE_KEYSET' };

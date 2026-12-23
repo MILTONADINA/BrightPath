@@ -39,14 +39,14 @@ export function governedWorld() {
       },
       findMany: (query: Query) => {
         note(query.where);
-        return base.findMany(query);
+        return base.findMany({ ...query, take: query.take });
       },
       create: base.create,
       createMany: ({ data }: { data: Row[] }) =>
         Promise.all(data.map((row) => base.create({ data: row }))),
       updateMany: ({ where, data }: { where: Row; data: Row }) => {
         note(where);
-        return base.findMany({ where }).then((hit) => {
+        return base.findMany({ where, take: base.rows.length }).then((hit) => {
           hit.forEach((row) => Object.assign(row, data));
           return { count: hit.length };
         });

@@ -282,3 +282,22 @@ describe('published-session listing (FR-008)', () => {
     ).resolves.toMatchObject({ nextCursor: null });
   });
 });
+
+// A read that must be complete to be correct refuses over its ceiling; it never truncates.
+const over = (row: object, ceiling: number) =>
+  Array.from({ length: ceiling + 1 }, () => row);
+describe('publication session ceiling', () => {
+  it('refuses a batch with more sessions than a batch may hold', async () => {
+    const t = setup();
+    const read = jest
+      .mocked(t.db.course_sessions.findMany)
+      .mockImplementation(
+        jest.fn().mockResolvedValue(over({ id: 'session-1' }, 100)),
+      );
+    await expect(
+      t.store.commitPublication(scope, batch.id, commit),
+    ).rejects.toMatchObject({ code: 'VALIDATION.COLLECTION.TOO_LARGE' });
+    expect(read).toHaveBeenCalledWith(expect.objectContaining({ take: 101 }));
+    expect(t.sessions).not.toHaveBeenCalled();
+  });
+});

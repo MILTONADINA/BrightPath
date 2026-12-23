@@ -5,6 +5,7 @@ import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
 } from './exact-decimal.helper';
+import { listPriceListPlans } from './finance-subscription-catalog-plans.helper';
 
 const money = (value: unknown): string => {
   const minor = minorUnitsFromMoney(value ?? 0);
@@ -31,25 +32,7 @@ export class FinanceSubscriptionCatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
   async listPlans() {
-    const rows = await this.prisma.subscription_plans.findMany({
-      where: { is_active: true },
-      take: 200,
-      orderBy: { price_monthly: 'asc' },
-    });
-    return rows.map((p) => ({
-      id: p.id,
-      name: p.name,
-      code: p.code,
-      description: p.description ?? undefined,
-      tier: p.tier,
-      price_monthly: money(p.price_monthly),
-      price_annually: money(p.price_annually),
-      // FR-009: subscription_plans has no currency column, so the unit is
-      // unresolved (null) rather than a compiled-in USD. Open question F19-CUR-02.
-      currency: null,
-      max_students: p.max_students ?? undefined,
-      max_staff: p.max_staff ?? undefined,
-    }));
+    return listPriceListPlans(this.prisma, money);
   }
 
   async listAddons() {

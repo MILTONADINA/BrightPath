@@ -5620,6 +5620,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/payment-gateways/{gatewayId}/toggle',
     tags: ['Finance'],
   },
+  FinanceGovernanceController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/governance/drafts',
+    tags: ['Finance'],
+  },
+  FinanceGovernanceController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/finance/governance/drafts',
+    tags: ['Finance'],
+  },
+  FinanceGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/finance/governance/publications',
+    tags: ['Finance'],
+  },
   FinanceHouseholdsController_create: {
     method: 'POST',
     path: '/api/v1/finance/households',
@@ -11289,6 +11304,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/privacy/restrictions',
     tags: ['privacy'],
+  },
+  ProcurementGovernanceController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/procurement/governed/drafts',
+    tags: ['Finance'],
+  },
+  ProcurementGovernanceController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/finance/procurement/governed/drafts',
+    tags: ['Finance'],
+  },
+  ProcurementGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/finance/procurement/governed/drafts/{draftId}/publish',
+    tags: ['Finance'],
   },
   ProfileClaimsController_check: {
     method: 'POST',

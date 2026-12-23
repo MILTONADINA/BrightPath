@@ -1,0 +1,516 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-repair-finance-governance-wiring",
+  "base": "feature/q-finance-governance-20261223 @ 9ff5f9b5f29ef9df59a03c1f4dec1f81b314fdb6",
+  "branch": "feature/cloud-finance-governance-wiring-20261222",
+  "gates_run_at": "3281a7b23d4f06bdf3dee1a38ef0f86215cadf4f",
+  "generator": {
+    "failing": "Error: backend/src/finance/finance-governance.controller.ts: controller FinanceGovernanceController is not registered in any @Module controllers array (generate-operation-catalogue.mjs on the base)",
+    "passing": "sha256:f7da90094f0eaf0ffd94d6c30075be0c8c9bc37bedc698121cbd835458cc1c0b count=3332 unclassified=67 check"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 both governance controllers and providers registered in FinanceModule",
+      "clause": "INV-AUTHZ-167, FR-031/FR-032/FR-035",
+      "test": "backend/src/finance/finance.module.spec.ts: FR-031/FR-032/FR-035 registers both governance controllers and their services",
+      "red": "Tests: 1 failed, 8 passed, 9 total",
+      "green": "passes in the finance folder run (551 suites, 6947 tests)",
+      "code": "backend/src/finance/finance.module.ts:200"
+    },
+    {
+      "criterion": "AC2 six routes catalogued DISABLED: fragment, literal copy, equality test",
+      "clause": "FR-005, FR-035-AC-5 (ADR-007)",
+      "test": "backend/src/release-catalogue/release-catalogue-finance-governance.spec.ts: all three tests",
+      "red": "Tests: 3 failed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/finance/finance-governance.release-fragment.ts:71"
+    },
+    {
+      "criterion": "AC3 operation catalogue generator --check passes",
+      "clause": "generator refuses an unregistered controller",
+      "test": "node scripts/generate-operation-catalogue.mjs --check",
+      "red": "Error: backend/src/finance/finance-governance.controller.ts: controller FinanceGovernanceController is not registered in any @Module controllers array (generate-operation-catalogue.mjs on the base)",
+      "green": "sha256:f7da90094f0eaf0ffd94d6c30075be0c8c9bc37bedc698121cbd835458cc1c0b count=3332 unclassified=67 check",
+      "code": "backend/operation-catalogue.json"
+    },
+    {
+      "criterion": "AC4 sections [6], [36], [43], [44]",
+      "clause": "brief RECHECK-ONLY",
+      "test": "scripts/ci-local-gates.sh",
+      "red": "[36] FAIL: 3 backend suite(s) reach no product; [44] finance-legacy-plan-table.spec.ts: 1 > 0",
+      "green": "[6] FAIL; [36] PASS; [43] PASS; [44] PASS ([6] stays red: see gate_sections)",
+      "code": "backend/src/finance/finance-governance.pglite-runner.mjs, backend/src/finance/finance-legacy-plan-table.helper.ts"
+    },
+    {
+      "criterion": "AC5 the piece's own tests pass",
+      "clause": "brief RECHECK-ONLY",
+      "test": "jest src/finance src/openapi-nullable-string-contract.spec.ts G3.6",
+      "red": "see the other rows",
+      "green": "Test Suites: 551 passed; Tests: 6947 passed",
+      "code": "backend/src/finance/"
+    },
+    {
+      "criterion": "AC6 F5: restore notes for the two governance tables",
+      "clause": "INV-DATA (feature 14 migration review)",
+      "test": "node scripts/check-restore-note-dependencies.mjs --check; gate [73]",
+      "red": "closed by base commit 9ff5f9b5; no code change here",
+      "green": "PASS: restore-note dependencies - 293 notes, 0 problems; gate [73] PASS",
+      "code": "supabase/migrations/20261222122000_finance_governance_publication.sql (base)"
+    },
+    {
+      "criterion": "catalogued draft lists state their paging mode",
+      "clause": "INV-VERIFY-202",
+      "test": "backend/src/finance/finance-governance.spec.ts and procurement-governance.spec.ts",
+      "red": "Tests: 1 failed, 34 passed, 35 total; Tests: 1 failed, 63 passed, 64 total",
+      "green": "35 passed; 64 passed",
+      "code": "backend/src/finance/finance-governance-list.helper.ts:59"
+    },
+    {
+      "criterion": "price-list definitions read is bounded",
+      "clause": "gate [5]",
+      "test": "backend/src/finance/finance-subscription-catalog.service.spec.ts: FR-034 listPlans serves the price list",
+      "red": "Expected: 2 Received: undefined (Tests: 1 failed, 12 passed, 13 total)",
+      "green": "Tests: 13 passed, 13 total",
+      "code": "backend/src/finance/finance-subscription-catalog-plans.helper.ts:30"
+    },
+    {
+      "criterion": "legacy-table census is not source-only proof",
+      "clause": "INV-VERIFY-024",
+      "test": "gate [44]; backend/src/finance/finance-legacy-plan-table.spec.ts",
+      "red": "backend backend/src/finance/finance-legacy-plan-table.spec.ts: 1 > 0",
+      "green": "gate [44] PASS; a planted production read still failed the census",
+      "code": "backend/src/finance/finance-legacy-plan-table.helper.ts"
+    },
+    {
+      "criterion": "chain-replay suites name the product they test",
+      "clause": "gate [36]",
+      "test": "gate [36]; the three module-build-finance repo-contract suites",
+      "red": "FAIL: 3 backend suite(s) reach no product",
+      "green": "gate [36] PASS; Test Suites: 3 passed, Tests: 3 passed",
+      "code": "backend/src/finance/*.pglite-runner.mjs"
+    },
+    {
+      "criterion": "governed nullable strings are nullable in OpenAPI",
+      "clause": "OpenAPI nullable-string fidelity",
+      "test": "backend/src/openapi-nullable-string-contract.spec.ts",
+      "red": "publishes nullable TypeScript strings as nullable OpenAPI strings: Received + 37",
+      "green": "passes; openapi.json unchanged",
+      "code": "backend/src/finance/dto/governed-response.dto.ts:16"
+    },
+    {
+      "criterion": "draft content of the wrong shape is refused at the request boundary",
+      "clause": "CLAUDE.md rule 9, FR-035, gate G3.6 census",
+      "test": "backend/src/finance/finance-governance.spec.ts: FR-035 the draft request refuses content the school fields cannot hold",
+      "red": "Tests: 2 failed, 36 passed, 38 total (this test and the nullable contract)",
+      "green": "passes; G3.6 census passes",
+      "code": "backend/src/finance/finance-governance-contract.helper.ts:115"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/finance/finance-governed-routes.spec.ts",
+      "test": "FR-035-AC-5 every governed route carries finance roles and is refused in a release runtime",
+      "old": "guard.canActivate(route) rejects { code: ErrorCode.RELEASE_OPERATION_DISABLED, status: 404 }",
+      "new": "ReleaseOperationGuard resolves true (it defers for a catalogued entry) and ReleaseAdmissionGuard rejects { status: 503, response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' } }",
+      "why": "a DISABLED catalogue entry is no longer an unlisted route: it is refused by admission, not by the unlisted-route 404"
+    }
+  ],
+  "commits": [
+    "07c855a20c test(finance): require the governance controllers registered and catalogued DISABLED (FR-005, FR-035-AC-5)",
+    "85d973dff9 fix(finance): the governance draft pages state their paging mode (INV-VERIFY-202)",
+    "ac275e9920 feat(finance): mount the governance controllers and catalogue their routes DISABLED (FR-031, FR-032, FR-035)",
+    "fd304e19e4 chore(catalogue): regenerate the operation catalogue and OpenAPI document for the governance routes",
+    "e0154eaf7d fix(finance): the price-list definitions read carries a top-level take (gate [5])",
+    "7b6c23ee47 test(finance): the legacy-table census feeds each source to an imported analyser (gate [44])",
+    "04b61a8b80 test(finance): run the chain replay proofs from runner files that name the product (gate [36])",
+    "3281a7b23d fix(finance): state governed nullable strings and refuse ill-shaped draft content at the request boundary"
+  ],
+  "gate_sections": {
+    "1": {
+      "result": "PASS",
+      "last_line": "PASS (1331 files)"
+    },
+    "2": {
+      "result": "PASS",
+      "last_line": "PASS: 8235 source files scanned with four per-tree floors"
+    },
+    "3": {
+      "result": "PASS",
+      "last_line": "PASS (5004 files)"
+    },
+    "5": {
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "5a": {
+      "result": "PASS",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    "6": {
+      "result": "FAIL",
+      "last_line": "# duration_ms 18000.22818",
+      "note": "Build, receipt and release-catalogue check pass. Three reds: (a) HTTP census pin 158, now 164 (owner_must_add; a temporary copy with 164 passed 5/5); (b) portal release-call inventory STALE because of the new ids, CURRENT on the base (owner_must_add); (c) hosted-operator concurrency: initdb refuses to run as root in this container."
+    },
+    "8": {
+      "result": "PASS",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124"
+    },
+    "9": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "10": {
+      "result": "PASS",
+      "last_line": "PASS (15472 backend, 8411 portal, 797 flutter, 605 edge files scanned)"
+    },
+    "11": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "13": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "14": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "15a": {
+      "result": "PASS",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    "16": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "17": {
+      "result": "FAIL",
+      "last_line": "PASS (5/5, floor 5)",
+      "note": "Needs Docker (no daemon here): the PostgreSQL 17 proofs did not run. No migration changed on this branch."
+    },
+    "18": {
+      "result": "PASS",
+      "last_line": "PASS (5/5, floor 5)"
+    },
+    "23": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "25": {
+      "result": "PASS",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    "26": {
+      "result": "PASS",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    "27": {
+      "result": "FAIL",
+      "last_line": "A skipped check is the failure mode this file exists to prevent.",
+      "note": "packages/shared projection is stale against the new openapi.json (6 operations); packages/** is outside the lane. The Dart checks did not run: no dart on PATH."
+    },
+    "31": {
+      "result": "PASS",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    "33": {
+      "result": "PASS",
+      "last_line": "PASS (18/18 guard tests; 3390 test files clean)"
+    },
+    "34": {
+      "result": "PASS",
+      "last_line": "(87 detector selftest cases green)"
+    },
+    "34b": {
+      "result": "PASS",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    "35": {
+      "result": "PASS",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    "36": {
+      "result": "PASS",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    "37": {
+      "result": "PASS",
+      "last_line": "PASS: 19839 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    "38": {
+      "result": "PASS",
+      "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+    },
+    "39": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "41": {
+      "result": "FAIL",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "note": "PROFILE-R2 per-ID traceability drifts by one input hash (release-catalogue.entries.ts); CHECK OK on the base (owner_must_add). The 4 detector-contract failures happen on the base commit too in this container."
+    },
+    "42": {
+      "result": "PASS",
+      "last_line": "PASS: 94 DTO->column bounds across 1196 DTO files, 4097 bounded decorators, and 1307 Prisma models"
+    },
+    "43": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "44": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "45": {
+      "result": "PASS",
+      "last_line": "OK: 0 unchecked (baseline 0)"
+    },
+    "46": {
+      "result": "PASS",
+      "last_line": "PASS: 2230 whole request-object bindings across 1098 controllers use validated DTO classes"
+    },
+    "47": {
+      "result": "PASS",
+      "last_line": "PASS: 3099 Prisma date/money native types match 474 applied tables"
+    },
+    "48": {
+      "result": "FAIL",
+      "last_line": "PASS: control-plane proofs (115 tests, floor 114)",
+      "note": "Reachability manifest stale: 18 paths, 8 already stale on the base, the rest added here (owner_must_add)."
+    },
+    "49": {
+      "result": "PASS",
+      "last_line": "PASS: 2761 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+    },
+    "51": {
+      "result": "PASS",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    "52": {
+      "result": "PASS",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    "53": {
+      "result": "PASS",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    "54": {
+      "result": "PASS",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    "55": {
+      "result": "PASS",
+      "last_line": "PASS: 14598 executable sources contain no direct schema/privilege execution bypass"
+    },
+    "56": {
+      "result": "PASS",
+      "last_line": "PASS: 3211 operations / 3163 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    "57": {
+      "result": "PASS",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    "59": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "60": {
+      "result": "FAIL",
+      "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+      "note": "Needs Docker for the PostgreSQL class proof; the other checks in the section pass."
+    },
+    "62": {
+      "result": "PASS",
+      "last_line": "PASS: migration RLS lint \u2014 1469 public tables in 737 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    "63": {
+      "result": "PASS",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    "64": {
+      "result": "PASS",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    "67": {
+      "result": "PASS",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    "68": {
+      "result": "PASS",
+      "last_line": "PASS: no third-party source text in 1521 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    "69": {
+      "result": "PASS",
+      "last_line": "check-migration-order: PASS (737 migrations at HEAD, 2 added vs merge base, base newest 20261222091000)"
+    },
+    "72": {
+      "result": "FAIL",
+      "last_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION finance_procurement_versions.content - no versioned extension registration (validator, index plan, migration cases)",
+      "note": "Four Json content columns are unregistered extensions; also red on the base (owner_must_add)."
+    },
+    "73": {
+      "result": "PASS",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    "83": {
+      "result": "PASS",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    "84": {
+      "result": "FAIL",
+      "last_line": "PASS: 7085 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "note": "Two catalogue censuses (separation of duty, G3.3 first half); see owner_must_add."
+    },
+    "85": {
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    "86": {
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    "87": {
+      "result": "PASS",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "88": {
+      "result": "PASS",
+      "last_line": "PASS: 737 migrations replayed; 1476 public tables, 1935 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    "89": {
+      "result": "PASS",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    "90": {
+      "result": "PASS",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    "91": {
+      "result": "PASS",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    "92": {
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "93": {
+      "result": "FAIL",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+      "note": "Wire inventory stale and two unmapped total_amount fields; also red on the base (owner_must_add)."
+    },
+    "94": {
+      "result": "PASS",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    "97": {
+      "result": "PASS",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    "98": {
+      "result": "FAIL",
+      "last_line": "# duration_ms 304.212261",
+      "note": "Needs Docker."
+    },
+    "99": {
+      "result": "FAIL",
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "note": "Crypto inventory stale; also red on the base (owner_must_add)."
+    }
+  },
+  "other_checks": {
+    "backend_full_jest_at_04b61a8b": "Test Suites: 11 failed, 7074 passed, 7085 total; Tests: 15 failed, 75145 passed, 75160 total",
+    "of_those_11": "fixed by 3281a7b2: nullable-string contract, G3.6 census. Passed alone: progression-batch-run-ceiling (worker out of memory under load). Still red: the 8 below.",
+    "rerun_of_the_failed_suites_at_3281a7b2": "Test Suites: 8 failed, 3 passed, 11 total; Tests: 13 failed, 146 passed, 159 total. Failing: separation-of-duty census, G5.5 census, G3.3 catalogue scope census, G3.3 first half, production-mode admission census, FR-007, dto-invariants (FR-004), SEC-F18 timing (also fails on the base: 657 ms against a 250 ms budget).",
+    "finance_folder_at_3281a7b2_content": "jest src/finance + nullable contract + G3.6: Test Suites: 551 passed; Tests: 6947 passed",
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 at 3281a7b2",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "portal_tests_reading_openapi": "Test Files 2 passed; Tests 8 passed",
+    "container_setup": "installed openssh-client (gate [41] reconciliation tests need ssh-keygen), fetched full git history, semgrep 1.172.0 in a scratch venv. No Docker, no MCP tool call."
+  },
+  "owner_must_add": [
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:144",
+      "change": "add to the pinned id-to-binding map, before 'finance.fee_item.create': finance.governance_draft.create 'POST /api/v1/finance/governance/drafts'; finance.governance_draft.list 'GET /api/v1/finance/governance/drafts'; finance.governance_version.publish 'POST /api/v1/finance/governance/publications'; finance.procurement_draft.create 'POST /api/v1/finance/procurement/governed/drafts'; finance.procurement_draft.list 'GET /api/v1/finance/procurement/governed/drafts'; finance.procurement_draft.publish 'POST /api/v1/finance/procurement/governed/drafts/:draftId/publish'",
+      "verified": "temporary copy passed"
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts:95",
+      "change": "TWO_ACTOR_ENTRIES: finance.governance_draft.create and finance.governance_version.publish (proofs ['src/finance/finance-governance.spec.ts']), finance.procurement_draft.create and .publish (proofs ['src/finance/procurement-governance.spec.ts']); SINGLE_ACTOR_ENTRIES (line 167): finance.governance_draft.list, finance.procurement_draft.list",
+      "verified": "temporary copy passed"
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59,82",
+      "change": "COMPILED_BINDINGS 3241 -> 3247; TYPED_CATALOGUE_BINDINGS 169 -> 175",
+      "verified": "temporary copy passed"
+    },
+    {
+      "file": "scripts/release-artifact-http-census.test.mjs:128",
+      "change": "TYPED_CATALOGUE_BINDINGS 158 -> 164",
+      "verified": "temporary copy passed 5/5"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:766,767",
+      "change": "first half grows 88 -> 91: finance.due_policy.record, finance.provider.callback and finance.governance_draft.list enter it. Re-measure GUARD_IDS.length (73) and the last id (now finance.governance_draft.list); provider.callback and governance_draft.list have no rowOf row, so each needs a row or a reviewed NOT_PROVEN entry",
+      "verified": "not verified"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:93,113,122",
+      "change": "CATALOGUED_TENANT_ROUTES 119 -> 125; deciderOf returns NONE for the six governed routes, so it needs a reviewed decider for both controllers, plus DECIDER_COUNTS. REVIEW: these routes have no current-grant GUARD. Fund/provider draft and publish check the school grant in the service; procurement draft and list use the role scope; procurement publish refuses while PROCUREMENT_APPROVER_PORT is unbound",
+      "verified": "not verified"
+    },
+    {
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts",
+      "change": "regenerate the matrix: jest <file> --maxWorkers=3 --updateSnapshot; the six new operations class CONFORMANT (BFF session) or DESIGNED (bearer)",
+      "verified": "update mode in a scratch worktree: 3 tests passed"
+    },
+    {
+      "file": "backend/src/common/validation/authority-field-denylist.ts:88",
+      "change": "AUTHORITY_FIELD_DECLARATION_EXCEPTIONS, reviewed SCHOOL_LEAF_SELECTOR entries for finance/dto/finance-governance.dto.ts::FinanceGovernanceDraftDto.organization_id and ::FinanceGovernancePublicationDto.organization_id (check: finance-governance.controller.ts actor, scopeCoversOrganization, then requireGovernanceGrant) and finance/dto/procurement-governance.dto.ts::GovernedProcurementDraftDto.organization_id (check: procurement-governance.service.ts draft, scopeCoversOrganization)",
+      "verified": "not verified"
+    },
+    {
+      "file": "backend/src/common/domain-persistence-contract/json-boundary.helper.ts:56",
+      "change": "register finance_governance_drafts.content, finance_governance_versions.content, finance_procurement_drafts.content and finance_procurement_versions.content in JSON_EXTENSION_REGISTRY, each with a validator, a named index plan and migration cases (design work, not a pin)",
+      "verified": "not done"
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "change": "node scripts/check-wire-contract-roundtrip.mjs --write, then --update; finance_procurement_drafts.total_amount and finance_procurement_versions.total_amount stay unmapped (read by raw SQL, which the mapper does not follow) although the response DTO publishes decimal text: needs a reviewed decision",
+      "verified": "not verified"
+    },
+    {
+      "file": "generated inventories",
+      "change": "node scripts/masterpiece/reachability.py --write; node scripts/security-inventories.mjs --write; node scripts/check-portal-release-calls.mjs --write; node scripts/profile-r2-per-id-traceability.mjs --write",
+      "verified": "only the traceability diff was inspected (one hash line)"
+    },
+    {
+      "file": "packages/**",
+      "change": "node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write (needs the pinned Dart)",
+      "verified": "not done"
+    },
+    {
+      "file": "still open from module-build-finance-r3-report.json",
+      "change": "error-contract registration for FINANCE.PROCUREMENT.* and FINANCE.GOVERNANCE.*; portal screens with the invite-and-name-an-approver prompt; a binding for PROCUREMENT_APPROVER_PORT",
+      "verified": "not done"
+    }
+  ],
+  "not_done": [
+    "Gates [6], [27], [41], [48], [72], [84], [93], [99] stay red on this branch; the fix for each is outside the lane or a generated file (owner_must_add). The brief asks [6] to pass: it does not yet.",
+    "Gates [17], [60], [98] need Docker and could not complete; [28] and [28b] not run (canonical backend receipt needs Docker).",
+    "Not run because nothing on this branch feeds them: preflight, graph proof, [4], [7], [7b], [7c], [12], [19], [19b], [20], [21], [22], [24], [29], [30], [32], [40], [50], [58], [65], [66], [70], [71], [74]-[82], [95], [96].",
+    "No catalogue entry is enabled or admitted; no route has been exercised against a real database through HTTP."
+  ],
+  "design_choices": [
+    "Registered in FinanceModule, the piece's own module; app.module.ts unchanged.",
+    "PROCUREMENT_APPROVER_PORT left unbound, so procurement publication refuses until the owner binds it.",
+    "Entries carry BP-RELEASE-OPERATIONS-001 / BP-RELEASE-AC-005: FR-031, FR-032 and FR-035 add no register row. Operation ids are immutable once published, so check them now.",
+    "DISABLED means catalogued and never admitted: a release runtime answers 503 from admission instead of 404 for an unlisted route.",
+    "Draft pages now return pagination LIVE_KEYSET (INV-VERIFY-202 applies once the list routes are catalogued).",
+    "Gate [36]: the three chain-replay scripts moved unchanged, apart from their product require paths, into *.pglite-runner.mjs files (the repo pattern); their assertions are unchanged.",
+    "Gate [44]: the legacy-table analyser moved to finance-legacy-plan-table.helper.ts and the census feeds each source to it, as route-inventory.helper.ts does. No INV-VERIFY-024 exemption marker was added. The helper has no runtime caller.",
+    "Gate [5]: take: plans.length is exact because plan_definitions.tier is unique; the ineffective allow comment was removed.",
+    "Draft content is now shape-checked in the DTO (known school fields holding text, or up to 100 such rules): a wrong shape gets the validation error instead of FINANCE.GOVERNANCE.INVALID; family rules are unchanged in the service.",
+    "No attribution lines on commits and no pull request, as the rules file and the brief require."
+  ]
+}

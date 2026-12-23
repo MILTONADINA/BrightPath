@@ -125,7 +125,8 @@ assert.ok(
 // typed 151 -> 158; probes and generic sync unchanged.
 const NON_CATALOGUED_BINDINGS = 2751;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 158;
+// Feature 19 adds six governed finance routes, typed and DISABLED: 158 -> 164 (measured).
+const TYPED_CATALOGUE_BINDINGS = 164;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

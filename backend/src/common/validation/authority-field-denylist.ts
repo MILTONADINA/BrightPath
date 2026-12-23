@@ -773,6 +773,24 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'finance-collection/ledger/ledger-read-model.helper.ts reconcileByCurrency (leaf must be in the capability-guard school set, else 404)',
     },
+  'finance/dto/finance-governance.dto.ts::FinanceGovernanceDraftDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'finance/finance-governance.controller.ts actor (scopeCoversOrganization, else 403), then finance/finance-governance-store.helper.ts requireGovernanceGrant (a current grant at exactly this leaf; finance-governance.service.ts draft)',
+    },
+  'finance/dto/finance-governance.dto.ts::FinanceGovernancePublicationDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'finance/finance-governance.controller.ts actor (scopeCoversOrganization, else 403), then finance/finance-governance-publish.helper.ts publishGovernanceVersion (school-predicated draft read and a current grant at this leaf)',
+    },
+  'finance/dto/procurement-governance.dto.ts::GovernedProcurementDraftDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'finance/procurement-governance.service.ts draft (scopeCoversOrganization over the RolesGuard school scope, else 403 before any read; finance/procurement-governance.controller.ts createDraft)',
+    },
   'finance/dto/provider-money-messages-identity.dto.ts::ProviderOperationBaseDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',

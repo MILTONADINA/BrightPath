@@ -457,7 +457,7 @@
       "table": "academic_resource_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-resource-version-scope.helper.ts:28"
+      "serializer": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:284"
     },
     {
       "model": "academic_years",

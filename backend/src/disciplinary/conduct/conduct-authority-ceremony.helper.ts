@@ -10,7 +10,10 @@ import type { PrincipalActor } from '../../auth/principal-capabilities.guard';
 import { assertLeafSchool } from '../../auth/role-grants/role-grant-rules.helper';
 import type { ApproverFamily } from '../../approver-grants/approver-families';
 import { databaseNow } from '../../approver-grants/approver-grants-clock.helper';
-import { nominations } from '../../approver-grants/approver-grants-read.helper';
+import {
+  nominations,
+  schoolMember,
+} from '../../approver-grants/approver-grants-read.helper';
 import type { NamedApproverService } from '../../approver-grants/named-approver.service';
 import type {
   ConductAuthorityCeremonyDto,
@@ -121,16 +124,24 @@ export async function authorizeConductCeremony(
   if (!policy || policy.id !== dto.policy_version_id) authorityDenied();
 }
 
+/** The person who receives authority: active, and a member of that school.
+ * A member of another school only is refused like an unknown person (FR-022).
+ */
 export async function assertConductPrincipal(
   tx: ConductAuthorityTx,
   actor: PrincipalActor,
+  organizationId: string,
   principalId: string,
 ) {
   const principal = await tx.public_users.findFirst({
     where: { id: principalId, tenant_id: actor.tenantId, status: 'active' },
     select: { id: true },
   });
-  if (!principal) throw new NotFoundException('Principal not found');
+  if (
+    !principal ||
+    !(await schoolMember(tx, actor.tenantId, organizationId, principalId))
+  )
+    throw new NotFoundException('Principal not found');
 }
 
 export function ceremonyDigest(

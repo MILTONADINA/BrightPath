@@ -47,7 +47,12 @@ export class ConductSafetyAssignmentService {
         const replay = await replayConductCeremony(tx, actor, dto, digest);
         if (replay) return replay;
         if (dto.expected_version !== 0) versionConflict();
-        await assertConductPrincipal(tx, actor, dto.principal_id);
+        await assertConductPrincipal(
+          tx,
+          actor,
+          dto.organization_id,
+          dto.principal_id,
+        );
         const row = await tx.conduct_safety_assignments.create({
           data: {
             tenant_id: actor.tenantId,
@@ -119,7 +124,12 @@ export class ConductSafetyAssignmentService {
         const replay = await replayConductCeremony(tx, actor, dto, digest);
         if (replay) return replay;
         if (action === 'reinstate')
-          await assertConductPrincipal(tx, actor, row.user_id);
+          await assertConductPrincipal(
+            tx,
+            actor,
+            dto.organization_id,
+            row.user_id,
+          );
         const changed = await tx.conduct_safety_assignments.updateMany({
           where: {
             id,

@@ -10,6 +10,7 @@ import type {
 } from './conduct-authority.dto';
 import {
   recordConductCeremony,
+  versionConflict,
   type ConductAuthorityTx,
 } from './conduct-authority-ceremony.helper';
 export function loadPurposeGrant(
@@ -74,6 +75,45 @@ export async function appendPurposeGrant(
     digest,
     grant.id,
     previousVersion,
+    grant.version,
+  );
+}
+
+/** One immutable denial fact for exactly this grant; a second is a conflict. */
+export async function withdrawPurposeGrant(
+  tx: ConductAuthorityTx,
+  actor: PrincipalActor,
+  dto: ConductAuthorityCeremonyDto,
+  grant: { id: string; version: number },
+  digest: string,
+  now: Date,
+) {
+  const withdrawn = await tx.conduct_purpose_withdrawals.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: dto.organization_id,
+      grant_id: grant.id,
+    },
+    select: { id: true },
+  });
+  if (withdrawn) versionConflict();
+  await tx.conduct_purpose_withdrawals.create({
+    data: {
+      tenant_id: actor.tenantId,
+      organization_id: dto.organization_id,
+      grant_id: grant.id,
+      withdrawn_by: actor.principalId,
+      created_at: now,
+    },
+  });
+  return recordConductCeremony(
+    tx,
+    actor,
+    dto,
+    'purpose.withdraw',
+    digest,
+    grant.id,
+    grant.version,
     grant.version,
   );
 }

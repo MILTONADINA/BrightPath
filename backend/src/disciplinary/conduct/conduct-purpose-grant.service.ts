@@ -6,6 +6,7 @@ import type { PrincipalActor } from '../../auth/principal-capabilities.guard';
 import {
   loadPurposeGrant,
   appendPurposeGrant,
+  withdrawPurposeGrant,
 } from './conduct-purpose-grant-write.helper';
 import {
   ConductAuthorityCeremonyDto,
@@ -17,7 +18,6 @@ import {
   assertIndependent,
   authorizeConductCeremony,
   ceremonyDigest,
-  recordConductCeremony,
   replayConductCeremony,
   versionConflict,
   type ConductAuthorityTx,
@@ -52,7 +52,12 @@ export class ConductPurposeGrantService {
         const prior = await replayConductCeremony(tx, actor, dto, digest);
         if (prior) return prior;
         if (dto.expected_version !== 0) versionConflict();
-        await assertConductPrincipal(tx, actor, dto.principal_id);
+        await assertConductPrincipal(
+          tx,
+          actor,
+          dto.organization_id,
+          dto.principal_id,
+        );
         return appendPurposeGrant(
           tx,
           actor,
@@ -90,7 +95,12 @@ export class ConductPurposeGrantService {
         const prior = await replayConductCeremony(tx, actor, dto, digest);
         if (prior) return prior;
         if (dto.expected_version !== grant.version) versionConflict();
-        await assertConductPrincipal(tx, actor, grant.principal_id);
+        await assertConductPrincipal(
+          tx,
+          actor,
+          dto.organization_id,
+          grant.principal_id,
+        );
         const successor = await tx.conduct_purpose_grants.findFirst({
           where: {
             tenant_id: actor.tenantId,
@@ -141,34 +151,7 @@ export class ConductPurposeGrantService {
         const prior = await replayConductCeremony(tx, actor, dto, digest);
         if (prior) return prior;
         if (dto.expected_version !== grant.version) versionConflict();
-        const withdrawn = await tx.conduct_purpose_withdrawals.findFirst({
-          where: {
-            tenant_id: actor.tenantId,
-            organization_id: dto.organization_id,
-            grant_id: grant.id,
-          },
-          select: { id: true },
-        });
-        if (withdrawn) versionConflict();
-        await tx.conduct_purpose_withdrawals.create({
-          data: {
-            tenant_id: actor.tenantId,
-            organization_id: dto.organization_id,
-            grant_id: grant.id,
-            withdrawn_by: actor.principalId,
-            created_at: now,
-          },
-        });
-        return recordConductCeremony(
-          tx,
-          actor,
-          dto,
-          'purpose.withdraw',
-          digest,
-          grant.id,
-          grant.version,
-          grant.version,
-        );
+        return withdrawPurposeGrant(tx, actor, dto, grant, digest, now);
       },
     );
   }

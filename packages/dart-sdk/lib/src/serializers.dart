@@ -60,9 +60,12 @@ import 'package:brightpath_api/src/model/academic_publication_learner_base_versi
 import 'package:brightpath_api/src/model/academic_publication_moderate_grade_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_current200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_controller_pending200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_template200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_current_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_draft_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_pending_draft_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_pending_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_response_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_template_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_publish_grade_dto.dart';
@@ -5291,9 +5294,12 @@ part 'serializers.g.dart';
   AcademicPublicationModerateGradeDto,
   AcademicPublicationPolicyControllerCurrent200Response,
   AcademicPublicationPolicyControllerDraft201Response,
+  AcademicPublicationPolicyControllerPending200Response,
   AcademicPublicationPolicyControllerTemplate200Response,
   AcademicPublicationPolicyCurrentDto,
   AcademicPublicationPolicyDraftDto,
+  AcademicPublicationPolicyPendingDraftDto,
+  AcademicPublicationPolicyPendingDto,
   AcademicPublicationPolicyResponseDto,
   AcademicPublicationPolicyTemplateDto,
   AcademicPublicationPublishGradeDto,

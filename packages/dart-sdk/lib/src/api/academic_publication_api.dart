@@ -23,6 +23,7 @@ import 'package:brightpath_api/src/model/academic_publication_grades_controller_
 import 'package:brightpath_api/src/model/academic_publication_moderate_grade_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_current200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_controller_pending200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_template200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_publish_grade_dto.dart';
@@ -975,6 +976,7 @@ class AcademicPublicationApi {
   ///
   ///
   /// Parameters:
+  /// * [idempotencyKey]
   /// * [academicPublicationPolicyDraftDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -987,6 +989,7 @@ class AcademicPublicationApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicPublicationPolicyControllerDraft201Response>>
       academicPublicationPolicyControllerDraft({
+    required String idempotencyKey,
     required AcademicPublicationPolicyDraftDto
         academicPublicationPolicyDraftDto,
     CancelToken? cancelToken,
@@ -1000,6 +1003,7 @@ class AcademicPublicationApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -1076,11 +1080,94 @@ class AcademicPublicationApi {
     );
   }
 
+  /// Read the unsigned draft awaiting a second signer, or explicit null
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationPolicyControllerPending200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AcademicPublicationPolicyControllerPending200Response>>
+      academicPublicationPolicyControllerPending({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/academic-publication/policy/drafts/pending';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicPublicationPolicyControllerPending200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicPublicationPolicyControllerPending200Response),
+            ) as AcademicPublicationPolicyControllerPending200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationPolicyControllerPending200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Sign school policy and atomically supersede prior signed version (BP-ASSESSMENT-POLICY-001)
   ///
   ///
   /// Parameters:
   /// * [id]
+  /// * [idempotencyKey]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1093,6 +1180,7 @@ class AcademicPublicationApi {
   Future<Response<AcademicPublicationPolicyControllerDraft201Response>>
       academicPublicationPolicyControllerSign({
     required String id,
+    required String idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1108,6 +1196,7 @@ class AcademicPublicationApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
       extra: <String, dynamic>{

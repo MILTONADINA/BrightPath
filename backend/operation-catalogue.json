@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:be4d83e0c78aeb812912e2e1d520c6f253c7b14b6853bba8bbf4f1039d7c85d5",
+  "count": 3327,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1600,6 +1600,20 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/academic-publication/policy/current",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic-publication/policy/drafts/pending",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/policy/drafts/pending",
       "owning_module": "academic-publication",
       "auth_class": "supabase-session",
       "guards": [

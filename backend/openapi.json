@@ -204913,10 +204913,83 @@
         ]
       }
     },
+    "/api/v1/academic-publication/policy/drafts/pending": {
+      "get": {
+        "operationId": "AcademicPublicationPolicyController_pending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationPolicyPendingDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Current school administrator grant required"
+          },
+          "409": {
+            "description": "ACADEMIC.POLICY.CONFLICT"
+          },
+          "422": {
+            "description": "ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the unsigned draft awaiting a second signer, or explicit null",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
     "/api/v1/academic-publication/policy/drafts": {
       "post": {
         "operationId": "AcademicPublicationPolicyController_draft",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -204995,6 +205068,14 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -303545,7 +303626,7 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling"
+            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413"
           },
           "disposed_verify": {
             "maxItems": 100,
@@ -352454,6 +352535,101 @@
           "bulk_attendance_enabled",
           "bulk_grade_draft_enabled",
           "template"
+        ]
+      },
+      "AcademicPublicationPolicyPendingDraftDto": {
+        "type": "object",
+        "properties": {
+          "moderation_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "appeal_evidence_minimum": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "bulk_attendance_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "bulk_grade_draft_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "signed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "signed_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "superseded_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "drafted_by_you": {
+            "type": "boolean",
+            "description": "True when the reader drafted it and cannot sign"
+          }
+        },
+        "required": [
+          "moderation_required",
+          "appeal_enabled",
+          "appeal_window_days",
+          "appeal_evidence_minimum",
+          "bulk_attendance_enabled",
+          "bulk_grade_draft_enabled",
+          "id",
+          "version",
+          "signed_at",
+          "signed_by",
+          "superseded_at",
+          "drafted_by",
+          "drafted_by_you"
+        ]
+      },
+      "AcademicPublicationPolicyPendingDto": {
+        "type": "object",
+        "properties": {
+          "draft": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AcademicPublicationPolicyPendingDraftDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "draft"
         ]
       },
       "AcademicPublicationPolicyDraftDto": {

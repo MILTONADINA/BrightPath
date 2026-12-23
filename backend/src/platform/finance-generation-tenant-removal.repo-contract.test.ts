@@ -94,7 +94,12 @@ describe('finance generation trigger on tenant removal (FR-019)', () => {
     expect(full.error).toBeNull();
     expect(full.tenantLeft).toBe(0);
     expect(Object.values(full.left).filter((n) => n !== 0)).toEqual([]);
+    // PostgreSQL deletes the generation row before any cascaded row's trigger
+    // fires, so "bumps nothing" shows as: it had one, gets none back, and no
+    // write for this tenant survives.
+    expect(full.hadGeneration).toBe(true);
     expect(full.keptGeneration).toBe(false);
+    expect(full.ownWrites).toBe(0);
   });
 
   it('AC1: removes a tenant that held all fifteen once the two blocked ones are cleared in the same transaction', () => {
@@ -115,13 +120,6 @@ describe('finance generation trigger on tenant removal (FR-019)', () => {
         before.removals.blocked[table],
       );
     }
-  });
-
-  it('AC1: writes no generation for the tenant being removed', () => {
-    const { full } = after.removals;
-    expect(full.error).toBeNull();
-    expect(full.hadGeneration).toBe(true);
-    expect(full.ownWrites).toBe(0);
   });
 
   it('AC1: removes a tenant that has no generation row yet', () => {

@@ -1,0 +1,68 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: no reader found in the repository returns the preview of a restricted message, a failed lookup withholds, and an unrestricted preview still shows. The fix sits in neither the producer nor the restriction step: it is one shared read-side projection.",
+  "head": "2591f0cbc0bbefa1205e76e7e0699dd9aab71fb2",
+  "base_branch": "feature/cloud-restricted-preview-exports-20261222",
+  "judged_diff": "d335b82a04bebe5e8f48c63f3edbe0836d483772..2591f0cbc0bbefa1205e76e7e0699dd9aab71fb2",
+  "where_the_fix_is": "Neither producer nor restriction step. withholdRestrictedPreviews (backend/src/notifications/notification-message-preview.helper.ts:91) is called on the way out: notification-records.service.ts:40, gdpr/gdpr-export-notifications.helper.ts:14, gdpr/gdpr-export-replay-view.helper.ts:35. The producer only adds metadata.messageId. notifications.body still holds the preview at rest. The one write-time place that would cover every future reader is the restriction step (comm-moderation-restrict.helper.ts, plus a restore on RESTORATION and on expiry); it rewrites stored rows, so it is an owner question.",
+  "criteria": [
+    {
+      "criterion": "Notification list (GET /notifications and GET /communication/notifications)",
+      "result": "PASS",
+      "evidence": "Both reach getUserNotifications, which projects the page (notification-records.service.ts:40) before building message. Spec 20/20."
+    },
+    {
+      "criterion": "POST /gdpr/me/data-export",
+      "result": "PASS",
+      "evidence": "gdpr-data.service.ts:170 projects the notification category; a same-key retry goes through exportReplayView (@ReplayedThrough, gdpr-me.controller.ts). Specs 20/20 and 8/8."
+    },
+    {
+      "criterion": "POST /gdpr/data-export (ADMIN or PRINCIPAL)",
+      "result": "PASS",
+      "evidence": "Same service and helper; same-key retry goes through exportReplayView (gdpr.controller.ts). Specs 20/20 and 8/8. The erased-subject receipt exports an empty notification list."
+    },
+    {
+      "criterion": "Phone inbox (notification-inbox.helper.ts toItem)",
+      "result": "PASS once joined, by reading only",
+      "evidence": "Not on this head. On origin/feature/flutter-notification-inbox-20261222 (355b5a44f0) toInboxPage takes the output of getUserNotifications, so toItem sees the projected body, not the stored one (which is not withheld at rest). git merge-tree of the two heads is clean (tree 745f2a170b) and keeps the withholding call. The phone feed holds nothing on disk. Not run."
+    },
+    {
+      "criterion": "Any other reader of the stored notification text",
+      "result": "PASS",
+      "evidence": "Read, not run. markAsRead and delete paths answer no body; system alerts select type 'system' (message rows are 'info'); event feed and realtime trigger carry the id only; push is a wake hint without text; only email and SMS create delivery jobs and the message send is push only; parent-message and broadcast notifications do not preview a conversation message; edge functions upsert, or read their own payment row by id; sent-notifications returns []; no sync or backup read of the table found. Browser SELECT on notifications is revoked by supabase/migrations/20260904220000 (see follow_ups for deployed state)."
+    },
+    {
+      "criterion": "A failed or undecidable lookup withholds",
+      "result": "PASS",
+      "evidence": "No catch around either lookup, so the list, an export and a replay fail (500) instead of answering the stored text. A bound overflow returns every id as restricted (comm-moderation-restriction-enforce.helper.ts, findRestrictedMessageIds) or withholds the whole conversation chunk."
+    },
+    {
+      "criterion": "An unrestricted preview still shows",
+      "result": "PASS",
+      "evidence": "Spec cases for unrestricted, lifted, expired and not-yet-started pass. The send path is the only producer of metadata type 'message' found, so no other notification is blanked. Limit: a row without messageId is blank while any message of its conversation is restricted."
+    }
+  ],
+  "tests": {
+    "restricted-message-preview.spec.ts": "pnpm --filter backend exec jest src/notifications/restricted-message-preview.spec.ts --maxWorkers=2 => Tests: 20 passed, 20 total",
+    "restricted-export-replay.spec.ts": "pnpm --filter backend exec jest src/gdpr/restricted-export-replay.spec.ts --maxWorkers=2 => Tests: 8 passed, 8 total"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8278 backend files, 1697 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "findings": [],
+  "follow_ups": [
+    "Deployed state: the header of supabase/migrations/20260904220000 says the production ledger had not reached the browser-grant repair. Where it is not applied, a signed-in recipient can SELECT their own notifications.body (and message content) through PostgREST, past every backend projection. Pre-existing, not from this diff; confirm the migration and the Data API disable on each deployed database before relying on the restriction.",
+    "A new reader of notifications.body must call withholdRestrictedPreviews; nothing enforces this.",
+    "Owner question: move the withholding to the restriction step (rewrites stored rows) or keep it at read time. The preview also stays in stored export responses for their replay window.",
+    "Edit, retraction or deletion without a restriction leaves the preview as sent. Outside the restriction rules.",
+    "The builders wrote the feature-09 paragraph the read-time design is judged against, in this same diff; the earlier text only said the preview was not yet closed."
+  ],
+  "not_done": [
+    "No database, Docker, integration, e2e or Flutter run; both specs use in-memory doubles.",
+    "Phone inbox join not run.",
+    "Type check not rerun (builders report exit 0).",
+    "Existing gdpr, messages and notification specs not rerun (owner order: spec tests only).",
+    "Deployed database grants not inspected (no hosted network calls)."
+  ]
+}

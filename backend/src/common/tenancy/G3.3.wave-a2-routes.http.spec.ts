@@ -1,15 +1,20 @@
 /**
  * INV-TENANCY-099, admitting case of wave a2 through the real route: the whole
  * application module with every global guard, the real controller, service and
- * named-approver check, with only SupabaseGuard stubbed for the session (and
- * the search index, which needs a server). The holder has access_grants rows
- * only: a school nomination and a live staff role grant. Without either row the
- * same request is refused.
+ * named-approver check. The request carries a signed bearer token, so the
+ * global guards evaluate the person; SupabaseGuard is stubbed for the session,
+ * the search index is stubbed (it needs a server) and the store is in memory.
+ * The holder has access_grants rows only: a school nomination and a live staff
+ * role grant. Without either row the same request is refused.
+ *
+ * NODE_ENV is `test`, where the release guards only report. The entries are
+ * DISABLED, so this proves the permission chain, not release admission.
  */
 import { randomUUID } from 'node:crypto';
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import {
   PERSON,
@@ -38,7 +43,54 @@ const BOOT_ENVIRONMENT = {
   ENCRYPTION_KEY: 'route-proof-placeholder-key-32-characters',
   EVENT_FEED_CURSOR_SECRET: 'route-proof-placeholder-cursor-secret-32ch',
   FRONTEND_URL: 'http://localhost:8080',
+  // Lets the test runtime accept the HS256 token signed below.
+  AUTH_JWKS_VALIDATION: 'dual',
 };
+
+const SESSION = '30000000-0000-4000-8000-000000000001';
+
+const bearer = () =>
+  `Bearer ${sign(
+    { sub: PERSON, role: 'authenticated', session_id: SESSION },
+    BOOT_ENVIRONMENT.SUPABASE_JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      audience: 'authenticated',
+      issuer: `${BOOT_ENVIRONMENT.SUPABASE_URL}/auth/v1`,
+      expiresIn: 600,
+    },
+  )}`;
+
+/** The account rows the global guards read for this person and tenant. */
+function account(database: Database, subscription: string): Database {
+  const one = (row: object) => () => Promise.resolve(row);
+  return {
+    profiles: {
+      ...(database.profiles as object),
+      findUnique: one({
+        id: PERSON,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        status: 'active',
+        updated_at: new Date(0),
+        must_change_password: false,
+      }),
+    },
+    tenants: {
+      findUnique: one({
+        status: 'active',
+        is_active: true,
+        subscription_status: 'active',
+      }),
+    },
+    tenant_subscription: {
+      findUnique: one({
+        status: subscription,
+        current_period_end: new Date('2099-01-01T00:00:00Z'),
+      }),
+    },
+  };
+}
 
 /** A table no scenario seeds answers as empty. */
 const emptyTable = {
@@ -93,7 +145,7 @@ beforeAll(async () => {
     .useValue({
       canActivate: (context: ExecutionContext) => {
         const req = context.switchToHttp().getRequest<{ user?: object }>();
-        req.user = { sub: PERSON, tenant_id: TENANT, sessionId: randomUUID() };
+        req.user = { sub: PERSON, tenant_id: TENANT, sessionId: SESSION };
         return true;
       },
     })
@@ -199,20 +251,31 @@ const ROUTES: readonly Route[] = [
   },
 ];
 
+/** One request against a fresh store with the named row removed. */
+async function answer(
+  route: Route,
+  removed: Removed,
+  subscription = 'active',
+): Promise<string> {
+  const database = without(await route.database(), removed);
+  current = {
+    ...database,
+    ...account(database, subscription),
+    idempotency_keys: idempotencyKeys(),
+  };
+  const response = await route.send().set('Authorization', bearer());
+  return `${response.status} ${response.body?.error?.code ?? ''}`.trim();
+}
+
 describe('wave a2 admitting case through the real route', () => {
   it.each(ROUTES.map((route) => [route.id, route] as const))(
     '%s admits a holder of access_grants rows only, and no one without them',
     async (_id, route) => {
-      const answers: Record<string, string> = {};
-      for (const removed of ['nothing', 'staffGrant', 'nomination'] as const) {
-        current = {
-          ...without(await route.database(), removed),
-          idempotency_keys: idempotencyKeys(),
-        };
-        const response = await route.send();
-        answers[removed] =
-          `${response.status} ${response.body?.error?.code ?? ''}`.trim();
-      }
+      const answers = {
+        nothing: await answer(route, 'nothing'),
+        staffGrant: await answer(route, 'staffGrant'),
+        nomination: await answer(route, 'nomination'),
+      };
       expect((current.user_roles as { rows: unknown[] }).rows).toEqual([]);
       expect(answers).toEqual({
         nothing: String(route.status),
@@ -221,4 +284,10 @@ describe('wave a2 admitting case through the real route', () => {
       });
     },
   );
+
+  it('the global guards evaluate the person: an expired subscription is 402', async () => {
+    expect(await answer(ROUTES[0], 'nothing', 'expired')).toBe(
+      '402 SUBSCRIPTION.INACTIVE',
+    );
+  });
 });

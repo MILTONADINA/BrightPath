@@ -86,5 +86,23 @@
     ],
     "kept": "service, ports, DTOs, tables, service and wiring specs",
     "restore_from": "the parent of the removal commit"
-  }
+  },
+  "real_route_admission": {
+    "test": "backend/src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts",
+    "admitted": [
+      "university.programme.publish",
+      "analytics.participation_definition.draft",
+      "analytics.participation_definition.publish",
+      "analytics.participation_definition.draft_list",
+      "analytics.participation_definition.version_list"
+    ],
+    "how": "whole application module; signed bearer token so the global guards evaluate the person; SupabaseGuard and search index stubbed; in-memory store; access_grants rows only; 403 without the staff role grant or without the nomination; an expired subscription answers 402",
+    "limit": "NODE_ENV=test: release guards only report; all eight entries are DISABLED",
+    "not_admitted": [
+      "university.programme.draft",
+      "university.programme.draft_list",
+      "university.programme.list"
+    ]
+  },
+  "unmounted_operations": "The ten variant, jurisdiction and legal hold operation ids are refused by LocalePolicyAdmissionGuard in every runtime (UNMOUNTED_LOCALE_OPERATIONS); before this ADM-1 was red since dev was merged in."
 }

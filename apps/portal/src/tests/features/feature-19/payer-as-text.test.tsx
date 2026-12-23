@@ -100,7 +100,8 @@ describe('payer as text on the record-settlement screen', () => {
     const user = userEvent.setup();
     open();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load. Try again.');
+    const failed = await screen.findByText('Could not load. Try again.');
+    expect(failed.closest('[role="alert"]')).not.toBeNull();
     expect(screen.queryByText(/No learners/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
@@ -118,8 +119,7 @@ describe('payer as text on the record-settlement screen', () => {
     );
     open();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "This is not available in your school's release.",
-    );
+    const disabled = await screen.findByText("This is not available in your school's release.");
+    expect(disabled.closest('[role="alert"]')).not.toBeNull();
   });
 });

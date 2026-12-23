@@ -35,11 +35,13 @@ import {
   type SettlementFormErrors,
   type SettlementFormValues,
 } from './settlement-form-helper';
+import { useStatementLearners } from './useStatementLearners';
 
 type Step = 'edit' | 'confirm' | 'done';
 
 export default function RecordSettlementPage() {
   const online = useOnlineStatus();
+  const learners = useStatementLearners();
   const ledger = useRef(new IntentLedger());
   const [values, setValues] = useState<SettlementFormValues>({ ...EMPTY_SETTLEMENT });
   const [errors, setErrors] = useState<SettlementFormErrors>({});
@@ -125,6 +127,7 @@ export default function RecordSettlementPage() {
             errors={errors}
             onChange={onChange}
             disabled={false}
+            learners={learners}
           />
           <Button type="submit" variant="contained" sx={{ mt: 2 }}>
             Check details
@@ -140,7 +143,7 @@ export default function RecordSettlementPage() {
           }}
           aria-label="Confirm settlement"
         >
-          <SettlementConfirmation input={input} />
+          <SettlementConfirmation input={input} learner={learners.labelFor(input.student_id)} />
           {pending ? (
             <LoadingState label="Recording the settlement. Not recorded until the server confirms it. Do not close this page." />
           ) : null}
@@ -163,7 +166,7 @@ export default function RecordSettlementPage() {
       ) : null}
       {step === 'done' && record ? (
         <>
-          <SettlementResult record={record} />
+          <SettlementResult record={record} learner={learners.labelFor(record.student_id)} />
           <Button type="button" variant="outlined" onClick={startAgain} sx={{ mt: 2 }}>
             Record another settlement
           </Button>

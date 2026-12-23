@@ -1,0 +1,112 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F16 (LOW, F2 in the repair brief) is still open and only a lead or the owner can close it. F14 (F1) is fixed with tests that fail when the repair is removed; the piece's spec files pass; no new blocking finding.",
+  "head": "9acf59a4e6a18d8091ab675b2f02bf1f8b1bb5c8",
+  "how_the_verdict_was_read": "The listed findings are the two entries of the findings array of the fix1 verifier report (F14 and F16), which the repair brief numbers F1 and F2. The brief requires every listed finding to be fixed with its test, and repair rule 2 says an open one makes this re-verify FIX. The non-blocking rule covers new findings only.",
+  "criteria": [
+    {
+      "finding": "F14",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage (on head; then with lms-unlocking-state.service.ts and lms-unlocking-graph.service.ts restored to eaa69275)",
+      "last_line": "on head: Tests: 33 passed, 33 total | repair removed: Tests: 5 failed, 28 passed, 33 total",
+      "proofs": {
+        "own-override skip removed": "Tests: 2 failed, 31 passed, 33 total",
+        "author compared with === (case-sensitive)": "Tests: 1 failed, 32 passed, 33 total",
+        "expiry condition removed": "Tests: 2 failed, 31 passed, 33 total",
+        "tie applies (<=)": "Tests: 1 failed, 32 passed, 33 total",
+        "own override hides another author's": "Tests: 1 failed, 32 passed, 33 total",
+        "graph save without the school lock": "Tests: 1 failed, 32 passed, 33 total",
+        "graph save without the database stamp": "Tests: 1 failed, 32 passed, 33 total",
+        "actor_id dropped from the state query": "order spec: Tests: 33 passed (not caught there) | jest -c jest.repo-contract.config.js src/lms/evidence/lms-evidence-persistence.repo-contract.test.ts: Tests: 1 failed, 1 total (TypeError on actor_id)",
+        "real Prisma replay, own-override skip removed": "Tests: 1 failed, 1 total (true !== false at runner line 387)",
+        "real Prisma replay, expiry condition removed": "Tests: 1 failed, 1 total (true !== false at runner line 391)",
+        "F13 still bites after the fixtures were dated: older pinned versions not read": "Tests: 1 failed, 32 passed, 33 total",
+        "F13 still bites after the fixtures were dated: missing pinned version accepted": "Tests: 1 failed, 32 passed, 33 total"
+      },
+      "note": "Both halves of the finding are closed: the author's own prerequisite override no longer unlocks them, and a graph saved after an override ends it. A search of backend/src outside spec files finds one place that turns a prerequisite override into an unlock decision (lms-unlocking-state.service.ts); unlock-state reads it through lms-unlocking-read.service.ts."
+    },
+    {
+      "finding": "F16",
+      "result": "FAIL",
+      "command": "git diff --stat eaa69275350e62e508c4e8175fcef9ca223a1a34...HEAD -- features",
+      "last_line": "no output: the repair did not touch features/",
+      "note": "No test and no acceptance. The builder-written sub-clauses are still at feature-66 lines 80-81 (FR-009.a, FR-009.b), with FR-013.a, FR-013.b (feature-67) and FR-002.a (feature-69). git grep for those ids on origin/dev (44978dfb4) in features/ and docs/architecture finds nothing, so they are not accepted there either. No code change can close this."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "features/feature-66-lms-content.md",
+      "line": 80,
+      "severity": "LOW",
+      "what": "F16: builder-written sub-clauses in feature-66, -67 and -69 still await lead or owner acceptance. Action for the lead or owner: accept them as written, or have the spec owner move or reword them. No builder round is needed."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "features/feature-67-lms-discussion-unlocking.md",
+      "line": 93,
+      "severity": "LOW",
+      "what": "No sentence states the two new prerequisite-override rules (never for its author; ended by a newer graph version). CLAUDE.md asks for the clause with or before the fix. The builder listed the wording under owner_must_add."
+    },
+    {
+      "file": "backend/src/lms/lms-prerequisite-pin.helper.ts",
+      "line": 25,
+      "severity": "LOW",
+      "what": "Saving any new graph version ends every earlier prerequisite override of that course and school, including overrides for modules whose requirements did not change, so learners can be locked again until the override is recorded again. A deliberate stricter choice, listed under the builder's needs_decision."
+    },
+    {
+      "file": "backend/src/lms/lms-prerequisite-pin.helper.ts",
+      "line": 24,
+      "severity": "LOW",
+      "what": "Code reading: the caller's own override is skipped even when it is the more restrictive one, so another author's earlier permissive override stays in force for that caller while the later record applies to everyone else. It gives the caller nothing the other author did not grant."
+    },
+    {
+      "file": "backend/src/lms/lms-unlocking-graph.service.ts",
+      "line": 45,
+      "severity": "LOW",
+      "what": "Code reading, inherited: the graph writer has no self check. A learner who also holds lms.unlocking.graph.write can save a graph without the requirement. It is a separate capability that defines the course for everyone."
+    },
+    {
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "line": 85,
+      "severity": "LOW",
+      "what": "Code reading: a prerequisite override does not state which graph version its author saw, so a graph saved between their reading and their write is overridden by it. Closing it needs a contract field."
+    },
+    {
+      "file": "backend/src/lms/lms-unlocking-read.service.ts",
+      "line": 127,
+      "severity": "LOW",
+      "what": "Code reading: override history lists ended overrides, and the reader's own, with no sign that they have no effect."
+    },
+    {
+      "file": "backend/src/lms/evidence/lms-evidence-persistence.repo-contract.test.ts",
+      "line": 18,
+      "severity": "LOW",
+      "what": "The test does not expect the new LMS_PREREQUISITE_OVERRIDE_PERSISTENCE line. The assertions in the runner do fail the test, but deleting that whole block from the runner would go unnoticed."
+    }
+  ],
+  "regression": {
+    "per_file": "33 spec and repo-contract files (those named by lms-wiring-r4, cloud-lms-r4-fix1 and cloud-lms-r4-fix2 reports, plus those that use the changed unlocking files), one jest process each, --maxWorkers=2: 33 files, 555 passed, 0 failed, 0 skipped, every exit 0",
+    "named_portal_tests": "BackupRestoreConfirmation.test.tsx: 1 passed; BackupRestoreTransport.test.tsx: 2 passed",
+    "named_node_tests": "k14-reconciliation-freshness.test.mjs: 3 of 3 fail on head and on eaa69275 (inherited, same test names). masterpiece/run-round.test.mjs: not finished within a 420 s limit (exit 124); the diff touches nothing under scripts/.",
+    "tsc": "tsc --noEmit --incremental false: exit 0",
+    "eslint": "eslint on the 5 changed .ts files: exit 0",
+    "checks": "check-tenancy-invariants: 114 current / 114 recorded identities",
+    "test_changes": "The diff removes no expectation or assertion and adds no cast, suppression or skip. The changed specs add dated fixtures, an actor_id and two transaction doubles; the F13 mutants above show the dated fixtures still test what they did. No baseline, floor or count file changed."
+  },
+  "next_round_section": "The repair brief has no \"next round\" section.",
+  "not_done": [
+    "Docker backend verification and real-PostgreSQL two-session lock contention between a graph save and an override.",
+    "Staging, hosted services, devices.",
+    "Whole backend unit suite, coverage, census specs and the whole scripts/ci-local-gates.sh.",
+    "scripts/masterpiece/run-round.test.mjs to completion.",
+    "The follow_ups of the fix1 verifier report were not re-checked."
+  ],
+  "process_notes": [
+    "Only this report is committed. Mutants were applied one at a time by a scratch script that restores the original bytes; git status was clean after each.",
+    "Command shape differs from the rules in places: scratch scripts spawned one jest process per file or mutant, and some steps chained commands.",
+    "A base worktree at eaa69275 was made in the scratch directory for the k14 comparison and removed.",
+    "pnpm install ran the prepare script, which sets core.hooksPath=.husky in this container."
+  ]
+}

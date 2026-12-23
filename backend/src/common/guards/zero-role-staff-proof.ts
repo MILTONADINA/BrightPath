@@ -8,6 +8,7 @@
 import { isStaffMemberOfSchool } from '../../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_ROLES } from '../../auth/role-grants/first-school-role.catalogue';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { isImpersonatedRequest } from '../request-identity';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Role grant rows looked at when a request names no learner. */
@@ -37,13 +38,22 @@ export function studentIdsOf(request: {
   return [...ids];
 }
 
+/**
+ * The session is the whole request, so the impersonation marker is read here
+ * and nowhere else: a support or impersonated session is never staff by its
+ * subject's membership, and no grant is read for it.
+ */
 export async function zeroRoleStaffProof(
   prisma: PrismaService,
-  actor: { tenantId: string | undefined; userId: string },
+  request: Parameters<typeof isImpersonatedRequest>[0] & {
+    user?: { tenant_id?: string };
+  },
   studentIds: readonly string[],
   now = new Date(),
 ): Promise<boolean> {
-  const { tenantId, userId } = actor;
+  if (isImpersonatedRequest(request)) return false;
+  const userId = request.user?.sub;
+  const tenantId = request.user?.tenant_id;
   if (!tenantId || !userId) return false;
   const holds = (organizationId: string) =>
     isStaffMemberOfSchool(tenantId, organizationId, userId, now, prisma);

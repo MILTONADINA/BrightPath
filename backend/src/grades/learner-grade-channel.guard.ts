@@ -12,7 +12,6 @@ import {
   studentIdsOf,
   zeroRoleStaffProof,
 } from '../common/guards/zero-role-staff-proof';
-import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
 
 const logger = new Logger('LearnerGradeChannelClosedGuard');
@@ -57,25 +56,18 @@ export class LearnerGradeChannelClosedGuard implements CanActivate {
     }
     // Feature 21 FR-009.a: no role is not staff. Only proven staff pass.
     if (roles.length === 0 && req.user?.sub) {
-      return this.provenStaff(req.user.sub, req.user.tenant_id, req);
+      return this.provenStaff(req);
     }
     return true;
   }
 
   private async provenStaff(
-    userId: string,
-    tenantId: string | undefined,
-    req: Parameters<typeof studentIdsOf>[0] &
-      Parameters<typeof isImpersonatedRequest>[0],
+    req: Parameters<typeof zeroRoleStaffProof>[1] &
+      Parameters<typeof studentIdsOf>[0],
   ): Promise<boolean> {
     const proven =
-      !isImpersonatedRequest(req) &&
       this.prisma !== undefined &&
-      (await zeroRoleStaffProof(
-        this.prisma,
-        { tenantId, userId },
-        studentIdsOf(req),
-      ));
+      (await zeroRoleStaffProof(this.prisma, req, studentIdsOf(req)));
     if (!proven) throw learnerGradeChannelRefusal();
     return true;
   }

@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { studentIdsOf, zeroRoleStaffProof } from './zero-role-staff-proof';
-import { isImpersonatedRequest } from '../request-identity';
 import { PrismaService } from '../../prisma/prisma.service';
 import { type AppRole } from '../../auth/app-roles';
 import { LEARNER_ROLES } from '../../auth/role-sets';
@@ -144,14 +143,11 @@ export class ParentChildGuard implements CanActivate {
 
     // Feature 21 FR-009.a: no role is not staff. Only proven staff pass.
     if (userRoles.length === 0) {
-      // Support acting as someone never passes by that person's membership.
-      const proven =
-        !isImpersonatedRequest(request) &&
-        (await zeroRoleStaffProof(
-          this.prisma,
-          { tenantId: user.tenant_id, userId: user.sub },
-          studentIdsOf(request),
-        ));
+      const proven = await zeroRoleStaffProof(
+        this.prisma,
+        request,
+        studentIdsOf(request),
+      );
       if (proven) return true;
       this.logger.warn(
         'Parent-child access denied: no role and no staff proof',

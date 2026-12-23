@@ -25,6 +25,7 @@ import {
 } from '../../institution/services/secondary-university-idor-guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { isStudentOnlyCaller } from '../../tvet/tvet-attachments.helpers';
+import { isInstructorOnlyCaller } from '../../tvet/tvet-instructor-scope.helper';
 import {
   ParentChildGuard,
   validateParentChildAccess,
@@ -122,6 +123,13 @@ describe('FR-009.a a person with no role below the guards', () => {
     await expect(
       resolveAccessibleStudentIds(db(built), PERSON, TENANT, ['bursar']),
     ).resolves.toBeNull();
+  });
+
+  it('is not an exempt leader of the training assessments', () => {
+    expect(isInstructorOnlyCaller({ userId: PERSON, roles: [] })).toBe(true);
+    expect(isInstructorOnlyCaller({ userId: PERSON, roles: ['admin'] })).toBe(
+      false,
+    );
   });
 
   it('is held to their own logbook on the training routes', () => {

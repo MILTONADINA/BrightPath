@@ -152,17 +152,6 @@ it('PPS-5 draft and sign with the same key are applied once in the database', as
   ).resolves.toBe(2);
 });
 
-it('PPS-2 the database refuses a row signed by its own drafter', async () => {
-  const drafter = actor();
-  const row = await service.draft(drafter, values, randomUUID());
-  await expect(
-    prisma.academic_publication_policies.update({
-      where: { id: row.id },
-      data: { signed_by: drafter.actorId, signed_at: new Date() },
-    }),
-  ).rejects.toThrow('academic_publication_policies_two_person');
-});
-
 it('PPS-6 row security stays on and client roles hold no privilege', async () => {
   await expect(
     prisma.$queryRaw`
@@ -176,4 +165,17 @@ it('PPS-6 row security stays on and client roles hold no privilege', async () =>
        WHERE c.oid = 'public.academic_publication_policies'::regclass
        GROUP BY c.relrowsecurity`,
   ).resolves.toEqual([{ rls: true, granted: false, drafter_readable: false }]);
+});
+
+// Keep this refusal LAST: the PGlite socket server drops the connection after
+// the CHECK violation, so any later query fails with "Connection terminated".
+it('PPS-2 the database refuses a row signed by its own drafter', async () => {
+  const drafter = actor();
+  const row = await service.draft(drafter, values, randomUUID());
+  await expect(
+    prisma.academic_publication_policies.update({
+      where: { id: row.id },
+      data: { signed_by: drafter.actorId, signed_at: new Date() },
+    }),
+  ).rejects.toThrow('academic_publication_policies_two_person');
 });

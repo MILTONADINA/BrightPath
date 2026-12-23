@@ -1,0 +1,518 @@
+{
+  "verdict": "FIX",
+  "head": "e91ff5b0d9f0e8cd9bc2d24b2cfe82aa6019a2b9",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/approver-grants/zz-verify-f1.probe.spec.ts --maxWorkers=2 (temporary probe, deleted)",
+      "last_line": "Tests: 2 failed, 1 passed, 3 total. The recorded pair is refused; a published platform pair and a published school pair are both accepted."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest <spec> --maxWorkers=2 for src/communication/audiences/comm-audience.controller.spec.ts, src/communication/quiet-hours-policy/comm-quiet-hours-policy.controller.spec.ts, src/security/release-evidence/release-evidence-release-gate.spec.ts; one file per command; mutants: operation guard stops deferring, admission passes without the gate, unknown signer counts",
+      "last_line": "Green: 13/13, 8/8, 3/3. Each mutant turns all three files red (5/13, 4/8, 1/3 failed for the first two)."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest <spec> --maxWorkers=2 for src/cohort-profiles/cohort-membership-lifecycle.spec.ts and profile-cell-lifecycle.spec.ts; mutant: one take removed in each list",
+      "last_line": "Green: 31/31, 35/35. Mutants: 3/31 and 4/35 failed, and the gate scanner fails. Gate [5] PASS."
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/communication/audiences/comm-audience.service.spec.ts --maxWorkers=2; mutants: refusal disabled, pre-repair publish service",
+      "last_line": "Green: 43/43. Refusal disabled: 1 failed, 42 passed. Pre-repair service: 1 failed and the capped-result ratchet FAILs with 1 new finding."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/auth/duty-conflicts/duty-rules-standing.guard.spec.ts --maxWorkers=2; mutants: always refuse, always admit, spec emptied",
+      "last_line": "Green: 8/8. Mutants: 3/8 and 5/8 failed; emptied spec turns gate [89] FAIL. Gate [89] PASS at head."
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "grep -n \"asRoot(\" backend/src/auth/role-grants/role-grant-duty-rules.spec.ts",
+      "last_line": "Lines 48, 51 and 52 still use the cast helper (db as unknown as RoleGrantRoot). The spec passes 9/9; the repair changed nothing under auth/role-grants."
+    },
+    {
+      "finding": "regression run",
+      "result": "FAIL",
+      "command": "118 files named by the piece's reports and beside the repaired files, one per command (jest --runTestsByPath or node --test)",
+      "last_line": "107 files green, 11 red; 1246 tests passed, 36 failed, none skipped. Reds: 8 files on the wave's owner list (G5.5, separation-of-duty, G3.3, G3.6, openapi-projected-response, production census, FR-007 pin, release-catalogue-unmapped); SEC-F18 timing (also red on the merge base); approver-grants-lock-race (initdb not on PATH; 5/5 as user postgres on PostgreSQL 16); approver-grants-persistence 1/6 (piece-caused, see follow_ups)."
+    },
+    {
+      "finding": "no weakened test, cast, suppression or lowered baseline in the repair",
+      "result": "PASS",
+      "command": "git diff 4a9815aab735f9a0e67b1a2160c4a36d88e61d15...e91ff5b0d9f0e8cd9bc2d24b2cfe82aa6019a2b9",
+      "last_line": "No cast, suppression or skip added; the only removed assertion code is the weaker refusal helper, replaced by a stronger one; no baseline, floor or count moved."
+    },
+    {
+      "finding": "ruling i",
+      "result": "PASS",
+      "command": "grep of the five wave-d requirement ids and BP-COMMS-REPORT-001 in every release list",
+      "last_line": "None of BP-BLUEPRINT-0022/0420/0430-001, BP-COMMS-PROVIDER-CHANNEL-001, BP-RELEASE-TRUST-001 is admitted by any list; BP-COMMS-REPORT-001 is not borrowed."
+    },
+    {
+      "finding": "ruling ii",
+      "result": "PASS",
+      "command": "diff of the repair against controllers, modules, ports and catalogue files",
+      "last_line": "The repair changed none. The new publish count is scoped by tenant and school inside the transaction."
+    },
+    {
+      "finding": "ruling iii",
+      "result": "FAIL",
+      "command": "read of backend/src/release-catalogue/fragments/wave-d.entries.spec.ts:140; temporary probe running releaseRuntimeRefusal over all 26 wave-d routes (deleted)",
+      "last_line": "The ten listed tests now meet the ruling; an eleventh does not (see findings). Probe: Tests: 27 passed, 27 total, so the product refuses correctly."
+    },
+    {
+      "finding": "writeRoleGrant ruling",
+      "result": "PASS",
+      "command": "git diff 7a0113f30a...HEAD -- backend/src/auth/role-grants/role-grant-issue.helper.ts",
+      "last_line": "Only three imports and the duty-pair check were added. Required statement: the join after approver grants must show that `writeRoleGrant` checks the recorded duty pairs under that lock."
+    },
+    {
+      "finding": "stands alone against origin/dev",
+      "result": "PASS",
+      "command": "git merge-tree --write-tree origin/dev HEAD (origin/dev 44978dfb, merge base 7a0113f30a)",
+      "last_line": "77 commits, 193 files (151 added, 42 modified); merges cleanly; no file overlaps dev's 48 later commits. The merged tree was not type-checked."
+    },
+    {
+      "finding": "module registered",
+      "result": "PASS",
+      "command": "grep -n WaveDWiringModule backend/src/app.module.ts",
+      "last_line": "Imported at line 101 and listed at line 413."
+    },
+    {
+      "finding": "type check and lint",
+      "result": "PASS",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm exec tsc --noEmit --incremental false (in backend); eslint on the repaired files",
+      "last_line": "exit 0; exit 0"
+    },
+    {
+      "finding": "gate [1]",
+      "result": "PASS",
+      "command": "section [1] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (1341 files)"
+    },
+    {
+      "finding": "gate [2]",
+      "result": "PASS",
+      "command": "section [2] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 8250 source files scanned with four per-tree floors"
+    },
+    {
+      "finding": "gate [5]",
+      "result": "PASS",
+      "command": "section [5] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "finding": "gate [5a]",
+      "result": "PASS",
+      "command": "section [5a] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "finding": "gate [6]",
+      "result": "FAIL",
+      "command": "section [6] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "release-catalogue: UNRECOGNIZED_BINDING communication.quiet_hours.list -> GET /api/v1/communication/quiet-hours-policies | Piece-caused part, on the owner list: the catalogue inventory is stale (UNRECOGNIZED_BINDING, 11/12). Other reds (operator contention test run as root; two signing-script suites) are NOT compared on the merge base; the piece changes nothing under scripts/."
+    },
+    {
+      "finding": "gate [7]",
+      "result": "PASS",
+      "command": "section [7] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS"
+    },
+    {
+      "finding": "gate [8]",
+      "result": "PASS",
+      "command": "section [8] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "exit 0; semgrep 0 findings against baseline 0"
+    },
+    {
+      "finding": "gate [10]",
+      "result": "PASS",
+      "command": "section [10] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (15554 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "finding": "gate [11]",
+      "result": "PASS",
+      "command": "section [11] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS"
+    },
+    {
+      "finding": "gate [14]",
+      "result": "PASS",
+      "command": "section [14] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS"
+    },
+    {
+      "finding": "gate [15a]",
+      "result": "PASS",
+      "command": "section [15a] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: scripts/deploy zero-warning lint (15a to 15c: backend, portal and scripts lint)"
+    },
+    {
+      "finding": "gate [16]",
+      "result": "PASS",
+      "command": "section [16] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS"
+    },
+    {
+      "finding": "gate [26]",
+      "result": "FAIL",
+      "command": "section [26] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "generated:     \"/api/v1/profile/cells/drafts\": { | Also red on the merge base; the piece adds more staleness (owner list: regenerate)."
+    },
+    {
+      "finding": "gate [27]",
+      "result": "FAIL",
+      "command": "section [27] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "A skipped check is the failure mode this file exists to prevent. | Also red on the merge base (dart is not installed)."
+    },
+    {
+      "finding": "gate [31]",
+      "result": "PASS",
+      "command": "section [31] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "finding": "gate [34b]",
+      "result": "PASS",
+      "command": "section [34b] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "finding": "gate [35]",
+      "result": "PASS",
+      "command": "section [35] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "finding": "gate [36]",
+      "result": "PASS",
+      "command": "section [36] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    {
+      "finding": "gate [37]",
+      "result": "PASS",
+      "command": "section [37] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 19895 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "finding": "gate [41]",
+      "result": "FAIL",
+      "command": "section [41] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "exit 1; PROFILE-R2 per-ID traceability is generated and fresh: CHECK DRIFT | Four detector protocol tests also fail on the merge base. Red only on head: PROFILE-R2 per-ID traceability CHECK DRIFT."
+    },
+    {
+      "finding": "gate [42]",
+      "result": "PASS",
+      "command": "section [42] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 94 DTO->column bounds across 1202 DTO files, 4109 bounded decorators, and 1316 Prisma models"
+    },
+    {
+      "finding": "gate [43]",
+      "result": "PASS",
+      "command": "section [43] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS"
+    },
+    {
+      "finding": "gate [44]",
+      "result": "PASS",
+      "command": "section [44] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS"
+    },
+    {
+      "finding": "gate [46]",
+      "result": "PASS",
+      "command": "section [46] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 2250 whole request-object bindings across 1103 controllers use validated DTO classes"
+    },
+    {
+      "finding": "gate [47]",
+      "result": "PASS",
+      "command": "section [47] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 3108 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "finding": "gate [51]",
+      "result": "FAIL",
+      "command": "section [51] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "FAIL: unbounded materialisation sites 2 > baseline 0 | PIECE-CAUSED, on nobody's list (merge base: unbounded=0). approver-grants-ending.helper.ts:104 and duty-held-grants.helper.ts:47."
+    },
+    {
+      "finding": "gate [52]",
+      "result": "PASS",
+      "command": "section [52] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "finding": "gate [53]",
+      "result": "PASS",
+      "command": "section [53] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    {
+      "finding": "gate [54]",
+      "result": "PASS",
+      "command": "section [54] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "finding": "gate [55]",
+      "result": "PASS",
+      "command": "section [55] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 14652 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "finding": "gate [56]",
+      "result": "PASS",
+      "command": "section [56] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "finding": "gate [57]",
+      "result": "PASS",
+      "command": "section [57] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "finding": "gate [62]",
+      "result": "FAIL",
+      "command": "section [62] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "new violation profile_cell_publications: unclassified-no-tenant-id | Piece-caused, on the owner list (allowlist classification of new tables). Merge base PASS."
+    },
+    {
+      "finding": "gate [63]",
+      "result": "PASS",
+      "command": "section [63] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "finding": "gate [64]",
+      "result": "PASS",
+      "command": "section [64] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "finding": "gate [67]",
+      "result": "PASS",
+      "command": "section [67] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "finding": "gate [68]",
+      "result": "PASS",
+      "command": "section [68] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "finding": "gate [69]",
+      "result": "PASS",
+      "command": "section [69] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "check-migration-order: PASS (742 migrations at HEAD, 7 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "finding": "gate [72]",
+      "result": "FAIL",
+      "command": "section [72] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "NEW   FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED profile_cell_publications - CONTROL_PLANE declared in 20261222235500_08_profile_cell_lifecycle.sql without an independently reviewed authorization contract | Piece-caused, on the owner list (persistence registrations). Merge base PASS."
+    },
+    {
+      "finding": "gate [73]",
+      "result": "PASS",
+      "command": "section [73] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    {
+      "finding": "gate [75]",
+      "result": "PASS",
+      "command": "section [75] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "exit 0"
+    },
+    {
+      "finding": "gate [82]",
+      "result": "PASS",
+      "command": "section [82] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS evidence-records.cli"
+    },
+    {
+      "finding": "gate [83]",
+      "result": "PASS",
+      "command": "section [83] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "finding": "gate [84]",
+      "result": "FAIL",
+      "command": "section [84] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "FAIL: backend repo-contract jest (exit 1, 537/558, floor 439) | PIECE-CAUSED. 21/21 of release-auth-p2-gap2-admin-leaf (on nobody's list; 21/21 on the merge base), plus separation-of-duty 1 and G3.3 13 (owner list)."
+    },
+    {
+      "finding": "gate [85]",
+      "result": "PASS",
+      "command": "section [85] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "finding": "gate [87]",
+      "result": "PASS",
+      "command": "section [87] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "finding": "gate [88]",
+      "result": "PASS",
+      "command": "section [88] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 742 migrations replayed; 1485 public tables, 1944 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "finding": "gate [89]",
+      "result": "PASS",
+      "command": "section [89] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "finding": "gate [90]",
+      "result": "PASS",
+      "command": "section [90] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "finding": "gate [91]",
+      "result": "PASS",
+      "command": "section [91] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "exit 0"
+    },
+    {
+      "finding": "gate [92]",
+      "result": "PASS",
+      "command": "section [92] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "finding": "gate [93]",
+      "result": "FAIL",
+      "command": "section [93] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write | Also red on the merge base."
+    },
+    {
+      "finding": "gate [94]",
+      "result": "PASS",
+      "command": "section [94] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "finding": "gate [96]",
+      "result": "PASS",
+      "command": "section [96] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "finding": "gate [97]",
+      "result": "PASS",
+      "command": "section [97] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "finding": "gate [98]",
+      "result": "FAIL",
+      "command": "section [98] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "# duration_ms 371.007454 | Also red on the merge base (needs Docker)."
+    },
+    {
+      "finding": "gate [99]",
+      "result": "FAIL",
+      "command": "section [99] of scripts/ci-local-gates.sh, run verbatim",
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write | Piece-caused, on the owner list (regenerate crypto-inventory.json). Merge base PASS."
+    },
+    {
+      "finding": "gate [17] portable migration suites",
+      "result": "FAIL",
+      "command": "node --test on the 191 migration test files that need no PostgreSQL server or Docker",
+      "last_line": "# tests 997, # pass 992, # fail 5: restore_note_dependencies 2 (piece-caused, on nobody's list; 7/7 on the merge base; this check belongs to [17], so [73] stays PASS) and the G3.4 whole-chain proofs 3 (academic, finance, identity-platform: the census does not know the new duty-rule routes; academic, the one compared, is green on the merge base)."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+      "line": 114,
+      "severity": "high",
+      "what": "F1. The nomination path still reads only access_duty_conflicts, so a published platform or school duty rule does not stop a nomination. No route calls the service at this head, so it is not reachable today. The repair report leaves it to the approver-grants owner (owner_must_add), and the wave's owner list records it; neither changes this head."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/auth/role-grants/role-grant-duty-rules.spec.ts",
+      "line": 48,
+      "severity": "low",
+      "what": "F6. The cast helper asRoot is still used at lines 48, 51 and 52 (test code only)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/release-catalogue/fragments/wave-d.entries.spec.ts",
+      "line": 140,
+      "severity": "low",
+      "what": "Ruling iii, test only. 'admits no wave route in a release runtime' was changed from the operation guard's RELEASE.OPERATION.DISABLED to an admission-guard-only 503: no second global guard, no real authority gate, no manifest cases. The earlier verifier and the repair sweep both missed it. The product itself refuses (27/27 probe)."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/approver-grants/approver-grants-ending.helper.ts",
+      "line": 104,
+      "severity": "medium",
+      "what": "New, on nobody's list: gate [51] unbounded materialisation (INV-TRUTH-006)."
+    },
+    {
+      "file": "backend/src/auth/duty-conflicts/duty-held-grants.helper.ts",
+      "line": 47,
+      "severity": "medium",
+      "what": "New, on nobody's list: the second gate [51] site."
+    },
+    {
+      "file": "scripts/migration-review-declarations.json",
+      "line": 1,
+      "severity": "medium",
+      "what": "Missing from the owner list: 7 restore-note problems, all naming the piece's own new migrations (comm_recipient_relationships, 08_cohort_profiles x2, 30_principal_capabilities_grants, 80_security_keys x2, 09_comm_moderation). A builder may not edit this file."
+    },
+    {
+      "file": "backend/src/release-authority/p2-gap2-admin-world.spec-helper.ts",
+      "line": 242,
+      "severity": "medium",
+      "what": "Stale test double: it answers every unknown raw read with a clock row, so the published duty-rule read throws 'duty rule version is unreadable'. 21/21 fail; with a temporary empty answer for access_duty_ reads 21/21 pass (restored). The product fails closed: the write is refused."
+    },
+    {
+      "file": "docs/evidence/approver-grants-persistence.test.mjs",
+      "line": 88,
+      "severity": "low",
+      "what": "Stale test transport: it accepts Prisma.sql only, and the piece added a tagged-template lock ($executeRaw in duty-held-grants.helper.ts). 5 of 6 fail; with tagged templates accepted 6/6 pass (restored). The file is in no runner."
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant-issue.helper.ts",
+      "line": 100,
+      "severity": "high",
+      "what": "Join: git merge-tree with origin/feature/approver-grants-20261222 (08cd77d90c) conflicts in 7 files, this one among them. The join must keep one duty check that reads recorded and published pairs under the per-person lock."
+    },
+    {
+      "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+      "line": 1,
+      "severity": "low",
+      "what": "Gate [41] generated file drifts on head only; the joiner regenerates it."
+    }
+  ],
+  "not_done": [
+    "Gate [17] suites that need a PostgreSQL server or Docker, gate [28], gate [60], gate [98] against a real limiter, the Dart parts of gate [27].",
+    "Canonical backend verification, coverage, real-PostgreSQL migration proofs, any staging or hosted check.",
+    "Gates the piece's changed files do not feed: 3, 4, 9, 12, 18-25, 29, 30, 32, 33, 38-40, 45, 48-50, 58, 59, 65, 66, 70, 71, 74, 76-81, 86, 95.",
+    "Merge-base comparison of gate [6]'s signing-script and operator-contention reds: still running when this was written.",
+    "Whole backend unit suite (not asked by the brief): still running when this was written."
+  ]
+}

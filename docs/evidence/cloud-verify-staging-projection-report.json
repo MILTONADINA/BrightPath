@@ -1,0 +1,103 @@
+{
+  "verdict": "FIX",
+  "head": "803ed4b3f487ba220df40cd93592ec1cb6663b26",
+  "head_note": "Base branch feature/staging-projection-operator-20261223. git merge-tree against dev d01e226abb exits 0 (no conflict). The diff judged is eebbe001c2..803ed4b3.",
+  "verdict_reason": "One required change: a support (impersonated) tenant session is still answered the impersonated person's school ids although the grant guards refuse that session. That breaks the rule 'publishes exactly what the guards admit, never more', and the brief says it is ordered fixed here. No HIGH or CRITICAL finding: nothing found lets a person do anything a guard should refuse; the projection is presentation only.",
+  "required_change": {
+    "file": "backend/src/ux-journeys/ux-journeys-capabilities.service.ts:163",
+    "change": "In the tenant branch use granted: viewer.impersonated ? new Set<string>() : held (rowOfCapability filter and import then unused). Add to the spec that an impersonated tenant session is answered no id.",
+    "note": "A support session then gets an empty menu. That is what the rule says; I did not run this change."
+  },
+  "criteria": {
+    "1_verified_adapter": {
+      "result": "PASS (by reading the diff line by line, plus its spec)",
+      "detail": "Three changes: imports; VerifiedUxReleaseCatalogue.current adds <row>:APPROVE only when a selected profile lists <row>, on that row's surfaces; LiveUxOperationGrants admits a duty through its row for the SAME school and surface (line 199). Factories pass admission to the STAGING adapters only; reader.installed() still selects the verified pair first. So a release runtime publishes nothing new except the two finance approve ids for listed rows. read not ok or no profiles: Unsigned catalogue. Unlisted row: no duty published or granted. No installed source: the loader returns the empty set (and throws if staging variables are set), so Unsigned/DenyAll. The controller change also runs in release runtimes: it only narrows (impersonated) or reads role rows the live adapter ignores."
+    },
+    "2_operator_role_ids_without_manifest_naming": {
+      "result": "PASS",
+      "detail": "stagingOperatorPublication line 89 returns [] when isReleaseRestrictedRuntime(process.env). There is no caller-passed marker here; the function returns a real boolean. By reading release-admission.guard.ts: NODE_ENV unset, '', 'false', 'production', 'staging' are restricted; so is VERCEL='1' or any defined VERCEL_ENV (including ''). The staging adapters cannot be built there either, because the loader never resolves a manifest. Non-restricted: still needs a verified signed manifest, and every id still needs a live PLATFORM grant."
+    },
+    "3_impersonation": {
+      "result": "FAIL for tenant school ids; PASS for operator ids and approve ids",
+      "detail": "Platform scope: nothing is read or answered (service line 131). Tenant scope: approve ids filtered, named ids none; other school ids still answered. See impersonated_school_ids."
+    },
+    "4_amended_clauses_and_new_rows": {
+      "result": "PASS",
+      "detail": "INV-AUTHZ-045 and -344 amendments and feature 41 FR-009b/c speak of the staging projection, which a release-restricted runtime cannot select. The refusal of staging variables in a restricted runtime is kept. FR-009c's release sentence matches the live adapter. No release guarantee is weakened."
+    },
+    "5_three_older_tests": {
+      "result": "They prove only the no-operator-terms path, which the running module never takes (by reading; not run with operator terms)",
+      "detail": "I count four that depend on it, not three: (a) platform-route-operations.INV-AUTHZ-344 'the staging projection publishes no operator route operation': false on a running staging stack, which publishes it when admitted, and contrary to the amended clause; (b) staging-release-catalogue.adapter 'publishes only the platform-operator operations its projection names': running staging publishes the role ids whatever is named; (c) platform-operator-operations.helper 'the operator projects its platform grant issue/revoke on the portal': asserts platform ids in a TENANT scope, which FR-009b now forbids; (d) same file 'the grants port publishes the platform scope on the portal only': expects BP-TENANT-RESTRICT-001 for a grant-only operator, which the running module withholds."
+    },
+    "6_tests_typecheck_mutants": {
+      "result": "PASS",
+      "spec_last_lines": {
+        "staging-operator-projection.INV-AUTHZ-045.spec.ts": "Tests:       20 passed, 20 total",
+        "named-capability-projection.FR-009a.spec.ts": "Tests:       11 passed, 11 total",
+        "platform-operator-operations.helper.spec.ts": "Tests:       12 passed, 12 total",
+        "platform-route-operations.INV-AUTHZ-344.spec.ts": "Tests:       18 passed, 18 total",
+        "staging-release-catalogue.adapter.spec.ts": "Tests:       7 passed, 7 total",
+        "verified-release-catalogue.adapter.spec.ts": "Tests:       30 passed, 30 total",
+        "ux-journeys-capabilities.service.spec.ts": "Tests:       9 passed, 9 total",
+        "ux-journeys-capabilities.controller.cov.spec.ts": "Tests:       2 passed, 2 total",
+        "release-catalogue.port.cov.spec.ts": "Tests:       1 passed, 1 total",
+        "common/graph-ux-journeys-acceptance.spec.ts": "Tests:       10 passed, 10 total"
+      },
+      "count_note": "The first eight lines total 109, the brief's figure; the last two are extra files that touch the module.",
+      "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+      "mutants": [
+        { "mutant": "platform-scope restriction: operator role ids read into the tenant scope", "result": "killed, 1 failed of 20 ('nothing of the operator role enters a tenant school scope')" },
+        { "mutant": "impersonation refusal removed from the platform branch", "result": "killed, 1 failed of 20 ('an impersonated session is answered no operator id')" },
+        { "mutant": "invitation route id published without its requirement", "result": "killed, 1 failed of 20 ('the invitation route id needs its requirement admitted')" }
+      ],
+      "restore": "Each mutant was undone by the reverse edit (the repository hook refuses git checkout); git status was clean after each.",
+      "quality_checks": [
+        "unbounded-queries, exit 0: PASS: 8329 backend files, 1716 findMany calls, zero unbounded",
+        "god-files, exit 0: PASS: 8282 source files scanned with four per-tree floors"
+      ]
+    }
+  },
+  "impersonated_school_ids": {
+    "severity": "LOW (display only), but a plain breach of the rule",
+    "what": "A support session on a tenant user is answered that user's school operation ids (the reads use the effective subject). No names or records leak and no act succeeds: SchoolCapabilityGuard and the finance guards refuse a support session with 403. The harm is menu entries that fail and a view of which duties the person holds.",
+    "limit": "I checked those guards, not the route of every school id."
+  },
+  "guard_walk": {
+    "method": "Read the real route decorators and module bindings. The spec's WALK calls single guards and helpers, not the routes, and leaves out the approve ids.",
+    "BP-TENANT-PROVISION-001": "ADMITTED: POST /platform/tenants/provision (SkipRoles, step-up guard, live grant) and GET .../provision/:intentId (TenantProvisioningOperatorGuard).",
+    "BP-SAAS-ACTIVATE-001": "ADMITTED: GET activation-offers and POST subscriptions (no RolesGuard; authority bound to RoleGrantTenancyLifecycleGrants).",
+    "BP-OPS-SIGNAL-001": "ADMITTED: GET /ops/signals/:journey (bound to RoleGrantCohortProfilesGrants).",
+    "BP-GRANT-ISSUE-001 and BP-GRANT-REVOKE-001": "ADMITTED only on POST /access/role-grants/platform and .../revocations. The catalogued school routes POST /access/role-grants and /:id/revocations REFUSE a tenant-less operator (roleGrantActorOf, role-grants.service.ts:90-95). The spec walks these two ids through grantorAuthorized with a hand-picked tenant, which skips that refusal.",
+    "BP-AUDIT-SEARCH-001": "ADMITTED: AuditSearchAuthorityGuard platform lane.",
+    "identity.platform_administrator.invitation_issue": "ADMITTED: PlatformInvitationGate, then a live grant check in platform-administrator-invitation.helper.ts.",
+    "BP-TENANT-RESTRICT-001": "Withheld from a grant-only operator; RolesGuard refuses. Correct.",
+    "BP-SESSION-REVOKE-001": "Withheld; SchoolCapabilityGuard needs a tenant. Correct.",
+    "BP-PAYMENT-REVERSAL-001:APPROVE": "ADMITTED on POST /finance/payment-reversals/:id/approve. POST /finance/reversals/:id/decision also needs the row's PENDING cell signed (see follow_ups 1).",
+    "BP-FIN-CORRECTION-001:APPROVE": "POST /finance/corrections/:id/approve admits it only when the manifest signs the row's PENDING cell (see follow_ups 1)."
+  },
+  "six_points": {
+    "key": "1 real-route test; 2 binding admits a stored holder in real wiring; 3 BP-* id the projection emits and a screen asks; 4 record written by a designed chain; 5 way in; 6 record the act needs can be produced. Point 1 is met for the projection (GET /me/capabilities with the real RolesGuard, only SupabaseGuard stubbed); no target route is exercised. Point 5 was judged by reading the portal on dev d01e226abb, not run. Point 6 was not assessed for any item.",
+    "BP-TENANT-PROVISION-001": "holds 2, 3, 4, 5",
+    "identity.platform_administrator.invitation_issue": "holds 2, 4, 5; point 3 fails as worded (not a BP-* id, by the INV-AUTHZ-343/344 design)",
+    "BP-OPS-SIGNAL-001": "holds 2, 3, 4, 5",
+    "BP-AUDIT-SEARCH-001": "holds 2, 3, 4, 5 (menu entry /admin/audit-search)",
+    "BP-SAAS-ACTIVATE-001": "holds 2, 3, 4, 5 (link from the provisioning page for that tenant)",
+    "BP-GRANT-ISSUE-001 and BP-GRANT-REVOKE-001 (operator)": "holds 2, 3, 4; point 5 FAILS (see follow_ups 2)",
+    "BP-TENANT-RESTRICT-001": "point 4 FAILS: it needs a platform user_roles row that no product route writes (the spec seeds it)",
+    "BP-FIN-CORRECTION-001:APPROVE and BP-PAYMENT-REVERSAL-001:APPROVE": "holds 2 and 4; no portal screen or binding asks for either id, so 3 and 5 fail"
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. Approve ids ignore the finance register cells. Rows BP-FIN-CORRECTION-001 and BP-PAYMENT-REVERSAL-001 have PENDING cell 005. With a signed manifest that names them but signs no cells (the spec's own MANIFEST), the approve ids are published while the correction approve and collection reversal decision routes answer 404 RELEASE.OPERATION.DISABLED. The repository generator (deploy/selfhost/staging/gen-staging-release-root.mjs) signs every cell APPLIES, so only a hand-made manifest shows it. The row ids already behaved this way before this diff. By reading; not run.",
+    "2. The operator is now published BP-GRANT-REVOKE-001, which the portal binds to /admin/role-grants, the school screen, and it is the FIRST binding, so it becomes the grant home. That screen's reads refuse a tenant-less operator. /platform-admin/platform-grants, the screen that works, has no binding or menu entry. Portal change, outside this diff.",
+    "3. Release runtime, unchanged by this diff: the live adapter still answers a grant-only operator BP-TENANT-RESTRICT-001 and BP-SESSION-REVOKE-001 where a profile lists them, though their routes refuse.",
+    "4. FR-009b says any resolved staging manifest, but the factory picks Unsigned/DenyAll when the school projection is empty (a manifest naming only identity ids no school role holds), so the operator then gets nothing. It fails closed.",
+    "5. Replace the four one-argument tests in criterion 5 with operator-terms cases, or make the constructor argument required.",
+    "6. Walk the grant ids through POST /access/role-grants/platform and add the approve ids to the walk."
+  ],
+  "not_done": [
+    "No route other than GET /me/capabilities was executed; the guard walk for the other routes is by reading.",
+    "No portal test or screen was run.",
+    "Six-point item 6 not assessed."
+  ]
+}

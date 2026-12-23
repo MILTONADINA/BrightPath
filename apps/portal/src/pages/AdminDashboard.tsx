@@ -4,7 +4,7 @@ import { useCapabilities } from '@/hooks/useCapabilities';
 import { isNonReleaseBuildMode, portalRouteInBuild } from '@/routes/release-profile-routes';
 import { FirstRunDashboard } from '@/components/dashboard/first-run/FirstRunDashboard';
 
-/** Candidate page: the route owner must bind /admin/dashboard after integration. */
+/** First-school page: /admin/dashboard opens it through AdminDashboardRoute. */
 export default function AdminDashboard() {
   const { profile, user, isLoading } = useAuth();
   const { canAccessRoute, isCapabilityLoading } = useCapabilities();

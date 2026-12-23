@@ -30,7 +30,7 @@ function RedirectPreservingQuery({ to }: { to: string }) {
 const RoleGrantsPage = lazyWithRetry(() => import("@/pages/admin/role-grants/RoleGrantsPage"), "RoleGrantsPage");
 
 // Admin lazy imports
-const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
+const AdminDashboard = lazyWithRetry(() => import("@/pages/AdminDashboardRoute"), "AdminDashboard");
 const AdvancedAnalytics = lazyWithRetry(() => import("@/pages/AdvancedAnalytics"), "AdvancedAnalytics");
 const UsersRoles = lazyWithRetry(() => import("@/pages/admin/UsersRoles"), "UsersRoles");
 const SchoolSettings = lazyWithRetry(() => import("@/pages/admin/SchoolSettings"), "SchoolSettings");

@@ -75,7 +75,6 @@ export const RECORDS_DECLARATIONS: EntryDeclarations = {
       'UNPUBLISHED GET /export/students/csv?tenantId={*}': null,
       'UNPUBLISHED GET /export/students/excel?tenantId={*}': null,
       'UNPUBLISHED GET /export/students/pdf?tenantId={*}': null,
-      'UNPUBLISHED GET /platform/feature-flags': null,
       UxJourneysCapabilitiesController_project: null,
     },
   },

@@ -8,10 +8,14 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { currentBuildMode, isNonReleaseBuildMode } from '@/routes/release-profile-routes';
 import { declaredEntryInRelease, teacherOnlyMenu } from './teacherEntries';
 
 export function TeacherEntryGate({ href, children }: { href: string; children: ReactNode }) {
-  const { roles } = useAuth();
+  const { roles, isLoading } = useAuth();
+  // Until the roles are known a shared entry cannot be judged: mount nothing.
+  if (isLoading && !isNonReleaseBuildMode(currentBuildMode())) return <LoadingSpinner />;
   if (declaredEntryInRelease(href, { teacherOnly: teacherOnlyMenu(roles) })) return <>{children}</>;
   return (
     <Box component="section" aria-labelledby="teacher-entry-unavailable" sx={{ maxWidth: 560, mx: 'auto', p: 3 }}>

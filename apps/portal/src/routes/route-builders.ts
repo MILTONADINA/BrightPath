@@ -11,15 +11,17 @@ import { RBACRouteWrapper } from "./route-utils";
 /** Creates an RBAC-protected route element with Suspense + ErrorBoundary wrapping */
 export function createRBACRoute(
   path: string,
-  Component: React.LazyExoticComponent<() => JSX.Element> | React.ComponentType
+  Component: React.LazyExoticComponent<() => JSX.Element> | React.ComponentType,
+  teacherEntry?: string
 ) {
-  return React.createElement(RBACRouteWrapper, { path, Component });
+  return React.createElement(RBACRouteWrapper, { path, Component, teacherEntry });
 }
 
 /** Helper to create a standard protected route with RoleBasedLayout */
 export function rbacRoute(
   path: string,
-  Component: React.LazyExoticComponent<() => JSX.Element> | React.ComponentType
+  Component: React.LazyExoticComponent<() => JSX.Element> | React.ComponentType,
+  teacherEntry?: string
 ): RouteObject {
   return {
     path,
@@ -27,7 +29,7 @@ export function rbacRoute(
     children: [
       {
         index: true,
-        element: createRBACRoute(path, Component),
+        element: createRBACRoute(path, Component, teacherEntry),
       },
     ],
   };

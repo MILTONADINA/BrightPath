@@ -71,6 +71,7 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
   '/dashboard': {
     screen: 'pages/Dashboard.tsx',
     operations: {
+      AnalyticsController_getDashboardStats: null,
       BillingPlansController_getPlanTier: null,
       EntitlementsController_getEntitlementsForTenant: null,
       EntitlementsQuotaController_logDenial: null,
@@ -78,6 +79,7 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
       EntitlementsSubscriptionController_getPlanFeatures: null,
       EntitlementsSubscriptionController_getTenantSubscription: null,
       HodController_capabilities: null,
+      OnboardingController_getOnboardingState: null,
       OrganizationBillingController_upgradePlan: null,
       UxJourneysCapabilitiesController_project: null,
     },

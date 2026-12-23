@@ -34,6 +34,24 @@ function walk(node, fn) {
   ts.forEachChild(node, (child) => walk(child, fn));
 }
 
+/**
+ * The generated client publishes `/api/v1/...` and the transport owns that
+ * prefix, so screens strip it: `operation.path.replace(/^\/api\/v1/, '')`. The
+ * census evaluator cannot follow that call and would report a published
+ * operation as `UNPUBLISHED GET {*}`; this one reads it as the path it names.
+ */
+class ScreenGraph extends SourceGraph {
+  value(node, m, seen = new Set()) {
+    const n = unwrap(node);
+    if (n && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
+      && n.expression.name.text === 'replace' && n.arguments[0]?.getText() === '/^\\/api\\/v1/'
+      && n.arguments[1]?.text === '') {
+      return super.value(n.expression.expression, m, seen).map((path) => path.replace(/^\/api\/v1/, ''));
+    }
+    return super.value(node, m, seen);
+  }
+}
+
 function reachable(graph, root, file) {
   const nodes = [];
   const seen = new Set();
@@ -81,7 +99,7 @@ function reachable(graph, root, file) {
 
 /** `METHOD /path` call sites reachable from the screen's default export. */
 export function screenCallSites(root, file) {
-  const graph = new SourceGraph(root);
+  const graph = new ScreenGraph(root);
   const nodes = reachable(graph, root, file);
   for (let round = 0; round < 8; round += 1) {
     let changed = false;

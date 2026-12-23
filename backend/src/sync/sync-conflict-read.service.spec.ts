@@ -7,6 +7,7 @@ import {
 import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { SyncConflictReadService } from './sync-conflict-read.service';
+import { latestCorrection } from '../attendance/attendance-effective-mark.helper';
 
 describe('SyncConflictReadService', () => {
   const attendanceFindFirst = jest.fn();
@@ -175,6 +176,7 @@ describe('SyncConflictReadService', () => {
             status: true,
             notes: true,
             updated_at: true,
+            attendance_entry_corrections: latestCorrection('tenant-a'),
           },
         },
       },

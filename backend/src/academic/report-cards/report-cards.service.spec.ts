@@ -6,6 +6,7 @@ import { ReportCardsPdfService } from './report-cards-pdf.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildCardData } from './report-cards.helpers';
 import { SUBJECT_APPLIED_SELECT } from '../../common/applied-schema-selects';
+import { latestCorrection } from '../../attendance/attendance-effective-mark.helper';
 import {
   CLIENT_OUTPUT_KEYS,
   applyNamedRounding,
@@ -839,6 +840,7 @@ describe('ReportCardsService', () => {
             },
           },
         },
+        include: { attendance_entry_corrections: latestCorrection('t1') },
         orderBy: { id: 'asc' },
         take: 1000,
       });
@@ -861,6 +863,7 @@ describe('ReportCardsService', () => {
       // fails on extra keys, so this asserts absence, not just presence).
       expect(attendanceFindMany()).toHaveBeenCalledWith({
         where: { student_id: { in: ['s1'] }, tenant_id: 't1' },
+        include: { attendance_entry_corrections: latestCorrection('t1') },
         orderBy: { id: 'asc' },
         take: 1000,
       });
@@ -887,6 +890,7 @@ describe('ReportCardsService', () => {
             date: { lte: new Date('2024-12-31') },
           },
         },
+        include: { attendance_entry_corrections: latestCorrection('t1') },
         orderBy: { id: 'asc' },
         take: 1000,
       });
@@ -913,6 +917,7 @@ describe('ReportCardsService', () => {
             date: { gte: new Date('2024-01-01') },
           },
         },
+        include: { attendance_entry_corrections: latestCorrection('t1') },
         orderBy: { id: 'asc' },
         take: 1000,
       });

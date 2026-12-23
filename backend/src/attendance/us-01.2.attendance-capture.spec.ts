@@ -117,7 +117,12 @@ describe('US-01.2 deliberate attendance capture', () => {
       { status: 'unmarked', _count: { status: 6 } },
     ]);
     const summary = await computeWeeklySummary(
-      { attendance_entries: { groupBy } } as unknown as PrismaService,
+      {
+        attendance_entries: {
+          findMany: jest.fn().mockResolvedValue([]),
+          groupBy,
+        },
+      } as unknown as PrismaService,
       TENANT,
     );
     expect(summary).toMatchObject({

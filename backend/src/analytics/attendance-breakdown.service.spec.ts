@@ -17,7 +17,12 @@ describe('AttendanceBreakdownService', () => {
         AttendanceBreakdownService,
         {
           provide: PrismaService,
-          useValue: { attendance_entries: { groupBy } },
+          useValue: {
+            attendance_entries: {
+              findMany: jest.fn().mockResolvedValue([]),
+              groupBy,
+            },
+          },
         },
         { provide: StatsDashboardService, useValue: { getTenantId } },
       ],

@@ -11,7 +11,11 @@ describe('AdvancedEngagementService', () => {
     profiles: { findUnique: jest.fn() },
     students: { findMany: jest.fn() },
     grades: { groupBy: jest.fn(), aggregate: jest.fn() },
-    attendance_entries: { groupBy: jest.fn(), count: jest.fn() },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      groupBy: jest.fn(),
+      count: jest.fn(),
+    },
   };
 
   const makeStudent = (i: number) => ({
@@ -297,6 +301,7 @@ it('BP-BLUEPRINT-0669-001 BP-BLUEPRINT-0669-AC-001: Participation indicators nev
       findMany: jest.fn().mockResolvedValue([{ id: 'learner-a' }]),
     },
     attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValueOnce(8).mockResolvedValueOnce(10),
     },
     grades: {

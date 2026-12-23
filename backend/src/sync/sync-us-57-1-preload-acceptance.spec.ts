@@ -93,6 +93,7 @@ function fakePrisma() {
     classes: collection(() => []),
     subjects: collection(() => []),
     attendance_entries: collection(() => []),
+    attendance_entry_corrections: collection(() => []),
     messages: collection(() => []),
     sync_authorization_leases: {
       findFirst: jest.fn(

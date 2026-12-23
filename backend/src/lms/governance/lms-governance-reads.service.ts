@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { pageWindow, type PageWindow } from '../../common/dto/page-window.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
   GovernanceActor,
@@ -8,6 +7,12 @@ import type {
 import type { GovernanceVersion } from './lms-governance-store.port';
 import { LmsGovernanceService } from './lms-governance.service';
 import type { LmsGovernanceVersionDto } from './lms-governance.dto';
+import {
+  historyLimit,
+  historyPage,
+  olderThan,
+  type HistoryWindow,
+} from '../lms-history-page';
 
 /** Explicit projection: no actor, subject, reason, source or tenant column. */
 export function governanceView(
@@ -40,21 +45,21 @@ export class LmsGovernanceReads {
   async history(
     actor: GovernanceActor,
     family: GovernanceFamily,
-    page: PageWindow,
+    page: HistoryWindow,
   ) {
     await this.governance.admitted(actor, family, 'read');
-    const { skip, take } = pageWindow(page.page, page.limit);
+    const limit = historyLimit(page);
     const rows = await this.prisma.lms_governance_versions.findMany({
       where: {
         tenant_id: actor.tenantId,
         organization_id: actor.schoolId,
         family,
+        version_no: olderThan(page),
       },
       orderBy: { version_no: 'desc' },
-      skip,
-      take,
+      take: limit + 1,
     });
-    return rows.map(governanceView);
+    return historyPage(rows.map(governanceView), limit);
   }
 
   async version(

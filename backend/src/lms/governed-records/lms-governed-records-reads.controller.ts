@@ -14,7 +14,6 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -22,10 +21,7 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request.inte
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import {
-  ProjectedResponse,
-  ProjectResponseOnto,
-} from '../../common/validation/response-projection';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { LmsLifecycleScope } from '../lms-lifecycle-scope.service';
 import { LmsHistoryQueryDto, LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 import { LmsChainIdPipe } from './lms-chain-id.pipe';
@@ -34,7 +30,10 @@ import {
   LMS_GOVERNED_FAMILIES,
   type GovernedFamily,
 } from './lms-governed-records.contract';
-import { LmsGovernedRecordViewDto } from './lms-governed-records.dto';
+import {
+  LmsGovernedHistoryPageDto,
+  LmsGovernedRecordViewDto,
+} from './lms-governed-records.dto';
 
 const FAMILY = new ParseEnumPipe(LMS_GOVERNED_FAMILIES);
 const CHAIN = new LmsChainIdPipe();
@@ -84,14 +83,13 @@ export class LmsGovernedRecordsReadsController {
   @Get('chains/:chainId/versions')
   @SkipRoles()
   @ApiOperation({ summary: 'Published versions, newest first' })
-  @ProjectResponseOnto(LmsGovernedRecordViewDto)
-  @ApiOkResponse({ type: [LmsGovernedRecordViewDto] })
+  @ProjectedResponse(LmsGovernedHistoryPageDto)
   async history(
     @Req() req: AuthenticatedRequest,
     @Param('family', FAMILY) family: GovernedFamily,
     @Param('chainId', CHAIN) chainId: string,
     @Query() query: LmsHistoryQueryDto,
-  ): Promise<LmsGovernedRecordViewDto[]> {
+  ): Promise<LmsGovernedHistoryPageDto> {
     const actor = await this.scope.resolve(req, query.schoolId);
     return this.reads.history(actor, family, chainId, query);
   }

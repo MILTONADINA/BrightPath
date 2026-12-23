@@ -1,5 +1,4 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { pageWindow, type PageWindow } from '../../common/dto/page-window.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LmsLifecycleApprovers } from '../lms-lifecycle-approvers';
 import {
@@ -12,6 +11,12 @@ import {
 } from './access-governance';
 import { requireAccessPolicy } from './access-policy.service';
 import { guardianChain, type GuardianTarget } from './guardian-context';
+import {
+  historyLimit,
+  historyPage,
+  olderThan,
+  type HistoryWindow,
+} from '../lms-history-page';
 
 type Chain = Pick<
   GuardianTarget,
@@ -87,16 +92,19 @@ export class LmsAccessReads {
     );
   }
 
-  async policies(actor: AccessActor, family: AccessFamily, page: PageWindow) {
+  async policies(
+    actor: AccessActor,
+    family: AccessFamily,
+    page: HistoryWindow,
+  ) {
     await this.allow(actor, family, 'lms.access.policy.read');
-    const { skip, take } = pageWindow(page.page, page.limit);
+    const limit = historyLimit(page);
     const rows = await this.prisma.lms_access_policy_versions.findMany({
-      where: { ...accessScope(actor), family },
+      where: { ...accessScope(actor), family, version_no: olderThan(page) },
       orderBy: { version_no: 'desc' },
-      skip,
-      take,
+      take: limit + 1,
     });
-    return rows.map(policyView);
+    return historyPage(rows.map(policyView), limit);
   }
 
   async policy(actor: AccessActor, family: AccessFamily, version: number) {
@@ -111,17 +119,20 @@ export class LmsAccessReads {
   async accommodations(
     actor: AccessActor,
     studentId: string,
-    page: PageWindow,
+    page: HistoryWindow,
   ) {
     await this.allowAccommodation(actor);
-    const { skip, take } = pageWindow(page.page, page.limit);
+    const limit = historyLimit(page);
     const rows = await this.prisma.lms_accommodation_decisions.findMany({
-      where: { ...accessScope(actor), chain_id: studentId },
+      where: {
+        ...accessScope(actor),
+        chain_id: studentId,
+        version_no: olderThan(page),
+      },
       orderBy: { version_no: 'desc' },
-      skip,
-      take,
+      take: limit + 1,
     });
-    return rows.map(accommodationView);
+    return historyPage(rows.map(accommodationView), limit);
   }
 
   async accommodation(actor: AccessActor, studentId: string, version: number) {
@@ -137,12 +148,17 @@ export class LmsAccessReads {
     return accommodationView(row);
   }
 
-  async guardianDecisions(actor: AccessActor, chain: Chain, page: PageWindow) {
+  async guardianDecisions(
+    actor: AccessActor,
+    chain: Chain,
+    page: HistoryWindow,
+  ) {
     await this.allowGuardian(actor);
-    const { skip, take } = pageWindow(page.page, page.limit);
+    const limit = historyLimit(page);
     const rows = await this.prisma.lms_guardian_grant_decisions.findMany({
       where: {
         ...accessScope(actor),
+        version_no: olderThan(page),
         chain_id: guardianChain({
           ...chain,
           projection: 'summary',
@@ -151,10 +167,9 @@ export class LmsAccessReads {
         }),
       },
       orderBy: { version_no: 'desc' },
-      skip,
-      take,
+      take: limit + 1,
     });
-    return rows.map(guardianView);
+    return historyPage(rows.map(guardianView), limit);
   }
 
   async guardianDecision(actor: AccessActor, id: string) {

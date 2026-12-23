@@ -13,7 +13,6 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -21,15 +20,14 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request.inte
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import {
-  ProjectedResponse,
-  ProjectResponseOnto,
-} from '../../common/validation/response-projection';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { LmsLifecycleScope } from '../lms-lifecycle-scope.service';
 import { LmsHistoryQueryDto, LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 import { LmsAccommodationGrantService } from './accommodation-grant.service';
 import { LmsAccessReads } from './lms-access-reads.service';
 import {
+  LmsGuardianDecisionPageDto,
+  LmsAccommodationPageDto,
   LmsAccommodationViewDto,
   LmsGuardianDecisionViewDto,
   LmsGuardianHistoryQueryDto,
@@ -66,13 +64,12 @@ export class LmsAccessDecisionReadsController {
   @Get('students/:studentId/accommodation-decisions/versions')
   @SkipRoles()
   @ApiOperation({ summary: 'Accommodation history, newest first' })
-  @ProjectResponseOnto(LmsAccommodationViewDto)
-  @ApiOkResponse({ type: [LmsAccommodationViewDto] })
+  @ProjectedResponse(LmsAccommodationPageDto)
   async accommodationHistory(
     @Req() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: LmsHistoryQueryDto,
-  ): Promise<LmsAccommodationViewDto[]> {
+  ): Promise<LmsAccommodationPageDto> {
     const actor = await this.actor(req, query.schoolId);
     return this.reads.accommodations(actor, studentId, query);
   }
@@ -94,15 +91,14 @@ export class LmsAccessDecisionReadsController {
   @Get('guardian-decisions')
   @SkipRoles()
   @ApiOperation({ summary: 'One guardian grant chain, newest first' })
-  @ProjectResponseOnto(LmsGuardianDecisionViewDto)
-  @ApiOkResponse({ type: [LmsGuardianDecisionViewDto] })
+  @ProjectedResponse(LmsGuardianDecisionPageDto)
   async guardianHistory(
     @Req() req: AuthenticatedRequest,
     @Query() query: LmsGuardianHistoryQueryDto,
-  ): Promise<LmsGuardianDecisionViewDto[]> {
-    const { schoolId, page, limit, ...chain } = query;
+  ): Promise<LmsGuardianDecisionPageDto> {
+    const { schoolId, after, limit, ...chain } = query;
     const actor = await this.actor(req, schoolId);
-    return this.reads.guardianDecisions(actor, chain, { page, limit });
+    return this.reads.guardianDecisions(actor, chain, { after, limit });
   }
 
   @Get('guardian-decisions/:id')

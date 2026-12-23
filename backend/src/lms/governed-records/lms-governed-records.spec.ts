@@ -433,7 +433,11 @@ describe('isolation', () => {
       ).rejects.toBeDefined();
       await expect(
         s.reads.history(stranger, 'discussion-holds', published.chainId, {}),
-      ).resolves.toEqual([]);
+      ).resolves.toEqual({
+        pagination: 'LIVE_KEYSET',
+        items: [],
+        nextAfter: null,
+      });
       await expect(
         s.reads.draft(
           stranger,
@@ -503,7 +507,11 @@ describe('reads', () => {
       s.reads.history(publisher, 'discussion-retention', first.chainId, {
         limit: 1,
       }),
-    ).resolves.toMatchObject([{ version: 2, action: 'withdraw' }]);
+    ).resolves.toMatchObject({
+      pagination: 'LIVE_KEYSET',
+      items: [{ version: 2, action: 'withdraw' }],
+      nextAfter: 2,
+    });
     await expect(
       s.reads.exact(publisher, 'discussion-retention', first.chainId, 1),
     ).resolves.toMatchObject({ version: 1, policyRef: 'policy-v1' });

@@ -27,6 +27,7 @@ function matches(row: Row, where: Row = {}): boolean {
     return Object.entries(condition).every(([operator, bound]) => {
       if (operator === 'in' && Array.isArray(bound))
         return bound.includes(value);
+      if (operator === 'lt') return Number(value) < Number(bound);
       throw new Error(`unmodelled operator: ${operator}`);
     });
   });

@@ -9,6 +9,7 @@ import {
   Min,
 } from 'class-validator';
 import type { GovernanceFamily } from './lms-governance.contract';
+import { historyPageDto } from '../lms-history-page';
 
 export const GOVERNANCE_FAMILIES: Record<GovernanceFamily, GovernanceFamily> = {
   lms_capability_profile: 'lms_capability_profile',
@@ -60,3 +61,6 @@ export class LmsGovernanceVersionDto {
   @ApiProperty() effectiveTo!: Date;
   @ApiProperty({ type: Object }) values!: unknown;
 }
+export class LmsGovernanceHistoryPageDto extends historyPageDto(
+  LmsGovernanceVersionDto,
+) {}

@@ -1,5 +1,4 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { pageWindow, type PageWindow } from '../../common/dto/page-window.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { unavailable } from '../access-grants/access-governance';
 import { headRecord, unexpired } from './lms-governed-in-force.helper';
@@ -12,6 +11,12 @@ import {
   type GovernedRow,
   type LmsGovernedAuthority,
 } from './lms-governed-records.contract';
+import {
+  historyLimit,
+  historyPage,
+  olderThan,
+  type HistoryWindow,
+} from '../lms-history-page';
 
 /** Records for the family's named approver: in force, history, exact, draft. */
 @Injectable()
@@ -44,10 +49,10 @@ export class LmsGovernedRecordsReads {
     actor: GovernedActor,
     family: GovernedFamily,
     chainId: string,
-    window: PageWindow,
+    window: HistoryWindow,
   ) {
     await this.allow(actor, family);
-    const { skip, take } = pageWindow(window.page, window.limit);
+    const limit = historyLimit(window);
     const rows: GovernedRow[] = await this.prisma.lms_governed_records.findMany(
       {
         where: {
@@ -56,13 +61,13 @@ export class LmsGovernedRecordsReads {
           family: GOVERNED[family].stored,
           chain_id: chainId,
           stage: 'published',
+          version_no: olderThan(window),
         },
         orderBy: { version_no: 'desc' },
-        skip,
-        take,
+        take: limit + 1,
       },
     );
-    return rows.map(governedView);
+    return historyPage(rows.map(governedView), limit);
   }
 
   async exact(

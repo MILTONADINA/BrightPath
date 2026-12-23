@@ -22,6 +22,7 @@ import {
   LmsSchoolQueryDto,
   LmsVersionReceiptDto,
 } from '../lms-lifecycle.dto';
+import { historyPageDto } from '../lms-history-page';
 
 export const ACCESS_FAMILIES = {
   lms_guardian_material: 'lms_guardian_material',
@@ -160,6 +161,9 @@ export class LmsAccessPolicyViewDto {
   @ApiProperty() effectiveFrom!: Date;
   @ApiProperty() effectiveUntil!: Date;
 }
+export class LmsAccessPolicyPageDto extends historyPageDto(
+  LmsAccessPolicyViewDto,
+) {}
 
 export class LmsGuardianDecisionViewDto {
   @ApiProperty() id!: string;
@@ -168,6 +172,9 @@ export class LmsGuardianDecisionViewDto {
   @ApiProperty() effectiveFrom!: Date;
   @ApiProperty() effectiveUntil!: Date;
 }
+export class LmsGuardianDecisionPageDto extends historyPageDto(
+  LmsGuardianDecisionViewDto,
+) {}
 
 /** `stage` is present only when the answer is a draft: nothing was published. */
 export class LmsAccessReceiptDto extends LmsVersionReceiptDto {
@@ -187,6 +194,9 @@ export class LmsAccommodationViewDto {
   @ApiProperty({ nullable: true, type: String }) accommodationRef!:
     string | null;
 }
+export class LmsAccommodationPageDto extends historyPageDto(
+  LmsAccommodationViewDto,
+) {}
 
 export class LmsGuardianAccessDto {
   @ApiProperty() projection!: string;

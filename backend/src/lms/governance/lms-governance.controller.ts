@@ -14,7 +14,6 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -24,15 +23,13 @@ import { type RoleScopedRequest, RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requestRoleScope } from '../../common/request-identity';
-import {
-  ProjectedResponse,
-  ProjectResponseOnto,
-} from '../../common/validation/response-projection';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { LMS_MATERIAL_AUTHOR_ROLES } from '../lms-access-roles';
 import { LmsLifecycleScope } from '../lms-lifecycle-scope.service';
 import { LmsHistoryQueryDto, LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 import type { GovernanceFamily } from './lms-governance.contract';
 import {
+  LmsGovernanceHistoryPageDto,
   GOVERNANCE_FAMILIES,
   LmsGovernancePublishDto,
   LmsGovernanceVersionDto,
@@ -92,13 +89,12 @@ export class LmsGovernanceController {
   @Get('versions')
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Version history, newest first' })
-  @ProjectResponseOnto(LmsGovernanceVersionDto)
-  @ApiOkResponse({ type: [LmsGovernanceVersionDto] })
+  @ProjectedResponse(LmsGovernanceHistoryPageDto)
   async history(
     @Req() req: RoleScopedRequest,
     @Param('family', FAMILY) family: GovernanceFamily,
     @Query() query: LmsHistoryQueryDto,
-  ): Promise<LmsGovernanceVersionDto[]> {
+  ): Promise<LmsGovernanceHistoryPageDto> {
     const actor = await this.reader(req, query.schoolId);
     return this.reads.history(actor, family, query);
   }

@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { pageWindow, type PageWindow } from '../../common/dto/page-window.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LmsLifecycleEvidenceAuthority } from '../lms-lifecycle-approvers';
 import type {
@@ -17,6 +16,12 @@ import {
   type MediaKey,
 } from './lms-evidence-views.helper';
 import { evidenceRefused } from './lms-evidence-write.helper';
+import {
+  historyLimit,
+  historyPage,
+  olderThan,
+  type HistoryWindow,
+} from '../lms-history-page';
 
 export interface EvidenceReader extends EvidenceActor {
   schoolId: string;
@@ -74,16 +79,15 @@ export class LmsEvidenceReads {
     });
   }
 
-  discussionHistory(reader: EvidenceReader, page: PageWindow) {
+  discussionHistory(reader: EvidenceReader, page: HistoryWindow) {
     return this.read(reader, 'discussion', async (tx) => {
-      const { skip, take } = pageWindow(page.page, page.limit);
+      const limit = historyLimit(page);
       const rows = await tx.lms_discussion_policy_versions.findMany({
-        where: scopeOf(reader),
+        where: { ...scopeOf(reader), version: olderThan(page) },
         orderBy: { version: 'desc' },
-        skip,
-        take,
+        take: limit + 1,
       });
-      return rows.map(discussionView);
+      return historyPage(rows.map(discussionView), limit);
     });
   }
 
@@ -100,17 +104,20 @@ export class LmsEvidenceReads {
   completionHistory(
     reader: EvidenceReader,
     key: CompletionKey,
-    page: PageWindow,
+    page: HistoryWindow,
   ) {
     return this.read(reader, 'completion', async (tx) => {
-      const { skip, take } = pageWindow(page.page, page.limit);
+      const limit = historyLimit(page);
       const rows = await tx.lms_completion_evidence.findMany({
-        where: { ...scopeOf(reader), ...completionWhere(key) },
+        where: {
+          ...scopeOf(reader),
+          ...completionWhere(key),
+          evidence_version: olderThan(page),
+        },
         orderBy: { evidence_version: 'desc' },
-        skip,
-        take,
+        take: limit + 1,
       });
-      return rows.map(completionView);
+      return historyPage(rows.map(completionView), limit);
     });
   }
 
@@ -128,16 +135,19 @@ export class LmsEvidenceReads {
     });
   }
 
-  mediaHistory(reader: EvidenceReader, key: MediaKey, page: PageWindow) {
+  mediaHistory(reader: EvidenceReader, key: MediaKey, page: HistoryWindow) {
     return this.read(reader, 'media', async (tx) => {
-      const { skip, take } = pageWindow(page.page, page.limit);
+      const limit = historyLimit(page);
       const rows = await tx.lms_media_representations.findMany({
-        where: { ...scopeOf(reader), ...mediaWhere(key) },
+        where: {
+          ...scopeOf(reader),
+          ...mediaWhere(key),
+          version_no: olderThan(page),
+        },
         orderBy: { version_no: 'desc' },
-        skip,
-        take,
+        take: limit + 1,
       });
-      return rows.map(mediaView);
+      return historyPage(rows.map(mediaView), limit);
     });
   }
 

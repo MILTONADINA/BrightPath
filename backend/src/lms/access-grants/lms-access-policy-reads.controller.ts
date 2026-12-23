@@ -13,7 +13,6 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -21,15 +20,16 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request.inte
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import {
-  ProjectedResponse,
-  ProjectResponseOnto,
-} from '../../common/validation/response-projection';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { LmsLifecycleScope } from '../lms-lifecycle-scope.service';
 import { LmsHistoryQueryDto, LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 import type { AccessFamily } from './access-governance';
 import { LmsAccessReads } from './lms-access-reads.service';
-import { ACCESS_FAMILIES, LmsAccessPolicyViewDto } from './lms-access.dto';
+import {
+  LmsAccessPolicyPageDto,
+  ACCESS_FAMILIES,
+  LmsAccessPolicyViewDto,
+} from './lms-access.dto';
 
 const FAMILY = new ParseEnumPipe(ACCESS_FAMILIES);
 
@@ -65,13 +65,12 @@ export class LmsAccessPolicyReadsController {
   @Get('versions')
   @SkipRoles()
   @ApiOperation({ summary: 'Access policy history, newest first' })
-  @ProjectResponseOnto(LmsAccessPolicyViewDto)
-  @ApiOkResponse({ type: [LmsAccessPolicyViewDto] })
+  @ProjectedResponse(LmsAccessPolicyPageDto)
   async history(
     @Req() req: AuthenticatedRequest,
     @Param('family', FAMILY) family: AccessFamily,
     @Query() query: LmsHistoryQueryDto,
-  ): Promise<LmsAccessPolicyViewDto[]> {
+  ): Promise<LmsAccessPolicyPageDto> {
     const actor = await this.actor(req, query.schoolId);
     return this.reads.policies(actor, family, query);
   }

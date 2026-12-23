@@ -10,7 +10,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { PageWindowQueryDto } from '../../common/dto/page-window.dto';
+import { historyPageDto, LmsHistoryWindowDto } from '../lms-history-page';
 import { LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 
 /** The signed record every evidence write carries; `preparedBy` drafted it. */
@@ -67,7 +67,7 @@ export class LmsCompletionQueryDto extends LmsSchoolQueryDto {
 }
 export class LmsCompletionHistoryQueryDto extends IntersectionType(
   LmsCompletionQueryDto,
-  PageWindowQueryDto,
+  LmsHistoryWindowDto,
 ) {}
 
 export class LmsMediaQueryDto extends LmsSchoolQueryDto {
@@ -76,7 +76,7 @@ export class LmsMediaQueryDto extends LmsSchoolQueryDto {
 }
 export class LmsMediaHistoryQueryDto extends IntersectionType(
   LmsMediaQueryDto,
-  PageWindowQueryDto,
+  LmsHistoryWindowDto,
 ) {}
 
 export class LmsEvidenceReceiptDto {
@@ -93,6 +93,9 @@ export class LmsDiscussionPolicyViewDto {
   @ApiProperty({ nullable: true, type: Boolean }) quarantineHidesDescendants!:
     boolean | null;
 }
+export class LmsDiscussionPolicyPageDto extends historyPageDto(
+  LmsDiscussionPolicyViewDto,
+) {}
 
 export class LmsCompletionViewDto {
   @ApiProperty() id!: string;
@@ -100,6 +103,9 @@ export class LmsCompletionViewDto {
   @ApiProperty() source!: string;
   @ApiProperty({ nullable: true, type: Date }) revokedAt!: Date | null;
 }
+export class LmsCompletionPageDto extends historyPageDto(
+  LmsCompletionViewDto,
+) {}
 
 export class LmsMediaViewDto {
   @ApiProperty() id!: string;
@@ -108,3 +114,4 @@ export class LmsMediaViewDto {
   @ApiProperty() container!: string;
   @ApiProperty({ description: 'Bytes, as a decimal string' }) byteSize!: string;
 }
+export class LmsMediaPageDto extends historyPageDto(LmsMediaViewDto) {}

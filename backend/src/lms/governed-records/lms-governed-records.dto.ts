@@ -20,6 +20,7 @@ import { OFFLINE_QUIZ_PROOF_KINDS } from '../../common/graph-lms-offline-experie
 import { LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 import { MAX_PLAN_ITEMS } from './lms-governed-projections.helper';
 import { GOVERNED } from './lms-governed-records.contract';
+import { historyPageDto } from '../lms-history-page';
 
 const HOLD = GOVERNED['discussion-holds'].actions;
 const PLAN = GOVERNED['discussion-retention'].actions;
@@ -108,3 +109,6 @@ export class LmsGovernedRecordViewDto {
   @ApiPropertyOptional() proofKind?: string;
   @ApiPropertyOptional() receiptRef?: string;
 }
+export class LmsGovernedHistoryPageDto extends historyPageDto(
+  LmsGovernedRecordViewDto,
+) {}

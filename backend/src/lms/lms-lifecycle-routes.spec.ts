@@ -100,6 +100,9 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+const versionsOf = (page: { items: { version: number }[] }) =>
+  page.items.map((row) => row.version);
+
 const get = (path: string, query: Record<string, string>) =>
   request(t.app.getHttpServer())
     .get(path)
@@ -112,9 +115,11 @@ describe.each(READS)('$name reads', ({ path, query, table }) => {
     const exact = await get(`${path}/versions/1`, query).expect(200);
     expect(exact.body).toMatchObject({ version: 1 });
     const list = await get(`${path}/versions`, query).expect(200);
-    expect(list.body.map((row: { version: number }) => row.version)).toEqual([
-      2, 1,
-    ]);
+    expect(list.body).toMatchObject({
+      pagination: 'LIVE_KEYSET',
+      nextAfter: null,
+    });
+    expect(versionsOf(list.body)).toEqual([2, 1]);
     for (const version of [8, 9])
       await get(`${path}/versions/${version}`, query).expect(404);
   });
@@ -157,16 +162,46 @@ describe.each(READS)('$name reads', ({ path, query, table }) => {
   });
 
   it('pages at most 100 and rejects unknown input', async () => {
+    const first = await get(`${path}/versions`, {
+      ...query,
+      limit: '1',
+    }).expect(200);
+    expect(versionsOf(first.body)).toEqual([2]);
+    expect(first.body.nextAfter).toBe(2);
     const paged = await get(`${path}/versions`, {
       ...query,
       limit: '1',
-      page: '2',
+      after: '2',
     }).expect(200);
-    expect(paged.body).toHaveLength(1);
-    expect(paged.body[0]).toMatchObject({ version: 1 });
+    expect(versionsOf(paged.body)).toEqual([1]);
+    expect(paged.body.nextAfter).toBeNull();
+    await get(`${path}/versions`, { ...query, page: '2' }).expect(400);
+    await get(`${path}/versions`, { ...query, after: '0' }).expect(400);
     await get(`${path}/versions`, { ...query, limit: '101' }).expect(400);
     await get(`${path}/versions`, { ...query, tenantId: SCHOOL }).expect(400);
     await get(`${path}/current`, { ...query, schoolId: 'x' }).expect(400);
+  });
+
+  it('a version published between two pages is not repeated', async () => {
+    const first = await get(`${path}/versions`, {
+      ...query,
+      limit: '1',
+    }).expect(200);
+    const rows = t.tables[table].rows;
+    for (const row of rows.filter((value) => value.version === 2))
+      rows.push({
+        ...row,
+        id: `between-${String(row.id)}`,
+        version: 3,
+        version_no: 3,
+        evidence_version: 3,
+      });
+    const second = await get(`${path}/versions`, {
+      ...query,
+      limit: '1',
+      after: String(first.body.nextAfter),
+    }).expect(200);
+    expect(versionsOf(second.body)).toEqual([1]);
   });
 
   it('refuses while the operation is not admitted', async () => {
@@ -195,23 +230,23 @@ it('route sentinel: serves guardian decision history and one exact decision', as
     guardianUserId: ADMIN,
     purpose: 'learning',
   }).expect(200);
-  expect(list.body.map((row: { version: number }) => row.version)).toEqual([
-    2, 1,
-  ]);
+  expect(versionsOf(list.body)).toEqual([2, 1]);
   const chain = {
     materialId: MATERIAL,
     studentId: STUDENT,
     guardianUserId: ADMIN,
     purpose: 'learning',
   };
-  const paged = await get(path, { ...chain, limit: '1', page: '2' }).expect(
+  const paged = await get(path, { ...chain, limit: '1', after: '2' }).expect(
     200,
   );
-  expect(paged.body).toEqual([list.body[1]]);
+  expect(paged.body.items).toEqual([list.body.items[1]]);
   await get(path, { ...chain, limit: '101' }).expect(400);
-  const one = await get(`${path}/${list.body[1].id}`, {}).expect(200);
-  expect(one.body).toEqual(list.body[1]);
-  await get(`${path}/${list.body[1].id}`, { schoolId: SIBLING }).expect(404);
+  const one = await get(`${path}/${list.body.items[1].id}`, {}).expect(200);
+  expect(one.body).toEqual(list.body.items[1]);
+  await get(`${path}/${list.body.items[1].id}`, { schoolId: SIBLING }).expect(
+    404,
+  );
   const foreign = t.tables.lms_guardian_grant_decisions.rows.find(
     (row) => row.version_no === 8,
   );

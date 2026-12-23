@@ -88,7 +88,7 @@ interface AuthoritativeFinancePage {
     generation?: string;
     hasMore: boolean;
     nextCursor: string | null;
-    total: number;
+    total?: number;
   };
 }
 
@@ -102,12 +102,15 @@ export class FinanceSnapshotConflictError extends Error {
 /** Refuse false EOF and mixed totals/generations before pages become one list. */
 export function assertAuthoritativeFinancePages(
   pages: readonly AuthoritativeFinancePage[],
-  options: { generationBound?: boolean } = {}
+  options: { generationBound?: boolean; cursorOnly?: boolean } = {}
 ): void {
   const first = pages[0];
   if (!first) throw new Error('Finance pagination returned no first page');
   const lastPage = pages[pages.length - 1]!;
   const total = first.meta.total;
+  if (total === undefined && !options.cursorOnly) {
+    throw new Error('Finance pagination omitted the authoritative total');
+  }
   const generation = first.meta.generation;
   const snapshotChanged = pages.some(
     (page) =>
@@ -139,12 +142,12 @@ export function assertAuthoritativeFinancePages(
   }
   const loaded = pages.reduce((sum, page) => sum + page.data.length, 0);
   if (lastPage.meta.hasMore) {
-    if (loaded >= total || !lastPage.meta.nextCursor) {
+    if ((total !== undefined && loaded >= total) || !lastPage.meta.nextCursor) {
       throw new Error('Finance pagination claimed an impossible continuation');
     }
     return;
   }
-  if (loaded !== total || lastPage.meta.nextCursor !== null) {
+  if ((total !== undefined && loaded !== total) || lastPage.meta.nextCursor !== null) {
     throw new Error('Finance pagination ended before the authoritative total');
   }
 }
@@ -170,10 +173,11 @@ export function useAuthoritativeFinanceContinuation<TPage extends AuthoritativeF
   query: FinanceInfiniteQuery<TPage>,
   queryClient: QueryClient,
   queryKey: QueryKey,
-  options: { generationBound?: boolean } = {}
+  options: { generationBound?: boolean; cursorOnly?: boolean } = {}
 ) {
   const keyHash = JSON.stringify(queryKey);
   const generationBound = options.generationBound;
+  const cursorOnly = options.cursorOnly;
   const [contractFailure, setContractFailure] = useState<{
     error: Error;
     keyHash: string;
@@ -185,7 +189,7 @@ export function useAuthoritativeFinanceContinuation<TPage extends AuthoritativeF
       const result = await query.fetchNextPage(fetchOptions);
       if (result.isFetchNextPageError || !result.data) return result;
       try {
-        assertAuthoritativeFinancePages(result.data.pages, { generationBound });
+        assertAuthoritativeFinancePages(result.data.pages, { generationBound, cursorOnly });
         setContractFailure(null);
       } catch (error) {
         queryClient.setQueryData(queryKey, previous);
@@ -196,7 +200,7 @@ export function useAuthoritativeFinanceContinuation<TPage extends AuthoritativeF
       }
       return result;
     },
-    [generationBound, keyHash, query, queryClient, queryKey]
+    [cursorOnly, generationBound, keyHash, query, queryClient, queryKey]
   );
 
   const refetch = useCallback(

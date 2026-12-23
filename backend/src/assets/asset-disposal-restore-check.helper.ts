@@ -1,3 +1,4 @@
+import { PayloadTooLargeException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 /** Flag for an asset whose completed disposal its current row contradicts. */
@@ -6,6 +7,8 @@ export const DISPOSED_VERIFY = 'DISPOSED_VERIFY' as const;
 export const DISPOSAL_CHECK_PAGE_SIZE = 100;
 /** Hard ceiling of completed disposals one run may compare. */
 export const DISPOSAL_CHECK_MAX_ROWS = 10_000;
+/** Hard ceiling of contradicted disposals one run may report. */
+export const DISPOSAL_CHECK_MAX_MISMATCHES = 100;
 
 /** The terminal disposal state (FR-007); REVERSED returns custody by design. */
 const COMPLETED_DISPOSAL_STATE = 'DISPOSED';
@@ -23,10 +26,7 @@ export interface DisposedVerifyMismatch {
 
 export interface DisposalRestoreCheck {
   mismatches: DisposedVerifyMismatch[];
-  /**
-   * False when a scope or row ceiling stopped the run before finishing, or
-   * when the reported mismatches reached one page (100).
-   */
+  /** False when the school-scope ceiling left leaves unchecked. */
   complete: boolean;
 }
 
@@ -77,8 +77,6 @@ export async function checkDisposalRestore(
   for (const organizationId of scopes.ids) {
     let afterId: string | null = null;
     for (;;) {
-      if (read >= DISPOSAL_CHECK_MAX_ROWS)
-        return { mismatches, complete: false };
       const page: { id: string; asset_id: string }[] =
         await db.asset_disposals.findMany({
           where: {
@@ -91,6 +89,11 @@ export async function checkDisposalRestore(
           orderBy: { id: 'asc' },
           take: DISPOSAL_CHECK_PAGE_SIZE,
         });
+      // INV-TRUTH-006: past a ceiling the run fails; it never reports a part.
+      if (read + page.length > DISPOSAL_CHECK_MAX_ROWS)
+        throw new PayloadTooLargeException(
+          'Disposal restore check exceeded the 10,000-row ceiling',
+        );
       read += page.length;
       if (page.length > 0) {
         const assets = await db.assets.findMany({
@@ -107,6 +110,10 @@ export async function checkDisposalRestore(
           if (!status.has(d.asset_id)) continue;
           const current = status.get(d.asset_id) ?? null;
           if (current === DISPOSED_ASSET_STATUS) continue;
+          if (mismatches.length >= DISPOSAL_CHECK_MAX_MISMATCHES)
+            throw new PayloadTooLargeException(
+              'Disposal restore check found more than 100 contradicted disposals',
+            );
           mismatches.push({
             flag: DISPOSED_VERIFY,
             disposal_id: d.id,
@@ -114,8 +121,6 @@ export async function checkDisposalRestore(
             organization_id: organizationId,
             current_status: current,
           });
-          if (mismatches.length >= DISPOSAL_CHECK_PAGE_SIZE)
-            return { mismatches, complete: false };
         }
       }
       if (page.length < DISPOSAL_CHECK_PAGE_SIZE) break;

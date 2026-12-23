@@ -1,10 +1,29 @@
-import 'dart:io';
 import 'dart:async';
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart';
 import 'package:brightpath/features/attendance/data/attendance_session_options.dart';
+import 'package:brightpath/features/attendance/screens/attendance_detail_panels.dart';
+import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
 import 'package:brightpath/features/attendance/screens/attendance_session_chooser.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+
+class _Teacher extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        tenantId: 'tenant-1',
+        tenantTimezone: 'Africa/Nairobi',
+        roles: ['teacher'],
+      );
+}
 
 const options = [
   AttendanceSessionOption(id: 'morning', label: 'morning'),
@@ -22,10 +41,44 @@ Widget chooser({required Future<List<AttendanceSessionOption>> Function() load,
 );
 
 void main() {
-  test('both attendance entry surfaces use the session chooser', () {
-    final source = File('lib/features/attendance/screens/attendance_detail_panels.dart')
-        .readAsStringSync();
-    expect('AttendanceSessionGate('.allMatches(source), hasLength(2));
+  testWidgets('both attendance entry surfaces use the session chooser',
+      (tester) async {
+    final storage = FakeSecureStorage();
+    final api = ApiClient(storage: storage);
+    api.dio.interceptors.insert(
+      0,
+      InterceptorsWrapper(
+        onRequest: (options, handler) => handler.resolve(
+          Response<Object?>(
+            requestOptions: options,
+            statusCode: 200,
+            data: policy(),
+          ),
+        ),
+      ),
+    );
+    const surfaces = <Widget>[
+      MarkAttendancePanel(
+        classId: 'cohort-1', className: 'Grade 5A', studentCount: 1,),
+      MarkAttendanceScreen(
+        classId: 'cohort-1', className: 'Grade 5A', studentCount: 1,),
+    ];
+    for (final surface in surfaces) {
+      await tester.pumpWidget(ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          authProvider.overrideWith(_Teacher.new),
+          isOnlineProvider.overrideWithValue(true),
+          syncStateProvider.overrideWithValue(
+            const SyncState(pendingCount: 0, failedCount: 0),),
+        ],
+        child: MaterialApp(home: Scaffold(body: surface)),
+      ),);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose attendance session'), findsOneWidget);
+      expect(find.byType(AttendanceMarkingBody), findsNothing);
+    }
   });
 
   testWidgets('loading has no selection or open action', (tester) async {

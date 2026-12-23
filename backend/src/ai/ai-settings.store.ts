@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   reserveDailyAiUnit,
   tallyAiFeatureUse,
@@ -192,6 +193,9 @@ export class AiSettingsStore {
   }
 
   async getSettings(tenantId: string): Promise<AISettings | null> {
+    // INV-TENANCY-001: Prisma drops an undefined filter, which would read any
+    // tenant's row. Refuse before the query (ensureSettings reads through here).
+    requireTenantId(tenantId);
     const record = await this.prisma.tenant_settings.findFirst({
       where: { tenant_id: tenantId, setting_category: 'ai_settings' },
     });
@@ -249,6 +253,7 @@ export class AiSettingsStore {
     tenantId: string,
     updates: Partial<AISettings>,
   ): Promise<void> {
+    requireTenantId(tenantId);
     const existing = await this.prisma.tenant_settings.findFirst({
       where: { tenant_id: tenantId, setting_category: 'ai_settings' },
       select: { id: true },

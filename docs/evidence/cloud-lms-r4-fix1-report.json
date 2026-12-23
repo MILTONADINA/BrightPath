@@ -248,7 +248,8 @@
     "F8: the draft is the second stage of the three existing decision routes (stage: 'draft'), accepted only from requestedBy. Separate draft routes were built first (d18a982d) and replaced (4be998af) because they moved the pinned count of 36 lifecycle routes.",
     "F8: only a SHA-256 of the drafted request is stored, so an unapproved accommodation draft keeps no evidence in an append-only table. An approver therefore cannot read a draft from the API; the requester must pass the content to them.",
     "F8: a draft has no expiry or withdrawal. It is bound to intentId and baseVersion, so a newer decision on the chain makes it unusable. Who may draft is any signed-in person in the school's scope; the spec does not say, and the draft alone confers nothing.",
-    "F8: the new migration was corrected once on this branch (9cc61625 added version_no, which the LMS admission rule FR-004 requires). It is new on this branch and was never applied anywhere."
+    "F8: the new migration was corrected once on this branch (9cc61625 added version_no, which the LMS admission rule FR-004 requires). It is new on this branch and was never applied anywhere.",
+    "F8, to drop it: revert d18a982d and 4be998af, and from 9cc61625 only the version_no and access-draft lines. 9cc61625 also carries the replay runner's seen_evidence_version (F3) and the removed test cast (F15), which stay."
   ],
   "needs_decision": [
     {

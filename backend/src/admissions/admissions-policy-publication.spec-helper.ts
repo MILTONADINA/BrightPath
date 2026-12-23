@@ -6,7 +6,7 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
 import { AdmissionsPolicyPublicationService } from './admissions-policy-publication.service';
 import {
   AdmissionPublication,
-  policyContent,
+  policyColumns,
   PUBLICATION_CAPABILITIES,
   PublicationKind,
 } from './admissions-policy-publication-input.helper';
@@ -100,7 +100,7 @@ export async function harness() {
     tenant_id: TENANT,
     organization_id: SCHOOL,
     kind,
-    content: policyContent(command(kind)),
+    ...policyColumns(command(kind)),
     authored_by: AUTHOR,
   }));
   const model = (table: string) => ({

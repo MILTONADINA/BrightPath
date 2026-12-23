@@ -11849,14 +11849,19 @@ model admission_appeals {
 /// Feature 04 FR-023: the server's record of who authored admission policy
 /// values, taken from the author's own request. Append-only; grants nothing.
 model admission_publication_authorships {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  organization_id String   @db.Uuid
-  kind            String   @db.VarChar(20)
-  content         Json
-  authored_by     String   @db.Uuid
-  intent_id       String   @db.VarChar(120)
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  organization_id           String   @db.Uuid
+  kind                      String   @db.VarChar(20)
+  deadline_policy_ref       String?  @db.VarChar(120)
+  terms_version             String?  @db.VarChar(60)
+  allowed_evidence_purposes String[] @default([])
+  programme_id              String?  @db.Uuid
+  period_id                 String?  @db.Uuid
+  capacity                  Int?
+  authored_by               String   @db.Uuid
+  intent_id                 String   @db.VarChar(120)
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, intent_id], map: "admission_publication_authorships_intent_key")
   @@index([tenant_id, organization_id, kind], map: "idx_admission_publication_authorships_scope")

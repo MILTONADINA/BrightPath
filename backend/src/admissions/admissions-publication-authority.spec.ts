@@ -18,7 +18,10 @@ import {
 } from './admissions-named-publication.spec-helper';
 import type { World } from './admissions-dependent.spec-helper';
 import { command } from './admissions-policy-publication.spec-helper';
-import type { AdmissionPublication } from './admissions-policy-publication-input.helper';
+import {
+  AdmissionPublication,
+  policyColumns,
+} from './admissions-policy-publication-input.helper';
 
 // FR-022, FR-023 (J118, J119, J120): who may author, which record counts, what a
 // stranger learns, and which nomination a publication may rest on.
@@ -68,7 +71,7 @@ function seedAuthorship(w: World, overrides: Record<string, unknown>) {
     tenant_id: TENANT,
     organization_id: SCHOOL,
     kind: 'EXPIRY',
-    content: { deadline_policy_ref: 'deadline-1' },
+    ...policyColumns(values),
     authored_by: AUTHOR,
     intent_id: 'seeded-1',
     ...overrides,
@@ -223,7 +226,7 @@ describe('an authorship intent is replayed only in its own scope (FR-023)', () =
     seedAuthorship(w, {
       ...overrides,
       intent_id: values.intent_id,
-      content: { deadline_policy_ref: 'someone-elses' },
+      deadline_policy_ref: 'someone-elses',
     });
     const author = await w.as(AUTHOR);
     await expect(author.authorship.record(values)).resolves.toMatchObject({

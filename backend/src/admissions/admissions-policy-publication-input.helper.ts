@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import type { ApproverFamily } from '../approver-grants/approver-families';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -63,27 +62,37 @@ export interface PublicationActor {
 }
 
 /**
- * Canonical values, the shape the database guard rebuilds from a version row
- * (uuids lower-cased as PostgreSQL prints them, the evidence purposes sorted
- * because they are a set). Recorded authorship is matched on exactly this, so an
- * approver cannot change a value and keep the author.
+ * Canonical values as the record's typed columns, the form the database guard
+ * reads from a version row (uuids lower-cased as PostgreSQL prints them, the
+ * evidence purposes sorted because they are a set). Every column is named, null
+ * or empty where the kind has no such value: recorded authorship is matched on
+ * exactly this, so an approver cannot change a value and keep the author.
  */
-export function policyContent(values: PolicyValues): Prisma.InputJsonObject {
+export function policyColumns(values: PolicyValues) {
+  const none = {
+    deadline_policy_ref: null,
+    terms_version: null,
+    allowed_evidence_purposes: [] as string[],
+    programme_id: null,
+    period_id: null,
+    capacity: null,
+  };
   if (values.kind === 'CAPACITY')
     return {
+      ...none,
       programme_id: values.programme_id.toLowerCase(),
       period_id: values.period_id.toLowerCase(),
       capacity: values.capacity,
     };
-  if (values.kind === 'EXPIRY')
-    return { deadline_policy_ref: values.deadline_policy_ref };
-  if (values.kind === 'OFFER_TERMS')
-    return {
-      deadline_policy_ref: values.deadline_policy_ref,
-      terms_version: values.terms_version,
-    };
-  return {
+  const deadline = {
+    ...none,
     deadline_policy_ref: values.deadline_policy_ref,
+  };
+  if (values.kind === 'EXPIRY') return deadline;
+  if (values.kind === 'OFFER_TERMS')
+    return { ...deadline, terms_version: values.terms_version };
+  return {
+    ...deadline,
     allowed_evidence_purposes: [...values.allowed_evidence_purposes].sort(),
   };
 }

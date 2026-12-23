@@ -13,12 +13,33 @@ CREATE TABLE public.admission_publication_authorships (
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
   kind varchar(20) NOT NULL
     CHECK (kind IN ('EVIDENCE_CRITERIA', 'OFFER_TERMS', 'EXPIRY', 'CAPACITY')),
-  content jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object'),
+  -- The policy values, typed as the version tables type them.
+  deadline_policy_ref varchar(120),
+  terms_version varchar(60),
+  allowed_evidence_purposes text[] NOT NULL DEFAULT '{}',
+  programme_id uuid,
+  period_id uuid,
+  capacity integer,
   authored_by uuid NOT NULL,
   intent_id varchar(120) NOT NULL CHECK (length(btrim(intent_id)) > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT admission_publication_authorships_intent_key
-    UNIQUE (tenant_id, organization_id, intent_id)
+    UNIQUE (tenant_id, organization_id, intent_id),
+  -- Each kind holds all of its own values and none of another kind's.
+  CONSTRAINT admission_publication_authorships_values_check CHECK (CASE kind
+    WHEN 'EVIDENCE_CRITERIA' THEN deadline_policy_ref IS NOT NULL
+      AND cardinality(allowed_evidence_purposes) > 0
+      AND num_nonnulls(terms_version, programme_id, period_id, capacity) = 0
+    WHEN 'OFFER_TERMS' THEN num_nonnulls(deadline_policy_ref, terms_version) = 2
+      AND cardinality(allowed_evidence_purposes) = 0
+      AND num_nonnulls(programme_id, period_id, capacity) = 0
+    WHEN 'EXPIRY' THEN deadline_policy_ref IS NOT NULL
+      AND cardinality(allowed_evidence_purposes) = 0
+      AND num_nonnulls(terms_version, programme_id, period_id, capacity) = 0
+    WHEN 'CAPACITY' THEN num_nonnulls(programme_id, period_id, capacity) = 3
+      AND cardinality(allowed_evidence_purposes) = 0
+      AND num_nonnulls(deadline_policy_ref, terms_version) = 0
+    END)
 );
 CREATE INDEX idx_admission_publication_authorships_scope
   ON public.admission_publication_authorships (tenant_id, organization_id, kind);
@@ -42,33 +63,50 @@ CREATE FUNCTION public.admission_publication_authorship_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   publication_kind text;
-  published jsonb;
+  published_deadline_policy_ref text;
+  published_terms_version text;
+  published_purposes text[] := '{}';
+  published_programme_id uuid;
+  published_period_id uuid;
+  published_capacity integer;
 BEGIN
   IF TG_TABLE_NAME = 'admission_policy_versions' THEN
     publication_kind := NEW.policy_kind;
+    published_deadline_policy_ref := NEW.deadline_policy_ref;
     IF NEW.policy_kind = 'OFFER_TERMS' THEN
-      published := jsonb_build_object('deadline_policy_ref', NEW.deadline_policy_ref,
-        'terms_version', NEW.terms_version);
+      published_terms_version := NEW.terms_version;
     ELSE
-      published := jsonb_build_object('deadline_policy_ref', NEW.deadline_policy_ref,
-        'allowed_evidence_purposes', to_jsonb(NEW.allowed_evidence_purposes));
+      published_purposes := NEW.allowed_evidence_purposes;
     END IF;
   ELSIF TG_TABLE_NAME = 'admission_expiry_policy_versions' THEN
     publication_kind := 'EXPIRY';
-    published := jsonb_build_object('deadline_policy_ref', NEW.deadline_policy_ref);
+    published_deadline_policy_ref := NEW.deadline_policy_ref;
   ELSE
     publication_kind := 'CAPACITY';
-    published := jsonb_build_object('programme_id', NEW.programme_id,
-      'period_id', NEW.period_id, 'capacity', NEW.capacity);
+    published_programme_id := NEW.programme_id;
+    published_period_id := NEW.period_id;
+    published_capacity := NEW.capacity;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.admission_publication_authorships a
       WHERE a.tenant_id = NEW.tenant_id AND a.organization_id = NEW.organization_id
-        AND a.kind = publication_kind AND a.content = published) THEN
+        AND a.kind = publication_kind
+        AND a.deadline_policy_ref IS NOT DISTINCT FROM published_deadline_policy_ref
+        AND a.terms_version IS NOT DISTINCT FROM published_terms_version
+        AND a.allowed_evidence_purposes IS NOT DISTINCT FROM published_purposes
+        AND a.programme_id IS NOT DISTINCT FROM published_programme_id
+        AND a.period_id IS NOT DISTINCT FROM published_period_id
+        AND a.capacity IS NOT DISTINCT FROM published_capacity) THEN
     RAISE EXCEPTION 'admission publication has no recorded author';
   END IF;
   IF EXISTS (SELECT 1 FROM public.admission_publication_authorships a
       WHERE a.tenant_id = NEW.tenant_id AND a.organization_id = NEW.organization_id
-        AND a.kind = publication_kind AND a.content = published
+        AND a.kind = publication_kind
+        AND a.deadline_policy_ref IS NOT DISTINCT FROM published_deadline_policy_ref
+        AND a.terms_version IS NOT DISTINCT FROM published_terms_version
+        AND a.allowed_evidence_purposes IS NOT DISTINCT FROM published_purposes
+        AND a.programme_id IS NOT DISTINCT FROM published_programme_id
+        AND a.period_id IS NOT DISTINCT FROM published_period_id
+        AND a.capacity IS NOT DISTINCT FROM published_capacity
         AND a.authored_by = NEW.signed_by) THEN
     RAISE EXCEPTION 'admission publication author cannot publish own values';
   END IF;

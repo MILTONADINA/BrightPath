@@ -6,7 +6,7 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
 import { recordAdmissionFact } from './admissions-fact.helper';
 import {
   AdmissionPolicyAuthorship,
-  policyContent,
+  policyColumns,
   PUBLICATION_FAMILIES,
   validateAuthorship,
 } from './admissions-policy-publication-input.helper';
@@ -68,7 +68,7 @@ export class AdmissionsPublicationAuthorshipService {
           data: {
             ...scope,
             kind: dto.kind,
-            content: policyContent(dto),
+            ...policyColumns(dto),
             authored_by: authorId,
             intent_id: dto.intent_id,
           },

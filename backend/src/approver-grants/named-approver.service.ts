@@ -11,7 +11,8 @@ import { lockPersonDuties } from '../auth/person-duty-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
 import { holdsForbiddenDuty } from './approver-grants-duty.helper';
-import { canonicalId, checkedIds } from './approver-grants-ids.helper';
+import * as idRules from './approver-grants-ids.helper';
+import { checkedIds } from './approver-grants-ids.helper';
 import {
   assertTransaction,
   databaseNow,
@@ -138,8 +139,7 @@ export class NamedApproverService implements NamedApproverPort {
   ) {
     if (authorIds.length === 0 || authorIds.some((id) => !id?.trim()))
       this.refuse('APPROVER_WORK_AUTHOR_UNKNOWN', 'Author of the work unknown');
-    const approver = canonicalId(approverId);
-    if (authorIds.some((id) => id.toLowerCase() === approver))
+    if (idRules.isAuthor(approverId, authorIds))
       this.refuse('APPROVER_OWN_WORK', 'Nobody approves their own work');
     await this.requireNamedApprover(
       schoolOrInstitutionId,
@@ -160,8 +160,7 @@ export class NamedApproverService implements NamedApproverPort {
     personId: string,
   ) {
     assertTransaction(tx);
-    const claimed = canonicalId(tenantId);
-    if (!claimed || claimed !== canonicalId(this.request.user?.tenant_id))
+    if (!idRules.sameTenant(tenantId, this.request.user?.tenant_id))
       this.refuse('APPROVER_NOT_NAMED', 'Named approver required');
     await this.requireNamedApprover(
       schoolOrInstitutionId,

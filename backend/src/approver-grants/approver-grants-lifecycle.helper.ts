@@ -11,6 +11,12 @@ import { issueGrantIn } from '../auth/principal-grant-issue.helper';
 import type { GrantRecord } from '../auth/principal-grant.store';
 import { approverOperation } from './approver-families';
 import { appendNominationEnding } from './approver-grants-ending.helper';
+import {
+  canonicalPersonId,
+  canonicalRecordId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../auth/canonical-ids.helper';
 import { requireId, requirePresent } from './approver-grants-ids.helper';
 import { nominations, type SchoolGrant } from './approver-grants-read.helper';
 import {
@@ -35,8 +41,8 @@ export interface NominationInput {
 
 const canonicalActor = (actor: PrincipalActor): PrincipalActor => ({
   ...actor,
-  tenantId: requirePresent(actor.tenantId),
-  principalId: requirePresent(actor.principalId),
+  tenantId: requirePresent(actor.tenantId, canonicalTenantId),
+  principalId: requirePresent(actor.principalId, canonicalPersonId),
 });
 
 /** Internal application service; no HTTP route or release operation is enabled.
@@ -51,12 +57,17 @@ export class ApproverGrantsLifecycle {
     // One spelling before any comparison, digest, lock or write (FR-034).
     const input: NominationInput = {
       ...request,
-      organizationId: requireId(request.organizationId),
-      personId: requireId(request.personId),
-      intentId: requirePresent(request.intentId),
+      organizationId: requireId(request.organizationId, canonicalSchoolId),
+      personId: requireId(request.personId, canonicalPersonId),
+      intentId: requirePresent(request.intentId, canonicalRecordId),
       ...(request.supersedesGrantId === undefined
         ? {}
-        : { supersedesGrantId: requireId(request.supersedesGrantId) }),
+        : {
+            supersedesGrantId: requireId(
+              request.supersedesGrantId,
+              canonicalRecordId,
+            ),
+          }),
     };
     const operation = approverOperation(input.family);
     requireReason(input.reason);
@@ -178,9 +189,9 @@ export class ApproverGrantsLifecycle {
     const actor = canonicalActor(caller);
     const input = {
       ...request,
-      organizationId: requireId(request.organizationId),
-      grantId: requireId(request.grantId),
-      intentId: requirePresent(request.intentId),
+      organizationId: requireId(request.organizationId, canonicalSchoolId),
+      grantId: requireId(request.grantId, canonicalRecordId),
+      intentId: requirePresent(request.intentId, canonicalRecordId),
     };
     approverOperation(input.family);
     requireReason(input.reason);

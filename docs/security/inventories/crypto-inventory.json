@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 687,
+    "files": 686,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 508,
+      "random": 507,
       "signature": 17,
       "webcrypto": 49
     },
@@ -915,7 +915,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            120
+            131
           ]
         }
       ],
@@ -1672,7 +1672,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            53
+            56
           ]
         }
       ],
@@ -1738,7 +1738,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            51
+            52
           ]
         }
       ],
@@ -5066,22 +5066,6 @@
           "count": 1,
           "lines": [
             76
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/institution-rules/academic-programme.service.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            64
           ]
         }
       ],

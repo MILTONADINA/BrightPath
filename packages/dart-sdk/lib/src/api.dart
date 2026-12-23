@@ -20,6 +20,7 @@ import 'package:brightpath_api/src/api/academic_timetable_api.dart';
 import 'package:brightpath_api/src/api/academic_versions_api.dart';
 import 'package:brightpath_api/src/api/access_administration_api.dart';
 import 'package:brightpath_api/src/api/access_grants_api.dart';
+import 'package:brightpath_api/src/api/access_named_approvers_api.dart';
 import 'package:brightpath_api/src/api/access_role_grants_api.dart';
 import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
@@ -333,6 +334,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AccessGrantsApi getAccessGrantsApi() {
     return AccessGrantsApi(dio, serializers);
+  }
+
+  /// Get AccessNamedApproversApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AccessNamedApproversApi getAccessNamedApproversApi() {
+    return AccessNamedApproversApi(dio, serializers);
   }
 
   /// Get AccessRoleGrantsApi instance, base route and serializer can be overridden by a given but be careful,

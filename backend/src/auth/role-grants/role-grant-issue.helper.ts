@@ -1,6 +1,12 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
+import {
+  canonicalActor,
+  canonicalPersonId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../canonical-ids.helper';
 import { lockPersonDuties } from '../person-duty-lock.helper';
 import { assertNoHeldDutyConflict } from '../principal-grant-issue.helper';
 import { createPrismaGrantStore } from '../principal-grant.store';
@@ -79,8 +85,16 @@ export interface RoleGrantWrite {
  */
 export async function writeRoleGrant(
   tx: RoleGrantTx,
-  w: RoleGrantWrite,
+  given: RoleGrantWrite,
 ): Promise<RoleGrantRow> {
+  // One spelling before any comparison, lock key or query (feature-30 FR-034).
+  const w: RoleGrantWrite = {
+    ...given,
+    tenantId: canonicalTenantId(given.tenantId),
+    organizationId: canonicalSchoolId(given.organizationId),
+    principalId: canonicalPersonId(given.principalId),
+    grantedBy: canonicalPersonId(given.grantedBy),
+  };
   if (w.principalId === w.grantedBy) {
     refuse(
       ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
@@ -217,10 +231,18 @@ async function replay(
 
 export async function issueRoleGrant(
   prisma: RoleGrantRoot,
-  actor: RoleGrantActor,
-  dto: RoleGrantIssueDto,
+  caller: RoleGrantActor,
+  body: RoleGrantIssueDto,
   now: Date = new Date(),
 ): Promise<RoleGrantViewDto> {
+  // One spelling before any comparison, digest or query (feature-30 FR-034).
+  const actor = canonicalActor(caller);
+  const dto: RoleGrantIssueDto = {
+    ...body,
+    organization_id: canonicalSchoolId(body.organization_id),
+    principal_id: canonicalPersonId(body.principal_id),
+    tenant_id: body.tenant_id && canonicalTenantId(body.tenant_id),
+  };
   if (actor.impersonated) {
     refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
   }

@@ -175,12 +175,20 @@ const isClass = (
 ): controller is NamedController & { prototype: object } =>
   'prototype' in controller;
 
-/** The route FamilyRouteInBuild withheld from a legacy family handler. */
-function withheldRoute(prototype: object, method: string) {
+/**
+ * A copy of a legacy family handler carrying the route FamilyRouteInBuild
+ * withheld from it, so its binding is composed as for a mounted handler.
+ */
+function withheldHandler(prototype: object, method: string) {
   const handler: unknown = Reflect.get(prototype, method);
   if (typeof handler !== 'function') return undefined;
-  return Reflect.getMetadata(FAMILY_WITHHELD_ROUTE_METADATA, handler) as
+  const kept = Reflect.getMetadata(FAMILY_WITHHELD_ROUTE_METADATA, handler) as
     { path: unknown; method: unknown } | undefined;
+  if (!kept) return undefined;
+  const copy = handler.bind(null) as object;
+  Reflect.defineMetadata(METHOD_METADATA, kept.method, copy);
+  Reflect.defineMetadata(PATH_METADATA, kept.path, copy);
+  return copy;
 }
 
 /**
@@ -210,16 +218,12 @@ export function familyRouteOwners(
     for (const owner of legacy) {
       const [name, method] = owner.split('.');
       if (metatype.name !== name) continue;
-      const kept = withheldRoute(
-        Reflect.get(metatype, 'prototype') as object,
-        method,
+      // A handler with no withheld route composes no binding.
+      add(
+        metatype,
+        withheldHandler(Reflect.get(metatype, 'prototype') as object, method),
+        owner,
       );
-      if (!kept) continue;
-      // Compose the binding exactly as for a mounted handler.
-      const probe = () => undefined;
-      Reflect.defineMetadata(METHOD_METADATA, kept.method, probe);
-      Reflect.defineMetadata(PATH_METADATA, kept.path, probe);
-      add(metatype, probe, owner);
     }
   }
   return owners;

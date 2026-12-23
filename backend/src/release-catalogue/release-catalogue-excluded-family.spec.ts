@@ -1,6 +1,10 @@
+import 'reflect-metadata';
+import { Controller, Get, Post } from '@nestjs/common';
 import type { DepartmentFamilyId } from '../common/capabilities/department-policy.capabilities';
+import { FamilyRouteInBuild } from '../common/department-family-release.helper';
 import {
   catalogueSurvival,
+  familyRouteOwners,
   type ReleaseBuildView,
   type ReleaseLists,
   type SurvivalEntry,
@@ -212,4 +216,52 @@ describe('FR-003 release catalogue against the release build', () => {
       ).toEqual(['planted.family.decide EXCLUDED_FAMILY_LISTED']);
     },
   );
+});
+
+describe('FR-003 family routes of the release build alone', () => {
+  it('FR-003: finds every declared family route and each withheld legacy door, and nothing else', () => {
+    @Controller('planted/boarding')
+    class OwnedController {
+      @Post('decisions')
+      decide(): void {}
+    }
+    @Controller('planted')
+    class LegacyHost {
+      @FamilyRouteInBuild('BP-DEPT-SECURITY-001', { NODE_ENV: 'production' })
+      @Post('legacy')
+      withheld(): void {}
+
+      @Get('kept')
+      stillRouted(): void {}
+    }
+    const owners = familyRouteOwners(
+      {
+        familyControllers: new Map<DepartmentFamilyId, Set<{ name: string }>>([
+          [
+            'BP-DEPT-BOARDING-001',
+            new Set([OwnedController, { name: 'NotAClass' }]),
+          ],
+        ]),
+        familyHandlers: new Map<DepartmentFamilyId, Set<string>>([
+          [
+            'BP-DEPT-SECURITY-001',
+            new Set([
+              'LegacyHost.withheld',
+              'LegacyHost.stillRouted',
+              'LegacyHost.absent',
+              'ElsewhereController.withheld',
+            ]),
+          ],
+        ]),
+      },
+      [
+        { metatype: undefined, handlers: [] },
+        { metatype: LegacyHost, handlers: [] },
+      ],
+    );
+    expect([...owners]).toEqual([
+      ['POST /api/v1/planted/boarding/decisions', 'OwnedController.handler'],
+      ['POST /api/v1/planted/legacy', 'LegacyHost.withheld'],
+    ]);
+  });
 });

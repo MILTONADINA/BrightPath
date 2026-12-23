@@ -906,6 +906,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            97
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/assessments/lms-quiz-journey-answer.service.ts",
       "surface": "backend",
       "uses": [

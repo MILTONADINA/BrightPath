@@ -1,0 +1,50 @@
+{
+  "verdict": "REPAIRED",
+  "finding": "Re-check of 08cd77d90c: with organization_id in capitals writeRoleGrant compared no held duty at that school and took the school lock under another key, so a role was issued beside a forbidden duty.",
+  "same_class_found_and_closed": [
+    "issueRoleGrant compared the caller's own id as sent (self-grant passed the string check)",
+    "PrincipalCapabilitiesService.issue and issueGrantIn: capital ids changed the answer, and a second identical grant could be written through grantKey",
+    "reinstate and narrow: an actor id in capitals passed the own-grant check",
+    "lockSchoolGrants built its key from the ids as sent (also used by role-grant revocation and the finance effect fence)"
+  ],
+  "fix": "auth/canonical-ids.helper holds one spelling function per id kind (tenant, school, person, record). Every grant writer applies them at its boundary; approver-grants-ids.helper validates through them; lockSchoolGrants and lockPersonDuties build keys through them.",
+  "changed_beyond_the_four_named_functions": [
+    "issueRoleGrant",
+    "PrincipalCapabilitiesService.issue",
+    "PrincipalGrantTransitionsService.narrow",
+    "lockSchoolGrants",
+    "lockPersonDuties",
+    "the approver-grants id helper and its callers"
+  ],
+  "behaviour_change": "Both issue routes now digest respelled ids, so a retry of a request stored earlier with capital ids is answered as an intent reused with different content.",
+  "real_postgres_scope": "the capitals cases drive the role writer only; the other writers are covered by the table",
+  "spec": "features/feature-30 FR-034, scenario 'letter case changes no writer's lock or answer'",
+  "tests": {
+    "table": "backend/src/auth/grant-writer-ids.census.spec.ts: seven writer entries x every tenant, school and person id the caller sends x upper, mixed and lower case, asserting the same advisory lock keys and the same refusal; a file census of grant writes and an id-field census of each writer's input type",
+    "red_before_fix": "Tests: 52 failed, 68 passed, 120 total (one of those rows expected the wrong code for self-naming and was corrected)",
+    "green": "Tests: 123 passed, 123 total",
+    "digest_of_a_retry": "a tenant-scope request digests with the same keys as before (red with a spread copy that added organization_id, then green)",
+    "types": "tsc --noEmit on the whole backend exit 0, run before the last edit to principal-capabilities.service.ts; that file was then re-checked only through a scratch tsconfig that includes the new spec (tsconfig excludes specs) and what it imports, exit 0",
+    "folders": "jest src/auth src/approver-grants src/gdpr src/identity on the final tree: 'Test Suites: 1 failed, 555 passed, 556 total' and 'Tests: 1 failed, 6590 passed, 6591 total' (the rebinding ratchet). One earlier run also reported a second suite as failed to run while files were being edited under it; two later runs did not show it",
+    "lint_and_spec_check": "eslint on every changed backend file exit 0; features/check_specs.py BPA-PRINCIPAL-CAPABILITIES problems 0",
+    "real_postgres": "docs/evidence/approver-grants-person-lock.test.mjs: tests 11, pass 11 (four new: capitals and mixed case, school lock and person lock); with school and person respelling removed: pass 7, fail 4",
+    "mutants": {
+      "tenant_respelling_removed": "17 failed of 122, naming rows included",
+      "school_respelling_removed": "11 failed of 122, naming rows included",
+      "person_respelling_removed": "39 failed of 122, naming rows included",
+      "lock_school_grants_raw": "the one-lock-key case failed",
+      "new_id_field_and_new_writer_file": "both censuses failed"
+    }
+  },
+  "not_applicable": "reinstate and narrow take no school or person id from the caller: both come from the grant row, which Postgres stores in one spelling. Their rows cover the caller's tenant and own id.",
+  "open_follow_ups": [
+    "platform-grant-issue compares the caller's own id as sent (the table check still refuses the row) and hashes principal_id as sent in grant_key; platform writers are outside this finding",
+    "role-grant revocation compares dto.tenant_id as sent: in capitals a school administrator is refused (not found); read, not run; it admits nothing extra",
+    "the database proofs under docs/evidence are in no gate"
+  ],
+  "ten_reds": "The re-check saw the same ten on merge base 6260fbb9, without this branch, and none on dev. git log 6260fbb9..HEAD shows no commit of this branch on release-catalogue, release-authority, tenancy-lifecycle, finance, finance-adjustments, the auth and roles controllers, native-bearer.http.spec, role-grant-rebinding.spec, openapi.json or backend/test. Two commits change auth/role-grants helpers (93e557ad8b, e57dd9a021). The branch also adds approver-nominations.controller.ts, which censuses that read every controller can see. The rebinding ratchet's one extra entry is finance/finance-students.controller.ts, not touched here.",
+  "rules_note": "Two waits used a Monitor with a sleep loop, which the job rules forbid; the later ones did not.",
+  "not_done": [
+    "canonical Docker backend verification, full backend suite, independent gatekeeper: not run, so nothing is claimed closed"
+  ]
+}

@@ -479,7 +479,7 @@ describe('committed register read: who committed (J045)', () => {
   });
 
   it.each([
-    ['left the school', null, 'Amina Otieno'],
+    ['left the tenant', null, 'Amina Otieno'],
     ['moved to another tenant', TENANT_B, 'Amina Otieno'],
     ['was erased', null, 'ERASED_0f1e2d3c4b5a'],
   ])(
@@ -505,9 +505,9 @@ describe('committed register read: who committed (J045)', () => {
       };
       const touched = new Set<string>();
       const prisma = new Proxy(tables, {
-        get(target, property, receiver) {
+        get(target, property, receiver): unknown {
           if (typeof property === 'string') touched.add(property);
-          return Reflect.get(target, property, receiver) as unknown;
+          return Reflect.get(target, property, receiver);
         },
       });
 

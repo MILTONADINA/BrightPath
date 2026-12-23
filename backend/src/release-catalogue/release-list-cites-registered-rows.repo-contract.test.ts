@@ -75,6 +75,40 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/practice/signup/school',
     ledger: 'BM-041',
   },
+  // PENDING REGISTRATION: naming an approver and granting a school capability
+  // (BM-139, feature 30 FR-039), one requirement.
+  {
+    operation: 'access.named_approver.read',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding: 'GET /api/v1/access/schools/:organizationId/approvers',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.named_approver.issue',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding: 'POST /api/v1/access/schools/:organizationId/approvers',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.named_approver.withdraw',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding:
+      'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.school_capability.issue',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding: 'POST /api/v1/access/schools/:organizationId/capabilities',
+    ledger: 'BM-139',
+  },
+  {
+    operation: 'access.school_capability.withdraw',
+    requirement: 'BP-NAMED-CAPABILITY-001',
+    binding:
+      'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
+    ledger: 'BM-139',
+  },
 ] as const;
 
 const product = (path: string): string =>

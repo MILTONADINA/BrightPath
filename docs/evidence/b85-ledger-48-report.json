@@ -93,7 +93,8 @@
   "commits": [
     "a86ba6574b evidence before the change",
     "764fa100e9 ledger re-pin",
-    "this report and the revert-proof output (the commit that adds this file)"
+    "b06c6c7f62 report and revert-proof output",
+    "one later commit that completes this report"
   ],
   "files_changed": [
     "scripts/masterpiece/state.json",
@@ -103,10 +104,15 @@
   "sections_to_rerun": [
     "[48] loop status and reachability manifest; also holds the two suites not completed here",
     "[66] ledger integrity",
-    "[92] skip ratchet, which reads state.json"
+    "[92] skip ratchet, which reads state.json",
+    "[64] merge-conflict markers and [68] third-party text, which walk files and so see the two new evidence files",
+    "[28] and [28b] receipts, which are bound to HEAD: HEAD moved, although no backend input changed",
+    "this list comes from grep over scripts/ci-local-gates.sh and scripts/; it is not an exhaustive input trace"
   ],
+  "out_of_lane": ".husky/pre-commit and the builder fast checks: run scripts/masterpiece/ledger_integrity.py so a changed pinned spec is refused at commit time (proposed, not built)",
+  "who_may_reclose": "the CTO ruling in job 20261208-185614 gave a re-close to a builder job; this brief's lane line grants state.json for a path A binding",
   "not_done": [
-    "section [48]: test_control_plane.py (floor 114) not completed and run-round.test.mjs (floor 54) not run; both build their own fixture state.json",
+    "section [48]: test_control_plane.py (floor 114) not completed and run-round.test.mjs (floor 54) not run; a grep shows their tests using fixture copies of state.json, which is not proof that they never read the real one",
     "independent verification-gatekeeper review asked for by the verify skill: not run from this builder job",
     "INV-VERIFY-075 also says the closed test passes three times in fresh processes: done for both specs; the clause's skip ratchet was not run here"
   ],

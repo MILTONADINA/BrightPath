@@ -224,6 +224,21 @@ describe('governed catalogue publication mechanism', () => {
     expect(f.execute).not.toHaveBeenCalled();
   });
 
+  it('answers a source scoped to another tenant as a missing one, whatever the source port returns', async () => {
+    const f = fixture(projectionFixtures()[6]);
+    await expect(
+      publishCatalogueVersion(
+        f.tx,
+        { ...requestFor(f.s), tenantId: REVIEWER },
+        f.source,
+        f.review,
+        NOW,
+      ),
+    ).rejects.toEqual(hasCode('CATALOGUE_SOURCE_UNAVAILABLE'));
+    expect(f.review.isNamedApprover).not.toHaveBeenCalled();
+    expect(f.execute).not.toHaveBeenCalled();
+  });
+
   it('returns the retained result after a lost response and refuses a substituted source version', async () => {
     const f = fixture();
     f.replay.mockReturnValue([{ ...f.receipt, matches: true }]);

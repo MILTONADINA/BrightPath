@@ -54,6 +54,10 @@ export function catalogueIdentity(p: CatalogueProjection): string {
 export function publicationScope(p: CatalogueProjection) {
   return 'scope' in p ? p.scope : null;
 }
+export function scopeKeyOf(p: CatalogueProjection): string {
+  const scope = publicationScope(p);
+  return scope ? `${scope.tenantId}:${scope.organizationId}` : 'platform';
+}
 const text = (s: string) => typeof s === 'string' && s.trim().length > 0;
 const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
 const uuid = (s: string) =>

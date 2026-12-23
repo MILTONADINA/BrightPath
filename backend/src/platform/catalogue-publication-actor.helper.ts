@@ -9,12 +9,15 @@ export interface PublicationCaller {
 /** The acting id must be the signed-in person, checked before anything is read:
  * every authority and separation check downstream compares this id. Exact
  * match, so no other spelling of an id gets past those `===` comparisons.
- * A request without a signed-in person acts as nobody.
+ * A request without a signed-in person acts as nobody. Returns the session's
+ * tenant, the only tenant a source read may use.
  */
 export function requireSignedInActor(
   caller: PublicationCaller | undefined,
   actorId: string,
-): void {
-  const sub = caller?.user?.sub;
-  if (!sub || sub !== actorId) refusePublication('CATALOGUE_ACTOR_MISMATCH');
+): { tenantId: string | null } {
+  const user = caller?.user;
+  if (!user?.sub || user.sub !== actorId)
+    refusePublication('CATALOGUE_ACTOR_MISMATCH');
+  return { tenantId: user.tenant_id ?? null };
 }

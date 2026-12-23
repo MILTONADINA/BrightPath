@@ -1,7 +1,7 @@
 import type {
   CatalogueProjection,
   ReviewedPublication,
-  PublicationRequest,
+  ScopedPublicationRequest,
 } from './catalogue-publication.types';
 import { catalogueIdentity } from './catalogue-publication-validation.helper';
 export const AUTHOR = '10000000-0000-4000-8000-000000000001';
@@ -126,8 +126,9 @@ export function reviewed(projection: CatalogueProjection): ReviewedPublication {
     projection,
   };
 }
-export function requestFor(s: ReviewedPublication): PublicationRequest {
+export function requestFor(s: ReviewedPublication): ScopedPublicationRequest {
   return {
+    tenantId: TENANT,
     family: s.projection.family,
     sourceRef: s.sourceRef,
     sourceVersion: s.sourceVersion,

@@ -14,11 +14,14 @@ import {
   PUBLICATION_REVIEW_PORT,
   type CatalogueProjection,
   type PublicationTx,
+  type ScopedPublicationRequest,
 } from './catalogue-publication.types';
 import {
   AUTHOR,
   NOW,
   REVIEWER,
+  SCHOOL,
+  TENANT,
   projectionFixtures,
   requestFor,
   reviewed,
@@ -62,7 +65,7 @@ function setup(p: CatalogueProjection = projectionFixtures()[2]) {
     isPlatformReviewer: jest.fn().mockResolvedValue(true),
     isNamedApprover: jest.fn().mockResolvedValue(true),
   };
-  const request: SourceDecision = {
+  const request: SourceDecision & ScopedPublicationRequest = {
     ...requestFor(s),
     actorId: REVIEWER,
     decision: 'reviewed',
@@ -244,6 +247,42 @@ describe('persisted authoritative catalogue sources', () => {
     await expect(
       f.decide({ ...f.request, decision: 'revoked' }),
     ).rejects.toEqual(coded('CATALOGUE_SOURCE_DECISION_CONFLICT'));
+  });
+  it.each([projectionFixtures()[6], projectionFixtures()[2]])(
+    'predicates every $family source and decision read by the session scope',
+    async (p) => {
+      const f = setup(p);
+      await f.stage();
+      await f.decide();
+      f.decision.mockReturnValue([f.result]);
+      await f.load();
+      const reads = f.query.mock.calls
+        .map(([sql]) => sql)
+        .filter((sql) => /^\s*SELECT/.test(sql.text));
+      const scopeKey = 'scope' in p ? `${TENANT}:${SCHOOL}` : 'platform';
+      const sourceBody = reads.filter((sql) =>
+        sql.text.includes('SELECT body FROM'),
+      );
+      expect(sourceBody).toHaveLength(2); // decide and load
+      for (const sql of sourceBody)
+        if ('scope' in p) {
+          expect(sql.text).toContain('tenant_id = $');
+          expect(sql.values).toContain(TENANT);
+        } else expect(sql.text).toContain("scope_key = 'platform'");
+      const rest = reads.filter((sql) => !sourceBody.includes(sql));
+      expect(rest).toHaveLength(3); // stage replay and both decision reads
+      for (const sql of rest) {
+        expect(sql.text).toContain('scope_key = $');
+        expect(sql.values).toContain(scopeKey);
+      }
+    },
+  );
+  it('refuses a source key already held in another scope without reading it', async () => {
+    const f = setup();
+    f.execute.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    await expect(f.stage()).rejects.toEqual(
+      coded('CATALOGUE_SOURCE_VERSION_CONFLICT'),
+    );
   });
   it('the Nest source commands use the same transaction and configured review authority', async () => {
     const f = setup();

@@ -36,6 +36,31 @@ import { WaveLWiringModule } from './wave-l.wiring.module';
 type Sql = { text: string; values: unknown[] };
 type Stored = { author: unknown; body: unknown };
 const keyOf = (values: unknown[]) => JSON.stringify(values);
+/** The value a query binds to `column = $n`; undefined without that predicate. */
+function bound(sql: Sql, column: string): unknown {
+  const found = new RegExp(`\\b${column} = \\$(\\d+)`).exec(sql.text);
+  return found ? sql.values[Number(found[1]) - 1] : undefined;
+}
+/** Applies only the predicates the query really carries to a stored source. */
+function visible(sql: Sql, stored: Stored): boolean {
+  const scope = (
+    stored.body as {
+      projection: { scope?: { tenantId: string; organizationId: string } };
+    }
+  ).projection.scope;
+  const scopeKey = scope
+    ? `${scope.tenantId}:${scope.organizationId}`
+    : 'platform';
+  const expected: [unknown, unknown][] = [
+    [bound(sql, 'tenant_id'), scope?.tenantId],
+    [bound(sql, 'scope_key'), scopeKey],
+    [bound(sql, 'author_id'), stored.author],
+  ];
+  if (sql.text.includes("scope_key = 'platform'") && scope) return false;
+  return expected.every(
+    ([asked, held]) => asked === undefined || asked === held,
+  );
+}
 
 function catalogueDatabase() {
   const w = world();
@@ -51,13 +76,16 @@ function catalogueDatabase() {
     if (sql.text.includes('SELECT body =')) {
       const found = sources.get(keyOf(v.slice(1, 4)));
       return Promise.resolve(
-        found ? [{ matches: JSON.stringify(found.body) === v[0] }] : [],
+        found && visible(sql, found)
+          ? [{ matches: JSON.stringify(found.body) === v[0] }]
+          : [],
       );
     }
     if (sql.text.includes('SELECT body FROM')) {
       const found = sources.get(keyOf(v.slice(0, 3)));
-      const visible = found && (v.length === 3 || found.author === v[3]);
-      return Promise.resolve(visible ? [{ body: found.body }] : []);
+      return Promise.resolve(
+        found && visible(sql, found) ? [{ body: found.body }] : [],
+      );
     }
     if (sql.text.includes('INSERT INTO public.governed_catalogue_source_dec')) {
       const row = {
@@ -73,7 +101,9 @@ function catalogueDatabase() {
       return Promise.resolve([row]);
     }
     if (sql.text.includes('FROM public.governed_catalogue_source_decisions'))
-      return Promise.resolve((decisions.get(keyOf(v)) ?? []).slice(0, 1));
+      return Promise.resolve(
+        (decisions.get(keyOf(v.slice(0, 3))) ?? []).slice(0, 1),
+      );
     if (sql.text.includes('source_binding =')) return Promise.resolve([]);
     if (sql.text.includes('SELECT id, publication_version'))
       return Promise.resolve([]);
@@ -103,10 +133,14 @@ function catalogueDatabase() {
     }
     if (sql.text.includes('INSERT INTO public.governed_catalogue_sources')) {
       const body: unknown = JSON.parse(String(sql.values[7]));
-      sources.set(keyOf(sql.values.slice(0, 3)), {
-        author: sql.values[3],
-        body,
-      });
+      const key = keyOf(sql.values.slice(0, 3));
+      // The primary key is global: it spans every tenant.
+      if (sources.has(key)) {
+        if (!sql.text.includes('ON CONFLICT'))
+          return Promise.reject(new Error('unique violation 23505'));
+        return Promise.resolve(0);
+      }
+      sources.set(key, { author: sql.values[3], body });
       return Promise.resolve(1);
     }
     writes.push(sql);
@@ -268,9 +302,46 @@ describe('wave l publication through the built module', () => {
     );
     t.seed(draft, REVIEWER_PERSON);
     await expect(outsider.publish(requestOf(draft))).rejects.toEqual(
-      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+      refused('CATALOGUE_SOURCE_UNAVAILABLE'),
     );
     expect(t.writes).toHaveLength(0);
+  });
+
+  it('answers another tenant about an existing source exactly as about a missing one', async () => {
+    const draft = draftOf(mapping());
+    const author = await t.signedIn(AUTHOR_PERSON);
+    await author.stageSource(AUTHOR_PERSON, draft);
+    const outsider = await t.as({ sub: REVIEWER_PERSON, tenant_id: FOREIGN });
+    const missing = { ...draft, sourceRef: 'no-such-source' };
+    for (const source of [draft, missing])
+      await expect(
+        outsider.decideSource(decisionOf(source, REVIEWER_PERSON)),
+      ).rejects.toEqual(refused('CATALOGUE_SOURCE_UNAVAILABLE'));
+  });
+
+  it('refuses a source whose scope names another tenant, at every step', async () => {
+    const found = mapping();
+    const draft = draftOf(
+      'scope' in found
+        ? { ...found, scope: { tenantId: FOREIGN, organizationId: SCHOOL } }
+        : found,
+    );
+    const author = await t.signedIn(AUTHOR_PERSON);
+    const reviewer = await t.signedIn(REVIEWER_PERSON);
+    await expect(author.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    t.seed(draft, REVIEWER_PERSON);
+    await expect(
+      reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON)),
+    ).rejects.toEqual(refused('CATALOGUE_SOURCE_UNAVAILABLE'));
+    // A tenant id the caller adds to the request is never used.
+    const claimed = { ...requestOf(draft), tenantId: FOREIGN };
+    await expect(author.publish(claimed)).rejects.toEqual(
+      refused('CATALOGUE_SOURCE_UNAVAILABLE'),
+    );
+    expect(t.writes).toHaveLength(0);
+    expect(t.publications).toHaveLength(0);
   });
 
   it('refuses a named approver on their own source', async () => {

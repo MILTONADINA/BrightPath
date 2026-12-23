@@ -7,6 +7,11 @@ export interface PublicationRequest {
   sourceVersion: number;
   actorId: string;
 }
+/** The request as the service passes it on: the tenant is the signed-in
+ * session's own and never a caller's value. `null` sees no school's evidence. */
+export interface ScopedPublicationRequest extends PublicationRequest {
+  tenantId: string | null;
+}
 export const PUBLICATION_FAMILIES = [
   'plan_entitlements',
   'entitlement_operation_maps',
@@ -18,6 +23,11 @@ export const PUBLICATION_FAMILIES = [
   'webhook_event_types',
 ] as const;
 export type PublicationFamily = (typeof PUBLICATION_FAMILIES)[number];
+/** Their evidence belongs to one school of one tenant; the rest is platform-wide. */
+export const SCHOOL_SCOPED_FAMILIES: readonly PublicationFamily[] = [
+  'lms_video_provider_profiles',
+  'identifier_mappings',
+];
 export interface PublicationTx {
   $queryRaw<T>(query: Prisma.Sql): Promise<T>;
   $executeRaw(query: Prisma.Sql): Promise<number>;
@@ -153,7 +163,7 @@ export interface ReviewedPublication extends PublicationEvidence {
 export interface PublicationSourcePort {
   load(
     tx: PublicationTx,
-    request: PublicationRequest,
+    request: ScopedPublicationRequest,
   ): Promise<ReviewedPublication | null>;
 }
 /** `Tx` is the transaction a binding needs; it is always the publication's. */

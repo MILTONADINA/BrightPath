@@ -22,6 +22,10 @@ import {
   type PublicationReviewPort,
   type PublicationSourcePort,
 } from './catalogue-publication.types';
+import {
+  publicationScope,
+  refusePublication,
+} from './catalogue-publication-validation.helper';
 
 /** Internal publication mechanism, not an HTTP route or release authority.
  * The default commercial-source and reviewer bindings refuse. Other source
@@ -48,13 +52,13 @@ export class CataloguePublicationService {
     this.review = review ?? new NoPublicationReview();
   }
   async publish(request: PublicationRequest) {
-    requireSignedInActor(this.caller, request.actorId);
+    const { tenantId } = requireSignedInActor(this.caller, request.actorId);
     // Failure (including a lost commit response) is not reported as success.
     // Retry the same authoritative source version; the retained fact resolves it.
     return this.prisma.$transaction((tx) =>
       publishCatalogueVersion(
         tx,
-        request,
+        { ...request, tenantId },
         this.source,
         this.review,
         new Date(),
@@ -63,16 +67,24 @@ export class CataloguePublicationService {
   }
 
   async stageSource(actorId: string, draft: CatalogueSourceDraft) {
-    requireSignedInActor(this.caller, actorId);
+    const { tenantId } = requireSignedInActor(this.caller, actorId);
+    const scope = publicationScope(draft.projection);
+    if (scope && scope.tenantId !== tenantId)
+      refusePublication('CATALOGUE_NAMED_APPROVER_REQUIRED');
     return this.prisma.$transaction((tx) =>
       stageCatalogueSource(tx, actorId, draft, this.review),
     );
   }
 
   async decideSource(decision: SourceDecision) {
-    requireSignedInActor(this.caller, decision.actorId);
+    const { tenantId } = requireSignedInActor(this.caller, decision.actorId);
     return this.prisma.$transaction((tx) =>
-      decideCatalogueSource(tx, decision, this.review, new Date()),
+      decideCatalogueSource(
+        tx,
+        { ...decision, tenantId },
+        this.review,
+        new Date(),
+      ),
     );
   }
 }

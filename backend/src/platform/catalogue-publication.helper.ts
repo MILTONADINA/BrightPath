@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type {
-  PublicationRequest,
+  ScopedPublicationRequest,
   PublicationSourcePort,
   PublicationReviewPort,
   PublicationTx,
@@ -9,6 +9,7 @@ import type {
 import {
   publicationScope,
   refusePublication,
+  scopeKeyOf,
   validatePublication,
   validatePublicationRequest,
 } from './catalogue-publication-validation.helper';
@@ -21,7 +22,7 @@ import { insertCatalogueProjection } from './catalogue-publication-write.helper'
  */
 export async function publishCatalogueVersion<Tx extends PublicationTx>(
   tx: Tx,
-  request: PublicationRequest,
+  request: ScopedPublicationRequest,
   source: PublicationSourcePort,
   review: PublicationReviewPort<Tx>,
   now: Date,
@@ -29,8 +30,11 @@ export async function publishCatalogueVersion<Tx extends PublicationTx>(
   validatePublicationRequest(request);
   const s = await source.load(tx, request);
   if (!s) refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
-  validatePublication(request, s, now);
   const scope = publicationScope(s.projection);
+  // Another tenant's source answers as a missing one, whatever its state.
+  if (scope && scope.tenantId !== request.tenantId)
+    refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
+  validatePublication(request, s, now);
   // A school family needs both people still named now: the reviewer who
   // approved and the author who publishes, not only when the source was staged.
   const allowed = scope
@@ -58,9 +62,7 @@ export async function publishCatalogueVersion<Tx extends PublicationTx>(
         ? 'CATALOGUE_NAMED_APPROVER_REQUIRED'
         : 'CATALOGUE_REVIEWER_REQUIRED',
     );
-  const scopeKey = scope
-    ? `${scope.tenantId}:${scope.organizationId}`
-    : 'platform';
+  const scopeKey = scopeKeyOf(s.projection);
   await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(
     ${JSON.stringify(['catalogue-publication', request.family, scopeKey, s.catalogueKey])}, 0))`);
   const binding = JSON.stringify(s);

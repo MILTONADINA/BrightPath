@@ -47,6 +47,8 @@ describe('FR-016 grade roster', () => {
     await seedLegacy(prisma, school, legacy);
     await seedLegacy(prisma, school, both);
     await seedMembership(prisma, school, both, linked);
+    // Also holds a legacy row: the unlinked membership still supersedes it.
+    await seedLegacy(prisma, school, unplaced);
     await seedMembership(prisma, school, unplaced, unlinked);
   }, 600_000);
 

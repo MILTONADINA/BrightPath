@@ -98,8 +98,21 @@ describe('FR-013 cohort-to-section link lifecycle', () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it('AC1 refuses a section of another school', async () => {
-    await expect(draft(other.sectionId)).rejects.toMatchObject({
+  it('AC1 refuses a section of another school, even in the same academic year', async () => {
+    // Same tenant and year as the cohort: only the school differs.
+    const klass = await prisma.classes.create({
+      data: {
+        tenant_id: school.tenantId,
+        organization_id: other.schoolId,
+        academic_year_id: school.yearId,
+        grade_level_id: other.gradeLevelId,
+        name: 'Sibling class',
+      },
+    });
+    const section = await prisma.class_sections.create({
+      data: { tenant_id: school.tenantId, class_id: klass.id, name: 'West' },
+    });
+    await expect(draft(section.id)).rejects.toMatchObject({
       response: { code: 'ENROLMENT_SECTION_LINK_TARGET_INVALID' },
     });
   });

@@ -42,6 +42,8 @@ describe('FR-016 student list', () => {
     enrolments.legacy = await seedLegacy(prisma, school, ids.legacy);
     await seedLegacy(prisma, school, ids.both);
     enrolments.both = await join(ids.both);
+    // Also holds a legacy row: the unlinked membership still supersedes it.
+    await seedLegacy(prisma, school, ids.unplaced);
     await join(ids.unplaced, unlinked);
     await seedLegacy(prisma, school, ids.ended);
     await prisma.enrolment_membership_ends.create({

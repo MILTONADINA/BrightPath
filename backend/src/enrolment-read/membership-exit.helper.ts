@@ -65,7 +65,8 @@ const END_SELECT = {
   reason_code: true,
   reason_text: true,
   request_digest: true,
-  closed_records: true,
+  closed_bed_ids: true,
+  closed_transport_ids: true,
   created_at: true,
 } as const;
 
@@ -138,7 +139,8 @@ export interface EndFact extends SchoolScope {
   intentId: string;
   digest: string;
   actorId: string;
-  closedRecords: { membership_kind: string; membership_id: string }[];
+  closedBedIds: string[];
+  closedTransportIds: string[];
 }
 
 export function appendMembershipEnd(
@@ -157,7 +159,8 @@ export function appendMembershipEnd(
       intent_id: fact.intentId,
       request_digest: fact.digest,
       actor_id: fact.actorId,
-      closed_records: fact.closedRecords,
+      closed_bed_ids: fact.closedBedIds,
+      closed_transport_ids: fact.closedTransportIds,
     },
     select: END_SELECT,
   });
@@ -165,21 +168,16 @@ export function appendMembershipEnd(
 
 /** The stored end fact in the shape the withdrawal operation already answers with. */
 export function membershipExitOf(end: MembershipEnd) {
-  const closed = Array.isArray(end.closed_records) ? end.closed_records : [];
-  const holdings = closed.flatMap((record) =>
-    record !== null &&
-    typeof record === 'object' &&
-    !Array.isArray(record) &&
-    typeof record.membership_kind === 'string' &&
-    typeof record.membership_id === 'string'
-      ? [
-          {
-            membership_kind: record.membership_kind,
-            membership_id: record.membership_id,
-          },
-        ]
-      : [],
-  );
+  const holdings = [
+    ...end.closed_bed_ids.map((id) => ({
+      membership_kind: 'bed',
+      membership_id: id,
+    })),
+    ...end.closed_transport_ids.map((id) => ({
+      membership_kind: 'transport',
+      membership_id: id,
+    })),
+  ];
   return {
     id: end.id,
     tenant_id: end.tenant_id,

@@ -73,6 +73,8 @@ describe('FR-016 fee obligations', () => {
     await join('both');
     await join('twoCohorts');
     await seedMembership(prisma, school, learners.twoCohorts, second);
+    // Also holds a legacy row: the unlinked membership still supersedes it.
+    await seedLegacy(prisma, school, learners.unplaced);
     await join('unplaced', unlinked);
     await seedLegacy(prisma, school, learners.ended);
     await join('ended');

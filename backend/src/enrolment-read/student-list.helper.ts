@@ -56,6 +56,16 @@ interface ListEnrolment {
   };
 }
 
+/** The list select's enrolment entries: each carries its id. */
+function isListEnrolments(value: unknown): value is ListEnrolment[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) => typeof entry === 'object' && entry !== null && 'id' in entry,
+    )
+  );
+}
+
 async function membershipEntries(
   db: StudentListDb,
   tenantId: string,
@@ -128,7 +138,9 @@ export async function withMembershipClasses<R extends { id: string }>(
   if (removed.size === 0 && added.size === 0) return rows;
   return rows.map((row) => {
     if (!('student_enrollments' in row)) return row;
-    const stored = row.student_enrollments as ListEnrolment[];
+    const stored = isListEnrolments(row.student_enrollments)
+      ? row.student_enrollments
+      : [];
     return {
       ...row,
       student_enrollments: [

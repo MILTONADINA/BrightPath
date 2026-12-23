@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS public.enrolment_membership_ends (
   intent_id       uuid NOT NULL,
   request_digest  varchar(64) NOT NULL,
   -- Bed and transport records the same withdrawal closed.
-  closed_records  jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(closed_records) = 'array'),
+  closed_bed_ids       uuid[] NOT NULL DEFAULT '{}',
+  closed_transport_ids uuid[] NOT NULL DEFAULT '{}',
   actor_id        uuid NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT enrolment_membership_ends_membership_fk FOREIGN KEY (tenant_id, organization_id, membership_id)

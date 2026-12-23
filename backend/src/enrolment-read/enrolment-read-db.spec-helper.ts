@@ -34,9 +34,9 @@ export async function startChainDb() {
     child.once('exit', () => reject(new Error('PGlite server exited early')));
     child.stdout.on('data', (chunk: Buffer) => {
       buffer += chunk.toString('utf8');
-      const end = buffer.indexOf('\n');
-      if (end >= 0)
-        resolve((JSON.parse(buffer.slice(0, end)) as { port: number }).port);
+      // The server's one line is {"port": n}.
+      const line = /"port":(\d+)\}\n/.exec(buffer);
+      if (line) resolve(Number(line[1]));
     });
   });
   process.env.DATABASE_URL = `postgresql://postgres@127.0.0.1:${port}/postgres`;

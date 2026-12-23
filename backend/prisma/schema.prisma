@@ -11255,7 +11255,8 @@ model enrolment_membership_ends {
   reason_text     String?
   intent_id       String   @db.Uuid
   request_digest  String   @db.VarChar(64)
-  closed_records  Json     @default("[]")
+  closed_bed_ids       String[] @default([]) @db.Uuid
+  closed_transport_ids String[] @default([]) @db.Uuid
   actor_id        String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 

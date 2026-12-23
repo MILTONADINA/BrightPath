@@ -23,7 +23,8 @@ function endRow(over: Record<string, unknown> = {}) {
     reason_code: 'VOLUNTARY',
     reason_text: null,
     request_digest: 'd1',
-    closed_records: [{ membership_kind: 'bed', membership_id: 'bed-1' }, 7],
+    closed_bed_ids: ['bed-1'],
+    closed_transport_ids: [],
     created_at: at,
     ...over,
   };
@@ -106,10 +107,22 @@ const run = (tx: ReturnType<typeof client>, input: ReturnType<typeof write>) =>
 describe('FR-014 withdrawal of a membership', () => {
   it('AC4 appends one end fact and closes the holdings of a last membership', async () => {
     const tx = client();
+    tx.transport_assignments.findMany.mockResolvedValue([
+      { id: 'seat-1' },
+    ] as never);
     const out = await run(tx, write('m1', 'membership'));
     expect(out.events.map((e) => e.membership_kind)).toEqual([
       'enrolment',
       'bed',
+      'transport',
+    ]);
+    expect(tx.enrolment_membership_ends.create.mock.calls[0]).toEqual([
+      expect.objectContaining({
+        data: expect.objectContaining({
+          closed_bed_ids: ['bed-1'],
+          closed_transport_ids: ['seat-1'],
+        }),
+      }),
     ]);
     expect(tx.enrolment_membership_ends.create).toHaveBeenCalledTimes(1);
     expect(tx.student_enrollments.updateMany).not.toHaveBeenCalled();
@@ -206,8 +219,9 @@ describe('FR-014 withdrawal of a membership', () => {
       [],
     );
     expect(
-      membershipExitOf(endRow({ closed_records: null }) as never).events,
-    ).toHaveLength(1);
+      membershipExitOf(endRow({ closed_transport_ids: ['seat-1'] }) as never)
+        .events,
+    ).toHaveLength(3);
     const ended = client();
     ended.enrolment_membership_ends.findMany.mockResolvedValue([
       { membership_id: 'm1' },

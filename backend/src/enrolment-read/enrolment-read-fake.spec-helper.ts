@@ -40,13 +40,17 @@ export function fakeDb(store: FakeStore) {
       })),
     ),
     enrolment_membership_ends: delegate(() =>
-      store.memberships
-        .filter((m) => m.endedOn)
-        .map((m) => ({
-          id: `end-${m.id}`,
-          membership_id: m.id,
-          ended_on: DAY(m.endedOn as string),
-        })),
+      store.memberships.flatMap((m) =>
+        m.endedOn
+          ? [
+              {
+                id: `end-${m.id}`,
+                membership_id: m.id,
+                ended_on: DAY(m.endedOn),
+              },
+            ]
+          : [],
+      ),
     ),
     academic_calendar_versions: delegate(() => [
       { id: 'cal', academic_year_id: 'y1' },

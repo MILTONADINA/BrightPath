@@ -79,12 +79,12 @@ export const WITHDRAWAL_TX_MODELS = [
   'enrolment_exits',
   'membership_end_events',
   'enrolment_membership_ends',
-  // Read only, to decide what a withdrawal ends (feature 96 FR-014).
+  // Read only, to decide what a withdrawal ends (feature 96 FR-014): the
+  // memberships, their year, and (membership withdrawal) their placement.
   'enrolment_memberships',
   'academic_calendar_versions',
   'cohort_section_link_versions',
   'class_sections',
-  'students',
 ] as const;
 
 /** The academic year of the legacy row being withdrawn. */
@@ -116,7 +116,9 @@ async function endMembershipsOfLegacyExit(
     await appendMembershipEnd(tx, {
       ...endFactOf(w),
       membershipId,
-      closedRecords: [],
+      // Beds and seats of a legacy withdrawal are on membership_end_events.
+      closedBedIds: [],
+      closedTransportIds: [],
     });
   }
   return ids;
@@ -169,17 +171,20 @@ async function writeMembershipExit(
     );
   }
   const { close } = partitionWithdrawal(await activeMembershipFacts(tx, w.ctx));
-  const holdings = close.filter((record) => record.kind !== 'enrolment');
+  const holdings = close.flatMap<{ kind: MembershipKind; id: string }>(
+    ({ kind, id }) =>
+      kind === 'bed' || kind === 'transport' ? [{ kind, id }] : [],
+  );
   for (const record of holdings) {
-    await closeMembership(tx, w, record.kind as MembershipKind, record.id);
+    await closeMembership(tx, w, record.kind, record.id);
   }
   const end = await appendMembershipEnd(tx, {
     ...endFactOf(w),
     membershipId: w.ctx.enrolmentId,
-    closedRecords: holdings.map((record) => ({
-      membership_kind: record.kind,
-      membership_id: record.id,
-    })),
+    closedBedIds: holdings.filter((r) => r.kind === 'bed').map((r) => r.id),
+    closedTransportIds: holdings
+      .filter((r) => r.kind === 'transport')
+      .map((r) => r.id),
   });
   await auditStatus(
     audit,

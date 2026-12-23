@@ -50,6 +50,8 @@ describe('FR-016 attendance roster', () => {
     await seedLegacy(prisma, school, ids.legacy);
     await seedLegacy(prisma, school, ids.both);
     await seedMembership(prisma, school, ids.both, linked);
+    // Also holds a legacy row: the unlinked membership still supersedes it.
+    await seedLegacy(prisma, school, ids.unplaced);
     await seedMembership(prisma, school, ids.unplaced, unlinked);
     await seedMembership(prisma, school, ids.later, linked, '2026-05-01');
     const ended = await seedMembership(prisma, school, ids.ended, linked);

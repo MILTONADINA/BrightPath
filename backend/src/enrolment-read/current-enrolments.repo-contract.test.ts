@@ -48,6 +48,8 @@ describe('FR-015 current enrolments', () => {
     const legacyId = await seedLegacy(prisma, school, legacy);
     await seedLegacy(prisma, school, both);
     const bothMembershipId = await seedMembership(prisma, school, both, linked);
+    // Also holds a legacy row: the unlinked membership still supersedes it.
+    await seedLegacy(prisma, school, unplaced);
     await seedMembership(prisma, school, unplaced, unlinked);
     await seedLegacy(prisma, school, ended);
     const endedId = await seedMembership(prisma, school, ended, linked);

@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '../prisma/prisma.service';
-import type { AuditService } from '../audit/audit.service';
+import { AuditService } from '../audit/audit.service';
 import { EnrolmentExitService } from '../enrollments/enrolment-exit.service';
 import { listCurrentEnrolments } from './current-enrolments.helper';
 import {
@@ -16,6 +16,7 @@ import {
   seedSchool,
   seedStudent,
   seedTenant,
+  seedUser,
   startChainDb,
   type SeededSchool,
 } from './enrolment-read-db.spec-helper';
@@ -42,7 +43,7 @@ describe('FR-016 withdrawal', () => {
   let school: SeededSchool;
   let sibling: SeededSchool;
   let cohort: string;
-  const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+  let userId = '';
 
   beforeAll(async () => {
     db = await startChainDb();
@@ -50,6 +51,7 @@ describe('FR-016 withdrawal', () => {
     const tenant = await seedTenant(prisma);
     school = await seedSchool(prisma, tenant);
     sibling = await seedSchool(prisma, tenant);
+    userId = await seedUser(prisma, tenant);
     cohort = await seedCohort(prisma, school);
     await publishLink(prisma, school, cohort);
     granted.push(school.schoolId, sibling.schoolId);
@@ -60,10 +62,10 @@ describe('FR-016 withdrawal', () => {
   });
 
   const service = () =>
-    new EnrolmentExitService(prisma, audit as unknown as AuditService);
+    new EnrolmentExitService(prisma, new AuditService(prisma));
   const actor = () => ({
     tenantId: school.tenantId,
-    actorId: randomUUID(),
+    actorId: userId,
     scope: { tenantWide: false, organizationIds: [] },
   });
   const dto = () => ({
@@ -127,6 +129,20 @@ describe('FR-016 withdrawal', () => {
     await expect(
       service().withdraw(who, membershipId, dto()),
     ).rejects.toMatchObject({ code: 'ENROLMENT.EXIT.NOT_ACTIVE' });
+  });
+
+  it('AC4 the end day is the tenant-local day of effective_at', async () => {
+    const learner = await seedStudent(prisma, school);
+    const membershipId = await seedMembership(prisma, school, learner, cohort);
+    // 00:30 on 2 March in Africa/Nairobi, still 1 March in UTC.
+    await service().withdraw(actor(), membershipId, {
+      ...dto(),
+      effective_at: '2026-03-01T21:30:00.000Z',
+    });
+    const end = await prisma.enrolment_membership_ends.findFirst({
+      where: { membership_id: membershipId },
+    });
+    expect(end?.ended_on.toISOString().slice(0, 10)).toBe('2026-03-02');
   });
 
   it('AC4 a caller of another school gets the same not-found for a membership', async () => {

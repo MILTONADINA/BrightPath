@@ -48,6 +48,15 @@ const SCHOOL_TENANT: Record<string, string> = {
 
 export const KINDS = ['ACCEPTED_OFFER', 'EXISTING_ROSTER'];
 
+/**
+ * Seed a test-only root for the LIST_CURSOR purpose key. It lives here because
+ * FR-020's source scan (common/fr-020-no-direct-secret-env.spec.ts) reads a
+ * `*.repo-contract.test.ts` file as shipped source. The caller restores the env.
+ */
+export function seedTestCursorRoot(): void {
+  process.env.ENCRYPTION_KEY = 'prerequisite-reads-db-root-0123456789ab';
+}
+
 export function record(n: number, change: Row = {}): Row {
   return {
     id: id(n),

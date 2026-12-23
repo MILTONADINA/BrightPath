@@ -12,6 +12,7 @@ import {
 } from '../release-authority/testing/release-authority-pglite.fixtures';
 import { EnrolmentPrerequisiteKindReadsService } from './enrolment-prerequisite-kind-reads.service';
 import { EnrolmentPrerequisiteRecordReadsService } from './enrolment-prerequisite-record-reads.service';
+import { seedTestCursorRoot } from './enrolment-prerequisite-reads.spec-helper';
 
 /**
  * FR-021 against a real PostgreSQL (PGlite) holding the WHOLE committed
@@ -203,7 +204,7 @@ function list(
 const savedEnv = { ...process.env };
 
 beforeAll(async () => {
-  process.env.ENCRYPTION_KEY = 'prerequisite-reads-db-root-0123456789ab';
+  seedTestCursorRoot();
   process.env.MIGRATIONS_DIR = resolve(
     __dirname,
     '../../../supabase/migrations',

@@ -238,7 +238,7 @@ Portal under `/portal/communication/*` (React 18 + MUI v7). Native (Material 3) 
 
 ### Phone notification inbox
 
-The caller's own in-app notification records, read on the native app. A notification is not a message: FR-014 (`BP-COMMS-READ-ACK-001`) owns the message read acknowledgement and its separation from push and provider delivery, and the same separation applies here (a push wake or a provider acceptance never marks a notification read). This section adds no register row, admits no operation and enables nothing.
+The caller's own in-app notification records, read on the native app. A notification is not a message: FR-014 (`BP-COMMS-READ-ACK-001`) owns the message read acknowledgement and its separation from push and provider delivery, and the same separation applies here (a push wake or a provider acceptance never marks a notification read). This section adds no register row, admits no operation and enables nothing: the three routes are listed DISABLED in the release catalogue under `BP-COMMS-READ-ACK-001`, which no profile enables, so a release runtime refuses them.
 
 Served contract, caller and tenant taken from the verified session only:
 
@@ -252,10 +252,12 @@ Served contract, caller and tenant taken from the verified session only:
 - **NI-2 Caller and tenant scope**: another user, or the same user in another tenant, never sees, counts or marks a notification. Every read and write carries both the recipient and the tenant predicate.
 - **NI-3 Paging**: a page holds at most 100 rows. The cursor returns the following rows with none repeated and none skipped, including rows created in the same instant.
 - **NI-4 Truthful receipt**: `read` is `true` only when the caller's own notification is now recorded as read. A missing id and another person's id answer identically with `read: false`.
-- **NI-5 Unbound phone**: until a generated mobile operation is bound to the screen's port, the screen says notifications are not available on this phone and makes no request.
+- **NI-5 Session binding**: the screen's port is bound to the generated mobile operations only while a user is signed in with a tenant, one instance per user, tenant and school. A token refresh keeps the instance; sign-out or a change of user, tenant or school replaces it. With no such session the port is unavailable: the screen says notifications are not available on this phone and makes no request.
 - **NI-6 Screen states**: loading; empty only after an authoritative empty answer; list with each row's read state in text; offline ("Connect to load notifications"); refused (no records stay on screen, no retry of a refusal); error with retry; next page. A failed load is never shown as empty. The phone turns an unread row to read only on a `read: true` receipt; there is no queued or offline mark-read and no local copy.
 - **NI-7 Session change**: an answer that arrives for an earlier feed or an earlier load is discarded.
 - **NI-8 Destinations and accessibility**: a row opens a screen only through the native `NotificationRouter`; an unknown or malformed destination is not navigable. Rows and actions carry semantics labels and the screen holds at 200 percent text scale.
+- **NI-9 Opening marks read** (decided 2026-12-23): opening an unread row records its read receipt, and the "Mark as read" button stays. The screen opens without waiting for the receipt and whatever its outcome; if the mark fails the row stays unread and says so. Opening a read row records nothing, and a row that cannot be opened is marked only by the button.
+- **NI-10 Route**: the app serves the inbox at `/notifications` behind the same session redirect and capability admission as its sibling screens. A signed-out session is sent to sign in; a session whose admitted projection does not name `BP-COMMS-READ-ACK-001` for its own user and tenant reaches no inbox and sends no request.
 
 ---
 

@@ -9,6 +9,7 @@ import {
   SCHOOL_ROLES,
   type RoleCapability,
 } from '../auth/role-grants/first-school-role.catalogue';
+import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-source.ports';
 import {
   schoolCapabilityGrants,
   type SchoolCapabilityClient,
@@ -262,9 +263,10 @@ export function uxOperationGrantsFor(
   prisma: SchoolCapabilityClient,
   reader: ReleaseAuthorityProfileReader,
   admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
+  owners?: TenantOwnerRecordSource,
 ): UxOperationGrantPort {
   if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
   return admission.projection.size > 0
-    ? new StagingUxOperationGrants(prisma, admission.projection)
+    ? new StagingUxOperationGrants(prisma, admission.projection, owners)
     : new DenyAllUxOperationGrants();
 }

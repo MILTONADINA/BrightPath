@@ -166,6 +166,28 @@ function isLastActiveOwner(data: World, values: unknown[]): boolean {
   );
 }
 
+interface PageArgs {
+  where: Row;
+  take?: number;
+  orderBy?: unknown;
+}
+
+/** `matches` models no range filter, so an `id > cursor` page is applied here. */
+function pageOf(rows: Row[], { where, take, orderBy }: PageArgs): Row[] {
+  const { id: cursor, ...rest } = where;
+  const after =
+    typeof cursor === 'object' && cursor !== null && 'gt' in cursor
+      ? String(cursor.gt)
+      : null;
+  const found = rows.filter((r) =>
+    after === null
+      ? matches(r, where)
+      : matches(r, rest) && String(r.id) > after,
+  );
+  if (orderBy) found.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  return found.slice(0, take);
+}
+
 export function statusWorld(data: World = baseWorld()) {
   const facts = auditFactsFake();
   const project = (row: Row | undefined, select?: Row) =>
@@ -181,13 +203,7 @@ export function statusWorld(data: World = baseWorld()) {
         ),
       ),
     ),
-    findMany: jest.fn((a: { where: Row; take?: number }) =>
-      Promise.resolve(
-        rows()
-          .filter((r) => matches(r, a.where))
-          .slice(0, a.take),
-      ),
-    ),
+    findMany: jest.fn((a: PageArgs) => Promise.resolve(pageOf(rows(), a))),
     updateMany: jest.fn((a: { where: Row; data: Row }) => {
       const hit = rows().filter((r) => matches(r, a.where));
       hit.forEach((r) => Object.assign(r, a.data));

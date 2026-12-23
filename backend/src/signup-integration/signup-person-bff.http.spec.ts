@@ -19,6 +19,7 @@ import {
 } from '../school-signup/school-signup.spec-helper';
 import { SignupPersonBffController } from './signup-person-bff.controller';
 import { SIGNUP_PERSON_BFF_RUNTIME } from './signup-person-bff.runtime';
+import { SignupBffConfirmDto } from './signup-person-bff.dto';
 import {
   bffFixture,
   origin,
@@ -284,6 +285,24 @@ describe('served pre-school BFF transport', () => {
       .set(headers)
       .set('Cookie', cookie)
       .expect(200, { stage: 'school_details' });
+  });
+  it('confirms with exactly six decimal digits and no other code', async () => {
+    for (const code of ['12345', '1234567', 'abcdef', 123456, undefined])
+      await request(app.getHttpServer())
+        .post('/practice/signup/confirm')
+        .set(headers)
+        .set('Cookie', `__Host-bp_session=${f.handle}`)
+        .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
+        .send({ code })
+        .expect(400);
+    expect(f.person.confirm).not.toHaveBeenCalled();
+    const published: { pattern: string } = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      SignupBffConfirmDto.prototype,
+      'code',
+    );
+    expect(new RegExp(published.pattern).test('123456')).toBe(true);
+    expect(new RegExp(published.pattern).test('12345')).toBe(false);
   });
   it.each([
     'tenant_id',

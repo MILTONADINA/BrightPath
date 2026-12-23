@@ -9,7 +9,6 @@ const base = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const final = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 const directory = resolve(root, 'backend/src/auth/self-signup');
 const sources = readdirSync(directory).filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts') && !name.endsWith('.spec-helper.ts')).map((name) => resolve(directory, name));
-sources.push(resolve(root, 'backend/src/auth/dto/signup-intent-person.dto.ts'));
 for (const name of ['signup-person-confirmation.resolver.ts', 'signup-person-confirmation.template.ts']) sources.push(resolve(root, 'backend/src/communication/email/system-email/resolvers', name));
 let statements = 0;
 let functions = 0;

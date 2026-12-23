@@ -1,0 +1,108 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the HIGH is closed, because a holder with one access_grants row and nothing else now gets the variant offered and adopted through the real admission guard, capability guard and reader on development and test, and it stays withheld in every restricted or unmarked runtime.",
+  "head": "50d9c805b6b4788d87b9539cb54b03d8cce4d259",
+  "base_compared": "c2d77b06ce (merge base with dev); origin/dev is one merge ahead at e686d7eb19 and was not merged",
+  "criteria": [
+    {
+      "id": "high_closed",
+      "result": "PASS",
+      "detail": "The route spec (locale-policy.VR-1.provisional-variant.route.spec.ts) stubs only SupabaseGuard. LocalePolicyAdmissionGuard, LocalePolicyCapabilityGuard, LocalePolicyCapabilityService and schoolCapabilityGrants are real, over one stored school_administrator access_grants row and no label row (the Prisma mock has no user_roles model). GET /settings/locale-policy answers 200 with SCHOOL-DEFINED and POST /academic/level-structures answers 201 on test and development. The binding is LOCALE_POLICY_READ to BP-ACADEMIC-LEVEL-001 (locale-policy-capability.guard.ts, ROLE_HELD), specified as feature 24 LG-7 PROVISIONAL, and is held only through a grant the platform operator issues; the product writer (role-grant-issue.helper.ts:123-141) writes the role and scope the reader selects on. Sibling school and other tenant refusals for this view are in locale-policy-role-grant.route.spec.ts, 134 passed."
+    },
+    {
+      "id": "manifest_on_request",
+      "result": "PASS",
+      "detail": "It proves the variant rule, not only the admission guard. With the decision injected, admission passes and the real capability guard admits; then the view answers 200 with no variant and the create answers 422 LOCALE.VARIANT_UNAVAILABLE with zero writes. Two controls separate the causes: the same runtime and injected decision with an unlisted variant is offered and answers 201, and the same runtime with no decision answers 404. Limit: this does not show that a real restricted runtime ever admits these routes (global ReleaseAdmissionGuard, signed manifest and fence are not exercised). VR-1 only denies, so the limit opens nothing."
+    },
+    {
+      "id": "subject_service_proof",
+      "result": "PASS",
+      "detail": "See subject_ruling."
+    },
+    {
+      "id": "test_and_development_offer_and_adopt",
+      "result": "PASS",
+      "detail": "Cases pass for NODE_ENV test and development."
+    },
+    {
+      "id": "restricted_withheld",
+      "result": "PASS",
+      "detail": "production, unknown marker (staging) and missing marker: not offered, 422, zero writes. No VERCEL marker case is in the spec; isReleaseRestrictedRuntime was read and treats VERCEL=1 or any VERCEL_ENV as restricted."
+    },
+    {
+      "id": "unlisted_unchanged",
+      "result": "PASS",
+      "detail": "SCHOOL-OWN is offered and adopted (201) in all five postures; the subject service cases cover test and production."
+    },
+    {
+      "id": "impersonated_zero_grant_reads",
+      "result": "PASS",
+      "detail": "403, zero access_grants.findMany calls and zero writes for the view and the level create in all five postures. requestGrantPrincipalId throws before the capability service is called."
+    },
+    {
+      "id": "ten_red_without_binding",
+      "result": "PASS",
+      "detail": "Confirmed by reading, not replayed (no mutant run). Without LOCALE_POLICY_READ the view goes to schoolsHolding('locale.policy.read'), which answers [] because SCHOOL_CAPABILITIES is empty at this head, so 403. Per posture the offer case and the unlisted case fail, times five postures: 10."
+    },
+    {
+      "id": "related_run_70_suites_1104_tests",
+      "result": "NOT_VERIFIED",
+      "detail": "Not run: the owner order limits a verifier to the spec tests."
+    },
+    {
+      "id": "tsc_0",
+      "result": "PASS",
+      "detail": "Backend tsc --noEmit --incremental false: exit 0."
+    },
+    {
+      "id": "seed_34_of_34",
+      "result": "PASS",
+      "detail": "synthetic-seed.test.mjs: 34 passed, 0 failed."
+    }
+  ],
+  "subject_ruling": "Enough for now. (1) Every subject route answers 404 in every runtime because the BP-ACADEMIC-SUBJECT-001 applicability row has PENDING cells (AC-005, AC-006), so there is no reachable success path to leave unproved. (2) Subject create and supersede call the same admittedVariant as the level structure writes (locale-policy-subject-effects.helper.ts:43 and :93), and the level create proves that function through the real chain. (3) The subject spec drives the real service, and its restricted refusals differ from its passing controls only by runtime and listing. It covers create, not supersede. (4) The route spec asserts 404 in all five postures, so it turns red when the cells are filled; that change must then add a real-chain subject create and supersede, admitting and restricted refusal.",
+  "findings": [],
+  "six_points": {
+    "item": "A school of type school publishes a level structure with the neutral variant (development or test)",
+    "1_real_route_or_screen": "HOLDS for the real route; no routed screen was run.",
+    "2_stored_holder_in_real_wiring": "HOLDS for the route chain (view and create). The app's global APP_GUARDs are not in the test module.",
+    "3_screen_asks_an_emitted_BP_id": "NOT VERIFIED: the route asks BP-ACADEMIC-LEVEL-001 (enabled-screens.ts:102); no test here shows GET /me/capabilities emitting it to this holder.",
+    "4_admitting_record_written_by_product_routes": "HOLDS by reading: the role grant issue writer creates the row. Not run.",
+    "5_way_in": "Menu entry Class Levels (nav-bound-screens.ts:35), unchanged by this piece; read only.",
+    "6_needed_record_producible_through_product": "NOT HELD: the variant row comes from the seed SQL only, by ruling BM-092. The piece is accepted; the item is not finished under the six-point bar."
+  },
+  "spec_tests": [
+    { "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.provisional-variant.route.spec.ts --maxWorkers=2 --coverage=false", "last_line": "Tests:       32 passed, 32 total" },
+    { "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.subject-variant.spec.ts --maxWorkers=2 --coverage=false", "last_line": "Tests:       7 passed, 7 total" },
+    { "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.route.spec.ts --maxWorkers=2 --coverage=false", "last_line": "Tests:       134 passed, 134 total" },
+    { "command": "node --test deploy/selfhost/tests/synthetic-seed.test.mjs", "last_line": "# pass 34, # fail 0" }
+  ],
+  "checks": {
+    "backend_type_check": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8336 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "changed_assertions_seen": [
+    "The earlier VR-1 spec proved the subject variant rule over the route with a replaced admission guard. It now proves it on the service, and the route cases assert 404.",
+    "locale-policy-role-grant.route.spec.ts: its in-memory table helpers moved to locale-policy-stored-rows.spec-helper.ts (findUnique added); no assertion changed by that commit."
+  ],
+  "follow_ups": [
+    "The HIGH closure depends on LG-7, which arrived with the locale reads bf745b88f8 (judged by another session). The merge 74f2d8dc leaves the capability guard as bf745b88f8 has it. If LG-7 is not accepted, the offer admits nobody again.",
+    "Join step: merging origin/dev e686d7eb19 conflicts (git merge-tree, not merged) in G3.3.catalogue-scope-census.spec.ts, the two admission census copies (json and md each), portal-release-calls.json and PROFILE-R2-PER-ID-TRACEABILITY.md. Regenerate the generated files by their generators and hand-merge the spec.",
+    "locale-policy-capability.guard.ts:22-24 still says only the inForce handler is role-held; the list and by-id routes are now role-held too (LG-5, LG-6).",
+    "When BP-ACADEMIC-SUBJECT-001 is signed, add the real-chain subject cases named in subject_ruling.",
+    "LevelStructuresPage.tsx:195 shows 'No variant is available for this institution type yet.' when the settings view read fails (INV-TRUTH-001). Predates this piece."
+  ],
+  "not_done": [
+    "Sections [36], [43] and [44] of ci-local-gates.sh were not run and dev was not merged: this is a verification, not a build or join, and the owner order bars gate sections.",
+    "The 70-suite related run was not replayed.",
+    "No mutant or probe; the 10-red claim was counted from the code.",
+    "No VERCEL marker case was run.",
+    "The seed SQL was not run against a database.",
+    "Global APP_GUARDs, a routed screen and GET /me/capabilities were not exercised."
+  ],
+  "method_notes": [
+    "The work was done in a separate git worktree, because the repository's command guard refuses git checkout with a start point.",
+    "No MCP tool or connector was called, and no product file, test or check was changed."
+  ]
+}

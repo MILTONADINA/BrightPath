@@ -10,6 +10,32 @@ import {
   assignmentHttpFixture,
   muteAssignmentHttpLogs,
 } from './assignment-http.spec-helper';
+import { BoardingWelfareAssignmentsController } from './boarding-welfare-assignments.controller';
+import { BoardingPlacementAssignmentsController } from './boarding-placement-assignments.controller';
+import { HrStaffAssignmentsController } from '../staff/hr-staff-assignments.controller';
+import { ReleaseAuthorityGate } from '../release-authority/release-authority-gate.service';
+import {
+  BFF_TEST_HEADERS,
+  signedReleaseGate,
+} from './release-gate.spec-helper';
+
+// The BFF cookie intake is outside this spec: one test header stands in for it.
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: (request: {
+    headers: Record<string, string | undefined>;
+  }) => request.headers['x-test-channel'] === 'bff',
+}));
+
+const newReleaseGate = () =>
+  signedReleaseGate(
+    [
+      BoardingWelfareAssignmentsController,
+      BoardingPlacementAssignmentsController,
+      HrStaffAssignmentsController,
+    ],
+    httpIds.tenant,
+    httpIds.school,
+  );
 
 /** J122/J123/J164: real HTTP -> validation -> current authority -> production writer. */
 describe.each(httpFamilies)('$family public assignment boundary', (family) => {
@@ -357,15 +383,20 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
   });
 
   it('every new route remains refused with the real closed catalogue in a release runtime before any domain read', async () => {
-    // The routes are listed now, so the refusal is the admission guard's.
+    // The routes are listed now, so the refusal is the admission guard's:
+    // the authority gate, under a signed manifest that omits both routes.
     await app.close();
+    const gate = newReleaseGate();
+    gate.omit(...familyBindings());
     f = await assignmentHttpFixture(
       false,
       false,
       RELEASE_CATALOGUE_ENTRIES,
       true,
+      gate,
     );
     app = f.app;
+    const deny = jest.spyOn(f.module.get(ReleaseAuthorityGate), 'deny');
     const saved = {
       NODE_ENV: process.env.NODE_ENV,
       VERCEL: process.env.VERCEL,
@@ -385,11 +416,13 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
         for (const method of ['get', 'post'] as const) {
           const res = await request(app.getHttpServer())
             [method](method === 'post' ? `${path}/decisions` : path)
+            .set(BFF_TEST_HEADERS)
             .send(method === 'post' ? decisionBody(family) : undefined)
             .expect(503);
           expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
         }
       }
+      expect(deny.mock.calls).toEqual(Array(6).fill(['NOT_ENABLED']));
     } finally {
       for (const [name, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[name];
@@ -400,6 +433,96 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     expect(f.port.isNamedApprover).not.toHaveBeenCalled();
     expect(f.tx.boarding_welfare_assignments.findMany).not.toHaveBeenCalled();
     expect(f.tx.hr_staff_assignments.findMany).not.toHaveBeenCalled();
+  });
+
+  function familyBindings() {
+    const route = `/api/v1/${family.route}/schools/:schoolId/${family.name}-assignments`;
+    return [`GET ${route}`, `POST ${route}/decisions`] as const;
+  }
+
+  /** The harness again, restricted, with the gate deciding both stages. */
+  async function restricted(omitted: readonly string[]) {
+    await app.close();
+    const gate = newReleaseGate();
+    gate.omit(...omitted);
+    f = await assignmentHttpFixture(
+      false,
+      false,
+      RELEASE_CATALOGUE_ENTRIES,
+      true,
+      gate,
+    );
+    app = f.app;
+    return jest.spyOn(f.module.get(ReleaseAuthorityGate), 'deny');
+  }
+
+  const list = () =>
+    request(app.getHttpServer()).get(path).set(BFF_TEST_HEADERS);
+  const decide = () =>
+    request(app.getHttpServer())
+      .post(`${path}/decisions`)
+      .set(BFF_TEST_HEADERS)
+      .send(decisionBody(family));
+
+  async function inProduction(run: () => Promise<void>) {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await run();
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  }
+
+  it('a signed manifest that lists both routes admits them in a release runtime', async () => {
+    const deny = await restricted([]);
+    await inProduction(async () => {
+      // Read first: the in-memory writer keeps no `endings` relation to list.
+      const page = await list().expect(200);
+      expect(page.body.data).toEqual([]);
+      expect(f.organizations.findFirst).toHaveBeenCalledTimes(1);
+      const issued = await decide().expect(201);
+      expect(Object.keys(issued.body.data)).toEqual(['id']);
+      expect(f.assignments).toHaveLength(1);
+      expect(f.port.isNamedApprover).toHaveBeenCalled();
+      expect(deny).not.toHaveBeenCalled();
+    });
+  });
+
+  it('a signed manifest that omits one decision route refuses it and still serves the list', async () => {
+    const deny = await restricted([familyBindings()[1]]);
+    await inProduction(async () => {
+      const res = await decide().expect(503);
+      expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+      expect(deny.mock.calls).toEqual([['NOT_ENABLED']]);
+      expect(f.prisma.$transaction).not.toHaveBeenCalled();
+      expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+      await list().expect(200);
+      expect(deny).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('a signed manifest that omits one list route refuses it before any read and still serves the decision', async () => {
+    const deny = await restricted([familyBindings()[0]]);
+    await inProduction(async () => {
+      const res = await list().expect(503);
+      expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+      expect(deny.mock.calls).toEqual([['NOT_ENABLED']]);
+      expect(f.organizations.findFirst).not.toHaveBeenCalled();
+      expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+      await decide().expect(201);
+      expect(deny).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('the listed routes stay refused to a caller outside the BFF session', async () => {
+    const deny = await restricted([]);
+    await inProduction(async () => {
+      await request(app.getHttpServer()).get(path).expect(503);
+      expect(deny.mock.calls).toEqual([['EXECUTION_IDENTITY_UNRESOLVED']]);
+      expect(f.organizations.findFirst).not.toHaveBeenCalled();
+    });
   });
 });
 

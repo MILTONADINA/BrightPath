@@ -28,6 +28,11 @@ import { HrStaffAssignmentsService } from '../staff/hr-staff-assignments.service
 import { hrAssignmentFixture } from '../staff/hr-staff-assignments.spec-helper';
 import { AssignmentHistoryService } from './assignment-history.service';
 import { RefusingAssignmentApprover } from './assignment-approver.port';
+import { ReleaseAuthorityFenceInterceptor } from '../release-authority/release-authority-fence.interceptor';
+import {
+  attachSchoolSnapshot,
+  type SignedReleaseGate,
+} from './release-gate.spec-helper';
 
 export const httpIds = {
   school: '20000000-0000-4000-8000-000000000001',
@@ -89,6 +94,8 @@ export async function assignmentHttpFixture(
   throttle = false,
   entries = RELEASE_CATALOGUE_ENTRIES,
   applicationGuards = false,
+  /** The real authority gate over a signed test manifest, both stages. */
+  gate?: SignedReleaseGate,
 ) {
   const f = hrAssignmentFixture();
   f.tx.staff.findFirst.mockResolvedValue({
@@ -124,6 +131,13 @@ export async function assignmentHttpFixture(
         tenantWide: false,
         organizationIds: identity.schools,
       };
+      if (gate)
+        attachSchoolSnapshot(
+          req,
+          identity.actorId,
+          identity.tenantId,
+          identity.schools[0],
+        );
       return true;
     },
   };
@@ -169,6 +183,7 @@ export async function assignmentHttpFixture(
       ReleaseAdmissionGuard,
       ReleaseOperationGuard,
       ThrottlerGuard,
+      ...(gate?.providers ?? []),
     ],
   })
     .overrideGuard(SupabaseGuard)
@@ -192,7 +207,10 @@ export async function assignmentHttpFixture(
       forbidNonWhitelisted: true,
     }),
   );
-  app.useGlobalInterceptors(new ResponseInterceptor());
+  app.useGlobalInterceptors(
+    ...(gate ? [module.get(ReleaseAuthorityFenceInterceptor)] : []),
+    new ResponseInterceptor(),
+  );
   await app.init();
   const prisma = module.get(PrismaService);
   const history = module.get(AssignmentHistoryService);
@@ -204,6 +222,7 @@ export async function assignmentHttpFixture(
     identity,
     app,
     history,
+    module,
     reflector: module.get(Reflector),
   };
 }

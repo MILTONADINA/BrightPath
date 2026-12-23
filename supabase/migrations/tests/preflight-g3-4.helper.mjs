@@ -345,7 +345,8 @@ export async function domainProof(t, domain) {
     // 170 + two own-session reads, tenant restrict/lift and journey signal read.
     // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
     // adding only publication.policy.current.read; table pins await canonical inventory refresh.
-    // 182 (measured) = 176 + the six platform operations school routes (evidence holds, national exam results).
+    // 182 = 176 + the six platform operations school routes (release catalogue entries=182). This proof has not
+    // run past the two platform_record_* tables, which have no reviewed class yet; the tables pin is unmeasured.
     assert.equal(census.operations.length, 182);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).

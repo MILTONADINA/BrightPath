@@ -2,7 +2,7 @@
   "verdict": "PARTIAL",
   "base": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810",
   "branch": "feature/cloud-platform-ops-r2-fix1-20261222",
-  "summary": "11 of 15 findings closed. F01 (two fields of six), F02 and F03 (HIGH) wait on files with other owners; F10 is partly repaired and F12 needs an out-of-lane edit. PLEASE CHECK: F04 reverses GR-13 and round 2 AC5. A hold after an indeterminate cleanup is no longer refused outright (needs_decision 1). Nothing is admitted, enabled or activated.",
+  "summary": "10 of 15 findings closed. F01 (two fields of six), F02 and F03 (HIGH) wait on files with other owners; F10 is partly repaired and F12 needs an out-of-lane edit. PLEASE CHECK: F04 reverses GR-13 and round 2 AC5. A hold after an indeterminate cleanup is no longer refused outright (needs_decision 1). Nothing is admitted, enabled or activated.",
   "findings": [
     {
       "id": "F01",

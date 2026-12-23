@@ -1,16 +1,20 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: the egress census is still red (6 of 7) on bb1f32a8, so criterion 1 fails; own tests green (511/511 unit, 89/89 replayed database, tsc exit 0); [36] green, [43] green, [44] RED; not joinable. No money, tenant, school or auth defect found in the repair.",
+  "verdict_line": "FIX: the egress census is still red (6 of 7) on bb1f32a8, so criterion 1 fails; criterion 3 is not met as written (three disclosed sites keep a required transport port; see owner_questions); own tests green (511/511 unit, 89/89 replayed database, tsc exit 0); [36] green, [43] green, [44] RED; not joinable. No money, tenant, school or auth defect found in the repair.",
   "head": "bb1f32a8e54db60f0d07b7e23c0e0ab526b10951",
   "head_note": "The base branch was 25bd28a4 when this check started and moved to bb1f32a8 during it (1171df1e, bb1f32a8). Only docs/ differ (crypto-inventory.json and the builder's report), so the current head is judged. The unit, database, [30], [36], [43], [44], [99] and census results below were run or re-run on bb1f32a8. The type check, the injection probe and the revert proofs were run on 25bd28a4; product code is identical.",
   "gates_on_head": "red: [30 (red on base 584e3b74ee too, but egress-census and security-inventories are red only with this piece), 44 (GREEN on base 584e3b74ee: red from this piece and its older start point), 99 (GREEN on base 584e3b74ee: red from this piece)]; green: [36, 43]",
   "gate_detail": {
     "30": {
-      "last_line": "SECTION 30 fail=1",
+      "last_line": "FAIL: G6.2 Semgrep behavior fixture (exit 1, 0/1, floor 1):",
       "note": "gitleaks-database-uri-rule, the semgrep fixtures (tools not installed here), session-custody-store-scan 20/22, workflow-guards-dependency-scope and the workflow-guard-tests.yml proof step also fail on 584e3b74ee. egress-census 6/7 and security-inventories 20/21 do not. stdin-read-encoding 4/5 is red on the head only and is not red on the base or on a trial merge."
     },
-    "36": { "last_line": "PASS: 627 Flutter test files — 0 orphans" },
-    "43": { "last_line": "PASS" },
+    "36": {
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    "43": {
+      "last_line": "PASS"
+    },
     "44": {
       "last_line": "flutter apps/flutter/test/features/attendance/attendance_session_chooser_test.dart: 1 > 0",
       "note": "6 files over baseline on the head. On a trial merge with 584e3b74ee, 5 of them clear and one remains: backend/src/platform-payments/platform-payment-separation.spec.ts: 1 > 0."
@@ -39,13 +43,13 @@
       "n": 3,
       "criterion": "No other outbound call the piece adds takes an injectable client; check the report's list and name any it missed",
       "result": "NOT MET AS WRITTEN; nothing missed by the builder's list",
-      "evidence": "Three sites still send through a required constructor port, PlatformPaymentTransport: stripe-platform-payment.adapter.ts:212, mpesa-platform-payment.adapter.ts:183 and stripe-sandbox-subscription.ts:173 (account read). The builder's report names all three. A search of the lines the piece adds to backend/src found no further site, and none in platform-payment-settlement. No production code constructs the adapters or the transport (only specs, the pglite harness and docs/evidence scripts), so no running path can supply another client today. Not treated as blocking: no money, boundary or auth effect. The lead decides whether the port stays."
+      "evidence": "Three sites still send through a required constructor port, PlatformPaymentTransport: stripe-platform-payment.adapter.ts:212, mpesa-platform-payment.adapter.ts:183 and stripe-sandbox-subscription.ts:173 (account read). The builder's report names all three. A search of the lines the piece adds to backend/src found no further site, and none in platform-payment-settlement. No production file in backend/src constructs the adapters, the sandbox initiations or the transport (searched without a result limit), so no running path can supply another client today. Not treated as blocking: no money, boundary or auth effect. The lead decides whether the port stays."
     },
     {
       "n": 4,
       "criterion": "The money tests of the piece pass; sections [30], [36], [43], [44], [99]; each last line",
       "result": "PARTIAL",
-      "evidence": "Unit: 'Tests: 511 passed, 511 total' (20 suites: src/platform-payments, src/platform-payment-settlement, src/finance/subscription-stripe*, subscription-mpesa*, finance-http-deadline; one jest command, not one per file). Replayed database (--testRegex for platform-payment*.repo-contract.test.ts): 'Tests: 89 passed, 89 total' (4 suites). src/finance/subscription*: 'Tests: 202 passed, 202 total'. Backend tsc --noEmit: exit 0. The edited specs and harness lose no assertion. Sections: see gate_detail; [36] and [43] green, [30], [44] and [99] red."
+      "evidence": "Unit: 'Tests: 511 passed, 511 total' (20 suites: src/platform-payments, src/platform-payment-settlement, src/finance/subscription-stripe*, subscription-mpesa*, finance-http-deadline; one jest command, not one per file). Replayed database (--testRegex for platform-payment*.repo-contract.test.ts): 'Tests: 89 passed, 89 total' (4 suites). src/finance/subscription*: 'Tests: 202 passed, 202 total'. Backend tsc --noEmit: exit 0. The edited specs and harness lose no assertion. Sections: see gate_detail; [36] and [43] green, [30], [44] and [99] red. The 20 unit suites were run again with a setup file that logs and refuses any call reaching the real fetch or the real axios adapter: 511 passed, nothing logged, and a throwaway control call through each was caught."
     }
   ],
   "findings": [
@@ -71,12 +75,17 @@
     "Sandbox card create, recover, checkout read and the M-Pesa prompt also lose the transport's 64 KiB response cap. They keep a 15 s deadline and literal origins.",
     "providerAxios is an exported mutable object. Freezing it would close the module-level replacement, if its tests allow.",
     "The census cannot see a call made through the PlatformPaymentTransport port.",
-    "1171df1e regenerates a committed inventory outside the repair brief's scope (the builder says a stop hook required a clean tree). The content passes --check; the joiner regenerates it anyway."
+    "1171df1e regenerates a committed inventory outside the repair brief's scope (the builder says a stop hook required a clean tree). The content passes --check; the joiner regenerates it anyway.",
+    "The repair also edits docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (INV-MONEY-271), which the rules bar builders from touching. The edit adds requirements and two falsifiers and weakens nothing; the joiner should review it as a clause change."
   ],
   "owner_questions": [
     {
       "question": "Add the reviewed census entry for the platform transport, or rebuild the transport on the egress guard?",
       "default_taken": "Neither: nothing changed, the head stays not joinable."
+    },
+    {
+      "question": "Criterion 3: must the two adapters and the Stripe account read stop taking a PlatformPaymentTransport port, or is that port accepted?",
+      "default_taken": "Recorded as not met as written and not counted as a blocking defect: no production code supplies a transport, and nothing is admitted."
     }
   ],
   "not_done": [

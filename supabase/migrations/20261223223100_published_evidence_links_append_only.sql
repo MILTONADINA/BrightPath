@@ -1,5 +1,5 @@
 -- Feature 55 FR-015: a published evidence link cannot be updated or deleted,
--- and the two 20261222123000 history tables get explicit deny-direct policies.
+-- and the two 20261223222900 history tables get explicit deny-direct policies.
 -- Adds a function, a trigger and two policies; no table, column or row changes.
 -- Forward recovery: a later migration may remove the trigger and the policies.
 BEGIN;

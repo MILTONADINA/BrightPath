@@ -16,10 +16,10 @@ import {
   isReportCardDeliveryLifecycleAdmitted,
 } from './report-card-delivery-governance.helper';
 
-const MIGRATION = '20261222125000_report_card_delivery_policy_versions.sql';
+const MIGRATION = '20261223223200_report_card_delivery_policy_versions.sql';
 
 const DRAFTS_MIGRATION =
-  '20261222125100_report_card_delivery_policy_drafts.sql';
+  '20261223223300_report_card_delivery_policy_drafts.sql';
 
 /** A cursor that is not a row of the caller's scope answers like no cursor. */
 function unknownCursor(): never {

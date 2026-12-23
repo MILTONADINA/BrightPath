@@ -73,10 +73,15 @@ function buildPrisma() {
     restrictions,
     steps,
     $transaction: jest.fn(),
+    // The send takes the conversation membership lock (feature-31 FR-029).
+    $executeRaw: jest.fn().mockResolvedValue(0),
     conversations: { update: jest.fn().mockResolvedValue({}) },
     conversation_participants: {
       findMany: jest.fn().mockResolvedValue([{ id: 'p-1', user_id: READER }]),
+      // FR-029 re-reads the sender's membership and blocks inside the insert.
+      findFirst: jest.fn().mockResolvedValue({ id: 'p-0' }),
     },
+    comm_user_blocks: { findMany: none() },
     conversation_messages: {
       create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
         const row = { ...data, id: uuid('aaaaaaaa', messages.length + 1) };

@@ -283,7 +283,10 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: a stored value that cannot be
       'window with an impossible time',
       { availability: [{ ...monday, ends_at: '99:99' }] },
     ],
-    ['window with no weekday', { availability: [{ ...monday, weekday: true }] }],
+    [
+      'window with no weekday',
+      { availability: [{ ...monday, weekday: true }] },
+    ],
   ])('a %s lists the booking, never an empty list', async (_label, stored) => {
     const w = world({ bookings: [booking(1)] });
     const harmless = { capacity: 40 };
@@ -395,10 +398,10 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: compared with what governed t
         });
       }),
     ];
-    const answer = await change(
-      world({ versions, bookings: [booking(1)] }),
-      { base_version_no: 102, capacity: 20 },
-    );
+    const answer = await change(world({ versions, bookings: [booking(1)] }), {
+      base_version_no: 102,
+      capacity: 20,
+    });
     expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
   });
 });
@@ -490,10 +493,10 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: what counts as a future booki
       to: '2027-03-01 00:00',
     };
     const firstNight = booking(3, '2027-03-01', '00:30', '01:30');
-    const answer = await change(
-      world({ bookings: [kept, eve, firstNight] }),
-      { ...shrink, effective_from: '2027-03-01' },
-    );
+    const answer = await change(world({ bookings: [kept, eve, firstNight] }), {
+      ...shrink,
+      effective_from: '2027-03-01',
+    });
     expect(listed(answer).map(([id]) => id)).toEqual([
       bookingId(3),
       bookingId(1),

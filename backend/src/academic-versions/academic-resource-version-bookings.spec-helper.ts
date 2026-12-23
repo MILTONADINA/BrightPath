@@ -285,18 +285,16 @@ export function world(
   const findFirst = jest.fn(({ where }: { where: Row }) =>
     Promise.resolve(versions.find((row) => matches(row, where)) ?? null),
   );
-  const findMany = jest.fn(
-    ({ where, take }: { where: Row; take: number }) => {
-      const { version_no, ...equal } = where;
-      const { lt } = version_no as { lt: number };
-      return Promise.resolve(
-        versions
-          .filter((row) => matches(row, equal) && Number(row.version_no) < lt)
-          .sort((a, b) => Number(b.version_no) - Number(a.version_no))
-          .slice(0, take),
-      );
-    },
-  );
+  const findMany = jest.fn(({ where, take }: { where: Row; take: number }) => {
+    const { version_no, ...equal } = where;
+    const { lt } = version_no as { lt: number };
+    return Promise.resolve(
+      versions
+        .filter((row) => matches(row, equal) && Number(row.version_no) < lt)
+        .sort((a, b) => Number(b.version_no) - Number(a.version_no))
+        .slice(0, take),
+    );
+  });
   const create = jest.fn(({ data }: { data: Row }) => {
     const row: Row = {
       facility_id: null,

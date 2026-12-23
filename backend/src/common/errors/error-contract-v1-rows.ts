@@ -231,6 +231,8 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_CONFLICT, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_NOT_SIGNED, 'fail_safe'),
+    v1(ErrorCode.ACADEMIC_POLICY_SELF_SIGN_FORBIDDEN, 'fail_safe'),
+    v1(ErrorCode.ACADEMIC_POLICY_DRAFTER_UNRECORDED, 'fail_safe'),
     v1(ErrorCode.ACCESS_AUTHORITY_DENIED, 'fail_safe'),
     v1(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'fail_safe'),
     v1(ErrorCode.ACCESS_GRANT_DUPLICATE, 'fail_safe'),

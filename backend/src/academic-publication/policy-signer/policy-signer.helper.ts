@@ -1,19 +1,13 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
 /**
- * PPS-2/PPS-3 refusal codes. Raised inside the signing transaction before any
- * write, so they are proven no-effect outcomes that release the
+ * PPS-2/PPS-3 refusals (403 and 409). Raised inside the signing transaction
+ * before any write, so they are proven no-effect outcomes that release the
  * Idempotency-Key reservation.
  */
-export type PolicySignerRefusal =
-  'ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN' | 'ACADEMIC.POLICY.DRAFTER_UNRECORDED';
-
-export class PolicySignerRefusalException extends HttpException {
+export class PolicySignerRefusalException extends DomainException {
   readonly provenNoEffect = true as const;
-
-  constructor(code: PolicySignerRefusal, message: string, status: HttpStatus) {
-    super({ code, message }, status);
-  }
 }
 
 /** The second person rule: the recorded drafter never signs (PPS-2, PPS-3). */
@@ -23,16 +17,14 @@ export function assertSecondPerson(
 ): void {
   if (!draft.drafted_by) {
     throw new PolicySignerRefusalException(
-      'ACADEMIC.POLICY.DRAFTER_UNRECORDED',
+      ErrorCode.ACADEMIC_POLICY_DRAFTER_UNRECORDED,
       'This draft has no recorded drafter; draft the policy again before signing',
-      HttpStatus.CONFLICT,
     );
   }
   if (draft.drafted_by === signerId) {
     throw new PolicySignerRefusalException(
-      'ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN',
+      ErrorCode.ACADEMIC_POLICY_SELF_SIGN_FORBIDDEN,
       'The person who drafted a policy cannot sign it; another holder of the policy capability must sign',
-      HttpStatus.FORBIDDEN,
     );
   }
 }

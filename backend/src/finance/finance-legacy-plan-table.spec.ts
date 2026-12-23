@@ -1,8 +1,23 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import * as ts from 'typescript';
 import { upsertPlatformPlanAggregate } from '../platform/platform-plan-catalog-write.helper';
 
-/** Feature 19 FR-034: the legacy table has no writer and must gain none. */
+/** A name in code or in a string; comments are not parsed into nodes. */
+function reachesLegacyTable(text: string): boolean {
+  const visit = (node: ts.Node): boolean =>
+    ((ts.isIdentifier(node) ||
+      ts.isStringLiteralLike(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddleOrTemplateTail(node)) &&
+      /\bsubscription_plans\b/i.test(node.text)) ||
+    (ts.forEachChild(node, visit) ?? false);
+  return visit(
+    ts.createSourceFile('source.ts', text, ts.ScriptTarget.Latest, true),
+  );
+}
+
+/** Feature 19 FR-034: nothing reads or writes the legacy table. */
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -13,7 +28,7 @@ function sources(dir: string): string[] {
   });
 }
 
-describe('FR-034 the legacy subscription plan table gains no writer', () => {
+describe('FR-034 the legacy subscription plan table is not used', () => {
   it('FR-034-AC-1 the platform plan write reaches the price list only', async () => {
     const written: string[] = [];
     const model = (name: string) => ({
@@ -39,13 +54,30 @@ describe('FR-034 the legacy subscription plan table gains no writer', () => {
     expect(written).toEqual(['plan_catalog', 'plan_definitions']);
   });
 
-  it('FR-034 no backend source creates or changes subscription_plans', () => {
-    const writer =
-      /subscription_plans\s*\.\s*(create|createMany|update|updateMany|upsert)\b|(INSERT\s+INTO|UPDATE)\s+(public\.)?"?subscription_plans\b/i;
+  it('FR-034-AC-1 finds the legacy table in every way of reaching it', () => {
+    for (const planted of [
+      'tx.subscription_plans.findMany({})',
+      'tx.tenants.update({ data: { subscription_plans: { create: {} } } })',
+      'const { subscription_plans: legacy } = prisma; legacy.create({})',
+      "prisma['subscription_plans'].deleteMany({})",
+      'db.$executeRaw`UPDATE "public"."subscription_plans" SET name = ${n}`',
+      'db.$executeRaw`DELETE FROM public.subscription_plans`',
+      'db.$queryRawUnsafe("SELECT * FROM subscription_plans")',
+      'db.$queryRaw`SELECT ${a} FROM subscription_plans WHERE id = ${b}`',
+    ])
+      expect([planted, reachesLegacyTable(planted)]).toEqual([planted, true]);
+    expect(
+      reachesLegacyTable(
+        '// subscription_plans\n/* subscription_plans */ const x = tx.plan_catalog;',
+      ),
+    ).toBe(false);
+  });
+
+  it('FR-034-AC-1 no backend source reads or writes subscription_plans', () => {
     const root = resolve(__dirname, '..');
     const offenders = sources(root).filter((file) =>
-      writer.test(readFileSync(file, 'utf8')),
+      reachesLegacyTable(readFileSync(file, 'utf8')),
     );
-    expect(offenders).toEqual([]);
+    expect(offenders.map((file) => file.slice(root.length + 1))).toEqual([]);
   });
 });

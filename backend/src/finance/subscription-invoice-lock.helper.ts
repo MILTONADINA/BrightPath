@@ -79,7 +79,7 @@ export async function lockSubscriptionInvoice(
  */
 export type CoverageTx = Prisma.TransactionClient;
 
-const PAYABLE_SUBSCRIPTION_STATUSES = new Set([
+export const PAYABLE_SUBSCRIPTION_STATUSES = new Set([
   'pending',
   'overdue',
   'partial',

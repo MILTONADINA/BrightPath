@@ -825,10 +825,7 @@ async function governedFund() {
   };
   const bursar = {
     ...actor,
-    capabilities: new Set([
-      'finance.fund.allocate',
-      'finance.fund.correct',
-    ]),
+    capabilities: new Set(['finance.fund.allocate', 'finance.fund.correct']),
   };
   return {
     f,
@@ -1212,11 +1209,7 @@ describe('FR-035 each governance guard refuses on its own', () => {
     const v = await f.service.publish(actor, f.input(d.id), now);
     return { f, p, policy, d, v };
   };
-  const current = (
-    f: ReturnType<typeof fixture>,
-    id: string,
-    at: Date = now,
-  ) =>
+  const current = (f: ReturnType<typeof fixture>, id: string, at: Date = now) =>
     governedPublicationCurrent(
       f.db as never,
       actor.tenantId,
@@ -1340,7 +1333,10 @@ describe('FR-035 each governance guard refuses on its own', () => {
     ).toString('base64url');
     await list({ limit: 500, after });
     const rows = statements[1].text
-      .replace(/\$(\d+)/g, (_m, n) => `<${String(statements[1].values[n - 1])}>`)
+      .replace(
+        /\$(\d+)/g,
+        (_m, n) => `<${String(statements[1].values[n - 1])}>`,
+      )
       .replace(/\s+/g, ' ');
     expect(rows).toContain(
       'WHERE d.tenant_id = <tenant-1>::uuid AND d.organization_id IN (<school-1>::uuid)',

@@ -166,7 +166,7 @@ function prismaDouble() {
   };
 }
 
-describe('G3.1 web and bearer credential boundary', () => {
+describe('web and bearer credential boundary', () => {
   let app: INestApplication;
   let accessToken: string;
   const previous = {
@@ -281,7 +281,7 @@ describe('G3.1 web and bearer credential boundary', () => {
     }
   });
 
-  it('G3.1 BP-SESSION-CREATE-001 sign-in gives the browser only an opaque HttpOnly cookie and a CSRF token, an unsafe request needs that token, a cookie beside a bearer is refused before any effect, and the bearer path works on its own', async () => {
+  it('BP-SESSION-CREATE-001 sign-in gives the browser only an opaque HttpOnly cookie and a CSRF token, an unsafe request needs that token, a cookie beside a bearer is refused before any effect, and the bearer path works on its own', async () => {
     const server = app.getHttpServer();
     const browser = {
       Origin: ORIGIN,

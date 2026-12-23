@@ -87,7 +87,7 @@ if (process.env.G22_SHADOW === '1') controllers.push(controller('ShadowControlle
 module.exports = { controllers };
 `;
 
-describe('G2.2 the production build catalogue step', () => {
+describe('the production build catalogue step', () => {
   const roots: string[] = [];
   afterAll(() => {
     for (const root of roots) rmSync(root, { recursive: true, force: true });
@@ -134,7 +134,7 @@ describe('G2.2 the production build catalogue step', () => {
     };
   }
 
-  it('G2.2 BP-RELEASE-OPERATIONS-001 the build catalogue step exits non-zero with no receipt for a missing, duplicate or orphan operation, and writes a content-addressed receipt for a matching build', () => {
+  it('BP-RELEASE-OPERATIONS-001 the build catalogue step exits non-zero with no receipt for a missing, duplicate or orphan operation, and writes a content-addressed receipt for a matching build', () => {
     const pkg = JSON.parse(
       readFileSync(join(BACKEND, 'package.json'), 'utf8'),
     ) as { scripts: { build: string } };

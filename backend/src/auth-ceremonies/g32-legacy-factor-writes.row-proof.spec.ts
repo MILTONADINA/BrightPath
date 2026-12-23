@@ -58,7 +58,7 @@ interface CataloguedRoute {
   source?: string;
 }
 
-describe('G3.2 legacy factor routes', () => {
+describe('legacy factor routes', () => {
   let app: INestApplication;
   const serviceCall = jest.fn();
   const status = jest.fn().mockResolvedValue({ enabled: false });
@@ -98,7 +98,7 @@ describe('G3.2 legacy factor routes', () => {
     await app?.close();
   });
 
-  it('G3.2 BP-IDENTITY-MFA-001 every catalogued legacy password, TOTP and backup-code write route refuses over HTTP before any service runs, even for an admitted caller, while the status read still answers', async () => {
+  it('BP-IDENTITY-MFA-001 every catalogued legacy password, TOTP and backup-code write route refuses over HTTP before any service runs, even for an admitted caller, while the status read still answers', async () => {
     const catalogue = JSON.parse(
       readFileSync(
         join(__dirname, '..', '..', 'operation-catalogue.json'),

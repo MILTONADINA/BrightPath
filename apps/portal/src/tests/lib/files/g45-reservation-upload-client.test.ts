@@ -63,8 +63,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('G4.5 the portal upload names no storage address', () => {
-  it('G4.5 API-FILE-001 an assignment upload reserves, sends the bytes only to the issued address, and confirms by reservation id', async () => {
+describe('the portal upload names no storage address', () => {
+  it('API-FILE-001 an assignment upload reserves, sends the bytes only to the issued address, and confirms by reservation id', async () => {
     const file = new File(['%PDF-1.7 synthetic'], 'report.pdf', { type: 'application/pdf' });
 
     await expect(uploadFileToStorage(file, 'submission', 'entity-1', SCHOOL)).resolves.toEqual({

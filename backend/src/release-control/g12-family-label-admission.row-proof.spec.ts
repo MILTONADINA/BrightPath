@@ -117,8 +117,8 @@ async function admit(operationId: string) {
   return { receipts, storeManifest };
 }
 
-describe('G1.2 a family label is not an operation switch', () => {
-  it('G1.2 BP-RELEASE-ACTIVATION-001 a family label given as an operation id is refused UNKNOWN_OPERATION at manifest admission and nothing is stored, unlike a catalogued operation id', async () => {
+describe('a family label is not an operation switch', () => {
+  it('BP-RELEASE-ACTIVATION-001 a family label given as an operation id is refused UNKNOWN_OPERATION at manifest admission and nothing is stored, unlike a catalogued operation id', async () => {
     const family = await admit(FAMILY_LABEL);
     const atomic = await admit(CATALOGUED);
 

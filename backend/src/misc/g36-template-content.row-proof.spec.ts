@@ -77,7 +77,7 @@ const admitted: CanActivate = {
   },
 };
 
-describe('G3.6 stored template content', () => {
+describe('stored template content', () => {
   let app: INestApplication;
   const create = jest.fn(async ({ data }: { data: { content: string } }) => ({
     id: 'template',
@@ -121,7 +121,7 @@ describe('G3.6 stored template content', () => {
   const post = (body: object) =>
     request(app.getHttpServer()).post('/sms/templates').send(body);
 
-  it('G3.6 BP-COMMS-MESSAGE-LIFECYCLE-001 the SMS template route refuses unknown, mistyped and over-long fields before any write and stores hostile markup only as text entities and bare allowlisted tags', async () => {
+  it('BP-COMMS-MESSAGE-LIFECYCLE-001 the SMS template route refuses unknown, mistyped and over-long fields before any write and stores hostile markup only as text entities and bare allowlisted tags', async () => {
     for (const body of [
       { name: 'n', content: 'x', tenant_id: USER },
       { name: 'n', content: ['x'] },

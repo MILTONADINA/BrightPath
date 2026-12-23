@@ -75,8 +75,8 @@ afterEach(() => {
   backendApi.defaults.adapter = originalAdapter;
 });
 
-describe('G5.3 the portal does not replay a write made offline', () => {
-  it('G5.3 BP-PORTAL-OFFLINE-BOUNDARY-001 a payment started offline is tried once, reported, and never sent when the connection returns', async () => {
+describe('the portal does not replay a write made offline', () => {
+  it('BP-PORTAL-OFFLINE-BOUNDARY-001 a payment started offline is tried once, reported, and never sent when the connection returns', async () => {
     render(
       <MemoryRouter>
         <QueryClientProvider client={queryClient}>

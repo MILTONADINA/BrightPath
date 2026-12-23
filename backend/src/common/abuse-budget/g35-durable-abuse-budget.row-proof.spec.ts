@@ -180,8 +180,8 @@ const providerTest = (app: INestApplication, principal: string) =>
     .set('x-test-principal', principal)
     .send({ provider: 'sandbox' });
 
-describe('G3.5 abuse budgets across instances', () => {
-  it('G3.5 BP-BLUEPRINT-0413-001 a budget spent on one instance is refused on another, stays separate for another operation and for another principal behind the same address, and falls back to a bounded cap, never unlimited, when the store is unreachable', async () => {
+describe('abuse budgets across instances', () => {
+  it('BP-BLUEPRINT-0413-001 a budget spent on one instance is refused on another, stays separate for another operation and for another principal behind the same address, and falls back to a bounded cap, never unlimited, when the store is unreachable', async () => {
     const database = sharedDatabase();
     const one = await instance(database.prisma);
     const two = await instance(database.prisma);

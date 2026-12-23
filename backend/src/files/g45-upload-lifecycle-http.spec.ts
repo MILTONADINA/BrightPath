@@ -38,7 +38,7 @@ import {
 
 const ENTITY = '66666666-6666-4666-8666-666666666666';
 
-describe('G4.5 the upload lifecycle over HTTP', () => {
+describe('the upload lifecycle over HTTP', () => {
   let app: INestApplication;
   let db: ReturnType<typeof fakePrisma>;
   let store: InMemoryObjectStore;
@@ -147,7 +147,7 @@ describe('G4.5 the upload lifecycle over HTTP', () => {
   const attachedTo = () =>
     db.file_records.rows.map((row) => row.attached_entity_id);
 
-  it('G4.5 API-FILE-001 an upload is attachable only after reserve, transfer, confirm into quarantine, scan and a separate attach', async () => {
+  it('API-FILE-001 an upload is attachable only after reserve, transfer, confirm into quarantine, scan and a separate attach', async () => {
     const reservationId = await transfer(PDF_BYTES);
     // A transferred but unconfirmed reservation is not a file.
     expect((await attach(reservationId)).status).toBe(404);
@@ -182,7 +182,7 @@ describe('G4.5 the upload lifecycle over HTTP', () => {
     expect(attachedTo()).toEqual([ENTITY]);
   });
 
-  it('G4.5 API-FILE-001 the server picks the address: a client-sent bucket or path is refused and nothing is reserved', async () => {
+  it('API-FILE-001 the server picks the address: a client-sent bucket or path is refused and nothing is reserved', async () => {
     for (const extra of [{ path: 'other-tenant/a.pdf' }, { bucket: 'public' }]) {
       const res = await post('/files/reservations', reservationBody(extra));
       expect(res.status).toBe(400);
@@ -191,7 +191,7 @@ describe('G4.5 the upload lifecycle over HTTP', () => {
     expect(store.objects.size).toBe(0);
   });
 
-  it('G4.5 API-FILE-001 confirm checks the stored bytes: executable content claimed as a PDF becomes no file', async () => {
+  it('API-FILE-001 confirm checks the stored bytes: executable content claimed as a PDF becomes no file', async () => {
     const executable = Buffer.alloc(PDF_BYTES.length);
     executable.write('MZ');
     const res = await confirm(await transfer(executable));

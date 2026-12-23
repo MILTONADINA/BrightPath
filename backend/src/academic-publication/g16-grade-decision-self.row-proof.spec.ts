@@ -55,10 +55,10 @@ function grant(principalId: string, role: string) {
   };
 }
 
-describe('G1.6 issuer versus approver on the grade decision route', () => {
+describe('issuer versus approver on the grade decision route', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('G1.6 BP-GRADE-APPROVE-001 the preparer of a grade who also holds an approving grant is refused at the decision route with nothing appended, and another approver is admitted', async () => {
+  it('BP-GRADE-APPROVE-001 the preparer of a grade who also holds an approving grant is refused at the decision route with nothing appended, and another approver is admitted', async () => {
     const db = new FakeAcademicDb();
     seedSchool(db);
     allowAssignment();

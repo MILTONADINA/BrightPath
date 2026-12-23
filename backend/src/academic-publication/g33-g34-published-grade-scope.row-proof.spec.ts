@@ -156,7 +156,7 @@ async function boot() {
 describe('published grades read scope', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('G3.3 BP-GRADE-PUBLISH-001 the published grades route admits a current grant holder at its own school, refuses no grant, a role without the capability, a sibling school grant and another tenant, and refuses the next request after the grant is revoked', async () => {
+  it('BP-GRADE-PUBLISH-001 the published grades route admits a current grant holder at its own school, refuses no grant, a role without the capability, a sibling school grant and another tenant, and refuses the next request after the grant is revoked', async () => {
     const { db, app, read } = await boot();
     try {
       const admitted = await read(HEAD);
@@ -182,7 +182,7 @@ describe('published grades read scope', () => {
     }
   });
 
-  it('G3.4 BP-GRADE-PUBLISH-001 every grade and assessment query of the published grades route carries the session tenant and the granted school, and the only queries without both are the grant, organization and own-profile lookups', async () => {
+  it('BP-GRADE-PUBLISH-001 every grade and assessment query of the published grades route carries the session tenant and the granted school, and the only queries without both are the grant, organization and own-profile lookups', async () => {
     const { app, queries, read } = await boot();
     try {
       expect((await read(HEAD)).status).toBe(200);

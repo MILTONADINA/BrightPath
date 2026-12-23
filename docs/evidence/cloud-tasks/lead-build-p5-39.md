@@ -72,3 +72,9 @@ Final message: one verdict line (DONE or PARTIAL), then JSON with `verdict`, `it
 ## Held by other running work: do not edit
 
 - backend/src/boarding/**
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
+registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
+with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.

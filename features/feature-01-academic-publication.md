@@ -215,6 +215,8 @@
   - Acceptance `FR-019-AC-001`: choose an assessment: the list requests its published page with a bounded `limit`, requests no `/grades/list`, shows only projection fields and offers the next page while the server returns a cursor; a value never entered shows "Not entered", never zero.
   - Acceptance `FR-019-AC-002`: a failed read, or a read paused before it answered (for example offline), shows "Could not load. Try again." with a retry and never the empty state; an operation the release does not offer, reported with either the dotted or the underscore error code, shows "This is not available in your school's release."
   - Acceptance `FR-019-AC-003`: a student or guardian session without a staff publication grant is refused by the server both the assessment list and the published read, and the grade list shows no assessment choice, no grade row and no grade value. This criterion does not show that a student or guardian can see their own grades.
+  - Acceptance `FR-019-AC-004`: a signed-in user whose capability projection admits `BP-GRADE-PUBLISH-001` opens the routed screen `/grades/manager`, finds the grade list on its "Published grades" tab and, after choosing an assessment, sees that assessment's published rows as AC-001 requires. No role name decides it.
+  - Acceptance `FR-019-AC-005`: without that operation admitted (including while the projection has not answered), a user whom no role table gives `/grades/manager` is refused the screen, and a user who can open the screen is offered no "Published grades" tab; neither causes a published read.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

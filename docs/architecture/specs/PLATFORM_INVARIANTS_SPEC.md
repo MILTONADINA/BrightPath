@@ -5666,6 +5666,23 @@ authority over that student with no second person.
 project records. Other writers of the same shape are separate pieces and are not
 yet proven by this clause.
 
+### INV-AUTHZ-566 — The release list MUST name only registered release rows
+
+**Applies to:** `LIST_A_OPERATION_IDS` (requirement ids, despite the name), the list the hosted and
+practice release root builders select operations from.
+
+**Normative:** Every id in `LIST_A_OPERATION_IDS` MUST be a row of
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` on list A of the release profile. No admission step
+reads the register, so this is checked where the list is written.
+
+**Falsified by:** a listed id that is no register row or is not on list A.
+
+**Why:** A requirement nobody registered and listed has had no review, and the release builders select
+operations from the hand-written list, not from the register.
+
+**Enforced by:**
+`backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

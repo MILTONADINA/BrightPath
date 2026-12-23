@@ -19,7 +19,7 @@
 --   20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes,
 --   20261208020000_profile_tenant_lifecycle_guard,
 --   20261209110100_30_access_grants_release_owner_role,
---   20261209110300_30_release_owner_grant_revocation, 20261222171000_school_named_approver_grants).
+--   20261209110300_30_release_owner_grant_revocation, 20261223121000_school_named_approver_grants).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

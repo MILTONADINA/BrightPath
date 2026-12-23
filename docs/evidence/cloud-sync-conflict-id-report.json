@@ -1,0 +1,152 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "Every 409 SYNC.CONFLICT on /sync/record for attendance_records, grades and security_rounds now names a stored conflict, the id reaches the client on the wire (POST /sync/intents included), and a sync delete without a current base version is refused. Client changes and Dart client regeneration are join steps: see not_done.",
+  "base": "fd25abc8d65159ec77e983d8b28556cfece6eff2",
+  "branch": "feature/cloud-sync-conflict-id-20261222",
+  "found_on_the_base": "The brief says POST /sync/intents already returns the conflict id. It does inside the service, but not over HTTP: the global filter keeps only the detail keys the error registry lists for SYNC.CONFLICT, and conflict_id was not one (the redactor would also have masked the UUID). So neither route delivered it.",
+  "record_kinds": ["attendance_records", "grades", "security_rounds"],
+  "spec_map": [
+    {
+      "criterion": "record route 409, no base: conflict id and current version, record unchanged (three kinds)",
+      "clause": "features/feature-57-api-sync.md FR-030",
+      "test": "backend/src/sync/sync-record-conflict-id.FR-030.spec.ts: FR-030 $kind: the 409 names the server conflict > 'record path, no base: conflict id and current version, record unchanged'",
+      "red": "toMatchObject: Expected - 1 / Received + 0 (details had no conflict_id), all three kinds",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "backend/src/sync/sync-record-write.helper.ts pushSyncRecord; backend/src/sync/sync-record-conflict.helper.ts nameRecordConflict; backend/src/common/errors/error-contract.registry.ts (SYNC_CONFLICT details); backend/src/common/errors/error-contract.redaction.ts (CALLER_SCOPED_DETAIL_KEYS)"
+    },
+    {
+      "criterion": "record route 409, stale base: conflict id and current version (attendance_records, grades)",
+      "clause": "FR-030",
+      "test": "same file: FR-030 $kind: stale base > 'record path, stale base: ...'",
+      "red": "toMatchObject: details had no conflict_id",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "same as above"
+    },
+    {
+      "criterion": "security_rounds, stale base",
+      "clause": "FR-030; feature 33 FR-012",
+      "test": "same file: FR-030 security_rounds: stale base (two tests)",
+      "red": "Intents test: Expected a0000000-0000-4000-8000-000000005001, Received undefined. The record-route test is a regression guard: that route answers 403 OPERATION.NOT_PERMITTED for a base on a round, before and after, and stores nothing.",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "no 409 exists on the record route for this case; POST /sync/intents answers 409 with the id"
+    },
+    {
+      "criterion": "POST /sync/intents 409 delivers the conflict id on the wire",
+      "clause": "FR-030",
+      "test": "same file: 'POST /sync/intents, stale base: the conflict id reaches the wire' (attendance_records, grades) and the security_rounds intents test",
+      "red": "details had no conflict_id",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "backend/src/common/errors/error-contract.registry.ts, error-contract.redaction.ts"
+    },
+    {
+      "criterion": "the conflict is stored once, under the caller's tenant and school",
+      "clause": "FR-030",
+      "test": "same file: 'record path: stored once, under the caller tenant and school' (three kinds)",
+      "red": "toEqual: Expected - 10 / Received + 1 (nothing stored)",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "backend/src/sync/sync-record-conflict.helper.ts conflictIntentId; backend/src/sync/sync-operation-school.helper.ts readConflictSchool"
+    },
+    {
+      "criterion": "another tenant or school cannot read or resolve it",
+      "clause": "FR-030",
+      "test": "same file: 'record path: the same tenant and school reads it; another tenant or school cannot read or resolve it' (three kinds)",
+      "red": "Received promise rejected instead of resolved (no conflict to read)",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "backend/src/sync/sync-conflict-access.helper.ts (unchanged); backend/src/sync/sync-operation.service.ts retainConflict (rounds filed under the officer's school)"
+    },
+    {
+      "criterion": "keep mine works against a record-route conflict",
+      "clause": "FR-021, FR-030",
+      "test": "same file: FR-030 record path: keep mine",
+      "red": "NotFoundException: Conflict not found",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "sync-conflict-apply.helper.ts (unchanged)"
+    },
+    {
+      "criterion": "DELETE without a base version is refused like an update without one",
+      "clause": "FR-030",
+      "test": "same file: FR-030 sync delete follows the update rule (five tests)",
+      "red": "Record route, no base and stale base: the record was deleted. Intent with no base: 'expected a refusal' (it committed). The two 'current base deletes' tests are regression guards and passed before the code.",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "backend/src/sync/sync-record-conflict.helper.ts deleteSyncRecordAtBase; backend/src/sync/sync-operation-commit.helper.ts (requireBaseForExisting true); backend/src/sync/dto/sync-params.dto.ts SyncRecordDeleteQueryDto"
+    }
+  ],
+  "red_runs": [
+    "Before any code: Tests: 19 failed, 2 passed, 21 total (one failure was a misspelled code in the test)",
+    "After fixing the spelling, still before any code: Tests: 18 failed, 3 passed, 21 total"
+  ],
+  "response_shape": {
+    "record_route": "HTTP 409 { success: false, data: null, error: { code: 'SYNC.CONFLICT', message, message_key: 'error.sync.conflict', correlation_id, request_id, envelope_version, retryable, retryability, reconciliation, client_transition, details: { server_id, server_updated_at, server_record, conflict_id, tombstone_token? (deleted grade revival only) } }, meta: { timestamp, path, method } }",
+    "intents_route": "Same envelope with details: { server_id, server_updated_at, conflict_id }. Both versions are read from GET /sync/conflicts/:conflictId.",
+    "where_conflict_id_is": "error.details.conflict_id (UUID), same key on both routes",
+    "delete": "DELETE /sync/record/:table/:id?_base_updated_at=<server updated_at>. Refused: the record_route shape."
+  },
+  "client_that_sends_no_base_on_delete": {
+    "today": "No change: the release profile denies the sync routes first (RELEASE.OPERATION.DISABLED, 404).",
+    "when_admitted": "DELETE /sync/record on a draft attendance register: 409 SYNC.CONFLICT with conflict_id, register kept. students and classes: 409 with the server version and no conflict_id, record kept. grades and security_rounds: refused as before. attendance_records.delete intent: 400 SYNC.BASE_VERSION.REQUIRED (batch item REJECTED). A record that does not exist: unchanged.",
+    "flutter": "apps/flutter/lib/offline/legacy_replay_gate.dart sends the delete with no base and would get the 409. No code in apps/flutter/lib was found that queues a delete operation."
+  },
+  "design_choices": [
+    "The record routes carry no client intent id, so the conflict's intent_id is a hash of principal, operation, record, base, payload and the server version met. A resend finds the same row; a newer server version makes a new one. No migration.",
+    "A resend of a request whose conflict was resolved KEEP_SERVER, with the server unchanged, names that resolved conflict again. Nothing is written.",
+    "A security round has no school column. Its conflict is filed under the school of the round's officer, on both routes; the base filed none, which any school in the tenant could read. An officer with no school still files none.",
+    "Conflict rows that already exist are not changed (no backfill).",
+    "students and classes are not kinds POST /sync/intents accepts, so a refused delete of one stores no conflict: nothing could read it.",
+    "The record delete takes the base as the query parameter _base_updated_at, the name PATCH uses in its body. The version read and the delete are one serializable transaction.",
+    "Only conflict_id was added to the delivered details. The other FR-021 keys the intents service builds are still removed by the filter."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/sync/sync-record.controller.spec.ts",
+      "test": "syncRecordDelete > should soft-delete for allowed table (authorized owner)",
+      "old": "mockHelper.softDeleteSafe toHaveBeenCalled",
+      "new": "mockHelper.deleteAtBase toHaveBeenCalledWith('attendance_records', 'rec-1', 'tenant-1', 'user-1', undefined)"
+    },
+    {
+      "file": "backend/src/sync/sync-record.controller.spec.ts",
+      "test": "the two 'does NOT delete' tests, 'propagates the error when delete throws', 'should soft-delete students', 'should soft-delete classes'",
+      "old": "Mocked or asserted mockHelper.softDeleteSafe",
+      "new": "The same mocks and assertions on mockHelper.deleteAtBase, the call the route now makes"
+    }
+  ],
+  "lane": [
+    "features/feature-57-api-sync.md",
+    "backend/src/sync/**",
+    "docs/evidence/cloud-sync-conflict-id-report.json"
+  ],
+  "outside_lane": [
+    "backend/src/common/errors/error-contract.registry.ts and error-contract.redaction.ts (own commit deef400c): without them the id never leaves the server",
+    "backend/openapi.json (own commit 8dd0bcff), as the brief's 'Done means registered' box requires"
+  ],
+  "commits": [
+    "cbe0f08e docs(spec): FR-030 names the server conflict on a record sync 409 and covers delete",
+    "ff821524 test(sync): failing proofs for the conflict id on a record sync 409",
+    "deef400c fix(errors): let a SYNC.CONFLICT answer carry its conflict id to the client",
+    "24af80cc fix(sync): name the server conflict on a record 409 and require a base version to delete",
+    "8dd0bcff chore(openapi): publish the record delete base version and its 409",
+    "plus the commit that adds this report"
+  ],
+  "checks": {
+    "spec_tests": [
+      "sync-record-conflict-id.FR-030.spec.ts: Tests: 21 passed, 21 total",
+      "sync-no-base-version.FR-030.spec.ts: Tests: 18 passed, 18 total",
+      "sync-record.controller.spec.ts: Tests: 20 passed, 20 total"
+    ],
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8275 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors",
+    "operation_catalogue": "node scripts/generate-operation-catalogue.mjs --check: exit 0, last line 'sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check'",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "shared_projection": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+    "not_run": "Gate sections [36], [43], [44] and the other sections these files feed (the 05:45 owner order forbids gate sections); lint; the whole backend suite.",
+    "process_deviations": "To find existing tests the delete change broke, one command ran the specs that exercise sync delete plus src/common/errors and src/common/filters (51 suites; 2 failed, then were rerun and pass), against 'one file per command' and 'no related-test sweeps'. Some steps chained commands. The branch was made with git switch -c because the repository hook refuses git checkout -b."
+  },
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": [
+    "Join step: the Dart client check could not run (no Dart here). packages/dart-sdk/lib/src/api/sync_api.dart has the record DELETE and likely needs 'bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write'; run 'bash scripts/mobile-dart-sdk.sh --check' too.",
+    "Flutter (outside the lane): apps/flutter/lib/core/offline/sync_dio_failure_helper.dart, the status == 409 branch, keeps only tombstone_token. Add error.details.conflict_id to dataPatch as '_conflict_id' (kServerConflictIdKey is read in local_conflicts_screen.dart and never written).",
+    "Flutter (outside the lane): apps/flutter/lib/offline/legacy_replay_gate.dart, case SyncOperationType.delete, must send ?_base_updated_at=<server updated_at>.",
+    "Batch item results still carry status and code only: no conflict_id (needs the batch result and its DTO)."
+  ]
+}

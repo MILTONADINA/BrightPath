@@ -2,19 +2,15 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
 
-/** The school grant lock every grant writer takes. One spelling of the id, so a
- * caller's upper-case uuid cannot select a different lock.
+/** The school grant lock every grant writer takes. lockSchoolGrants respells
+ * the ids, so a caller's upper-case uuid cannot select a different lock.
  */
 export function lockApproverSchool(
   tx: Pick<Prisma.TransactionClient, '$executeRaw'>,
   tenantId: string,
   organizationId: string,
 ) {
-  return lockSchoolGrants(
-    tx,
-    tenantId.toLowerCase(),
-    organizationId.toLowerCase(),
-  );
+  return lockSchoolGrants(tx, tenantId, organizationId);
 }
 
 /** The database's current time (not the transaction start time), read by its own

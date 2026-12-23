@@ -2,6 +2,11 @@ import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { createPrismaGrantStore } from '../auth/principal-grant.store';
 import { APPROVER_OPERATION_PREFIX } from './approver-families';
+import {
+  canonicalPersonId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../auth/canonical-ids.helper';
 import { requireId, requirePresent } from './approver-grants-ids.helper';
 import {
   databaseNow,
@@ -159,13 +164,13 @@ export async function endNominations(
   // without its school would end the nominations of every school (FR-034).
   const input: NominationEnding = {
     ...request,
-    tenantId: requirePresent(request.tenantId),
-    personId: requirePresent(request.personId),
-    actorId: requirePresent(request.actorId),
+    tenantId: requirePresent(request.tenantId, canonicalTenantId),
+    personId: requirePresent(request.personId, canonicalPersonId),
+    actorId: requirePresent(request.actorId, canonicalPersonId),
     organizationId:
       request.organizationId === undefined && request.reason !== 'EXIT_FENCE'
         ? undefined
-        : requireId(request.organizationId),
+        : requireId(request.organizationId, canonicalSchoolId),
   };
   const schools = input.organizationId
     ? [input.organizationId]
@@ -179,8 +184,8 @@ export async function endNominations(
     await lockApproverSchool(tx, input.tenantId, school);
   const now = (await databaseNow(tx)) ?? incomplete();
   const grants = await unended(tx, input);
-  const locked = new Set(schools.map((school) => school.toLowerCase()));
-  if (grants.some((g) => !locked.has(g.organization_id.toLowerCase())))
+  const locked = new Set(schools.map(canonicalSchoolId));
+  if (grants.some((g) => !locked.has(canonicalSchoolId(g.organization_id))))
     incomplete();
   if (grants.length > 0 && input.actorId === input.personId) {
     new Logger('ApproverGrants').warn('nomination ending denied: self');

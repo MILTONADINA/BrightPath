@@ -16,6 +16,7 @@ import {
   listCohortMembers,
 } from './release-control-read.helper';
 import {
+  readerSurvivingRaisedStatements,
   reconnect,
   startCohortLifecycleDb,
 } from './testing/cohort-lifecycle-db.spec-helper';
@@ -274,15 +275,15 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
     };
     await move('cohort_membership_versions', 'cohort_versions_away');
     try {
+      // Each reader meets the missing table and reads on inside one call.
+      const reader = await readerSurvivingRaisedStatements(db);
       // coh.old is REMOVED by a version; without the table the row decides.
-      const page = await listCohortMembers(db.prisma, { limit: 100 });
-      await reconnect(db);
+      const page = await listCohortMembers(reader, { limit: 100 });
       const old = page.items.find(
         (m) => m.tenant_id === A && m.cohort_key === 'coh.old',
       );
       expect(old?.status).toBe('ACTIVE');
-      expect(await cohortOf(A)).toBe('coh.old');
-      await reconnect(db);
+      expect(await findActiveCohortKey(reader, A)).toBe('coh.old');
     } finally {
       await move('cohort_versions_away', 'cohort_membership_versions');
     }

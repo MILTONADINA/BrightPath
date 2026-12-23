@@ -1,5 +1,9 @@
 import { type Prisma } from '@prisma/client';
+import { requireAppliedSchema } from '../../common/pending-schema.helper';
 import { type DutyPair } from './duty-rules.types';
+
+export const DUTY_RULES_MIGRATION =
+  '20261222234500_access_duty_rule_versions.sql';
 
 /**
  * The published rules in force for a tenant and school at the database
@@ -7,15 +11,23 @@ import { type DutyPair } from './duty-rules.types';
  * effective instant has passed, plus the newest such version of that school.
  * A school version is only ever added to the platform one, so it cannot weaken
  * it. A query error or an unreadable version throws: a rule is never dropped.
+ * Before the migration applies the caller is refused as unavailable.
  */
-export async function readDutyRulesInForce(
+export function readDutyRulesInForce(
   client: Pick<Prisma.TransactionClient, '$queryRaw'>,
   tenantId: string,
   organizationId: string | null,
 ): Promise<DutyPair[]> {
-  // Every Prisma client has $queryRaw (it is not generated from the schema);
-  // only a partial test double of the grant tables lacks it.
-  if (typeof client.$queryRaw !== 'function') return [];
+  return requireAppliedSchema('Duty-conflict rules', DUTY_RULES_MIGRATION, () =>
+    readPublished(client, tenantId, organizationId),
+  );
+}
+
+async function readPublished(
+  client: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  tenantId: string,
+  organizationId: string | null,
+): Promise<DutyPair[]> {
   const platform = await client.$queryRaw<{ pairs: unknown }[]>`
     SELECT d.pairs
       FROM public.access_duty_platform_rule_publications p

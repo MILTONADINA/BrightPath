@@ -27,7 +27,8 @@ export async function readHeldGrants(
   client: HeldGrantClient,
   { tenantId, principalId, organizationId, at }: HeldGrantQuery,
 ): Promise<GrantRecord[]> {
-  const key = `access-duty:${tenantId}:${principalId}`;
+  // Lower-cased: a uuid spelled either way is one person and takes one lock.
+  const key = `access-duty:${tenantId}:${principalId}`.toLowerCase();
   await client.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
   const where: Prisma.access_grantsWhereInput = {
     tenant_id: tenantId,

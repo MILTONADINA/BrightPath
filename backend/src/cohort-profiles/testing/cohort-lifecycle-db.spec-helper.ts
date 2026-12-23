@@ -4,6 +4,9 @@
  * host repo-contract suites may use it (the chain lives above backend/).
  */
 import { resolve } from 'node:path';
+import type { Prisma } from '@prisma/client';
+import { injectedPrisma } from '../../auth/duty-conflicts/injected-double.spec-helper';
+import type { PrismaService } from '../../prisma/prisma.service';
 import {
   startReleaseAuthorityDb,
   type ReleaseAuthorityDb,
@@ -24,6 +27,34 @@ export async function reconnect(db: ReleaseAuthorityDb): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   if (healthy < 2) throw new Error('PGlite connection did not recover');
+}
+
+/**
+ * The same database for a reader that goes on after a statement raised inside
+ * one of its calls: the server drops its one connection then, so it is
+ * recovered before the error reaches the reader, as a real server would have
+ * kept it. Only the reads of the membership readers are offered.
+ */
+export function readerSurvivingRaisedStatements(
+  db: ReleaseAuthorityDb,
+): Promise<PrismaService> {
+  const recovered = async <T>(read: () => PromiseLike<T>): Promise<T> => {
+    try {
+      return await read();
+    } catch (error) {
+      await reconnect(db);
+      throw error;
+    }
+  };
+  return injectedPrisma({
+    $queryRaw: (query: Prisma.Sql) =>
+      recovered(() => db.prisma.$queryRaw(query)),
+    cohort_membership_versions: {
+      findMany: (args: Prisma.cohort_membership_versionsFindManyArgs) =>
+        recovered(() => db.prisma.cohort_membership_versions.findMany(args)),
+    },
+    cohort_members: db.prisma.cohort_members,
+  });
 }
 
 export function startCohortLifecycleDb(): Promise<ReleaseAuthorityDb> {

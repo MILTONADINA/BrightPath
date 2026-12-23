@@ -212,29 +212,33 @@ void main() {
       expect(disagreements, isEmpty);
     });
 
-    test('a waiting typed intent or outbox row with an error too', () async {
+    test('a typed intent needs a person only once its retries are used up',
+        () async {
       await stores.intent(
         'exhausted',
         state: 'pending',
         lastCode: 'SYNC.RETRY.EXHAUSTED',
       );
-      await stores.intent('failed-once', lastCode: 'SYNC.BATCH.REFUSED');
+      // Deferrals the dispatcher retries by itself.
       await stores.intent(
-        'in-flight',
-        state: 'sending',
-        lastCode: 'SYNC.BATCH.REFUSED',
+        'queue-full',
+        state: 'pending',
+        lastCode: 'SYNC.QUEUE.FULL',
       );
-      await stores.outbox('returned', lastError: 'rate limited');
+      await stores.intent('blocked', lastCode: 'SYNC.DEPENDENCY.BLOCKED');
+
+      expect(_shape(await stores.counts()), {_grades: '2/1'});
+    });
+
+    test('a pending outbox row with an error too, not one in flight', () async {
+      await stores.outbox('returned', lastError: 'HTTP 401');
       await stores.outbox(
         'again',
         state: OutboxState.sending,
-        lastError: 'rate limited',
+        lastError: 'HTTP 401',
       );
 
-      expect(_shape(await stores.counts()), {
-        _grades: '1/2',
-        _attendance: '1/1',
-      });
+      expect(_shape(await stores.counts()), {_attendance: '1/1'});
     });
   });
 

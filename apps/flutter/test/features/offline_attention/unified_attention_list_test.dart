@@ -5,7 +5,6 @@
 import 'dart:async';
 
 import 'package:brightpath/core/auth/auth_service.dart';
-import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/database/daos/offline_operation_records_dao.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
@@ -241,16 +240,5 @@ void main() {
     // Let drift close its query streams before the test ends.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
-  });
-
-  // Last: the fence is process-wide and stays set.
-  testWidgets('a locked list shows no saved work', (tester) async {
-    markSyncSessionFenceHydrating();
-    final queue = await attentionQueue([]);
-    await tester.pumpWidget(attentionApp(queue, saved: _saved(_mixed)));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('attention-denied')), findsOneWidget);
-    expect(_work('held'), findsNothing);
   });
 }

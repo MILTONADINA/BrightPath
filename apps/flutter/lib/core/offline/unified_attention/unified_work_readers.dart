@@ -5,6 +5,7 @@ import '../intent/intent_catalogue.dart';
 import '../intent/intent_partition.dart';
 import '../intent/intent_record.dart';
 import '../intent/intent_sealer.dart';
+import '../intent/intent_store.dart' show intentRetryExhaustedCode;
 import '../intent/intent_store_rows.dart';
 import '../native_operation_catalogue.dart';
 import '../offline_operation_record_rows.dart';
@@ -28,9 +29,10 @@ String catalogueOperationOfIntent(String wireId) =>
       _ => wireId,
     };
 
-/// Queued work that an error already touched needs attention, in every store,
-/// as the attention screen treats it (`needsAttention`, FR-024). A send that
-/// is in flight is still waiting.
+/// A queued record that an error already touched needs attention, as the
+/// attention screen treats it (`needsAttention`, FR-024). So does a pending
+/// outbox row: a refused sign-in (401) stays `pending` there and the stored
+/// error is its only trace. A send that is in flight is still waiting.
 OfflineWorkState _waitingUnlessStopped(String? error) =>
     error == null ? OfflineWorkState.waiting : OfflineWorkState.needsAttention;
 
@@ -108,8 +110,11 @@ Future<List<OfflineWorkRow>> readTypedIntents(
           _ when opened is LockedIntent => OfflineWorkState.locked,
           IntentState.indeterminate => OfflineWorkState.unknownOutcome,
           _ when stored.needsAttention => OfflineWorkState.needsAttention,
-          IntentState.sending => OfflineWorkState.waiting,
-          _ => _waitingUnlessStopped(row.lastCode),
+          // Every other stored code is a deferral the dispatcher retries by
+          // itself; an exhausted budget waits for a person (FR-024).
+          _ when row.lastCode == intentRetryExhaustedCode =>
+            OfflineWorkState.needsAttention,
+          _ => OfflineWorkState.waiting,
         },
       ),
     );

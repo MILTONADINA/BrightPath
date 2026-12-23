@@ -8,6 +8,7 @@ import {
 import { requireCaseAccess } from './counseling-case-access.helper';
 import { holdAudit, toHoldDto } from './counseling-safeguarding.helper';
 import { HoldPageDto, HoldPageQueryDto } from './dto/safeguarding.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /** The collaborators a hold listing needs. */
 export interface HoldListDeps {
@@ -46,7 +47,7 @@ export async function listHoldPage(
     },
     orderBy: [{ placed_at: 'desc' }, { id: 'desc' }],
     take: query.limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
   });
   await deps.audit.logAwait(
     holdAudit(

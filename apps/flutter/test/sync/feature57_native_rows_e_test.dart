@@ -1,4 +1,5 @@
-// Feature 57 (API sync / offline) native row proof: FR-025 end to end.
+// Feature 57 (API sync / offline): FR-025 end to end. Neither test credits the
+// row: its reset-warning leg is not proven under the release policy.
 //
 // The PRODUCTION SyncStatusBanner is mounted as the app mounts it
 // (MaterialApp.builder) with the PRODUCTION connectivityProvider ->
@@ -6,7 +7,7 @@
 // reachability probe through ApiClient, and a real Drift-backed
 // SyncQueueManager.
 //
-// Row proof (first test): the platform interface report (Wi-Fi present), the
+// Status half (first test): the platform interface report (Wi-Fi present), the
 // HTTP answer of the NestJS probe, the 409 answer, the signed-in user and the
 // legacy secure storage are substituted; the repair policy is the release one.
 //
@@ -142,8 +143,10 @@ void main() {
   });
 
   testWidgets(
-    '$_req FR-025: Wi-Fi with NestJS unreachable never shows synchronized, '
-    'pending, syncing and one conflict keep all-changes-synced false',
+    '$_req FR-025 NOT_PROVEN (the reset warning is unproven: the release '
+    'default denies the reset): Wi-Fi with NestJS unreachable never shows '
+    'synchronized, pending, syncing and one conflict keep all-changes-synced '
+    'false',
     (tester) async {
       var serverUp = false;
       final probed = <String>[];

@@ -67,6 +67,49 @@ authorities. Drafter, preparer and capability ports (for example `mayDraftSchool
   port asks for them; wave c2 asks for `prerequisite_waiver`, `supervisor_conflict`, `delivery_provider`,
   `achievement`. Whether these are the same decisions is not proven.
 
+## Exit, erasure and grant transitions (FR-025)
+
+- `backend/src/auth/principal-exit-fence.helper.ts`: the fence first asks its own grant store whether the
+  leaver holds a nomination at that school, ends live and scheduled ones by appending
+  (`endNominations`), and keeps every nomination out of the update loop. The filter matters for a
+  nomination withdrawn earlier: its row stays `ACTIVE` and the ending has a different intent.
+- `backend/src/gdpr/gdpr-canonical-membership.helper.ts`: erasure ends the nominations first. An erased
+  person who is also the actor is refused with `APPROVER_SELF_NAMING` while they hold one.
+- `backend/src/auth/principal-grant-transitions.service.ts`: a revoke, narrow or reinstate aimed at a
+  nomination id answers `APPROVER_NOMINATION_WITHDRAW_ONLY`. Before, it answered
+  `ACCESS.GRANT.CEILING_EXCEEDED` (not a database error, as round 3 had assumed). The authorized grant is
+  checked too: where the delegable set held the operation, the revoke went on to update the row.
+
+## Routes (FR-030 to FR-032)
+
+`ApproverGrantsHttpModule` (not imported by any module): `GET` and `POST`
+`/access/schools/:organizationId/approvers`, `POST .../:id/withdrawals`. Who may call: a live
+`school_administrator` grant at exactly that school (FR-020); writes also need step-up. No request field
+names a school or tenant. A release runtime refuses all three through the two global release guards.
+
+## A published duty rule and a nomination (verifier finding F1, HIGH)
+
+The nomination store's duty read returned recorded pairs only, overriding the grant store's read. It now
+returns the recorded pairs (still refused past 200) plus the grant store's own read. On this branch that
+read is the recorded pairs; on wave d's branch it also reads the published platform and school rules, so
+those apply to nominations once joined. The verifier's probe cannot pass on this branch alone, which has
+no published-rule tables.
+
+## Call sites that ask without a transaction (owners' files, not edited)
+
+Read at the heads of 2026-12-22 evening. These ports have no parameter for a transaction:
+
+- finance: `finance/procurement-governance-contract.helper.ts:20` (publish writes on the answer);
+- quiz: `assessments/lms-quiz-named-approver.port.ts:10` (approval writes on it);
+- tertiary attendance: `tertiary-attendance/tertiary-attendance-policy.helper.ts:31`;
+- platform operations: `release-control/governed/governed.ports.ts:34`
+  (`school-record-authority.ts:22` publishes on it);
+- report-card delivery (wave b) runs serializable transactions, which the adapter refuses: its binding
+  must not pass them.
+
+Wave d's duty decisions and both communication writes, wave a2's subject catalogue and legal hold, and
+wave c1's ports now pass their transaction.
+
 ## Red and green (AC1)
 
 - First table (commit `49e2a97f5d`, spellings replaced since): `69 failed, 37 passed, 106 total`, then

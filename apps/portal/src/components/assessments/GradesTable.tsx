@@ -27,7 +27,11 @@ import { formatGradeValue } from '@/components/grades/lifecycle-publication/Life
 import { PUBLISHED_PAGE_SIZE } from '@/components/grades/lifecycle-publication/PublishedGradesTable';
 import { publishedGradesKey } from '@/components/grades/lifecycle-publication/PublishedGradesTable.helpers';
 
-const NOT_IN_RELEASE_CODES = new Set(['RELEASE.OPERATION.DISABLED', 'RELEASE_AUTHORITY_UNAVAILABLE']);
+const NOT_IN_RELEASE_CODES = new Set([
+  'RELEASE.OPERATION.DISABLED',
+  'RELEASE.AUTHORITY.UNAVAILABLE',
+  'RELEASE_AUTHORITY_UNAVAILABLE',
+]);
 
 function ReadFailure({ error, retry }: { error: unknown; retry: () => void }) {
   const { code } = toAcademicPublicationError(error);

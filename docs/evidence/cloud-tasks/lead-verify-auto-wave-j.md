@@ -58,3 +58,17 @@ Commit `docs/evidence/cloud-verify-auto-wave-j-report.json`:
 Exactly ONE verdict. ACCEPT: every criterion proven and no finding above low. FIX: defects that a further round can
 repair. REJECT: the approach is wrong, or the work widens authority or breaks tenant isolation. Your final message starts
 with that verdict line.
+
+## Wave rulings (made once for all waves; part of the fixed list)
+
+(i) No catalogue entry of this wave carries a requirement id that any release list admits (the hosted release root admits
+    by requirement id). Known cases to check: wave d's eight duty-rule rows use `BP-BLUEPRINT-0420-001`; J063's entry
+    borrows `BP-COMMS-REPORT-001`.
+(ii) For every route the scope census calls undecided, the wave must NAME the real in-service decider. Confirm that the
+    decider runs before any read or write and scopes tenant and school on the server. A route with no real decider is a
+    BLOCKING finding.
+(iii) A test changed from "refused by the operation guard, RELEASE.OPERATION.DISABLED" to "catalogue NOT_ADMITTED and
+    admission guard 503" is accepted ONLY if it mounts both global guards and the real authority gate, shows refusal with no
+    manifest and with a manifest that does not list the route, and shows that only a signed manifest listing it admits.
+    Otherwise it is a finding.
+(iv) Run the sections of `scripts/ci-local-gates.sh` that the piece's NEW files feed (read the script for them), at least section [43] for any new file under `backend/src` that creates a table. A red there that the piece causes is a finding.

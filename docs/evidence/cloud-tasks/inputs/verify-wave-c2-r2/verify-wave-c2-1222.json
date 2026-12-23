@@ -1,0 +1,169 @@
+{
+  "verdict": "FIX",
+  "judged_head": "586a3ad58301cd72474723bc3ea4bfc87eb12bb1",
+  "range": "7a0113f30a..586a3ad583",
+  "isolation_answer": "Lowering the three writers to read committed with the school grant lock first is sound on the paths tested. Against a lock-holding revocation it is stronger than serializable was (serializable takes its snapshot before the lock wait). The other rows read (membership, profile, school, staff, programme) have writers that take no school lock; all three writes commit when the approver's membership is deleted mid-write. Serializable did not stop that either, because those writers are not serializable (reasoned, not run at the old level).",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high (latent: no route issues a nomination today; already named by the builder as an activation blocker)",
+      "where": "backend/src/auth/principal-exit-fence.helper.ts:64-117 and 209-228; backend/src/gdpr/gdpr-canonical-membership.helper.ts:39-71; features/feature-30-principal-capabilities.md:106 (FR-025) and :811-812",
+      "rule": "FR-025: exit and erasure MUST end a nomination through the append path and MUST NOT update its row",
+      "scenario": "A person holding any approver nomination cannot be exited or erased. The migration 20261222171000 trigger refuses the in-place update and the whole transaction rolls back, so role grants are not fenced either and sessions stay alive. The FR-025 trace rows cite a node test that applies the missing change inside the test itself (docs/evidence/approver-grants-persistence.test.mjs:241-279), and that test is in no gate.",
+      "evidence": "real PostgreSQL probe: 'OBSERVED exit run 2: items={\"GRANTS\":\"FAILED\",\"SESSIONS\":\"PENDING\"} live grants still held=4' and 'OBSERVED erasure: ... `school approver nominations are append-only`; endings written=0'",
+      "smallest_repair": "Both adapters call endNominations first and keep nominations out of their live set (the wording is already in the node test at :262-273). Must land before any path can issue a nomination."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "where": "backend/src/approver-grants/named-approver-check.helper.ts:92-107; backend/src/common/filters/http-exception.filter.ts:174-185; backend/src/university/university-lifecycles-http.spec-helper.ts:254-275",
+      "rule": "FR-027 and standing answer A2: the refusal MUST carry APPROVER_NOT_NAMED_YET and the prompt to invite and name an approver",
+      "scenario": "Every university writer and both ports refuse through namedApproverRefused. The production filter drops next_action and family, and the message is only 'No approver named yet', client_transition 'unavailable'. The HTTP specs assert next_action on the raw exception body because they install no global filter. Only NamedApproverService.requireNamedApprover carries the invite text, and no university code calls it.",
+      "evidence": "probe through HttpExceptionFilter: 'PANEL_WIRE {\"status\":403,\"error\":{\"code\":\"APPROVER_NOT_NAMED_YET\",\"message\":\"No approver named yet\",...\"client_transition\":\"unavailable\"}}' (same for REGISTRATION_WIRE); Tests: 7 passed",
+      "smallest_repair": "Put the adapter's invite sentence in namedApproverRefused and add one HTTP test with the production filter."
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "where": "backend/src/university/panels/research-governance-authority.helper.ts:19",
+      "rule": "approver parity; refusals carry stable codes",
+      "scenario": "subject_user_id in upper case passes IsUUID and the case-sensitive self-decision compare. Only the database CHECK stops the self-grant, and the caller gets an unmapped Prisma error instead of RESEARCH_GOVERNANCE_SELF_DECISION. Nothing is committed.",
+      "evidence": "real PostgreSQL: '23514 ... violates check constraint \"research_governance_decisions_check\"' then 'OBSERVED upper-case self grant:PrismaClientKnownRequestError status=none P2039; capability rows=0'",
+      "smallest_repair": "Compare both ids lower-cased and add the upper-case case to research-governance.service.spec.ts."
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "where": "backend/src/university/qualifications/qualification-policy.helper.ts:119; backend/src/university/registration-policies/policy-authority.helper.ts:40",
+      "rule": "AC7: a guard with no failing test is a finding",
+      "scenario": "Removing either school lock leaves every spec that reaches it green. For a self-declared conflict fact the first one is the only lock; for a draft the second is the only one. Unique constraints still prevent duplicate versions.",
+      "evidence": "M4: 'Tests: 52 passed' (service), 10 passed (parity), 7 passed (governance http). M5: 22, 15, 10, 12, 35, 14 and 7 passed.",
+      "smallest_repair": "One test each asserting the lock statement runs before the first ledger read."
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "where": "backend/src/common/errors/error-contract.registry.ts:394-401",
+      "rule": "AC4: a refusal does not become a retryable class",
+      "scenario": "Deterministic 409 refusals bound to INTERNAL.ERROR are advertised retryable=true, with_backoff, retry_later.",
+      "evidence": "'CODE_WIRE APPROVER_GRANT_INVALID status=409 retryable=true retryability=with_backoff transition=retry_later' (same for APPROVER_LOOKUP_INCOMPLETE, APPROVER_TRANSACTION_INVALID)",
+      "smallest_repair": "Bind them to a non-retryable class."
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "where": "backend/src/common/errors/error-contract.registry.ts:373-393",
+      "rule": "AC4",
+      "scenario": "TERTIARY_POLICY_NOT_AVAILABLE (409) and RESEARCH.POLICY.NOT_AVAILABLE (422) are bound to SYNC.CONFLICT: a client is told to review and resolve a conflict when the institution has simply published nothing. It is not a success and is not auto-retried.",
+      "evidence": "'CODE_WIRE TERTIARY_POLICY_NOT_AVAILABLE status=409 retryable=false retryability=after_user_action transition=review_conflict'",
+      "smallest_repair": "Bind to a not-available class."
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "where": "backend/src/university/panels/research-governance.service.ts:129-135; qualifications/qualification-policy.helper.ts:117-131; registration-policies/policy-lifecycle.service.ts:72-79",
+      "rule": "refusals carry stable codes",
+      "scenario": "A writer that waits on the school lock past the 5 s Prisma transaction timeout fails with an unmapped P2028 and writes nothing. The lock is shared with role grants, the finance effect fence and now the qualification GET reads.",
+      "evidence": "'OBSERVED panel/capability decision: 6.5 s lock wait -> PrismaClientKnownRequestError status=none P2028, rows=0' (same for the other two writers)",
+      "smallest_repair": "Map P2028 to the module's retry conflict code."
+    },
+    {
+      "id": "F8",
+      "severity": "low (needs a decision)",
+      "where": "backend/src/university/qualifications/qualification-policy.helper.ts:20-85",
+      "rule": "nobody approves their own item",
+      "scenario": "One named '.policy' approver writes and publishes a qualification vocabulary alone. Both sister lifecycles require a publisher who is not the drafter. No feature-30 clause requires two people for this family.",
+      "evidence": "real PostgreSQL: 'qualification policy publication: control, the named approver writes' passed with one person",
+      "smallest_repair": "Owner or CTO rules; if two people are needed, add a draft step."
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "where": "backend/src/university/panels/research-governance-query.service.ts:20,47,70-79; research-governance-availability.service.ts:107-113",
+      "rule": "FR-026: the evaluation time MUST be the database clock and no consumer supplies it",
+      "scenario": "Query and availability reads pass the process clock into the helper. Neither feeds a write. requirePanelLifecycle, requireCapabilityLifecycle and the availability answers have no caller, so no screen can ask.",
+      "evidence": "git grep for requirePanelLifecycle/panelAvailability finds only their definitions",
+      "smallest_repair": "Read the database clock inside the helper."
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "where": "backend/src/university/university-published-policy-readers.spec.ts:81,87,94,102,126,129; university-research-policy-readers.spec.ts:90,92,93,97,116,118; docs/evidence/b86-wave-c2-report.json spec_map AC5",
+      "rule": "wave brief AC5 (casts in files the wave added); evidence accuracy",
+      "scenario": "Two new spec files carry 'as never'; the report says only app-version.helpers.spec.ts matched. No added cast found in product code. docs/evidence/module-build-university-qualifications-20261222.md:33 still says Serializable.",
+      "evidence": "git grep -n 'as never' on the two files",
+      "smallest_repair": "Typed doubles; correct the report line."
+    }
+  ],
+  "criteria": {
+    "AC1": "PASS. Probe through both real ports and the write helper, two people: control admitted by all three; not named, revoked, window ended, window not started, no membership, self-issued, MFA nomination, person archived, school archived, foreign school, foreign tenant and other person all refused by all three. Tests: 13 passed. Note: the helper path has no impersonation refusal of its own; the controllers' lifecycleActor refuses it.",
+    "AC2": "PASS with F1, F4, F7. Writers of the rows read: approver issue, revoke and endNominations take the lock; exit and erasure take none but the trigger refuses their nomination update; role revoke touches only role grants; the ledger tables have no writer outside these services; membership, profile, school, staff and programme writers take no lock. Reads before the lock or outside the transaction: assertLeafSchool (policy-authority.helper.ts:35), organizationScope and roleRows from the guard, the process clock 'at'/'now' in policy-lifecycle.service.ts:67 and university-qualifications.service.ts:47,66,169 (stale by at most the 5 s transaction timeout).",
+    "AC3": "No availability or query read feeds a write; see F9.",
+    "AC4": "F5, F6. No refusal becomes a success.",
+    "AC5": "PASS. The removed revoked_at predicate is covered by approver-grants-clock.spec.ts:34; the isolation expectations are killed by M3 (registration); fixtures add membership, lock and clock doubles; the moved foreign-tenant assertion is in the wiring and binding specs.",
+    "AC6": "PASS. The builder's own commits stay in lane; no forbidden file differs; no cast or suppression added in product code; F10 for spec files.",
+    "AC7": "Two survivors (F4); all other mutants killed.",
+    "AC8": "See doubts."
+  },
+  "refusal_mutants": [
+    "M1 helper membership check off: parity 2 failed",
+    "M2 write-helper lock removed: parity 2 failed",
+    "M3 registration writer serializable: policy-lifecycle 6 failed",
+    "M4 qualificationTransaction lock removed: SURVIVED",
+    "M5 draft lock removed: SURVIVED",
+    "M6 adapter self/MFA filter off: wiring 22 failed",
+    "M7 helper self/MFA filter off: wiring 8 failed",
+    "M8 panel self-decision off: 1 failed",
+    "M9 qualification self-approval off: 7 failed",
+    "M10 registration author publishes: 7 failed",
+    "M11 registration publisher withdraws: 1 failed",
+    "M12 examination publisher withdraws: examination spec green, lifecycles-http 4 failed (killed)",
+    "M13 examination author publishes: 4 failed",
+    "M14 capability reader ignores endings: 1 failed",
+    "M15 panel reader ignores endings: 3 failed",
+    "M16 qualification publication approver check removed: service spec green, parity 1 failed (killed)",
+    "M17 version reads skip approver check: 1 failed",
+    "M18 current-fact read skips approver check: 1 failed",
+    "M19 version reads skip school scope: 1 failed",
+    "M20 current-fact read skips school scope: service spec green, governance-http 1 failed (killed)",
+    "M21 adapter tenant-match and impersonation guard removed: binding 1 failed",
+    "M22 isolation-level refusal removed: clock spec 2 failed",
+    "M23 lock key case folding removed: clock spec 1 failed"
+  ],
+  "doubts": [
+    "D1 revocation commits while each writer waits (real PostgreSQL, two connections): all three refuse APPROVER_NOT_NAMED_YET with 0 rows",
+    "D2 real revocation started while each writer holds the lock: it waits, the write commits, the revocation commits, the next decision is refused (panel and qualification tests passed; registration's test failed only on the probe's own second draft, TERTIARY_POLICY_CHANGED, after both commits had been asserted)",
+    "D3 two concurrent publications of one draft on two clients: exactly one commits, loser TERTIARY_POLICY_CHANGED",
+    "D4 approver removed from the school after the check, before commit: all three writes commit",
+    "D5 school lock held 6.5 s: P2028 (F7)",
+    "D6 upper-case subject id: database CHECK only (F3)",
+    "D7 scheduled exit of a nomination holder: all grants stay live (F1)",
+    "D8 erasure of a nomination holder: aborts (F1)",
+    "D9 next_action and family reaching the wire (builder: UNCONFIRMED): they do not (F2)",
+    "D10 retryability of the newly registered codes: F5, F6",
+    "D11 one person publishes a qualification policy: possible (F8)",
+    "D12 builder: qualification and panel writers not run through real Prisma: now run on real PostgreSQL 17, control writes succeed for all three"
+  ],
+  "commands": [
+    "CI=true pnpm --dir <checkout> install --frozen-lockfile --prefer-offline -> 'Done in 22.3s'",
+    "APPROVER_PG_HOME=<scratch>/pg node --test <scratch>/race.test.mjs (run in name-pattern parts) -> remaining cases 'tests 9 pass 9 fail 0'; registration/qualification orderings 'tests 6 pass 5 fail 1' (probe defect, D2); erasure 'pass 1'",
+    "jest src/university/zz-verify-wave-c2.probe.spec.ts --maxWorkers=2 -> 'Tests: 7 passed, 7 total'",
+    "jest src/university/zz-verify-parity-table.probe.spec.ts --maxWorkers=2 -> 'Tests: 13 passed, 13 total'",
+    "jest src/university/university-named-approver.parity.spec.ts --maxWorkers=2 (baseline) -> 'Tests: 10 passed, 10 total'",
+    "one jest command per mutant and spec, results in refusal_mutants",
+    "git -C <checkout> status --porcelain -> empty"
+  ],
+  "temporary_files": "Scratch only: /private/tmp/claude-501/s/613042728385/scratchpad/verify-wave-c2-1222/ (race.test.mjs, zz-verify-wave-c2.probe.spec.ts, zz-verify-parity-table.probe.spec.ts). The two probe specs were copied into backend/src/university for one run each and moved back out. The database was a throwaway socket-only local PostgreSQL in that folder (no Docker, no TCP), now stopped.",
+  "could_not_check": [
+    "Configuration refusals, portal InsightsPanel, deploy/selfhost and most of the published-policy readers in this range were not reviewed: effort went to approver parity and isolation",
+    "Builder's module test totals, reds_left, tsc, tenancy check, gates and coverage of changed lines were not re-run",
+    "Canonical Docker backend run and the real-PostgreSQL finance regression: merge path",
+    "The old serializable level was not run side by side; its behaviour is reasoned",
+    "Whole src/university and src/approver-grants runs were not repeated"
+  ],
+  "LESSONS": [
+    "probe paused a writer with a table lock that a membership trigger or the next fixture also needed, and hung | paused at the first ledger write, rolled back after each test | user_roles delete locks auth.users (lock_profile_membership_identity) | afterEach ROLLBACK and lock_timeout in race probes | rerun 9 of 9 passed",
+    "HTTP specs proved a response field that production strips | probed through HttpExceptionFilter | university HTTP spec apps install no global filter | wire assertions must use the production filter (F2) | PANEL_WIRE line",
+    "brief says the report is the only file outside scratch and never commit; launch text says commit it in the checkout | followed the brief, nothing committed, agent-lessons.jsonl not appended | two instructions for one file | launcher should give one rule | git status empty"
+  ]
+}

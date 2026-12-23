@@ -13,10 +13,10 @@
       "GET /departments/:id/stats": "Department HOLDS (departments.service.ts:172). All nine counts carry the tenant; six carry the school (departments-stats.helper.ts:12-19,39-93). HOD, delegation and subject counts have no school column."
     },
     "1_sibling_school_repeated": "By code trace, not a new test. A holder of grants at the sibling school only gets scope [SIBLING]: GET /:id 404 (departments-detail.helper.ts:16,47); PATCH 404 (departments.service.ts:121, department-scope.helper.ts:85-88); DELETE 404 before the lock (departments.service.ts:154 before :157); stats 404 before any count (departments.service.ts:172).",
-    "2_can_a_department_of_school_A_carry_rows_of_school_B": "YES. (a) Through PATCH school_id, in this piece: finding F1. (b) Subjects are tenant-wide (no school column), so school B grades and assessments can hang off a school A department's subject; the school predicate hides them from an A-only holder and counts them for a holder of A and B. The HOD assignment writers (principal, platform, staff import) and the delegation writer each require staff of the department's school, so they do not add cross-school rows on their own.",
+    "2_can_a_department_of_school_A_carry_rows_of_school_B": "YES. (a) Through PATCH school_id, in this piece: finding F1. (b) Subjects are tenant-wide (no school column, backend/prisma/schema.prisma:6911; academic/subject-department-write.helper.ts:13 checks the department by tenant only), so school B grades and assessments can hang off a school A department's subject; the school predicate hides them from an A-only holder and counts them for a holder of A and B. The HOD assignment writers (principal/principal-hod-assignment.helper.ts:170, platform/platform-hod-audit-assignment.helper.ts:50, misc/misc-staff-assignment-write.helper.ts:87-97) and the delegation writer (hod/hod-delegate-membership.helper.ts:34) each require staff of the department's school, so they do not add cross-school rows on their own.",
     "3_impersonation_refused": "HOLDS. department-capability.guard.ts:86 refuses before the grant read; common/request-identity.ts:24-26 covers actorSub and impersonationSessionId. The spec runs actorSub only.",
     "4_null_school_rows": "See null_school_ruling.",
-    "5_two_expected_queries": "TIGHTENED. Each of the two exact where objects (assessments.count, first grades.count) gained organization_id: IN_SCOPE and lost nothing (departments.service.spec.ts).",
+    "5_two_expected_queries": "TIGHTENED. Each of the two exact where objects (assessments.count, first grades.count) gained organization_id: IN_SCOPE and lost nothing (departments/departments.service.spec.ts:639,649).",
     "6_two_mutants": "Both red. The builder's list of ten is not in the repository, so these two were chosen. M1, removed organization_id: headSchool (department-fk-guard.ts:37): 'Tests: 3 failed, 12 passed, 15 total' (sibling head on create, bulk, update). M2, removed !isImpersonatedRequest (department-capability.guard.ts:86): 'Tests: 1 failed, 14 passed, 15 total'. Restored; git status --porcelain empty; 15 passed again."
   },
   "null_school_ruling": "IT HIDES REAL, CURRENT DATA, not only legacy rows. Excluding NULL is right for the boundary (NULL is never a wildcard), but two live writers still create grades with no school: teacher grade save (teacher/teacher-grade-refs.guard.ts:115-145) and offline sync push (sync/sync-upsert.runners.ts:589). No trigger on grades fills it. So pendingGrades and passRate can read 0 for a department that has marks. Fix the writers and backfill; do not admit NULL in the counts. Assessments take the class's school on the create paths read, and are NULL only without a class or a class school. Staff school is NOT NULL, so staff counts lose nothing.",
@@ -32,7 +32,7 @@
         "backend/src/departments/department-fk-guard.ts:30"
       ],
       "scenario": "A holder of department.manage at A and B sends PATCH /departments/{A department} {\"school_id\": B}. The head check is skipped because the body names no head, and nothing looks at memberships, HOD assignments or delegations. The department is now B's with a head of A. A holder at B only then reads A's staff id as head and counts A's HOD assignments and delegations. Outside the diff, two readers follow the head with no school predicate: grades/hod-department-guard.ts:120-131 still counts that person as heading it, and hod/hod-announcement-write.helper.ts:50-68 sends B's department announcements to the old head and members.",
-      "limits": "Needs manage at both schools. No new grant results, and HOD routes still require a role row covering the new school. Established by reading the code, not by a run; no spec test moves a department. Latent today (see bar).",
+      "limits": "Needs manage at both schools. No new grant results. hod/hod-headship.ts:130 still requires a role row covering the new school; the callers of grades/hod-department-guard.ts were not read. Established by reading the code, not by a run; no spec test moves a department. Latent today (see bar).",
       "against": "FR-073 as added by this diff: 'a department granted at a school MUST stay inside it'.",
       "fix": "When school_id differs from the row's school, refuse (409) unless the resulting head is null or staff of the new school AND the department has no active membership, HOD assignment or delegation (assertNoDepartmentDependents already answers this). Add the refused case to department-stored-grants.FR-073.spec.ts. Refusing every school change is the simplest safe default."
     }
@@ -48,6 +48,7 @@
     "release": "All seven operations are ABSENT, so a release-restricted runtime does not register the controller."
   },
   "follow_ups": [
+    "Spec wording: features/feature-30-principal-capabilities.md FR-073 says a bound source refuses a request that names no school, and this diff adds the department source to that list. Five department routes, and an unfiltered list, name no school and are answered from the schools held. Rows stay predicated to those schools, so no bypass; fix the clause or the text of the list.",
     "When the catalogue lists these ids: StoredDepartmentCapabilityGrants asks read and manage together and passes no second-factor proof. If manage is mfa REQUIRED, a reader who also holds manage gets SECURITY.STEP_UP.REQUIRED on read routes, and manage can never be used (department-stored-grants.ts:21-36).",
     "Grade writers leave organization_id NULL (see null_school_ruling). Outside this piece.",
     "Stats and members filter by every granted school, not the department's own school, so the numbers for one department differ by viewer.",
@@ -71,5 +72,9 @@
     "No type check: this branch changes no product file.",
     "No test beyond the three spec files and the two mutant runs; no real database.",
     "F1 and the sibling-school repeats are from code reading, not from a new test (owner order: spec tests only)."
+  ],
+  "attribution_notes": [
+    "The DELETE lock, its department + tenant dependents and the PATCH check of the new school are not in fc29d2b8e2..d678e02ed0; they were already there.",
+    "The new NAMED_GRANT_BOUND entry (auth/role-grants/role-grant-rebinding.spec.ts:80-83) pins where the adapter is bound and exempts nothing; its second assertion cannot fail for a token name."
   ]
 }

@@ -487,6 +487,17 @@ describe('feature 33 governed records on the whole migration chain', () => {
     },
   );
 
+  // CASCADE reaches the publications table, whose own guard refuses too: the
+  // answer has to name the table that was truncated.
+  it.each(GOVERNED_TABLES)(
+    'refuses truncate of %s by its own guard (F2)',
+    async (name) => {
+      expect(await refusal(`TRUNCATE public.${name} CASCADE`)).toBe(
+        `${name} is append-only (TRUNCATE)`,
+      );
+    },
+  );
+
   it.each(APPEND_ONLY)(
     'refuses a delete of %s issued from inside an unrelated trigger',
     async (name) => {

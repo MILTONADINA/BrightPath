@@ -2,6 +2,7 @@ import { securityIntentConflict } from '../../security-ops/security-governance-c
 import { refusalOf } from './governed-fake-db.spec-helper';
 import {
   applyOnce,
+  governedPageLimit,
   intentConflict,
   requireNamedApprover,
   requirePlatformOperator,
@@ -108,4 +109,16 @@ describe('feature 33 FR-016 only a plain true admits (F7)', () => {
       ).toMatchObject({ code: 'SECURITY.VERSION.OPERATOR_REQUIRED' });
     },
   );
+});
+
+describe('feature 33 governed lists are bounded (F2)', () => {
+  it.each([
+    [undefined, 25],
+    [1, 1],
+    [100, 100],
+    [101, 100],
+    [100000, 100],
+  ])('a page asked for %s holds at most %s', (asked, held) => {
+    expect(governedPageLimit(asked)).toBe(held);
+  });
 });

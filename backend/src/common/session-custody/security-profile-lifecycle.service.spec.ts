@@ -450,6 +450,22 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
     });
   });
 
+  // Where the next number is taken, a unique key also answers STALE. A draft
+  // that is both stale and weaker shows the check that runs before any write.
+  it('refuses a stale draft as stale before judging its strength (F2)', async () => {
+    const { service, approve, publish } = build();
+    await publish(1);
+    const older = await service.draft(
+      'drafter',
+      content(2, { evidence_max_age_seconds: 900 }),
+    );
+    await publish(3, { evidence_max_age_seconds: 300 });
+    expect(await refusalOf(approve(4, older.id))).toMatchObject({
+      code: 'SECURITY.VERSION.STALE',
+      status: 409,
+    });
+  });
+
   it('binds lists, cursors and version numbers to one profile id (F11)', async () => {
     const { db, service, publish } = build();
     await publish(1);

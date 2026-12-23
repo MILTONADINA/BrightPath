@@ -269,6 +269,22 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
     });
   });
 
+  // With the next number free, no unique key stands in for the stale check.
+  it('refuses a draft when a newer version leaves the next number free (F2)', async () => {
+    const { db, service, approve, publish } = build();
+    await publish(1, []);
+    const older = await service.draft('drafter', content(2, []));
+    db.seed('redirect_allowlist_version_publications', {
+      surface: 'portal',
+      version: 3,
+    });
+    expect(await refusalOf(approve(3, older.id))).toMatchObject({
+      code: 'SECURITY.VERSION.STALE',
+      status: 409,
+    });
+    expect(db.rows('redirect_allowlist_version_publications')).toHaveLength(2);
+  });
+
   it('paginates drafts and versions', async () => {
     const { service, publish } = build();
     for (const n of [1, 2, 3]) await publish(n, []);

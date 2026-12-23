@@ -326,7 +326,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
-  // Wave c2: the duty text of these six reads is "read-only".
+  // Wave c2: reads whose duty text names no second actor that must differ. Four say "read-only";
+  // the two research-decision reads say "read-only; the subject or a school-named approver".
   'university.research_policies.current',
   'university.research_policies.version',
   'university.registration_policies.current',

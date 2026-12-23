@@ -71,16 +71,18 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
     'QUALIFICATION_VERSION_OR_INTENT_CONFLICT',
     'TERTIARY_POLICY_CHANGED',
     'TERTIARY_POLICY_INTENT_REUSED',
-    'TERTIARY_POLICY_NOT_AVAILABLE',
   ],
-  'INTERNAL.ERROR': [
+  // Verifier F5, F6: the same request gets the same answer every time.
+  'OPERATION.NOT_AVAILABLE': [
     'APPROVER_ISOLATION_UNSUPPORTED',
     'APPROVER_TRANSACTION_INVALID',
     'APPROVER_ENDING_INCOMPLETE',
     'APPROVER_GRANT_INVALID',
     'APPROVER_LOOKUP_INCOMPLETE',
-    'APPROVER_CLOCK_UNAVAILABLE',
+    'TERTIARY_POLICY_NOT_AVAILABLE',
   ],
+  // A clock that could not be read may answer the next time.
+  'INTERNAL.ERROR': ['APPROVER_CLOCK_UNAVAILABLE'],
   'RELEASE.OPERATION.DISABLED': [
     'RESEARCH_PANEL_LIFECYCLE_NOT_AVAILABLE',
     'RESEARCH_CAPABILITY_LIFECYCLE_NOT_AVAILABLE',
@@ -94,7 +96,7 @@ const RESEARCH_POLICY: ReadonlyArray<readonly [string, string]> = [
   ['INVALID', 'VALIDATION.FAILED'],
   ['WINDOW_CONFLICT', 'VALIDATION.FAILED'],
   ['INTENT_CONFLICT', 'SYNC.CONFLICT'],
-  ['NOT_AVAILABLE', 'SYNC.CONFLICT'],
+  ['NOT_AVAILABLE', 'OPERATION.NOT_AVAILABLE'],
   ['VERSION_CONFLICT', 'SYNC.CONFLICT'],
   ['DRAFT_REQUIRED', 'SYNC.CONFLICT'],
 ];
@@ -118,6 +120,20 @@ describe('wave c2 codes in the shared error registry (BP-ERROR-CONTRACT-001)', (
       );
     },
   );
+
+  it.each([
+    'APPROVER_GRANT_INVALID',
+    'APPROVER_LOOKUP_INCOMPLETE',
+    'APPROVER_TRANSACTION_INVALID',
+    'TERTIARY_POLICY_NOT_AVAILABLE',
+    'RESEARCH.POLICY.NOT_AVAILABLE',
+  ])('%s is never advertised as retryable or a conflict', (code) => {
+    expect(registryEntryFor(code)).toMatchObject({
+      retryability: 'never',
+      reconciliation: 'none',
+      client_transition: 'unavailable',
+    });
+  });
 
   it('keeps the invite-and-name prompt of the assignment refusal', () => {
     expect(

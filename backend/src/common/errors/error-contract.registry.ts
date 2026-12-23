@@ -301,6 +301,18 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     disclosure: 'opaque',
   }),
   entry({
+    code: ErrorCode.OPERATION_NOT_AVAILABLE,
+    status: ERROR_STATUS_MAP[ErrorCode.OPERATION_NOT_AVAILABLE],
+    meaning:
+      'Server state or an unpublished policy refuses this; the same request gets the same answer',
+    message_key: 'error.operation.not_available',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'opaque',
+  }),
+  entry({
     code: ErrorCode.SERVICE_NOT_CONFIGURED,
     status: ERROR_STATUS_MAP[ErrorCode.SERVICE_NOT_CONFIGURED],
     meaning:
@@ -409,20 +421,21 @@ const APPROVER_AND_UNIVERSITY_ALIASES: Readonly<Record<string, string>> =
       'QUALIFICATION_VERSION_OR_INTENT_CONFLICT',
       'TERTIARY_POLICY_CHANGED',
       'TERTIARY_POLICY_INTENT_REUSED',
-      'TERTIARY_POLICY_NOT_AVAILABLE',
       'RESEARCH.POLICY.INTENT_CONFLICT',
-      'RESEARCH.POLICY.NOT_AVAILABLE',
       'RESEARCH.POLICY.VERSION_CONFLICT',
       'RESEARCH.POLICY.DRAFT_REQUIRED',
     ]),
-    ...bind(ErrorCode.INTERNAL_ERROR, [
+    // Deterministic: never a retry, never a conflict to resolve.
+    ...bind(ErrorCode.OPERATION_NOT_AVAILABLE, [
       'APPROVER_ISOLATION_UNSUPPORTED',
       'APPROVER_TRANSACTION_INVALID',
       'APPROVER_ENDING_INCOMPLETE',
       'APPROVER_GRANT_INVALID',
       'APPROVER_LOOKUP_INCOMPLETE',
-      'APPROVER_CLOCK_UNAVAILABLE',
+      'TERTIARY_POLICY_NOT_AVAILABLE',
+      'RESEARCH.POLICY.NOT_AVAILABLE',
     ]),
+    ...bind(ErrorCode.INTERNAL_ERROR, ['APPROVER_CLOCK_UNAVAILABLE']),
     ...bind(ErrorCode.RELEASE_OPERATION_DISABLED, [
       'RESEARCH_PANEL_LIFECYCLE_NOT_AVAILABLE',
       'RESEARCH_CAPABILITY_LIFECYCLE_NOT_AVAILABLE',

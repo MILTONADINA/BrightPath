@@ -350,6 +350,8 @@ export enum ErrorCode {
   SYNC_LEASE_UNAVAILABLE = 'SYNC.LEASE.UNAVAILABLE',
   /** SCALE-5 (INV-SCALE-004): database pool saturated before any effect; honour Retry-After. */
   SERVICE_OVERLOADED = 'SERVICE.OVERLOADED',
+  /** Refused by server state that sending the request again cannot change. */
+  OPERATION_NOT_AVAILABLE = 'OPERATION.NOT_AVAILABLE',
   /** A required deployment setting is absent; the request is refused. */
   SERVICE_NOT_CONFIGURED = 'SERVICE.NOT_CONFIGURED',
   /** A decision whose kind has no school-named approver for this caller. */
@@ -1983,6 +1985,7 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.SYNC_LEASE_REVOKED]: 403,
   [ErrorCode.SYNC_LEASE_UNAVAILABLE]: 503,
   [ErrorCode.SERVICE_OVERLOADED]: 503,
+  [ErrorCode.OPERATION_NOT_AVAILABLE]: 409,
   [ErrorCode.SERVICE_NOT_CONFIGURED]: 503,
   [ErrorCode.ASSIGNMENT_APPROVER_REQUIRED]: 403,
   [ErrorCode.SYNC_AUTHORITY_CHANGED]: 409,

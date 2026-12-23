@@ -1,14 +1,19 @@
-import { Logger } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import request from 'supertest';
+import { SupabaseGuard } from '../auth/supabase.guard';
 import { ErrorCode } from '../common/errors/error-codes';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { moduleControllers } from '../common/testing/feature-route-dto-census.spec-helper';
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { requestBinding } from '../release-catalogue/release-catalogue-binding.helper';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -20,6 +25,10 @@ import {
   LEARNER_MEMBERSHIP_OPERATION_KEY,
 } from './learner-membership-operations';
 import { ProgressionPolicyModule } from './progression-policy.module';
+import {
+  buildProgressionPolicyWorld,
+  sessionGuard,
+} from './testing/progression-policy-world';
 
 /**
  * Every progression policy route is refused in a release-restricted runtime,
@@ -161,4 +170,48 @@ describe('progression policy routes stay refused in a release runtime', () => {
       );
     },
   );
+});
+
+/**
+ * FR-005: the feature's own default-deny, through the guards the controller is
+ * actually bound to. Only the session guard is replaced; no release guard is
+ * installed globally, so only the feature operation guard can refuse here.
+ */
+describe('the built module refuses every policy route with the compiled set', () => {
+  let app: INestApplication;
+  const world = buildProgressionPolicyWorld();
+  const caller = world.person();
+  world.name(caller);
+  const id = randomUUID();
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ProgressionPolicyModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(world.world.prisma)
+      .overrideGuard(SupabaseGuard)
+      .useValue(sessionGuard(new Map([['caller', caller]])))
+      .compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  });
+  afterAll(() => app.close());
+
+  it.each([
+    ['post', '/progression/policy-versions'],
+    ['post', `/progression/policy-versions/${id}/approve`],
+    ['get', '/progression/policy-versions'],
+    ['get', `/progression/policy-versions/${id}`],
+  ] as const)('answers disabled to %s %s', async (method, path) => {
+    const response = await request(app.getHttpServer())
+      [method](path)
+      .set('x-test-person', 'caller')
+      .set('Idempotency-Key', randomUUID())
+      .send({});
+    expect(response.body.error?.code).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
+  });
 });

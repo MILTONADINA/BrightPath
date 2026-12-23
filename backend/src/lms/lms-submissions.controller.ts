@@ -59,6 +59,7 @@ export class LmsSubmissionsController {
   ) {}
 
   @Post('assignments/:id/submit')
+  @UseGuards(OwnActNotImpersonatedGuard)
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({

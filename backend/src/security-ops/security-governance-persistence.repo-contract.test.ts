@@ -334,10 +334,10 @@ describe('feature 33 governed records on the whole migration chain', () => {
     security_retention_policy: async () => {
       const id = randomUUID();
       await prisma.$executeRaw`INSERT INTO public.security_retention_policy_drafts (id,tenant_id,organization_id,record_kind,retention_class,period_days,base_version,reason,drafted_by,intent_id,request_digest) VALUES (${id}::uuid,${tenants[0]}::uuid,${schools[0]}::uuid,'visitor_entry','direct',5,0,'r',${drafterId}::uuid,${randomUUID()}::uuid,'d')`;
-      // A version row no publication has taken yet.
-      await prisma.$executeRaw`INSERT INTO public.security_retention_policies (tenant_id,organization_id,record_kind,retention_class,period_days,version) VALUES (${tenants[0]}::uuid,${schools[0]}::uuid,'visitor_entry','direct',5,90) ON CONFLICT DO NOTHING`;
+      // The version row travels in the same statement: it cannot stay behind
+      // without a publication, and only the guard under test can fail.
       return (drafter) =>
-        `INSERT INTO public.security_retention_policy_publications (tenant_id,organization_id,draft_id,drafted_by,published_by,record_kind,retention_class,version,reason,intent_id,request_digest) VALUES ('${tenants[0]}','${schools[0]}','${id}','${drafter}','${drafterId}','visitor_entry','direct',90,'r','${randomUUID()}','d')`;
+        `WITH version AS (INSERT INTO public.security_retention_policies (tenant_id,organization_id,record_kind,retention_class,period_days,version) VALUES ('${tenants[0]}','${schools[0]}','visitor_entry','direct',5,90)) INSERT INTO public.security_retention_policy_publications (tenant_id,organization_id,draft_id,drafted_by,published_by,record_kind,retention_class,version,reason,intent_id,request_digest) VALUES ('${tenants[0]}','${schools[0]}','${id}','${drafter}','${drafterId}','visitor_entry','direct',90,'r','${randomUUID()}','d')`;
     },
     security_profile_version: async () => {
       const id = randomUUID();
@@ -368,6 +368,92 @@ describe('feature 33 governed records on the whole migration chain', () => {
       expect(await refusal(publish(randomUUID()))).toMatch(/draft_fk/);
     },
   );
+
+  // Readers take a version row as in force, so none may be committed without
+  // the publication that claims it. Each case differs from a published row in
+  // one column, so dropping that column from the guard lets the row in.
+  const procedureRow = (tenant: string, school: string, version: number) =>
+    `INSERT INTO public.security_entry_procedures (tenant_id,organization_id,retention_class,day_boundary_minutes,version) VALUES ('${tenant}','${school}','c',0,${version})`;
+  const retentionRow = (
+    tenant: string,
+    school: string,
+    kind: string,
+    retentionClass: string,
+    version: number,
+  ) =>
+    `INSERT INTO public.security_retention_policies (tenant_id,organization_id,record_kind,retention_class,period_days,version) VALUES ('${tenant}','${school}','${kind}','${retentionClass}',5,${version})`;
+  const profileRow = (profile: string, version: number) =>
+    `INSERT INTO public.security_profile_versions (profile_id,version,parameters,evidence_max_age_seconds,approved_by,approved_at) VALUES ('${profile}',${version},'{"entries":{},"required_provider_features":[]}',60,'${approverId}',now())`;
+  const [home, away] = tenants;
+  const [first, second] = schools;
+
+  it.each([
+    ['entry procedure of another tenant', procedureRow(away, first, 1)],
+    ['entry procedure of another school', procedureRow(home, second, 1)],
+    ['entry procedure of another version', procedureRow(home, first, 9)],
+    [
+      'retention policy of another tenant',
+      retentionRow(away, first, 'incident_evidence', 'class-a', 1),
+    ],
+    [
+      'retention policy of another school',
+      retentionRow(home, second, 'incident_evidence', 'class-a', 1),
+    ],
+    [
+      'retention policy of another record kind',
+      retentionRow(home, first, 'round_observation', 'class-a', 1),
+    ],
+    [
+      'retention policy of another class',
+      retentionRow(home, first, 'incident_evidence', 'class-z', 1),
+    ],
+    [
+      'retention policy of another version',
+      retentionRow(home, first, 'incident_evidence', 'class-a', 9),
+    ],
+    ['security profile of another id', profileRow('custody.other', 1)],
+    ['security profile of another version', profileRow('custody.test', 9)],
+  ])(
+    'refuses a version row no publication claims: %s (F1)',
+    async (_name, insert) => {
+      // The wrapper's block ends before commit, so the check is pulled forward.
+      expect(await refusal(`${insert}; SET CONSTRAINTS ALL IMMEDIATE`)).toMatch(
+        /no publication/,
+      );
+    },
+  );
+
+  it('refuses the row at a real commit too and keeps nothing (F1)', async () => {
+    await expect(
+      prisma.$executeRawUnsafe(profileRow('custody.bare', 1)),
+    ).rejects.toThrow(/no publication/);
+    // The PGlite socket drops after a failed statement: spend the dead one.
+    await prisma.$queryRaw`SELECT 1`.catch(() => undefined);
+    expect(
+      await prisma.security_profile_versions.count({
+        where: { profile_id: 'custody.bare' },
+      }),
+    ).toBe(0);
+  });
+
+  it('commits a version with its publication under the backend role (F1)', async () => {
+    const id = randomUUID();
+    await prisma.$transaction([
+      prisma.$executeRawUnsafe('SET LOCAL ROLE service_role'),
+      prisma.$executeRawUnsafe(
+        `INSERT INTO public.security_profile_version_drafts (id,profile_id,parameters,evidence_max_age_seconds,base_version,reason,drafted_by,intent_id,request_digest) VALUES ('${id}','custody.role','{"entries":{},"required_provider_features":[]}',60,0,'r','${drafterId}','${randomUUID()}','d')`,
+      ),
+      prisma.$executeRawUnsafe(profileRow('custody.role', 1)),
+      prisma.$executeRawUnsafe(
+        `INSERT INTO public.security_profile_version_publications (draft_id,drafted_by,approved_by,profile_id,version,reason,intent_id,request_digest) VALUES ('${id}','${drafterId}','${approverId}','custody.role',1,'r','${randomUUID()}','d')`,
+      ),
+    ]);
+    expect(
+      await prisma.security_profile_versions.count({
+        where: { profile_id: 'custody.role' },
+      }),
+    ).toBe(1);
+  });
 
   it.each(APPEND_ONLY)('never updates or deletes %s', async (name) => {
     const column = name === 'security_profile_versions' ? 'profile_id' : 'id';

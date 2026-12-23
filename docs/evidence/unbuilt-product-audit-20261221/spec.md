@@ -28,6 +28,9 @@ The proof is these tests, run on current dev:
 
     python3 -B docs/evidence/unbuilt-product-audit-20261221/test_census.py
 
+`gone` says only that the portal call or the route no longer exists. It does not
+say the need behind the job went with it.
+
 No test compares a file with a stored copy, a revision or a date.
 `census.py --write` saves a readable snapshot, `route-call-current.json`; the
 tests do not read it, so it may age. Run the census again before dispatching.

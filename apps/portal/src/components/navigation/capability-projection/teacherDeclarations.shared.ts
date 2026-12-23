@@ -61,6 +61,7 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
       GradingScaleVersionController_activateVersion: null,
       GradingScaleVersionController_currentVersion: null,
       'UNPUBLISHED GET /grades/transcript-readiness/gpa': null,
+      UxJourneysCapabilitiesController_project: null,
     },
   },
   '/calendar': {

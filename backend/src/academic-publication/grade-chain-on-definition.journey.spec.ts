@@ -7,17 +7,11 @@
  */
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { randomUUID } from 'node:crypto';
 import { AcademicStructureController } from '../academic/academic-structure.controller';
 import { AssessmentDefinitionBindingService } from '../academic/assessment-definition-binding.service';
 import {
-  ORG,
-  SUBJECT,
   TENANT,
-  USER,
   defineDto,
-  makeTx,
-  seedWorld,
 } from '../academic/academic-structure-wired.spec-helper';
 import { AssessmentListReadGuard } from '../assessments/assessments-list-read.guard';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
@@ -31,7 +25,8 @@ import { AcademicPublicationGradesController } from './academic-publication-grad
 import { AcademicPublicationPublicationController } from './academic-publication-publication.controller';
 import { AcademicPublicationReadsController } from './academic-publication-reads.controller';
 import { AcademicPublicationReviewsController } from './academic-publication-reviews.controller';
-import { FakeAcademicDb } from './academic-publication.spec-helper';
+import { ADMIN, TEACHER, world } from './grade-chain-on-definition.spec-helper';
+import { randomUUID } from 'node:crypto';
 import { GradeCorrectionService } from './grade-correction.service';
 import { GradeDraftService } from './grade-draft.service';
 import { GradePublicationService } from './grade-publication.service';
@@ -39,177 +34,8 @@ import { GradePublishedReadService } from './grade-published-read.service';
 import { GradeReviewQueueService } from './grade-review-queue.service';
 import { GradeReviewService } from './grade-review.service';
 import { GradeSubmissionService } from './grade-submission.service';
-import { selectQueueIds } from './grade-review-queue-postgres.spec-helper';
-
-const TEACHER = USER;
-const ADMIN = '40000000-0000-4000-8000-0000000000ad';
-const LEARNERS = [
-  '66666666-6666-4666-8666-666666666661',
-  '66666666-6666-4666-8666-666666666662',
-];
 
 type Row = Record<string, unknown>;
-
-/** One store for the define path, the grant tables and the grade lifecycle. */
-function world() {
-  const seed = seedWorld();
-  const define = makeTx(seed);
-  const db = new FakeAcademicDb();
-  db.tables.tenants = [
-    { id: TENANT, status: 'active', is_active: true, timezone: 'UTC' },
-  ];
-  db.tables.organizations = [
-    {
-      id: ORG,
-      tenant_id: TENANT,
-      type: 'school',
-      is_active: true,
-      archived_at: null,
-    },
-  ];
-  db.tables.profiles = [TEACHER, ADMIN].map((id) => ({
-    id,
-    tenant_id: TENANT,
-    organization_id: ORG,
-    school_id: null,
-  }));
-  db.tables.access_grants = [
-    [TEACHER, 'teacher'],
-    [ADMIN, 'school_administrator'],
-  ].map(([principal_id, role]) => ({
-    id: randomUUID(),
-    tenant_id: TENANT,
-    scope_kind: 'SCHOOL',
-    organization_id: ORG,
-    principal_id,
-    role,
-    status: 'ACTIVE',
-    effective_from: new Date(Date.now() - 86_400_000),
-    effective_to: null,
-  }));
-  // The define seed matches on relations; a stored assignment also has its section.
-  const SECTION = '44444444-4444-4444-8444-444444444441';
-  db.tables.class_subjects = seed.class_subjects.map((row) => ({
-    effective_to: null,
-    ...row,
-    class_section_id: SECTION,
-    class_sections: {
-      id: SECTION,
-      name: 'Form 2 East',
-      ...(row.class_sections as Row),
-    },
-  }));
-  db.tables.student_enrollments = LEARNERS.map((student_id, i) => ({
-    id: randomUUID(),
-    tenant_id: TENANT,
-    student_id,
-    deleted_at: null,
-    status: 'enrolled',
-    students: {
-      admission_number: `A-${i + 1}`,
-      profiles: { full_name: `Learner ${i + 1}` },
-    },
-  }));
-  db.tables.academic_publication_policies = [
-    {
-      id: randomUUID(),
-      tenant_id: TENANT,
-      organization_id: ORG,
-      version: 1,
-      moderation_required: false,
-      appeal_enabled: false,
-      appeal_window_days: null,
-      appeal_evidence_minimum: null,
-      bulk_attendance_enabled: false,
-      bulk_grade_draft_enabled: false,
-      signed_at: new Date(),
-      superseded_at: null,
-    },
-  ];
-  db.tables.assessments = []; // no legacy row anywhere
-  db.tables.assessment_definitions = seed.definitions as Row[];
-  db.tables.assessment_definition_versions = seed.versions as Row[];
-
-  const base = () => db.asPrisma() as unknown as Record<string, Row>;
-  /** A definition as the list reads select it. */
-  const listed = (where: Row) =>
-    (seed.definitions as Row[])
-      .filter((d) => d.tenant_id === where.tenant_id)
-      .map((d) => ({
-        ...d,
-        subjects: { id: SUBJECT, name: 'Mathematics', code: 'MATH' },
-        classes: { id: d.cohort_id, name: 'Form 2' },
-        terms: { name: 'Term 1', is_current: true },
-        assessment_definition_versions: (seed.versions as Row[]).filter(
-          (v) => v.definition_id === d.id,
-        ),
-      }));
-  const prisma: Record<string, unknown> = new Proxy(
-    {},
-    {
-      get: (_, key: string) => {
-        if (key === 'then') return undefined;
-        if (key === '$transaction')
-          return (work: (tx: unknown) => unknown) => work(prisma);
-        if (key === '$queryRaw')
-          return (query: { text?: string; values?: unknown[] }) =>
-            query?.text?.includes('grade_versions')
-              ? Promise.resolve(
-                  selectQueueIds(
-                    db.rows('grade_versions') as never,
-                    query as never,
-                  ),
-                )
-              : define.$queryRaw();
-        // The legacy table stays empty; every read answers from its rows.
-        if (key === 'assessments')
-          return {
-            count: () => Promise.resolve(db.rows('assessments').length),
-            findMany: () => Promise.resolve(db.rows('assessments')),
-            findFirst: () => Promise.resolve(db.rows('assessments')[0] ?? null),
-          };
-        if (key === 'assessment_definitions')
-          return {
-            ...base().assessment_definitions,
-            create: define.assessment_definitions.create,
-            findFirst: (args: { where: Row; select?: Row }) =>
-              args.select?.subjects
-                ? Promise.resolve(
-                    listed(args.where).find(
-                      (d) => (d as Row).id === args.where.id,
-                    ) ?? null,
-                  )
-                : (
-                    base().assessment_definitions.findFirst as (
-                      a: unknown,
-                    ) => unknown
-                  )(args),
-            findMany: ({ where }: { where: Row }) =>
-              Promise.resolve(listed(where)),
-            count: ({ where }: { where: Row }) =>
-              Promise.resolve(listed(where).length),
-          };
-        if (
-          [
-            'terms',
-            'classes',
-            'assessment_policy_versions',
-            'academic_effect_intents',
-            'assessment_definition_version_actors',
-          ].includes(key)
-        )
-          return (define as unknown as Row)[key];
-        if (key === 'assessment_definition_versions')
-          return define.assessment_definition_versions;
-        const own = (db as unknown as Row)[key];
-        return own ?? (define as unknown as Row)[key];
-      },
-    },
-  );
-  return { db, prisma: prisma as never };
-}
-
-type Store = ReturnType<typeof world>;
 
 const request = (who: string) =>
   ({

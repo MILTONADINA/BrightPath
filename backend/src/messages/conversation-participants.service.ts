@@ -5,6 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { isDirectConversation } from './conversation-audience.helper';
 
 /**
  * Add/remove conversation participants for the `/conversations/:id/participants`
@@ -35,6 +36,13 @@ export class ConversationParticipantsService {
       tenantId,
     );
     await this.assertConversationAdmin(conversationId, callerId, tenantId);
+    if (await isDirectConversation(this.prisma, conversationId, tenantId)) {
+      throw new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'A direct conversation has exactly two participants',
+        { conversationId },
+      );
+    }
     // IDOR guard: only add ids that resolve to a profile in the caller's
     // tenant. Foreign / non-existent ids are silently dropped so we never
     // stamp another tenant's user into this conversation.

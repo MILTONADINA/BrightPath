@@ -19,6 +19,10 @@ import {
   conversationRelationshipsNeedPolicy,
 } from './conversation-send-policy.helper';
 import { conversationMatrixVerdict } from './conversation-send-matrix.helper';
+import {
+  assertNoThirdParty,
+  assertRecipientsInTenant,
+} from './conversation-audience.helper';
 
 @Injectable()
 export class ConversationSendPolicyService {
@@ -52,6 +56,12 @@ export class ConversationSendPolicyService {
       conversationId,
       senderId,
       tenantId,
+    );
+    await assertNoThirdParty(
+      this.prisma,
+      conversationId,
+      tenantId,
+      recipientIds,
     );
     return this.assertCanAddressRecipients(
       recipientIds,
@@ -145,6 +155,9 @@ export class ConversationSendPolicyService {
         );
       }
     }
+
+    // FR-027: after the relationship refusals, so those keep their answer.
+    await assertRecipientsInTenant(this.prisma, targets, tenantId);
 
     if (claimDailySlot && verdict.dailyLimit != null) {
       await claimConversationDailySlot(

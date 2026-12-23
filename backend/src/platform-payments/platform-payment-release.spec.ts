@@ -227,6 +227,36 @@ describe('INV-MONEY-271 what frees a claim', () => {
     }
   });
 
+  it('F4 asks the provider about a bound request before retiring it', async () => {
+    const { service, ledger, provider, journal } = await reserved();
+    const binding = { providerRef: 'pi_1', merchantRequestId: '' };
+    await ledger.bind(expected, binding, 'initiation');
+    const operator = { actorId: 'operator-1', evidence: 'none shown' };
+    const retire = () => service.retireStranded(expected, 'stripe', operator);
+    const release = jest.spyOn(ledger, 'release');
+    const query = jest
+      .spyOn(provider, 'reconcile')
+      .mockRejectedValueOnce(
+        new PlatformPaymentError('PROVIDER_OUTCOME_UNKNOWN'),
+      );
+    await expect(retire()).rejects.toMatchObject({
+      code: 'PROVIDER_OUTCOME_UNKNOWN',
+    });
+    expect(release).not.toHaveBeenCalled();
+    query.mockResolvedValueOnce({
+      status: 'paid',
+      eventId: 'query:1',
+      fingerprint: 'f',
+    });
+    await retire();
+    expect(query).toHaveBeenLastCalledWith(expected, binding);
+    // What it answered is journalled before the release the database judges.
+    expect(journal.events.slice(-2)).toMatchObject([
+      { kind: 'observed', observation: { status: 'paid' } },
+      { kind: 'released', reason: 'operator_no_intent' },
+    ]);
+  });
+
   it('names a reference held elsewhere and keeps the claim', async () => {
     const { service, ledger } = fixture();
     jest

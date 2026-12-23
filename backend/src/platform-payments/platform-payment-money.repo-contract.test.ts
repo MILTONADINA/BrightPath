@@ -40,6 +40,7 @@ const SECTIONS = [
   'a success for more than is still due is held for reconciliation',
   'recovery after a lost card reply sends nothing once less is due',
   'checkout serves no card secret once less is due',
+  'an operator retire asks the provider first for a bound prompt',
   'P8-72 INV-MONEY-271 a platform collection and a school fee collection write separate ledgers',
 ];
 

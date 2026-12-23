@@ -2072,7 +2072,9 @@ already be queued. A dispatched attempt with no reference after 24
 hours MUST be answered `PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED`, and is
 retired only by a recorded operator decision, never by age alone. An M-Pesa
 prompt accepted but neither confirmed paid nor cancelled after 24 hours is
-answered and retired the same way, never once any money was reported for it. A
+answered and retired the same way, never once any money was reported for it. An
+operator retire of a bound request MUST ask the provider first and journal what
+it answers; a query that fails refuses the retire. A
 provider's terminal failure MUST retire the reservation.
 An attempt MUST NOT be released as not sent from an earlier read: whether it was
 ever dispatched, bound or observed is decided in the same journal transaction
@@ -2118,7 +2120,8 @@ platform path; a claim still held after a failure where nothing was sent or a
 definitive rejection; a claim released, or an attempt read as rejected, on an
 HTTP 429 or 5xx Daraja prompt answer; an attempt released from an earlier read, or as never sent
 after a dispatch; a claim released by age alone; a stuck attempt retired after
-money was reported for it; a success after a release read as anything but
+money was reported for it, or without asking the provider about its bound
+request; a success after a release read as anything but
 quarantined; a reference held by another reservation row being bound; a
 platform collection writing a school fee table, or either side importing the
 other's writer; a reservation made for an amount its provider cannot take, or

@@ -13,6 +13,29 @@ export interface PlatformPaymentOperator {
 }
 
 /**
+ * The operator action for a stranded attempt. A bound request may have been
+ * paid with nobody told, so the provider is asked first: a query that fails
+ * refuses, what it answers is journalled, and the database refuses a release
+ * once any money was reported.
+ */
+export async function retireUnanswered(
+  ledger: PlatformPaymentLedger,
+  provider: PlatformPaymentProvider,
+  scope: PlatformPaymentScope,
+  operator: PlatformPaymentOperator,
+): Promise<PlatformPaymentRecord> {
+  const row = await ledger.get(scope);
+  assertRecord(scope, row, provider);
+  if (row.binding && !row.released)
+    await ledger.append(
+      scope,
+      await provider.reconcile(row.expected, row.binding),
+    );
+  await ledger.release(scope, 'operator_no_intent', operator);
+  return ledger.get(scope);
+}
+
+/**
  * Withdraw a reservation that was never claimed, so nothing was sent for it.
  * The database refuses it once claimed, or without actor and evidence.
  */

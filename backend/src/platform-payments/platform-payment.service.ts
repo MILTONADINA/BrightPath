@@ -15,6 +15,7 @@ import {
 import { assertNotStranded, releaseFor } from './platform-payment-failure';
 import {
   cancelUnclaimed,
+  retireUnanswered,
   type PlatformPaymentOperator,
 } from './platform-payment-operator';
 import { reconcileUnbound } from './platform-payment-recovery';
@@ -109,10 +110,10 @@ export class PlatformPaymentService {
   }
 
   /**
-   * The operator action named by PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED,
-   * after checking the provider shows no payable request. The database refuses
-   * it for a bound, recent or unsent attempt, or without actor and evidence.
-   * The host admits who may call it; no route exists here.
+   * The operator action named by PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED.
+   * The database refuses it for a bound card, a recent or unsent attempt,
+   * reported money, or without actor and evidence. The host admits who may
+   * call it; no route exists here.
    */
   async retireStranded(
     scope: PlatformPaymentScope,
@@ -120,9 +121,7 @@ export class PlatformPaymentService {
     operator: PlatformPaymentOperator,
   ) {
     const provider = this.provider(providerId);
-    assertRecord(scope, await this.ledger.get(scope), provider);
-    await this.ledger.release(scope, 'operator_no_intent', operator);
-    return this.ledger.get(scope);
+    return retireUnanswered(this.ledger, provider, scope, operator);
   }
 
   /** Withdraw a never-claimed reservation; the host admits who may call it. */

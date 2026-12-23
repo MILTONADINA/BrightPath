@@ -902,6 +902,38 @@ try {
       await assert.rejects(initiation.checkout(scope), stale);
     },
   );
+  await section(
+    'an operator retire asks the provider first for a bound prompt',
+    async () => {
+      const scope = await seed('KE');
+      const transport = h.mpesaStub();
+      const real = transport.request.bind(transport);
+      let queryDown = false;
+      transport.request = (input) =>
+        queryDown && input.url.endsWith('/stkpushquery/v1/query')
+          ? Promise.resolve({ status: 500, body: {} })
+          : real(input);
+      const service = h.mpesaService(transport);
+      await service.collect(scope, 'mpesa', PHONE);
+      h.clock.at = new Date('2026-12-23T13:00:00Z');
+      const retire = () => service.retireStranded(scope, 'mpesa', OPERATOR);
+      queryDown = true;
+      await assert.rejects(
+        retire(),
+        (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+      );
+      assert.equal((await row(scope)).status, 'pending');
+      assert.ok(!(await kinds(scope)).some((k) => k.startsWith('released')));
+      // Paid, and neither a callback nor a reconcile has run.
+      queryDown = false;
+      await assert.rejects(retire(), /PLATFORM_PAYMENT_RELEASE_REFUSED/);
+      assert.equal((await h.ledger.get(scope)).status, 'paid');
+      assert.equal((await row(scope)).status, 'pending');
+      // The one reservation stays, so the school is not prompted again.
+      assert.equal(await h.quotes.reserve(scope), scope.paymentId);
+      assert.equal(transport.stk, 1);
+    },
+  );
   const {
     settleFeePaymentInTransaction,
   } = require('../finance/mobile-money-settlement.queries.ts');

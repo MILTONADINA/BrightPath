@@ -1,7 +1,7 @@
 /**
  * J184, J185, J187: the governed LMS record routes are catalogued DISABLED, and
  * with admission granted here each family goes draft, publication by a second
- * named person, and read back over the real HTTP routes (feature 67 FR-013.a and
+ * named person, and read back over the real module's HTTP routes (feature 67 FR-013.a and
  * FR-013.b, feature 69 FR-002.a).
  */
 import type {
@@ -14,28 +14,20 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { approverOperation } from '../../approver-grants/approver-families';
 import { world } from '../../approver-grants/approver-grants.spec-helper';
-import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
-import { RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { validateCatalogueEntry } from '../../common/release-operation-catalogue.helper';
 import type { ReleaseDisableStateService } from '../../common/release-disable-state.service';
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
-import { LMS_DISCUSSION_CONTRIBUTIONS } from '../../lms/lms-discussion-contribution.port';
-import { LmsLifecycleScope } from '../../lms/lms-lifecycle-scope.service';
-import { LmsGovernedAuthorityService } from '../../lms/governed-records/lms-governed-authority';
-import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
-import { LmsGovernedRecordsReads } from '../../lms/governed-records/lms-governed-records-reads.service';
 import {
   GOVERNED,
-  LMS_GOVERNED_AUTHORITY,
   type GovernedFamily,
 } from '../../lms/governed-records/lms-governed-records.contract';
-import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-governed-records.controller';
-import { LmsGovernedRecordsService } from '../../lms/governed-records/lms-governed-records.service';
+import { LmsGovernedRecordsModule } from '../../lms/governed-records/lms-governed-records.module';
 import {
+  AUTHOR,
   CONTRIBUTION,
   CONTRIBUTION_2,
   DRAFTER,
@@ -94,7 +86,9 @@ describe('the governed LMS record catalogue rows', () => {
   });
 });
 
-/** The school, its two staff and the publisher's three nominations. */
+/** Stored records only: the school, its two staff, the publisher's three
+ * nominations, and the two discussion posts the holds and plans name.
+ */
 function school() {
   const approvers = world();
   const records = governedWorld();
@@ -128,17 +122,52 @@ function school() {
       operations: [approverOperation(family.approver)],
       effective_to: null,
     });
+  const posts = [CONTRIBUTION, CONTRIBUTION_2].map((id) => ({
+    id,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    forum_id: 'forum-1',
+    topic_id: id,
+    parent_post_id: null,
+    author_id: AUTHOR,
+    class_id: 'class-1',
+    is_locked: false,
+    created_at: new Date(0),
+  }));
+  /** The real discussion adapter reads posts with a tagged-template query. */
+  const queryRaw = (
+    query: { text: string; values: unknown[] } | readonly string[],
+    ...values: unknown[]
+  ) => {
+    // A query object is the database clock read; the rest are tagged templates.
+    if ('text' in query) return approvers.db.$queryRaw(query);
+    if (!query.join('?').includes('FROM forum_posts p'))
+      return Promise.resolve([]);
+    const [id, tenant] = values;
+    const schools = values.at(-1);
+    return Promise.resolve(
+      posts.filter(
+        (row) =>
+          row.id === id &&
+          row.tenant_id === tenant &&
+          Array.isArray(schools) &&
+          schools.includes(row.organization_id),
+      ),
+    );
+  };
   const client: Record<string, unknown> = {
     ...approvers.db,
     ...records.tables,
     organizations: approvers.db.organizations,
     profiles: approvers.db.profiles,
     user_roles: approvers.db.user_roles,
+    $queryRaw: queryRaw,
   };
   client.$transaction = (work: (tx: unknown) => unknown) => work(client);
-  return { records, prisma: asPrisma(client) };
+  return { records, approvers, prisma: asPrisma(client) };
 }
 
+/** Authentication only: it says who is signed in and admits nothing. */
 const signedIn: CanActivate = {
   canActivate(context: ExecutionContext) {
     const req = context
@@ -149,7 +178,7 @@ const signedIn: CanActivate = {
   },
 };
 
-describe('the governed LMS record routes, admission granted', () => {
+describe('the governed LMS record routes, admitted by stored records', () => {
   let app: INestApplication;
   let data: ReturnType<typeof school>;
   const previous = process.env.NODE_ENV;
@@ -157,31 +186,15 @@ describe('the governed LMS record routes, admission granted', () => {
   beforeEach(async () => {
     jest.mocked(writeAuditWithFact).mockReset();
     data = school();
+    // The real module: its own authority, approver check and discussion
+    // adapter. Only the database is a double.
     const module = await Test.createTestingModule({
-      controllers: [
-        LmsGovernedRecordsController,
-        LmsGovernedRecordsReadsController,
-      ],
-      providers: [
-        LmsLifecycleScope,
-        LmsGovernedRecordsService,
-        LmsGovernedRecordsReads,
-        NamedApproverService,
-        {
-          provide: LMS_GOVERNED_AUTHORITY,
-          useClass: LmsGovernedAuthorityService,
-        },
-        {
-          provide: LMS_DISCUSSION_CONTRIBUTIONS,
-          useValue: data.records.contributions,
-        },
-        { provide: PrismaService, useValue: data.prisma },
-      ],
+      imports: [LmsGovernedRecordsModule],
     })
+      .overrideProvider(PrismaService)
+      .useValue(data.prisma)
       .overrideGuard(SupabaseGuard)
       .useValue(signedIn)
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api/v1');
@@ -238,6 +251,27 @@ describe('the governed LMS record routes, admission granted', () => {
     });
     return current.body as { chainId: string };
   }
+
+  it('refuses the publication once the stored nomination is gone', async () => {
+    const url = '/api/v1/lms/governed/discussion-holds';
+    const draft = await request(app.getHttpServer())
+      .post(`${url}/drafts`)
+      .set('x-person', DRAFTER)
+      .send({
+        ...base,
+        action: 'place',
+        contributionId: CONTRIBUTION,
+        holdRef: 'case-1',
+      })
+      .expect(201);
+    data.approvers.db.access_grants.rows.splice(0);
+    await request(app.getHttpServer())
+      .post(`${url}/drafts/${draft.body.id}/publication`)
+      .set('x-person', PUBLISHER)
+      .send({ schoolId: SCHOOL, intentId: 'publish-1' })
+      .expect(403);
+    expect(data.records.tables.lms_discussion_holds.rows).toHaveLength(0);
+  });
 
   it('J184: a discussion hold is drafted, published and read back', async () => {
     const current = await journey('discussion-holds', {

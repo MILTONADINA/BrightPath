@@ -258,6 +258,46 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
   });
 
+  /** Both reads wait; the returned call answers them all with one stored version. */
+  function heldReads() {
+    const waiting: Array<() => void> = [];
+    const held = (value: unknown) => () => new Promise((resolve) => waiting.push(() => resolve(value)));
+    stored(held(inForce(CREATED)), held(list()));
+    return () => {
+      // Later reads answer at once: only the held ones were slow.
+      stored(() => Promise.resolve(inForce(CREATED)));
+      return act(async () => waiting.forEach((release) => release()));
+    };
+  }
+  const current = async () => {
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    expect(screen.getByText(/In force on 2027-02-01/)).toBeInTheDocument();
+  };
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a first read still in flight across a reconnect is asked again by itself', async () => {
+    const release = heldReads();
+    renderScreen();
+    goOffline();
+    goOnline();
+    await release();
+    await current();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] leaving during the first read and coming back still reaches a current answer', async () => {
+    const release = heldReads();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const open = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <LevelStructuresPage />
+        </QueryClientProvider>,
+      );
+    open().unmount();
+    open();
+    await release();
+    await current();
+  });
+
   it('[INV-AUTHZ-321 INV-TRUTH-001] a slow in-force read shows a pending state and no answer', async () => {
     stored(() => new Promise(() => undefined));
     renderScreen();

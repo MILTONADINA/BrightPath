@@ -1,6 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { AuditService } from '../../audit/audit.service';
 import { idempotencyFingerprint } from '../../common/idempotency-fingerprint.helper';
 import { assertScopeCoversOrganization } from '../../common/organization-scope.helper';
 import { assertLearnerBatchBound } from '../learner-batch/learner-only-batch-guard-helper';
@@ -37,10 +36,7 @@ import { assertEnrolmentAuthority } from './enrolment-batch-existing-record.help
 
 @Injectable()
 export class EnrolmentBatchService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(actor: LearnerBatchActor, dto: EnrolmentBatchCreateDto) {
     assertLearnerBatchBound(dto.items.length);
@@ -137,7 +133,6 @@ export class EnrolmentBatchService {
         cohortVersionId: batch.cohort_version_id,
         effectiveFrom: batch.effective_from.toISOString().slice(0, 10),
         policyVersion: ENROLMENT_BATCH_POLICY_VERSION,
-        audit: this.audit,
       };
       await runLearnerBatchChunk(this.prisma, ctx, {
         commitItem: (tx, index) => commitEnrolmentBatchItem(tx, ctx, index),

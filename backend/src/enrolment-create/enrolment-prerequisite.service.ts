@@ -78,7 +78,13 @@ export class EnrolmentPrerequisiteService {
         );
 
         return recordView(
-          await writePrerequisiteRecord(tx, this.audit, tenantId, actorId, dto),
+          await writePrerequisiteRecord(
+            tx,
+            (params) => this.audit.logAwait(params, { tx }),
+            tenantId,
+            actorId,
+            dto,
+          ),
         );
       },
     );

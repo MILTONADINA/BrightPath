@@ -4,7 +4,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { AuditService } from '../../audit/audit.service';
 import { authorizeExistingRecord } from './enrolment-batch-existing-record.helper';
 import {
   createEnrolmentInTransaction,
@@ -35,7 +34,6 @@ export const ENROLMENT_BATCH_POLICY_VERSION = `enrolment-prerequisite:v${ENROLME
 export interface EnrolmentBatchContext extends LearnerBatchItemContext {
   cohortVersionId: string;
   effectiveFrom: string;
-  audit: Pick<AuditService, 'logAwait'>;
 }
 
 /** Each invocation owns one Serializable transaction; all failures escape to rollback. */
@@ -108,7 +106,7 @@ export async function commitEnrolmentBatchItem(
       : null;
     const prerequisiteRecordId =
       item.prerequisite_record_id ??
-      (await authorizeExistingRecord(tx, ctx.audit, ctx.actorId, policy, {
+      (await authorizeExistingRecord(tx, ctx.actorId, policy, {
         tenantId: ctx.tenantId,
         organizationId: ctx.organizationId,
         cohortVersionId: ctx.cohortVersionId,

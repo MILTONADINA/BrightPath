@@ -5,7 +5,7 @@
  * membership in the cohort's academic year.
  */
 import { randomUUID } from 'crypto';
-import type { AuditService } from '../../audit/audit.service';
+import { writeAuditRow } from '../../audit/integrity/audit-dual-write.helper';
 import { assertScopeCoversOrganization } from '../../common/organization-scope.helper';
 import {
   duplicateActiveEnrolment,
@@ -76,7 +76,6 @@ export async function assertExistingRecordBasis(
  */
 export async function authorizeExistingRecord(
   tx: EnrolmentTx,
-  audit: Pick<AuditService, 'logAwait'>,
   actorId: string,
   policy: { prerequisiteKinds: string[] } | null,
   target: ExistingRecordTarget,
@@ -90,7 +89,7 @@ export async function authorizeExistingRecord(
   await assertExistingRecordBasis(tx, policy, target);
   const record = await writePrerequisiteRecord(
     tx,
-    audit,
+    (params) => writeAuditRow(tx, params),
     target.tenantId,
     actorId,
     {

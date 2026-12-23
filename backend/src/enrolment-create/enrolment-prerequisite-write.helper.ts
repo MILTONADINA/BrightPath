@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import type { AuditService } from '../audit/audit.service';
+import type { AuditLogParams } from '../audit/audit-log.types';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { type EnrolmentTx, intentReused } from './enrolment-create-helper';
 import type { CreateEnrolmentPrerequisiteDto } from './dto/create-enrolment-prerequisite.dto';
@@ -20,7 +20,7 @@ export function prerequisiteDigest(dto: CreateEnrolmentPrerequisiteDto) {
  */
 export async function writePrerequisiteRecord(
   tx: EnrolmentTx,
-  audit: Pick<AuditService, 'logAwait'>,
+  writeAudit: (params: AuditLogParams) => Promise<void>,
   tenantId: string,
   actorId: string,
   dto: CreateEnrolmentPrerequisiteDto,
@@ -37,18 +37,15 @@ export async function writePrerequisiteRecord(
         request_digest: prerequisiteDigest(dto),
       },
     });
-    await audit.logAwait(
-      {
-        tenantId,
-        userId: actorId,
-        action: 'CREATE',
-        resourceType: 'EnrolmentPrerequisiteRecord',
-        resourceId: row.id,
-        schoolId: dto.organization_id,
-        changes: { prerequisite_kind: dto.prerequisite_kind },
-      },
-      { tx },
-    );
+    await writeAudit({
+      tenantId,
+      userId: actorId,
+      action: 'CREATE',
+      resourceType: 'EnrolmentPrerequisiteRecord',
+      resourceId: row.id,
+      schoolId: dto.organization_id,
+      changes: { prerequisite_kind: dto.prerequisite_kind },
+    });
     return row;
   } catch (error) {
     throw mapPrerequisiteWriteError(error);

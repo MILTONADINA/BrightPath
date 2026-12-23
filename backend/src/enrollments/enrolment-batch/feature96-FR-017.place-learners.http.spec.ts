@@ -7,7 +7,6 @@ import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
-import { AuditService } from '../../audit/audit.service';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -125,21 +124,12 @@ describe('feature-96 FR-017 place onboarded learners without a typed prerequisit
 
   const start = async (data = seed()) => {
     store = placeStore(data);
-    const audit = {
-      logAwait: async (
-        params: Row,
-        opts: { tx: { audit_logs: { create: (a: { data: Row }) => unknown } } },
-      ) => {
-        await opts.tx.audit_logs.create({ data: params });
-      },
-    };
     const moduleRef = await Test.createTestingModule({
       controllers: [EnrolmentBatchController],
       providers: [
         EnrolmentBatchService,
         SchoolCapabilityGuard,
         { provide: PrismaService, useValue: store.client },
-        { provide: AuditService, useValue: audit },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -219,7 +209,7 @@ describe('feature-96 FR-017 place onboarded learners without a typed prerequisit
     expect(
       store
         .rows('audit_logs')
-        .filter((a) => a.resourceType === 'EnrolmentPrerequisiteRecord'),
+        .filter((a) => a.resource_type === 'EnrolmentPrerequisiteRecord'),
     ).toHaveLength(2);
 
     await commit(

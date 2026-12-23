@@ -40,7 +40,6 @@ export const context: EnrolmentBatchContext = {
   enrollmentDate: new Date('2026-01-02'),
   cohortVersionId: COHORT,
   effectiveFrom: '2026-01-02',
-  audit: { logAwait: () => Promise.resolve() },
 };
 export function batchRow() {
   return {

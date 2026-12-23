@@ -54,20 +54,23 @@ function browserSession() {
     sessionId: 's1',
     generation: 1,
   };
-  const guard = new RecentReauthGuard({} as never, {
-    context: {
-      policy: { sessionHandle: () => 'handle-1' },
-      store: { load: async () => ({ binding: session }) },
-      crypto: { digestHandle: () => 'digest-1' },
-    },
-    purposeElevation: new PurposeElevationVerifier({
-      bindings: {
-        active: async () => [{ providerFactorId: 'f1', factorVersion: 1 }],
-      } as never,
-      elevations: store,
-      now: () => T0 + 1_000,
-    }),
-  } as never);
+  const guard = new RecentReauthGuard(
+    {} as never,
+    {
+      context: {
+        policy: { sessionHandle: () => 'handle-1' },
+        store: { load: async () => ({ binding: session }) },
+        crypto: { digestHandle: () => 'digest-1' },
+      },
+      purposeElevation: new PurposeElevationVerifier({
+        bindings: {
+          active: async () => [{ providerFactorId: 'f1', factorVersion: 1 }],
+        } as never,
+        elevations: store,
+        now: () => T0 + 1_000,
+      }),
+    } as never,
+  );
   const grant = (purpose: ElevationPurpose) =>
     store.grant(
       {

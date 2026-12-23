@@ -31,8 +31,7 @@ function mountedModules(root: object): Set<object> {
     for (const child of dynamic.imports ?? []) walk(child);
     if (seen.has(target)) return;
     seen.add(target);
-    const imports = (Reflect.getMetadata('imports', target) ??
-      []) as unknown[];
+    const imports = (Reflect.getMetadata('imports', target) ?? []) as unknown[];
     for (const child of imports) walk(child);
   };
   walk(root);
@@ -43,9 +42,9 @@ it('FR-030 the application mounts the approver naming controller once', () => {
   const modules = [...mountedModules(AppModule)];
   expect(modules).toContain(ApproverGrantsHttpModule);
   const registering = modules.filter((module) =>
-    (
-      (Reflect.getMetadata('controllers', module) ?? []) as unknown[]
-    ).includes(ApproverNominationsController),
+    ((Reflect.getMetadata('controllers', module) ?? []) as unknown[]).includes(
+      ApproverNominationsController,
+    ),
   );
   expect(registering).toEqual([ApproverGrantsHttpModule]);
 });

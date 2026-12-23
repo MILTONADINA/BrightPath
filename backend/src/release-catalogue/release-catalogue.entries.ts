@@ -3465,7 +3465,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'list the approvers one leaf school has named, ended ones included',
+    purpose:
+      'list the approvers one leaf school has named, ended ones included',
     resource_scope:
       'the nominations of the leaf school in the path inside the caller tenant',
     duty_separation:

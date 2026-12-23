@@ -147,7 +147,10 @@ export function elevationWorld(
     new SessionElevationTenancyLifecycleStepUp(runtime as never),
   );
 
-  const spy = jest.fn((..._args: unknown[]) => Promise.resolve({ ok: true }));
+  // `items` is what the owner views of a plan and a timeline page read.
+  const spy = jest.fn((..._args: unknown[]) =>
+    Promise.resolve({ ok: true, items: [] }),
+  );
   const service = {
     create: spy,
     archive: spy,

@@ -36,6 +36,7 @@ import {
   TenancyLifecycleAuthority,
 } from './tenancy-lifecycle-authority.port';
 import { LifecycleTimelineService } from './lifecycle-timeline.service';
+import { ownerTimelinePage } from './lifecycle-timeline-owner-view.helper';
 
 export class TenancyLifecycleTimelineQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
@@ -117,6 +118,11 @@ export class LifecycleTimelineController {
       req,
       own,
     );
-    return this.timeline.page(own, query.limit ?? 25, query.cursor);
+    const page = await this.timeline.page(
+      own,
+      query.limit ?? 25,
+      query.cursor,
+    );
+    return ownerTimelinePage(page, actor);
   }
 }

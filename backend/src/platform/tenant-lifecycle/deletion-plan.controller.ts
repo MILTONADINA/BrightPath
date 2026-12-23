@@ -28,6 +28,7 @@ import {
   TenancyLifecycleAuthority,
 } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { DeletionPlanService } from './deletion-plan.service';
+import { ownerDeletionPlan } from './deletion-plan-owner-view.helper';
 import {
   TenancyLifecycleCreateDeletionPlanDto,
   TenancyLifecycleDeletionPlanResponseDto,
@@ -80,7 +81,7 @@ export class DeletionPlanController {
     const actor = requestGrantPrincipalId(req);
     const own = ownPathTenant(req, tenantId, 'tenant.delete');
     await this.authority.assert(actor, 'tenant.delete', req, own);
-    return this.plans.createDryRun(own, actor, dto);
+    return ownerDeletionPlan(await this.plans.createDryRun(own, actor, dto));
   }
 
   @Get(':planId')
@@ -103,7 +104,7 @@ export class DeletionPlanController {
       req,
       own,
     );
-    return this.plans.read(own, planId);
+    return ownerDeletionPlan(await this.plans.read(own, planId));
   }
 
   @Post(':planId/execute')
@@ -126,6 +127,8 @@ export class DeletionPlanController {
     const actor = requestGrantPrincipalId(req);
     const own = ownPathTenant(req, tenantId, 'tenant.delete');
     await this.authority.assert(actor, 'tenant.delete', req, own);
-    return this.plans.execute(own, planId, actor, dto);
+    return ownerDeletionPlan(
+      await this.plans.execute(own, planId, actor, dto),
+    );
   }
 }

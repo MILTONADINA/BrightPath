@@ -12,9 +12,11 @@ function setup() {
     assertGranted: jest.fn().mockResolvedValue(undefined),
   };
   const plans = {
-    createDryRun: jest.fn().mockResolvedValue({ id: PLAN }),
-    read: jest.fn().mockResolvedValue({ id: PLAN, read: true }),
-    execute: jest.fn().mockResolvedValue({ id: PLAN, executed: true }),
+    createDryRun: jest.fn().mockResolvedValue({ id: PLAN, items: [] }),
+    read: jest.fn().mockResolvedValue({ id: PLAN, read: true, items: [] }),
+    execute: jest
+      .fn()
+      .mockResolvedValue({ id: PLAN, executed: true, items: [] }),
   };
   return {
     authority,
@@ -27,7 +29,10 @@ describe('DeletionPlanController', () => {
   it('create asserts tenant.delete for the actor before creating the dry run', async () => {
     const { ctl, authority, plans } = setup();
     const dto = { intent_id: 'i' } as never;
-    await expect(ctl.create(TENANT, dto, req())).resolves.toEqual({ id: PLAN });
+    await expect(ctl.create(TENANT, dto, req())).resolves.toEqual({
+      id: PLAN,
+      items: [],
+    });
     expect(authority.assert).toHaveBeenCalledWith(
       'op-1',
       'tenant.delete',
@@ -42,6 +47,7 @@ describe('DeletionPlanController', () => {
     await expect(ctl.read(TENANT, PLAN, req())).resolves.toEqual({
       id: PLAN,
       read: true,
+      items: [],
     });
     expect(authority.assertGranted).toHaveBeenCalledWith(
       'op-1',
@@ -59,6 +65,7 @@ describe('DeletionPlanController', () => {
     await expect(ctl.execute(TENANT, PLAN, dto, req())).resolves.toEqual({
       id: PLAN,
       executed: true,
+      items: [],
     });
     expect(authority.assert).toHaveBeenCalledWith(
       'op-1',

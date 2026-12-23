@@ -1,0 +1,104 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-screens-finance-entry.md",
+  "branch": "feature/cloud-verify-screens-finance-entry-20261222",
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: no HIGH or CRITICAL finding (money, tenant or school boundary, sign-in or permission bypass). The six-point bar is NOT met by J076 or J080: see six_points.",
+  "head": {
+    "pinned_and_branched_from": "53fff62adc",
+    "base_branch_tip_at_review": "4c10cc11 (feature/cloud-screens-finance-entry-20261222 moved three commits past the pin)",
+    "moved_by": "78bfceb0, 3aa8118b, 4c10cc11: one spec line in features/feature-19-finance-collection.md, the portal test AC-SCREENS-ENTRY.finance-records.test.tsx and the builder's report. No shipped source differs, so under the rules' moved-head clause the current tip was judged.",
+    "tests_run_at": "4c10cc11"
+  },
+  "commits_judged": [
+    "ca419710", "37b59152", "1df2159a", "0e805cfc", "169511c7",
+    "a8e66111", "4f4d1992", "e5b7f912", "28912cd4", "61493da9", "8840aee4", "b0274951", "6f8e7788", "53fff62a", "78bfceb0", "3aa8118b", "4c10cc11",
+    "merges 058de983 and c04a24a0: empty combined diff (no hand edits in the merge)"
+  ],
+  "spec_tests": {
+    "database": "Disposable local PostgreSQL 16 cluster, database bp_job_screens_verify: finance bootstrap fixture plus 740 migration files, applied in byte order. SCREENS_POSTGRES_URL and DATABASE_URL set to it, so every database case registered.",
+    "backend/src/finance/finance-payment-status.grants.postgres.integration.spec.ts": "Tests:       4 passed, 4 total",
+    "backend/src/finance/finance-invoice-report.grants.postgres.integration.spec.ts": "Tests:       3 passed, 3 total",
+    "backend/src/finance/finance-records-way-in.grants.postgres.integration.spec.ts": "Tests:       5 passed, 5 total",
+    "apps/portal/src/tests/pages/finance/AC-SCREENS-J076-4.staff-payment-status.test.tsx": "Tests  4 passed (4)",
+    "apps/portal/src/tests/pages/finance/AC-SCREENS-J080-3.invoice-report.test.tsx": "Tests  5 passed (5)",
+    "apps/portal/src/tests/pages/finance/AC-SCREENS-ENTRY.finance-records.test.tsx": "Tests  13 passed (13)",
+    "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts": "Tests  7 passed (7)",
+    "note": "Each backend run also printed Jest's 'worker process has failed to exit gracefully and has been force exited' warning."
+  },
+  "checks": {
+    "run_at": "53fff62adc plus this report",
+    "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8290 source files scanned with four per-tree floors"
+  },
+  "criteria": [
+    {
+      "id": 1,
+      "question": "Tenant AND school predicate on every query of the new or re-gated routes; sibling school, other tenant, no grant, label-only and impersonation refused",
+      "result": "HOLDS",
+      "routes": "No new backend route. Re-gated: GET /finance/payments/{id}, GET /finance/invoices/{id}/pdf-data. Reused unchanged: GET /finance/students/list-for-statements, GET /finance/students/{studentId}/statement. GET /finance/invoices/{id}/payments was re-gated in ca419710 and put back in 1df2159a: it carries its old @Roles line.",
+      "predicates": "Payment: integrity preflight and findFirst carry tenant_id plus the granted-school predicate (backend/src/finance/payments-scoped-read.helper.ts:155); the included invoice must belong to the same learner and tenant. PDF data: preflight, findFirst and ledger-allocation query carry both (finance-invoice-ops.service.ts:69). Learner list: findMany and count carry both (finance-student-statement-access.helper.ts:60). Statement: learner lookup, invoices, payments, totals group and ledger projection carry both (same file :40 and finance-student-statement.helper.ts). The only query without a school predicate is the caller's own profile lookup by their id.",
+      "school_meaning": "The school predicate is the learner's CURRENT school, not the record's organization_id. This is the existing finance-wide design, not changed by these pieces.",
+      "refusals": {
+        "sibling_school": "Tested on all four reads: payment 404, pdf-data 200 with an empty body, list 404, statement 404.",
+        "other_tenant": "Tested on the list and the statement (404). NOT tested on the payment or pdf-data read; holds by the tenant predicate (session tenant and profile tenant).",
+        "no_grant": "Tested on the list and the statement. On the payment and pdf-data reads the labelled person holds no grant; the guard reads no label (school-capability.guard.ts:105).",
+        "label_only": "403 tested on all four reads.",
+        "impersonation": "No test case in any of the three files. Holds by code: school-capability.guard.ts:83 calls requestGrantPrincipalId, which throws 403 (common/request-identity.ts:35-42)."
+      },
+      "skip_roles": "StaffStatementRead adds @SkipRoles so the class RolesGuard steps aside; SchoolCapabilityGuard then does the tenant-mismatch and named-school checks and fails closed. Both handlers name the guard literally."
+    },
+    {
+      "id": 2,
+      "question": "Did moving from role labels to BP-STATEMENT-VIEW-001 refuse anyone who could work before, or admit anyone who could not",
+      "result": "REFUSES SOME WHO COULD BEFORE (flagged PROVISIONAL by the builder); ADMITS NOBODY WITHOUT A STORED GRANT",
+      "refused_now": "Payment read: holders of the admin or finance label with no finance grant. PDF data: admin, finance or bursar label with no grant. Existing callers affected: the invoice PDF button (apps/portal/src/hooks/usePdf.ts:86, used by InvoicesTable) and, not named by the builder, the provider-outcome status check (components/ux/ux-provider-outcome.ts, GET /finance/payments/{id}).",
+      "admitted_now": "Holders of finance_preparer or finance_approver at the learner's school, with no label. Both are catalogue holders of BP-STATEMENT-VIEW-001; platform_operator and school_administrator are not. Impersonators who were admitted by label before are now refused.",
+      "judgement": "A narrowing, in line with the CTO grant-source rule (no role default admits a module capability). Not a bypass, so not a finding."
+    },
+    {
+      "id": 3,
+      "question": "Money as exact strings; a failed read shown as a failure, never an empty list",
+      "result": "HOLDS",
+      "money": "Payment amount and invoice total, paid and balance arrive as strings and are formatted through bigint minor units (lib/exact-money-display.ts); the statement emits fixed two-decimal strings. No Number, parseFloat or client arithmetic in the new pages. A value not read shows 'Not recorded', never zero (pages/finance/record-money-helper.ts). The existing statement mapper still turns a NULL amount_paid into '0.00' (lib/api/financial/student-statement.ts); the backend also treats NULL as 0.",
+      "failed_reads": "Payment, invoice report, learner and learner list each render RecordReadFailure on error. The list's 'No learners' text requires an answered, complete, error-free read; a failed later page keeps the rows and shows the failure; a page without hasMore throws. 'No invoices' and 'No payments' appear only on a successful statement. Release refusal, 404, 403 and other failures are four different messages."
+    },
+    {
+      "id": 4,
+      "question": "Six bar points for J076 and J080, and whether an invoice and a payment can be produced through the product by someone on the operator chain today",
+      "result": "See six_points. Payment: NO. Invoice: NO on a runtime without a signed staging manifest; by API only under one (read from code, not run)."
+    }
+  ],
+  "six_points": {
+    "J076_staff_payment_status": {
+      "1_real_route_or_routed_screen": "HOLDS. Real controller, Passport strategy and controller guards over supertest, and the real finance route table in the portal. The global APP_GUARD chain is not booted by the harness.",
+      "2_stored_holder_admitted": "HOLDS. The real SchoolCapabilityGuard reads the grant store. The release publication is a stand-in.",
+      "3_emitted_capability_id": "HOLDS, conditionally: GET /me/capabilities emits BP-STATEMENT-VIEW-001 only under an installed release authority or a signed local staging manifest naming it. Otherwise it answers AUTHORITY_UNAVAILABLE and publishes nothing.",
+      "4_designed_chain": "HOLDS. finance_preparer is written by POST /access/role-grants in the test. The test seeds the school_administrator grant and the re-authentication proof directly; in the product the former is written on administrator invitation acceptance.",
+      "5_way_in": "HOLDS only in a non-release build with the id published: sidebar 'Finance records', learner, payment link. A release build mounts none of these screens (release/enabled-screens.ts).",
+      "6_record_producible": "DOES NOT HOLD. No grant-gated route writes a payments row; the writers found are behind role labels, and manual settlement writes ledger_settlements."
+    },
+    "J080_invoice_report": {
+      "1_real_route_or_routed_screen": "HOLDS (same limits as J076).",
+      "2_stored_holder_admitted": "HOLDS.",
+      "3_emitted_capability_id": "HOLDS, same condition as J076.",
+      "4_designed_chain": "HOLDS (same note as J076).",
+      "5_way_in": "HOLDS only in a non-release build with the id published: sidebar 'Finance records', learner, invoice link.",
+      "6_record_producible": "DOES NOT HOLD as the product stands. CORRECTS the builder's 'Invoice: yes on the grant chain'. Fee item, fee-policy draft, publish and obligation batch all sit behind FinanceCollectionApplicabilityGuard, and each of those rows has PENDING acceptance cells (finance-collection-applicability.register.ts), so each is refused unless a signed staging manifest admits the row and overrides its cells to APPLIES (finance-collection-release-admission.helper.ts:105). Release admission is resolved only from such a manifest (release-admission-set.provider.ts). Also no sidebar entry leads a grant-only person to the fee item, draft or issue screens."
+    }
+  },
+  "findings": [],
+  "follow_ups": [
+    "Owner: label-only admin, finance and bursar users now get 403 on the two re-gated reads. The invoice list stays label-gated while pdf-data is grant-gated, so the existing PDF button now needs both a label and a grant. The provider-outcome status check is affected too (not in the builder's owner question).",
+    "Data minimisation: GET /finance/payments/{id} returns the whole payments row (including phone_number, notes, metadata) and the whole linked invoice to a statement-view holder; the statement read selects fewer columns. The spec's reason ('the same invoice and payment facts') overstates the overlap. No boundary is crossed.",
+    "J080 point 6: the invoice chain needs signed admission of BP-FEE-ITEM-001, BP-FEE-POLICY-DRAFT-001, BP-FEE-POLICY-PUBLISH-001 and BP-INVOICE-ISSUE-001, plus sidebar entries for a grant-only preparer and approver.",
+    "Test gap: add other-tenant and impersonation cases to the payment and pdf-data specs.",
+    "The three *.grants.postgres.integration.spec.ts files register only a no-database case without SCREENS_POSTGRES_URL, so a green run without it proves nothing about access.",
+    "Join steps the builder already lists, not checked here: operation-catalogue regeneration, reachable_files.json, ROUTE_CLASSIFICATION rows for /finance/records and /finance/records/:studentId.",
+    "Stale comment: backend/src/release-catalogue/release-catalogue.entries.ts near line 5325 still calls the statement read role-label gated."
+  ],
+  "not_done": [
+    "No end-to-end run of the invoice chain; point 6 for J080 is judged from code.",
+    "Only the pieces' spec tests were run: no other spec that imports the changed navigation or route files (for example FR-010.boundScreenEntries), no suite, lint, gate, browser or Docker section.",
+    "No type check: this branch changes no product file."
+  ]
+}

@@ -2,6 +2,14 @@
   "first_line": "SCHEMA VERSION 10 TAKEN BY THIS BRANCH",
   "verdict": "DONE on the host: AC1 to AC6, FR-030 and the FR-016 and FR-017 native row proofs pass; no device proof and no independent review yet",
   "base": "44978dfb4c",
+  "repair_round_1_follow_up": {
+    "stale_page": {"red": "a two page preload of a dataset stale: Expected: <2> / Actual: <1>", "green": "passes; the loop is run once per state a page can write", "commit": "e7d3c31e0c"},
+    "late_resync_refusal": {"decision": "CTO: dropped against a replaced copy; a refusal for lost authority applies however late", "red": "Expected: PullOutcome.incomplete / Actual: PullOutcome.fullResyncRequired (two tests)", "green": "passes; a late revocation still locks", "commit": "bf420617ea"},
+    "row_titles": {"titles": "FR-031 (AC-1) to (AC-6) in pull_projection_revocation_test.dart", "commit": "14e1af31d6"},
+    "mutants_killed_on_this_head": ["AC-1 preload commit skips the copy check", "AC-1 and AC-2 revocations ignored", "AC-3 and AC-6 writes ignored", "AC-4 a locked copy is never refreshed"],
+    "covering_run": "+1045: All tests passed!",
+    "limit": "a revocation answered after the partition was switched away is not applied to it (FR-017 fence); FR-031 says so"
+  },
   "repair_round_1": {
     "verifier_report": "verifier-flutter-pull-projection-57617781bc.json (FIX at 57617781bc)",
     "merged_first": "5bb81c0069, the dev Flutter test fix",

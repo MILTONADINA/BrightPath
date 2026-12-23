@@ -880,4 +880,27 @@ void main() {
     );
     expect(reviews, 0);
   });
+
+  testWidgets('a "Keep my changes" that throws keeps the row and says so',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SyncConflictSheet(
+            conflicts: [makeOp(id: 'broken', entityId: 'e-1')],
+            onKeepMine: (_) async => throw StateError('storage unavailable'),
+            onReview: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('sync-conflict-keep-broken')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not resolve this change.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('sync-conflict-keep-broken')),
+      findsOneWidget,
+    );
+  });
 }

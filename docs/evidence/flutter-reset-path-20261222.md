@@ -80,16 +80,29 @@ Mutants, one at a time, each restored (`git status` clean afterwards):
 
 The overlay test was run again on the final source: `+1: All tests passed!`.
 
+## Round 2
+
+| Item | Failing line before | After |
+|---|---|---|
+| delete only the warned row ids | `Expected: Set:['own-pending'] Actual: Set:[]` | pass |
+| a failed delete says so | `PlatformException(storage_write_failed)`, message not found | pass |
+| banner and warning words localised | `Found 0 widgets with text "[failed 1]"` | pass |
+| no conflict discard from the indicator | census `Actual: ['lib/shared/widgets/sync_status_indicator.dart']`; 7 indicator tests | 27 pass |
+
+Mutants: keep-mine mapping `stays` to `failed`, and the in-sheet message removed; each failed one
+test and was restored with `git status` clean. Final runs: `test/features/sync_repair` 58,
+banner, disclosure and replay files 39, rows, indicator and locale files 44 then indicator 27, all
+passing; `flutter analyze` reports no issues.
+
+A conflicted row without a server conflict id can no longer be discarded anywhere: the conflicts
+screen offers no resolve action for it until the drain records the id.
+
 ## Left open
 
-- The delete removes every failed row of the owner at the moment it runs. The reset compares the
-  rows against the warning just before, but a row another isolate marks failed and this isolate has
-  not loaded can still be deleted. Closing it needs a delete fenced by row id in
-  `core/offline/sync_queue_scoped_ops.dart` and `sync_failed_queue_mutations.dart`.
-- A delete that throws after the acknowledgement clears the progress state but shows no message.
-- `shared/widgets/sync_status_indicator.dart` discards a conflicted row with no repair policy.
-  `core/debug/sync_debug_overlay.dart` clears the whole queue in debug builds.
-- The banner's own words ("Discard", "Copy", "Failed change details copied") are not localised.
+- `core/debug/sync_debug_overlay.dart` clears the whole queue in debug builds.
+- Six locales carry the English text of the new keys.
+- `app_en.arb` is at 199 of the 200-line limit.
+- The conflict sheet's older words are still hard-coded English.
 
 ## Limits
 

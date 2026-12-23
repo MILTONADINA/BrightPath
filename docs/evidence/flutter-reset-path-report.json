@@ -1,96 +1,78 @@
 {
-  "verdict": "PARTIAL",
-  "out_of_lane": "apps/flutter/lib/core/offline/sync_queue_scoped_ops.dart and apps/flutter/lib/core/offline/sync_failed_queue_mutations.dart: the delete is fenced by owner, not by row, so a row another isolate marked failed and this isolate has not loaded can be deleted unwarned. Give discardFailed and SyncFailedQueueMutations.discard an optional Set<String>? ids that limits removal to those ids, then pass scope.failedIds from sync_repair_screen.dart.",
+  "verdict": "DONE for rounds 1 and 2",
+  "first_line": "Touched apps/flutter/lib/core/offline/sync_queue_scoped_ops.dart: only discardFailed (optional Set<String>? ids).",
   "base": "44978dfb4c",
   "items": [
     "Banner Discard uses the one reset path: FULLY CODED",
     "Export offer before the destructive confirmation: FULLY CODED",
     "Banner Overlay in the app mount: FULLY CODED",
-    "Delete fenced by row id against another isolate: still missing (out of lane)"
+    "Delete limited to the warned row ids: FULLY CODED",
+    "No conflict discard from the status indicator: FULLY CODED",
+    "Delete failure announced: FULLY CODED",
+    "Banner and warning words as localisation keys: FULLY CODED, six locales untranslated",
+    "FR-025 reset-warning leg titled NOT_PROVEN: DONE"
   ],
   "spec_map": [
-    {
-      "criterion": "AC1",
-      "clause": "FR-023 BP-OFFLINE-REPAIR-001, features/feature-57-api-sync.md",
-      "test": "apps/flutter/test/features/sync_repair/reset_path_banner_test.dart :: AC1 a policy that does not permit a reset: the banner deletes nothing and says the action is not enabled",
-      "red": "Actual: _TextWidgetFinder:<Found 0 widgets with text \"This action is not enabled for this release.\">",
-      "green": "+16: All tests passed!",
-      "code": "apps/flutter/lib/features/sync_repair/sync_failed_actions.dart"
-    },
-    {
-      "criterion": "AC2",
-      "clause": "FR-023, features/feature-57-api-sync.md",
-      "test": "reset_path_banner_test.dart :: AC2 (offline|refused|lost) nothing is deleted, it says so, and a retry from the banner reuses the same reset intent",
-      "red": "00:02 +0 -3: AC2 (offline) nothing is deleted, it says so, and a retry from the banner reuses the same reset intent [E] (Navigator operation requested with a context that does not include a Navigator)",
-      "green": "+16: All tests passed!",
-      "code": "apps/flutter/lib/features/sync_repair/providers/sync_repair_providers.dart"
-    },
-    {
-      "criterion": "AC3",
-      "clause": "FR-023 and FR-028 tenant scope, features/feature-57-api-sync.md",
-      "test": "reset_path_banner_test.dart :: AC3 an acknowledged reset deletes only the signed-in owner and tenant failed work, after one USER_RESET advisory",
-      "red": "00:03 +0 -8: AC3 an acknowledged reset deletes only the signed-in owner and tenant failed work, after one USER_RESET advisory [E] (Navigator operation requested with a context that does not include a Navigator); mutants: tenantId dropped from the delete fails AC3; delete before the acknowledgement fails it with Expected: <4> Actual: <3>",
-      "green": "+16: All tests passed!",
-      "code": "apps/flutter/lib/features/sync_repair/data/sync_repair_reset.dart"
-    },
-    {
-      "criterion": "AC4",
-      "clause": "FR-023, features/feature-57-api-sync.md",
-      "test": "reset_path_banner_test.dart :: AC4 the warning offers the export of exactly the rows it would delete, and choosing it deletes nothing",
-      "red": "00:03 +0 -9: AC4 the warning offers the export of exactly the rows it would delete, and choosing it deletes nothing [E]",
-      "green": "+16: All tests passed!",
-      "code": "apps/flutter/lib/features/sync_repair/widgets/sync_repair_reset_warning.dart"
-    },
-    {
-      "criterion": "AC5",
-      "clause": "FR-023, features/feature-57-api-sync.md",
-      "test": "apps/flutter/test/features/sync_repair/reset_path_census_test.dart :: AC5 no production file deletes failed work outside the reset path",
-      "red": "Actual: ['lib/features/sync_repair/sync_failed_actions.dart']",
-      "green": "+2: All tests passed!",
-      "code": "apps/flutter/lib/features/sync_repair/screens/sync_repair_screen.dart"
-    },
-    {
-      "criterion": "AC6",
-      "clause": "FR-023, FR-025, features/feature-57-api-sync.md",
-      "test": "the existing banner, repair screen, repair wiring and feature 57 row tests",
-      "red": "mutant (warning not a live region), feature57_native_rows_e_test: Expected: true Actual: <false>",
-      "green": "sync_status_banner +13, fr025_banner_wiring +8, f15_rejected_sync_visible +6, fr024_attention_wiring +3, us57_6 +5, fr023_repair_wiring +8, fr023_reset_disclosure +4, rows d +4, rows e +1, sync_status_banner_overlay +1: All tests passed!",
-      "code": "tests only"
-    }
+    {"criterion": "AC1", "clause": "FR-023 features/feature-57-api-sync.md", "test": "reset_path_banner_test.dart :: AC1 a policy that does not permit a reset", "red": "Found 0 widgets with text \"This action is not enabled for this release.\"", "green": "+58 sync_repair folder: All tests passed!", "code": "sync_failed_actions.dart"},
+    {"criterion": "AC2", "clause": "FR-023", "test": "reset_path_banner_test.dart :: AC2 (offline|refused|lost)", "red": "00:02 +0 -3: AC2 (offline) ... [E] (no Navigator)", "green": "+58: All tests passed!", "code": "sync_repair_providers.dart"},
+    {"criterion": "AC3", "clause": "FR-023, FR-028", "test": "reset_path_banner_test.dart :: AC3; reset_path_fence_test.dart :: a row another isolate marked failed survives", "red": "Expected: Set:['own-pending'] Actual: Set:[] ; early-delete mutant: Expected: <4> Actual: <3>", "green": "+58: All tests passed!", "code": "sync_failed_queue_mutations.dart, sync_queue_scoped_ops.dart, sync_repair_screen.dart"},
+    {"criterion": "AC4", "clause": "FR-023", "test": "reset_path_banner_test.dart :: AC4", "red": "00:03 +0 -9: AC4 the warning offers the export ... [E]", "green": "+58: All tests passed!", "code": "sync_repair_reset_warning.dart"},
+    {"criterion": "AC5", "clause": "FR-023", "test": "reset_path_census_test.dart (failed delete and conflict discard)", "red": "Actual: ['lib/features/sync_repair/sync_failed_actions.dart'] ; round 2: Actual: ['lib/shared/widgets/sync_status_indicator.dart']", "green": "+4: All tests passed!", "code": "sync_repair_screen.dart, sync_status_indicator.dart"},
+    {"criterion": "AC6", "clause": "FR-023, FR-025", "test": "existing banner, repair, indicator, row and localisation tests", "red": "live-region mutant: Expected: true Actual: <false>", "green": "+58, +39, +44 and indicator +27: All tests passed!", "code": "tests only"},
+    {"criterion": "R2 delete failure", "clause": "FR-025 accessible loss reporting", "test": "reset_path_fence_test.dart :: a delete that fails after the acknowledgement", "red": "PlatformException(storage_write_failed) and Found 0 widgets with text \"Deleting failed. Nothing was deleted.\"", "green": "+2: All tests passed!", "code": "sync_repair_reset.dart"},
+    {"criterion": "R2 localisation", "clause": "CTO round 2 item 4", "test": "reset_path_words_test.dart", "red": "Found 0 widgets with text \"[failed 1]\"", "green": "+1: All tests passed!", "code": "sync_failure_banner_view.dart, sync_repair_reset_warning.dart"},
+    {"criterion": "R2 conflict discard", "clause": "FR-021 versioned resolution; feature-57", "test": "sync_status_indicator_test.dart", "red": "+17 -7 before the change", "green": "+27: All tests passed!", "code": "sync_status_indicator.dart, sync_conflict_sheet.dart, sync_conflict_row.dart"}
   ],
-  "changed_expectations": [
-    "fr023_reset_disclosure: title 'Discard failed changes?' -> 'Delete unsynced changes?' (syncRepairResetWarningTitle): the banner dialog no longer exists",
-    "fr023_reset_disclosure: RPO statement found once on screen -> once inside the warning dialog: the repair screen also states it",
-    "fr023_reset_disclosure: added that cancel sends no advisory: AC2",
-    "rows e step 6: banner dialog -> repair screen warning with a permitting policy (the release default denies): same text, live region and cancel assertions",
-    "rows e step 6: Discard confirm deletes own failed with no policy and no advisory -> unacknowledged confirm keeps all 3 and says so, acknowledged confirm deletes only own failed: AC1 and AC2",
-    "us57_6 unacknowledged reset: added a queue override: the reset now re-reads the queue",
-    "rows d: FR-023 NOT_PROVEN reason narrowed; added a real Drift delete against foreign user and foreign tenant rows"
+  "changed_expectations_round_1": [
+    "fr023_reset_disclosure: title 'Discard failed changes?' -> 'Delete unsynced changes?': the banner dialog is gone",
+    "fr023_reset_disclosure: recovery statement once on screen -> once inside the warning: the repair screen also states it",
+    "fr023_reset_disclosure: added no advisory on cancel: AC2",
+    "rows e step 6: banner dialog -> repair-screen warning under a permitting policy (release default denies): same text, live region, cancel",
+    "rows e step 6: confirm deletes with no policy or advisory -> unacknowledged keeps 3 and says so, acknowledged deletes only own failed: AC1, AC2",
+    "us57_6: added a queue override: the reset re-reads the queue",
+    "rows d: added readDevice and a real Drift delete against foreign user and tenant rows; FR-023 NOT_PROVEN reason narrowed"
   ],
-  "row_meaning_changed": "Please decide the credit: rows e (FR-025, ids, label and title unchanged) now proves its reset-warning leg only with syncRepairPolicyProvider overridden to permit a reset. The row-proof rule allows faking only network and clock, and the release default denies. FR-023 stays NOT_PROVEN.",
-  "release_overlay": "Could not tell by running. From Flutter source: the build check is an assert, so release would likely draw the banner and throw only when the tooltip shows.",
-  "commits": [
-    "7dfa6d44f0 fix(flutter): give the sync failure banner its own Overlay",
-    "2293b3489c fix(flutter): one reset path for failed offline work",
-    "plus the evidence commit holding this file"
+  "changed_expectations_round_2": [
+    "rows e: one test -> two. FR-025 title loses the reset clause and runs with no policy or router override; the reset warning is its own FR-025 NOT_PROVEN test: row-credit ruling",
+    "indicator 'opens the sheet': 'Use the server version' present -> absent, 'Review the conflict' present: discard removed",
+    "indicator '\"Use the server version\" discards the op': queue empty -> conflicts screen opens, row kept: nothing is discarded",
+    "indicator 'accepting server invalidates the grade editor': editor rebuilt, queue empty -> editor untouched, row kept",
+    "indicator 'server choice waits for editor refresh': refresh 1 then empty -> refresh 0, row kept",
+    "indicator 'failed server refresh preserves the conflict': refresh 1 and 'Could not resolve' -> refresh 0, link opens, row kept; that message is now checked by a new keep-mine-throws test",
+    "indicator 'two conflicts': accepted row removed -> reviewed row stays conflicted",
+    "indicator 'distinct summaries': accept button semantics -> review button semantics",
+    "indicator 'slow drain': sibling accepted (pending = 1) -> sibling kept (pending = 2)",
+    "indicator 'stale server-choice' -> 'stale keep-mine': same assertions on the keep button"
   ],
-  "picks_for_the_owner": [],
-  "questions_for_the_owner": [],
+  "untranslated_keys": [
+    "syncRepairDeleteFailed", "syncBannerFailedCount", "syncBannerDismiss", "syncBannerReviewSemantics", "syncBannerCopy", "syncBannerDiscard", "syncBannerCopied", "syncBannerCopyUnavailable", "syncResetWarningNothing", "syncResetWarningLoss", "syncResetWarningKept", "syncResetWarningCopyFirst", "syncRepairRpoStatement", "syncConflictStaysInReview"
+  ],
+  "join_checks": [
+    "conflict-modes: requeueConflictById can return false for a row held in review; this branch maps false + still conflicted to 'stays'. Check the two branches together.",
+    "intent-custody: adds purgeCounted to sync_queue_scoped_ops.dart; this branch changes only discardFailed there.",
+    "app_en.arb is at 199 of the 200-line limit; any other branch adding keys will trip the size guard at the join. Regenerate lib/l10n after merging the arb files."
+  ],
+  "row_credit_warning": "Two things still credit FR-025 although its reset-warning leg is unproven: the status-part title in rows e (kept by instruction; the row-proof rule says a partly proven row marks every crediting title NOT_PROVEN), and backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts:654, whose title names the reset warning and checks a pure helper.",
+  "behaviour_to_decide": "A conflicted row without a server conflict id can no longer be discarded anywhere in the app: the indicator link opens /sync/conflicts, which offers no resolve action without an id (local_conflicts_screen.dart:11-13 says the drain does not record one yet). Only 'Keep my changes' remains.",
   "what_the_other_owners_must_add": [
-    "apps/flutter/lib/core/offline/sync_queue_scoped_ops.dart and sync_failed_queue_mutations.dart: give discardFailed an optional Set<String> ids that limits removal to those rows, then pass scope.failedIds from sync_repair_screen.dart",
-    "apps/flutter/lib/shared/widgets/sync_status_indicator.dart:137: discardConflictById runs with no SyncRepairPolicy check",
-    "apps/flutter/lib/core/offline/sync_failure_banner_view.dart: localise the banner words"
+    "The drain must record _conflict_id so /sync/conflicts can resolve local conflicts",
+    "Any server-wins resolution must call syncConflictRefreshRegistryProvider.refresh: it now has no caller, and attendance marking still registers for it",
+    "'Keep my changes' is not gated by SyncRepairPolicy.resolveConflicts",
+    "sync_queue.dart:119 assigns the in-memory queue inside the database transaction, so a failed commit leaves it ahead of storage until the next write"
   ],
   "not_done": [
     "Device or emulator proof: none, host tests only",
+    "Release-build behaviour of the old Overlay throw: not run",
     "Independent verification-gatekeeper review: not run (a builder starts no agent)",
-    "A delete that throws after the acknowledgement shows no message"
+    "Other words in the conflict sheet are still hard-coded English"
   ],
+  "picks_for_the_owner": [],
+  "questions_for_the_owner": [],
   "lessons": [
-    "Every banner test mounted it as home:, so a banner that threw in the app mount passed. Class check: sync_status_banner_overlay_test and reset_path_host mount it in MaterialApp.builder.",
-    "This builder edited several files with python heredocs, which the COMMANDS section of the rules forbids; no prompt or hook refused them. Later edits used the file tools.",
-    "A folder-wide dart format rewrote two lines of sync_status_strip.dart; whitespace only, kept.",
-    "The format-on-edit hook rejoined a mutated line, so restoring it failed and a second mutant ran on top; restored, confirmed clean, second mutant rerun alone.",
-    "git printed 'unable to find all commit-graph files' in this checkout; not investigated."
+    "Banner tests mounted it as home:, hiding a crash in the app mount.",
+    "This builder edited files with python heredocs in round 1, against the COMMANDS rules; round 2 edited with the file tools only.",
+    "The format-on-edit hook rejoined a mutated line so a restore failed; round 2 checked git status after each mutant.",
+    "git prints 'unable to find all commit-graph files' in this checkout; not investigated.",
+    "The size guard caps app_en.arb like Dart source, so each new locale key competes for 200 lines."
   ]
 }

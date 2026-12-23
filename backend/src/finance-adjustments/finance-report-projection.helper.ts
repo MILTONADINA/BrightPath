@@ -65,14 +65,18 @@ function correctionWhere(
   f: CohortFilter,
   approved: boolean,
 ): Prisma.ledger_correctionsWhereInput {
+  // PAYER-TEXT-4: a correction counts under its SOURCE's payer, never the one
+  // stored on it, so a net total never loses a reversal written under another
+  // spelling or payer form. One `source` clause carries both filters; the
+  // composite relation binds the source to the same tenant and school.
+  const sourcePayer: Prisma.ledger_settlementsWhereInput = {
+    ...(f.payerRef ? { payer_ref: f.payerRef } : {}),
+    ...(f.payerText ? { payer_text: f.payerText } : {}),
+  };
   const base: Prisma.ledger_correctionsWhereInput = {
     ...leafWhere(p),
     created_at: { lte: f.asOf },
-    ...(f.payerRef ? { payer_ref: f.payerRef } : {}),
-    // A correction counts under its SOURCE's payer text, so a net total never
-    // loses a reversal written under another spelling. The composite relation
-    // binds the source to the same tenant and school.
-    ...(f.payerText ? { source: { is: { payer_text: f.payerText } } } : {}),
+    ...(f.payerRef || f.payerText ? { source: { is: sourcePayer } } : {}),
     ...(f.studentId ? { student_id: f.studentId } : {}),
   };
   if (approved) {

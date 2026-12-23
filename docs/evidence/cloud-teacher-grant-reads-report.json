@@ -1,10 +1,10 @@
 {
   "brief": "lead-build-teacher-grant-reads",
   "verdict": "PARTIAL",
-  "verdict_reason": "All three reads admit a grant-only teacher, tests first. Only one of the three operations is catalogued: markable-classes and the event feed are refused by the INV-VERIFY-202 paging census (and markable-classes also by a recorded no-entry decision), so both stay UNLISTED_BINDING, which a release-restricted runtime refuses. Four pin or census specs outside this work, plus two inside release-catalogue, now need the joiner.",
+  "verdict_reason": "All three reads admit a grant-only teacher, tests first. Only one of the three operations is catalogued: markable-classes and the event feed are refused by the INV-VERIFY-202 paging census (and markable-classes also by a recorded no-entry decision), so both stay UNLISTED_BINDING, which a release-restricted runtime refuses. Adding the one entry leaves committed pins, censuses, inventories and one baseline stale; they are listed in owner_must_add and are for the joiner under the brief. One ordinary ownership assertion in release-catalogue was updated (changed_assertions); the FR-007 PINNED map beside it is a pin and was left.",
   "base": "42b87d950b63996f3e555e53801a1246eb385067",
   "branch": "feature/cloud-teacher-grant-reads-20261222",
-  "nothing_admitted": "No release profile, manifest, capability, role or feature flag changed.",
+  "nothing_admitted": "No committed profile, manifest, capability, role or feature flag changed, and the census omission loop, rerun on a regenerated inventory in a throwaway worktree, refuses the new operation when a profile omits it (OMISSION_LOOP operations=81 refused_when_omitted=81 leaks=none). But assessments.assessment.read sits on a list A requirement row, as publication.grade.draft.cohort.read does: backend/scripts/hosted-release-root.cjs will put it in the next build allowlist, and deploy/selfhost/practice/practice-root-core.cjs will name it in enabled_operations of the next generated practice profile. That is a SCHOOL-scope profile, which does not serve a TENANT entry (executionProfiles matches the scope exactly). No build allowlist is committed (backend/release-root has no tracked file).",
   "spec_map": [
     {
       "criterion": "markable-classes: grant-only teacher lists own classes; other class, school, tenant, no grant refused; labelled teacher unchanged",
@@ -25,7 +25,7 @@
       "clause": "features/feature-01-academic-publication.md FR-004 (line 148)",
       "test": "backend/src/assessments/assessment-by-id.teacher-grant.spec.ts",
       "red_line": "Tests: 10 failed, 7 passed, 17 total | ForbiddenException: No roles assigned to this user",
-      "green_line": "Tests: 19 passed, 19 total",
+      "green_line": "Tests: 21 passed, 21 total",
       "code": [
         "backend/src/assessments/assessment-teacher-grant-read.helper.ts:35",
         "backend/src/assessments/assessments-read-route.decorator.ts:25",
@@ -61,7 +61,7 @@
     }
   ],
   "mutation_proofs": {
-    "note": "Refusal tests that already passed before the code, and the failed-read and adversarial-fixture tests added after it, are proven here rather than red-first. Each predicate was removed, the spec run, and the file restored. All 22 mutations failed a test.",
+    "note": "Refusal tests that already passed before the code, and the failed-read and adversarial-fixture tests added after it, are proven here rather than red-first. Each predicate was removed, the spec run, and the file restored. All 22 mutations failed a test. Admitting a refused caller without a grant survives the markable spec, because the service re-checks the grant; it is killed in the assessment spec, which is the run recorded here.",
     "results": [
       {
         "mutation": "guard: swallow any role-read error",
@@ -128,16 +128,18 @@
       {
         "mutation": "assessment: drop school predicate",
         "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
-        "result": "Tests:       2 failed, 17 passed, 19 total",
+        "result": "Tests:       4 failed, 17 passed, 21 total",
         "failing": [
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant in the sibling school reads only that school",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a non-admitting label in the sibling school does not widen the grant",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a non-admitting label tenant-wide does not widen the grant",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 answers not found for sibling-school"
         ]
       },
       {
         "mutation": "assessment: drop tenant predicate on the assessment",
         "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
-        "result": "Tests:       1 failed, 18 passed, 19 total",
+        "result": "Tests:       1 failed, 20 passed, 21 total",
         "failing": [
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 answers not found for another tenant assessment filed on their class"
         ]
@@ -145,7 +147,7 @@
       {
         "mutation": "assessment: drop tenant predicate on its class",
         "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
-        "result": "Tests:       1 failed, 18 passed, 19 total",
+        "result": "Tests:       1 failed, 20 passed, 21 total",
         "failing": [
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 answers not found for an assessment on another tenant class"
         ]
@@ -153,7 +155,7 @@
       {
         "mutation": "assessment: drop assignment check",
         "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
-        "result": "Tests:       4 failed, 15 passed, 19 total",
+        "result": "Tests:       4 failed, 17 passed, 21 total",
         "failing": [
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses ended: not a class and subject they teach",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses homeroom-only: not a class and subject they teach",
@@ -164,7 +166,7 @@
       {
         "mutation": "assessment: any subject of the class",
         "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
-        "result": "Tests:       1 failed, 18 passed, 19 total",
+        "result": "Tests:       1 failed, 20 passed, 21 total",
         "failing": [
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses own-class-other-subject: not a class and subject they teach"
         ]
@@ -247,13 +249,15 @@
       {
         "mutation": "guard: admit a refused caller without a grant",
         "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
-        "result": "Tests:       10 failed, 9 passed, 19 total",
+        "result": "Tests:       12 failed, 9 passed, 21 total",
         "failing": [
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a caller with no label and no grant is refused before any read",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant in the sibling school reads only that school",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant that is a non-teacher admits nothing",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant that is another tenant admits nothing",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant that is revoked admits nothing",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a non-admitting label in the sibling school does not widen the grant",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a non-admitting label tenant-wide does not widen the grant",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 reads an assessment of a class and subject they teach",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses ended: not a class and subject they teach",
           "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses homeroom-only: not a class and subject they teach",
@@ -316,6 +320,22 @@
     {
       "hash": "c5e2d97d9c7a3762f6633fb377fee014bf1bc779",
       "subject": "style: format the grant read helper and fix the test helper type"
+    },
+    {
+      "hash": "3fe9b430839c8a6caa3c67e8bcd79eafd12ce588",
+      "subject": "docs(evidence): report the teacher grant reads build"
+    },
+    {
+      "hash": "25f390565af11c0723d3fbe0eb2e6c720edd11fd",
+      "subject": "docs(evidence): format the teacher grant reads report"
+    },
+    {
+      "hash": "832e9347092b05f0a0f12ba791d4b55e5aba144c",
+      "subject": "test(assessments): a non-admitting label does not widen the grant schools"
+    },
+    {
+      "hash": "cdd414984018fb4e73a656525480b057a693e24a",
+      "subject": "docs(release-catalogue): state why the assessment read is tenant scope"
     }
   ],
   "changed_assertions": [
@@ -348,7 +368,7 @@
     "assessments/{id} asks for BP-GRADE-DRAFT-001 and needs class AND subject assigned; a homeroom alone is refused, as the draft write refuses it. Statistics and grades stay label-only.",
     "events admits only a grant whose role is teacher. Legacy grade hints are withheld on the grant path because no grant-admitted read of that row exists.",
     "Existing FRs were extended; no new requirement or acceptance id.",
-    "assessments.assessment.read is TENANT scope with a tenant-predicate gate: that is all the label path of the handler guarantees. It is classed against BP-GRADE-DRAFT-001, the duty that admits the grant path."
+    "assessments.assessment.read is TENANT scope. The label path is bounded by the caller role scope, which is the whole tenant for a tenant-wide label, so the handler is not provably one-school. It is classed against BP-GRADE-DRAFT-001, the duty that admits the grant path."
   ],
   "owner_must_add": [
     {
@@ -369,8 +389,8 @@
       "failing": "ADR-007 pins the tenant business read separately from this school-scoped read"
     },
     {
-      "file": "docs/security/inventories/production-mode-admission-census.json and .md",
-      "change": "record the new operation rows with the census update mode",
+      "file": "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json and .md",
+      "change": "regenerate with jest --updateSnapshot (two new rows; checked in a throwaway worktree, after which all 3 census tests pass)",
       "failing": "INV-AUTHZ-167: executes every catalogue entry/channel and matches the classified committed matrix; INV-AUTHZ-341/342 every first-release business operation omitted from the signed profile is refused"
     },
     {
@@ -385,9 +405,18 @@
       "failing": "PREFLIGHT G5.5: Expected length: 164 Received length: 165; Expected length: 3070 Received length: 3069"
     },
     {
+      "file": "docs/security/inventories/portal-release-calls.json and .md",
+      "change": "node scripts/check-portal-release-calls.mjs --write: four portal calls to GET /api/v1/assessments/:id move from UNCATALOGUED to OK (OK 88 -> 92)",
+      "failing": "node --test scripts/check-portal-release-calls.test.mjs: not ok 21 real-tree inventory is deterministic (passes on the base, 21 of 21)"
+    },
+    {
+      "item": "owner decision: scope of assessments.assessment.read",
+      "change": "as TENANT it cannot serve a teacher under a SCHOOL-scope profile. To serve one, either accept or bound the tenant-wide label read, then reclass TENANT_SCHOOL_RESOURCE; or admit it under a TENANT profile. The ADR-007 envelope pin exists to make a second TENANT business read deliberate."
+    },
+    {
       "file": "backend/operation-catalogue.json",
       "change": "node scripts/generate-operation-catalogue.mjs: markable-classes guards are now SupabaseGuard, TeacherGrantReadGuard. Checked in a throwaway worktree: regenerating adds no test failure.",
-      "failing": "node scripts/generate-operation-catalogue.mjs --check: STALE"
+      "failing": "node scripts/generate-operation-catalogue.mjs --check: STALE (also fails scripts/operation-catalogue.test.mjs)"
     },
     {
       "item": "events.feed.read, not added",
@@ -456,16 +485,23 @@
     "Portal: GET /classes is still label-only (backend/src/classes, outside the lane). ConfiguredSessionMark treats that failure as optional, so a grant-only teacher sees 8-character class ids in place of class names. INV-TRUTH-001 is worth a look there.",
     "Finding, not fixed: the labelled-teacher path of markable-classes lists a class whose teaching assignment has ended (backend/src/attendance/attendance-class-ownership.helper.ts, the class_subjects query near line 135 ignores effective_to). Pinned as current behaviour in the new spec; the grant path does not list it.",
     "A grant-only school administrator is still refused on GET /events: the brief covers teachers only.",
+    "Node gates that need a built backend (release artifact, build catalogue, build receipt, hosted shipping) and the deploy/selfhost tests were not run.",
     "PostgreSQL-backed two-instance event specs were not run (no database or Docker here). The full backend suite, ci-local-gates.sh and the canonical verification were not run."
   ],
   "checks": {
     "tsc_backend": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
     "eslint_changed_files": "exit 0",
-    "new_and_related_specs": "Test Suites: 23 passed, 23 total | Tests: 152 passed, 152 total",
+    "new_and_related_specs": "Test Suites: 23 passed, 23 total | Tests: 154 passed, 154 total",
+    "attendance_assessments_and_other_catalogue_readers": "src/attendance, src/assessments and 15 other specs that read the catalogue: Test Suites: 253 passed, 253 total | Tests: 2222 passed, 2222 total",
+    "repo_contract_release_dirs": "jest --testRegex repo-contract over release-catalogue, release-artifact, release-authority: Tests: 5 failed, 3481 passed, 3486 total (FR-007 pin, ADR-007 envelope pin, two census tests, and boot-baseline-v2 which fails on the base). The suites reported as failed to run are helper files the pattern matched, not test failures.",
+    "repository_scripts_base_vs_branch": "check-release-catalogue: base exit 0, branch exit 1 (baseline line above). Same exit and output on both: check-flutter-release-calls (exit 1), preflight-g3-4-evidence (exit 1), check-edge-control-plane-rows, check-endpoint-dto-binding, semgrep ratchet. prisma-unbounded-ratchet exits 127 on both.",
+    "boot_baseline_v2": "owner show produces exact baseline... fails on the untouched base too: Expected: 0, Received: 1",
+    "forbidden_patterns_in_added_lines": "as unknown as, as any, eslint-disable, ts-ignore, skip, only, todo: 0",
+    "event_feed_callers": "EventsController is the only caller of EventsService.list; EventsModule exports the service, so a future injector would inherit the grant fallback unless it sets impersonated or is given its own guard.",
     "jest_find_related_tests": "Test Suites: 2 failed, 314 passed, 316 total | Tests: 4 failed, 5036 passed, 5040 total (the G5.5 and production-mode census lines above)",
     "jest_common_auth_academic_publication": "Test Suites: 3 failed, 1162 passed, 1165 total | Tests: 4 failed, 14273 passed, 14277 total (G5.5, G1.6 and SEC-F18 below)",
     "jest_release_catalogue_authority_validation": "run before the ownership assertion was updated: Test Suites: 4 failed, 161 passed, 165 total | Tests: 5 failed, 3330 passed, 3335 total",
-    "sec_f18_timing": "src/common/SEC-F18.run-anchored-pattern.spec.ts fails alone on this machine (Expected: < 250, Received: 655.294602). Its subject is not changed by this branch; it was not run on the base.",
+    "sec_f18_timing": "src/common/SEC-F18.run-anchored-pattern.spec.ts fails alone on this machine (Expected: < 250, Received: 655.294602). It fails on the untouched base too (Expected: < 250, Received: 656.546737).",
     "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
     "features_check_specs": "exit 1 with output identical to the untouched base"
   }

@@ -112648,7 +112648,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DietLimitPageView"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DietLimitPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -112690,6 +112712,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawDietLimitDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Diet limit withdrawn",
@@ -112732,6 +112764,9 @@
           "404": {
             "description": "Diet limit not found"
           },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -112741,7 +112776,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Withdraw a declared diet limit; the row is kept and a repeat changes nothing",
+        "summary": "Withdraw a declared diet limit (idempotent by intent_id); the row is kept",
         "tags": [
           "Boarding"
         ]
@@ -290296,23 +290331,45 @@
       "DietLimitPageView": {
         "type": "object",
         "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "data": {
+          "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DietLimitView"
             }
           },
-          "meta": {
-            "$ref": "#/components/schemas/BoardingPlacementListMetaDto"
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "total": {
+            "type": "integer"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send as after for the next page; null on the last page"
           }
         },
         "required": [
-          "success",
-          "data",
-          "meta"
+          "items",
+          "pagination",
+          "total",
+          "next_cursor"
+        ]
+      },
+      "WithdrawDietLimitDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this withdrawal",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "UpdateIncidentDto": {

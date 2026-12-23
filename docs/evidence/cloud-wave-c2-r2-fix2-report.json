@@ -70,7 +70,7 @@
       "passing_line": "PASS: operation catalogue matches the built artifact (sha256:cda5f768a72a4943f8305572851e142cac1b6884ab869f7c3e4a9ecc373f888a count=3355 built_routes=2941 withheld=330)",
       "commit": "d2614e77",
       "why_left": "",
-      "note": "Closed for the catalogue file, the production build, build completeness, operation-catalogue completeness, the unmapped ratchet and check-release-catalogue. Three checks F6 names are STILL RED, for causes other than staleness: (a) portal release-call census: committed inventory has catalogue_entry_count 176, measured 205; (b) release artifact HTTP census and revocation: both scripts lack SUPABASE_INTERNAL_URL and TRUST_PROXY_HOPS, the typed pin is 158 against 183, and with temporary copies carrying those three changes 23 university governance bindings still answer 404 RELEASE.OPERATION.DISABLED (503 x160, 404 x23; Q1); (c) the three G3.4 proofs: assert.equal(census.operations.length, 176) against 205."
+      "note": "Closed for the catalogue file, the production build, build completeness, operation-catalogue completeness, the unmapped ratchet and check-release-catalogue. Three checks F6 names are STILL RED, for causes other than staleness: (a) portal release-call census: committed inventory has catalogue_entry_count 176, measured 205; (b) release artifact HTTP census and revocation: both scripts lack SUPABASE_INTERNAL_URL and TRUST_PROXY_HOPS, the typed pin is 158 against 183, and with temporary copies carrying those three changes 23 university governance bindings still answer 404 RELEASE.OPERATION.DISABLED (503 x160, 404 x23; Q1); (c) the three G3.4 proofs: assert.equal(census.operations.length, 176) against 205. Evidence: node --test over the seven section [6] scripts: tests 78, pass 75, fail 3 (backend-build-catalogue, the 11/12 the verifier tied to [66], is among the passes); release-catalogue: entries=205 failures=0 unmapped_new=0."
     },
     {
       "id": "F7",
@@ -240,6 +240,7 @@
       "id": "Q1",
       "question": "All routes of UNIVERSITY_CONTROLLERS pass FamilyRouteAdmissionMiddleware (BP-TERTIARY, fail closed), so the 23 new university governance bindings listed as typed catalogue entries answer 404 RELEASE.OPERATION.DISABLED in the built artifact. G5.5's artifact census expects no typed binding to answer that. Which gives way: the typed entries, the family admission, or the census?",
       "default_taken": "Nothing changed; they stay refused.",
+      "proof": "The census probe log names the refusing site: coverage_family_admission_denied_total, denialClass RELEASE.OPERATION.DISABLED, familyId BP-TERTIARY (no other familyId appears).",
       "bindings": [
         "GET|POST under /api/v1/university/governance/research-policies/:family (5)",
         "registration-policies/:family (5)",
@@ -266,7 +267,7 @@
     {
       "id": "Q5",
       "question": "The high follow-up the verifier carried (backend/src/auth/principal-exit-fence.helper.ts:64, nomination rows can break exit and erasure; close before any route or job issues a nomination) is not among the 17 findings and was not checked here.",
-      "default_taken": "No route or job issuing a nomination was added."
+      "default_taken": "This round added none; whether the piece's own routes can issue a nomination was not checked."
     }
   ],
   "changed_assertions": [
@@ -306,7 +307,7 @@
     "F13: python3 scripts/masterpiece/reachability.py --write",
     "F14: node scripts/security-inventories.mjs --write",
     "F15: node scripts/check-wire-contract-roundtrip.mjs --write and the floor/baseline update for hr_staff_assignment_endings.effective_at (484 -> 485)",
-    "F16: node scripts/profile-r2-per-id-traceability.mjs",
+    "F16: node scripts/profile-r2-per-id-traceability.mjs (writes when run without --check; not run here)",
     "F17: G5.5 compiled bindings 3241 -> 3270, disabled-refused 3236 -> 3265, typed deferred 164 -> 193; G3.3 catalogued tenant routes 119 -> 148 (29 routes: 23 university, 4 boarding, 2 staff) and its first-half enumeration (14 failures); separation-of-duty census and FR-007 id map: the 29 operation ids; production admission census matrix: the new rows; fr-020 KNOWN_DIRECT_READS: drop stale auth/auth.module.ts::SUPABASE_SERVICE_ROLE_KEY",
     "Docs: PLATFORM_INVARIANTS_SPEC.md INV-SEC-051 still says TRUST_PROXY_HOPS defaults to 1; .env.vercel.example and the other env examples do not list TRUST_PROXY_HOPS; check the deployments set it (no .env file was read)"
   ],
@@ -358,6 +359,10 @@
     {
       "sha": "45472f5a",
       "subject": "test(staff): give the staff assignment double its own tables (FR-004 sweep)"
+    },
+    {
+      "sha": "44d34e30",
+      "subject": "docs(evidence): report the wave c2 round 2 repair (partial)"
     }
   ],
   "gates_on_head": "red: whole script not run (merge bar). Re-run green on 45472f5a: [36], [43], [44]. Known red: [6] (build passes; portal release-call census and HTTP census/revocation red, see F6; the signing and initdb suites red on base per the verifier), [12] (deno absent), [17] (G3.4 count pins and restore notes from the piece; FR-014 and Docker on base), [21] (on base), [26] (F7), [30] (F14; other parts environment or base), [41] (F16; other parts on base), [48] (F13; ledger part on base), [60] (needs Docker), [62] and [72] (F11), [66] (F12; ledger[6], [11] on base), [93] (F15, stale on base), [99] (F14). Sections other than [36], [43], [44] are taken from the verifier's report on e8455ba7 and the partial checks named here.",
@@ -391,6 +396,8 @@
     "Several steps used chained commands and Python heredocs, against one plain command per step.",
     "Temporary probe files were created and deleted under scripts/ and backend/src (pinned test bytes, census copies); mutations to product files were restored and git diff was clean after each.",
     "The big own-tests run used --maxWorkers=4, not 2.",
+    "The F12 pinned-bytes probe ran with MAIL_FROM and FRONTEND_URL unset (env -u).",
+    "backend/openapi.json was once overwritten with its previous version for a comparison, then restored from HEAD.",
     "No MCP tool or connector was called."
   ]
 }

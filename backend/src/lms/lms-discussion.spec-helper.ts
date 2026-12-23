@@ -82,6 +82,12 @@ const UNIQUE: Record<string, (a: Row, b: Row) => boolean> = {
   lms_retention_outcomes: (a, b) => a.plan_item_id === b.plan_item_id,
 };
 
+/** A capability source that says the caller holds what is asked. */
+export const holdsCapability = {
+  has: () => Promise.resolve(true),
+  organizationsWith: () => Promise.resolve([SCHOOL]),
+};
+
 /** In-memory stand-in for the Prisma transaction client used by feature 67. */
 export class MemoryDb {
   tables: Record<string, Row[]> = {
@@ -98,6 +104,21 @@ export class MemoryDb {
     lms_unlock_overrides: [],
     courses: [],
     course_units: [],
+    lms_governed_records: [],
+  };
+
+  /** Runs once when the school lock is requested: a commit made during the wait. */
+  whileWaiting: () => void = () => {};
+
+  /** The database clock; `clockReads` records when it was asked. */
+  databaseNow: () => Date = () => new Date();
+
+  private databaseClock = () => Promise.resolve([{ now: this.databaseNow() }]);
+
+  private lock = () => {
+    this.whileWaiting();
+    this.whileWaiting = () => {};
+    return Promise.resolve(1);
   };
 
   model(name: string) {
@@ -145,7 +166,11 @@ export class MemoryDb {
 
   tx(): LmsTx {
     const handler: ProxyHandler<object> = {
-      get: (_t, prop: string) => this.model(prop),
+      get: (_t, prop: string) => {
+        if (prop === '$executeRaw') return this.lock;
+        if (prop === '$queryRaw') return this.databaseClock;
+        return this.model(prop);
+      },
     };
     return new Proxy({}, handler) as unknown as LmsTx;
   }

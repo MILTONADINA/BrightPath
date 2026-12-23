@@ -35,6 +35,7 @@ import {
   TENANT,
   actorOf,
   codeOf,
+  holdsCapability,
   uuid,
 } from './lms-discussion.spec-helper';
 
@@ -671,7 +672,13 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING requirement proofs', () => {
     };
     db.tables.lms_completion_evidence.push(
       { ...evidence, evidence_version: 1, revoked_at: null },
-      { ...evidence, evidence_version: 2, revoked_at: new Date() },
+      {
+        ...evidence,
+        evidence_version: 2,
+        // Recorded before the override below (the fake clock runs an hour behind).
+        revoked_at: new Date(Date.now() - 2 * 60 * 60 * 1000),
+        created_at: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      },
     );
     const states = new LmsUnlockingStateService(db.prisma());
     const stateOfA = async () =>
@@ -687,19 +694,18 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING requirement proofs', () => {
     db.tables.course_units.reverse();
     expect(await stateOfA()).toEqual(locked);
     // An override corrects with history retained.
-    await new LmsUnlockingOverrideService(db.prisma()).override(
-      actorOf(actor),
-      course,
-      {
-        intent_id: uuid(),
-        organization_id: SCHOOL,
-        kind: 'completion',
-        module_id: B,
-        learner_id: learner,
-        corrected_version: 1,
-        reason: 'revocation was an error',
-      },
-    );
+    await new LmsUnlockingOverrideService(
+      db.prisma(),
+      holdsCapability,
+    ).override(actorOf(actor), course, {
+      intent_id: uuid(),
+      organization_id: SCHOOL,
+      kind: 'completion',
+      module_id: B,
+      learner_id: learner,
+      corrected_version: 1,
+      reason: 'revocation was an error',
+    });
     expect((await stateOfA())?.unlocked).toBe(true);
     expect(db.count('lms_unlock_overrides')).toBe(1);
     expect(db.count('lms_completion_evidence')).toBe(2);

@@ -63,5 +63,9 @@
   "not_done": [
     "The joiner items of the J090 build report (waits_on) are still open as that report states; not rerun here.",
     "Outside this piece: BoardingCateringService.listInventory still cuts at LIMIT 500 without saying so."
+  ],
+  "spec_test_commands": [
+    "pnpm --filter backend exec jest src/boarding/boarding-diet-limit-summary.pglite.spec.ts --maxWorkers=2",
+    "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts --maxWorkers=2 (the default jest config does not collect *.repo-contract.test.ts)"
   ]
 }

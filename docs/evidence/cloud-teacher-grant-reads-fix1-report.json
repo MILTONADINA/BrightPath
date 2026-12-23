@@ -1,0 +1,437 @@
+{
+  "brief": "lead-repair-teacher-grant-reads (round 1)",
+  "verdict": "PARTIAL",
+  "verdict_reason": "F1, F2, F4, F5, F6 and F7 are closed. F3 (medium) is left: it needs a generated contract change and a requirement-row decision. F11 (low) is left to the joiner.",
+  "base": "58ea396b155e2a3f47f4096d361d11c764061038",
+  "branch": "feature/cloud-teacher-grant-reads-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts 'FR-002 a labelled teacher under impersonation is decided by the role rows'; backend/src/assessments/assessment-by-id.teacher-grant.spec.ts 'FR-004 a labelled teacher under impersonation is decided by the role rows'",
+      "failing_line": "ForbiddenException: Role-grant authority is not available while impersonating.",
+      "passing_line": "markable spec at head: Tests: 35 passed, 35 total; assessment by-id spec at head: Tests: 27 passed, 27 total",
+      "commit": "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts 'FR-002 %s without a grant keeps the role refusal and its registered code' (four callers); the FR-004 twin in backend/src/assessments/assessment-by-id.teacher-grant.spec.ts",
+      "failing_line": "expected \"code\": \"OPERATION.NOT_PERMITTED\", received \"message\": \"The capability for this operation is not granted.\" with no code",
+      "passing_line": "markable spec at head: Tests: 35 passed, 35 total; assessment by-id spec at head: Tests: 27 passed, 27 total",
+      "commit": "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "left",
+      "test": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts (reproduced on this branch with the two proposed entries appended, then removed)",
+      "failing_line": "Tests: 1 failed, 16 passed, 17 total ('GET /api/v1/attendance/markable-classes: BARE_ARRAY', 'GET /api/v1/events: NO_MODE')",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Both entries need owner or joiner work outside this lane. events.feed.read needs a required pagination field on the response DTO, which changes backend/openapi.json and the generated clients. attendance.markable_classes.read needs a paging contract change and a requirement row, and row 25 of docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md records no entry for BP-ATTENDANCE-CAPTURE-001. See needs_decision."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "node --test scripts/profile-r2-per-id-traceability.test.mjs; node --test scripts/check-portal-release-calls.test.mjs; python3 scripts/masterpiece/reachability.py --check",
+      "failing_line": "traceability '# fail 2' (CHECK DRIFT); portal census '# fail 1'; 'reachable manifest is stale (expected 12681 paths but recorded 12678; missing 3)'",
+      "passing_line": "in a throwaway worktree after the three generators: 3/0, 21/0, exact current-tree match. The gates stay red on this branch until the joiner regenerates them",
+      "commit": "b07cd586ccb7492a8a4956708ffc64431fc9dd41",
+      "why_left": "Closed as a report omission. The portal census was already listed at the base head; traceability and reachable_files.json are now listed, with two further joiner pins neither the builder nor the verifier listed (see sweep)."
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts 'FR-005 the class read names the tenant on the class, not only on its year' and 'FR-005 the class read names the tenant on the year, not only on the class'",
+      "failing_line": "mutation (guard removed, then put back): each predicate alone: Tests: 1 failed, 29 passed, 30 total",
+      "passing_line": "markable spec at head: Tests: 35 passed, 35 total",
+      "commit": "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts 'FR-002 a departed staff record keeps no homeroom class'; backend/src/events/event-feed.teacher-grant.spec.ts 'FR-007 delivers no homeroom register hint to a departed staff record'",
+      "failing_line": "mutation (guard removed, then put back): Tests: 1 failed, 29 passed, 30 total; Tests: 1 failed, 20 passed, 21 total",
+      "passing_line": "markable spec at head: Tests: 35 passed, 35 total; event feed spec at head: Tests: 21 passed, 21 total",
+      "commit": "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/assessments/assessment-by-id.teacher-grant.spec.ts 'FR-004 refuses an assessment with no subject: no assignment names it'",
+      "failing_line": "mutation (guard removed, then put back): Tests: 1 failed, 26 passed, 27 total",
+      "passing_line": "assessment by-id spec at head: Tests: 27 passed, 27 total",
+      "commit": "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/events/event-feed.teacher-grant.spec.ts 'FR-007 withholds a hint filed outside the granted schools, even one addressed to the caller'",
+      "failing_line": "mutation (guard removed, then put back): Tests: 1 failed, 20 passed, 21 total",
+      "passing_line": "event feed spec at head: Tests: 21 passed, 21 total",
+      "commit": "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts 'FR-005 reads the staff record of the request tenant only', 'FR-005 reads section homerooms of the request tenant only', 'FR-005 reads homeroom classes %s only'",
+      "failing_line": "mutation (guard removed, then put back): staff tenant, section tenant, homeroom tenant and homeroom school, each alone: Tests: 1 failed, 29 passed, 30 total",
+      "passing_line": "markable spec at head: Tests: 35 passed, 35 total",
+      "commit": "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": ""
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/events/event-feed.teacher-grant.spec.ts 'FR-007 another role label keeps the role rows and gains nothing by a teacher grant'",
+      "failing_line": "mutation (grants read before labels, then put back): Tests: 2 failed, 19 passed, 21 total",
+      "passing_line": "event feed spec at head: Tests: 21 passed, 21 total",
+      "commit": "599fdba1122e946173ffa5a9b652113ee5fa2978, bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+      "why_left": "Closed by keeping FR-007 as written (less authority). The behaviour the finding describes is unchanged and is now stated and pinned. Widening it is an owner decision, see needs_decision."
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "status": "left",
+      "test": "the five pinned suites, one command each; node scripts/check-release-catalogue.mjs; node scripts/generate-operation-catalogue.mjs --check",
+      "failing_line": "Test Suites: 5 failed, 5 total; Tests: 7 failed, 24 passed, 31 total; STALE_UNMAPPED_BASELINE GET /api/v1/assessments/:id; STALE: backend/operation-catalogue.json does not match source",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Every item is a joiner pin, baseline or generated file, which the brief forbids a builder to move. Exact changes are in owner_must_add."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts 'FR-005 reads its own homeroom sets in bounded pages and drops none' (the annotations); a type assertion has no runtime test, so grep for 'as never', 'as unknown[]' and '(req as' over the five named places",
+      "failing_line": "expect(query?.take).toBeLessThanOrEqual(100) received undefined; grep matched the controller, the fake and the three specs",
+      "passing_line": "grep: no match (exit 1); tsc exit 0; markable spec at head: Tests: 35 passed, 35 total; mutation (one page only): Tests: 1 failed, 29 passed, 30 total",
+      "commit": "36d97bb0ed29ce262fce0079dfa99515a35ade2f, 95117fe90b1f2f770cbaf3aed25a526755087670, ed101bdaf4315acba3467d0826440d7fa0c35459",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "finding": "F1",
+      "clause": "features/feature-01-academic-publication.md FR-002 and FR-004; INV-AUTHZ-046",
+      "code": "backend/src/attendance/teacher-grant-read.guard.ts"
+    },
+    {
+      "finding": "F2",
+      "clause": "features/feature-01-academic-publication.md FR-002 and FR-004; BP-ERROR-CONTRACT-001",
+      "code": "backend/src/attendance/teacher-grant-read.guard.ts"
+    },
+    {
+      "finding": "F5, F9",
+      "clause": "features/feature-26-native-session-custody.md FR-005",
+      "code": "attendance-markable-classes.service.ts; attendance-grant-cohort.helper.ts"
+    },
+    {
+      "finding": "F6",
+      "clause": "feature-01 FR-002 (live relationship only); feature-26 FR-007",
+      "code": "attendance-grant-cohort.helper.ts"
+    },
+    {
+      "finding": "F7",
+      "clause": "feature-01 FR-004",
+      "code": "assessment-teacher-grant-read.helper.ts"
+    },
+    {
+      "finding": "F8, F10",
+      "clause": "feature-26 FR-007",
+      "code": "event-feed-teacher-grant.helper.ts"
+    },
+    {
+      "finding": "F12",
+      "clause": "CLAUDE.md (no unbounded result sets); brief rule 4 (no cast, no suppression)",
+      "code": "attendance-grant-cohort.helper.ts; attendance-markable-classes.controller.ts"
+    }
+  ],
+  "needs_decision": [
+    {
+      "finding": "F3",
+      "question": "Are the event feed and the markable-classes list to be catalogued operations?",
+      "option_a": "Catalogue both: add pagination LIVE_KEYSET to EventFeedResponseDto, regenerate openapi.json and clients; give markable-classes a paged envelope and a requirement row (reverses row 25 \"no entry\" or names another row). Without them a release-restricted runtime refuses both reads.",
+      "option_b": "Keep them uncatalogued and record that task 4 of the original brief is closed at one operation of three. The grant-only teacher then cannot pick a class in a release-restricted runtime."
+    },
+    {
+      "finding": "F4",
+      "question": "assessments.assessment.read is TENANT scoped and the portal census will show it enabled_in_profile because BP-GRADE-DRAFT-001 is on proposed list A. Is that scope wanted?",
+      "option_a": "Keep TENANT: it cannot serve a teacher under a SCHOOL-scope profile.",
+      "option_b": "Change the scope verdict, per the original builder report entry about the tenant-wide path."
+    },
+    {
+      "finding": "F10",
+      "question": "Should a teacher who also holds another role label get register hints of their own classes?",
+      "option_a": "Keep FR-007 as written (what this branch does).",
+      "option_b": "Amend FR-007 so a live teacher grant adds the register hints beside any label."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+      "old_title": "FR-002 an impersonated request is refused and reads no grant",
+      "new_title": "FR-002 a grant-only impersonated request is refused and reads no grant",
+      "old": "rejects.toThrow('Role-grant authority is not available while impersonating.')",
+      "new": "rejects.toMatchObject(roleRefusal('No roles assigned to this user')) and the grant read was not called",
+      "why": "The old assertion held the F2 defect: it expected the grant path message in place of the role refusal."
+    },
+    {
+      "file": "backend/src/assessments/assessment-by-id.teacher-grant.spec.ts",
+      "old_title": "FR-004 an impersonated request is refused",
+      "new_title": "FR-004 a grant-only impersonated request is refused and reads no grant",
+      "old": "rejects.toThrow('Role-grant authority is not available while impersonating.')",
+      "new": "rejects.toMatchObject(roleRefusal('No roles assigned to this user')) and the grant read was not called",
+      "why": "Same."
+    }
+  ],
+  "owner_must_add": [
+    {
+      "file": "backend/release-catalogue-unmapped.baseline",
+      "line": 276,
+      "change": "remove \"GET /api/v1/assessments/:id\""
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "change": "add to PINNED: 'assessments.assessment.read': 'GET /api/v1/assessments/:id'"
+    },
+    {
+      "file": "backend/src/release-authority/release-auth-envelope-e2e.spec.ts",
+      "line": 579,
+      "change": "append ['assessments.assessment.read', 'GET /api/v1/assessments/:id'] to the TENANT business reads"
+    },
+    {
+      "file": "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json and .md",
+      "change": "regenerate with jest --updateSnapshot"
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "change": "classify assessments.assessment.read"
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 82,
+      "change": "TYPED_CATALOGUE_BINDINGS 169 -> 170"
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "change": "node scripts/generate-operation-catalogue.mjs (with the baseline line removed, both in a throwaway worktree: operation-catalogue.test.mjs 24/0 and check-release-catalogue-unmapped.test.mjs 10/0)"
+    },
+    {
+      "file": "docs/security/inventories/portal-release-calls.json and .md",
+      "change": "node scripts/check-portal-release-calls.mjs --write"
+    },
+    {
+      "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+      "change": "node scripts/profile-r2-per-id-traceability.mjs"
+    },
+    {
+      "file": "scripts/masterpiece/reachable_files.json",
+      "change": "python3 scripts/masterpiece/reachability.py --write after the join"
+    },
+    {
+      "file": "scripts/release-artifact-http-census.test.mjs",
+      "line": "126, 128",
+      "change": "NON_CATALOGUED_BINDINGS 2751 -> 2750; TYPED_CATALOGUE_BINDINGS 158 -> 159 (temporary edit: 5 of 5 pass)"
+    },
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "line": 348,
+      "change": "census.operations.length 176 -> 177 with its dated measurement note (temporary edit: 59, 46 and 214 tests pass; table pin 316 unchanged)"
+    }
+  ],
+  "design_choices": [
+    "F1: removed the impersonation branch in TeacherGrantReadGuard instead of documenting it. FR-002 and FR-004 say the role-label admission is unchanged. A grant-only impersonated caller is still refused, by the capability guard.",
+    "F2: the guard rethrows the RolesGuard refusal when the grant guard also refuses. A failed grant read is not a refusal and surfaces as itself.",
+    "F10: kept FR-007 as written.",
+    "F12: the two homeroom reads are complete keyset loops of 100 rows, so the set is bounded per read and nothing is dropped."
+  ],
+  "sweep": [
+    "Sibling predicates in the older one-class reader (teacherAssignedToCohort): staff tenant, staff deleted_at and section tenant were held by no test (each mutation passed 2765 tests). Added three tests in dc30cf8cb1f9d30dc732c0ab607f31d948a34ee1; each mutation now fails 1 of 33.",
+    "Event register tenant predicate: now held (mutation 1 failed, 20 passed).",
+    "Guard treating a failed grant read as a refusal: held (mutation 1 failed, 29 passed).",
+    "Gate [89] failed because teacher-grant-read.guard.ts had no admission proof; neither earlier report names it. Closed in 9f168a9edb2b662e9b8e6e92ebaa8e6723bb1bd4.",
+    "Two joiner pins neither earlier report listed: release-artifact-http-census (gate [6]) and the G3.4 operation count 176 (gate [17]). Both added to the original report and to owner_must_add.",
+    "Not changed, pre-existing on dev and outside these findings: AssessmentListReadGuard has the same impersonation branch and replaces the role refusal; the grades detail and students list guards are similar."
+  ],
+  "gate_sections": {
+    "how": "Sections of scripts/ci-local-gates.sh run one at a time, text unmodified, on 9f168a9edb (later commits change documents only). Red sections were also run on merge base 42b87d950b63.",
+    "not_run": [
+      "graph proof",
+      "preflight",
+      "[12] (deno)",
+      "[21] web surfaces build",
+      "[32] portal e2e",
+      "[40] flutter"
+    ],
+    "three_required": {
+      "[36]": "PASS: 7169 backend suites, 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS"
+    },
+    "green": "[1] [2] [3] [4] [5] [5a] [7] [7b] [7c] [8] [9] [10] [11] [13] [14] [15a] [16] [18] [19] [19b] [20] [22] [23] [24] [25] [26] [28b] [29] [31] [33] [34] [34b] [35] [36] [37] [38] [39] [42] [43] [44] [45] [45a] [46] [47] [49] [50] [51] [52] [53] [54] [55] [56] [57] [58] [59] [62] [63] [64] [65] [66] [67] [68] [69] [72] [73] [74] [75] [76] [77] [78] [79] [80] [82] [83] [85] [86] [87] [88] [89] [90] [91] [92] [93] [94] [95] [96] [97] [99], exit 0",
+    "red_caused_by_piece_until_joined": {
+      "[6]": "release-catalogue: STALE_UNMAPPED_BASELINE GET /api/v1/assessments/:id (also HTTP census, catalogue completeness, portal census; other [6] failures also occur on base: no pg_ctl, signing tools, owner-cells packet)",
+      "[17]": "three G3.4 whole-chain proofs, 177 !== 176, and the migration test floors that follow from them; the other [17] failures are Docker",
+      "[41]": "PROFILE-R2 per-ID traceability is the only line not also on base",
+      "[48]": "RuntimeError: reachable manifest is stale; every other step of the section passed, control-plane proofs 115 tests",
+      "[84]": "separation-of-duty census G1.6, 1 failed, 115 passed"
+    },
+    "red_environment": {
+      "[27]": "dart not installed (same failure lines on base)",
+      "[28]": "no canonical backend receipt; it needs the Docker run. Not run on base",
+      "[30]": "gitleaks not installed (same failure lines on base)",
+      "[60]": "Docker daemon not reachable (also base)",
+      "[70]": "needs loopback Supabase and a browser transport (same failure lines on base)",
+      "[71]": "Docker command failed (same failure lines on base)",
+      "[81]": "trivy is not installed (also base)",
+      "[98]": "real provider limiter test (same failure lines on base)"
+    },
+    "last_lines": {
+      "[1]": "exit 0: PASS (1329 files)",
+      "[2]": "exit 0: PASS: 8231 source files scanned with four per-tree floors",
+      "[3]": "exit 0: PASS (5004 files)",
+      "[4]": "exit 0: PASS: 802 source files scanned with the Flutter floor",
+      "[5]": "exit 0: PASS (1/1, floor 1)",
+      "[5a]": "exit 0: capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+      "[6]": "exit 1: release-catalogue: STALE_UNMAPPED_BASELINE GET /api/v1/assessments/:id",
+      "[7]": "exit 0: PASS",
+      "[7b]": "exit 0: PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8453 source files scanned)",
+      "[7c]": "exit 0: PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes",
+      "[8]": "exit 0: REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+      "[9]": "exit 0: PASS",
+      "[10]": "exit 0: PASS (15444 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
+      "[11]": "exit 0: PASS",
+      "[13]": "exit 0: PASS",
+      "[14]": "exit 0: PASS",
+      "[15a]": "exit 0: PASS: scripts/deploy zero-warning lint",
+      "[16]": "exit 0: PASS",
+      "[17]": "exit 1: }",
+      "[18]": "exit 0: PASS (5/5, floor 5)",
+      "[19]": "exit 0: PASS (3/3, floor 3)",
+      "[19b]": "exit 0: PASS (9/9, floor 9)",
+      "[20]": "exit 0: PASS (27/27, floor 27)",
+      "[22]": "exit 0: PASS (1/1, floor 1)",
+      "[23]": "exit 0: PASS",
+      "[24]": "exit 0: PASS (14/14, floor 14)",
+      "[25]": "exit 0: PASS (4/4, floor 4)",
+      "[26]": "exit 0: PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "[27]": "exit 1: A skipped check is the failure mode this file exists to prevent.",
+      "[28]": "exit 1: Run: node scripts/canonical-backend-verification.mjs run",
+      "[28b]": "exit 0: PASS (8/8, floor 8)",
+      "[29]": "exit 0: PASS (9/9, floor 9)",
+      "[30]": "exit 1: PASS (1/1, floor 1)",
+      "[31]": "exit 0: PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
+      "[33]": "exit 0: PASS (18/18 guard tests; 3388 test files clean)",
+      "[34]": "exit 0: (87 detector selftest cases green)",
+      "[34b]": "exit 0: PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "[36]": "exit 0: PASS: 627 Flutter test files \u2014 0 orphans",
+      "[37]": "exit 0: PASS: 19822 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)",
+      "[38]": "exit 0: Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.t",
+      "[39]": "exit 0: PASS",
+      "[58]": "exit 0: PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)",
+      "[41]": "exit 1: PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "[42]": "exit 0: PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1303 Prisma models",
+      "[43]": "exit 0: PASS",
+      "[44]": "exit 0: PASS",
+      "[45]": "exit 0: OK: 0 unchecked (baseline 0)",
+      "[45a]": "exit 0: INV-CONC-005 independent zero-population witness: PASS",
+      "[46]": "exit 0: PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes",
+      "[47]": "exit 0: PASS: 3090 Prisma date/money native types match 474 applied tables",
+      "[48]": "exit 1: RuntimeError: reachable manifest is stale (expected 12681 paths but recorded 12678; missing 3; extra 0; first missing: backend/src/assessments/assessment-teache",
+      "[49]": "exit 0: PASS: 2761 web TSX files; 61 grandfathered Tailwind initializers did not grow",
+      "[50]": "exit 0: cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)",
+      "[51]": "exit 0: OK: unbounded=0 trim=0 (baseline matched)",
+      "[52]": "exit 0: PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+      "[53]": "exit 0: OK: 0 advertised-but-rejected query keys (baseline 0)",
+      "[54]": "exit 0: OK: 0 unvalidated binding(s) (baseline 0)",
+      "[55]": "exit 0: PASS: 14578 executable sources contain no direct schema/privilege execution bypass",
+      "[56]": "exit 0: PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+      "[57]": "exit 0: PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "[59]": "exit 0: PASS",
+      "[62]": "exit 0: PASS: migration RLS lint \u2014 1465 public tables in 735 migrations, 123 control-plane exemptions, 0 baselined violations",
+      "[63]": "exit 0: PASS (18/18, floor 18)",
+      "[64]": "exit 0: PASS (11/11, floor 11)",
+      "[35]": "exit 0: PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root f",
+      "[60]": "exit 1: check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+      "[65]": "exit 0: PASS: governance bootstrap source, unfiltered job, and required context",
+      "[66]": "exit 0: PASS (27/27, floor 27)",
+      "[69]": "exit 0: check-migration-order: PASS (735 migrations at HEAD, 0 added vs merge base, base newest 20261222091000)",
+      "[67]": "exit 0: PASS (17 tests, floor 17)",
+      "[68]": "exit 0: PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+      "[70]": "exit 1: # duration_ms 743.9567",
+      "[71]": "exit 1: FAIL proof: Docker command failed: info exit=1; raw output withheld to protect credentials",
+      "[72]": "exit 0: domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt",
+      "[73]": "exit 0: PASS (21/21, floor 21)",
+      "[74]": "exit 0: PASS (12/12, floor 12)",
+      "[82]": "exit 0: PASS evidence-records.cli",
+      "[83]": "exit 0: PASS (2/2, floor 2)",
+      "[84]": "exit 1: Ran all test suites within paths \"src/files/upload-content-contract.spec.ts\", \"src/files/lifecycle/upload-content-contract.spec.ts\", \"src/files/files-proxy.cont",
+      "[75]": "exit 0: Ran all test suites within paths \"src/common/deployment-cron-readiness.spec.ts\", \"src/common/deployment-cron-routes.spec.ts\".",
+      "[76]": "exit 0: secret-canary-scan: PASS marketing files=327 canaries=17",
+      "[77]": "exit 0: supply-chain-exceptions: PASS exceptions=0 evidence=1",
+      "[78]": "exit 0: override-consistency: PASS overrides=126",
+      "[79]": "exit 0: [WARN] The \"pnpm\" field in package.json is no longer read by pnpm. The following keys were ignored: \"pnpm.overrides\". See https://pnpm.io/settings for the new h",
+      "[80]": "exit 0: PASS (7/7, floor 7)",
+      "[81]": "exit 1: FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0).",
+      "[85]": "exit 0: PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+      "[87]": "exit 0: PASS (8/8, floor 8)",
+      "[88]": "exit 0: PASS: 735 migrations replayed; 1472 public tables, 1931 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baseli",
+      "[86]": "exit 0: PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
+      "[89]": "exit 0: PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+      "[90]": "exit 0: PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+      "[91]": "exit 0: Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
+      "[92]": "exit 0: PASS (1/1, floor 1)",
+      "[93]": "exit 0: PASS: wire-contract round-trip jest (6/6, floor 5)",
+      "[94]": "exit 0: mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact",
+      "[95]": "exit 0: PASS (8/8, floor 8)",
+      "[96]": "exit 0: PASS (15/15, floor 15)",
+      "[97]": "exit 0: PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+      "[98]": "exit 1: # duration_ms 273.214403",
+      "[99]": "exit 0: security inventories: current"
+    }
+  },
+  "own_tests": {
+    "four_piece_specs": "Test Suites: 4 passed, 4 total | Tests: 86 passed, 86 total",
+    "attendance_assessments_events_release_catalogue": "Test Suites: 1 failed, 288 passed, 289 total | Tests: 1 failed, 2556 passed, 2557 total (FR-007 pin)",
+    "jest_find_related_tests_on_changed_sources": "Test Suites: 5 failed, 2585 passed, 2590 total | Tests: 7 failed, 31429 passed, 31436 total (the F11 pins)",
+    "tsc_backend": "exit 0",
+    "eslint_piece_sources_max_warnings_0": "exit 0",
+    "features_check_specs": "exit 1, output identical before and after the two features edits"
+  },
+  "commits": [
+    "599fdba1122e946173ffa5a9b652113ee5fa2978",
+    "36d97bb0ed29ce262fce0079dfa99515a35ade2f",
+    "bbd8c46ff7452fa077753a55ae4f2f3ba87fe0e3",
+    "dc30cf8cb1f9d30dc732c0ab607f31d948a34ee1",
+    "95117fe90b1f2f770cbaf3aed25a526755087670",
+    "ed101bdaf4315acba3467d0826440d7fa0c35459",
+    "9f168a9edb2b662e9b8e6e92ebaa8e6723bb1bd4",
+    "b07cd586ccb7492a8a4956708ffc64431fc9dd41",
+    "14e967fb1117e9d36a5d21572ea7aef270e93012"
+  ],
+  "not_done": [
+    "F3 and F11 are left, see findings.",
+    "No live, staging or hosted journey. No Docker, PostgreSQL, Dart, Flutter, Deno, gitleaks, trivy or pg_ctl proof.",
+    "Gate sections listed under gate_sections.not_run, the canonical backend verification and the full backend suite were not run.",
+    "Isolation proofs run against the in-memory fake, which was not compared with PostgreSQL.",
+    "The joiner changes were checked in throwaway worktrees only for the items that say so; they were not applied together.",
+    "The merged tree with origin/dev was not built or tested."
+  ]
+}

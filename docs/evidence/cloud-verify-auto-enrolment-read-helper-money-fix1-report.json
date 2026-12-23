@@ -80,15 +80,16 @@
       "kind": "money, predates the slice, owner question",
       "file": "backend/src/finance-collection/obligations/finance-obligation-capture.helper.ts",
       "line": 163,
-      "severity": "high",
-      "what": "A term run reads only legacy rows tagged with its term. The product enrolment routes leave term_id NULL (stated in enrollment-active-year-guard.ts:16; no create path read here sets it). So a learner whose only row is untagged is neither billed nor refused by any term run, with or without a later membership. The same filter is on the base before the slice (7a0113f30a), and this diff does not touch it. The repaired branch therefore acts on term-tagged (stored or imported) rows. Read, not run."
+      "what": "A term run reads only legacy rows tagged with its term. The product enrolment routes leave term_id NULL (stated in enrollment-active-year-guard.ts:16, and noted by the earlier verifier). So a learner whose legacy row is untagged, and who has no placed membership begun by the term end, is neither billed nor refused by a term run. The repaired path therefore acts on term-tagged (stored or imported) rows. Read, not run.",
+      "why_not_blocking": "The same filter is on the base before the slice (7a0113f30a), this diff does not touch it, and it is outside the one point checked."
     },
     {
       "kind": "money, not from this diff, owner question",
       "file": "backend/src/enrolment-read/fee-roster.helper.ts",
       "line": 95,
       "severity": "medium",
-      "what": "unspokenFor counts a legacy row of any term of the year. An unplaced member (cohort not linked) whose only row is for another term or untagged is not captured and gets no refusal line in a term run. It matches FR-015's words (refused item for 'unplaced, no legacy row'), but the same learner would be billed if the cohort were linked, against 'no learner leaves ... a fee run ... because a link is unpublished'. The repair report lists it under not_done. Read, not run."
+      "what": "unspokenFor counts a legacy row of any term of the year. An unplaced member (cohort not linked) whose only row is for another term or untagged is not captured and gets no refusal line in a term run. It matches FR-015's words (refused item for 'unplaced, no legacy row'), but the same learner would be billed if the cohort were linked, against 'no learner leaves ... a fee run ... because a link is unpublished'. The repair report lists it under not_done. Read, not run.",
+      "why_not_blocking": "This diff does not touch it, it concerns unplaced (not placed) members, and it bills as a learner with no membership is billed."
     },
     {
       "kind": "money, spec behaviour, owner question",

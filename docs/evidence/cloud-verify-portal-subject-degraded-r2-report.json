@@ -1,0 +1,89 @@
+{
+  "verdict": "FIX",
+  "head": "f0685cbb93",
+  "base_note": "fix/portal-subject-degraded-20261223 is at the pinned head f0685cbb93. dev is at c2d77b06ce; the subject screen folder, apps/portal/src/lib and pages/academic/versions do not differ between d01e226abb and c2d77b06ce.",
+  "method": "Read of the repair diff (33b48c9293..f0685cbb93), the page, the two new files, query-core 5.108.4 in node_modules and the server compare-and-set. Ran the locale screen tests, the spec test that feature 24 names for the supersede action, and the portal type check. No probe, mutant or new test (owner order), so H2 is established by reading. No browser run. No MCP tool or connector call. Work was done in separate git worktrees because a repository hook refused 'git checkout -b'.",
+  "criteria": [
+    {
+      "n": 1,
+      "question": "F1 closed with the application client's query defaults: reconnect, flaky reconnects, a read in flight while the period changes, a reconnect whose re-read fails.",
+      "result": "NOT MET",
+      "file_line": "apps/portal/src/pages/settings/locale-policy/useSubjectReads.ts:39-70",
+      "detail": "Closed for data already loaded. Reconnect: the hook overrides staleTime and refetchOnMount (39-44), invalidates on each period (63-66) and calls current only an answer asked in this period (68-69). Flaky reconnects with data: each invalidation cancels and restarts the fetch (query-core query.ts:720-722). Failed re-read: the label stays and the cells read Unknown. Not closed for a first read still in flight when the period changes: see H2."
+    },
+    {
+      "n": 2,
+      "question": "F2 closed: slow, refused, failed, offline: never No without an answer; the cause and a retry show.",
+      "result": "NOT MET for one path",
+      "file_line": "useSubjectReads.ts:69-70, 84-91; SubjectVersionsPage.tsx:163-176",
+      "detail": "Slow, refused, failed and offline hold: No is written only from a successful, complete, current-period answer (89), and a failed in-force read shows its cause and a retry. In the H2 path the screen says Checking with nothing in flight, and shows no cause and no retry. One brief exception to No, LOW, in follow_ups."
+    },
+    {
+      "n": 3,
+      "question": "A stale row is never actionable; nothing is claimed in force from stale data.",
+      "result": "MET by the server refusal; the portal leaves the controls enabled",
+      "file_line": "SubjectVersionsPage.tsx:219-230; backend/src/locale-policy/locale-policy-subject.helper.ts:98-119; locale-policy-subject-effects.helper.ts:102, 144",
+      "detail": "Online, after a reconnect whose re-read is pending or failed, Archive and supersede stay enabled on rows labelled out of date. Both send base_version_no and the server closes only a row still active at that version, else STALE_BASE_VERSION. No in-force claim is made from an earlier period's answer."
+    },
+    {
+      "n": 4,
+      "question": "The extra changes are right: 5xx indeterminate, history disabled offline, 403 keeps no rows.",
+      "result": "MET",
+      "file_line": "subjectRefusals.ts:5-8; SubjectVersionsPage.tsx:146-149; useSubjectReads.ts:72-79",
+      "detail": "All three do what they say for create, archive, the switch and the list read. Supersede on the same screen still calls a 5xx refused (follow_ups); this diff did not change it."
+    },
+    {
+      "n": 5,
+      "question": "Do the new cases cover BP-GLOBAL-AC-005 for this screen without asserting less than it says?",
+      "result": "NOT MET",
+      "file_line": "apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:230-341",
+      "detail": "No case has a read in flight across a period change, or two reconnects. The 're-read fails' case is titled 'with the cause and a retry' but asserts only the retry button, not the cause. The list-403 case asserts the rows are gone, not that the denial is shown. 5xx on a write is covered with 502 on create and archive only; a 5xx supersede is not covered."
+    }
+  ],
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "kind": "the repair turns a spec test red",
+      "file_line": "apps/portal/src/tests/version-actions/portal-version-actions.test.tsx:138; useSubjectReads.ts:50, 79",
+      "what": "Case 'J050 > keeps a revoked open draft and refuses a forged form submission' fails at f0685cbb93 (30 of 31) and passes at 33b48c9293 (31 of 31). The repair changed the cached value under 'locale-subjects' from the page to { asked, page }. The test writes the old page shape into that key, so the rows and the open form leave the screen. features/feature-24-locale-policy.md:86 names this file as the proof of the supersede action (FR-013.a). It is outside the two locale-policy test folders, so the builder's 68 of 68 did not run it. This is a broken proof, not a permission bypass: VersionTransitionAction.tsx:56 is unchanged and no product code writes this key in the old shape.",
+      "fix": "At line 138 seed { asked: 0, page: { data, meta } } for the subject scenario only (the level and academic scenarios keep their shape), and list it under changed_assertions; or keep the cached value as the page and hold the period elsewhere."
+    },
+    {
+      "id": "H2",
+      "severity": "HIGH",
+      "kind": "a first read in flight across a period change is never accepted (by reading)",
+      "file_line": "useSubjectReads.ts:49, 58, 63-69, 84; node_modules/@tanstack/query-core/src/query.ts:713-729, 636-655",
+      "what": "query-core cancels an in-flight fetch for a refetch only when the query already has data; otherwise it returns the same promise. That promise captured 'asked' under the earlier period, so when it succeeds asked !== period for good. Two ordinary paths on a slow network: (a) offline then online while the first load is still pending and then succeeds; (b) leave the screen during the first load and come back before it ends (the unmounted query keeps fetching and the new visit reuses it). Result: the list, just loaded, is labelled 'may be out of date', every row reads Checking and the sentence says it is checking, with no request in flight, no cause and no retry (failed is false because neither query errored). The in-force column recovers only by another reconnect, a later visit or a reload. Nothing false is claimed, but the screen never answers.",
+      "fix": "When a read has succeeded, is not fetching and its asked is not this period, refetch it (an effect in the hook); or cancelQueries for both keys before invalidating. Add a case that holds the first answer, fires offline and online, releases it, and expects a current answer; and one that unmounts and remounts while it is held."
+    }
+  ],
+  "follow_ups": [
+    "MEDIUM, not introduced here: LocaleTransitionActions.tsx:9-17 - a 5xx on supersede says 'The new version was refused', although the outcome is unknown (BP-GLOBAL-AC-005 keeps indeterminate apart from rejected). The intent is kept, so an unchanged retry does not write twice.",
+    "LOW: apps/portal/src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx:36-77 - the online-only source scan does not read useSubjectReads.ts or subjectRefusals.ts.",
+    "LOW, by reading: after a create, the in-force answer from before it stays current while its refetch is in flight (useSubjectReads.ts:69, 89); if the list lands first the new row reads No until the in-force read lands.",
+    "LOW, carried over: SubjectVersionsPage.tsx:178 - an archive refusal is shown as severity info, role status, not as an alert."
+  ],
+  "six_point_bar": {
+    "item": "BP-ACADEMIC-SUBJECT-001 AC-005, subject screen",
+    "1_real_route_or_routed_screen": "Does not hold for the new cases: they render the page component with backendApi mocked.",
+    "2_backend_admits_stored_holder": "Not examined: no backend change.",
+    "3_capability_id_emitted": "Not examined here; the diff changes no capability id.",
+    "4_stored_record_by_product_routes": "Not examined.",
+    "5_way_in": "Not re-examined; the diff changes no route or menu entry. The first report found it holds by reading.",
+    "6_record_producible": "The create form is on this screen; backend admission not examined."
+  },
+  "checks": {
+    "locale_screen_tests": "vitest run src/pages/settings/locale-policy/: Test Files  6 passed (6) / Tests  68 passed (68). src/tests/pages/settings/locale-policy/: Test Files  2 passed (2) / Tests  11 passed (11).",
+    "spec_test_supersede": "vitest run src/tests/version-actions/portal-version-actions.test.tsx at f0685cbb93: Tests  1 failed | 30 passed (31). At 33b48c9293: Tests  31 passed (31).",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "unbounded_queries": "pending: run after the first push",
+    "god_files": "pending: run after the first push"
+  },
+  "not_done": [
+    "No browser or device run.",
+    "H2 not reproduced by a test (no verifier probes under the owner order).",
+    "Other tests that mount this page (src/tests/unsaved-input/locale-round2 and pending-snapshots-round2) were not run: they are not among the locale screen tests.",
+    "Backend admission and capability emission (bar points 2 to 4) not examined."
+  ]
+}

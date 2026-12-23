@@ -126,16 +126,17 @@
       "finding": "Delete records of failed provisioning only; not a rights erasure."
     }
   ],
-  "changed_assertions": [],
-  "changed_fixtures": [
-    "backend/src/gdpr/gdpr-erasure.service.spec.ts: mock answers 'nobody held' (new hoisted helper withNobodyHeld; line numbers above it are unchanged because scripts/tenancy-identity-lifecycle-allowlist.json cites test names by line). No assertion changed.",
-    "backend/src/gdpr/gdpr.service.spec.ts: same empty hold and identity reads added to the mock. No assertion changed."
+  "changed_assertions": [
+    "No assertion changed. Fixture only: backend/src/gdpr/gdpr-erasure.service.spec.ts, the mock answers 'nobody held' (new hoisted helper withNobodyHeld; lines above it are unchanged because scripts/tenancy-identity-lifecycle-allowlist.json cites test names by line).",
+    "No assertion changed. Fixture only: backend/src/gdpr/gdpr.service.spec.ts, the same empty hold and identity reads added to the mock."
   ],
   "commits": [
     "6a46e4c058a1f843826b05a14989b3481637a2ee spec(feature-83): a legal hold wins over erasure",
     "8a97b233402f0aab9f852131ee4ecef2422d03d2 test(gdpr): an erasure of a held person must be refused (failing)",
     "87180e61f262105d3a7ddadf4e86b3f395722adf fix(gdpr): refuse the erasure of a person under a legal hold",
-    "plus the commit that adds this report"
+    "72be96ff2 docs(evidence): report for the erasure legal-hold brief",
+    "d2bae7ec9 test(gdpr): type the legal-hold fixture instead of casting it (removes a type cast the rules forbid from the new spec)",
+    "plus the commit that updates this report"
   ],
   "checks": [
     "jest src/gdpr src/platform/tenant-lifecycle/legal-holds src/common/errors: 32 suites, 320 of 320 tests pass",

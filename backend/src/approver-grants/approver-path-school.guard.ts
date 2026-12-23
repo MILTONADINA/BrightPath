@@ -3,6 +3,7 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import { canonicalSchoolId } from '../auth/canonical-ids.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 type PathSchoolRequest = {
@@ -21,10 +22,10 @@ type PathSchoolRequest = {
 export class ApproverPathSchoolGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<PathSchoolRequest>();
-    const school = request.params.organizationId?.toLowerCase();
+    const school = request.params.organizationId;
     request.organizationScope = {
       tenantWide: false,
-      organizationIds: school ? [school] : [],
+      organizationIds: school ? [canonicalSchoolId(school)] : [],
     };
     return true;
   }

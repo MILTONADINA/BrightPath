@@ -57,7 +57,7 @@ import {
   FAMILY,
   NOW,
   PERSON,
-  SCHOOL,
+  SCHOOL as FIXTURE_SCHOOL,
   SIBLING,
   TENANT,
   world,
@@ -83,6 +83,7 @@ const OPERATIONS = {
 const ALL = Object.values(OPERATIONS);
 /** Ids with hex letters, so that capitals differ. */
 const BOSS = 'fedcbafe-dcba-4fed-8cba-fedcbafedcba';
+const SCHOOL = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
 
 const owner = testSigner('owner-approver-routes');
 const stranger = testSigner('not-in-the-boot-policy');
@@ -239,6 +240,11 @@ beforeEach(async () => {
     if (row.user_id === ADMIN) row.user_id = BOSS;
   for (const row of w.db.access_grants.rows)
     if (row.principal_id === ADMIN) row.principal_id = BOSS;
+  for (const row of w.db.organizations.rows)
+    if (row.id === FIXTURE_SCHOOL) row.id = SCHOOL;
+  for (const table of [w.db.user_roles, w.db.access_grants])
+    for (const row of table.rows)
+      if (row.organization_id === FIXTURE_SCHOOL) row.organization_id = SCHOOL;
   const moduleRef = await Test.createTestingModule({
     imports: [CeremoniesModule, ApproverGrantsHttpModule],
   })
@@ -449,6 +455,16 @@ describe('tenant, school and self predicates behind the release (FR-039)', () =>
       expect(nominations()).toHaveLength(0);
     },
   );
+
+  it('answers the session school sent in capitals as in lower case', async () => {
+    manifests = [manifest(ALL)];
+    const capitals = SCHOOL.toUpperCase();
+    const made = await name({}, capitals).expect(201);
+    const listed = await list(capitals).expect(200);
+    expect(listed.body.items).toMatchObject([{ id: made.body.id }]);
+    await withdraw(made.body.id, capitals).expect(201);
+    expect(denials).toEqual([]);
+  });
 
   it.each([BOSS, BOSS.toUpperCase()])(
     'nobody names themselves, sent as %s',

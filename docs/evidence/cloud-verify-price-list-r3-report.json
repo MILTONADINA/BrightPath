@@ -1,0 +1,986 @@
+{
+ "verdict": "FIX",
+ "verdict_line": "FIX: do not join this branch to the next batch. Students with status active are not billed (F1), a far-future version cannot be corrected (F2), four repository checks turn red (F5), and latent approval bypasses remain (F3, F4).",
+ "task": "lead-verify-price-list-r3",
+ "reviewed": {
+  "branch_base": "1ff0723bee",
+  "round_3": "6fb89363f1..6f42399922",
+  "head": "6f4239992296b04b91074f2f2e0f3ff0c716042b"
+ },
+ "changes_to_product": "none; this report is the only file on the verifier branch",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "HIGH (money, undercharge)",
+   "file": "supabase/migrations/20261223211001_platform_school_offers.sql:108",
+   "failing_scenario": "The student count takes only enrolments with status 'enrolled'. The canonical current set is ['active','enrolled'] (backend/src/students/enrollment-status.ts:10-31, which says production rows still hold 'active'), and no migration rewrites those rows. A tenant with 1000 current students (900 'active', 100 'enrolled') is offered for 100.",
+   "evidence": "probe-count on the replayed chain: active_students \"100\", amount_minor \"1000000\" (KES 10,000.00 where KES 100,000.00 is due). The builder's offer_counts_withdrawn mutant never had an 'active' row.",
+   "smallest_repair": "e.status IN ('enrolled','active') at line 108, plus a test with a legacy 'active' row."
+  },
+  {
+   "id": "F2",
+   "severity": "HIGH (money, no recovery)",
+   "file": "supabase/migrations/20261223211000_platform_price_list_lifecycle.sql:159-163; backend/src/platform-pricing/dto/price-list.dto.ts:103; supabase/migrations/20261222135000_platform_pricing.sql:182,273",
+   "failing_scenario": "No upper bound on effective_at. One two-operator typo (year 2126) on any of the three kinds makes every later correction of that kind effective_not_later. No withdraw or retire operation exists and the tables are append-only. A single unapproved platform_pricing_publish call by the backend role (effective 2999) blocks every later two-operator approval of that kind in the same way, because `latest` includes unapproved versions.",
+   "evidence": "probe-lists: region_map effective 2126 approved, then every later correction refused effective_not_later.",
+   "smallest_repair": "Bound effective_at to a horizon in platform_price_draft and platform_price_approve; compare only against approved versions or revoke platform_pricing_publish from service_role; add a two-operator withdraw for a not-yet-effective version."
+  },
+  {
+   "id": "F3",
+   "severity": "HIGH once wired; latent today",
+   "file": "backend/src/tenancy-lifecycle/commercial-offer.service.ts:127 (reached from commercial-offer.controller.ts:96-115)",
+   "failing_scenario": "A price-list draft offer can be approved through the existing POST /platform/commercial-offers/:id/approve, which knows nothing of the price list: no price_superseded check and no platform_school_offer_approvals row. The superseded price then activates. This confirms the builder's 'could approve'.",
+   "evidence": "probe-offers P2: pricing route refused price_superseded; CommercialOfferService.approve allowed the same draft, 0 approval rows, activation reached state active at the superseded price. Latent only because saas.catalog.approve has no grant source (backend/src/auth/role-grants/role-grant-module-adapters.ts:22-28).",
+   "smallest_repair": "A database trigger that lets a commercial_offers row present in platform_school_offers move draft->approved only when platform_school_offer_approve recorded the approval fact (or the existing service refuses such rows)."
+  },
+  {
+   "id": "F4",
+   "severity": "HIGH once wired; latent today",
+   "file": "supabase/migrations/20261222135000_platform_pricing.sql:168-182 (publish), 190-233 (public_prices, quote, accept), 273 (grants)",
+   "failing_scenario": "Round 1's public price, quote and accept read ANY published version, approved or not, and platform_pricing_publish needs no second person and is executable by service_role.",
+   "evidence": "probe-lists AC4: service_role alone published KENYA unit 1; the approved reader still said 10000, public_prices said 1, quote(KE,1000) returned 1000 with the unapproved version id, accept was stored and cannot be deleted. anon and authenticated have no EXECUTE; no application code calls these today (PlatformPricingService is not a module provider, no controller, module not in AppModule).",
+   "smallest_repair": "Make public_prices/quote/accept join platform_price_approvals (as platform_price_in_force does) and revoke platform_pricing_publish EXECUTE from service_role, before anything is wired."
+  },
+  {
+   "id": "F5",
+   "severity": "BLOCKER for joining the batch",
+   "file": "supabase/migrations/20261223211000_platform_price_list_lifecycle.sql; supabase/migrations/20261223211001_platform_school_offers.sql; supabase/migrations/20261222135000_platform_pricing.sql",
+   "failing_scenario": "Four repository checks that pass on the branch base 1ff0723bee fail on 6f42399922.",
+   "evidence": "node scripts/check-migration-rls.mjs: FAIL (dynamic EXECUTE in 20261222135000; unclassified no-tenant_id for platform_price_drafts, _approvals, _list_versions, platform_pricing_publications, region_map_versions, trial_term_versions). check-migration-review: 6 SCOPE_INVALID MISSING_TENANT_WITHOUT_CLOSED_CLASS. generate-operation-catalogue --check: STALE backend/operation-catalogue.json. check-restore-note-dependencies: new problem '20261110124452_36_tenancy_lifecycle.sql: revert first 20261223211001_platform_school_offers'. The round-3 base 6fb89363f1 already failed migration RLS and review with the four round-1 tables; round 3 adds two.",
+   "smallest_repair": "The owners of those lanes classify the six tables (closed catalogue class), regenerate the operation catalogue and add the restore note, in the same batch merge. The builder's lane does not allow these files."
+  },
+  {
+   "id": "F6",
+   "severity": "MEDIUM (untested guards)",
+   "file": "supabase/migrations/20261223211000_platform_price_list_lifecycle.sql; supabase/migrations/20261223211001_platform_school_offers.sql; docs/evidence/platform-price-list-lifecycle.test.mjs",
+   "failing_scenario": "Removing these guards changes behaviour and no test fails: past-dated draft accepted; a reused idempotency key with a different payload returns the first draft; a future region map (and by symmetry trial terms) is in force at once; an archived school gets an offer; deleted enrolments are billed; an offer is approved on a superseded region map or trial terms; an expired offer is approved; a reused approve key answers success for an unapproved offer. Also, no gate, CI job or package script runs any platform-price-list proof, so NO SQL guard in either new migration has a collected test.",
+   "evidence": "sql-mutants.py: 45 extra mutants, 16 killed, 29 survived (refusal_mutants.sql_extra). grep for 'platform-price-list' in scripts, .github, package.json and backend configs: no hit.",
+   "smallest_repair": "Move the lifecycle proof into a collected suite and add one case per surviving real guard."
+  },
+  {
+   "id": "F7",
+   "severity": "MEDIUM (untested guards)",
+   "file": "backend/src/platform-pricing/price-list.service.spec.ts:114-147; price-list.controller.spec.ts",
+   "failing_scenario": "Five refusal mutants in the services crash the Jest worker without a named failing test, because two tests (lines 114-132 and 134-147) create their rejected promises before awaiting any. Twelve other TypeScript mutants survive, including the impersonation refusal (requestGrantPrincipalId) on list_draft, list_approve, offer_draft and offer_approve and the idempotency key validators on both approve routes and the offer draft.",
+   "evidence": "ts-mutants.py: 41 mutants, 24 killed by name, 5 crash only, 12 survived. Repair checked in a scratch copy: with `work` as thunks the spec is 13/13 unmutated and offer_draft_assert then fails that named test.",
+   "smallest_repair": "Make both arrays thunks (the repair was run for lines 114-132 only); add controller cases for an impersonated actor, malformed path ids and a missing or malformed idempotency_key, valid_from, tax_code, terms_ref, entitlements."
+  },
+  {
+   "id": "F8",
+   "severity": "MEDIUM (defence in depth)",
+   "file": "supabase/migrations/20261223211001_platform_school_offers.sql:170-184",
+   "failing_scenario": "platform_school_offer_approve compares the three price version ids but not the offer row it approves with the priced link. A draft commercial_offers row is mutable and service_role may UPDATE it: price set to 1.00 per 'year', then approved by the second operator and activated at 1. No product code edits drafts today.",
+   "evidence": "probe-offers P1: approve allowed; response price_amount \"1.00\" with amount_minor \"1000000\"; activation succeeded.",
+   "smallest_repair": "Before the UPDATE at line 184 refuse unless price_amount*100 = link.amount_minor and currency and billing_period equal the link's."
+  },
+  {
+   "id": "F9",
+   "severity": "LOW to MEDIUM",
+   "file": "supabase/migrations/20261223211001_platform_school_offers.sql:170-184 and :85-89",
+   "failing_scenario": "Approval does not re-check what the draft checked: school archived or inactive, a second live school added, tenant currency changed, student count changed (100 to 500 approves at 100). An archived school's offer approves and activates. An approved offer stays activatable after its price is superseded, and valid_to 9999-12-31 is accepted.",
+   "evidence": "probe-offers P3, P4, C3.",
+   "smallest_repair": "Repeat the school, tenant and currency predicates inside approve; owner decision on recount, on activation of superseded offers and on a maximum validity."
+  },
+  {
+   "id": "F10",
+   "severity": "LOW to MEDIUM",
+   "file": "backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts:22; apps/portal/src/components/tenancy-lifecycle/TenantOffersPanel.tsx:42-46,73; packages/dart-sdk/lib/src/model/tenancy_lifecycle_activation_offer_dto.dart",
+   "failing_scenario": "'term' is now stored but not declared. The server response projection filters keys only, so the server passes it; the declared OpenAPI enum is wrong; the portal shows the raw word 'term'; the generated Dart built_value enum has no fallback and would throw on it (read from the generated code, not executed; not used by packages/dart-sdk/mobile or apps/flutter).",
+   "evidence": "probe-offers C5 returns billing_period 'term' from the activation read.",
+   "smallest_repair": "Add 'term' to OFFER_BILLING_PERIODS (or a separate read enum), regenerate, add the portal label."
+  },
+  {
+   "id": "F11",
+   "severity": "NOTE (lane)",
+   "file": "features/feature-36-tenancy-lifecycle.md; docs/security/inventories/crypto-inventory.json; supabase/migrations/20261223211001_platform_school_offers.sql",
+   "failing_scenario": "Changes outside the builder's four lanes: spec clauses, a regenerated crypto inventory, and a CHECK widening in the same migration as new tables. All three are declared by the builder. No assertion weakened or removed, no cast or suppression in product code, no pin, baseline or floor moved.",
+   "evidence": "git diff --name-status 1ff0723bee..6f42399922 (34 files; modified existing files: schema.prisma, crypto-inventory.json, feature-36).",
+   "smallest_repair": "None required beyond the owner of each file accepting it."
+  }
+ ],
+ "criteria": {
+  "AC1": {
+   "result": "PASS with doubts",
+   "evidence": "Lifecycle proof 10/10: drafter cannot approve (function and CHECK approved_by<>drafted_by), no-grant principal refused, one approval per draft (PK). Actor comes from the token (price-list.controller.ts:67,82), not the body. probe: grant status REVOKED -> NOT_GRANTED on draft and approve. Any live platform_operator grant may draft and approve (price-list-authority.ts:42-53 ignores the capability). Concurrent approval is structural only (advisory lock 223211, PK, unique intent): not run, and removing the locks fails no test."
+  },
+  "AC2": {
+   "result": "FIX",
+   "evidence": "platform_price_in_force (supabase/migrations/20261223211000_platform_price_list_lifecycle.sql:101-107) reads only approved and effective versions; lifecycle test 1 and 8 pass. The existing commercial-offers approve path bypasses supersession (F3); a future region or trial version filter is untested (F6)."
+  },
+  "AC3": {
+   "result": "FIX",
+   "evidence": "Price, currency, country and period are server-derived; foreign, group, currency-mismatch, multi-school cases refused; integer minor units exact with minimum (99999999999999 -> 999999999999.99, 750001 -> 7500.01). Student count is wrong for legacy 'active' rows (F1)."
+  },
+  "AC4": {
+   "result": "FIX",
+   "evidence": "Shown on the replayed chain; unreachable from the application today, HIGH once wired (F4, F2)."
+  },
+  "AC5": {
+   "result": "PASS (migration); readers gap",
+   "evidence": "probe-schema: before, 'term' refused 23514; after, the 3 existing rows are intact, 'term' accepted, 'week' refused; same constraint name, strictly wider; no later migration touches it. Readers: F10."
+  },
+  "AC6": {
+   "result": "PASS for the new tables",
+   "evidence": "probe-schema: all 9 pricing tables have RLS on, anon and authenticated nothing, service_role SELECT only, no-rewrite and no-truncate triggers; every function has search_path=pg_catalog, no PUBLIC/anon/authenticated EXECUTE; service_role insert, truncate and disable-trigger refused 42501. commercial_offers (pre-existing), where the offered money lives, stays writable by service_role (F8)."
+  },
+  "AC7": {
+   "result": "PASS with note",
+   "evidence": "Every changed file is listed in changed_files; out-of-lane items in F11. eslint on the 20 changed backend .ts files: exit 0."
+  },
+  "AC8": {
+   "result": "FIX",
+   "evidence": "Builder's 19 SQL mutants reproduce 19/19 killed (twice, unmutated 10/10) but are not collected by any gate. Guards with no failing test: F6, F7."
+  },
+  "AC9": {
+   "result": "DONE",
+   "evidence": "See doubts."
+  }
+ },
+ "refusal_mutants": {
+  "method": "One mutant at a time, file restored byte for byte, git status clean after each batch. SQL mutants run on a scratch copy of the lifecycle proof over the whole chain; TypeScript mutants run src/platform-pricing with --maxWorkers=2.",
+  "builder_sql_rerun": [
+   {
+    "name": "reader_takes_draft_publication",
+    "result": "KILLED",
+    "named_test": "not ok 1 - with no approved version nothing is in force, the reader refuses and no school offer can be created"
+   },
+   {
+    "name": "offer_no_approved",
+    "result": "KILLED",
+    "named_test": "not ok 1 - with no approved version nothing is in force, the reader refuses and no school offer can be created"
+   },
+   {
+    "name": "reader_takes_newest",
+    "result": "KILLED",
+    "named_test": "not ok 8 - a newer unapproved or not yet effective version is never read, and supersession refuses a stale offer"
+   },
+   {
+    "name": "self_approval",
+    "result": "KILLED",
+    "named_test": "not ok 3 - draft then second-operator approval: each write applies once and the drafter cannot approve"
+   },
+   {
+    "name": "draft_key_ignored",
+    "result": "KILLED",
+    "named_test": "not ok 3 - draft then second-operator approval: each write applies once and the drafter cannot approve"
+   },
+   {
+    "name": "draft_key_loose",
+    "result": "KILLED",
+    "named_test": "not ok 3 - draft then second-operator approval: each write applies once and the drafter cannot approve"
+   },
+   {
+    "name": "second_person_constraint",
+    "result": "KILLED",
+    "named_test": "not ok 4 - the database itself refuses a same-person approval row"
+   },
+   {
+    "name": "approve_key_loose",
+    "result": "KILLED",
+    "named_test": "not ok 3 - draft then second-operator approval: each write applies once and the drafter cannot approve"
+   },
+   {
+    "name": "drafts_rewritable",
+    "result": "KILLED",
+    "named_test": "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+   },
+   {
+    "name": "school_offers_rewritable",
+    "result": "KILLED",
+    "named_test": "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+   },
+   {
+    "name": "offer_approvals_truncatable",
+    "result": "KILLED",
+    "named_test": "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+   },
+   {
+    "name": "browser_reads_offers",
+    "result": "KILLED",
+    "named_test": "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+   },
+   {
+    "name": "browser_runs_approve",
+    "result": "KILLED",
+    "named_test": "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+   },
+   {
+    "name": "offer_self_approval",
+    "result": "KILLED",
+    "named_test": "not ok 5 - a school offer is priced from the approved version, needs a second operator and is what activation reads"
+   },
+   {
+    "name": "offer_counts_withdrawn",
+    "result": "KILLED",
+    "named_test": "not ok 5 - a school offer is priced from the approved version, needs a second operator and is what activation reads"
+   },
+   {
+    "name": "offer_minimum",
+    "result": "KILLED",
+    "named_test": "not ok 6 - a school below the minimum is offered the minimum"
+   },
+   {
+    "name": "offer_group_tenant",
+    "result": "KILLED",
+    "named_test": "not ok 7 - refusals: unknown school, group tenant, currency mismatch, unmapped country and stated terms"
+   },
+   {
+    "name": "offer_currency",
+    "result": "KILLED",
+    "named_test": "not ok 7 - refusals: unknown school, group tenant, currency mismatch, unmapped country and stated terms"
+   },
+   {
+    "name": "offer_superseded",
+    "result": "KILLED",
+    "named_test": "not ok 8 - a newer unapproved or not yet effective version is never read, and supersession refuses a stale offer"
+   }
+  ],
+  "sql_extra": [
+   {
+    "name": "draft_invalid_payload",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "draft_effective_past",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "draft_key_kind_payload_ignored",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "approve_not_found",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "approve_already_approved",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 3 - draft then second-operator approval: each write applies once and the drafter cannot approve"
+    ]
+   },
+   {
+    "name": "approve_effective_past",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "approve_effective_not_later",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "inforce_region_unapproved",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 1 - with no approved version nothing is in force, the reader refuses and no school offer can be created"
+    ]
+   },
+   {
+    "name": "inforce_trial_unapproved",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 1 - with no approved version nothing is in force, the reader refuses and no school offer can be created"
+    ]
+   },
+   {
+    "name": "inforce_region_future",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "inforce_trial_future",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_school_live_filter",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_counts_deleted_enrolment",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_counts_deleted_student",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 5 - a school offer is priced from the approved version, needs a second operator and is what activation reads"
+    ]
+   },
+   {
+    "name": "offer_count_not_distinct",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 5 - a school offer is priced from the approved version, needs a second operator and is what activation reads"
+    ]
+   },
+   {
+    "name": "offer_count_tenant_predicate",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 6 - a school below the minimum is offered the minimum"
+    ]
+   },
+   {
+    "name": "offer_amount_range",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_window",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 7 - refusals: unknown school, group tenant, currency mismatch, unmapped country and stated terms"
+    ]
+   },
+   {
+    "name": "offer_terms",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_country_unpriced",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 7 - refusals: unknown school, group tenant, currency mismatch, unmapped country and stated terms"
+    ]
+   },
+   {
+    "name": "offer_intent_replay_loose",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 5 - a school offer is priced from the approved version, needs a second operator and is what activation reads"
+    ]
+   },
+   {
+    "name": "offer_approve_not_draft",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approve_no_version",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approve_region_superseded",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approve_trial_superseded",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approve_window",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approve_intent_conflict",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "draft_lock_removed",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "approve_lock_removed",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_draft_lock_removed",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approve_lock_removed",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approve_row_lock_removed",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "approvals_rewritable",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+    ]
+   },
+   {
+    "name": "drafts_truncatable",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "offer_approvals_rewritable",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+    ]
+   },
+   {
+    "name": "browser_reads_drafts",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "backend_writes_approvals",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+    ]
+   },
+   {
+    "name": "backend_deletes_offers",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "anon_runs_offer_draft",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 10 - drafts, approvals and school offers are append-only and closed to browser roles"
+    ]
+   },
+   {
+    "name": "view_search_path_reset",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "terms_whole_block",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 7 - refusals: unknown school, group tenant, currency mismatch, unmapped country and stated terms"
+    ]
+   },
+   {
+    "name": "terms_tax_rate",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 7 - refusals: unknown school, group tenant, currency mismatch, unmapped country and stated terms"
+    ]
+   },
+   {
+    "name": "terms_entitlements",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "window_entitlement",
+    "result": "SURVIVED",
+    "failing_tests": []
+   },
+   {
+    "name": "audit_draft_row_removed",
+    "result": "KILLED",
+    "failing_tests": [
+     "not ok 5 - a school offer is priced from the approved version, needs a second operator and is what activation reads"
+    ]
+   }
+  ],
+  "sql_survivors_classified": {
+   "removal_lets_a_bad_case_through": [
+    "draft_effective_past",
+    "draft_key_kind_payload_ignored",
+    "inforce_region_future",
+    "offer_school_live_filter",
+    "offer_counts_deleted_enrolment",
+    "offer_approve_region_superseded",
+    "offer_approve_window",
+    "offer_approve_intent_conflict"
+   ],
+   "by_symmetry_not_probed": [
+    "inforce_trial_future",
+    "offer_approve_trial_superseded"
+   ],
+   "database_still_refuses_only_the_stable_code_is_lost": [
+    "draft_invalid_payload",
+    "approve_not_found",
+    "approve_effective_past",
+    "approve_effective_not_later",
+    "offer_approve_not_draft",
+    "offer_amount_range"
+   ],
+   "equivalent_or_unreachable": [
+    "offer_approve_no_version",
+    "drafts_truncatable"
+   ],
+   "locks_not_testable_on_one_connection": [
+    "draft_lock_removed",
+    "approve_lock_removed",
+    "offer_draft_lock_removed",
+    "offer_approve_lock_removed",
+    "offer_approve_row_lock_removed"
+   ],
+   "grant_or_setting_not_asserted": [
+    "browser_reads_drafts",
+    "backend_deletes_offers",
+    "view_search_path_reset"
+   ],
+   "other_untested": [
+    "offer_terms",
+    "terms_entitlements",
+    "window_entitlement"
+   ]
+  },
+  "ts": [
+   {
+    "name": "list_draft_assert",
+    "result": "KILLED",
+    "detail": "binds exactly the drafted fields, with the payload of the named kind only"
+   },
+   {
+    "name": "list_approve_assert",
+    "result": "CRASH_ONLY",
+    "detail": "Jest worker dies on an unhandled Error: refused; no named failing test"
+   },
+   {
+    "name": "list_list_assert",
+    "result": "CRASH_ONLY",
+    "detail": "Jest worker dies on an unhandled Error: refused; no named failing test"
+   },
+   {
+    "name": "list_inforce_assert",
+    "result": "CRASH_ONLY",
+    "detail": "Jest worker dies on an unhandled Error: refused; no named failing test"
+   },
+   {
+    "name": "list_default_authority",
+    "result": "CRASH_ONLY",
+    "detail": "Jest worker dies on an unhandled Error: refused; no named failing test"
+   },
+   {
+    "name": "list_limit_cap",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) bounds the page at 100, defaults it to 25 and binds the cursor"
+   },
+   {
+    "name": "offer_draft_assert",
+    "result": "CRASH_ONLY",
+    "detail": "Jest worker dies on an unhandled Error: refused; no named failing test"
+   },
+   {
+    "name": "offer_approve_assert",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) asks the approve capability for both approvals and binds draft or offer, actor and key"
+   },
+   {
+    "name": "offer_default_authority",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) a service built without an authority refuses"
+   },
+   {
+    "name": "offer_passthrough_request",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) sends only the stated terms of a school offer, never a price or a count"
+   },
+   {
+    "name": "authority_no_grant_check",
+    "result": "KILLED",
+    "detail": "price list authority (FR-032) refuses a principal with no live platform-operator grant, whatever its labels"
+   },
+   {
+    "name": "authority_denyall_admits",
+    "result": "KILLED",
+    "detail": "price list authority (FR-032) the default authority refuses both drafting and approving"
+   },
+   {
+    "name": "outcome_refusal_ignored",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) maps the refusal intent_conflict to LIFECYCLE.INTENT.CONFLICT"
+   },
+   {
+    "name": "outcome_unknown_reason",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) an unknown refusal or a missing document is an error, never a success"
+   },
+   {
+    "name": "outcome_row_count",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) an unknown refusal or a missing document is an error, never a success"
+   },
+   {
+    "name": "reader_partial_available",
+    "result": "KILLED",
+    "detail": "price list services (FR-031..FR-034) reads all three parts or none: a missing part is unavailable and refused"
+   },
+   {
+    "name": "list_guard_supabase",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) drafts, approves, lists and reads in force, passing the signed-in actor"
+   },
+   {
+    "name": "list_guard_operator",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) every route sits behind sign-in and a live operator grant; writes need MFA proof"
+   },
+   {
+    "name": "list_draft_mfa",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) every route sits behind sign-in and a live operator grant; writes need MFA proof"
+   },
+   {
+    "name": "list_approve_mfa",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) every route sits behind sign-in and a live operator grant; writes need MFA proof"
+   },
+   {
+    "name": "list_approve_uuidpipe",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) refuses a page above 100 and an id that is not an id"
+   },
+   {
+    "name": "list_approve_impersonation",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "list_draft_impersonation",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "offer_guard_supabase",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) drafts, approves, lists and reads in force, passing the signed-in actor"
+   },
+   {
+    "name": "offer_guard_operator",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) every route sits behind sign-in and a live operator grant; writes need MFA proof"
+   },
+   {
+    "name": "offer_draft_mfa",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) every route sits behind sign-in and a live operator grant; writes need MFA proof"
+   },
+   {
+    "name": "offer_approve_mfa",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) every route sits behind sign-in and a live operator grant; writes need MFA proof"
+   },
+   {
+    "name": "offer_draft_uuidpipe",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "offer_approve_uuidpipe",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "offer_draft_impersonation",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "offer_approve_impersonation",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "dto_list_intent",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) refuses a missing idempotency key with 400"
+   },
+   {
+    "name": "dto_approve_intent",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "dto_minor_pattern",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) refuses a decimal point in minor units with 400"
+   },
+   {
+    "name": "dto_offer_tax_rate",
+    "result": "KILLED",
+    "detail": "price list routes (FR-031, FR-032) refuses an offer draft with a tax rate of one"
+   },
+   {
+    "name": "dto_offer_intent",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "dto_offer_valid_from",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "dto_offer_tax_code",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "dto_offer_terms_ref",
+    "result": "SURVIVED",
+    "detail": "54 passed"
+   },
+   {
+    "name": "dto_offer_entitlements",
+    "result": "SURVIVED",
+    "detail": "all tests pass once the mutant compiles"
+   },
+   {
+    "name": "module_authority_binding",
+    "result": "KILLED",
+    "detail": "PlatformPricingModule binds the authority to the operator-grant adapter and exports the billing reader"
+   }
+  ],
+  "ts_note": "CRASH_ONLY is detection by a dead worker, not by a named test (F7). list_list_assert, list_inforce_assert and offer_draft_assert pass every other test when lines 114-132 are filtered out."
+ },
+ "doubts": [
+  {
+   "doubt": "Legacy enrolment statuses are left out of the bill",
+   "test": "probe-count",
+   "result": "CONFIRMED, F1"
+  },
+  {
+   "doubt": "A far-future version bricks later corrections",
+   "test": "probe-lists",
+   "result": "CONFIRMED, F2"
+  },
+  {
+   "doubt": "The existing approve route skips supersession",
+   "test": "probe-offers P2",
+   "result": "CONFIRMED, F3"
+  },
+  {
+   "doubt": "A draft offer row can be edited before approval",
+   "test": "probe-offers P1",
+   "result": "CONFIRMED (database level), F8"
+  },
+  {
+   "doubt": "State changes between draft and approval",
+   "test": "probe-offers P4",
+   "result": "CONFIRMED, F9"
+  },
+  {
+   "doubt": "Activation of an offer for an archived school",
+   "test": "probe-offers C3",
+   "result": "CONFIRMED, F9"
+  },
+  {
+   "doubt": "Approved offer survives a later price change",
+   "test": "probe-offers P3",
+   "result": "CONFIRMED as behaviour; FR-029 and FR-034 only require approval to refuse. Owner question"
+  },
+  {
+   "doubt": "Older draft approved after a newer approval",
+   "test": "probe-lists C4",
+   "result": "Allowed, but activation choices show only the latest version. Not a finding"
+  },
+  {
+   "doubt": "A wrong approved future price cannot be superseded",
+   "test": "probe D-ORDER",
+   "result": "Refuted: a version effective 1 ms later is accepted (near-term dates)"
+  },
+  {
+   "doubt": "Late approval of a past effective date",
+   "test": "probe D-PAST",
+   "result": "Refuted: effective_in_past"
+  },
+  {
+   "doubt": "Rounding between minor units and numeric(14,2)",
+   "test": "probe D-ROUND",
+   "result": "Refuted: exact at 750001 and at the limit"
+  },
+  {
+   "doubt": "Payload semantics are not validated by the database",
+   "test": "probe D-PAYLOAD",
+   "result": "KENYA priced in USD per month is accepted; a region map with only KE fails closed. Two operators are the only control. Owner question"
+  },
+  {
+   "doubt": "Suspended or cancelled tenants",
+   "test": "probe-offers P5",
+   "result": "A draft offer is created for both. Owner question"
+  },
+  {
+   "doubt": "Zero students",
+   "test": "probe-offers P5",
+   "result": "Offered the minimum 750000. Matches the minimum rule"
+  },
+  {
+   "doubt": "Tax rate accepted while price_amount excludes tax",
+   "test": "probe-offers P6",
+   "result": "tax_rate 0.16 stored, price_amount untaxed. Owner question"
+  },
+  {
+   "doubt": "Idempotent replays and key reuse",
+   "test": "probe-offers P7",
+   "result": "Refuted: replays answer the same, one row, other school gets intent_conflict"
+  },
+  {
+   "doubt": "Price draft and approve write no platform audit-chain fact",
+   "test": "grep for appendPlatformOperatorAuditFact",
+   "result": "True, but the function has no caller anywhere. Not a finding"
+  },
+  {
+   "doubt": "Any live operator grant admits, whatever its operations",
+   "test": "price-list-authority.ts:42-53 and probe P8",
+   "result": "True and disclosed by the builder. Owner question"
+  }
+ ],
+ "commands": [
+  {
+   "command": "CI=true pnpm install --frozen-lockfile --prefer-offline",
+   "last_line": "Done in 1m 21.7s"
+  },
+  {
+   "command": "node --test lifecycle proof (unmutated)",
+   "last_line": "# tests 10 # pass 10 # fail 0"
+  },
+  {
+   "command": "node docs/evidence/platform-price-list-lifecycle-mutations.mjs",
+   "last_line": "SURVIVORS: 0; UNMUTATED EXIT: 0"
+  },
+  {
+   "command": "node --test platform-price-list-persistence.test.mjs",
+   "last_line": "26 tests, 26 pass"
+  },
+  {
+   "command": "npx jest src/platform-pricing --maxWorkers=2 --coverage",
+   "last_line": "5 suites, 54/54; statements 256/256, branches 70/86 (81.39%), functions 44/44, lines 236/236"
+  },
+  {
+   "command": "eslint on the 20 changed backend .ts files",
+   "last_line": "exit 0"
+  },
+  {
+   "command": "node scripts/check-release-catalogue (reads the stale operation catalogue)",
+   "last_line": "entries=176 failures=0 unmapped_new=0"
+  },
+  {
+   "command": "node scripts/check-tenancy-invariants",
+   "last_line": "exit 0, 114 current / 114 recorded"
+  },
+  {
+   "command": "node scripts/check-spec-traceability",
+   "last_line": "PASS"
+  },
+  {
+   "command": "node scripts/security-inventories --check",
+   "last_line": "current"
+  },
+  {
+   "command": "node scripts/check-prisma-applied-native-types",
+   "last_line": "PASS (3106 types / 474 tables)"
+  },
+  {
+   "command": "node scripts/check-migration-rls.mjs",
+   "last_line": "FAIL (branch-caused, F5)"
+  },
+  {
+   "command": "node scripts/check-migration-review",
+   "last_line": "FAIL, 6 SCOPE_INVALID (branch-caused, F5)"
+  },
+  {
+   "command": "node scripts/generate-operation-catalogue.mjs --check",
+   "last_line": "STALE: backend/operation-catalogue.json (branch-caused, F5)"
+  },
+  {
+   "command": "node scripts/check-restore-note-dependencies",
+   "last_line": "2 problems, 1 branch-caused (F5), 1 inherited"
+  },
+  {
+   "command": "jest release-catalogue + census specs",
+   "last_line": "2 failed, 457 passed, 459 total (INHERITED)"
+  },
+  {
+   "command": "jest -c jest.repo-contract.config.js",
+   "last_line": "2 failed, 514 passed, 516 total (INHERITED)"
+  },
+  {
+   "command": "node --test preflight_g3_4_*.test.mjs",
+   "last_line": "3/3 fail 316 !== 307 (INHERITED)"
+  }
+ ],
+ "inherited_red": [
+  "release-catalogue-list-paging.census.spec.ts and release-catalogue-rows-views.spec.ts (row 41): same 2 failures on base 1ff0723bee",
+  "surface-repo-conformance FR-011 openapi.json digest and release-authority boot-baseline-v2: same 2 failures on base",
+  "preflight_g3_4 census 316 !== 307: identical on base",
+  "restore note 20261110124439 <- 20261222091000: present on both bases"
+ ],
+ "could_not_check": [
+  "Concurrent draft or approval on multi-connection PostgreSQL (in-process database is single-connection)",
+  "Docker, the real-PostgreSQL finance regression scripts, staging, devices (not allowed in the cloud)",
+  "semgrep (not installed)",
+  "Dart enum behaviour (read, not executed)",
+  "HTTP end to end through the application (PlatformPricingModule is not in AppModule)",
+  "Whole-backend type check (brief forbids), so no tsc run; whole-backend coverage",
+  "mem-guard.py, the RAG index and tools or queues outside the repository",
+  "How many production enrolment rows still hold status active (no database access)"
+ ],
+ "not_done_in_cloud": [
+  "Docker",
+  "real-PostgreSQL regression scripts",
+  "staging",
+  "devices",
+  "mem-guard.py",
+  "RAG index",
+  "outside tools and queues"
+ ],
+ "predecessor_answered": "none",
+ "list_c_authorized": "none",
+ "changed_files": [
+  "M\tbackend/prisma/schema.prisma",
+  "A\tbackend/src/platform-pricing/approved-price.reader.ts",
+  "A\tbackend/src/platform-pricing/dto/price-list.dto.ts",
+  "A\tbackend/src/platform-pricing/dto/school-offer.dto.ts",
+  "A\tbackend/src/platform-pricing/platform-pricing.module.spec.ts",
+  "A\tbackend/src/platform-pricing/platform-pricing.module.ts",
+  "A\tbackend/src/platform-pricing/platform-pricing.port.ts",
+  "A\tbackend/src/platform-pricing/platform-pricing.service.spec.ts",
+  "A\tbackend/src/platform-pricing/platform-pricing.service.ts",
+  "A\tbackend/src/platform-pricing/platform-pricing.types.ts",
+  "A\tbackend/src/platform-pricing/postgres-pricing.adapter.ts",
+  "A\tbackend/src/platform-pricing/price-list-authority.spec.ts",
+  "A\tbackend/src/platform-pricing/price-list-authority.ts",
+  "A\tbackend/src/platform-pricing/price-list-outcome.helper.ts",
+  "A\tbackend/src/platform-pricing/price-list.controller.spec.ts",
+  "A\tbackend/src/platform-pricing/price-list.controller.ts",
+  "A\tbackend/src/platform-pricing/price-list.service.spec.ts",
+  "A\tbackend/src/platform-pricing/price-list.service.ts",
+  "A\tbackend/src/platform-pricing/price-list.types.ts",
+  "A\tbackend/src/platform-pricing/school-offer.controller.ts",
+  "A\tbackend/src/platform-pricing/school-offer.service.ts",
+  "A\tdocs/evidence/platform-price-list-20261222.md",
+  "A\tdocs/evidence/platform-price-list-lifecycle-mutations.mjs",
+  "A\tdocs/evidence/platform-price-list-lifecycle.test.mjs",
+  "A\tdocs/evidence/platform-price-list-mutations.mjs",
+  "A\tdocs/evidence/platform-price-list-persistence.test.mjs",
+  "A\tdocs/evidence/platform-price-list-r2-report.json",
+  "A\tdocs/evidence/platform-price-list-r3-report.json",
+  "M\tdocs/security/inventories/crypto-inventory.json",
+  "M\tfeatures/feature-36-tenancy-lifecycle.md",
+  "A\tsupabase/migrations/20261222135000_platform_pricing.sql",
+  "A\tsupabase/migrations/20261222135001_platform_pricing_seed.sql",
+  "A\tsupabase/migrations/20261223211000_platform_price_list_lifecycle.sql",
+  "A\tsupabase/migrations/20261223211001_platform_school_offers.sql"
+ ],
+ "lessons": [
+  "A spec that builds rejected promises before awaiting them turns a removed guard into a worker crash with no test name. Build thunks.",
+  "A SQL proof under docs/evidence is not a gate: its mutation proof does not protect the next change.",
+  "A test fixture that writes only the new status value cannot see that the old one is still current.",
+  "pnpm install runs the prepare script, which sets the clone's local core.hooksPath=.husky (not a tracked change)."
+ ]
+}

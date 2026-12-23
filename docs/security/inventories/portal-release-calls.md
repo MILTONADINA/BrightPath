@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=88 UNCATALOGUED=4420 NOT-ENABLED=621; unsuppressed failures=5041. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=87 UNCATALOGUED=4425 NOT-ENABLED=621; unsuppressed failures=5046. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -421,10 +421,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentReadController_list | GET /api/v1/academic/assessments | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentDefinitionList.tsx:55 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentAssignmentsController_holders | GET /api/v1/academic/assessment-assignments/holders | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentDefinitionValueFields.tsx:42 |
 | AssessmentDefinitionsPage / /academic/assessment-definitions | AcademicAssessmentReadController_versions | GET /api/v1/academic/assessments/:id/versions | — | no | UNCATALOGUED | apps/portal/src/pages/academic/AssessmentVersionHistory.tsx:33 |
-| AssessmentPolicyManager / /academic/assessment-policies | AcademicPublicationPolicyController_current | GET /api/v1/academic-publication/policy/current | publication.policy.current.read | yes | OK | apps/portal/src/lib/api/academic-publication/policy.ts:31 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:35 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:50 |
-| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:57 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:30 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:36 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:51 |
+| AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/policy.ts:58 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AssessmentPolicyManager / /academic/assessment-policies | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | AssessmentPolicyManager / /academic/assessment-policies | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -1031,6 +1031,11 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ClassesManagement / /admin/classes | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ClassesManagement / /admin/classes | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/dashboard/first-run/first-run-port.ts:60 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/dashboard/first-run/first-run-port.ts:66 |
+| AdminDashboard / /admin/dashboard | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | AdminDashboard / /admin/dashboard | AnalyticsController_getDashboardStats | GET /api/v1/analytics/dashboard/stats | — | no | UNCATALOGUED | apps/portal/src/hooks/useSchoolStats.ts:21 |
 | AdminDashboard / /admin/dashboard | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
@@ -1170,7 +1175,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | FinanceInvoiceActionsController_cancel | POST /api/v1/finance/invoices/:id/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscriptions.ts:261 |
 | AdminDashboard / /admin/dashboard | FinanceAnalyticsController_monthlyRevenue | GET /api/v1/finance/analytics/monthly-revenue | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/subscriptions.ts:98 |
 | AdminDashboard / /admin/dashboard | FinanceReportsController_reportByTerm | GET /api/v1/finance/reports/by-term | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/term-report-pages.ts:230 |
+| AdminDashboard / /admin/dashboard | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | AdminDashboard / /admin/dashboard | FinanceGatewaySettingsController_getMpesa | GET /api/v1/finance/settings/mpesa | — | no | UNCATALOGUED | apps/portal/src/lib/api/mpesa-canonical-settings.ts:35 |
+| AdminDashboard / /admin/dashboard | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:104 |
+| AdminDashboard / /admin/dashboard | EntitlementsSubscriptionController_getActivePlans | GET /api/v1/entitlements/plans | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:130 |
+| AdminDashboard / /admin/dashboard | EntitlementsSubscriptionController_getPlanFeatures | GET /api/v1/entitlements/plans/:planId/features | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:137 |
+| AdminDashboard / /admin/dashboard | BillingPlansController_getPlanTier | GET /api/v1/billing/plans/:planId/tier | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:175 |
+| AdminDashboard / /admin/dashboard | OrganizationBillingController_upgradePlan | POST /api/v1/organization/plan/upgrade | — | no | UNCATALOGUED | apps/portal/src/lib/api/plans.ts:189 |
 | AdminDashboard / /admin/dashboard | SecurityEventsController_getAuditLogs | GET /api/v1/security/audit-logs | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/security-audit-pages.ts:26 |
 | AdminDashboard / /admin/dashboard | SettingsIntegrationsController_findWhatsappSettings | GET /api/v1/settings/integrations/whatsapp | — | no | UNCATALOGUED | apps/portal/src/lib/api/settings/integrations.ts:130 |
 | AdminDashboard / /admin/dashboard | SettingsIntegrationsController_findSmsSettings | GET /api/v1/settings/integrations/sms | — | no | UNCATALOGUED | apps/portal/src/lib/api/settings/integrations.ts:37 |
@@ -1184,6 +1195,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/refresh | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | GET /api/v1/auth/web-session/logout | — | no | UNCATALOGUED | apps/portal/src/lib/bff/web-session/client.ts:88 |
 | AdminDashboard / /admin/dashboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:88 |
+| AdminDashboard / /admin/dashboard | EntitlementsController_getEntitlementsForTenant | GET /api/v1/entitlements/tenant/:tenantId | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:45 |
+| AdminDashboard / /admin/dashboard | EntitlementsQuotaController_logDenial | POST /api/v1/entitlements/denial | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/entitlementsService.ts:94 |
+| AdminDashboard / /admin/dashboard | EntitlementsSubscriptionController_getTenantSubscription | GET /api/v1/entitlements/subscription | — | no | UNCATALOGUED | apps/portal/src/lib/entitlements/planService.ts:72 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bff-session-deps.ts:16 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AdminDashboard / /admin/dashboard | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
@@ -1995,6 +2009,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SubjectCatalogManager / /curriculum/subjects | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | SubjectCatalogManager / /curriculum/subjects | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | SubjectCatalogManager / /curriculum/subjects | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/dashboard/first-run/first-run-port.ts:60 |
+| DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/dashboard/first-run/first-run-port.ts:66 |
 | DashboardPage / /dashboard | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | DashboardPage / /dashboard | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
@@ -2881,15 +2897,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeScaleSnapshotPage / /grading/scale | GradesScaleController_saveScaleSettings | POST /api/v1/grades/scale-settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/grade-scale.ts:56 |
 | GradeScaleSnapshotPage / /grading/scale | GradesScaleController_saveScaleSettings | POST /api/v1/grades/scale-settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/grade-scale.ts:77 |
 | GradeScaleSnapshotPage / /grading/scale | GradesGradingScaleController_getEffectiveScale | GET /api/v1/grading/scale/effective | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/grade-scale.ts:94 |
-| GradeScaleSnapshotPage / /grading/scale | GradesStudentReportController_studentStats | GET /api/v1/grades/student/:studentId/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:121 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/grades/mean-scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:157 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | POST /api/v1/grades/mean-scores/compute | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:170 |
-| GradeScaleSnapshotPage / /grading/scale | GradesAcademicReportsController_assessmentCoverage | GET /api/v1/grades/assessment-coverage | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:180 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/grades/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:204 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:30 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | POST /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:57 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | PATCH /api/v1/grades/transcripts/requests/:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:68 |
-| GradeScaleSnapshotPage / /grading/scale | GradesAcademicReportsController_programRequirements | GET /api/v1/grades/programs/requirements | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:92 |
+| GradeScaleSnapshotPage / /grading/scale | GradesStudentReportController_studentStats | GET /api/v1/grades/student/:studentId/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:102 |
+| GradeScaleSnapshotPage / /grading/scale | GradesAcademicReportsController_assessmentCoverage | GET /api/v1/grades/assessment-coverage | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:149 |
+| GradeScaleSnapshotPage / /grading/scale | GradesAcademicReportsController_programRequirements | GET /api/v1/grades/programs/requirements | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:73 |
 | GradeScaleSnapshotPage / /grading/scale | GradesReadController_findByStudent | GET /api/v1/grades/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeScaleSnapshotPage / /grading/scale | GradesRevisionController_listRevisions | GET /api/v1/grades/:id/revisions | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeScaleSnapshotPage / /grading/scale | StudentsByProfileController_getStudentIdByProfile | GET /api/v1/students/by-profile/:profileId/id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/pages.ts:28 |
@@ -2954,15 +2964,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeVerificationPage / /grading/verification | GradesScaleController_saveScaleSettings | POST /api/v1/grades/scale-settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/grade-scale.ts:56 |
 | GradeVerificationPage / /grading/verification | GradesScaleController_saveScaleSettings | POST /api/v1/grades/scale-settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/grade-scale.ts:77 |
 | GradeVerificationPage / /grading/verification | GradesGradingScaleController_getEffectiveScale | GET /api/v1/grading/scale/effective | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/grade-scale.ts:94 |
-| GradeVerificationPage / /grading/verification | GradesStudentReportController_studentStats | GET /api/v1/grades/student/:studentId/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:121 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/grades/mean-scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:157 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | POST /api/v1/grades/mean-scores/compute | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:170 |
-| GradeVerificationPage / /grading/verification | GradesAcademicReportsController_assessmentCoverage | GET /api/v1/grades/assessment-coverage | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:180 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/grades/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:204 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:30 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | POST /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:57 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | PATCH /api/v1/grades/transcripts/requests/:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:68 |
-| GradeVerificationPage / /grading/verification | GradesAcademicReportsController_programRequirements | GET /api/v1/grades/programs/requirements | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:92 |
+| GradeVerificationPage / /grading/verification | GradesStudentReportController_studentStats | GET /api/v1/grades/student/:studentId/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:102 |
+| GradeVerificationPage / /grading/verification | GradesAcademicReportsController_assessmentCoverage | GET /api/v1/grades/assessment-coverage | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:149 |
+| GradeVerificationPage / /grading/verification | GradesAcademicReportsController_programRequirements | GET /api/v1/grades/programs/requirements | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:73 |
 | GradeVerificationPage / /grading/verification | GradesReadController_findByStudent | GET /api/v1/grades/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeVerificationPage / /grading/verification | GradesRevisionController_listRevisions | GET /api/v1/grades/:id/revisions | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/student-grade-pages.ts:10 |
 | GradeVerificationPage / /grading/verification | StudentsByProfileController_getStudentIdByProfile | GET /api/v1/students/by-profile/:profileId/id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/pages.ts:28 |

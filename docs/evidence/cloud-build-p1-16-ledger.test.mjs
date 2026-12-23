@@ -318,6 +318,23 @@ test('NOT_PROVEN repair2 F1: the map lists counting titles that exist, and G2.5 
   assert.doesNotMatch(ledgerRow('G2.5').missing, /mutation proof/);
 });
 
+test('NOT_PROVEN repair2 F1: the builder report counts the untitled rows as the map does', () => {
+  const rowsWhere = (titled) =>
+    map.items
+      .filter(
+        (item) => item.existing_titles.with_row_label_and_requirement_id.length > 0 === titled
+      )
+      .map((item) => item.item.split('/')[1]);
+  const report = JSON.parse(read('docs/evidence/cloud-build-p1-16-report.json'));
+  const line = report.not_done.find(
+    (entry) => typeof entry === 'string' && /^\d+ rows have no test title/.test(entry)
+  );
+  assert.ok(line, 'the report states how many rows have no test title');
+  assert.equal(Number(line.match(/^\d+/)[0]), rowsWhere(false).length);
+  const named = line.slice(line.indexOf(';') + 1, line.indexOf(' have one'));
+  assert.deepEqual(named.match(/G\d\.\d/g), rowsWhere(true));
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

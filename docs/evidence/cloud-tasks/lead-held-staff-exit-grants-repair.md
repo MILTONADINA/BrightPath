@@ -188,3 +188,5 @@ no Docker ([36], [43], [44] at least) and `node scripts/scan-unbounded-materiali
 ## Done means registered (CTO 12-23, binding)
 
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it.
+
+PROTECTED PATHS (CTO 08:2x): commit nothing under `docs/product/release-profiles/` or `docs/product/receipts/` and nothing in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. The one exception is the generated `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`, written only by `scripts/profile-r2-per-id-traceability.mjs --write`.

@@ -73,3 +73,5 @@ checks exit 0. No gate sections, sweeps, mutants or probes.
 ## Ruling for this piece (CTO)
 
 Changes under `scripts/` that only move a pin or an inventory (gate [93] here) are listed under `join_steps` with the measured value and are NOT a blocking finding. A missing product behaviour is still a finding.
+
+PROTECTED PATHS (CTO 08:2x): commit nothing under `docs/product/release-profiles/` or `docs/product/receipts/` and nothing in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. The one exception is the generated `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`, written only by `scripts/profile-r2-per-id-traceability.mjs --write`.

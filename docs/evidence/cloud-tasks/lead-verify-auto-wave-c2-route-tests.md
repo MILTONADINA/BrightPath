@@ -66,3 +66,5 @@ checks exit 0. No gate sections, sweeps, mutants or probes.
 ## Ruling for this piece (CTO)
 
 FR-003 is decided: the four boarding entries stay, DISABLED, with no requirement id a release list admits and on no release list; that is not a finding.
+
+PROTECTED PATHS (CTO 08:2x): commit nothing under `docs/product/release-profiles/` or `docs/product/receipts/` and nothing in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. The one exception is the generated `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`, written only by `scripts/profile-r2-per-id-traceability.mjs --write`.

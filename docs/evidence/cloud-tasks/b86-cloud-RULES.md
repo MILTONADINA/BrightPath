@@ -21,9 +21,13 @@ Verbatim: "can you just focus on building and mergin. not doing any other sort o
   tests. No test campaign of your own.
 - A red you already hold is not passed on: fix its cause, rerun that one test. A problem outside your piece: one line in
   the report, and carry on.
-- A question you would stop on: take the safest default, mark it PROVISIONAL in the piece's spec file and list it under `owner_questions`. Never edit the register, the release profile or `docs/product/receipts`.
-- GRANT SOURCES (CTO): never write your own grant store and never bind a grant source to role labels. A test or a build that needs a grant
-  which the real wiring refuses stops there and reports the binding it lacks (module, provider token, file and line) as `missing_bindings`.
+- A question you would stop on: take the safest default, mark it PROVISIONAL in the piece's spec file and list it under `owner_questions`. See PROTECTED PATHS.
+- PROTECTED PATHS (CTO 08:2x): commit nothing under `docs/product/release-profiles/` or `docs/product/receipts/` and nothing in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. The one exception is the generated `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`, written only by `scripts/profile-r2-per-id-traceability.mjs --write`.
+- GRANT SOURCES (CTO, PROVISIONAL model): a module capability is held only through a named school grant issued by the school administrator.
+  A piece that needs a grant source binds to the shared reader of `origin/feature/shared-capability-grant-reader-20261223` (b729ca2410), never to a
+  role default and never to a store of its own; if that cannot serve it, report the binding you lack as `missing_bindings`.
+- Do not build round the release fences: the tertiary family is admitted only by the Mac's piece (a runtime not marked release-restricted), and an
+  operation citing an unregistered requirement id belongs on the pending-registration list in the entries rule test (built on the Mac).
 - MIGRATIONS (CTO 07:1x): If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
 - Report short: head, the spec tests with their last lines, the two check lines, what is not done. No gate state is needed.
 

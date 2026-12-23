@@ -86,3 +86,5 @@ Only the tests the spec names, one file each; the surface must compile; before a
 checks exit 0. No gate sections, sweeps, mutants or probes.
 
 If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
+
+PROTECTED PATHS (CTO 08:2x): commit nothing under `docs/product/release-profiles/` or `docs/product/receipts/` and nothing in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. The one exception is the generated `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`, written only by `scripts/profile-r2-per-id-traceability.mjs --write`.

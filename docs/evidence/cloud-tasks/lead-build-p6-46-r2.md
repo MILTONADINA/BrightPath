@@ -32,3 +32,5 @@ registered in a module, and where routes changed the operation catalogue is rege
 with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.
 
 If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
+
+PROTECTED PATHS (CTO 08:2x): commit nothing under `docs/product/release-profiles/` or `docs/product/receipts/` and nothing in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. The one exception is the generated `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`, written only by `scripts/profile-r2-per-id-traceability.mjs --write`.

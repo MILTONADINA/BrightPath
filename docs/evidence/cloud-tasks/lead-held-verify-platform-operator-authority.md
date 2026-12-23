@@ -22,3 +22,5 @@ live grant. Source: `docs/evidence/cloud-tasks/assessment-platform-admin-label.m
 A finding blocks if a tenant boundary is crossed or sign-in or permissions are bypassed; the rest go under `follow_ups`.
 Report `verdict` (ACCEPT or FIX), `head`, `gates_on_head`, `criteria`, `findings`, `follow_ups`, `not_done`. Your final
 message starts with the verdict line.
+
+PROTECTED PATHS (CTO 08:2x): commit nothing under `docs/product/release-profiles/` or `docs/product/receipts/` and nothing in `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. The one exception is the generated `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`, written only by `scripts/profile-r2-per-id-traceability.mjs --write`.

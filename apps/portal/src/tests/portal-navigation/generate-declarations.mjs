@@ -48,8 +48,9 @@ const groups = [
     '/academic/assessment-definitions': ['pages/academic/AssessmentDefinitionsPage.tsx', ['AcademicAssessmentAssignmentsController_school']],
     // AttendanceTracker.tsx:32 the record list is the screen.
     '/attendance/tracker': ['pages/attendance/AttendanceTracker.tsx', ['AttendanceController_findAllRecords']],
-    // GradesManager.tsx:81 gradesError replaces the page.
-    '/grades/manager': ['pages/grades/GradesManager.tsx', ['AssessmentsReadController_findAll']],
+    // GradesManager.tsx: several tabs, each admitted on its own (Published grades on BP-GRADE-PUBLISH-001),
+    // so no single read opens the screen (J006 keeps its way in).
+    '/grades/manager': ['pages/grades/GradesManager.tsx', []],
     // Calendar.tsx:46-47 readError (events, settings) replaces the page.
     '/calendar': ['pages/Calendar.tsx', ['CalendarEventsReadController_getEvents', 'CalendarSettingsController_getSettings']],
     // Dashboard.tsx: a redirect or a fixed message; no read opens it.

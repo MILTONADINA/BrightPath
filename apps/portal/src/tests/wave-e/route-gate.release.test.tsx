@@ -137,7 +137,7 @@ const ROUTES: [string, string, string, string[]][] = [
   ['/students', 'Students', 'admin', fx('StudentsController_findAll', 'StudentsController_getStats')],
   ['/attendance/tracker', 'AttendanceTracker', 'admin', fx('AttendanceController_findAllRecords')],
   ['/academic/assessment-definitions', 'AssessmentDefinitionsPage', 'admin', fx('AcademicAssessmentAssignmentsController_school')],
-  ['/grades/manager', 'GradesManager', 'admin', fx('AssessmentsReadController_findAll')],
+  ['/grades/manager', 'GradesManager', 'admin', []],
   ['/dashboard', 'Dashboard', 'admin', []],
 ];
 const GATED = ROUTES.filter(([, , , requirements]) => requirements.length > 0);
@@ -342,7 +342,7 @@ describe('AC2: the role label neither opens nor closes a gated route, through Pr
 
   it.each([
     ['/students', 'Students', fx('StudentsController_findAll', 'StudentsController_getStats')],
-    ['/grades/manager', 'GradesManager', fx('AssessmentsReadController_findAll')],
+    ['/grades/manager', 'GradesManager', ['BP-GRADE-PUBLISH-001']],
     ['/attendance/configured/mark', 'ConfiguredSessionMark', ['BP-ATTENDANCE-POLICY-001', ...fx('AttendanceMarkableClassesController_findMarkableClasses')]],
   ])('%s opens on its openers for a grant-only principal', async (path, name, requirements) => {
     h.state.profile = { id: 'u1', tenant_id: 't1' };

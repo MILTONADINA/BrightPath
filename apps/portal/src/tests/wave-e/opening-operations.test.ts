@@ -15,8 +15,11 @@ import { routeCapabilities, screenOperations } from '../portal-navigation/screen
 
 const ROOT = resolve(process.cwd(), '../..');
 
-/** A landing redirect: no read opens it (pages/Dashboard.tsx renders without one). */
-const OPENS_WITHOUT_A_READ = ['/dashboard'];
+/**
+ * No read opens these: a landing redirect (pages/Dashboard.tsx renders without one), and the
+ * grades manager, whose tabs are each admitted on their own.
+ */
+const OPENS_WITHOUT_A_READ = ['/grades/manager', '/dashboard'];
 
 const rows = () => Object.entries({ ...TEACHER_NAV_DECLARATIONS, ...DETAIL_DECLARATIONS });
 
@@ -49,7 +52,7 @@ describe('opening operations', () => {
     );
     // With every catalogued requirement admitted, only these screens can open today.
     expect(rows().map(([href]) => href).filter((href) => entryAdmitted(href, catalogued)))
-      .toEqual(['/grades/class-entry', '/dashboard']);
+      .toEqual(['/grades/class-entry', '/grades/manager', '/dashboard']);
     expect(entryAdmitted('/grades/class-entry', new Set())).toBe(false);
     expect(entryAdmitted('/grades/class-entry', new Set(['BP-GRADE-DRAFT-001']))).toBe(true);
   });

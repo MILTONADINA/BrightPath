@@ -83,7 +83,6 @@ const SHARED_TEACHING: [string, string][] = [
 const SHARED_ENTRIES: [string, string][] = [
   ['/academic/assessment-definitions', 'AssessmentDefinitionsPage'],
   ['/attendance/tracker', 'AttendanceTracker'],
-  ['/grades/manager', 'GradesManager'],
   ['/calendar', 'Calendar'],
   ['/communication', 'Communication'],
   ['/students', 'Students'],
@@ -120,6 +119,18 @@ describe.each([
 
   it.each(rows)('%s: a non-release build mounts its screen', async (path, name) => {
     h.state.mode = 'test';
+    await expectMounted(path, name);
+  });
+});
+
+/** Shared entries no read opens: each tab inside admits itself, so the screen keeps its way in. */
+const OPEN_WITHOUT_A_READ: [string, string][] = [['/grades/manager', 'GradesManager']];
+
+describe('a shared entry no read opens', () => {
+  it.each(OPEN_WITHOUT_A_READ)('%s mounts in a release build, for a teacher and an administrator', async (path, name) => {
+    await expectMounted(path, name);
+    cleanup();
+    h.state.role = 'admin';
     await expectMounted(path, name);
   });
 });

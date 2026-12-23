@@ -111,8 +111,8 @@ describe('P1-56 release gate for a declared entry', () => {
     expect(filterNavigation(items, projection, { mode: 'test' }).items).toEqual(items);
   });
 
-  it('currently holds back every teacher entry but two, each on an uncatalogued opener', () => {
-    expect(offered).toEqual(['/grades/class-entry', '/dashboard']);
+  it('currently holds back every teacher entry but three, each on an uncatalogued opener', () => {
+    expect(offered).toEqual(['/grades/class-entry', '/grades/manager', '/dashboard']);
     for (const href of hidden) {
       const { opens, operations } = TEACHER_NAV_DECLARATIONS[href];
       expect(opens.map((name) => operations[name]), href).toContain(null);
@@ -153,7 +153,7 @@ describe('P1-56 every navigation surface applies the gate', () => {
     ['icon sidebar', <IconSidebar key="i" isExpanded setIsExpanded={() => {}} />],
   ])('the %s drops them for a teacher and keeps the rest', (_name, element) => {
     render(<MemoryRouter>{element}</MemoryRouter>);
-    expect(hrefsOf().filter((href) => entries.includes(href!))).toEqual(['/dashboard']);
+    expect(hrefsOf().filter((href) => entries.includes(href!))).toEqual(['/dashboard', '/grades/manager']);
     expect(hrefsOf()).toContain('/parent/home');
     cleanup();
     h.mode = 'test';
@@ -164,7 +164,7 @@ describe('P1-56 every navigation surface applies the gate', () => {
   it.each([['BottomNav', BottomNav], ['BottomNavigation', BottomNavigation]])('%s drops them for a teacher', (_name, Bar) => {
     Object.defineProperty(window, 'innerWidth', { value: 375, configurable: true });
     render(<MemoryRouter><Bar /></MemoryRouter>);
-    expect(labelsOf()).toEqual(['Home']);
+    expect(labelsOf()).toEqual(['Home', 'Grades']);
     cleanup();
     h.mode = 'test';
     render(<MemoryRouter><Bar /></MemoryRouter>);

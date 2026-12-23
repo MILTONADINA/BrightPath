@@ -42,9 +42,7 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
   },
   '/grades/manager': {
     screen: 'pages/grades/GradesManager.tsx',
-    opens: [
-      'AssessmentsReadController_findAll',
-    ],
+    opens: [],
     operations: {
       AcademicPublicationAppealsController_file: null,
       AcademicPublicationAppealsController_resolve: null,

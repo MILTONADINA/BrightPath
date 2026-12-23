@@ -124,7 +124,8 @@ export class PlatformAdminController {
   @Get('transfer-requests')
   @ApiOperation(doc.GET_TRANSFER_REQUESTS_OPERATION)
   @ApiOkResponse(doc.GET_TRANSFER_REQUESTS_OK)
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
+  // INV-AUTHZ-353: other schools' names and e-mail addresses; never a vendor.
+  @Roles(UserRole.PLATFORM_ADMIN)
   async getTransferRequests(@Query() query: TransferRequestsQueryDto) {
     return this.platformService.getTransferRequests(query);
   }

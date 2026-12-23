@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { expandRoleImplications, normalizeRole } from '../auth/app-roles';
+import { withoutPlatformLabels } from '../auth/platform-operator-authority.helper';
 
 /**
  * INV-TENANCY-002 — organization scope is not tenant scope.
@@ -69,7 +70,7 @@ export async function resolveActorRoleRows(
       'Cannot resolve the caller organization scope',
     );
   }
-  return prisma.user_roles.findMany({
+  const rows = await prisma.user_roles.findMany({
     // prisma-scan-allow-unbounded: an authorization decision needs the caller's
     // COMPLETE role set; DISTINCT bounds it by (finite role catalogue × the
     // caller's schools). A page could omit the row that carries the authority.
@@ -77,6 +78,8 @@ export async function resolveActorRoleRows(
     select: { role: true, organization_id: true },
     distinct: ['role', 'organization_id'],
   });
+  // INV-AUTHZ-350: a platform label filed under a tenant is no authority.
+  return withoutPlatformLabels(rows);
 }
 
 /** Collapse role rows into the schools they grant authority in. */

@@ -138,6 +138,7 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import { proveAccommodation } from './G3.3.accommodation-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -161,6 +162,7 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  ACCOMMODATION: proveAccommodation,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -198,6 +200,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'finance.dispute.open',
     'finance.dispute.resolve',
     'finance.due_policy.record',
+    'tertiary.hostel_allocation.charge',
   ],
   ADJUSTMENTS: [
     'finance.settlement.record_manual',
@@ -376,6 +379,21 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
+  ACCOMMODATION: [
+    'tertiary.hostel.create',
+    'tertiary.hostel.amend',
+    'tertiary.hostel.retire',
+    'tertiary.hostel.reopen',
+    'tertiary.hostel_room.list',
+    'tertiary.hostel_room.add',
+    'tertiary.hostel_room.close',
+    'tertiary.hostel_room.reopen',
+    'tertiary.hostel_allocation.list',
+    'tertiary.hostel_allocation.create',
+    'tertiary.hostel_allocation.check_in',
+    'tertiary.hostel_allocation.check_out',
+    'tertiary.hostel_allocation.cancel',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */

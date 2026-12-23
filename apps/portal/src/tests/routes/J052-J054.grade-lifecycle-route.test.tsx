@@ -443,8 +443,11 @@ describe('J051 BP-GRADE-APPROVE-001 feature 01: the approval screen is reached f
   });
 
   it('J051 BP-GRADE-APPROVE-001 FR-021: an administrator goes sidebar, list, approval screen and approves', async () => {
-    signIn('administrator', [], [APPROVE, PUBLISH, CORRECT, WITHDRAW]);
+    signIn('administrator', [], ['BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001', APPROVE, PUBLISH, CORRECT, WITHDRAW]);
     await openFromSidebar();
+    // The chain starts at the policy and define screens, offered by the same sidebar.
+    expect(screen.getByRole('link', { name: 'Grading Policy' })).toHaveAttribute('href', '/academic/assessment-policies');
+    expect(screen.getByRole('link', { name: 'Assessment Definitions' })).toHaveAttribute('href', '/academic/assessment-definitions');
     fireEvent.click(screen.getByRole('link', { name: 'Review approvals for Midterm' }));
 
     fireEvent.click(await screen.findByLabelText(/I have no conflict of interest/i, {}, PAGE_LOAD));

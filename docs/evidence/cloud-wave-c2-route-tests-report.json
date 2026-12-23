@@ -28,11 +28,46 @@
     "file": "Not committed: a red test would break the branch."
   },
   "spec_map": [
-    { "criterion": "J019", "clause": "feature-61 FR-003 refuses; family supervisor_conflict", "test": "attempt: J019: a named approver drafts the supervisor_conflict policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
-    { "criterion": "J150", "clause": "feature-61 FR-003 refuses; family lecturer_qualification", "test": "attempt: J150: a named approver drafts the lecturer_qualification policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
-    { "criterion": "J151", "clause": "feature-61 FR-003 refuses; family delivery_provider", "test": "attempt: J151: a named approver drafts the delivery_provider policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
-    { "criterion": "J155", "clause": "feature-61 FR-003 refuses; family achievement", "test": "attempt: J155: a named approver drafts the achievement policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
-    { "criterion": "J156", "clause": "feature-61 FR-003 refuses; family prerequisite_waiver", "test": "attempt: J156: a named approver drafts the prerequisite_waiver policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" }
+    {
+      "criterion": "J019",
+      "clause": "feature-61 FR-003 refuses; family supervisor_conflict",
+      "test": "attempt: J019: a named approver drafts the supervisor_conflict policy through UniversityModule",
+      "red": "status 404, code RELEASE.OPERATION.DISABLED",
+      "green": null,
+      "code": "backend/src/university/university.module.ts:295"
+    },
+    {
+      "criterion": "J150",
+      "clause": "feature-61 FR-003 refuses; family lecturer_qualification",
+      "test": "attempt: J150: a named approver drafts the lecturer_qualification policy through UniversityModule",
+      "red": "status 404, code RELEASE.OPERATION.DISABLED",
+      "green": null,
+      "code": "backend/src/university/university.module.ts:295"
+    },
+    {
+      "criterion": "J151",
+      "clause": "feature-61 FR-003 refuses; family delivery_provider",
+      "test": "attempt: J151: a named approver drafts the delivery_provider policy through UniversityModule",
+      "red": "status 404, code RELEASE.OPERATION.DISABLED",
+      "green": null,
+      "code": "backend/src/university/university.module.ts:295"
+    },
+    {
+      "criterion": "J155",
+      "clause": "feature-61 FR-003 refuses; family achievement",
+      "test": "attempt: J155: a named approver drafts the achievement policy through UniversityModule",
+      "red": "status 404, code RELEASE.OPERATION.DISABLED",
+      "green": null,
+      "code": "backend/src/university/university.module.ts:295"
+    },
+    {
+      "criterion": "J156",
+      "clause": "feature-61 FR-003 refuses; family prerequisite_waiver",
+      "test": "attempt: J156: a named approver drafts the prerequisite_waiver policy through UniversityModule",
+      "red": "status 404, code RELEASE.OPERATION.DISABLED",
+      "green": null,
+      "code": "backend/src/university/university.module.ts:295"
+    }
   ],
   "changed_assertions": [
     {
@@ -49,14 +84,17 @@
   "commits": [
     "337eca2476c66127395810fc72e4f7e22d7a70d2 merge of the wave into the families branch, four conflicts resolved",
     "e54263d7a58005e3785fdafb23c65c210f955e35 re-export openapi.json and regenerate the operation catalogue (3358 operations, 67 unclassified)",
-    "7c325d69b2eb373505294a2a2a709396b3fc797f the updated ending test"
+    "7c325d69b2eb373505294a2a2a709396b3fc797f the updated ending test",
+    "208cf958dd96e91f8dac36e3d7b72c45844ff3b6 first version of this report"
   ],
   "design_choices": [
     "PERMISSION CODE, please verify: approver-grants-ending.helper.ts is the families side, whole. It pages without accumulating and has no ceiling (FR-036). The wave's ceiling (acec1d66, F10) is dropped, its family-list filter is replaced by the operation prefix, and endNominations returns a count, not ids.",
     "error-contract.registry.ts keeps all three alias tables (the families side's one and the wave side's two).",
     "operation-catalogue.json: took the families side to conclude the merge, then regenerated it.",
     "crypto-inventory.json: took the families side and did not regenerate it (inventory).",
-    "The attempt used UniversityModule, not the lifecycleApp harness: that harness mounts the controllers outside their module and replaces SupabaseGuard and RolesGuard."
+    "The attempt used UniversityModule, not the lifecycleApp harness: that harness mounts the controllers outside their module and replaces SupabaseGuard and RolesGuard.",
+    "openapi.json was exported with 'pnpm --filter backend swagger:export' under the freshness script's placeholder environment plus SUPABASE_INTERNAL_URL and TRUST_PROXY_HOPS=1.",
+    "docs/evidence/cloud-wave-c2-r2-fix2-report.json:109 still cites the old ceiling test title. That F10 proof is superseded on this branch."
   ],
   "owner_questions": [
     {
@@ -80,6 +118,7 @@
   "not_done": [
     "J019, J150, J151, J155, J156: no successful-write route test (family admission refuses everyone).",
     "No other test of the families branch or the wave was run on the merged tree; only approver-grants-ending.spec.ts.",
-    "No migration added."
+    "No migration added.",
+    "The OpenAPI freshness check was not re-run after the export, so there is no PASS line for the committed openapi.json."
   ]
 }

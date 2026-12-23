@@ -10,6 +10,12 @@ import { reviewModelScope } from '../common/domain-persistence-contract/scope-cl
 import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { jurisdictionScenarios } from './locale-policy-jurisdiction-lifecycle.scenarios.spec-helper';
+import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisdiction-lifecycle.service';
+import {
+  APPROVER,
+  DRAFTER,
+  operators,
+} from './locale-policy-variant-lifecycle.scenarios.spec-helper';
 import {
   startLifecycleDatabase,
   type LifecycleDatabase,
@@ -24,6 +30,23 @@ describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
   beforeAll(async () => {
     db = await startLifecycleDatabase();
     prisma = await prismaStub(db.prisma);
+    // What refused a tenant removal: SQLSTATE, message, guard and table.
+    await db.sql(String.raw`CREATE FUNCTION public.bp_test_removal(tenant uuid)
+      RETURNS TABLE(code text, reason text, guard text, relation text)
+      LANGUAGE plpgsql AS $$
+      DECLARE context text;
+      BEGIN
+        DELETE FROM public.tenants WHERE id = tenant;
+        code := '00000';
+        RETURN NEXT;
+      EXCEPTION WHEN OTHERS THEN
+        GET STACKED DIAGNOSTICS context = PG_EXCEPTION_CONTEXT;
+        code := SQLSTATE;
+        reason := SQLERRM;
+        guard := substring(context from 'function (?:public\.)?([a-z_]+)\(');
+        relation := substring(context from 'DELETE FROM ONLY "public"\."([a-z_]+)"');
+        RETURN NEXT;
+      END $$`);
   });
   afterAll(() => db?.stop());
 
@@ -98,26 +121,51 @@ describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
     await expect(left(tenant)).resolves.toEqual({ tenants: 0, intents: 0 });
   });
 
-  it('[LC-001] a tenant with profile history is refused by name and keeps its intent', async () => {
-    const tenant = await bareTenant();
-    await db.refusal(
-      intent(
-        'locale_policy_jurisdiction_intents',
-        'LOCALE_JURISDICTION_DRAFT',
-        tenant,
-      ),
-    );
-    await expect(
-      db.refusal(
-        `INSERT INTO public.jurisdiction_profile_drafts
-           (tenant_id, country_code, matrix_version, rights_deadline_policy_ref,
-            retention_policy_ref, effective_from, reason, drafted_by)
-         VALUES ('${tenant}', 'ZZ', 'v', 'd', 'r', now(), 'why', '${randomUUID()}')`,
-      ),
-    ).resolves.toBe('accepted');
-    await expect(removal(tenant)).resolves.toBe('locale.append_only');
-    await expect(left(tenant)).resolves.toEqual({ tenants: 1, intents: 1 });
-  });
+  it.each([
+    ['profile drafts', false, /^jurisdiction_profile_drafts$/, 1],
+    [
+      'a published profile',
+      true,
+      /^jurisdiction_profile(s|_drafts|_publications)$/,
+      2,
+    ],
+  ])(
+    '[LC-008] a tenant with %s is refused removal by the append-only guard',
+    async (_history, publish, relation, intents) => {
+      const tenant = await bareTenant();
+      const service = new LocalePolicyJurisdictionLifecycleService(
+        prisma,
+        operators,
+      );
+      const draft = await service.draft(DRAFTER, {
+        intent_id: `intent-${randomUUID()}`,
+        tenant_id: tenant,
+        country_code: 'ZZ',
+        matrix_version: 'test-1',
+        rights_deadline_policy_ref: 'test-matrix#rights',
+        retention_policy_ref: 'test-matrix#retention',
+        effective_from: '2026-01-01T00:00:00.000Z',
+        reason: 'synthetic test record',
+      });
+      if (publish)
+        await service.publish(APPROVER, draft.id, {
+          intent_id: `intent-${randomUUID()}`,
+          tenant_id: tenant,
+          decision_ref: 'DEC-TEST',
+        });
+      const [refused] = await db.sql(
+        'SELECT * FROM public.bp_test_removal($1)',
+        [tenant],
+      );
+      expect(refused).toEqual({
+        code: '23514',
+        reason: 'locale.append_only',
+        guard: 'bp_locale_append_only_guard',
+        relation: expect.stringMatching(relation),
+      });
+      await expect(left(tenant)).resolves.toEqual({ tenants: 1, intents });
+    },
+  );
 
   // FR-014, by the persistence contract's own classification.
   it('[LC-007] the persistence contract reads one table as tenant, one as control plane', () => {

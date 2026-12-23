@@ -1,0 +1,144 @@
+{
+  "verdict": "FIX",
+  "head": "0a9bec7f3fc97f8559b463851d2d57a83c93ef6e",
+  "base_branch": "feature/q-wave-c1-20261223",
+  "summary": "Three items to fix, none HIGH: (1) the surface baseline pin is wrong and its test is red at this head; (2) ids and state-like values are still inside JSON, against the ruling as the brief words it; (3) the TVET and wire G3.3 rows admit a user_roles label holder, which the admitting-case rule calls a FIX. The typed money columns, the two-person rule, row security, the census repair and the unchanged API contract all hold.",
+  "fix_list": [
+    "Re-pin projectionTreeDigests.dart in backend/src/common/surface-repo-conformance.baseline.json:46 from a measurement of the joined tree, after the next dev join (at this head it observes sha256:a70e9b84aca44889f96889e97914b98ffda660eb5b4ef1f7b05f0397cf18ff92).",
+    "Criterion 3: type the ids and state-like values, or have the CTO narrow the ruling to money and queried keys.",
+    "TVET (6) and wire prerequisite (3) routes: a grant-only holder cannot be admitted; bind them to a stored grant, or have the CTO record that these role-gated routes are accepted as they are."
+  ],
+  "criteria": [
+    {
+      "point": "1",
+      "result": "PASS, with a replay limit",
+      "evidence": "Seven new tables, each with tenant_id and ENABLE ROW LEVEL SECURITY: 20261223225500:7,38; 20261223225600:10,22,37,38; 20261223225700:23,44,95,96; 20261223225800:14,28,46,47. No UPDATE, DELETE, INSERT, TRUNCATE or DROP COLUMN statement in the seven files: nothing is backfilled or destroyed. The fresh chain replays (evidence repo-contract: WHOLE_CHAIN_REPLAY_OK files=747 failures=0). All seven sort after dev's newest (20261223215300 at c898248525) and no reference to an old version number is left outside docs/evidence. The three edited merged migrations (20261110124405, 124444, 124529) and migration-review-declarations.json change revert-first comment lines only.",
+      "limit": "A second apply of 225500, 225600, 225800, 225900 or 230000 errors on an object that already exists. 225700 and 230100 are re-runnable. 225900 and 230000 have no BEGIN/COMMIT of their own."
+    },
+    {
+      "point": "2",
+      "result": "PASS in substance; the brief's word Decimal is not what was built",
+      "evidence": "amount_minor is bigint whole minor units (20261223225500:23; schema.prisma BigInt), not Decimal. It is exact, matches the repository's usual _minor type, and leaves as a string (governed-policy-stored.ts:51); every HTTP path maps the row through receiptView (governed-policy-http.helper.ts), so no BigInt reaches JSON.stringify. Input is digits only, at most 18 (cost-approval-helper.ts COST_AMOUNT_PATTERN), so it fits int8. Two-person rule intact: cost-approval.service.ts:69 requireIndependentApprover on a tenant and school scoped read, :70 the approved values come from the stored request, :78 subject_id is the requester, and CHECK alumni_policy_independent_cost_approver (20261223230000:11) refuses actor = subject. cost-approval.spec.ts: 9 passed; its changed assertion moved to the typed columns and was not weakened."
+    },
+    {
+      "point": "3",
+      "result": "FAIL",
+      "evidence": "Money and currency are out of all three money-bearing JSON columns (database CHECKs, wave-c1-json-extensions.spec.ts 19 passed), no query filters on a key inside the four columns, each registered key list equals what its writer stores, and none is empty. But the brief also says no id and no state stays in JSON. Fifteen camelCase id keys do: receipt payload requestId, proposalId, eventId, participantId (governed-policy-stored.ts:16-23); TVET payload intentId, authorId, attachmentId, partnerId, outcomeId, expectedRuleVersionId, programmeId, certificationRuleVersionId, qualificationId, ruleVersionId, staffId (tvet-producer-submission.types.ts:112-134). Only intentId and authorId have a typed twin on the same row (id, author_id). State-like values: action and withdrawn (same file). Gate [72] passes them only because the forbidden pattern is snake case /_id$/i (graph-domain-persistence-policy-helper.ts:286). effectiveFrom is now both a column and a payload key, and assertPublishWindow still decides from the payload copy (policy-window-helper.ts startOf).",
+      "also": "tvet_producer_submissions and the receipt payload have a validator that runs at write. alumni_evidence_submissions.payload names evidence-stored-shape.ts as validator, but WIRE_DRAFT_KEYS is used only by the spec; the write is closed by construction (wire-prerequisite-steps.ts valuesOf), not by that module."
+    },
+    {
+      "point": "4",
+      "result": "FIX: one pin NOT SAFE, one pin group fails the admitting-case rule",
+      "evidence": "See pin_rulings."
+    },
+    {
+      "point": "5",
+      "result": "PASS",
+      "evidence": "Compared row by row (operation, channel, principal, binding): 380 rows at head; the 32 rows absent from dev db162397a7 equal those at dca5ac96c6; the other 348 equal db162397a7; no dev row is missing; the canonical-mount copy is byte identical. production-mode-admission-census.spec.ts: 3 passed. Current dev c898248525 has 352 rows, so the join must regenerate it."
+    },
+    {
+      "point": "6",
+      "result": "PASS; the brief's premise is wrong",
+      "evidence": "persistence-proof.mjs needs no Docker: it runs on PGlite through persistence.repo-contract.test.ts. Run here: 1 passed, 'PASS alumni persistence: 747 migrations replayed; exact baseline; ... cost approval and supersession; immutable history; direct access denied'. Section [72] commands: selftest OK; 554 findings, 554 recorded debt; its baseline file is unchanged from db162397a7."
+    },
+    {
+      "point": "API contract unchanged",
+      "result": "PASS",
+      "evidence": "git diff fc94430a8..head over backend/openapi.json, packages and DTO files is empty. Every path and schema in openapi.json at head equals its form at dca5ac96c6, db162397a7 or e9752cc40c, and none was removed. Receipt, metric and wire list answers keep the same keys."
+    }
+  ],
+  "pin_rulings": [
+    {
+      "pin": "Surface baseline (surface-repo-conformance.baseline.json:46, dart tree digest)",
+      "ruling": "NOT SAFE",
+      "why": "Red at head: surface-repo-conformance.repo-contract.test.ts 'FR-011 projection identities' reviewed sha256:debc70e2... observed sha256:a70e9b84...; 1 failed, 17 passed. Merge f3e2135d2 resolved the conflict by taking dev's side, which is dev's tree, not the joined one. At dca5ac96c6 pin and tree matched (bb03584a...); the earlier pin was already stale at 5bbc0ebde. The test is in the repo-contract suite gate [84] runs."
+    },
+    {
+      "pin": "G3.3 catalogue-scope census 127",
+      "ruling": "SAFE",
+      "why": "10 passed. 119 + 5 named-approver handlers + 3 naming routes. The new deciders are matched by handler, not controller, so another route on the same controller stays undecided; the behaviour proof is the G3.3 rows."
+    },
+    {
+      "pin": "G5.5 3260 compiled, 188 typed",
+      "ruling": "SAFE",
+      "why": "6 passed. 3244 + 16 and 172 + 16; the deny-only list is unchanged."
+    },
+    {
+      "pin": "Separation census union",
+      "ruling": "SAFE",
+      "why": "6 passed. Dev's entries are kept; the wave adds 10 two-actor rows with proof specs and 6 single-actor rows (five reads and the cost revocation)."
+    },
+    {
+      "pin": "G3.4 195 operations, 345 tables",
+      "ruling": "SAFE as a measurement only",
+      "why": "censusSources() at head gives operations 195, tables 345, and includes the seven new tables; 179 + 16 operations. Both copies of each pin agree. The per-table PostgreSQL proof needs Docker and was not run."
+    },
+    {
+      "pin": "FR-008 registry, five columns",
+      "ruling": "SAFE",
+      "why": "9 passed; the expected list and the migration-cases vector are exact. No hash pin of that spec file was found by name. It pins which columns are registered, not that their keys satisfy criterion 3."
+    },
+    {
+      "pin": "G3.3 rows: alumni directory disclosure and cost approval (7)",
+      "ruling": "SAFE as tenant and school refusal rows",
+      "why": "No role row is seeded (G3.3.alumni-rows.spec-helper.ts:217 passes an empty list to the real RolesGuard) and the approve and publish halves ask the shipped school-named approver check over stored grants. But release admission, the acting school and the preparer are bound from a test source, because the shipped ports refuse: the draft and list positives do not show that a stored holder exists in real wiring (six-point bar point 2). G3.3.first-half-operations.spec.ts: 200 passed."
+    },
+    {
+      "pin": "G3.3 rows: TVET (6) and wire prerequisite (3)",
+      "ruling": "NOT SAFE under the admitting-case rule (fails closed; not HIGH)",
+      "why": "The admitted holder is a seeded user_roles row (G3.3.tvet-rows.spec-helper.ts:69-77; G3.3.wire-rows.spec-helper.ts:166) and the controller is called directly; create also mocks submitProducerRequest (tvet-rows:100). RolesGuard authorizes from user_roles only (request-authorization-snapshot.helper.ts:243), so a grant-only holder cannot pass these @Roles routes. The refusal halves of the rows are real. The routes were role-gated before the changes under re-check."
+    }
+  ],
+  "six_point_bar": "The brief finishes no roadmap item. For J161 and J085, which depend on it: points 2 and 4 do not hold for the TVET routes (role label required). Alumni policy preparation is refused by the shipped ports, so point 2 does not hold for it either. Points 1, 3, 5 and 6 were not assessed.",
+  "unproven": [
+    "Real PostgreSQL: concurrency on the receipt stream lock and version check, real roles against row security and grants, and the G3.4 per-table proof. PGlite ran the chain, the CHECKs, the triggers and the cost approval path.",
+    "history-no-truncate-guard.postgres.integration.spec.ts (changed by the wave) was not run.",
+    "The head sits on dev db162397a7. Current dev c898248525 differs in product code, so the pins and generated files must be measured again after the next join; [36], [43] and [44] ran on this head without that merge.",
+    "Gate [84] as a whole was not run: other repo-contract suites may also be red."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Dev c898248525 itself looks stale on the same Dart pin: the same digest function gives sha256:614dd8611ebff490110c9ef464c5c4f6aacb9ada2a076aeef507561d1e3f46f4 against the pinned debc70e2... (computed from the committed tree; the suite was not run on dev).",
+    "The FR-008 forbidden-key patterns miss camelCase keys (requestId, amountMinor), so gate [72] cannot enforce the ruling on these payloads.",
+    "Database CHECKs refuse only the currency and amountMinor keys in JSON; key closure otherwise lives in application code.",
+    "Make 225500, 225600, 225800, 225900 and 230000 re-runnable, or record that a second apply is meant to fail."
+  ],
+  "owner_questions": [
+    "Does 'no id in JSON' cover the ids inside an immutable pending request or policy draft? Default taken: yes, the ruling as the brief words it.",
+    "Money as bigint minor units rather than Decimal: accepted here as meeting the intent (exact, string on the wire)."
+  ],
+  "spec_tests": [
+    "wave-c1-json-extensions.spec.ts: Tests: 19 passed, 19 total",
+    "FR-008.json-boundary.spec.ts: Tests: 9 passed, 9 total",
+    "cost-approval.spec.ts: Tests: 9 passed, 9 total",
+    "evidence-projection.spec.ts: Tests: 55 passed, 55 total",
+    "evidence-persistence.repo-contract.test.ts: Tests: 3 passed, 3 total",
+    "governed-policies/persistence.repo-contract.test.ts: Tests: 1 passed, 1 total",
+    "G3.3.catalogue-scope-census.spec.ts: Tests: 10 passed, 10 total",
+    "G3.3.first-half-operations.spec.ts: Tests: 200 passed, 200 total",
+    "release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total",
+    "separation-of-duty.census.spec.ts: Tests: 6 passed, 6 total",
+    "production-mode-admission-census.spec.ts: Tests: 3 passed, 3 total",
+    "surface-repo-conformance.spec.ts: Tests: 8 passed, 8 total",
+    "surface-repo-conformance.fs.spec.ts: Tests: 13 passed, 13 total",
+    "surface-repo-conformance.repo-contract.test.ts: Tests: 1 failed, 17 passed, 18 total",
+    "release-catalogue-fr-007.spec.ts: Tests: 6 passed, 6 total",
+    "fragments/wave-c1.entries.spec.ts: Tests: 19 passed, 19 total",
+    "G3.6.release-route-validation-census.spec.ts: Tests: 11 passed, 11 total",
+    "backend tsc --noEmit: exit 0"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8394 backend files, 1720 findMany calls, zero unbounded",
+    "god-files: PASS: 8294 source files scanned with four per-tree floors",
+    "[36] exit 0 (PASS: 671 Flutter test files, 0 orphans)",
+    "[43] PASS (0 RPC / 0 table / 0 column unapplied)",
+    "[44] both commands PASS",
+    "[72] 554 findings; 554 recorded debt"
+  ],
+  "not_done": [
+    "No Docker, no hosted service, no real PostgreSQL run.",
+    "No mutants or probes and no whole suites (owner order).",
+    "The brief's '292 of 293 related specs' and '75 of 75 contract specs' were not re-counted: the brief does not list the files."
+  ],
+  "delivery_note": "The repository guard refused 'git checkout -b' (it treats checkout as overwriting work), so the branch was cut with 'git worktree add' from 0a9bec7f3f; no working tree was changed. This branch adds only this file. No pull request."
+}

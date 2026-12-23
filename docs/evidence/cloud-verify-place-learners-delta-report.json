@@ -81,7 +81,7 @@
       "severity": "LOW",
       "title": "The test seeds its grant directly",
       "where": "feature96-FR-017.place-learners.repo-contract.test.ts, beforeAll",
-      "detail": "The access_grants row is inserted with Prisma, not issued by the grant route. Its operations list names only BP-ENROLMENT-BATCH-001; admission comes from the role school_administrator, which holds both capabilities, so the list is not what admits the caller. The test therefore does not show the refusal of an actor who lacks BP-ENROLMENT-CREATE-001."
+      "detail": "The access_grants row is inserted with Prisma, not issued by the grant route (POST /access/role-grants, role-grant-issue.helper.ts:123, which stores operations = every capability of the role). Its operations list names only BP-ENROLMENT-BATCH-001; admission comes from the role school_administrator, which holds both capabilities, so the list is not what admits the caller. The test therefore does not show the refusal of an actor who lacks BP-ENROLMENT-CREATE-001."
     }
   ],
   "six_points": {
@@ -89,7 +89,7 @@
     "1_real_route": "holds (the real controllers and guard; not the whole AppModule)",
     "2_stored_holder_admitted": "holds (grant row only, real SchoolCapabilityGuard, SupabaseGuard stubbed for the session)",
     "3_capability_ids_on_screen": "not judged (no screen in the delta)",
-    "4_designed_chain_writes_the_grant": "not shown by this test (grant inserted directly)",
+    "4_designed_chain_writes_the_grant": "a product route writes this kind of grant: POST /access/role-grants (role-grants.controller.ts:80-81, role-grant-issue.helper.ts:123), where the platform operator issues school_administrator (first-school-role.catalogue.ts:308). The test seeds the same scope and role directly and does not walk that route. By reading, not run here",
     "5_way_in": "not judged (no screen in the delta)",
     "6_record_producible_in_product": "not shown by this test (learners, cohorts and calendar inserted directly; the policy is drafted and published through the routes)"
   },

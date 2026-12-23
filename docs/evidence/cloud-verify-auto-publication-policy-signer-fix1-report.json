@@ -1,0 +1,136 @@
+{
+  "verdict": "FIX",
+  "head": "d22a6c6b4e3971c3357c65cf49663295972eaa81",
+  "summary": "F1, F2, F3, F4, F5 and F8 are fixed and each has a test that fails when the repair is removed. F6 and F7 are not fixed: the repair left them as outside its lane. No new finding of the three blocking kinds. If the wiring owner closes F6 and F7 in the same merge, follow-up 1 must land with them or gate [17] is expected to fail.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "remove the drafter_immutable branch of 20261223013001; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/academic-publication/policy-signer/policy-signer-db-guard.verifier.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       14 failed, 16 passed, 30 total (restored and unmutated: 30 passed, 30 total; whole 013001 migration removed: 25 failed, 5 passed, 30 total)"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "remove the drafter_unrecorded branch of 20261223013001; same test as F1",
+      "last_line": "Tests:       10 failed, 20 passed, 30 total (restored and unmutated: 30 passed, 30 total)"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "remove 'maxConnections: 10,' from policy-signer-pglite.server.mjs; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/academic-publication/policy-signer/policy-signer-persistence.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 4 passed, 5 total (PPS-6 row security: Connection terminated unexpectedly; restored: 5 passed, 5 total on three runs)"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "M28: supersede updateMany predicates the tenant only; pnpm --filter backend exec jest src/academic-publication/policy-signer/policy-signer-guards.verifier.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 6 passed, 7 total (restored: 7 passed, 7 total)"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "M05, M07, M12, M13, M14 one at a time; same spec as F4",
+      "last_line": "M05: 2 failed, 5 passed; M07, M12, M13, M14: each 1 failed, 6 passed, 7 total (restored: 7 passed, 7 total)"
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2; node scripts/generate-operation-catalogue.mjs --check; node scripts/check-openapi-freshness.mjs",
+      "last_line": "Tests:       3 failed, 3 passed, 6 total (3241->3242, 3070->3071, 3236->3237); STALE: backend/operation-catalogue.json does not match source; FAIL: backend/openapi.json is stale"
+    },
+    {
+      "finding": "F7",
+      "result": "FAIL",
+      "command": "grep -rn -E 'SELF_SIGN_FORBIDDEN|DRAFTER_UNRECORDED' backend/src/common",
+      "last_line": "grep exit 1 (no match: neither code is registered; both are still literals in policy-signer/policy-signer.helper.ts)"
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "M15, M24, M30 one at a time; pnpm --filter backend exec jest src/academic-publication/policy-signer/policy-signer-backed-guards.spec.ts --maxWorkers=2",
+      "last_line": "M15, M24, M30: each Tests:       1 failed, 5 passed, 6 total (restored: 6 passed, 6 total)"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 59,
+      "severity": "medium",
+      "what": "F6: the new GET .../policy/drafts/pending still makes the G5.5 census, the operation catalogue and openapi.json red. Closure needs a listed, not admitted, catalogue entry, the census pins and the generated files. All are outside the repair lane; the repair report lists them under owner_must_add."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts",
+      "line": 26,
+      "severity": "low",
+      "what": "F7: ACADEMIC.POLICY.DRAFTER_UNRECORDED (line 26) and ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN (line 33) are still not registered in backend/src/common/errors, which is outside the repair lane."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts",
+      "line": 475,
+      "severity": "high",
+      "what": "Caused by the repair's trigger: the fixture inserts a signed policy with no drafted_by. On the full migration chain in PGlite that column list is refused (academic_publication_policies.drafter_unrecorded) and is accepted with drafted_by added. The spec is run by gate [17] (run-migration-regression-gate.sh:297, run-r124-finance-postgres-regression.sh:84), and CI runs the gates (code-quality-gates.yml:111). Add drafted_by = PREPARER in the same merge. The spec itself was not run here."
+    },
+    {
+      "file": "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx",
+      "line": 45,
+      "severity": "medium",
+      "what": "The portal drafts and then signs in one session (lines 37 and 45), which the two-person rule now refuses, and the component calls no pending-draft read for a second holder. Earlier report D9; confirmed by reading."
+    },
+    {
+      "file": "deploy/selfhost/seed/e2e-principals.mjs",
+      "line": 891,
+      "severity": "medium",
+      "what": "The seed drafts and signs with one session and no Idempotency-Key, so the draft is now refused. It needs a key on both calls and a second holder. Confirmed by reading; not run."
+    },
+    {
+      "file": "backend/src/academic-publication/policy-signer/policy-intent.helper.ts",
+      "line": 57,
+      "severity": "low",
+      "what": "A replay returns the row's current state, while PPS-5 says the original result (earlier report D1). By reading; not probed again."
+    },
+    {
+      "file": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts",
+      "line": 31,
+      "severity": "low",
+      "what": "The drafter comparison is case-sensitive (earlier report D5). By reading, the database CHECK compares uuid values, so it is not a bypass but would surface as a server error instead of 403."
+    }
+  ],
+  "regression_run": [
+    "policy-signer.spec.ts: 25 passed, 25 total",
+    "policy-signer-guards.verifier.spec.ts: 7 passed, 7 total",
+    "policy-signer-backed-guards.spec.ts: 6 passed, 6 total",
+    "policy-signer-db-guard.verifier.repo-contract.test.ts: 30 passed, 30 total",
+    "policy-signer-persistence.repo-contract.test.ts: 5 passed, 5 total on three runs (a passing run logs one 'Postgres idle client error: Connection terminated unexpectedly' line)",
+    "academic-publication-policy-current.spec.ts: 4 passed; -policy-signing.spec.ts: 12 passed; -policy.controller.spec.ts: 8 passed; -policy.helper.cov.spec.ts: 3 passed",
+    "release-operation-disabled.census.G5.5.spec.ts: 3 failed, 3 passed (F6)",
+    "src/academic-publication (module): 56 suites, 281 passed",
+    "src/release-catalogue: 35 suites, 444 passed",
+    "separation-of-duty.census: 6 passed; response-projection-route-wide: 3 passed; error-contract-v1-reachable: 7 passed; v1-effect-fence.G2-6: 17 passed",
+    "node --test preflight_g3_4_*.test.mjs: 319 pass, 0 fail; pglite-whole-chain-replay.test.mjs: 5 pass, 0 fail",
+    "tsc --noEmit --incremental false: exit 0; eslint on the repair's three TypeScript files: exit 0",
+    "add-migration-review-declarations --check: PASS"
+  ],
+  "integrity": [
+    "Repair diff (31520e0df6..d22a6c6b4e): the only removed code line is the PGlite server constructor it replaces; no skip, only, todo, cast or suppression added; no pin, baseline, floor or count changed.",
+    "The earlier verifier's guard spec is byte-identical on this head; its database test keeps the original assertions and adds cases; its probe keeps the original attempts and records 'accepted' more strictly.",
+    "Every mutated or moved file was restored; git diff --quiet HEAD passed before this report was written."
+  ],
+  "join_checks": {
+    "against": "origin/dev 44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+    "brings": "14 commits, 22 files; dev is 48 commits ahead of the merge base; git merge-tree --write-tree: exit 0, no conflict (the merged tree was not tested)",
+    "module_registered": "app.module.ts:396 imports AcademicPublicationModule; controller and service at academic-publication.module.ts:23 and :32",
+    "gate_43": "selftest PASS: 29 cases; check PASS, 0 RPC / 0 table / 0 column unapplied",
+    "gate_44": "check-behavioural-proofs selftest and check PASS; check-cross-surface-source-proofs selftest and check PASS"
+  },
+  "not_done": [
+    "grade-history-guard.postgres.integration.spec.ts and run-r124-finance-postgres-regression.sh: need Docker and real PostgreSQL.",
+    "Two concurrent sessions on a real PostgreSQL.",
+    "The staging seed script and any staging or hosted proof.",
+    "The full backend suite, the full repo-contract suite, coverage, the semgrep ratchet and the rest of ci-local-gates.sh (only sections [43] and [44] were run)."
+  ]
+}

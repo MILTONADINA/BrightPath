@@ -108,6 +108,18 @@ PROVISIONAL (CTO ruling 2026-12-23): this file was silent on named school capabi
 - **AS-UX9a-1**: The holder of a named grant sees its id for that school; with the session at a sibling school, no grant, or an administrator without a named grant, it is absent; an ended or revoked grant is absent at the next call; the empty catalogue answers none.
 - **AS-UX9a-2**: A release runtime answers a named id only through its row's requirement in the school's profile; an impersonated session is answered none.
 
+### Tenant owner operations in the projection (FR-009b and FR-009c, PROVISIONAL)
+
+PROVISIONAL (CTO ruling 2026-12-23): no line said how the portal learns that a person is the tenant owner.
+
+- **FR-009b (owner operations)**: For a person who holds the live owner record of the session's tenant (feature 30 FR-070), `GET /me/capabilities` MUST also answer, on the portal surface, the capability ids whose holder class is the tenant owner, except `tenant.delete`, whose effect stays refused (feature 30 FR-048). Showing is never admission: each act still asserts its capability and takes its step-up. No role label enters. It answers none for an impersonated session, for an ended record and for another tenant's record.
+  - On a non-restricted runtime (signed local staging manifest), these ids are published and answered.
+  - On a release runtime (verified profiles), such an id is answered only through a requirement that a signed profile lists. No owner capability names one today, so a release runtime answers none.
+- **FR-009c (owner screens)**: The portal MUST admit the school topology and the address and domain screens by these ids, offer each from the sidebar, and take the `TENANT_LIFECYCLE` step-up before the screen's first call, because the backend answers an owner without it as not granted.
+- **AS-UX9b-1**: The recorded owner with no owner role label is answered the ids. An administrator who is not the owner, an owner of another tenant, an ended record and an impersonated session are answered none.
+- **AS-UX9b-2**: A release runtime answers the recorded owner none of them.
+- **AS-UX9c-1**: The recorded owner follows the sidebar entry, confirms the step-up and renames or archives a school. An administrator who is not the owner sees no entry and cannot open the screen.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

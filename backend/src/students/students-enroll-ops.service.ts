@@ -157,7 +157,7 @@ export class StudentsEnrollOpsService {
     );
     return runStudentSerializableTransaction(this.prisma, async (tx) => {
       await lockLiveStudentForAssignment(tx, tenantId, student.id);
-      // FR-020: a held year takes no stored row; held rows stay as they are.
+      // FR-021: a held year takes no stored row; held rows stay as they are.
       await assertYearNotHeld(
         tx,
         tenantId,

@@ -8,7 +8,7 @@ import {
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
- * Feature 96 FR-019/FR-020: the legacy routes neither write nor change a stored
+ * Feature 96 FR-020/FR-021: the legacy routes neither write nor change a stored
  * enrolment of a learner-year the membership store holds.
  */
 export const HELD_BY_MEMBERSHIP =
@@ -75,7 +75,7 @@ export async function heldRowIds(
 }
 
 /**
- * FR-020: a class assignment closes the learner's other enrolled rows, except
+ * FR-021: a class assignment closes the learner's other enrolled rows, except
  * those of a held year, which no legacy route changes.
  */
 export async function closeUnheldEnrollments(

@@ -72,7 +72,7 @@ export async function schoolsOfSections(
 }
 
 /**
- * Feature 96 FR-019: how many are enrolled in each section of one school: the
+ * Feature 96 FR-020: how many are enrolled in each section of one school: the
  * stored rows of learner-years the membership store does not hold, plus the
  * live members placed in the section. A client without the store counts the
  * stored rows exactly as before.

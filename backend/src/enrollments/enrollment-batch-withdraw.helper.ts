@@ -55,7 +55,7 @@ export async function batchWithdrawActiveEnrollments(
     take: enrollmentIds.length,
   });
   const ownedIds = new Set(owned.map((e) => e.id));
-  // FR-020: a row of a held learner-year is refused, never changed.
+  // FR-021: a row of a held learner-year is refused, never changed.
   const held = await heldAmong(tx, tenantId, [...ownedIds]);
   const changeable = [...ownedIds].filter((id) => !held.has(id));
   const withdrawn =

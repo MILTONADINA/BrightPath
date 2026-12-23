@@ -7,7 +7,7 @@ import type { MembershipReader } from '../enrolment-read/membership-store';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
- * Feature 96 FR-019: the number each section's capacity is judged against,
+ * Feature 96 FR-020: the number each section's capacity is judged against,
  * placed members included. The school comes from the section's class; each
  * school's memberships are read once.
  */

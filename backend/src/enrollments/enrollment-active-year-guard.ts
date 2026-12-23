@@ -52,7 +52,7 @@ export async function findActiveYearEnrollment(
   academicYearId: string,
   status: string | string[] = ENROLLED_STATUSES,
 ) {
-  // FR-019: a held learner-year takes no stored row, enrolled or withdrawn.
+  // FR-020: a held learner-year takes no stored row, enrolled or withdrawn.
   await assertYearNotHeld(client, tenantId, studentId, academicYearId);
   return client.student_enrollments.findFirst({
     where: {
@@ -182,7 +182,7 @@ export async function partitionAlreadyActiveInYear<
   const active = new Set([
     ...rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
     ...held,
-    // FR-020: an old row of a held source year is not completed or promoted.
+    // FR-021: an old row of a held source year is not completed or promoted.
     ...(await learnersOfHeldRows(tx, tenantId, [...candidateIds])),
   ]);
   return {

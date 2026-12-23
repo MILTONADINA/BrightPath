@@ -85,7 +85,7 @@ export class EnrollmentsBulkService {
           })
         ).map((e) => e.student_id),
       );
-      // FR-019: held learner-years are skipped like already-enrolled ones.
+      // FR-020: held learner-years are skipped like already-enrolled ones.
       const held = await learnersHeldByMembership(
         tx,
         tenantId,

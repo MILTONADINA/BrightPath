@@ -76,7 +76,7 @@ export async function bulkEnrollRows(
     const enrolledKeys = new Set(
       existing.map((e) => `${e.student_id}:${e.academic_year_id}`),
     );
-    // FR-019: held learner-years are skipped like already-enrolled ones.
+    // FR-020: held learner-years are skipped like already-enrolled ones.
     for (const year of new Set(
       uniqueEnrollments.map((e) => e.academic_year_id),
     )) {

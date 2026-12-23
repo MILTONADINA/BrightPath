@@ -94,10 +94,37 @@ describe('offboardStaff', () => {
     expect(prisma.$transaction.mock.calls[0][1]).toEqual({
       isolationLevel: 'Serializable',
     });
-    // One owner-continuity lock, the ADR-012 F18 custody rows of the ended
+    // One owner-continuity lock, the person's duty lock and write fence
+    // (feature-30 FR-019/FR-037), the ADR-012 F18 custody rows of the ended
     // native-bound sessions (an identity-wide end writes one tenant-bound
     // statement and one tenant-less statement), and one session-cutoff lock.
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(4);
+    // No school is held: the leaver has no grant.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(6);
+    const sent = prisma.$executeRaw.mock.calls.map((call: any[]) =>
+      String(call[0]?.sql ?? call[0].join('?'))
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
+    expect(sent).toEqual([
+      expect.stringContaining("hashtext('brightpath-owner-continuity')"),
+      'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+      expect.stringContaining('INSERT INTO public.access_write_fences AS f'),
+      expect.stringContaining(
+        'INSERT INTO public.native_session_custody_events',
+      ),
+      expect.stringContaining(
+        'INSERT INTO public.native_session_custody_unscoped_events',
+      ),
+      expect.stringContaining("hashtext('brightpath-user-session')"),
+    ]);
+    expect(prisma.$executeRaw.mock.calls[1][0].values).toEqual([
+      'access-duty:t-1:user-1',
+    ]);
+    expect(prisma.$executeRaw.mock.calls[2][0].values).toEqual([
+      't-1',
+      'person',
+      'user-1',
+    ]);
     expect(
       prisma.$executeRaw.mock.calls.filter(([sql]: [{ sql: string }]) =>
         String(sql.sql).includes('native_session_custody_events'),

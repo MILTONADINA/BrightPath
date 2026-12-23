@@ -189,6 +189,63 @@ const PINNED: Record<string, string> = {
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
   // Feature 30 approver naming, listed and on no release list.
+  'lms.discussion.hold.draft':
+    'POST /api/v1/lms/governed/discussion-holds/drafts',
+  'lms.discussion.retention_plan.draft':
+    'POST /api/v1/lms/governed/discussion-retention/drafts',
+  'lms.offline.quiz.proof.draft':
+    'POST /api/v1/lms/governed/offline-quiz-proofs/drafts',
+  'lms.governed.record.publish':
+    'POST /api/v1/lms/governed/:family/drafts/:draftId/publication',
+  'lms.governed.draft.read': 'GET /api/v1/lms/governed/:family/drafts/:draftId',
+  'lms.governed.current.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/current',
+  'lms.governed.versions.list':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/versions',
+  'lms.governed.version.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/versions/:version',
+  'lms.access.policy.publish': 'POST /api/v1/lms/access/policies',
+  'lms.access.guardian.decide': 'POST /api/v1/lms/access/guardian-decisions',
+  'lms.access.accommodation.decide':
+    'POST /api/v1/lms/access/accommodation-decisions',
+  'lms.access.guardian.read': 'GET /api/v1/lms/access/guardian-access',
+  'lms.access.guardian.history.list':
+    'GET /api/v1/lms/access/guardian-decisions',
+  'lms.access.guardian.history.read':
+    'GET /api/v1/lms/access/guardian-decisions/:id',
+  'lms.access.policy.current_read':
+    'GET /api/v1/lms/access/policies/:family/current',
+  'lms.access.policy.versions.list':
+    'GET /api/v1/lms/access/policies/:family/versions',
+  'lms.access.policy.version.read':
+    'GET /api/v1/lms/access/policies/:family/versions/:version',
+  'lms.access.accommodation.current_read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/current',
+  'lms.access.accommodation.versions.list':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions',
+  'lms.access.accommodation.version.read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version',
+  'lms.completion.evidence.record': 'POST /api/v1/lms/evidence/completion',
+  'lms.completion.evidence.current_read':
+    'GET /api/v1/lms/evidence/completion/current',
+  'lms.completion.evidence.versions.list':
+    'GET /api/v1/lms/evidence/completion/versions',
+  'lms.completion.evidence.version.read':
+    'GET /api/v1/lms/evidence/completion/versions/:version',
+  'lms.media.representation.record':
+    'POST /api/v1/lms/evidence/media-representations',
+  'lms.media.representation.current_read':
+    'GET /api/v1/lms/evidence/media-representations/current',
+  'lms.media.representation.versions.list':
+    'GET /api/v1/lms/evidence/media-representations/versions',
+  'lms.media.representation.version.read':
+    'GET /api/v1/lms/evidence/media-representations/versions/:version',
+  'lms.governance.version.publish':
+    'POST /api/v1/lms/governance/:family/versions',
+  'lms.governance.current_read': 'GET /api/v1/lms/governance/:family/current',
+  'lms.governance.versions.list': 'GET /api/v1/lms/governance/:family/versions',
+  'lms.governance.version.read':
+    'GET /api/v1/lms/governance/:family/versions/:version',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

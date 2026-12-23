@@ -75,11 +75,12 @@ it('release sentinel census: covers all 36 lifecycle routes', () => {
   expect(routes).toHaveLength(36);
 });
 
-/** Catalogued DISABLED (J184, J185, J187): feature 67 FR-013, feature 69 FR-002. */
-const catalogued = (path: string) => path.startsWith('/lms/governed/');
+/** Catalogued DISABLED; only the discussion-policy routes have no spec row. */
+const catalogued = (path: string) =>
+  !path.startsWith('/lms/evidence/discussion-policies');
 
-it('release sentinel census: eight of them are catalogued', () => {
-  expect(routes.filter(({ path }) => catalogued(path))).toHaveLength(8);
+it('release sentinel census: thirty-two of them are catalogued', () => {
+  expect(routes.filter(({ path }) => catalogued(path))).toHaveLength(32);
 });
 
 it.each(routes)(

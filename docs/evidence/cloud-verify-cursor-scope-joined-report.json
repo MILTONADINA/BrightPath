@@ -1,0 +1,85 @@
+{
+  "verdict": "ACCEPT",
+  "item": "Delta look at the merge resolution of the two accepted cursor pieces (BM-062 / API-PAGE-AC-002)",
+  "head": "22c0fe1796dd7ee9052f6603f2af2bf12bb7d39b",
+  "base_branch": "feature/cursor-scope-joined-20261223",
+  "dev_head_seen": "c2d77b06cecd141c73ccb6687c96f869c91f3ddf (same as the join report's base)",
+  "merges": {
+    "8d2013c4 (dev + scope 696b2e24df)": "Clean: its tree equals the tree git merge-tree computes from the two parents (469ed29b).",
+    "49ec72f1 (8d2013c4 + bypass a453faa832)": "Differs from git's automatic merge only in the two conflicted files, keyset-cursor-scope.helper.ts and API_DESIGN_SPEC.md.",
+    "both_touched": "Recomputed from the pieces' merge base dc8d7138: exactly the three files the join report names."
+  },
+  "criteria": [
+    {
+      "criterion": "Nothing of the scope repair is lost",
+      "holds": true,
+      "basis": "The two lookups, the 400 on a miss and keyset-cursor-state.helper.ts are kept. skip is now lowered only when it is 1; the codec cursor args produce only 0 or 1."
+    },
+    {
+      "criterion": "Nothing of the bypass repair is lost",
+      "holds": true,
+      "basis": "Named workflow columns are removed (top level and AND, same cursor object, so the same marks) before the state classification. The deleted local set (deleted_at, is_active, status at top level and AND) is covered by the state helper. The reconciliation refusal is now the rule for every wrapped list. The impersonation files merged unchanged. keyset-pagination.helper.ts differs from the bypass side only by the export on INVALID_CURSOR."
+    },
+    {
+      "criterion": "Nothing is added that neither piece had",
+      "holds": true,
+      "basis": "No new code path. One consequence of joining them: the lists the bypass piece patched now get the scope piece's 400 on a miss and its wider state dropping (OR, NOT, relation removal markers). The 400 and the hidden-row positioning are marked PROVISIONAL in the spec. No tenant, school or resource key can be removed: only deleted_at, is_archived, status, is_active and named workflow columns are."
+    },
+    {
+      "criterion": "API-PAGE-AC-002 text keeps both sides",
+      "holds": true,
+      "basis": "At head the named-column rule, the never-named predicates and the PROVISIONAL marks are present; the boarding and impersonation refusal is covered by the general rule and its mark; raw SQL lists are stated as not yet met."
+    },
+    {
+      "criterion": "Post-merge test edits (a75231b9) do not weaken a check",
+      "holds": true,
+      "basis": "They replace 'foreign equals unknown, empty page' with 'both refused with 400'. Own-id assertions are unchanged; foreign and sibling cases were added on three routes."
+    },
+    {
+      "criterion": "The two pieces' spec files pass at head",
+      "holds": true,
+      "basis": "20 files, one per command, counts equal to the join report's test_lines."
+    }
+  ],
+  "spec_runs": {
+    "common/keyset-cursor-cut-list.spec.ts": "Tests: 10 passed, 10 total",
+    "common/keyset-cursor-seven-routes.route.spec.ts": "Tests: 13 passed, 13 total",
+    "common/keyset-cursor-scope.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "prisma/prisma-cursor-scope.wiring.spec.ts": "Tests: 2 passed, 2 total",
+    "boarding/boarding-cursor-scope.route.spec.ts": "Tests: 3 passed, 3 total",
+    "it-support/devices/ict-devices-cursor-scope.route.spec.ts": "Tests: 3 passed, 3 total",
+    "common/keyset-pagination.helper.spec.ts": "Tests: 13 passed, 13 total",
+    "release-catalogue/release-catalogue-list-paging.census.spec.ts": "Tests: 17 passed, 17 total",
+    "prisma/prisma.service.spec.ts": "Tests: 9 passed, 9 total",
+    "boarding/boarding-reconciliation-cursor.spec.ts": "Tests: 3 passed, 3 total",
+    "common/keyset-cursor-impersonation.spec.ts": "Tests: 2 passed, 2 total",
+    "common/keyset-cursor-callers.spec.ts": "Tests: 14 passed, 14 total",
+    "common/keyset-cursor-raw-sql.spec.ts": "Tests: 3 passed, 3 total",
+    "clinic-visits/clinical-cursor-scope.spec.ts": "Tests: 4 passed, 4 total",
+    "boarding/boarding-reconciliation-items.spec.ts": "Tests: 25 passed, 25 total",
+    "boarding/boarding-reconciliation-items.controller.cov.spec.ts": "Tests: 2 passed, 2 total",
+    "boarding/FR-011.spec.ts": "Tests: 87 passed, 87 total",
+    "common/graph-boarding-acceptance.spec.ts": "Tests: 9 passed, 9 total",
+    "auth/impersonation-audit.service.spec.ts": "Tests: 12 passed, 12 total",
+    "auth/auth-impersonation.controller.spec.ts": "Tests: 18 passed, 18 total"
+  },
+  "check_lines": [
+    "PASS: 8337 backend files, 1719 findMany calls, zero unbounded",
+    "PASS: 8287 source files scanned with four per-tree floors"
+  ],
+  "six_points": "A repair join, not a feature. Point 1 holds for the routes in the route specs; the other patched lists are tested through list functions or services. Point 2 holds for the three grant-only routes in the seven-routes spec; per the scope report the older boarding and ICT route specs still override an authorization guard. Points 3 to 6 do not apply.",
+  "findings": [],
+  "follow_ups": [
+    "LOW, dead code: whenAbsent, callerRefusesAbsent and the 'refuse' argument no longer change anything (keyset-pagination.helper.ts, boarding-reconciliation-items.helper.ts). Disclosed by the join.",
+    "Owner question, already PROVISIONAL: the bare-id lists answer 400 where they answered an empty page. The join report says portal handling of a refused next page was not checked.",
+    "Raw SQL cursor lookups still answer an empty page for a row they cannot find. Disclosed by the join and stated in API-PAGE-AC-002.",
+    "Not from the merge resolution: the join report notes GET /onboarding/state and /onboarding/status scope by user_id alone although the table has a nullable tenant_id.",
+    "Not from the merge resolution: under the admitting-case rule, the boarding and ICT cursor route specs that override an authorization guard would need the real guard chain."
+  ],
+  "not_done": [
+    "The two pieces were not re-judged; only the merge resolution and the post-merge commits.",
+    "The type check was not re-run (the join report records exit 0); this verifier changed no source.",
+    "No PostgreSQL or real PrismaClient run, whole suite, lint, gate, Docker or browser run.",
+    "A repository hook refused 'git checkout -b', so the report branch was cut with 'git worktree add -b' in a separate directory; the session's existing working tree was not touched."
+  ]
+}

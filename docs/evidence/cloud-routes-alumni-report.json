@@ -1,0 +1,119 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "Neither item is connected and no product code changed. The base has no writer for either table. The writers are on the unmerged branch feature/q-wave-c1-20261223, where the ports they ask refuse every caller.",
+  "base": "b197fcd8c6384614a494c0d48f9e8d64579ac529 (dev)",
+  "branch": "feature/cloud-routes-alumni-20261222",
+  "refs": {
+    "base": "b197fcd8c6",
+    "c1": "origin/feature/q-wave-c1-20261223 at dca5ac96c6 (89 commits not in the base)"
+  },
+  "items": {
+    "J173": {
+      "status": "NOT CONNECTED (stopped: source that refuses everyone)",
+      "table": "alumni_quiet_hours_policies",
+      "clause": "feature-47 FR-007 (BP-BLUEPRINT-0723-001)",
+      "on_base": "Read only: backend/src/alumni/alumni-consent-dispatch.helper.ts:107. No writer, no route.",
+      "usable_on_base": "The named-approver half has a stored holder: family 'alumni.quiet_hours' (backend/src/approver-grants/approver-families.ts:49), nomination routes mounted at backend/src/app.module.ts:240 and issued by a live school_administrator role grant. A release runtime still refuses the nomination routes until a signed manifest lists them.",
+      "missing": [
+        "Writer: c1:backend/src/alumni/governed-policies/quiet-hours.service.ts (propose line 28, publish line 58), not on the base.",
+        "HTTP route for propose and publish: absent on the base and on c1.",
+        "Preparer, admission and acting-school ports: see missing_bindings."
+      ]
+    },
+    "J176": {
+      "status": "NOT CONNECTED (stopped: source that refuses everyone, and no stored holder)",
+      "table": "alumni_event_feedback_grants",
+      "clause": "feature-48 FR-013 (BP-BLUEPRINT-0713-SURVEY-001)",
+      "on_base": "Reads only: backend/src/alumni/alumni-event-feedback.helper.ts:151, 184 and 221. No writer, no route for the grant.",
+      "missing": [
+        "Writer: c1:backend/src/alumni/governed-policies/feedback-grants.service.ts (choose, line 23), not on the base.",
+        "HTTP route for the participant's grant or withdrawal: absent on the base and on c1.",
+        "Admission port and the participant's holder chain: see missing_bindings."
+      ]
+    }
+  },
+  "missing_bindings": [
+    {
+      "items": ["J173", "J176"],
+      "module": "AlumniModule",
+      "token": "ALUMNI_POLICY_PORTS.admitted",
+      "at": "c1:backend/src/alumni/governed-policies/governed-policy.ports.ts:37, spread by governed-policy-approver.binding.ts:25, provided at c1:backend/src/alumni/alumni.module.ts:231",
+      "effect": "Always false. Asked by quiet-hours.service.ts:28 and 58 and feedback-grants.service.ts:23."
+    },
+    {
+      "items": ["J173"],
+      "module": "AlumniModule",
+      "token": "ALUMNI_POLICY_PORTS.canPreparePolicy('alumni.quiet_hours')",
+      "at": "c1:backend/src/alumni/governed-policies/governed-policy.ports.ts:38, asked by quiet-hours.service.ts:29",
+      "effect": "Nobody can draft a policy, so nothing can be published. OWNER-GRANT-001 (provisional) has no quiet-hours preparer capability."
+    },
+    {
+      "items": ["J173"],
+      "module": "AlumniModule",
+      "token": "ALUMNI_POLICY_PORTS.actingOrganizationId",
+      "at": "c1:backend/src/alumni/governed-policies/governed-policy.ports.ts:40, asked by governed-policy-http.helper.ts:28",
+      "effect": "Always null, so a route built the c1 way answers ALUMNI_POLICY_SCHOOL_NOT_GRANTED for every caller."
+    },
+    {
+      "items": ["J173"],
+      "module": "AlumniModule",
+      "token": "ALUMNI_DISPATCH_POLICY_PORTS",
+      "at": "c1:backend/src/alumni/alumni.module.ts:239-240 (useValue: REFUSED_ALUMNI_POLICY_PORTS)",
+      "effect": "REFUSES EVERYONE: the dispatch worker cannot read a published quiet-hours version through it. The token is not on the base."
+    },
+    {
+      "items": ["J176"],
+      "module": "AlumniModule",
+      "token": "ALUMNI_OEC_GRANT_RESOLVER",
+      "at": "base:backend/src/alumni/alumni-oec.providers.ts:22 (DENY_ALL_ALUMNI_OEC_GRANTS)",
+      "effect": "The participant is the graduate bound by alumni_identity_bindings, written only on invitation acceptance (alumni-onboarding-binding.helper.ts:121). The one invitation writer (alumni-onboarding-invitation.helper.ts:238) first requires 'alumni.invite' (line 162), which this resolver never gives. No product route can store a participant."
+    },
+    {
+      "items": ["J176"],
+      "module": "AlumniModule",
+      "token": "ALUMNI_OEC_FLAG_READER",
+      "at": "base:backend/src/alumni/alumni-oec.providers.ts:25 (UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS)",
+      "effect": "Every onboarding and event flag is off (release admission; not changed)."
+    }
+  ],
+  "shared_grant_reader": "Not used. origin/feature/shared-capability-grant-reader-20261223 has an empty SCHOOL_CAPABILITIES (backend/src/auth/role-grants/school-capability.catalogue.ts:7), and OWNER-GRANT-001 (provisional) lists no quiet-hours preparer or feedback-grant capability.",
+  "design_choices": [
+    {
+      "choice": "Did not write a second, simpler writer on the base, although the approver nomination would have admitted a publisher.",
+      "reason": "It would bypass c1's draft-then-approve design. c1 current() reads publications from alumni_governed_policy_receipts, not from rows written only to alumni_quiet_hours_policies (quiet-hours.service.ts:103-117). c1 choose() refuses a participant who already has a grant row with no receipt (ALUMNI_FEEDBACK_LEGACY_RECONCILIATION_REQUIRED, feedback-grants.service.ts:80)."
+    },
+    {
+      "choice": "Did not merge or cherry-pick c1.",
+      "reason": "The brief pins the base, and c1 carries migrations, generated files and pins outside this lane."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "Who may draft a school's alumni quiet-hours policy?",
+      "default_taken": "PROVISIONAL: nobody (refused, as now)."
+    },
+    {
+      "question": "What admits a participant's own feedback-grant choice before the alumni event flags are on?",
+      "default_taken": "PROVISIONAL: nothing (refused, as now). The choice is the bound participant's own right, not a school capability."
+    }
+  ],
+  "waits_on": [
+    "Wave c1 (feature/q-wave-c1-20261223) on dev.",
+    "Bindings for ALUMNI_POLICY_PORTS.admitted, canPreparePolicy and actingOrganizationId, and for ALUMNI_DISPATCH_POLICY_PORTS.",
+    "For J176, a grant source for 'alumni.invite' so that a participant can be stored."
+  ],
+  "spec_map": [],
+  "changed_assertions": [],
+  "checks": {
+    "unbounded-queries": "exit 0: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "exit 0: PASS: 8282 source files scanned with four per-tree floors",
+    "tests": "none run: no code changed, so there is no red or green line",
+    "type_check": "not run: no package changed"
+  },
+  "commits": ["This report is the only commit on the branch."],
+  "owner_must_add": [],
+  "not_done": [
+    "J173: writer on dev, HTTP route, route test, preparer and admission bindings.",
+    "J176: writer on dev, HTTP route, route test, admission binding and a stored participant."
+  ]
+}

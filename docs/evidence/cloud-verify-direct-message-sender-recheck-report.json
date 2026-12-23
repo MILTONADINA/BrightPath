@@ -62,6 +62,8 @@
   "findings": [],
   "untested_combinations": {
     "how_to_read": "One row per sender state, or per group of sender states with the same gaps. Every (sender, recipient) pair in a row is exercised by no test of the piece. A bare role is a live row at the conversation's school; role@other_school is a sibling school of the same tenant. A pair absent from the list has at least one test, which may cover only one direction of admit or refuse, one path (send, start or add) and one conversation type.",
+    "covered_only_by_mocked_unit_specs": "These pairs count as covered, but only with a mocked Prisma, so school and relationship are not real: admin to teacher, parent, no_role_row and unknown_label_only; nurse to parent; class_teacher to teacher; parent + student at another school to teacher; parent + nurse to teacher.",
+    "several_roles_as_recipient": "Listed as untested in every row. The only multi-role recipients driven are: teacher here + admin in another tenant (from parent); hod here + teacher in another tenant (from parent, the only parent to hod case, so parent to a plain hod stays listed); parent at another school + parent in another tenant (from teacher and hod).",
     "canonical_role_count": 59,
     "recipient_states": [
       "vendor",
@@ -153,6 +155,7 @@
           "tvet_principal",
           "tvet_deputy",
           "tvet_registrar",
+          "hod",
           "hod_tvet",
           "department_chair",
           "program_coordinator",
@@ -188,10 +191,11 @@
           "maintenance_officer",
           "cook",
           "cleaner",
-          "any_role@other_school except parent, teacher",
+          "any_role@other_school except teacher",
           "no_role_row",
           "unknown_label_only",
-          "role_only_in_another_tenant"
+          "role_only_in_another_tenant",
+          "several_roles"
         ]
       },
       {
@@ -937,7 +941,7 @@
     {
       "n": 2,
       "severity": "medium",
-      "what": "Editing is not admission-checked. PATCH /conversations/messages/:messageId checks only tenant and authorship (conversation-message-guard.ts:11-49, conversation-message-history.helper.ts:72-87): no role, capability, block or restriction. By reading, a sender whose role has ended, or whom the recipient has since blocked, can rewrite the text of a message already delivered. Outside this piece (an edit, not a send) and older than it. It does not depend on the send grant; whether release admission closes the route was not checked."
+      "what": "Editing is not admission-checked. PATCH /conversations/messages/:messageId checks only tenant and authorship (conversation-message-guard.ts:11-49, conversation-message-history.helper.ts:72-87): no role, capability, block or restriction. By reading, a sender whose role has ended, or whom the recipient has since blocked, can rewrite the text of a message already delivered. It does not depend on the send grant. Not reachable in a deployed runtime today: the global ReleaseAdmissionGuard refuses every product route there (backend/src/common/guards/release-admission.guard.ts:95-127; app.module.ts:425). That guard reads no roles, so admitting messaging would open it. The other edit path (POST /messages/:messageId/versions) is disabled and role-checked. Outside this piece (an edit, not a send) and older than it, so it is not counted in findings."
     },
     {
       "n": 3,
@@ -947,7 +951,7 @@
     {
       "n": 4,
       "severity": "low",
-      "what": "normalizeRole uses `lowerRole in ROLE_ALIASES` (backend/src/auth/app-roles.ts), which is true for 'constructor' and '__proto__', so a row holding only such a label counts as recognised. By reading, not run. In the role grant, role-context create and role-set replacement paths read, the returned value is not a string and the write would fail; other writers were not all checked. Fix: Object.hasOwn."
+      "what": "normalizeRole uses `lowerRole in ROLE_ALIASES` (backend/src/auth/app-roles.ts), which is true for 'constructor' and '__proto__', so a row holding only such a label counts as recognised. By reading, not run. In the role grant, role-context create and role-set replacement paths read, the returned value is not a string and the write would fail; other writers, signup database functions and direct SQL included, were not checked. Fix: Object.hasOwn."
     },
     {
       "n": 5,
@@ -1012,6 +1016,7 @@
     "No mutation proofs or probes (owner order 05:45 2026-12-23). The builder's red lines were not re-run.",
     "follow_ups rest on reading the code, not on a run.",
     "Lint, coverage, Docker, gate sections, /verify, concurrency and hosted services: not run.",
-    "No MCP tool or connector was called."
+    "No MCP tool or connector was called.",
+    "The brief file name says held; it was dispatched to this session by name and fix4 has landed, so it was worked."
   ]
 }

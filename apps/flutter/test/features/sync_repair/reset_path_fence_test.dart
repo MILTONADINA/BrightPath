@@ -119,7 +119,7 @@ void main() {
     final queue = await mixedQueue();
     for (final (id, school) in const [
       ('other-school', 'org-b'),
-      ('held', '')
+      ('held', ''),
     ]) {
       await queue.enqueue(queuedOp(id).copyWith(organizationId: school));
       await queue.markFailed(id, 'HTTP 400', permanent: true);

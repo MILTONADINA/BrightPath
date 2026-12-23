@@ -1,0 +1,76 @@
+{
+  "verdict": "DONE",
+  "base": "b72482771d",
+  "branch": "feature/cloud-wave-c2-families-20261222",
+  "wave_c2_read_at": "origin/feature/cloud-wave-c2-r2-fix2-20261222",
+  "spec_map": [
+    {
+      "criterion": "AC1: a school cannot name a person for a wave c2 family before the change and can after it, by a stored record",
+      "clause": "FR-029, features/feature-30-principal-capabilities.md",
+      "test": "backend/src/approver-grants/approver-grants-wave-c2-families.spec.ts :: %s: a school names a person for it by a stored record",
+      "red": "Tests: 28 failed, 28 total (ForbiddenException code APPROVER_FAMILY_UNKNOWN)",
+      "green": "Tests: 28 passed, 28 total",
+      "code": "backend/src/approver-grants/approver-families.ts:96-126"
+    }
+  ],
+  "names_added": [
+    {
+      "names": ["decision_vocabularies", "examiner_rules", "supervision_rules", "capstone_rules"],
+      "used_by_wave_c2": "backend/src/university/examination-policies/examination-policies.service.ts:64 (publish or withdraw a research policy), through backend/src/university/university-named-approver.adapters.ts:43"
+    },
+    {
+      "names": ["tertiary.policy.workload", "tertiary.policy.section", "tertiary.policy.browse", "tertiary.policy.waitlist", "tertiary.policy.registration", "tertiary.policy.late_transition"],
+      "used_by_wave_c2": "backend/src/university/registration-policies/policy-authority.helper.ts:47 (publish or withdraw a registration policy)"
+    },
+    {
+      "names": ["staff_research_qualification", "supervisor_conflict", "lecturer_qualification", "delivery_provider", "achievement", "prerequisite_waiver"],
+      "used_by_wave_c2": "backend/src/university/qualifications/university-qualifications.service.ts:90 (decide a fact)"
+    },
+    {
+      "names": ["staff_research_qualification.policy", "supervisor_conflict.policy", "lecturer_qualification.policy", "delivery_provider.policy", "achievement.policy", "prerequisite_waiver.policy"],
+      "used_by_wave_c2": "backend/src/university/qualifications/qualification-policy.helper.ts:42 (draft or publish a qualification policy)"
+    },
+    {
+      "names": ["staff_research_qualification.read", "supervisor_conflict.read", "lecturer_qualification.read", "delivery_provider.read", "achievement.read", "prerequisite_waiver.read"],
+      "used_by_wave_c2": "backend/src/university/qualifications/qualification-read.helper.ts:48 and university-qualification-reads.service.ts:100 (read)"
+    }
+  ],
+  "already_listed": [
+    "university.research_panels",
+    "university.research_capabilities",
+    "boarding.welfare_assignments",
+    "boarding.placement_assignments",
+    "employment.assignments"
+  ],
+  "changed_assertions": [
+    {
+      "test": "backend/src/approver-grants/approver-family-census.spec.ts :: fails on an unlisted member of a union, a template and an object",
+      "old": "plants `tertiary.policy.${kind}` and expects \"module.ts:6 unlisted 'tertiary.policy.browse'\" and \"... 'tertiary.policy.workload'\"",
+      "new": "plants `tertiary.rules.${kind}` and expects \"module.ts:6 unlisted 'tertiary.rules.browse'\" and \"... 'tertiary.rules.workload'\"",
+      "why": "both planted names are now listed, so they can no longer stand for an unlisted family",
+      "green_after_change": "Tests: 8 passed, 8 total"
+    }
+  ],
+  "commits": [
+    "a82487fa test(approver-grants): plant an unlisted family that stays unlisted in the census",
+    "89be1163 feat(approver-grants): list the families wave c2 names approvers for (FR-029)"
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "unbounded_queries": "PASS: 8317 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8258 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The 28 names are exactly the strings wave c2 passes to the check, spelled as it passes them. They are appended at the end of APPROVER_FAMILIES; every name the base already listed is kept.",
+    "The new test is its own spec file, so the product commit holds only approver-families.ts and its test. The census fixture change is a separate earlier commit that passes both before and after."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "join_steps": [
+    "Regenerate after joining: the naming DTOs publish APPROVER_FAMILIES as an enum (backend/src/approver-grants/dto/approver-nominations.dto.ts:33,77,89), so backend/openapi.json and the generated clients under packages/ are stale on this branch. Run the generators in CLAUDE.md order; no generated file was edited here.",
+    "Merging wave c2 with this branch lists each of the 28 names TWICE with no conflict in that file: wave c2 inserts them after 'university.conflict_clearance', this branch appends them at the end. Checked with a read-only git merge-tree preview ('capstone_rules' appears 2 times). Keep one copy, and keep the base's other families, which wave c2's copy of the file does not have. The same preview reports conflicts elsewhere."
+  ],
+  "not_done": [
+    "Nothing admitted, enabled or activated. No pull request opened and nothing merged."
+  ]
+}

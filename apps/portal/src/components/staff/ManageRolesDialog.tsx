@@ -123,13 +123,12 @@ export function ManageRolesDialog({
     onOpenChange(false);
   }, [onOpenChange]);
 
-  // Reset pending when dialog opens
+  // Unsaved ticks belong to the person on screen. Escape and a backdrop click
+  // arrive here, and the parent reuses this instance for the next person.
   const handleOpenChange = useCallback(
     (newOpen: boolean) => {
-      if (newOpen) {
-        setPendingRoles(null);
-        setHasChanges(false);
-      }
+      setPendingRoles(null);
+      setHasChanges(false);
       onOpenChange(newOpen);
     },
     [onOpenChange],

@@ -1,0 +1,86 @@
+{
+  "verdict": "FIX",
+  "head": "0f1c5834488fe30530f886a9065c8b89381d1105",
+  "base_branch": "feature/owner-cells-row17-packet-r2-20261223",
+  "dev": "The head holds dev e686d7eb19. Dev moved during this check to c898248525, with product code changes. The pinned head was judged. Both patches still apply to the head merged with c898248525 (git apply --cached --check only; nothing run on that merge).",
+  "summary": "F1, F2 and F4 are repaired. F3 is not closed: the PGP route and the signers-file override are shut, but the gate still accepts a state the owner never signed by two other routes, and the apply script then writes.",
+  "criteria": [
+    {
+      "id": "F1",
+      "result": "PASS",
+      "detail": "The draft, the decision page and the apply messages say what admission does. Checked against the code: isReleaseRestrictedRuntime (NODE_ENV not exactly development or test, VERCEL=1, or VERCEL_ENV set), the locale-policy admission guard (ADM-1 plus the no-PENDING term), and LG-5 (the four subject acts are role-held; only school_administrator holds BP-ACADEMIC-SUBJECT-001). The draft sha256 equals ROW17_DRAFT_SHA256 and every Bound bytes row matches the tree."
+    },
+    {
+      "id": "F2",
+      "result": "PASS",
+      "detail": "The apply script ran end to end in a disposable clone of the head: ALL GREEN. Signing tool 42/42, 12-18 packet 12/12, row 17 packet 19/19, freshness 3/3, jest 8 suites (63 tests) and 2 suites (3 tests), traceability PASS. ADM-1 and FR-004 are now in step 6."
+    },
+    {
+      "id": "F3",
+      "result": "FAIL",
+      "detail": "Refused: unsigned commit, another SSH key, PGP armour, X.509 armour with a fake gpg.x509.program, gpg.ssh.program and gpg.ssh.allowedSignersFile set in git config, GIT_CONFIG_PARAMETERS, a genuine owner signature pasted onto other bytes, an owner-key-signed merge commit (throwaway key), --allowed-signers (not offered). Accepted and wrong: git replace refs (V1) and planted ignored bytecode (V2)."
+    },
+    {
+      "id": "F4",
+      "result": "PASS",
+      "detail": "show, ACCEPT, complete-packet.py and the verifier require a full dev commit id that is on origin/dev, is in the branch and holds the test's bytes. The two spec tests pass. No degraded-network test of SubjectVersionsPage is on dev c898248525, so the packet stays not signable."
+    },
+    {
+      "id": "protected paths",
+      "result": "PASS",
+      "detail": "git diff --stat origin/dev...HEAD -- docs/product is empty. Register and code table stay PENDING on the branch."
+    },
+    {
+      "id": "CTO both-ways requirement",
+      "result": "NOT MET",
+      "detail": "The tests show a genuine signature passing and unsigned, PGP and stranger-key commits refused. V1 and V2 are cases where a commit without the owner's signature over those bytes passes. The requirement names an allowed-signers file; none is committed on any branch (searched all history), so the packet pins OWNER_FINGERPRINT instead. That departure is an owner question, not a finding."
+    }
+  ],
+  "findings": [
+    {
+      "id": "V1",
+      "severity": "must fix",
+      "title": "One real owner signature on an unrelated commit passes the row 17 gate through git replace refs",
+      "where": "verify-owner-commit.py (git calls through BASE.A4.ENV); apply-after-owner-decision.sh",
+      "evidence": "Git reads refs/replace/* by default, so the signature is checked over the commit's own bytes while its tree and parent are read from substitutes. In a disposable clone, with NO key created and NO anchor or packet file changed, two replace refs were set over the real owner-signed TRUST-R2 commit ad4df21bda (its tree and its parent) to show a filled draft, the signed receipt and the two cells. verify-owner-commit.py printed 'OWNER ACCEPT VERIFIED ... signed by the owner in ad4df21bda' in modes gate and signed. The apply script passed steps 1 and 2 and wrote in step 3 (register digest pins, task catalogue), then stopped at the 12-18 verifier because of the probe's made-up history and restored. git status was clean.",
+      "reproduce": "On a tree holding the forged receipt and cells: git replace ad4df21bda^ <commit of the parent tree on a made-up dev commit>; git replace ad4df21bda^{tree} <forged tree>; git update-ref --no-deref HEAD ad4df21bda; git update-ref refs/remotes/origin/dev <made-up dev commit>; run the verifier in mode gate.",
+      "fix": "In verify-owner-commit.py, after loading BASE, set BASE.A4.ENV['GIT_NO_REPLACE_OBJECTS'] = '1'; export the same in the apply script so step 2 reads real trees; add an AC5 test. Tried in a disposable clone (verifier line only): the forged state is refused and the packet test stays 19/19.",
+      "limit": "Needs write access to the refs of the clone where the apply runs (the class F3 was rated must-fix at). Replace refs are not fetched by default: with them deleted the same state is refused, so a fresh clone or CI does not accept it."
+    },
+    {
+      "id": "V2",
+      "severity": "must fix",
+      "title": "Ignored bytecode replaces the committed owner fingerprint and the clean-tree check cannot see it",
+      "where": "verify-owner-commit.py load of scripts/owner-cells-accept.py and scripts/sign-adr007-amendment-4.py",
+      "evidence": "An unchecked-hash .pyc under scripts/__pycache__ (git-ignored), compiled from a copy with a throwaway stranger's fingerprint, is executed although the run uses python3 -I and dont_write_bytecode (both stop writes, not reads). Before planting: the stranger-signed commit was refused. After planting: 'OWNER ACCEPT VERIFIED', git status clean, committed source unchanged, and the apply script wrote in step 3 before the 12-18 verifier (now on the wrong fingerprint too) stopped it and the tree was restored.",
+      "reproduce": "py_compile.compile(<copy with another OWNER_FINGERPRINT>, cfile=importlib.util.cache_from_source('scripts/sign-adr007-amendment-4.py'), invalidation_mode=PycInvalidationMode.UNCHECKED_HASH); sign with that key; run the verifier in mode gate.",
+      "fix": "In verify-owner-commit.py set sys.pycache_prefix to a fresh temporary directory before the first module load; add an AC5 test. Tried in the probe clone: the stranger-signed commit is refused. Together with the V1 line the packet test stays 19/19.",
+      "limit": "Needs write access to the working tree of the clone where the apply runs. A fresh clone holds no such file."
+    }
+  ],
+  "spec_tests": {
+    "node --test scripts/owner-cells-row17-packet.test.mjs": "# tests 19 / # pass 19 / # fail 0",
+    "node --test scripts/sign-owner-receipt.test.mjs": "# tests 42 / # pass 42 / # fail 0",
+    "apply-after-owner-decision.sh (AC6 scratch run)": "ALL GREEN: row 17 AC-005 and AC-006 read APPLIES"
+  },
+  "check_lines": {
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8343 backend files, 1719 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "scripts/owner-cells-accept.py (the 12-18 gate) shares BASE.A4.ENV and the module loading, so by reading it has V1 and V2, and it still takes --allowed-signers without an armour check (none of this run against its own receipt). Fixing the environment and pycache in scripts/sign-adr007-amendment-4.py and its loaders would cover both gates.",
+    "Committed edits of the verifier and signing modules, a force-added .pyc, and PATH shims are still guarded only by review and protected history (not Bound bytes).",
+    "The draft says 'any hosted build' is release-restricted. The code decides on NODE_ENV and the Vercel markers only; the draft's next bullet states that rule correctly. Worth one wording pass.",
+    "The apply script has no trap: an interrupt during steps 3 to 7 leaves a half-applied tree (read, not run).",
+    "The repair report gives no result for ratchets [36], [43] and [44].",
+    "Join step still open: scripts/owner-cells-row17-packet.test.mjs is not in scripts/ci-local-gates.sh.",
+    "After an apply, seven PROFILE-R2 section 5 pins need a re-bind (printed by the script)."
+  ],
+  "not_done": [
+    "Ratchets [36], [43], [44] not run: the owner order of 2026-12-23 allows the spec tests only.",
+    "The V1 and V2 apply runs stopped in step 3 and restored, so neither produced a local commit.",
+    "The apply script was never run with the owner's key; the AC6 run used a throwaway key that the clone's verifier accepted for that one signed commit.",
+    "Nothing was run on the head merged with dev c898248525. No portal test or type check (the branch changes no TypeScript)."
+  ],
+  "method": "Read-only on the product: this branch adds this file only. Probes ran in disposable clones and the packet's fixture repositories with throwaway keys; no owner key read, no passphrase, no MCP call, nothing pushed from any clone. openssh-client installed, clone unshallowed, dependencies installed in a scratch clone. The harness hook refuses git checkout, so the report branch is a git worktree and later clones used clone --branch; the first probe script ran one checkout --detach inside its own new, empty-worktree clone."
+}

@@ -45,7 +45,7 @@ An item is finished only when all six hold. A verdict or report says, per item, 
    `BP-*` capability id, in the same piece.
 6. The record the act needs can be produced through the product by someone on the same chain.
 
-CURRENT DEV HEAD (CTO, 2026-12-23): `e42243e27c`. Where a brief says base `dev` and names an older head, use the current dev head and say which.
+CURRENT DEV HEAD (CTO, 2026-12-23): `69ac3027d6`. Where a brief says base `dev` and names an older head, use the current dev head and say which.
 
 ## THE ADMITTING CASE (CTO, 2026-12-23; binding for every build and every verdict)
 

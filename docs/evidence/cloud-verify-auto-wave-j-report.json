@@ -12,6 +12,24 @@
       "what": "A new test of this wave turns gate [44] red: it proves 'imports types only' by reading wave-j.entries.ts as text. With only that file moved aside the check prints PASS (rc=0), so the piece causes it. The builder did not run ci-local-gates.sh and lists no such red in owner_must_add. Replace the source-reading assertion with a behavioural one; the gate and its baseline are outside the lane."
     },
     {
+      "file": "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "line": 16,
+      "clause": "Feature 14 FR-008 (every JSON column has a versioned extension registration); wave ruling (iv); ci-local-gates.sh [72]",
+      "severity": "high",
+      "command": "node scripts/check-domain-persistence-contract.mjs, on the head and on the base ed000d007, then diff of the NEW lines",
+      "last_line": "> NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
+      "what": "The new jsonb column turns gate [72] red with a finding the base does not have. The base already carries three (the evidence_provenance columns), which are inherited. The builder did not run this gate and does not list it in owner_must_add. The registration lives outside the lane, so the repair is either to name it for the owner or to register it where allowed."
+    },
+    {
+      "file": "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "line": 1,
+      "clause": "Wave ruling (iv); ci-local-gates.sh [17] restore-note dependency check",
+      "severity": "medium",
+      "command": "node --test supabase/migrations/tests/restore_note_dependencies.test.mjs, on the head and on the base ed000d007, then diff of the R1 lines",
+      "last_line": "> R1 20261110124321_admission_capacity_reservations.sql: revert first 20261223060300_admission_publication_authorship (it depends on admission_capacity_versions)",
+      "what": "The new migration adds three violations to a check that already fails on the base with eight: the restore notes of 20261110124212, 20261110124251 and 20261110124321 do not name it as revert-first. Those files are outside the lane, so the builder should have listed them in owner_must_add; the report does not."
+    },
+    {
       "file": "backend/src/admissions/admissions-publication-authorship.helper.ts",
       "line": 16,
       "clause": "Verifier check 3 (a role name never grants anything); CLAUDE.md non-negotiable rule 10; lead-wave-j RULE (administrators and platform operators get nothing automatically)",
@@ -50,11 +68,11 @@
     {
       "file": "backend/src/admissions/admissions-evidence-request.service.ts",
       "line": 79,
-      "clause": "J118/J119/J120 governed lifecycle; publication effective_from and effective_to",
-      "severity": "medium",
+      "clause": "No clause: inherited spec gap (feature 04 states no effective window for a published version)",
+      "severity": "low",
       "command": "temporary spec: publish criteria effective 2099, or ended 2001, then requestEvidence",
       "last_line": "Tests: 2 passed, 2 total (both versions were read and bound to the request)",
-      "what": "INHERITED, not changed by this wave: the dependent reads take the highest version and ignore effective_from and effective_to (shown for evidence requests; a search of the non-publication admissions sources finds no use of either field). A published version that is not yet effective, or has ended, still drives the operation. Register it; do not charge it to this diff."
+      "what": "INHERITED SPEC GAP, not a defect of this diff: the dependent reads take the highest version and ignore effective_from and effective_to (shown for evidence requests; a search of the non-publication admissions sources finds no use of either field). A published version that is not yet effective, or has ended, still drives the operation. Register it and decide the rule."
     },
     {
       "file": "backend/src/admissions/admissions-policy-publication-input.helper.ts",
@@ -91,34 +109,120 @@
       "command": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/module-admissions-publication-persistence.mjs",
       "last_line": "TypeError: Cannot read properties of undefined (reading 'user')",
       "what": "The earlier persistence proof is broken by the new constructor, as the builder says in owner_must_add. No gate or workflow runs it, and none runs the new b86-wave-j-persistence.mjs either, so the database guards have no automated proof."
+    },
+    {
+      "file": "backend/src/wiring/wave-j.criteria-map.repo-contract.test.ts",
+      "line": 18,
+      "clause": "lead-wave-j Lane (no cast in added lines); verifier check 7",
+      "severity": "low",
+      "command": "git diff -U0 ed000d007 bb7b133cc, added lines matched for ' as ' other than 'as const'",
+      "last_line": "const entries = (): Entry[] => JSON.parse(readFileSync(MAP, 'utf8')) as Entry[];",
+      "what": "One type assertion in added lines. It is in a test and the two later tests read every field, so it hides little; validate the shape or drop the assertion."
     }
   ],
   "criteria": [
-    { "id": "AC1", "result": "PASS", "proof": "11 covering test files, one per command: 42, 65, 10, 4, 20, 10, 2, 1, 6, 4, 3 tests, all passed. Removing either requireNamedApprover step, the actor check or the grant assertion fails 8 to 32 tests." },
-    { "id": "AC2", "result": "PASS", "proof": "Removing WaveJWiringModule from AppModule, the metadata composition, or the publication module import each fails wave-j.wiring.spec.ts (1 of 6). git log shows one app.module.ts commit (19ff9d473)." },
-    { "id": "AC3", "result": "PASS with gaps", "proof": "Named approver publishes and the dependent operation reads it; author, un-named, administrator, sibling school, other tenant and impersonation are refused. Each of the four not-configured refusals, removed one at a time, fails its test. Gaps are the predicate and FR-023 findings above." },
-    { "id": "AC4", "result": "PASS", "proof": "This wave has no HTTP route and says so. A controller planted in the aggregate fails 'this wave has no HTTP route'; the planted-entry test opens only with an admitted id." },
-    { "id": "AC5", "result": "PASS with a gate red", "proof": "A planted bogus entry fails 2 of 4 tests; a runtime import fails 1. The fragment is empty, so the per-entry proof is vacuous by design. The source-reading test is the high finding." },
-    { "id": "AC6", "result": "PASS", "proof": "Renaming item J120 fails the map test. Every test name in the map was found in the named file." },
-    { "id": "check-2 tenant and school predicates", "result": "FAIL", "proof": "Predicates are present in the new queries, but removing several, including the school predicate of the author record at both layers, fails no test." },
-    { "id": "check-3 role names grant nothing", "result": "FAIL", "proof": "AUTHOR_ROLES, probe P4." },
-    { "id": "check-4 unbound or erroring source refuses", "result": "PASS", "proof": "No named approver, no recorded author, no published version and an unauthenticated actor all refuse; read errors propagate." },
-    { "id": "check-5 nobody acts on themselves", "result": "PASS with gaps", "proof": "The author is taken from the request and read back from the stored record; APPROVER_OWN_WORK in the service and in the database (the persistence run; --mutate=authorship fails). Gaps: both-authors case untested, list order (P5)." },
-    { "id": "check-6 stable codes, no protected identifier", "result": "PASS", "proof": "RESOURCE_NOT_FOUND, APPROVER_* and VALIDATION codes; refusal logs carry no identifier. Sibling-school disclosure is the low finding." },
-    { "id": "check-7 no cast, suppression, weakened test or baseline", "result": "PASS", "proof": "Scan of added lines found none; no script, workflow, baseline, pin, openapi, packages or operation catalogue file changed. tsc --noEmit exit 0; eslint on changed backend TypeScript exit 0." },
-    { "id": "check-8 nothing admitted or enabled", "result": "PASS", "proof": "Empty fragment; no profile, role or flag change. The composed operations are not delegable, so deriveDelegableSet excludes them and assertWithinCeiling still refuses an issue; only the refusal code changes from unknown operation to ceiling exceeded (by reading the code)." },
-    { "id": "check-9 additive migrations, RLS", "result": "PASS", "proof": "One new table with RLS, deny policy, revoke and append-only triggers; no row change. 20261222104000 edited in place: absent from origin/dev and origin/main. 739 migrations replayed, 0 failures. New triggers sort after the lock-holding guards." },
-    { "id": "check-10 lane", "result": "PASS", "proof": "All 25 changed files are in the builder's lane." },
-    { "id": "ruling-i requirement ids", "result": "PASS", "proof": "The wave adds no catalogue entry." },
-    { "id": "ruling-ii undecided routes", "result": "PASS (not applicable)", "proof": "The aggregate serves no route (compiledRoutesOf is empty; planted route detected)." },
-    { "id": "ruling-iii changed refusal tests", "result": "PASS (not applicable)", "proof": "No added or removed backend line mentions RELEASE.OPERATION.DISABLED or NOT_ADMITTED." },
-    { "id": "ruling-iv gates", "result": "FAIL", "proof": "Red from the piece: [44] second script. Green: [31] and baseline freshness, [43], [5a], [5] unbounded-queries subgate, [8] semgrep 1.172.0 (0 findings), [11], [34b], [42], [44] first script, [46/54], [47], [52], [55], [62], [64], [67], [68], [69], tenancy, role-rank, release-catalogue (unmapped_new=0), jest mount scope. [41] fails in the same three checks on the base ed000d007, so inherited. scan-unbounded-materialization fails on approver-grants-ending.helper.ts, which this diff does not change (inherited, not run on base)." }
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "11 covering test files, one per command: 42, 65, 10, 4, 20, 10, 2, 1, 6, 4, 3 tests, all passed. Removing either requireNamedApprover step, the actor check or the grant assertion fails 8 to 32 tests."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "Removing WaveJWiringModule from AppModule, the metadata composition, or the publication module import each fails wave-j.wiring.spec.ts (1 of 6). git log shows one app.module.ts commit (19ff9d473)."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "proof": "Named approver publishes and the dependent operation reads it; author, un-named, administrator, sibling school, other tenant and impersonation are refused. Each of the four not-configured refusals, removed one at a time, fails its test. Untested predicates are charged to check-2."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "This wave has no HTTP route and says so. A controller planted in the aggregate fails 'this wave has no HTTP route'; the planted-entry test opens only with an admitted id."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "proof": "A planted bogus entry fails 2 of 4 tests; a runtime import fails 1. The fragment is empty, so the per-entry proof is vacuous by design. Its source-reading test is charged to ruling-iv."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "proof": "Renaming item J120 fails the map test. Every test name in the map was found in the named file."
+    },
+    {
+      "id": "check-2 tenant and school predicates",
+      "result": "FAIL",
+      "proof": "Predicates are present in the new queries, but removing several, including the school predicate of the author record at both layers, fails no test."
+    },
+    {
+      "id": "check-3 role names grant nothing",
+      "result": "FAIL",
+      "proof": "AUTHOR_ROLES, probe P4."
+    },
+    {
+      "id": "check-4 unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "No named approver, no recorded author, no published version and an unauthenticated actor all refuse; read errors propagate."
+    },
+    {
+      "id": "check-5 nobody acts on themselves",
+      "result": "PASS",
+      "proof": "The author is taken from the request and read back from the stored record; APPROVER_OWN_WORK in the service and in the database (the persistence run; --mutate=authorship fails). The untested both-authors case and the list-order case are findings."
+    },
+    {
+      "id": "check-6 stable codes, no protected identifier",
+      "result": "PASS",
+      "proof": "RESOURCE_NOT_FOUND, APPROVER_* and VALIDATION codes; refusal logs carry no identifier. Sibling-school disclosure is the low finding."
+    },
+    {
+      "id": "check-7 no cast, suppression, weakened test or baseline",
+      "result": "FAIL",
+      "proof": "One type assertion (JSON.parse(...) as Entry[]) in an added test line. No suppression, skip or only found; no script, workflow, baseline, pin, openapi, packages or operation catalogue file changed. tsc --noEmit exit 0; eslint on changed backend TypeScript exit 0."
+    },
+    {
+      "id": "check-8 nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "Empty fragment; no profile, role or flag change. The composed operations are not delegable, so deriveDelegableSet excludes them and assertWithinCeiling still refuses an issue; only the refusal code changes from unknown operation to ceiling exceeded (by reading the code)."
+    },
+    {
+      "id": "check-9 additive migrations, RLS",
+      "result": "PASS",
+      "proof": "One new table with RLS, deny policy, revoke and append-only triggers; no row change. 20261222104000 edited in place: absent from origin/dev and origin/main. 739 migrations replayed, 0 failures. New triggers sort after the lock-holding guards."
+    },
+    {
+      "id": "check-10 lane",
+      "result": "PASS",
+      "proof": "All 25 changed files are in the builder's lane."
+    },
+    {
+      "id": "ruling-i requirement ids",
+      "result": "PASS",
+      "proof": "The wave adds no catalogue entry."
+    },
+    {
+      "id": "ruling-ii undecided routes",
+      "result": "PASS (not applicable)",
+      "proof": "The aggregate serves no route (compiledRoutesOf is empty; planted route detected)."
+    },
+    {
+      "id": "ruling-iii changed refusal tests",
+      "result": "PASS (not applicable)",
+      "proof": "No added or removed backend line mentions RELEASE.OPERATION.DISABLED or NOT_ADMITTED."
+    },
+    {
+      "id": "ruling-iv gates",
+      "result": "FAIL",
+      "proof": "Red caused by the piece: [44] (second script), [72] (one new JSON column finding) and [17] (three new restore-note violations on an already red check). Inherited, same on base ed000d007: [41] (the same three checks), [72] (three evidence_provenance findings), [17] (eight restore-note violations; FR-014 and the finance proof need Docker), [84] (one boot-baseline-v2 test; 522/523), scan-unbounded-materialization (UNBOUNDED=1 on both). Green: [1], [2], [5], [5a], [8] with semgrep 1.172.0, [10], [11], [16], [31], [34b], [42], [43], [46], [47], [52], [54], [55], [62], [64], [67], [68], [69], [73] and check-migration-review, [85], [87], [88], [89], [90], [91], [92], [97], [99] with security-inventories, tenancy invariants, role-rank, release catalogue (unmapped_new=0), jest mount scope."
+    }
   ],
   "not_done": [
-    "Canonical backend verification and migration replay gate [60] need Docker: not run.",
-    "The whole of scripts/ci-local-gates.sh and the full backend jest suite: not run. Only the sections listed under ruling-iv and the 11 covering test files.",
-    "The builder's claim of 214 suites / 3556 tests was not repeated.",
-    "No staging or hosted service; no HTTP or screen exists to exercise.",
-    "Temporary probe specs and mutants were run in a separate worktree and removed; this report is the only change on the branch."
+    "Canonical backend verification needs Docker: not run. In [17] the FR-014 leaf-scope and finance/school-scope PostgreSQL proofs need Docker on both trees and prove nothing here.",
+    "scripts/ci-local-gates.sh was run section by section, never as one run, and no receipt was produced. Sections not run: [preflight], [3], [4], [6], [7], [7b], [7c], [9], [12], [13], [14], [15a], [18], [19], [19b], [20], [21], [22], [23], [24], [25], [26], [27], [28], [28b], [29], [30], [32], [33], [34], [36], [37], [38], [39], [40], [58], [45], [45a], [48], [49], [50], [51], [53], [56], [57], [59], [63], [35], [60], [65], [66], [70], [71], [74], [82], [83], [75], [76], [77], [78], [79], [80], [81], [86], [93], [94], [95], [96], [98]. Of [46]-[99] left out, none was judged to be fed by this wave's new files; that judgement is mine, not a run.",
+    "The full backend jest suite and the builder's claim of 214 suites / 3556 tests were not repeated.",
+    "[6] was not run as a section; tsc --noEmit passed.",
+    "No staging or hosted service; no HTTP route or screen exists to exercise.",
+    "Temporary probe specs and mutants ran in a separate worktree and were removed; this report is the only file changed on the branch."
   ]
 }

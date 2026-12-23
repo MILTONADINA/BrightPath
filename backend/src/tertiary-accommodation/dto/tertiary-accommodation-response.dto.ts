@@ -1,0 +1,69 @@
+import { ApiProperty } from '@nestjs/swagger';
+
+export class HostelViewDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() organization_id!: string;
+  @ApiProperty() hostel_code!: string;
+  @ApiProperty() hostel_name!: string;
+  @ApiProperty({ type: String, nullable: true }) hostel_type!: string | null;
+  @ApiProperty({ type: String, nullable: true }) location!: string | null;
+  @ApiProperty() mess_attached!: boolean;
+  @ApiProperty() is_active!: boolean;
+  @ApiProperty() total_rooms!: number;
+  @ApiProperty() total_capacity!: number;
+}
+
+export class HostelRoomViewDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() hostel_id!: string;
+  @ApiProperty() room_number!: string;
+  @ApiProperty() capacity!: number;
+  @ApiProperty({ type: Number, nullable: true }) floor!: number | null;
+  @ApiProperty({ type: String, nullable: true }) block!: string | null;
+  @ApiProperty({ type: String, nullable: true }) room_type!: string | null;
+  @ApiProperty() is_available!: boolean;
+}
+
+export class PageMetaDto {
+  @ApiProperty() total!: number;
+  @ApiProperty() limit!: number;
+  @ApiProperty() hasMore!: boolean;
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
+}
+
+export class HostelRoomPageDto {
+  @ApiProperty({ type: [HostelRoomViewDto] }) data!: HostelRoomViewDto[];
+  @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
+}
+
+/** No money and no `special_requirements` (feature 06 FR-016, FR-018). */
+export class HostelAllocationViewDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() hostel_id!: string;
+  @ApiProperty() room_id!: string;
+  @ApiProperty({ type: String, nullable: true }) bed_number!: string | null;
+  @ApiProperty({ type: String, nullable: true }) semester_id!: string | null;
+  @ApiProperty() student_program_enrollment_id!: string;
+  @ApiProperty({ type: String, nullable: true }) status!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date' })
+  check_in_date!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date' })
+  check_out_date!: string | null;
+}
+
+export class HostelAllocationPageDto {
+  @ApiProperty({ type: [HostelAllocationViewDto] })
+  data!: HostelAllocationViewDto[];
+  @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
+}
+
+export class AccommodationChargeViewDto {
+  @ApiProperty() allocation_id!: string;
+  @ApiProperty() invoice_id!: string;
+  @ApiProperty() invoice_number!: string;
+  @ApiProperty() fee_policy_version_id!: string;
+  @ApiProperty() currency!: string;
+  @ApiProperty({ description: 'Exact decimal string' }) total_amount!: string;
+  @ApiProperty({ format: 'date' }) due_date!: string;
+  @ApiProperty() status!: string;
+}

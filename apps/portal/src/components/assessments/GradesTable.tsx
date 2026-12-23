@@ -8,7 +8,6 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import MenuItem from '@mui/material/MenuItem';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -16,13 +15,11 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
-import { fetchAssessments, fetchEffectiveGradeScale, type GradeScaleItem } from '@/lib/api/grades';
+import { fetchAssessments } from '@/lib/api/grades';
 import {
   listPublishedGrades,
   toAcademicPublicationError,
-  type PublishedGradeRow,
 } from '@/lib/api/academic-publication/grade-publication';
-import { letterFromScale } from '@/lib/grades/letter-from-scale';
 import { formatGradeValue } from '@/components/grades/lifecycle-publication/LifecycleAlerts.helpers';
 import { PUBLISHED_PAGE_SIZE } from '@/components/grades/lifecycle-publication/PublishedGradesTable';
 import { publishedGradesKey } from '@/components/grades/lifecycle-publication/PublishedGradesTable.helpers';
@@ -61,15 +58,6 @@ function Unanswered({ paused, label, retry }: { paused: boolean; label: string; 
   return paused ? <ReadFailure error={null} retry={retry} /> : <Status>{label}</Status>;
 }
 
-/** The school's own band for a mark, else the percentage (INV-CONTRACT-006). */
-function band(row: PublishedGradeRow, bands: GradeScaleItem[] | undefined) {
-  const max = Number(row.max_value);
-  if (row.value === null || !(max > 0)) return '—';
-  const percentage = (Number(row.value) / max) * 100;
-  const letter = letterFromScale(percentage, bands);
-  return letter ? <Chip size="small" variant="outlined" label={letter} /> : `${percentage.toFixed(0)}%`;
-}
-
 function PublishedRows({ assessmentId }: { assessmentId: string }) {
   const query = useInfiniteQuery({
     queryKey: publishedGradesKey(assessmentId),
@@ -77,11 +65,6 @@ function PublishedRows({ assessmentId }: { assessmentId: string }) {
     queryFn: ({ pageParam }) =>
       listPublishedGrades({ assessmentId, cursor: pageParam, limit: PUBLISHED_PAGE_SIZE }),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  const { data: bands } = useQuery({
-    queryKey: ['effective-grade-scale'],
-    queryFn: fetchEffectiveGradeScale,
-    staleTime: 10 * 60 * 1000,
   });
 
   if (query.isPending) {
@@ -106,7 +89,6 @@ function PublishedRows({ assessmentId }: { assessmentId: string }) {
               <TableCell scope="col">Learner</TableCell>
               <TableCell scope="col">Version</TableCell>
               <TableCell scope="col">Score</TableCell>
-              <TableCell scope="col">Grade</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -115,7 +97,6 @@ function PublishedRows({ assessmentId }: { assessmentId: string }) {
                 <TableCell>{row.learner_id}</TableCell>
                 <TableCell>v{row.version}</TableCell>
                 <TableCell>{formatGradeValue(row.value, row.max_value)}</TableCell>
-                <TableCell>{band(row, bands)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

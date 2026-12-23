@@ -8,15 +8,16 @@
 
 ## Task (spec first)
 
-The base branch refuses a sync write without a base version. Added by the CTO: the 409 from `/sync/record/:table` must return
-the server's CONFLICT ID and the record's CURRENT SERVER VERSION, as `POST /sync/intents` already does, because the phone
-records both and offers "keep mine" only against a named server version.
+The base branch refuses a sync write without a base version. `/sync/record/:table` already returns the record's current
+server version (`server_updated_at`, `backend/src/sync/sync-upsert.helpers.ts:68-81`). The ONE thing missing in its 409 is
+the server's CONFLICT ID, which `POST /sync/intents` already returns; the phone records it and offers "keep mine" only
+against a named server conflict.
 
-1. SPEC: add the sentence to the clause the base branch added in `features/feature-57-api-sync.md`. Do not touch the places
+1. SPEC: add that sentence to the clause the base branch added in `features/feature-57-api-sync.md`. Do not touch the places
    near lines 112, 552 and 1272 (another line is editing them).
-2. Failing test FIRST: for each record kind the sync endpoint accepts, the 409 (both the missing-base and the stale-base case)
-   carries the conflict id and the current version, in the same shape as the intents path; the conflict is stored once, under
-   the caller's tenant and school, and another tenant or school cannot read or resolve it. If the base already does this, say so
+2. Failing test FIRST: for each record kind the sync endpoint accepts, the 409 (missing-base and stale-base) carries the
+   conflict id in the same shape as the intents path and still the current version; the conflict is stored once, under the
+   caller's tenant and school, and another tenant or school cannot read or resolve it. If the base already does this, say so
    with the test output and add only the missing tests.
 3. Code. Say in the report the exact response shape the phone receives.
 

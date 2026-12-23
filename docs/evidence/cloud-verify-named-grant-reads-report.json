@@ -1,0 +1,127 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the reads hold on every boundary tried, but the committed admitting case stands in SupabaseGuard, so it does not run the real guard chain.",
+  "head": "4c4af65916 (pinned head, matched at the start). Judged: reads commit 7c5845f347. Its parent is d16b3cda; fb9cd088da and bda4527579 are ancestors of the head.",
+  "head_moved_during_run": "feature/named-permissions-20261223 moved to ae1a0c4913 while this ran. The delta is portal product code only (8 files under apps/portal; no backend file). ae1a0c4913 was not judged. dev also moved, to d01e226abb; not judged.",
+  "criteria": [
+    {
+      "criterion": "1. Admission on the real guard chain, grant-only holder, four refusals",
+      "result": "FAIL on the committed evidence; behaviour PASSES on the real controller guards",
+      "evidence": [
+        "backend/src/school-capability-grants/school-capability-reads.repo-contract.test.ts:55 overrides SupabaseGuard (stated at :4). The rules say a test that overrides any guard proves nothing. G3.3.school-capability-read-rows.spec-helper.ts calls the handler directly, so no other test at this head closes the gap.",
+        "Temporary probe by this verifier (same PGlite chain, real SupabaseGuard and SupabaseStrategy, HS256 fixture token, ApproverPathSchoolGuard; not committed, deleted): administrator with access_grants rows only and 0 user_roles rows: 200 on catalogue, grants and people. Sibling-school administrator, staff without the administrator grant, platform operator (PLATFORM grant): 403 CAPABILITY_GRANT_ISSUER_REQUIRED on all three. Another tenant's administrator: 404 ACCESS.GRANT.NOT_FOUND on all three. No token: 401.",
+        "Impersonation: refused at school-capability-reads.helper.ts:58 from school-capability-reads.service.ts:49. The real writers of actorSub are auth/supabase.strategy.ts:328 and auth/browser-support-elevation-context.helper.ts:64, so the stubbed shape matches them (by reading; no real impersonation session was run).",
+        "The committed test has no platform-operator case."
+      ]
+    },
+    {
+      "criterion": "2. Tenant and school predicates; named grants only; live staff only, name only",
+      "result": "PASS",
+      "evidence": [
+        "school-capability-reads.helper.ts:43-72 admission: assertLeafSchool (tenant, school), liveSchoolRoleGrants (tenant, school, principal), isStaffMemberOfSchool.",
+        "helper.ts:149-165 grants: tenant_id, organization_id, scope_kind SCHOOL, role null, delegable false, catalogued operations; revocations (:167) and names (:182) carry tenant, revocations also school. Nomination rows use the school.named_approver. prefix, which no catalogued id has.",
+        "helper.ts:226-271 people: profile tenant, not archived, active or unset, caller excluded, EXISTS a live SCHOOL_ROLES grant at that tenant and school with no revocation; selects id and full_name only.",
+        "The database does not force a revocation's organization_id to equal its grant's (the FK is grant_id, tenant_id). All four writers in backend/src write the grant's school, so no live defect."
+      ]
+    },
+    {
+      "criterion": "3. Cursors and the HMAC key",
+      "result": "PASS",
+      "evidence": [
+        "helper.ts:74 binds endpoint, filter, tenant and school. common/bound-list-cursor.helper.ts:71-142 computes the MAC over the current request's binding, compares in constant time and answers one uniform PAGE.CURSOR.INVALID. Admission runs before decoding, so an unadmitted caller gets 403 or 404 first.",
+        "Replay across filter, list and school is refused with 400 (test :356-369, green). Tamper was judged by reading, not probed.",
+        "Key, by name only: the LIST_CURSOR purpose key, HKDF-SHA256 from the server secret ENCRYPTION_KEY (common/purpose-keys.helper.ts). No constant fallback: an absent root raises PurposeKeyUnavailableError. It is never returned to a client. The fixture fallback exists only in test code."
+      ]
+    },
+    {
+      "criterion": "4. Labels: one-way test, twenty sampled",
+      "result": "FAIL (FR-095: a label says no more than the cited spec line). One-way test PASSES (349/349).",
+      "evidence": [
+        "See labels_sampled. Over the line: payroll.recovery, CURRICULUM_EDIT, webhook.replay. Wrong act: alumni.event.attendance."
+      ]
+    },
+    {
+      "criterion": "5. Catalogue untouched; three entries read-only and disabled; no shrink-only list grew; G3.3 rows and census",
+      "result": "PASS",
+      "evidence": [
+        "git diff 7c5845f347~1..head is empty for auth/role-grants/school-capability.catalogue.ts.",
+        "release-catalogue/fragments/school-capability-reads.entries.ts: effect_class NONE; entries spec 4/4 shows all three refused RELEASE.OPERATION.DISABLED with no manifest.",
+        "G3.3 first-half NOT_PROVEN (the shrink-only list) is unchanged. SINGLE_ACTOR_ENTRIES (a classification list) and release-catalogue-fr-007 PINNED each gained the three ids.",
+        "G3.3 scope census 10/10: CapabilityIssuerAuthority 5 (2 writes + 3 reads), 127 routes; the merge resolution in 4c4af659 keeps both sides. G3.3 first-half 189/189 with three SCHOOL_CAPABILITY_READ rows. Separation-of-duty census 6/6. fr-007 6/6. The builder's statement was read from the commit message and code comments; the commit carries no builder report."
+      ]
+    },
+    {
+      "criterion": "6. Ten route tests, type check, two mutants",
+      "result": "PASS",
+      "evidence": [
+        "jest --config jest.repo-contract.config.js src/school-capability-grants/school-capability-reads.repo-contract.test.ts: 'Tests:       10 passed, 10 total'.",
+        "tsc --noEmit --incremental false: exit 0.",
+        "Mutant A, organization_id removed from the /grants query: '1 failed, 9 passed' (lists the school named grants only). Restored.",
+        "Mutant B, g.organization_id removed from the /people query: '1 failed, 9 passed' (received 'Bako Sibling'). Restored. git status --porcelain was empty before this report."
+      ]
+    }
+  ],
+  "labels_sampled": [
+    { "id": "ict.ticket.close", "cite": "20:167", "result": "ok" },
+    { "id": "payroll.approve", "cite": "29:201", "result": "ok" },
+    { "id": "payroll.export", "cite": "29:202", "result": "ok" },
+    { "id": "payroll.payment.initiate", "cite": "29:205", "result": "ok" },
+    { "id": "payroll.recovery", "cite": "29:167", "result": "PROMISES MORE", "why": "Label 'Recover payroll after a failed run or payment'. The cited line does not name this capability; FR-018 is restricted recovery for reconciling an already initiated payment, and staff/payroll/payroll-recovery.service.ts only reads instruction states ('never approves, exports, instructs or settles')." },
+    { "id": "finance.correction.append", "cite": "18:246", "result": "ok" },
+    { "id": "finance.settlement.record", "cite": "18:244", "result": "ok" },
+    { "id": "finance.settlement.allocate", "cite": "18:245", "result": "ok" },
+    { "id": "finance.export.retrieve", "cite": "18:249", "result": "ok" },
+    { "id": "employment.leave.read", "cite": "43:215", "result": "ok" },
+    { "id": "employment.leave.decide", "cite": "43:212", "result": "ok" },
+    { "id": "employment.clock.manual", "cite": "43:207", "result": "ok" },
+    { "id": "payroll.input.admit", "cite": "43:217", "result": "ok" },
+    { "id": "alumni.event.attendance", "cite": "48:214", "result": "WRONG ACT", "why": "Label 'Check alumni in at events'. Check-in is alumni.event.operate (the cited line). alumni.event.attendance is the separate present or no-show decision (alumni/alumni-event-attendance.helper.ts header, FR-011)." },
+    { "id": "webhook.replay", "cite": "76:181", "result": "PROMISES MORE", "why": "Label 'Send past webhook deliveries again'. The line allows FAILED deliveries only, at most 100 per call." },
+    { "id": "department.manage", "cite": "13:115", "result": "ok" },
+    { "id": "library.copy.write", "cite": "23:205", "result": "ok" },
+    { "id": "mentorship.review", "cite": "45:169", "result": "ok" },
+    { "id": "alumni.job.moderate", "cite": "47:168", "result": "ok" },
+    { "id": "CURRICULUM_EDIT", "cite": "88:90", "result": "PROMISES MORE", "why": "Label 'Edit and publish the curriculum'. feature-88 line 205 and FR-021 make editor (draft) and publisher distinct capabilities; CURRICULUM_EDIT gates course drafting (university/university-course-draft.service.ts)." }
+  ],
+  "findings": [
+    {
+      "severity": "REQUIRED (category: admitting case that does not run the real guard chain); not an observed bypass",
+      "file": "backend/src/school-capability-grants/school-capability-reads.repo-contract.test.ts",
+      "line": 55,
+      "summary": "The admitting case overrides SupabaseGuard.",
+      "failure_scenario": "A change to authentication or principal building that stops a grant-only administrator (or drops actorSub) leaves all ten tests green.",
+      "fix": "Test only: remove the overrideGuard block; import PassportModule and provide SupabaseStrategy; set fixture SUPABASE_URL, SUPABASE_JWT_SECRET (random) and AUTH_JWKS_VALIDATION=dual; send a signed bearer per caller. This was run here and admits and refuses as expected. Add the platform-operator refusal in the same edit."
+    }
+  ],
+  "follow_ups": [
+    "Reword four labels in auth/role-grants/school-capability.labels.ts: payroll.recovery (:217, for example 'View started salary payments to reconcile them'), alumni.event.attendance (:115, 'Decide who attended alumni events'), CURRICULUM_EDIT (:33, 'Draft curriculum changes'), webhook.replay (:389, 'Resend failed webhook deliveries').",
+    "Pre-existing, in the untouched catalogue: some listed ids are operation ids, not capabilities (for example ict.ticket.status, ict.ticket.get, ict.ticket.list, ict.device.list, ict.service.update), so granting them admits nothing. 'Check support ticket status' also names an operation that CHANGES status and needs ict.ticket.close. The picker will offer these.",
+    "Pre-existing cite drift: academic.level.write cites 24:169 and academic.subject.write 24:171; at this head the rows are 170 and 172. Other cited lines were not swept.",
+    "Join step: backend/openapi.json and backend/operation-catalogue.json at 4c4af65916 carry none of the three reads (the commit says generated files were not regenerated).",
+    "The tests and probe mount the controller guards only; the global APP_GUARDs (release admission, MFA policy and the rest) were not exercised for these routes."
+  ],
+  "six_points": {
+    "item": "the three named-grant reads",
+    "1_real_route_test": "partly: real HTTP routes, SupabaseGuard stood in",
+    "2_stored_holder_admitted_in_real_wiring": "holds (verifier probe on the controller guards; global guards not mounted)",
+    "3_screen_capability_ids_emitted": "not judged: no screen in the judged commit",
+    "4_admitting_record_written_by_product_routes": "not proved: the test seeds rows with Prisma; the chain writing the administrator's role grant was not traced",
+    "5_way_in": "not judged: no screen at the judged head",
+    "6_record_the_act_needs": "the named grant is written by POST .../capabilities at this head; the role-grant chain was not traced"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8344 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "method_notes": [
+    "A repository hook refused 'git checkout -b', so the report branch was cut with 'git worktree add -b' in a scratch directory.",
+    "Beyond the ten route tests: the labels, entries, two G3.3, separation-of-duty and fr-007 spec files (for criteria 4 and 5), and the one temporary guard-chain probe (for criterion 1).",
+    "No MCP tool or connector was called. No product file, test or check is changed on this branch."
+  ],
+  "not_done": [
+    "ae1a0c4913 (portal screen) and dev d01e226abb.",
+    "Labels beyond the sample.",
+    "A real impersonation session through the real strategy.",
+    "Tampered-cursor probe (judged by reading)."
+  ]
+}

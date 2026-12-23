@@ -112,6 +112,7 @@ const correction = (overrides: Row = {}): Row => ({
   intent_id: INTENT,
   student_id: ID.STUDENT,
   base_version_no: 1,
+  base_status: 'present',
   status: 'absent',
   reason: 'Marked present by mistake',
   ...overrides,
@@ -182,7 +183,12 @@ describe('AC1: a permitted teacher corrects with a reason; both versions remain'
   it('appends version 3 over version 2 and keeps all three', async () => {
     await correct().expect(201);
     const res = await correct(
-      correction({ intent_id: INTENT_2, base_version_no: 2, status: 'late' }),
+      correction({
+        intent_id: INTENT_2,
+        base_version_no: 2,
+        base_status: 'absent',
+        status: 'late',
+      }),
     ).expect(201);
 
     expect(res.body).toMatchObject({
@@ -455,5 +461,135 @@ describe('AC7: a repeated request adds no second version', () => {
 
     expect(res.body.code).toBe('ATTENDANCE_INTENT_CONFLICT');
     expect(world.corrections()).toHaveLength(1);
+  });
+});
+
+const edit = (overrides: Row = {}, status = 'excused') =>
+  post('/attendance/entries', {
+    attendance_record_id: ID.RECORD,
+    student_id: ID.STUDENT,
+    status,
+    ...overrides,
+  });
+
+const REASONED = { correction_reason: 'Sick note received' };
+
+describe('an in-place edit cannot be outrun by a correction', () => {
+  it('refuses a correction that does not say which mark the caller saw', async () => {
+    await correct(correction({ base_status: undefined })).expect(400);
+    expectNothingWritten();
+  });
+
+  it('refuses a correction of the mark an in-place edit has replaced', async () => {
+    await edit(REASONED).expect(201);
+
+    const res = await correct().expect(409);
+
+    expect(res.body).toMatchObject({
+      code: 'ATTENDANCE_CORRECTION_CONFLICT',
+      details: { current_version_no: 1, current_status: 'excused' },
+    });
+    expect(world.corrections()).toEqual([]);
+    const reviewed = await correct(
+      correction({ base_status: 'excused' }),
+    ).expect(201);
+    expect(reviewed.body).toMatchObject({ previous_status: 'excused' });
+  });
+
+  it('refuses when an in-place edit lands between the read and the write', async () => {
+    world.hooks.beforeRegisterUpdate = () => {
+      world.entry().status = 'excused';
+      const seen = world.register().updated_at as Date;
+      world.register().updated_at = new Date(seen.getTime() + 5);
+    };
+
+    const res = await correct().expect(409);
+
+    expect(res.body.code).toBe('ATTENDANCE_CORRECTION_CONFLICT');
+    expect(world.corrections()).toEqual([]);
+  });
+
+  it('refuses the same intent restated against another seen mark', async () => {
+    await correct().expect(201);
+    const res = await correct(correction({ base_status: 'late' })).expect(409);
+    expect(res.body.code).toBe('ATTENDANCE_INTENT_CONFLICT');
+  });
+});
+
+describe('a reopened register cannot be overwritten without a reason and the prior value', () => {
+  const patch = (status: string, actor = ID.TEACHER) =>
+    request(app.getHttpServer())
+      .patch(`/attendance/records/${ID.RECORD}`)
+      .set('x-actor', actor)
+      .set('x-tenant', ID.TENANT)
+      .send({ status });
+
+  async function reopened() {
+    world.register().status = 'approved';
+    await reopen(REOPEN).expect(201);
+  }
+
+  it('does not go back to draft, so a mark changes only with a reason that keeps the prior value', async () => {
+    await reopened();
+
+    await patch('draft').expect(409);
+
+    expect(world.register().status).toBe('submitted');
+    await edit({}, 'absent').expect(409);
+    expect(world.entry().status).toBe('present');
+    await edit(REASONED).expect(201);
+    expect(world.tables.audit_logs).toEqual([
+      expect.objectContaining({
+        resource_type: 'AttendanceEntry',
+        resource_id: ID.ENTRY,
+        changes: expect.objectContaining({
+          reason: REASONED.correction_reason,
+          prior: expect.objectContaining({ status: 'present' }),
+          next: expect.objectContaining({ status: 'excused' }),
+        }),
+      }),
+    ]);
+  });
+
+  it.each(['submitted', 'completed'])(
+    'refuses to return a %s register to draft',
+    async (status) => {
+      world.register().status = status;
+      await patch('draft').expect(409);
+      expect(world.register().status).toBe(status);
+    },
+  );
+
+  it('refuses when the register is committed between the read and the draft save', async () => {
+    world.register().status = 'draft';
+    world.hooks.beforeRegisterUpdate = () => {
+      world.register().status = 'submitted';
+    };
+    await patch('draft').expect(409);
+  });
+
+  it('still saves a draft as a draft and submits it', async () => {
+    world.register().status = 'draft';
+    await patch('draft').expect(200);
+    await patch('submitted').expect(200);
+    expect(world.register().status).toBe('submitted');
+  });
+
+  it('refuses a sync push that returns it to draft', async () => {
+    await reopened();
+    const push = plainToInstance(SyncPushAttendanceDto, {
+      id: ID.RECORD,
+      class_id: ID.CLASS,
+      date: (world.register().date as Date).toISOString().slice(0, 10),
+      _base_updated_at: (world.register().updated_at as Date).toISOString(),
+      status: 'draft',
+      entries: [],
+    });
+
+    await expect(
+      upsertAttendance(prisma, audit, push, ID.TEACHER, ID.TENANT, ['teacher']),
+    ).rejects.toMatchObject({ code: 'SYNC.CONFLICT' });
+
+    expect(world.register().status).toBe('submitted');
   });
 });

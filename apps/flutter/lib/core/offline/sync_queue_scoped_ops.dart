@@ -164,6 +164,25 @@ extension SyncQueueScopedOps on SyncQueueManager {
         ),
       );
 
+  /// ADR-012 7.1: the explicit sign-out purge. Removes only [ids], the rows its
+  /// count saw, and of those only this owner's in this tenant, in one locked
+  /// write. A row added after the count stays. Returns the removed count.
+  Future<int> purgeCounted({
+    required String userId,
+    required String tenantId,
+    required Set<String> ids,
+  }) =>
+      _mutate((q) {
+        final before = q.length;
+        q.removeWhere(
+          (op) =>
+              ids.contains(op.id) &&
+              op.userId == userId &&
+              op.tenantId == tenantId,
+        );
+        return before - q.length;
+      });
+
   /// Feature 27 FR-005: purge every record of one owner and tenant (explicit
   /// sign-out, revocation, profile withdrawal). Returns the removed count.
   Future<int> purgeOwner({required String userId, required String tenantId}) =>

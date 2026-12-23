@@ -26,6 +26,8 @@ backend/src/platform/finance-generation-tenant-removal.repo-contract.test.ts`.
 
 ## Lane
 
+- `backend/src/platform/finance-generation-tenant-removal*`
+
 `backend/src/platform/finance-generation-tenant-removal*` and your report file. Nothing else.
 
 ## Report

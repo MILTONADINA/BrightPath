@@ -25,6 +25,8 @@ line 400 and the `CREATE TABLE removal_probe` near line 426: a probe table the t
 
 ## Lane
 
+- `backend/src/platform/finance-generation-tenant-removal*`
+
 `backend/src/platform/finance-generation-tenant-removal*` and your report file. Nothing else.
 
 ## Report

@@ -29,6 +29,9 @@ Spec first: the fragment test fails before the entries exist.
 
 ## Lane
 
+- `backend/src/release-catalogue/**`
+- `backend/src/app.module.ts`
+
 The module's folder, one new module file, `backend/src/release-catalogue/**` (the fragment, its spec, the copied entries),
 the connecting line in `backend/src/app.module.ts`, the two generated files, your report. Client projections, pins and
 censuses are the joiner's: list them under `owner_must_add`.

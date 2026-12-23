@@ -28,6 +28,10 @@ shape.
 
 ## Lane
 
+- `backend/src/staff/**`
+- `backend/src/users/users-deprovision*`
+- `features/`
+
 `backend/src/staff/**`, `backend/src/users/users-deprovision*`, the owning file(s) under `features/`, your report.
 
 ## Report

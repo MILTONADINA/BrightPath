@@ -26,6 +26,12 @@ On staging, a teacher who holds only a grant (no `user_roles` label) cannot mark
 
 ## Lane
 
+- `backend/src/attendance/**`
+- `backend/src/assessments/**`
+- `backend/src/events/**`
+- `backend/src/release-catalogue/**`
+- `features/`
+
 `backend/src/attendance/**`, `backend/src/assessments/**`, `backend/src/events/**` (only what these three reads need),
 `backend/src/release-catalogue/**`, the owning file(s) under `features/`, your report. Generated files, pins and censuses
 are the joiner's.

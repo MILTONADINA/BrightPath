@@ -24,6 +24,9 @@ If a rule needs a change to stored rows beyond an additive migration, stop that 
 
 ## Lane
 
+- `backend/src/platform-billing/**`
+- `backend/src/subscriptions/lifecycle/saas-collection*`
+
 `backend/src/platform-billing/**`, `backend/src/subscriptions/lifecycle/saas-collection*`, the owning feature file, new
 migrations, your report. List under `owner_decisions` the five rules as open for the owner.
 

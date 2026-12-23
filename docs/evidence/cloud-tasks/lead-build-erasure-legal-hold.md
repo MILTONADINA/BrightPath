@@ -26,6 +26,10 @@ follow-ups first: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence
 
 ## Lane
 
+- `backend/src/gdpr/**`
+- `backend/src/platform/tenant-lifecycle/legal-holds/`
+- `features/`
+
 `backend/src/gdpr/**`, the legal-hold reader under `backend/src/platform/tenant-lifecycle/legal-holds/` (use it; change it only
 if a test proves it must), the owning file under `features/`, your report. No migration that changes stored rows.
 

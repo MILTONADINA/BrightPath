@@ -303,6 +303,42 @@ try {
     assert.equal(await binding.settle(ownerOf(open.scope)), 'unsettled');
     await stillOwed(open.scope, 'not yet paid');
   });
+  await section('AC4 a paid attempt is refused every release', async () => {
+    const taken = [await card(), await prompt()];
+    for (const [index, attempt] of taken.entries()) {
+      const provider = index ? 'mpesa' : 'stripe';
+      // Paid in the journal, not yet on the invoice.
+      const unbound = index
+        ? h.mpesaService(attempt.transport)
+        : h.stripeService(attempt.transport).service;
+      const paid = await unbound.reconcile(attempt.scope, provider);
+      assert.equal(paid.status, 'paid');
+      const before = await row(attempt.scope);
+      for (const reason of [
+        'never_dispatched',
+        'not_sent',
+        'rejected',
+        'stale_quote',
+        'terminal_failure',
+        'operator_no_intent',
+        'cancelled',
+      ])
+        await assert.rejects(
+          h.ledger.release(attempt.scope, reason, {
+            actorId: 'operator-1',
+            evidence: 'none',
+          }),
+          (error) => error.code === 'PLATFORM_PAYMENT_RELEASE_REFUSED',
+          `${provider} ${reason}`,
+        );
+      assert.deepEqual(await row(attempt.scope), before, provider);
+      assert.equal(
+        await binding.settle(ownerOf(attempt.scope)),
+        'settled',
+        provider,
+      );
+    }
+  });
   await section('AC4 a contradicted success is never settled', async () => {
     const { scope, transport } = await card();
     await h.stripeService(transport).service.reconcile(scope, 'stripe');

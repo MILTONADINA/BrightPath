@@ -19,6 +19,7 @@ const SECTIONS = [
   'AC3 a crash between journal and settlement is settled by a later read',
   'S-4 a settlement that fails part way changes nothing and is retried',
   'AC4 a held or given-up attempt is never settled',
+  'AC4 a paid attempt is refused every release',
   'AC4 a contradicted success is never settled',
   'AC4 never across a tenant or a school',
   'AC2 the reference is taken only from the marker of this payment',

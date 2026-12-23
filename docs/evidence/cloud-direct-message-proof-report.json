@@ -180,7 +180,7 @@
     }
   ],
   "not_done": [
-    "AC1 and AC3 are open in part: F1 to F4 under owner_must_add are sends the product accepts today. No test asserts the accepted behaviour; they were observed with a temporary probe that was not committed.",
+    "AC1 and AC3 are open in part: F1 to F4 under owner_must_add are sends the send policy does not refuse once a capability grant exists (the probe stood one in). The product refuses them all today, because the messages module binds DenyAllCommCapabilityGrants and no grant source is decided. No test asserts the accepted behaviour; they were observed with a temporary probe that was not committed.",
     "Built and enabled is not proven: the operation stays disabled in FIRST_SCHOOL_PORTAL_V1. Nothing was enabled or admitted.",
     "Every guard already existed, so no test was red against unchanged code; each red line comes from removing the guard and restoring it.",
     "attachment-unaccepted and tenant-attachment do not fail the PostgreSQL suite (a second guard refuses the same case there); the unit specs fail. duplicate-precheck was run on the unit spec only.",

@@ -5,6 +5,8 @@
  * school predicates evaluated here are the only isolation on this path.
  */
 import { ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { RolesGuard } from '../auth/roles.guard';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
@@ -34,6 +36,7 @@ import {
   type RequestOver,
   type TeacherWorld,
 } from './teacher-grant-read.spec-helper';
+import { TeacherGrantReadGuard } from './teacher-grant-read.guard';
 
 const OWN = ['class-1-homeroom', 'class-2-section-homeroom', 'class-3-subject'];
 
@@ -445,5 +448,33 @@ describe('FR-005 the one-class teacher assignment is bounded', () => {
       class_teacher_id: seedStaff(w),
     });
     await expect(open(w, 'class-a')).rejects.toThrow(NOT_ASSIGNED);
+  });
+});
+
+describe('INV-SEC-003 the grant read guard admits its legitimate callers', () => {
+  function decide(w: TeacherWorld) {
+    const guard = new TeacherGrantReadGuard(new Reflector(), w.prisma);
+    const context = new ExecutionContextHost(
+      [teacherRequest(w)],
+      AttendanceMarkableClassesController,
+      // The guard reads this handler's metadata; it is never called.
+      Object.getOwnPropertyDescriptor(
+        AttendanceMarkableClassesController.prototype,
+        'findMarkableClasses',
+      )?.value,
+    );
+    return guard.canActivate(context);
+  }
+
+  it('FR-002 admits a labelled teacher by the role rows', async () => {
+    const w = await teacherWorld();
+    seedLabel(w, 'teacher', SCHOOL_A);
+    await expect(decide(w)).resolves.toBe(true);
+  });
+
+  it('FR-002 admits a grant-only teacher by the live grant', async () => {
+    const w = await teacherWorld();
+    seedTeacherGrant(w);
+    await expect(decide(w)).resolves.toBe(true);
   });
 });

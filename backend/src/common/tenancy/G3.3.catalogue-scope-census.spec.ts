@@ -50,6 +50,11 @@ import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dis
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
+import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
+import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
+import { AlumniDirectoryDisclosurePolicyController } from '../../alumni/governed-policies/directory-disclosure-policy.controller';
+import { AlumniCostApprovalController } from '../../alumni/governed-policies/cost-approval.controller';
+import { AlumniWirePrerequisitesController } from '../../alumni-outcomes/alumni-wire-prerequisites.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -87,6 +92,14 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+  // Wave c1: no route capability grant; a school-named approver grant decides,
+  // asked inside the handler's own service (feature 30 FR-025, FR-026).
+  // reviewProducerRequest -> requireProducerApprover, on the writing tx:
+  | 'TvetProducerNamedApprover'
+  // requireIndependentApprover, then appendReceipt asks again on the writing tx:
+  | 'AlumniPolicyNamedApprover'
+  // publishWirePrerequisite -> assertNamedApprover, on the held guard tx:
+  | 'WirePrerequisiteNamedApprover'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
@@ -104,13 +117,46 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  TvetProducerNamedApprover: 2,
+  AlumniPolicyNamedApprover: 2,
+  WirePrerequisiteNamedApprover: 1,
 };
+/**
+ * Matched on the handler, not the controller: another resource route on the
+ * same controller stays undecided until its own decider is named here.
+ */
+const NAMED_APPROVER_HANDLERS: ReadonlyArray<
+  readonly [{ prototype: object }, string, Decider]
+> = [
+  [TvetAssessorQualificationController, 'review', 'TvetProducerNamedApprover'],
+  [TvetPlacementRecordController, 'review', 'TvetProducerNamedApprover'],
+  [
+    AlumniDirectoryDisclosurePolicyController,
+    'publish',
+    'AlumniPolicyNamedApprover',
+  ],
+  [AlumniCostApprovalController, 'approve', 'AlumniPolicyNamedApprover'],
+  [
+    AlumniWirePrerequisitesController,
+    'publish',
+    'WirePrerequisiteNamedApprover',
+  ],
+];
+
+function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
+  return NAMED_APPROVER_HANDLERS.find(
+    ([controller, method]) =>
+      r.controller === controller &&
+      r.handler === Reflect.get(controller.prototype, method),
+  )?.[2];
+}
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// Wave c1 adds the five named-approver routes above (measured 119 -> 124).
+const CATALOGUED_TENANT_ROUTES = 124;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -144,7 +190,7 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
-  return 'NONE';
+  return namedApproverDeciderOf(r) ?? 'NONE';
 }
 
 // ---------------------------------------------------------------------------

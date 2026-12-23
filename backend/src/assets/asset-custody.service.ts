@@ -18,7 +18,7 @@ import { executeCustodyHandover } from './asset-custody-handover.helper';
 /**
  * FR-007 (BP-BLUEPRINT-0753-001): custody handovers between school leaves.
  * The actor needs the asset capability at BOTH the source and the destination
- * leaf; a group-root administrator without a leaf grant is refused (403).
+ * leaf. Without it the source answers 403 and the destination 404.
  */
 @Injectable()
 export class AssetCustodyService {

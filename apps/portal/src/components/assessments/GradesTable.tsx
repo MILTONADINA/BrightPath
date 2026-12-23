@@ -49,6 +49,14 @@ const Status = ({ children }: { children: string }) => (
   <Alert severity="info" role="status">{children}</Alert>
 );
 
+/**
+ * A read with no answer yet is never "none". One that is paused (offline) is
+ * not loading either, so it reads as not loaded; it resumes by itself.
+ */
+function Unanswered({ paused, label, retry }: { paused: boolean; label: string; retry: () => void }) {
+  return paused ? <ReadFailure error={null} retry={retry} /> : <Status>{label}</Status>;
+}
+
 /** The school's own band for a mark, else the percentage (INV-CONTRACT-006). */
 function band(row: PublishedGradeRow, bands: GradeScaleItem[] | undefined) {
   const max = Number(row.max_value);
@@ -72,7 +80,9 @@ function PublishedRows({ assessmentId }: { assessmentId: string }) {
     staleTime: 10 * 60 * 1000,
   });
 
-  if (query.isLoading) return <Status>Loading grades...</Status>;
+  if (query.isPending) {
+    return <Unanswered paused={query.isPaused} label="Loading grades..." retry={() => void query.refetch()} />;
+  }
   // A failed next page keeps what was read; any other failure shows no row.
   if (query.isError && !query.isFetchNextPageError) {
     return <ReadFailure error={query.error} retry={() => void query.refetch()} />;
@@ -132,11 +142,19 @@ export default function GradesTable({ searchQuery }: { searchQuery: string }) {
     queryFn: () => fetchAssessments(),
   });
 
-  if (assessments.isLoading) return <Status>Loading assessments...</Status>;
+  if (assessments.isPending) {
+    return (
+      <Unanswered
+        paused={assessments.isPaused}
+        label="Loading assessments..."
+        retry={() => void assessments.refetch()}
+      />
+    );
+  }
   if (assessments.isError) {
     return <ReadFailure error={assessments.error} retry={() => void assessments.refetch()} />;
   }
-  const all = assessments.data ?? [];
+  const all = assessments.data;
   if (all.length === 0) return <Status>No assessments yet.</Status>;
 
   // The search narrows the choice of assessment; it never filters a part-read page.

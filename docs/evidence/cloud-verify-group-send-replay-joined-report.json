@@ -1,0 +1,111 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-verify-group-send-replay-joined.md",
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT at 4ef7569577: gates [36] [43] [44] green, own tests green (2713/2713). Still open, pre-existing on dev and not from this piece: a resend with the same Idempotency-Key returns the author's restricted message unmoderated.",
+  "head": "4ef7569577aedfd10e342e8443ffabc2db750ff4",
+  "head_note": "Base branch feature/cloud-group-send-replay-fix-20261222: cfb54c26 plus the repair 75605719 plus its report commit 4ef75695.",
+  "gates_on_head": "green: [36, 43, 44]; own tests green; backend tsc and eslint green. [17], [60] and [32] do not apply: the piece has no migration and touches no portal guard.",
+  "gate_rule_note": "The brief's 'Gate sections' box asks for every fed section; the rules file's merge bar (O83) says it supersedes that and to run no other section. The merge bar was followed.",
+  "criteria": [
+    {
+      "criterion": "1. F2 and F3 closed by 05b0638054, test doubles only",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest <src/communication/fr-025-whole-row.spec.ts | src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts | src/messages/messages-sanitized-send.spec.ts> --maxWorkers=2, one file per command",
+      "last_line": "head: Tests: 177 passed, 177 total | Tests: 8 passed, 8 total | Tests: 6 passed, 6 total. Temporary copies of the three specs as at e65abb85 (before 05b0638054): 10 failed of 177 | 4 failed of 8 | 2 failed of 6.",
+      "note": "05b0638054 touches those three spec files only and adds mock members; no expectation changed. Its added and removed lines are identical to docs/evidence/group-send-race-fix1-out-of-lane.patch, the patch the earlier verdict named. The fourth FR-027 red in the pre-patch copy (earlier verdict: 3) needs the comm_message_reports double that 75605719 added."
+    },
+    {
+      "criterion": "2. fix1's files byte-identical to b2b4fbe6f3 except what the repair changed",
+      "result": "PASS, with one further difference named",
+      "command": "git diff --name-status b2b4fbe6f3 HEAD -- backend/src/messages backend/src/communication backend/src/prisma backend/src/common ; git log --format='%h %s' b2b4fbe6f3..HEAD -- backend/src/messages backend/src/communication",
+      "last_line": "6 files differ. Of fix1's 10 backend files, 8 are identical.",
+      "differing": [
+        "conversation-send-membership-replay.helper.ts: repair 75605719 (the only product file that differs)",
+        "messages-send.membership-race.spec.ts: repair 75605719 (new tests) AND fix1's own later commit 4c9991e4, made after the judged head; it removes a cast and a non-null assertion and changes no expectation",
+        "FR-027.BP-MESSAGE-DIRECT-001.spec.ts: test-double commit 05b06380 and repair 75605719",
+        "FR-028.BP-MESSAGE-DIRECT-001.spec.ts: repair 75605719 (not a fix1 file)",
+        "fr-025-whole-row.spec.ts and messages-sanitized-send.spec.ts: test-double commit 05b06380 (not fix1 files)"
+      ]
+    },
+    {
+      "criterion": "3. A current member's replay of a restricted message is the moderated view; unrestricted unchanged; test fails without the repair",
+      "result": "PASS for the replay the send service answers (stored-intent hit and lost insert race). It does not hold for a resend answered from the Idempotency-Key cache; see findings S1.",
+      "command": "pnpm --filter backend exec jest src/messages/messages-send.membership-race.spec.ts --maxWorkers=2 (run with the replay helper as at cfb54c26, then with the head helper copied back)",
+      "last_line": "without the repair: Tests: 3 failed, 30 passed, 33 total (restricted current member, lost insert race, restored version). head: Tests: 33 passed, 33 total.",
+      "note": "In those tests the sender is still a member (no removal is run) and the real projectMessagesForViewer runs over a Prisma double. The unrestricted-replay test passes both ways, as a guard should. A temporary HTTP probe on both send routes also gave content '' and contentType 'moderated' for a resend with no key or a new key."
+    },
+    {
+      "criterion": "3b. The repair report's sweep of replay and idempotent-return paths",
+      "result": "One instance not named (low); the rest of the sweep agrees with what was read",
+      "command": "git grep for toMessageResponse(, clientMessageId|client_message_id, P2002, conversation_messages reads, IdempotencyInterceptor",
+      "last_line": "Only insert site: messages-send.service.ts. Only replay callers of replayedSendResponse: lines 58 and 149.",
+      "missed": [
+        "PATCH /conversations/messages/:messageId (and the versioned edit route) sits behind the same global Idempotency-Key cache as S1, so a same-key retry of an edit returns the cached body and attachment URL without a viewer projection. Author only. Code reading (the interceptor covers POST, PATCH, PUT and DELETE); not run."
+      ]
+    },
+    {
+      "criterion": "4. Regression run of the messaging tests",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/messages src/communication --maxWorkers=2",
+      "last_line": "Test Suites: 244 passed, 244 total / Tests: 2713 passed, 2713 total"
+    },
+    {
+      "criterion": "Merge bar: ratchets [36], [43], [44] and type check",
+      "result": "PASS",
+      "command": "node scripts/check-portal-orphan-tests.mjs --selftest; same with apps/portal/src ; node scripts/check-applied-schema-deps.mjs --selftest; same without ; node scripts/check-behavioural-proofs.mjs --selftest; same without ; node scripts/check-cross-surface-source-proofs.mjs --selftest; same without ; NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false ; pnpm --filter backend exec eslint --max-warnings=0 <the piece's 14 backend files>",
+      "last_line": "[36] PASS: 7170 backend suites, 0 orphans (portal, marketing, Flutter also 0) | [43] 0 RPC / 0 table / 0 column unapplied, PASS | [44] PASS, PASS | tsc exit 0, no output | eslint exit 0"
+    },
+    {
+      "criterion": "Stands alone against origin/dev; module registered",
+      "result": "PASS",
+      "command": "git rev-list --count origin/dev..HEAD ; git diff --name-only origin/dev...HEAD ; git merge-tree --write-tree origin/dev HEAD ; grep in messages.module.ts and app.module.ts",
+      "last_line": "18 commits, 25 files; merge-tree exit 0 (no conflict) with dev 5e4c37e8, which moved past 08ccbd0afd by 4 Flutter test files. RealTimeMessagesModule is imported in app.module.ts and provides the changed services; the new helpers are plain functions."
+    }
+  ],
+  "removed_member": "No, for a removal that commits before the insert: the send takes the shared membership lock (backend/src/messages/conversation-send-membership.helper.ts:99) before the insert (:100), removal takes the exclusive one (conversation-participants.service.ts:103), and the insert trigger writes events only where cp.left_at IS NULL (supabase/migrations/20260904120000_durable_realtime_event_feed.sql:218). A removal requested after the send holds the lock waits and is ordered after the send, so that person is still a member at insert and is sent it. Code reading plus the jest doubles; no PostgreSQL was available here (the earlier verdict ran a PostgreSQL probe, and the send, lock and removal files are byte-identical to the ones it judged).",
+  "findings": [
+    {
+      "id": "S1",
+      "blocking": false,
+      "severity": "medium",
+      "file": "backend/src/common/interceptors/idempotency.interceptor.ts",
+      "line": 215,
+      "what": "Reproduced. After the message is restricted, a resend with the same Idempotency-Key returns 201 with content 'hello' and contentType 'text' on POST /messages and POST /conversations/:id/messages, because the cached first response is returned before the send service runs. The Flutter replay scope sets that header (apps/flutter/lib/core/api/auth_replay_scope_binding.dart:16). Another user with the same key got 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST, so only the author gets it back.",
+      "why_not_blocking": "Not new and not from this piece: the piece changes nothing under backend/src/common, the same cache is on dev, and the repair report declares it (sweep S1). The reader is the author of the text. It needs its own brief.",
+      "evidence": "Temporary spec with the real interceptor, both real controllers and the real send service over in-memory rows, guards and the UUID pipe overridden; removed after the run. Printed for each route: first=[201,'hello','text'] sameKey=[201,'hello','text'] noKey=[201,'','moderated'] freshKey=[201,'','moderated'] otherUserSameKey=409. The signed URL was not part of this probe."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/messages/conversations-parent-teacher.service.ts",
+      "line": 99,
+      "severity": "high",
+      "what": "Not part of this piece (unchanged from dev) and not a replay path, but it gives moderated content to another person: GET /conversations/parent-teacher returns last_message as the raw row, with no moderation, restored-version or block projection, so the other participant of a direct conversation can read a restricted last message. Code reading; not run, and release admission of the route was not checked."
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.ts",
+      "line": 78,
+      "severity": "low",
+      "what": "F8 of the earlier verdict is still open: assertCanSend runs only before the transaction, so a participant added after it gets the message without a relationship or matrix re-check. It is not in this brief's fixed list. The repair's tests labelled 'F8' are about the replay finding, not this one."
+    },
+    {
+      "file": "backend/src/messages",
+      "line": 0,
+      "severity": "low",
+      "what": "The earlier verdict's other follow-ups (admin check before the removal transaction; block or restriction committing after the in-transaction re-read; the lock rule for left_at writers not held by a gate or clause) were not re-examined. The sweep for left_at writers at this head still finds only removeParticipant setting a time; conversation-dedup.helper.ts:41 only clears it."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "Does the same-key cached resend (S1) block joining this piece?",
+      "default_taken": "No. It is the same on dev, only the author receives their own text, and joining admits nothing. Write a separate brief for it."
+    }
+  ],
+  "changed_assertions": [],
+  "not_done": [
+    "No PostgreSQL run: the concurrency claims rest on jest doubles, code reading and the earlier verdict's probe.",
+    "Canonical backend verification (Docker), the rest of ci-local-gates.sh, integration suites outside src/messages and src/communication, and coverage: not run.",
+    "No staging, hosted service or device was touched. No MCP tool was called. No pull request was opened.",
+    "No product file, test or check is changed on this branch; temporary specs and the one in-place helper swap were removed or restored before this report."
+  ]
+}

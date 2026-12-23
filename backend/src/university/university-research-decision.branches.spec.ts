@@ -6,6 +6,26 @@ import { isLatestAppointedExaminer } from './university-research-examiner-author
 import { evaluateDefenceDecision } from './research-examination.helper';
 import { decisionDigest } from './university-research-defence.helper';
 import { publishedResearchPolicies } from './university-governance-readers.spec-helper';
+import {
+  gatedRouteAnswers,
+  refusedByOmission,
+} from '../boarding/release-gate.spec-helper';
+import {
+  ids,
+  lifecycleDatabase,
+} from './university-lifecycles-http.spec-helper';
+import { UniversityLifecyclesModule } from './university-lifecycles.module';
+import { universityTestRequest } from './university-test-context.spec-helper';
+import { UniversityQualificationFactsController } from './university-qualification-facts.controller';
+import { UniversityQualificationPoliciesController } from './university-qualification-policies.controller';
+import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
+
+// The BFF cookie intake is outside this spec: one test header stands in for it.
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: (request: {
+    headers: Record<string, string | undefined>;
+  }) => request.headers['x-test-channel'] === 'bff',
+}));
 
 jest.mock('./university-research-project-scope.helper', () => ({
   loadProjectForCaller: jest.fn(),
@@ -238,4 +258,32 @@ describe('UniversityResearchDecisionService.issue', () => {
     );
     await expect(svc.issue(ctx, 'p1', dto)).rejects.toThrow('boom');
   });
+});
+
+it('a signed manifest admits each panel and qualification route it lists and refuses the one it omits', async () => {
+  const answers = await gatedRouteAnswers({
+    imports: [UniversityLifecyclesModule],
+    controllers: [
+      UniversityResearchDecisionsController,
+      UniversityQualificationPoliciesController,
+      UniversityQualificationFactsController,
+    ],
+    prisma: lifecycleDatabase().prisma,
+    tenantId: ids.tenant,
+    schoolId: ids.school,
+    subjectId: ids.publisher,
+    principal: () =>
+      universityTestRequest(ids.tenant, ids.publisher, 'admin', ids.school),
+    path: (template) =>
+      template
+        .replace(':family', 'lecturer_qualification')
+        .replace(':id', ids.programme),
+  });
+  expect(answers.bindings).toHaveLength(13);
+  // Listed: past both gate stages and into the handler's own validation.
+  for (const listed of answers.listed) {
+    expect(listed).toMatchObject({ refused: [], reached: 1 });
+    expect(listed.status).not.toBe(503);
+  }
+  expect(answers.omitted).toEqual(refusedByOmission(answers.bindings));
 });

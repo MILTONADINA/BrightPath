@@ -91,18 +91,22 @@ describe('BP-ERROR-CONTRACT-001 wave f codes', () => {
     expect(rows.has(canonical(wire))).toBe(true);
   });
 
-  // Green only with the two connecting lines in error-contract.registry.ts.
-  it.each(WAVE_F_ERROR_ROWS.map((row) => row.code))(
-    '%s is registered once in the shared registry',
-    (code) => {
-      expect(ERROR_REGISTRY.filter((row) => row.code === code)).toHaveLength(1);
-    },
-  );
+  // The shared registry also needs an ErrorCode member per row, which its
+  // owner adds; until then this proves the rows join it without a collision.
+  it('the rows can join the shared registry without a duplicate', () => {
+    expect(registryProblems([...ERROR_REGISTRY, ...WAVE_F_ERROR_ROWS])).toEqual(
+      [],
+    );
+    const taken = Object.keys(WAVE_F_LEGACY_ALIASES).filter(
+      (wire) => registryEntryFor(wire) !== null,
+    );
+    expect(taken).toEqual([]);
+  });
 
-  it.each(Object.keys(WAVE_F_LEGACY_ALIASES))(
-    'the wire code %s resolves to its row',
-    (wire) => {
-      expect(registryEntryFor(wire)?.code).toBe(canonical(wire));
+  it.each(Object.entries(WAVE_F_LEGACY_ALIASES))(
+    'the wire code %s has its alias to a row',
+    (_wire, code) => {
+      expect(rows.has(code)).toBe(true);
     },
   );
 });

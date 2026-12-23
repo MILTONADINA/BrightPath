@@ -131,7 +131,7 @@
     "O8 backend/src/tenancy-lifecycle/commercial-offer.service.ts:127: map the database refusal of a price list offer (42501) to SAAS.OFFER.APPROVAL_CONFLICT (carried from round 1).",
     "O9 When SAAS.OFFER.APPROVAL_CONFLICT is registered in error-contract.registry.ts, allowlist the detail keys reason and would_supersede, or the approver no longer sees which versions to name.",
     "O10 (gate [72], green at base 1ff0723bee, red from this piece) 15 new findings. Six FR-014: each pricing table without tenant_id needs a header block '-- Scope classes (...):' with lines '--   <table>   PLATFORM_CATALOGUE or CONTROL_PLANE   owner: <owner>; <notes>', and an independently reviewed entry in REVIEWED_CLOSED_CATALOGUE_CONTRACTS (backend/src/common/domain-persistence-contract/scope-class.helper.ts). Nine FR-008: a JSON_EXTENSION_REGISTRY entry (validator, index plan, migration cases) in json-boundary.helper.ts for platform_accepted_quotes.quote, platform_price_drafts.payload, platform_price_list_versions.payload and .tax, platform_region_map_versions.payload and .tax, platform_school_offers.request, platform_trial_term_versions.payload and .tax. The F1 patch does not clear [72]: the same 15 findings remain with it applied, because this check reads a different header form and different class names from the RLS lint.",
-    "O11 (gate [93], red from this piece) platform_school_offers.amount_minor is an unmapped money field in the wire-contract inventory and scripts/wire-contract-inventory.json is stale. Map the field to its OpenAPI property (this needs the F6 import and regenerated openapi.json first; not tried), then node scripts/check-wire-contract-roundtrip.mjs --write. A new unmapped baseline line would grow a shrink-only list."
+    "O11 (gate [93], red from this piece) platform_school_offers.amount_minor is an unmapped money field in the wire-contract inventory and scripts/wire-contract-inventory.json is stale. Map the field to its OpenAPI property (this needs the F6 import and regenerated openapi.json first; not tried), then node scripts/check-wire-contract-roundtrip.mjs --write. A new unmapped baseline line would grow a shrink-only list. The inventory is already reported stale at the base."
   ],
   "commits": [
     "f9b6ffe7 fix(pricing): refuse an approval that would cancel a scheduled price the approver did not name",
@@ -162,5 +162,128 @@
   "not_done": [
     "No Docker: no real PostgreSQL regression and no multi-connection concurrency proof.",
     "Nothing hosted was touched."
-  ]
+  ],
+  "gate_sections": {
+    "method": "Each section run verbatim from scripts/ci-local-gates.sh. Reds were run again in a worktree at the piece base 1ff0723bee. For [6], [38] and [93] that worktree had its own installed dependencies; for the others it borrowed this checkout's node_modules, including a Prisma client generated from the new schema.",
+    "red_from_this_piece": {
+      "6": {
+        "last_line": "release-catalogue: UNMAPPED_ROUTE POST /api/v1/platform/pricing/versions/:draftId/approve",
+        "note": "From this piece: two release-catalogue ratchet tests (the six unmapped pricing routes, O3). The other failing tests in this section (operator bootstrap, signing tools, owner cells, artifact HTTP census, portal release-call census) fail with the same names at the base."
+      },
+      "62": {
+        "last_line": "new violation platform_trial_term_versions: unclassified-no-tenant-id",
+        "note": "F1 (O1)."
+      },
+      "72": {
+        "last_line": "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions - no tenant_id and no closed catalogue class declared in a migration header",
+        "note": "Green at the base. Fifteen pricing-table findings (O10)."
+      },
+      "73": {
+        "last_line": "20261223211000_platform_price_list_lifecycle.sql: platform_price_approvals: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS",
+        "note": "F1 (O1)."
+      },
+      "93": {
+        "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+        "note": "The stale inventory is already reported at the base; this piece adds the unmapped platform_school_offers.amount_minor and the inventory floor line (O11)."
+      }
+    },
+    "red_also_at_base": {
+      "8": {
+        "last_line": "# duration_ms 36199.937367",
+        "note": "Same failing portal test at the base (no CSV row join outside shared encoding). semgrep is not installed, so that ratchet was skipped."
+      },
+      "11": {
+        "last_line": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind",
+        "note": "Same line at the base."
+      },
+      "15a": {
+        "last_line": "✖ 1 problem (1 error, 0 warnings)",
+        "note": "Same scripts lint error at the base (scripts/lib/node-test-count.mjs:64)."
+      },
+      "38": {
+        "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\".",
+        "note": "Same SEC-046 statement test fails at the base."
+      },
+      "41": {
+        "last_line": "Stale Flutter call census: docs/security/inventories/flutter-release-calls.json",
+        "note": "Same FAIL lines at the base."
+      },
+      "44": {
+        "last_line": "flutter apps/flutter/test/features/attendance/attendance_session_chooser_test.dart: 1 > 0",
+        "note": "Same five files at the base."
+      },
+      "51": {
+        "last_line": "FAIL: trim materialisation sites 1 > baseline 0",
+        "note": "Same two counts at the base."
+      },
+      "63": {
+        "last_line": "FAIL: 8 breaking API change(s) against backend/openapi.released.json; add a reviewed entry to scripts/openapi-breaking-exceptions.json only for an intentional break. 1 problem(s) in scripts/openapi-breaking-exceptions.js",
+        "note": "Same eight breaking changes and stale exception at the base."
+      },
+      "68": {
+        "last_line": "FAIL: 2 findings (INV-STRUCT-011) in docs/evidence/portal-unsaved-a11y-lessons-20261221.md:66 and portal-unsaved-a11y-report-20261222-r2.json:1026 (line text not quoted here, so this report does not repeat it).",
+        "note": "Both findings are portal unsaved-a11y evidence documents this piece does not touch."
+      },
+      "84": {
+        "last_line": "Ran all test suites within paths \"src/files/upload-content-contract.spec.ts\", \"src/files/lifecycle/upload-content-contract.spec.ts\", \"src/files/files-proxy.controller.spec.ts\".",
+        "note": "Same three test names fail at the base (Dart tree digest, two G3.3)."
+      },
+      "89": {
+        "last_line": "backend/src/finance/finance-student-statement.guard.ts is a guard with no admission proof and is NOT in scripts/.guard-preservation-baseline.json. Add a test that declares and asserts the admitting path — the debt set ma",
+        "note": "Same finance guard at the base."
+      }
+    },
+    "red_needs_docker": {
+      "17": {
+        "last_line": "}",
+        "note": "Docker proofs could not run. The portable tests are 992/997 with the same five failing names at the base (G3.4 x3 at 316 against a pin of 307, restore notes x2); in the two restore-note failures this piece adds two lines (F1)."
+      },
+      "60": {
+        "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+        "note": "Docker daemon not reachable."
+      },
+      "98": {
+        "last_line": "# duration_ms 833.531134",
+        "note": "Only the Docker limiter proof failed."
+      }
+    },
+    "green": {
+      "1": "PASS (1332 files)",
+      "2": "PASS: 8235 source files scanned with four per-tree floors",
+      "5": "PASS (1/1, floor 1)",
+      "5a": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+      "10": "PASS (15448 backend, 8407 portal, 797 flutter, 605 edge files scanned)",
+      "14": "PASS",
+      "16": "PASS",
+      "31": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
+      "34b": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "35": "PASS: all 109 gates parsed and 538 active gate sources scanned (424 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor",
+      "36": "PASS: 627 Flutter test files — 0 orphans",
+      "37": "PASS: 19826 source files — every role-rank call site is declared (16 allowed, all others use capabilities)",
+      "42": "PASS: 94 DTO->column bounds across 1195 DTO files, 4089 bounded decorators, and 1312 Prisma models",
+      "43": "PASS",
+      "46": "PASS: 2229 whole request-object bindings across 1098 controllers use validated DTO classes",
+      "47": "PASS: 3106 Prisma date/money native types match 474 applied tables",
+      "52": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+      "53": "OK: 0 advertised-but-rejected query keys (baseline 0)",
+      "54": "OK: 0 unvalidated binding(s) (baseline 0)",
+      "55": "PASS: 14583 executable sources contain no direct schema/privilege execution bypass",
+      "56": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+      "57": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "64": "PASS (11/11, floor 11)",
+      "67": "PASS (17 tests, floor 17)",
+      "69": "check-migration-order: PASS (742 migrations at HEAD, 7 added vs merge base, base newest 20261222091000)",
+      "75": "Ran all test suites within paths \"src/common/deployment-cron-readiness.spec.ts\", \"src/common/deployment-cron-routes.spec.ts\".",
+      "85": "PASS: INV-VERIFY-010 — 488 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+      "87": "PASS (8/8, floor 8)",
+      "88": "PASS: 742 migrations replayed; 1481 public tables, 1940 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)",
+      "90": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+      "91": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
+      "92": "PASS (1/1, floor 1)",
+      "94": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact",
+      "97": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+      "99": "GATES: ALL PASS"
+    },
+    "not_run": "3, 4, 7, 7b, 7c, 9, 12, 13, 18-24, 28b, 29, 30, 32, 33, 39, 40, 45, 45a, 48-50, 58, 59, 65, 66, 70, 71, 74, 76-83, 86, 95, 96: not fed by the changed files (portal, Flutter, edge, workflow, tooling, supply chain). 25-27: their generators were checked directly (checks). 28: needs Docker."
+  }
 }

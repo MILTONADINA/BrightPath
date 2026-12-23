@@ -15,13 +15,14 @@ import { AUTHORITY_SOURCES_CATALOGUE_ENTRIES } from './authority-sources.entries
 const routes = Object.getOwnPropertyNames(OperatorDraftsController.prototype)
   .filter((name) => name !== 'constructor')
   .map((name) => {
-    const handler = Object.getOwnPropertyDescriptor(
+    const handler: unknown = Object.getOwnPropertyDescriptor(
       OperatorDraftsController.prototype,
       name,
-    )?.value as object;
-    const method = Reflect.getMetadata(METHOD_METADATA, handler) as number;
-    const path = Reflect.getMetadata(PATH_METADATA, handler) as string;
-    return `${RequestMethod[method]} /api/v1/${path}`;
+    )?.value;
+    if (typeof handler !== 'function') throw new Error(`no handler ${name}`);
+    const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
+    const path: unknown = Reflect.getMetadata(PATH_METADATA, handler);
+    return `${RequestMethod[Number(method)]} /api/v1/${String(path)}`;
   });
 
 describe('authority-sources catalogue entries', () => {

@@ -5,7 +5,14 @@
  */
 import { DeletionPlanController } from './deletion-plan.controller';
 import { DeletionPlanService } from './deletion-plan.service';
-import { NoCounselRetentionPolicy } from './deletion-plan.ports';
+import {
+  NoCounselRetentionPolicy,
+  UnconfiguredDeletionStoreExecutor,
+} from './deletion-plan.ports';
+import {
+  callerRequest,
+  grantingAuthority,
+} from '../../auth/role-grants/authority-source.di.spec-helper';
 import { DELETION_STORES } from './dto/deletion-plan.dto';
 import { makeTable, serialPrisma } from './testing/claims-db.fixture';
 
@@ -51,14 +58,10 @@ function world() {
         }),
     },
     { isAdmitted: () => false },
-    {} as never,
+    new UnconfiguredDeletionStoreExecutor(),
   );
-  const granted = () => Promise.resolve();
-  const controller = new DeletionPlanController(
-    { assert: granted, assertGranted: granted } as never,
-    service,
-  );
-  const req = { user: { sub: OWNER, tenant_id: TENANT } } as never;
+  const controller = new DeletionPlanController(grantingAuthority(), service);
+  const req = callerRequest({ sub: OWNER, tenant_id: TENANT });
   const create = () =>
     controller.create(TENANT, { reason: 'exit', intent_id: 'p-1' }, req);
   return { service, controller, items, req, create };

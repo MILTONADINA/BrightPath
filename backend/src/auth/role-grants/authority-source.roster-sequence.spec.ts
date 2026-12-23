@@ -1,5 +1,6 @@
 /** Feature 30 FR-053, AS-R2-AC5: an older roster is refused once a newer one verifies. */
 import { Logger } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
 import {
   NoOperatorRosterMark,
   type OperatorRoster,
@@ -108,7 +109,7 @@ describe('AS-R2-AC5 roster sequence', () => {
     await expect(instance(() => beyond, marks)()).resolves.toEqual(
       refused('ROSTER_SEQUENCE_OUT_OF_RANGE'),
     );
-    await expect(marks.read({} as never)).resolves.toEqual(
+    await expect(marks.read(new PrismaService())).resolves.toEqual(
       recorded ? expect.objectContaining({ sequence: recorded }) : null,
     );
     const edge = roster(recorded + 1000);
@@ -202,7 +203,8 @@ describe('AS-R4-AC5 a roster that does not verify never moves the mark', () => {
       await expect(instance(() => earlier, marks)()).resolves.toEqual({
         granted: true,
       });
-      await expect(marks.read({} as never)).resolves.toMatchObject({
+      // The in-memory mark ignores the client it is given.
+      await expect(marks.read(new PrismaService())).resolves.toMatchObject({
         sequence: 1,
       });
     },

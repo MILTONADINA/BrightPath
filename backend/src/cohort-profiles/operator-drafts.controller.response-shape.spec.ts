@@ -6,6 +6,8 @@ import { routeResponseMismatches } from '../common/testing/response-shape.spec-h
 import { OperatorDraftsController } from './operator-drafts.controller';
 import { OperatorDraftsService } from './operator-drafts.service';
 import { releaseManifestDraft } from './operator-draft.helper';
+import { built } from '../auth/role-grants/authority-source.di.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 const stored = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -19,12 +21,15 @@ describe('INV-CONTRACT-023 operator draft response matches its published DTO', (
   it.each(['submitLocaleEvidence', 'draftSignalInventory', 'draftManifest'])(
     '%s',
     async (route) => {
-      const service = new OperatorDraftsService({
-        platform_operator_drafts: {
-          findUnique: () => Promise.resolve(null),
+      const service = await built(OperatorDraftsService, {
+        provide: PrismaService,
+        useValue: {
+          platform_operator_drafts: {
+            findUnique: () => Promise.resolve(null),
+          },
+          $transaction: () => Promise.resolve(stored),
         },
-        $transaction: () => Promise.resolve(stored),
-      } as never);
+      });
       const body = await service.submit(
         'actor-1',
         releaseManifestDraft('{}'),

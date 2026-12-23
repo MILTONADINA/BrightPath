@@ -7,6 +7,8 @@
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { releaseManifestDraft } from './operator-draft.helper';
 import { OperatorDraftsService } from './operator-drafts.service';
+import { built } from '../auth/role-grants/authority-source.di.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 const APPROVER = 'approver';
 const content = releaseManifestDraft('{}');
@@ -75,11 +77,14 @@ describe('FR-063 the approval check of the access service', () => {
   });
 
   it('names nobody when the drafter table cannot be read', async () => {
-    const drafts = new OperatorDraftsService({
-      platform_operator_drafts: {
-        findFirst: () => Promise.reject(new Error('unreachable')),
+    const drafts = await built(OperatorDraftsService, {
+      provide: PrismaService,
+      useValue: {
+        platform_operator_drafts: {
+          findFirst: () => Promise.reject(new Error('unreachable')),
+        },
       },
-    } as never);
+    });
     await expect(drafts.drafterFor(APPROVER, content)).resolves.toBeUndefined();
   });
 });

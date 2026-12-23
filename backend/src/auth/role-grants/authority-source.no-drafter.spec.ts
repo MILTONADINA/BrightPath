@@ -14,7 +14,33 @@ import {
 } from './authority-source.world.spec-helper';
 import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
 import { RoleGrantCohortProfilesGrants } from './role-grant-module-adapters';
-import { steppedUp } from '../../cohort-profiles/testing/operator-write.spec-helper';
+import {
+  localeEvidence,
+  manifestAdmission,
+  signalInventory,
+  steppedUp,
+} from '../../cohort-profiles/testing/operator-write.spec-helper';
+import {
+  COHORT_PROFILE_CAPABILITY_GRANTS,
+  COHORT_PROFILE_STEP_UP,
+} from '../../cohort-profiles/cohort-profiles-capability.port';
+import { OperatorDraftsService } from '../../cohort-profiles/operator-drafts.service';
+import { OpsSignalsService } from '../../cohort-profiles/ops-signals.service';
+import { ProfileBudgetsService } from '../../cohort-profiles/profile-budgets.service';
+import { ProfileLocaleAdmissionService } from '../../cohort-profiles/profile-locale-admission.service';
+import { ReleaseControlReadService } from '../../cohort-profiles/release-control-read.service';
+import { ReleaseManifestAdmissionService } from '../../cohort-profiles/release-manifest-admission.service';
+import { ReleaseManifestTransitionService } from '../../cohort-profiles/release-manifest-transition.service';
+import {
+  EFFECT_REACHED,
+  double,
+  reachedEffect,
+  testModule,
+  unused,
+} from './authority-source.di.spec-helper';
+import { AuthoritySourceResolver } from './authority-source.resolver';
+import { ManifestTransitionAuthority } from './manifest-transition-authority';
+import { RoleGrantResolver } from './role-grant.resolver';
 
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW });
@@ -79,54 +105,62 @@ describe.each(DRAFTERLESS)('AS-R3-AC5 %s', (capability) => {
  * approver's own draft, they refuse with no effect.
  */
 describe('AS-R4-AC3 approval routes and the stored drafter', () => {
-  function setup(
+  async function setup(
     capability: (typeof DRAFTERLESS)[number],
     stored: string | undefined,
   ) {
     const world = authorityWorld();
     world.grant(capability);
-    const access = new CohortProfilesAccessService(
-      new RoleGrantCohortProfilesGrants({} as never, world.resolver),
-      steppedUp,
-      { drafterFor: () => Promise.resolve(stored) },
-    );
-    const effect = jest.fn(() => Promise.resolve({}));
-    const service = {
-      admit: effect,
-      admitLocale: effect,
-      approveInventory: effect,
-    } as never;
-    return { access, service, effect };
+    const effect = reachedEffect();
+    const app = await testModule([
+      ProfileEvidenceController,
+      OpsSignalsController,
+      CohortProfileReleaseControlController,
+      CohortProfilesAccessService,
+      RoleGrantCohortProfilesGrants,
+      {
+        provide: COHORT_PROFILE_CAPABILITY_GRANTS,
+        useExisting: RoleGrantCohortProfilesGrants,
+      },
+      { provide: COHORT_PROFILE_STEP_UP, useValue: steppedUp },
+      { provide: AuthoritySourceResolver, useValue: world.resolver },
+      unused(RoleGrantResolver),
+      unused(ProfileBudgetsService),
+      unused(ReleaseManifestTransitionService),
+      unused(ReleaseControlReadService),
+      unused(ManifestTransitionAuthority),
+      double(OperatorDraftsService, {
+        drafterFor: () => Promise.resolve(stored),
+      }),
+      double(ReleaseManifestAdmissionService, { admit: effect }),
+      double(ProfileLocaleAdmissionService, { admitLocale: effect }),
+      double(OpsSignalsService, { approveInventory: effect }),
+    ]);
+    return { app, effect };
   }
   const req = { user: { sub: OPERATOR_PERSON } };
   const refused = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
 
-  type Setup = ReturnType<typeof setup>;
+  type Setup = Awaited<ReturnType<typeof setup>>;
   const ROUTES = [
     [
       'release.manifest.admit',
-      ({ access, service }: Setup) =>
-        new CohortProfileReleaseControlController(
-          access,
-          service,
-          service,
-          service,
-          {} as never,
-        ).admit(req, { manifest: '{}' } as never),
+      ({ app }: Setup) =>
+        app
+          .get(CohortProfileReleaseControlController)
+          .admit(req, manifestAdmission),
     ],
     [
       'profile.locale.admit',
-      ({ access, service }: Setup) =>
-        new ProfileEvidenceController(access, service, service).admitLocale(
-          req,
-          { locale: 'en' },
-          {} as never,
-        ),
+      ({ app }: Setup) =>
+        app
+          .get(ProfileEvidenceController)
+          .admitLocale(req, { locale: 'en' }, localeEvidence),
     ],
     [
       'ops.signal_inventory.approve',
-      ({ access, service }: Setup) =>
-        new OpsSignalsController(access, service).approve(req, {} as never),
+      ({ app }: Setup) =>
+        app.get(OpsSignalsController).approve(req, signalInventory),
     ],
   ] as const;
 
@@ -135,14 +169,14 @@ describe('AS-R4-AC3 approval routes and the stored drafter', () => {
       ['no draft', undefined],
       ["the approver's own draft", OPERATOR_PERSON],
     ])('refuses with %s', async (_name, stored) => {
-      const w = setup(capability, stored);
+      const w = await setup(capability, stored);
       await expect(run(w)).rejects.toMatchObject(refused);
       expect(w.effect).not.toHaveBeenCalled();
     });
 
     it("admits another operator's draft", async () => {
-      const w = setup(capability, 'another-operator');
-      await expect(run(w)).resolves.toEqual({});
+      const w = await setup(capability, 'another-operator');
+      await expect(run(w)).rejects.toThrow(EFFECT_REACHED);
       expect(w.effect).toHaveBeenCalledTimes(1);
     });
   });

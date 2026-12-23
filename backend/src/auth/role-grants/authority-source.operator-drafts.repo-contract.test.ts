@@ -21,6 +21,26 @@ import { OpsSignalsService } from '../../cohort-profiles/ops-signals.service';
 import { ProfileEvidenceController } from '../../cohort-profiles/profile-evidence.controller';
 import { ProfileLocaleAdmissionService } from '../../cohort-profiles/profile-locale-admission.service';
 import { CohortProfileReleaseControlController } from '../../cohort-profiles/release-control.controller';
+import { ProfileBudgetsService } from '../../cohort-profiles/profile-budgets.service';
+import {
+  AncestryReleaseProvenance,
+  UnavailableReleaseAncestryFacts,
+} from '../../cohort-profiles/release-ancestry.helper';
+import { ReleaseControlReadService } from '../../cohort-profiles/release-control-read.service';
+import { ReleaseManifestAdmissionService } from '../../cohort-profiles/release-manifest-admission.service';
+import { ReleaseManifestTransitionService } from '../../cohort-profiles/release-manifest-transition.service';
+import { steppedUp } from '../../cohort-profiles/testing/operator-write.spec-helper';
+import { PINNED_RELEASE_TRUST_REGISTRY } from '../../common/release-trust-registry';
+import {
+  EFFECT_REACHED,
+  built,
+  reachedEffect,
+} from './authority-source.di.spec-helper';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from './authority-source.ports';
+import { RoleGrantResolver } from './role-grant.resolver';
 import type { CohortProfilesApproveSignalInventoryDto } from '../../cohort-profiles/dto/cohort-profiles-signals.dto';
 import type {
   CohortProfilesLocaleAdmissionDto,
@@ -51,10 +71,10 @@ const MANIFEST = '{"cohort_key":"pilot"}';
 
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
-let w: ReturnType<typeof world>;
+let w: Awaited<ReturnType<typeof world>>;
 const saved = { ...process.env };
 
-function world(client: PrismaService) {
+async function world(client: PrismaService) {
   const now = Date.now();
   const entry = (person_id: string) => ({
     person_id,
@@ -69,38 +89,60 @@ function world(client: PrismaService) {
     rawEntries: [entry(DRAFTER), entry(SECOND), entry(THIRD)],
   }).current();
   const profile = { status: 'active', archived_at: null };
-  const resolver = new AuthoritySourceResolver(
-    { profiles: { findFirst: () => Promise.resolve(profile) } } as never,
-    undefined,
-    undefined,
-    undefined,
-    { current: () => Promise.resolve(roster) },
-    new PrismaOperatorRosterMark(client),
+  // Owner and nomination ports keep their refusing defaults.
+  const resolver = await built(
+    AuthoritySourceResolver,
+    {
+      provide: PrismaService,
+      useValue: {
+        profiles: { findFirst: () => Promise.resolve(profile) },
+      },
+    },
+    {
+      provide: OPERATOR_ROSTER_SOURCE,
+      useValue: { current: () => Promise.resolve(roster) },
+    },
+    {
+      provide: OPERATOR_ROSTER_MARK,
+      useValue: new PrismaOperatorRosterMark(client),
+    },
   );
   const drafts = new OperatorDraftsService(client);
   const access = new CohortProfilesAccessService(
-    new RoleGrantCohortProfilesGrants({} as never, resolver),
-    { hasFreshElevation: () => Promise.resolve(true) },
+    new RoleGrantCohortProfilesGrants(new RoleGrantResolver(client), resolver),
+    steppedUp,
     drafts,
   );
-  const admit = jest.fn(() => Promise.resolve({}));
+  const transitions = new ManifestTransitionAuthority(client, resolver);
+  const admission = new ReleaseManifestAdmissionService(
+    client,
+    PINNED_RELEASE_TRUST_REGISTRY,
+    new AncestryReleaseProvenance(new UnavailableReleaseAncestryFacts()),
+  );
+  // The admission itself is proven elsewhere; here only whether it is reached.
+  const admit = jest
+    .spyOn(admission, 'admit')
+    .mockImplementation(reachedEffect());
   return {
     admit,
     drafts: new OperatorDraftsController(access, drafts),
     evidence: new ProfileEvidenceController(
       access,
-      {} as never,
+      new ProfileBudgetsService(client),
       new ProfileLocaleAdmissionService(client),
     ),
     signals: new OpsSignalsController(access, new OpsSignalsService(client)),
     release: new CohortProfileReleaseControlController(
       access,
-      { admit } as never,
-      {} as never,
-      {} as never,
-      {} as never,
+      admission,
+      new ReleaseManifestTransitionService(
+        client,
+        PINNED_RELEASE_TRUST_REGISTRY,
+      ),
+      new ReleaseControlReadService(client),
+      transitions,
     ),
-    transitions: new ManifestTransitionAuthority(client, resolver),
+    transitions,
   };
 }
 
@@ -166,7 +208,7 @@ beforeAll(async () => {
   );
   db = await startReleaseAuthorityDb('boot-sign-in');
   prisma = db.prisma;
-  w = world(prisma);
+  w = await world(prisma);
 });
 afterAll(async () => {
   await db.stop();
@@ -279,7 +321,7 @@ describe('AS-R4-AC3 release manifest', () => {
     });
     await expect(admit(DRAFTER)).rejects.toMatchObject(NOT_GRANTED);
     expect(w.admit).not.toHaveBeenCalled();
-    await admit(SECOND);
+    await expect(admit(SECOND)).rejects.toThrow(EFFECT_REACHED);
     expect(w.admit).toHaveBeenCalledTimes(1);
   });
 

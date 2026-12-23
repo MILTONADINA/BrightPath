@@ -6,12 +6,20 @@
 import { Prisma } from '@prisma/client';
 import { releaseManifestDraft } from './operator-draft.helper';
 import { OperatorDraftsService } from './operator-drafts.service';
+import { built } from '../auth/role-grants/authority-source.di.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 const ACTOR = 'actor-1';
 const draft = releaseManifestDraft('{"cohort_key":"pilot"}');
 type Row = Record<string, unknown>;
 
-function world() {
+const serviceOver = (delegates: object) =>
+  built(OperatorDraftsService, {
+    provide: PrismaService,
+    useValue: delegates,
+  });
+
+async function world() {
   const rows: Row[] = [];
   const create = jest.fn(({ data }: { data: Row }) => {
     const row = { id: 'd1', created_at: new Date(0), ...data };
@@ -37,7 +45,7 @@ function world() {
     create,
     audit,
     findUnique,
-    service: new OperatorDraftsService(prisma as never),
+    service: await serviceOver(prisma),
   };
 }
 
@@ -49,7 +57,7 @@ const duplicate = () =>
 
 describe('FR-062 operator drafts service', () => {
   it('stores the drafter and the exact content, with one audit fact', async () => {
-    const w = world();
+    const w = await world();
     const view = await w.service.submit(ACTOR, draft, 'intent-1');
     expect(view).toEqual({
       id: 'd1',
@@ -62,18 +70,16 @@ describe('FR-062 operator drafts service', () => {
       content: draft.content,
       intent_id: 'intent-1',
     });
-    expect(w.audit).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        action: 'operator.draft.stored',
-        actor_id: ACTOR,
-        details: { kind: 'RELEASE_MANIFEST' },
-      }) as unknown,
-      select: { id: true },
+    const data: unknown = expect.objectContaining({
+      action: 'operator.draft.stored',
+      actor_id: ACTOR,
+      details: { kind: 'RELEASE_MANIFEST' },
     });
+    expect(w.audit).toHaveBeenCalledWith({ data, select: { id: true } });
   });
 
   it('replays one intent without a second write and refuses it to another', async () => {
-    const w = world();
+    const w = await world();
     const first = await w.service.submit(ACTOR, draft, 'intent-1');
     await expect(w.service.submit(ACTOR, draft, 'intent-1')).resolves.toEqual(
       first,
@@ -85,7 +91,7 @@ describe('FR-062 operator drafts service', () => {
   });
 
   it('answers the committed draft when a concurrent write won the intent', async () => {
-    const w = world();
+    const w = await world();
     const first = await w.service.submit(ACTOR, draft, 'intent-1');
     w.findUnique.mockResolvedValueOnce(null);
     w.create.mockRejectedValueOnce(duplicate());
@@ -113,9 +119,9 @@ describe('FR-062 operator drafts service', () => {
         ) ?? null,
       ),
     );
-    const service = new OperatorDraftsService({
+    const service = await serviceOver({
       platform_operator_drafts: { findFirst },
-    } as never);
+    });
     await expect(service.drafterFor(ACTOR, draft)).resolves.toBe(expected);
     expect(findFirst.mock.calls[0][0].where).toEqual({
       kind: 'RELEASE_MANIFEST',
@@ -125,7 +131,7 @@ describe('FR-062 operator drafts service', () => {
   });
 
   it('passes on a duplicate it cannot replay and any other failure', async () => {
-    const w = world();
+    const w = await world();
     const raced = duplicate();
     w.create.mockRejectedValueOnce(raced);
     await expect(w.service.submit(ACTOR, draft, 'intent-2')).rejects.toBe(

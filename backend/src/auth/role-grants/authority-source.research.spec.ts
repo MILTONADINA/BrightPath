@@ -78,7 +78,8 @@ describe.each(NAMED)('AS-R3-AC4 %s', (capability) => {
 describe('AS-R4-AC7 the nomination read (FR-068)', () => {
   it('asks the port inside the tenant and the school of the question', async () => {
     const nominationsFor = jest.fn(() => Promise.resolve([]));
-    const resolver = new AuthoritySourceResolver({} as never, {
+    // The school-named path hands the client to the port and never queries it.
+    const resolver = new AuthoritySourceResolver(new PrismaService(), {
       nominationsFor,
     });
     await resolver.holdsResearchCapability(

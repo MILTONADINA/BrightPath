@@ -4,6 +4,20 @@
  */
 import { Logger } from '@nestjs/common';
 import { CohortProfileReleaseControlController } from '../../cohort-profiles/release-control.controller';
+import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
+import { ReleaseControlReadService } from '../../cohort-profiles/release-control-read.service';
+import { ReleaseManifestAdmissionService } from '../../cohort-profiles/release-manifest-admission.service';
+import { ReleaseManifestTransitionService } from '../../cohort-profiles/release-manifest-transition.service';
+import { manifestTransition } from '../../cohort-profiles/testing/operator-write.spec-helper';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  EFFECT_REACHED,
+  built,
+  double,
+  reachedEffect,
+  unused,
+} from './authority-source.di.spec-helper';
+import { AuthoritySourceResolver } from './authority-source.resolver';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
 import {
   NOW,
@@ -24,38 +38,43 @@ const ID = '44444444-4444-4444-8444-444444444444';
 const TARGETS = ['ACTIVE', 'SUSPENDED', 'REVOKED'] as const;
 const NOT_GRANTED = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
 
-function setup(admitter: string | null) {
+async function setup(admitter: string | null) {
   const world = authorityWorld();
   world.grant('release.manifest.transition');
   if (admitter) world.state.manifests[ID] = admitter;
-  const transition = jest.fn(() => Promise.resolve({ id: ID }));
+  const transition = reachedEffect();
   const access = {
     requirePlatform: jest.fn(() => Promise.resolve()),
     requireStepUp: jest.fn(() => Promise.resolve()),
   };
-  const controller = new CohortProfileReleaseControlController(
-    access as never,
-    {} as never,
-    { transition } as never,
-    {} as never,
-    new ManifestTransitionAuthority(
-      {
+  const controller = await built(
+    CohortProfileReleaseControlController,
+    double(CohortProfilesAccessService, access),
+    double(ReleaseManifestTransitionService, { transition }),
+    unused(ReleaseManifestAdmissionService),
+    unused(ReleaseControlReadService),
+    ManifestTransitionAuthority,
+    {
+      provide: PrismaService,
+      useValue: {
         release_manifests: world.manifests,
         platform_operator_drafts: world.drafts,
-      } as never,
-      world.resolver,
-    ),
+      },
+    },
+    { provide: AuthoritySourceResolver, useValue: world.resolver },
   );
-  const call = (target: string) =>
-    controller.transition({ user: { sub: OPERATOR_PERSON } }, { id: ID }, {
-      target_state: target,
-    } as never);
+  const call = (target: (typeof TARGETS)[number]) =>
+    controller.transition(
+      { user: { sub: OPERATOR_PERSON } },
+      { id: ID },
+      manifestTransition(target),
+    );
   return { call, transition, access, world };
 }
 
 describe('AS-R3-AC3 manifest transition route', () => {
   it.each(TARGETS)('refuses the admitter a move to %s', async (target) => {
-    const { call, transition, access } = setup(OPERATOR_PERSON);
+    const { call, transition, access } = await setup(OPERATOR_PERSON);
     await expect(call(target)).rejects.toMatchObject(NOT_GRANTED);
     expect(transition).not.toHaveBeenCalled();
     // A port that would say yes is not what decides this route.
@@ -63,28 +82,30 @@ describe('AS-R3-AC3 manifest transition route', () => {
   });
 
   it.each(TARGETS)('lets another operator move to %s', async (target) => {
-    const { call, transition } = setup('op-2');
-    await expect(call(target)).resolves.toEqual({ id: ID });
-    expect(transition).toHaveBeenCalledWith(OPERATOR_PERSON, ID, {
-      target_state: target,
-    });
+    const { call, transition } = await setup('op-2');
+    await expect(call(target)).rejects.toThrow(EFFECT_REACHED);
+    expect(transition).toHaveBeenCalledWith(
+      OPERATOR_PERSON,
+      ID,
+      manifestTransition(target),
+    );
   });
 
   it('refuses a manifest with no stored admitter', async () => {
-    const { call, transition } = setup(null);
+    const { call, transition } = await setup(null);
     await expect(call('ACTIVE')).rejects.toMatchObject(NOT_GRANTED);
     expect(transition).not.toHaveBeenCalled();
   });
 
   it('refuses when the manifest cannot be read', async () => {
-    const { call, transition, world } = setup('op-2');
+    const { call, transition, world } = await setup('op-2');
     world.manifests.findUnique.mockRejectedValue(new Error('unreachable'));
     await expect(call('ACTIVE')).rejects.toMatchObject(NOT_GRANTED);
     expect(transition).not.toHaveBeenCalled();
   });
 
   it('refuses an operator the roster does not name', async () => {
-    const { call, transition, world } = setup('op-2');
+    const { call, transition, world } = await setup('op-2');
     world.state.roster = null;
     await expect(call('ACTIVE')).rejects.toMatchObject(NOT_GRANTED);
     expect(transition).not.toHaveBeenCalled();

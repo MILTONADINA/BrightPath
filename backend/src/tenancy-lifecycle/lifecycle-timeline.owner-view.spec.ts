@@ -4,6 +4,12 @@
  */
 import { LifecycleTimelineController } from './lifecycle-timeline.controller';
 import { LifecycleTimelineService } from './lifecycle-timeline.service';
+import {
+  built,
+  callerRequest,
+  grantingAuthority,
+} from '../auth/role-grants/authority-source.di.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OWNER = '22222222-2222-4222-8222-222222222222';
@@ -35,32 +41,35 @@ function timeline() {
   const source = (...rows: unknown[]) => ({
     findMany: () => Promise.resolve(rows),
   });
-  return new LifecycleTimelineService({
-    tenants: { findUnique: () => Promise.resolve({ id: TENANT }) },
-    tenant_restriction_events: source(
-      row(1, { actor_id: OPERATOR, reason: NOTE }),
-    ),
-    entitlement_suspension_events: source(
-      row(2, { actor_id: OPERATOR, reason: NOTE }),
-      // A reason with no recorded actor is not the reader's own either.
-      row(3, { actor_id: null, reason: NOTE }),
-    ),
-    tenant_cancellation_events: source(
-      row(4, { actor_id: OWNER }),
-      row(5, { actor_id: OPERATOR }),
-    ),
-    tenant_subscription_terms: source(row(6, { activated_by: OPERATOR })),
-    tenant_trials: source(row(7, { started_by: OPERATOR })),
-  } as never);
+  return built(LifecycleTimelineService, {
+    provide: PrismaService,
+    useValue: {
+      tenants: { findUnique: () => Promise.resolve({ id: TENANT }) },
+      tenant_restriction_events: source(
+        row(1, { actor_id: OPERATOR, reason: NOTE }),
+      ),
+      entitlement_suspension_events: source(
+        row(2, { actor_id: OPERATOR, reason: NOTE }),
+        // A reason with no recorded actor is not the reader's own either.
+        row(3, { actor_id: null, reason: NOTE }),
+      ),
+      tenant_cancellation_events: source(
+        row(4, { actor_id: OWNER }),
+        row(5, { actor_id: OPERATOR }),
+      ),
+      tenant_subscription_terms: source(row(6, { activated_by: OPERATOR })),
+      tenant_trials: source(row(7, { started_by: OPERATOR })),
+    },
+  });
 }
 
 async function asOwner() {
   const controller = new LifecycleTimelineController(
-    { assertGranted: () => Promise.resolve() } as never,
-    timeline(),
+    grantingAuthority(),
+    await timeline(),
   );
-  const req = { user: { sub: OWNER, tenant_id: TENANT } };
-  return controller.list(TENANT, {}, req as never);
+  const req = callerRequest({ sub: OWNER, tenant_id: TENANT });
+  return controller.list(TENANT, {}, req);
 }
 
 describe('AS-R4-AC1 lifecycle timeline', () => {
@@ -80,7 +89,7 @@ describe('AS-R4-AC1 lifecycle timeline', () => {
   });
 
   it('keeps actor and reason in the record an operator reads', async () => {
-    const page = await timeline().page(TENANT, 25);
+    const page = await (await timeline()).page(TENANT, 25);
     const by = (source: string) =>
       page.items.filter((item) => item.source === source);
     expect(by('restriction')[0]).toMatchObject({

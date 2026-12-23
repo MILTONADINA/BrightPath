@@ -10,6 +10,12 @@ import { UniversityResearchCapabilityService } from './university-research-capab
 import { universityTestContext } from './university-test-context.spec-helper';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import {
+  SCHOOL_NOMINATION_SOURCE,
+  type SchoolNominationSource,
+} from '../auth/role-grants/authority-source.ports';
+import { built } from '../auth/role-grants/authority-source.di.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
+import {
   NOW,
   nomination,
 } from '../auth/role-grants/authority-source.spec-helper';
@@ -58,7 +64,7 @@ interface Facts {
   submitted?: boolean;
 }
 
-function world(caller: string, facts: Facts) {
+async function world(caller: string, facts: Facts) {
   const staffRow = (id: string, user_id: string) => ({
     id,
     user_id,
@@ -161,7 +167,7 @@ function world(caller: string, facts: Facts) {
     audit_logs: { create: jest.fn() },
     $transaction: (run: (t: unknown) => unknown) => run(tx),
   };
-  const sources = new AuthoritySourceResolver(prisma as never, {
+  const nominations: SchoolNominationSource = {
     nominationsFor: () =>
       Promise.resolve(
         facts.holding === 'nomination'
@@ -176,10 +182,14 @@ function world(caller: string, facts: Facts) {
             ]
           : [],
       ),
-  });
-  const service = new UniversityResearchEthicsService(
-    prisma as never,
-    new UniversityResearchCapabilityService(prisma as never, sources),
+  };
+  // The other ports of the source keep their refusing defaults.
+  const service = await built(
+    UniversityResearchEthicsService,
+    UniversityResearchCapabilityService,
+    AuthoritySourceResolver,
+    { provide: PrismaService, useValue: prisma },
+    { provide: SCHOOL_NOMINATION_SOURCE, useValue: nominations },
   );
   const context = universityTestContext(TENANT, caller, 'registrar', ORG);
   return {
@@ -216,7 +226,7 @@ describe.each(['grant row', 'nomination'] as const)(
       ['the researcher', RESEARCHER],
       ['the protocol submitter', SUBMITTER],
     ])('refuses %s, with no effect and an audit fact', async (_name, who) => {
-      const w = world(who, { holding });
+      const w = await world(who, { holding });
       await expect(w.approve()).rejects.toMatchObject(
         refused('DRAFTER_CANNOT_APPROVE'),
       );
@@ -229,13 +239,13 @@ describe.each(['grant row', 'nomination'] as const)(
       // Deciding on a version is not submitting the protocol.
       ['a reviewer of an earlier version', REVIEWER],
     ])('admits %s', async (_name, who) => {
-      const w = world(who, { holding });
+      const w = await world(who, { holding });
       await expect(w.approve()).resolves.toMatchObject({ id: APPROVAL });
       expect(w.created).toHaveBeenCalledTimes(1);
     });
 
     it('refuses a project that stores neither person', async () => {
-      const w = world(APPROVER, {
+      const w = await world(APPROVER, {
         holding,
         researcherAccount: null,
         submitted: false,
@@ -247,7 +257,7 @@ describe.each(['grant row', 'nomination'] as const)(
     });
 
     it('takes the submitter where the researcher has no account', async () => {
-      const w = world(APPROVER, { holding, researcherAccount: null });
+      const w = await world(APPROVER, { holding, researcherAccount: null });
       await expect(w.approve()).resolves.toMatchObject({ id: APPROVAL });
     });
   },
@@ -255,7 +265,7 @@ describe.each(['grant row', 'nomination'] as const)(
 
 describe('AS-R4-AC4 ethics drafter lookup and revocation', () => {
   it('reads each person inside the tenant and the school of the project', async () => {
-    const w = world(SUBMITTER, { holding: 'grant row' });
+    const w = await world(SUBMITTER, { holding: 'grant row' });
     await expect(w.approve()).rejects.toMatchObject(
       refused('DRAFTER_CANNOT_APPROVE'),
     );
@@ -269,7 +279,7 @@ describe('AS-R4-AC4 ethics drafter lookup and revocation', () => {
       },
       select: { id: true },
     });
-    const other = world(APPROVER, { holding: 'grant row' });
+    const other = await world(APPROVER, { holding: 'grant row' });
     await other.approve();
     expect(other.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'student-row-1', tenant_id: TENANT },
@@ -278,7 +288,7 @@ describe('AS-R4-AC4 ethics drafter lookup and revocation', () => {
   });
 
   it('refuses a caller who holds nothing with the ordinary answer', async () => {
-    const w = world(APPROVER, { holding: 'nothing' });
+    const w = await world(APPROVER, { holding: 'nothing' });
     await expect(w.approve()).rejects.toMatchObject(refused());
     expect(w.created).not.toHaveBeenCalled();
   });
@@ -295,19 +305,19 @@ describe('AS-R4-AC4 ethics drafter lookup and revocation', () => {
   ])(
     'AS-R4-AC7 lets a school-named ethics officer revoke: %s',
     async (_name, who, facts) => {
-      const w = world(who, { holding: 'nomination', ...facts });
+      const w = await world(who, { holding: 'nomination', ...facts });
       await expect(w.revoke()).resolves.toMatchObject({ state: 'revoked' });
       expect(w.transitioned).toHaveBeenCalledTimes(1);
     },
   );
 
   it('keeps a recorded grant effective on revocation', async () => {
-    const w = world(RESEARCHER, { holding: 'grant row' });
+    const w = await world(RESEARCHER, { holding: 'grant row' });
     await expect(w.revoke()).resolves.toMatchObject({ state: 'revoked' });
   });
 
   it('refuses a revocation by a caller who holds nothing', async () => {
-    const w = world(APPROVER, { holding: 'nothing' });
+    const w = await world(APPROVER, { holding: 'nothing' });
     await expect(w.revoke()).rejects.toMatchObject(refused());
     expect(w.transitioned).not.toHaveBeenCalled();
   });

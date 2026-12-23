@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 484,
-    "decimal": 199,
+    "fields": 486,
+    "decimal": 201,
     "date": 285,
     "mappedFields": 34,
     "mappings": 37,
-    "unmapped": 450,
-    "handlersWithResponseDto": 852
+    "unmapped": 452,
+    "handlersWithResponseDto": 858
   },
   "mapped": [
     {
@@ -1363,6 +1363,20 @@
       "serializer": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts:106"
     },
     {
+      "model": "finance_procurement_drafts",
+      "table": "finance_procurement_drafts",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "serializer": "NONE"
+    },
+    {
+      "model": "finance_procurement_versions",
+      "table": "finance_procurement_versions",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "serializer": "NONE"
+    },
+    {
       "model": "finance_waivers",
       "table": "finance_waivers",
       "field": "amount",
@@ -2606,28 +2620,28 @@
       "table": "purchase_orders",
       "field": "delivery_date",
       "kind": "Date",
-      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:66"
     },
     {
       "model": "purchase_orders",
       "table": "purchase_orders",
       "field": "expected_delivery",
       "kind": "Date",
-      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:66"
     },
     {
       "model": "purchase_orders",
       "table": "purchase_orders",
       "field": "order_date",
       "kind": "Date",
-      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:66"
     },
     {
       "model": "purchase_orders",
       "table": "purchase_orders",
       "field": "total_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:66"
     },
     {
       "model": "purchase_requisitions",
@@ -3082,7 +3096,7 @@
       "table": "subscription_addons",
       "field": "price_monthly",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-subscription-catalog.service.ts:56"
+      "serializer": "backend/src/finance/finance-subscription-catalog.service.ts:39"
     },
     {
       "model": "subscription_invoices",
@@ -3131,21 +3145,21 @@
       "table": "subscription_payments",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:172"
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:174"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_annually",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
+      "serializer": "NONE"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_monthly",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
+      "serializer": "NONE"
     },
     {
       "model": "subscription_terms",
@@ -3159,7 +3173,7 @@
       "table": "suppliers",
       "field": "rating",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:69"
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:73"
     },
     {
       "model": "tenant_usage_snapshots",

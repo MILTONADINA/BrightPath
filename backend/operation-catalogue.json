@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:b1c4a5a288215f6dcf58f7dd0582e88d376466d67b24f8766e2c3e4e6d8e2abf",
-  "count": 3329,
+  "digest": "sha256:7b616873786f9ee66387eadd61be18776b63df0f4147117c35a10360e2be19b7",
+  "count": 3335,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8451,6 +8451,20 @@
       "source": "backend/src/finance/finance-fee-structures.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/finance/governance/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/governance/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-governance.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/finance/households",
       "surface": "backend-http",
       "method": "GET",
@@ -9094,6 +9108,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-platform-invoices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/procurement/governed/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/procurement/governed/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/procurement-governance.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/procurement/orders",
@@ -29010,6 +29038,7 @@
       "owning_module": "communication",
       "auth_class": "supabase-session",
       "guards": [
+        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29024,6 +29053,7 @@
       "owning_module": "communication",
       "auth_class": "supabase-session",
       "guards": [
+        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -31736,6 +31766,34 @@
       "source": "backend/src/finance/restricted-fund-allocations.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/finance/governance/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/governance/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-governance.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/governance/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/governance/publications",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-governance.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/finance/households",
       "surface": "backend-http",
       "method": "POST",
@@ -32309,6 +32367,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-platform-invoices.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/procurement/governed/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/procurement/governed/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/procurement-governance.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/procurement/governed/drafts/:draftId/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/procurement/governed/drafts/:draftId/publish",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/procurement-governance.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/procurement/requisitions",
@@ -36908,6 +36994,7 @@
       "owning_module": "notifications",
       "auth_class": "supabase-session",
       "guards": [
+        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

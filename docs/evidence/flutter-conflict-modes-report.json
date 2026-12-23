@@ -1,5 +1,36 @@
 {
-  "first_line": "UI PATCH FOR THE JOIN: docs/evidence/flutter-conflict-modes-ui.patch, applies after the offline-attention and reset-path branches are on dev",
+  "first_line": "STACKED on the reset path 0e21861de3; the screen changes are applied, and the patch file is removed. Entries below that speak of the patch or of red reset-path tests describe the earlier state; 'stacked' is current.",
+  "stacked": {
+    "spec_tests_last_lines": {
+      "conflict_resolution_census_test.dart": "+1: All tests passed!",
+      "conflict_resolution_keep_mine_test.dart": "+20: All tests passed!",
+      "conflict_resolution_register_test.dart": "+7: All tests passed!",
+      "conflict_resolution_stored_rows_test.dart": "+19: All tests passed!",
+      "conflict_resolution_retry_test.dart": "+8: All tests passed!",
+      "conflict_resolution_school_test.dart": "+1: All tests passed!",
+      "sync_queue_conflict_resolution_test.dart": "+10: All tests passed!",
+      "sync_attendance_create_replay_test.dart": "+11: All tests passed!",
+      "sync_queue_extended_enums_test.dart": "+5: All tests passed!",
+      "sync_queue_extended_json_test.dart": "+6: All tests passed!",
+      "sync_user_fencing_test.dart": "+8: All tests passed!",
+      "test/core/sync/sync_queue_test.dart": "+13: All tests passed!",
+      "fr020_domain_declared_conflicts_test.dart": "+5: All tests passed!",
+      "feature57_native_rows_c_test.dart": "+6: All tests passed!",
+      "conflict_register_reason_test.dart": "+4: All tests passed!",
+      "conflict_try_again_test.dart": "+3: All tests passed!",
+      "sync_status_indicator_test.dart": "+27: All tests passed!"
+    },
+    "checks": "flutter analyze: No issues found!; unbounded-queries PASS; god-files PASS",
+    "red_on_this_branch": "none among the spec tests",
+    "new_here": "A record saved with no school is released by neither keep mine nor try again (conflict_resolution_school_test.dart).",
+    "not_done": [
+      "Attendance, a changed mark on a register that has left draft: needs the server's correction path.",
+      "_conflict_id stays empty on this queue until /sync/record/:table sends it.",
+      "Try again cannot succeed until the server releases the key on the two observation refusals; the production queue cannot store an observation (native_operation_catalogue.dart:52-100).",
+      "The new words are English only: the keys in flutter-conflict-modes-l10n-keys.json are not yet in lib/l10n/sync.",
+      "Whole suites, coverage, device proof: not run (owner order 05:45)."
+    ]
+  },
   "verdict": "PARTIAL",
   "base": "44978dfb4c",
   "red_on_this_branch": [

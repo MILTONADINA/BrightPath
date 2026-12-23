@@ -56,7 +56,7 @@ export default function SubjectVersionsPage() {
   const [intents, setIntents] = useState<Record<string, string>>({});
 
   const reads = useSubjectReads(organizationId, includeHistory);
-  const { online, list: subjects, inForce } = reads;
+  const { online, listCurrent, list: subjects, inForce } = reads;
 
   const reread = () => {
     void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
@@ -124,7 +124,7 @@ export default function SubjectVersionsPage() {
     event.preventDefault();
     setFormError(null);
     setCreateUnconfirmed(false);
-    if (!organizationId || !online) return;
+    if (!organizationId || !listCurrent) return;
     if (!form.code.trim() || !form.name.trim() || !form.curriculum.trim()) {
       return setFormError('Enter the code, name and curriculum version.');
     }
@@ -155,7 +155,7 @@ export default function SubjectVersionsPage() {
         label="Show history"
       />
       {/* Until a new read answers, the rows stay (an open draft survives) and are labelled. */}
-      {!reads.listCurrent && rows.length > 0 && (
+      {!listCurrent && rows.length > 0 && (
         <Typography variant="body2" role="status" sx={{ mt: 1 }}>
           You are seeing the list as it was last loaded. It may be out of date.
         </Typography>
@@ -223,12 +223,12 @@ export default function SubjectVersionsPage() {
                 <TableCell>{reads.inForceCell(s.id)}</TableCell>
                 <TableCell>
                   {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
-                    organizationId={organizationId} online={online} variants={available} onUnknown={reread} />}
+                    organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread} />}
                   {s.status === 'active' && (
                     <Button
                       size="small"
                       onClick={() => archive.mutate(s)}
-                      disabled={!online || archive.isPending}
+                      disabled={!listCurrent || archive.isPending}
                       aria-label={`Archive ${s.name}`}
                     >
                       Archive
@@ -288,7 +288,7 @@ export default function SubjectVersionsPage() {
                 entries to check. Nothing is created twice.
               </Alert>
             )}
-            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+            <Button type="submit" variant="contained" disabled={!listCurrent || create.isPending}>
               {create.isPending ? 'Saving…' : 'Create subject'}
             </Button>
           </Stack>

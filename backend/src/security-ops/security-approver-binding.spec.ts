@@ -49,19 +49,6 @@ import { SecurityOpsModule } from './security-ops.module';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
 import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
 
-// The closed list gains these two names with the approver-grants round 4. Delete
-// this mock when that branch is joined (feature 30 FR-019).
-jest.mock('../approver-grants/approver-families', () => ({
-  APPROVER_FAMILIES: [
-    'security.entry_procedures',
-    'security.round_assignments',
-    'security.retention_policy',
-    'operation_evidence_collection',
-  ],
-  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
-  approverOperation: (family: string) => `school.named_approver.${family}`,
-}));
-
 const DRAFT = '40000000-0000-4000-8000-000000000001';
 const ROUND = '80000000-0000-4000-8000-000000000001';
 const ASSIGNMENT = '50000000-0000-4000-8000-000000000001';

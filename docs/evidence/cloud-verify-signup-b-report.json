@@ -1,11 +1,116 @@
 {
-  "verdict": "IN PROGRESS",
+  "verdict": "FIX",
   "head": "2a33f40930065e1d4544b1bc92b9c633a36dbba3",
   "base_branch": "feature/signup-integration-20261222",
-  "criteria": [],
-  "table_review": [],
-  "money_review": {},
+  "dev_note": "Merge base with dev is 8dfddb4aa0. dev is now bda4527579 and adds no migration after that base.",
+  "summary": "Ten of the twelve new tables with no tenant_id are SAFE; self_signup_registrations and self_signup_budgets are NOT SAFE because their narrower service_role GRANT changes nothing. The other eleven new tables are SAFE. No HIGH or CRITICAL finding: no route or port records a trial payment at this head. The trial cannot be extended or restarted by repeating a request. Four money items in follow_ups must be closed before the payments port is bound.",
+  "repair": "supabase/migrations/20261223221200_self_signup_person_registration.sql:85-86: add service_role to the REVOKE ALL list (the GRANTs on lines 87-88 then take effect). The code only selects, inserts and updates these tables. Widen the service_role assertion in backend/src/signup-integration/signup-tables.persistence-runner.cjs:184-210 beyond signup_safeguard_* so it covers them.",
+  "safe_rule": "SAFE: anon and authenticated hold nothing (revoked, plus a restrictive deny-all policy); the scope class and tenant_id are right; and service_role can do no more to a stored row than the migration declares, by grant or, where the grant is ineffective, by trigger.",
+  "criteria": [
+    {
+      "criterion": "1. RULE 1 review of the twelve new tables",
+      "result": "FIX",
+      "detail": "10 SAFE, 2 NOT SAFE. supabase/migrations/20261223221200_self_signup_person_registration.sql:85-88 leaves service_role the default ALL from supabase/migrations/20260420140000_grant_postgrest_access.sql:50-51. The twelve are the new tables with no tenant_id, as counted in docs/evidence/signup-integration-r7-report.json."
+    },
+    {
+      "criterion": "2. Trial and payment",
+      "result": "HOLDS at this head, payment path dormant",
+      "detail": "backend/src/tenancy-lifecycle/trial-lifecycle.service.ts:51-59 (no extension or restart); backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts:32-35 and 62-67 (no second record, replay writes nothing). See money_review and follow_ups."
+    },
+    {
+      "criterion": "3. Migrations 20261223221200 to 20261223222000: order and restore notes",
+      "result": "HOLDS",
+      "detail": "Order is correct and the whole chain replays in PGlite: 749 files, 0 failures (signup-tables.repo-contract.test.ts). See migration_review."
+    }
+  ],
+  "six_point_bar": {
+    "tables": "Not applicable to a table review.",
+    "trial_opening": "Point 2 does not hold at this head: the published trial terms source refuses everyone (backend/src/signup-integration/signup-integration.module.ts:54), so no school opens in a running application. Point 6 does not hold for the same reason. Points 1, 3, 4 and 5 were not assessed by this lane.",
+    "trial_payment": "Points 1, 2, 4, 5 and 6 do not hold: no route calls payment(), both payment ports refuse, and no screen or product route produces an accepted quote. Point 3 does not apply (no capability is asked)."
+  },
+  "table_review": [
+    { "set": "twelve", "table": "self_signup_policies", "class": "CONTROL_PLANE", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "ALL by ACL; UPDATE, DELETE and TRUNCATE refused by trigger, so SELECT and INSERT in effect", "verdict": "SAFE", "reason": "The GRANT on 221200:87 is ineffective, but the statement trigger on 221200:35-37 keeps versions append-only." },
+    { "set": "twelve", "table": "self_signup_registrations", "class": "PROVISIONING", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER", "verdict": "NOT SAFE", "reason": "Declared SELECT, INSERT, UPDATE (221200:88) is not in effect and no trigger compensates: confirmed person records can be deleted or truncated." },
+    { "set": "twelve", "table": "self_signup_budgets", "class": "PROVISIONING", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER", "verdict": "NOT SAFE", "reason": "Declared SELECT, INSERT, UPDATE (221200:88) is not in effect and no trigger compensates: abuse counters can be deleted, which resets every limit." },
+    { "set": "twelve", "table": "school_signup_policy_versions", "class": "CONTROL_PLANE", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT", "verdict": "SAFE", "reason": "REVOKE ALL includes service_role (221400:89-92); retained trigger refuses change." },
+    { "set": "twelve", "table": "school_signup_operator_decisions", "class": "CONTROL_PLANE", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT", "verdict": "SAFE", "reason": "No applicant or backend write path; recorded_by must differ from founder_subject; retained trigger. No writer exists yet." },
+    { "set": "twelve", "table": "signup_safeguard_policies", "class": "CONTROL_PLANE", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT", "verdict": "SAFE", "reason": "221500:163-164; immutable trigger." },
+    { "set": "twelve", "table": "signup_safeguard_budgets", "class": "PROVISIONING", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE", "verdict": "SAFE", "reason": "221500:168-169 and 205; keyed digests only." },
+    { "set": "twelve", "table": "signup_safeguard_reservations", "class": "PROVISIONING", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE", "verdict": "SAFE", "reason": "221500:173-174 and 205; keyed mailbox digest only." },
+    { "set": "twelve", "table": "signup_safeguard_continuations", "class": "PROVISIONING", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE", "verdict": "SAFE", "reason": "221500:183-184 and 205; token digest only." },
+    { "set": "twelve", "table": "signup_safeguard_trial_decisions", "class": "CONTROL_PLANE", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE", "verdict": "SAFE", "reason": "As declared (221500:188-189 and 205). UPDATE is wider than the one column written (consumed_at); see follow_ups." },
+    { "set": "twelve", "table": "signup_safeguard_audit", "class": "CONTROL_PLANE", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT (and default ALL on the identity sequence)", "verdict": "SAFE", "reason": "221500:203-204; immutable trigger." },
+    { "set": "twelve", "table": "signup_pre_school_sessions", "class": "PROVISIONING", "tenant_id": "none", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE", "verdict": "SAFE", "reason": "221900:26-27; transition trigger; handle hash only." },
+    { "set": "tenant", "table": "school_signup_memberships", "class": "tenant", "tenant_id": "NOT NULL", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT", "verdict": "SAFE", "reason": "221400:89-93; retained trigger; composite organization and tenant key." },
+    { "set": "tenant", "table": "school_signup_commits", "class": "tenant", "tenant_id": "NOT NULL", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT", "verdict": "SAFE", "reason": "221400:89-93; retained trigger. school_id is not tenant-composite; see follow_ups." },
+    { "set": "tenant", "table": "school_signup_founder_authorizations", "class": "tenant", "tenant_id": "NOT NULL", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT", "verdict": "SAFE", "reason": "221800:28-29; retained trigger and deferred issuer check." },
+    { "set": "tenant", "table": "signup_safeguard_registrations", "class": "PROVISIONING until bound, then carries tenant_id", "tenant_id": "nullable", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE", "verdict": "SAFE", "reason": "221500:178-179 and 205; school and tenant binding trigger." },
+    { "set": "tenant", "table": "signup_safeguard_trial_claims", "class": "tenant", "tenant_id": "NOT NULL", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE", "verdict": "SAFE", "reason": "221500:193-194 and 205; second-trial trigger." },
+    { "set": "tenant", "table": "signup_safeguard_sms_spends", "class": "tenant", "tenant_id": "NOT NULL (added by 221600)", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT", "verdict": "SAFE", "reason": "221500:198-199; composite claim, tenant and school key." },
+    { "set": "tenant", "table": "school_trial_lifecycle", "class": "tenant", "tenant_id": "NOT NULL", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE, REFERENCES, TRIGGER", "verdict": "SAFE", "reason": "221700:70-73 revokes DELETE and TRUNCATE; policy, owner and trial_id immutable by trigger." },
+    { "set": "tenant", "table": "school_trial_payments", "class": "tenant", "tenant_id": "NOT NULL", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE (refused by trigger), REFERENCES, TRIGGER", "verdict": "SAFE", "reason": "221700:70-73 and the append-only triggers. UPDATE is still in the ACL because service_role was not in the REVOKE ALL." },
+    { "set": "tenant", "table": "school_trial_reminders", "class": "tenant", "tenant_id": "NOT NULL", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT, UPDATE (refused by trigger), REFERENCES, TRIGGER", "verdict": "SAFE", "reason": "221700:70-73; row trigger refuses UPDATE and DELETE; TRUNCATE revoked." },
+    { "set": "tenant", "table": "commercial_policy_drafts", "class": "CONTROL_PLANE", "tenant_id": "nullable (NULL is the platform default, subscription family only)", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT", "verdict": "SAFE", "reason": "222000:83-86; append-only triggers; every store query matches the tenant exactly." },
+    { "set": "tenant", "table": "commercial_policy_publications", "class": "CONTROL_PLANE", "tenant_id": "nullable", "anon": "nothing", "authenticated": "nothing", "service_role": "SELECT, INSERT", "verdict": "SAFE", "reason": "222000:83-86; append-only; published_by must differ from drafted_by." }
+  ],
+  "money_review": {
+    "amount_type": "numeric(14,2), Prisma Decimal(14,2). It travels as a string: the port types amount as string, the offer is read as price_amount::text and compared with Prisma.Decimal (trial-lifecycle-payment.helper.ts:42-48). No route returns school_trial_payments.amount at this head. The wire contract inventory red is known.",
+    "trial_length": "Not fixed at 30 days in code: it is length_days of the published terms, refused above 366 (signup-published-trial-offer.helper.ts).",
+    "extend_or_restart_by_repeating": "No. A repeated open returns the stored window (trial-lifecycle.service.ts:51-58). The school must still be pending with no subscription (line 59). tenant_trials_tenant_key allows one trial per tenant; school_trial_lifecycle has unique school_id, trial_id and owner_digest and an immutable policy trigger. Test: 'replayed opening never extends or rewrites a trial, including after expiry'.",
+    "read_only_after_trial": "A global guard refuses every non-safe method with SUBSCRIPTION.INACTIVE (school-read-only.guard.ts:64), from a per-request snapshot with no cross-request cache; a failed standing read throws, so it fails closed. It applies only where practice sign-up is admitted (line 44).",
+    "can_a_payment_be_recorded_twice": "Not the same effect, quote or provider reference: a tenant row lock, a prior-row lookup, ON CONFLICT DO NOTHING, unique quote_id and effect_id and the platform-wide exclusion constraint, with the receipt and the subscription change in one transaction. A second distinct payment on the same quote is answered 'replayed' and leaves no record (follow_up 1).",
+    "provider_callback_replay": "No provider callback reaches the trial payment path at this head. In the service, a replay returns 'replayed' and writes nothing; another school presenting the same provider, merchant and reference gets TRIAL_PAYMENT_CLAIMED with nothing written. Proven at service and store level only, with fake payment ports, not through a route.",
+    "wiring": "Unbound. TrialLifecycleService.payment() has no production caller, SignupVerifiedPayment is constructed nowhere, its defaults refuse (signup-verified-payment.helper.ts:20-21) and school opening passes UnconfiguredSchoolPayment (school-signup-trial.helper.ts:60)."
+  },
+  "migration_review": [
+    { "version": "20261223221200", "order": "First. Creates the policies, registrations and budgets.", "restore": "Additive. Drop budgets, registrations, then policies and the trigger function; possible only before 221800 and 221900 exist or after they are dropped. Seeds practice-v1: a data restore into a replayed schema must not insert it again." },
+    { "version": "20261223221300", "order": "After 221200.", "restore": "Adds a nullable column; drop the column. No backfill." },
+    { "version": "20261223221400", "order": "Needs tenants, organizations(id, tenant_id), schools, auth.users.", "restore": "Additive; facts are retained. Drop commits, memberships, decisions, versions, then the guard function (after 221800 is undone). Seeds version 1." },
+    { "version": "20261223221500", "order": "Needs tenants and schools.", "restore": "Additive; drop children first. Audit and policy triggers refuse row removal, not DROP. A data-only restore of trial claims runs the second-trial trigger, so restore decisions before claims." },
+    { "version": "20261223221600", "order": "After 221500.", "restore": "No restore note in the file. Its UPDATE backfills a table created one file earlier, so it touches no existing data in an ordinary apply. Restore: drop the constraints, index and two columns." },
+    { "version": "20261223221700", "order": "Needs commercial_offers, tenant_trials and tenancy_lifecycle_append_only_guard (20261110124452). Must precede 221800, which references schools(tenant_id, id) through schools_trial_scope_key.", "restore": "Additive; receipts are retained. The two unique indexes on schools and tenant_trials are changes to existing tables." },
+    { "version": "20261223221800", "order": "After 221200, 221400 and 221700; needs access_grants and access_grant_events.", "restore": "Changes two existing things: two columns on school_signup_policy_versions, and a deferred trigger on every access_grants insert. school_signup_policy_versions.id is random per environment and is the founder grant's issuer, so restore it verbatim. The trigger checks transaction_id and xmin, so a data-only restore of founder grants is refused unless the trigger is disabled for the load." },
+    { "version": "20261223221900", "order": "After 221200.", "restore": "Additive; drop table and trigger function. Rows expire." },
+    { "version": "20261223222000", "order": "Last. Needs tenants, subscription_policies and tenant_cancellation_policies.", "restore": "Additive plus one change to an existing table: tenant_cancellation_policies now refuses UPDATE (drop trigger tenant_cancellation_policies_no_update to undo). No backend code updates that table." }
+  ],
   "findings": [],
-  "follow_ups": [],
-  "not_done": ["review in progress"]
+  "follow_ups": [
+    "1. MEDIUM, close before binding payments. A different payment against an already paid quote returns 'replayed' (trial-lifecycle-payment.helper.ts:32-35): money received, no receipt, no reconciliation flag. On origin/feature/cloud-bind-platform-payments-20261222 (6e9cb73c) platform_payment_quotes is keyed by payment_id and no unique index on quote_id was found; whether another guard stops a second reservation was not verified. Answer 'replayed' only when the stored effect id and reference match; otherwise require reconciliation.",
+    "2. MEDIUM, close before binding payments. INV-MONEY-072 says one provider payment reference opens one school, but SignupVerifiedPayment stores the school's own payment id as payment_ref and effect_id (signup-verified-payment.helper.ts:62-63), not the provider's transaction reference. The table's exclusion constraint therefore does not enforce the clause. The payments branch has the needed index (platform_payment_provider_reference); it is not at this head. Make it a join condition or store the provider reference. The store specs pass one reference to two schools through a fake port, which this bridge cannot produce.",
+    "3. MEDIUM, join condition. school_trial_payments.quote_id is uuid; the payments branch quote_id is text. A non-uuid quote id fails at the ::uuid cast after the provider has the money.",
+    "4. MEDIUM, join condition. SignupVerifiedPayment does not compare the billing window's quoteId, amount or currency with paid.expected (signup-verified-payment.helper.ts:44-64); it trusts the quote port.",
+    "5. At this head an expired trial school has no way to pay: no payment route, and only gdpr-me and invitation routes are marked allowed while read-only, so existing checkout POSTs are refused too. INV-AUTHZ-555 calls the reopening route future.",
+    "6. Two writers of tenant_subscription: paid-plan checkout activation replaces the period starting now (finance/paid-plan-checkout-activation.helper.ts), which would drop time bought through the trial path. A cancelled or suspended subscription makes a verified payment throw TRIAL_PAYMENT_RECONCILIATION_REQUIRED (helper:49-50) with nothing recorded, and the payment upsert does not reset cancel_at_period_end.",
+    "7. The trial SMS allowance is not enforced by any caller: reserveTrialSms and spendSms are both unused, and they keep two separate counters.",
+    "8. With SELF_SIGNUP_ENABLED off, an unpaid trial school is still refused by SubscriptionGuard (no subscription row), but a school that once paid keeps status 'active' after its period ends.",
+    "9. LOW. tenant_trials is not append-only in the database (no code updates it); service_role may UPDATE any column of signup_safeguard_trial_decisions and trial_claims.",
+    "10. LOW. school_signup_commits.school_id is not a tenant-composite key; commercial_policy_publications.tenant_id is not tied to its draft's tenant by the database (the store copies it); school_trial_policy_immutable sets no search_path (221700:75).",
+    "11. LOW, fail closed. The founder issuer check compares 32-bit xmin with the 64-bit pg_current_xact_id() (221800), so after transaction id wraparound every founder sign-up is refused.",
+    "12. A recorded operator decision for a second trial cannot be used through the safeguards path (schoolOpened passes no decision id), and nothing can write school_signup_operator_decisions. Fails closed."
+  ],
+  "owner_questions": [
+    "The trial is described as 30 days; code takes the length from published terms (up to 366). Default taken: change nothing, and the published terms must say 30 until decided otherwise."
+  ],
+  "tests": [
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/signup-integration/signup-tables.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests: 1 passed, 1 total (REPLAY files=749 failures=0)" },
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/school-signup/school-signup.persistence.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests: 1 passed, 1 total" },
+    { "command": "jest src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts", "last_line": "Tests: 24 passed, 24 total" },
+    { "command": "jest src/tenancy-lifecycle/trial-lifecycle.service.spec.ts", "last_line": "Tests: 14 passed, 14 total" },
+    { "command": "jest src/tenancy-lifecycle/trial-lifecycle-state.spec.ts", "last_line": "Tests: 14 passed, 14 total" },
+    { "command": "jest src/signup-integration/signup-port-bindings.spec.ts", "last_line": "Tests: 7 passed, 7 total" },
+    { "command": "jest src/commercial-policies/commercial-policy.spec.ts", "last_line": "Tests: 36 passed, 36 total" },
+    { "command": "jest src/school-standing/school-standing.spec.ts", "last_line": "Tests: 9 passed, 9 total" },
+    { "command": "jest src/school-signup/school-signup-trial.spec.ts", "last_line": "Tests: 8 passed, 8 total" },
+    { "command": "jest src/signup-safeguards/signup-trial-postgres.spec.ts", "last_line": "Tests: 15 passed, 15 total" }
+  ],
+  "checks": [
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8403 backend files, 1712 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8308 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "scripts/signup-trial-payment-concurrency.test.mjs (INV-MONEY-072's two-connection proof) not run: it needs a real PostgreSQL.",
+    "Grants were judged from the SQL (default ALL minus explicit revokes) and the PGlite chain replay, not on a hosted database. No ACL probe of my own was run.",
+    "Gate [60] chain proofs and other gates not run (owner order). No type check: no product file changed.",
+    "Sign-in and permission parts of the piece, including the founder's operation list in 221800, belong to the other verifier."
+  ]
 }

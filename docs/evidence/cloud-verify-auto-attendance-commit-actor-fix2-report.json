@@ -1,0 +1,76 @@
+{
+  "verdict": "FIX",
+  "head": "647cfc7f8555858ba830352bc3a9dbf9409be2c6",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-commit-actor/staff-exit-name.spec.ts --maxWorkers=2 and pnpm --filter backend exec jest src/attendance/attendance-commit-read.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       7 passed, 7 total / Tests:       43 passed, 43 total. Repair removed (tenant-membership.helper.ts as of e15f649363): 2 failed, 5 passed / 2 failed, 41 passed. Only the created_at filter removed: the same two results, and the failures are the named departed-committer cases (received \"Amina Otieno\")."
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "git diff --numstat e15f6493631992800e5afa3fe8118f15a059ebd4 647cfc7f8555858ba830352bc3a9dbf9409be2c6 ; grep -rn access_grants backend/src/staff/staff-offboarding.helper.ts backend/src/staff/staff-offboarding-authorization.helper.ts",
+      "last_line": "1\t1\tfeatures/feature-31-record-boundaries.md (no path under backend/src/staff is in the diff; grep finds no access_grants line). No repair, no test. The repair report marks F2 'left'."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/staff/staff-offboarding.helper.ts",
+      "line": 306,
+      "severity": "high",
+      "what": "F2 (sign-in-or-permission, pre-existing) is not fixed. fenceStaffExit still deletes and counts user_roles only (lines 306 and 312), so a staff exit leaves canonical access grants ACTIVE and a person who keeps a role row elsewhere can keep authority at the school they left. It is outside the repair lane, and the repair brief says this was repair round 2 of at most 2, so it needs its own item. The real-schema demonstration (guard and cohort admit the exited teacher) is the earlier verifier's; it was not re-run here, only the unchanged code was read."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/users/users-deprovision.helper.ts",
+      "line": 172,
+      "severity": "high if confirmed",
+      "what": "Same shape as F2 on the deprovision path: it deletes and counts user_roles only, and no non-spec file under backend/src/users or backend/src/staff touches access_grants. A school-scoped deprovision that leaves a sibling-school role would then leave the removed school's grant ACTIVE. READ, NOT RUN, so it is not counted as a new blocking finding. If confirmed it is a permission bypass; route it with F2."
+    },
+    {
+      "file": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts",
+      "line": 37,
+      "severity": "low",
+      "what": "The read compares a grant's created_at with the exit's effective_at, not with when the fence ran. processDueStaffExits has no caller, so a future-dated exit is fenced only when the request is replayed. A grant made after effective_at but before that late fence counts as made after the exit and still names the person. This matches the amended clause. Read, not run."
+    },
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 105,
+      "severity": "low",
+      "what": "The repair narrowed 'A move to another school of the same tenant does not remove the name' to memberships that are a role row or a grant made after the exit. A sibling-school member holding only an older grant now shows no name (fail closed; the staff-exit-name.spec.ts case asserts it). The builder declares this as a design choice; the owner can confirm or reverse it."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 0,
+      "severity": "low",
+      "what": "Carried from the earlier reports: openapi.json and the client projections still need regenerating. This round changes no DTO or controller. Freshness not re-run here."
+    }
+  ],
+  "regression": [
+    { "command": "jest src/attendance/attendance-commit-read.spec.ts --maxWorkers=2", "last_line": "Tests:       43 passed, 43 total" },
+    { "command": "jest src/attendance/attendance-commit-actor/staff-exit-name.spec.ts --maxWorkers=2", "last_line": "Tests:       7 passed, 7 total" },
+    { "command": "jest src/attendance/G5.4.attendance-version-history.spec.ts --maxWorkers=2", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "jest src/attendance/G5.4.attendance-preflight.spec.ts --maxWorkers=2", "last_line": "Tests:       5 passed, 5 total" },
+    { "command": "jest src/attendance/attendance-page.integration-wave4.spec.ts --maxWorkers=2", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "jest src/common/guards/FR-004.attendance-journey-denied.spec.ts --maxWorkers=2", "last_line": "Tests:       3 passed, 3 total" },
+    { "command": "jest src/release-catalogue/release-catalogue-rows23-28.spec.ts --maxWorkers=2", "last_line": "Tests:       37 passed, 37 total" },
+    { "command": "jest src/release-authority/native-bearer.http.spec.ts --maxWorkers=2", "last_line": "Tests:       732 passed, 732 total" },
+    { "command": "jest src/common/validation/response-projection-route-wide.spec.ts --maxWorkers=2", "last_line": "Tests:       3 passed, 3 total" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "tests 15, pass 15, fail 0" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit=0" },
+    { "command": "eslint on the four changed backend files --max-warnings=0", "last_line": "exit=0" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "114 current / 114 recorded identities" },
+    { "command": "node scripts/check-spec-traceability.mjs", "last_line": "PASS" }
+  ],
+  "diff_checks": "The repair changes five files plus its report. No removed expect, it or test line in the two specs; no added 'as any', 'as unknown as', 'as never', eslint-disable, ts-ignore, skip, only or todo; no baseline, floor or pin file touched. 'Specs beside each changed file' was read as: the specs in attendance-commit-actor/, the changed read spec, and every spec that imports a changed module. The repair brief has no 'next round' section.",
+  "mutation_restore": "Two mutants of tenant-membership.helper.ts, one at a time. The repository's guard hook refused git checkout for the restore, so each was reversed with the file editor; git hash-object then equalled the HEAD blob 1296881e99beb171e77928ce6da44bc196c1badf.",
+  "not_done": [
+    "F2 runtime demonstration and the deprovision follow-up: not run.",
+    "Real PostgreSQL server, Docker, staging, a live HTTP request and a real provider sign-in: not run.",
+    "Whole backend suite, coverage gate, scripts/ci-local-gates.sh, semgrep ratchet, prettier check, openapi freshness: not run."
+  ]
+}

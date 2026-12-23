@@ -83,6 +83,16 @@ bool _isRefreshOf(AuthState auth, PullPartition? held) =>
     auth.tenantId == held.tenantId &&
     auth.organizationId == held.schoolId;
 
+/// Holds the fence in the same tick a re-hydration starts, before it wipes or
+/// changes the school; the next activation releases it. A provider of its own,
+/// so that the listener outlives every rebuild of the sync below.
+final partitionFenceHoldProvider = Provider<void>((ref) {
+  final fence = ref.watch(partitionFenceProvider);
+  ref.listen(authProvider, (_, auth) {
+    if (auth.status == AuthStatus.unknown) fence.hold();
+  });
+});
+
 /// Applies the fence whenever the session partition changes: another owner
 /// purges, another school/profile locks (FR-003, FR-017).
 final partitionFenceSyncProvider = FutureProvider<PullPartition?>((ref) async {
@@ -90,6 +100,7 @@ final partitionFenceSyncProvider = FutureProvider<PullPartition?>((ref) async {
   // Watched because a refresh that ends without a session leaves the partition
   // null, as it was while loading, and must still be acted on.
   ref.watch(authProvider.select((auth) => auth.status));
+  ref.watch(partitionFenceHoldProvider);
   if (!ref.watch(offlineProfileGateProvider)) {
     ref.read(partitionFenceProvider).activate(null);
     return null;

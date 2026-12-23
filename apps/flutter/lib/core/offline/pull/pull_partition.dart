@@ -82,12 +82,18 @@ PullPartition? partitionFromSession({
 class PartitionFence {
   PullPartition? _active;
   int _generation = 0;
+  bool _held = false;
 
   PullPartition? get active => _active;
   int get generation => _generation;
 
+  /// The session is being re-established: its school is not confirmed, so
+  /// nothing is read or written until the next [activate]. The copy stays.
+  void hold() => _held = true;
+
   /// Returns the partition that was active before, if it differs.
   PullPartition? activate(PullPartition? next) {
+    _held = false;
     final previous = _active;
     if (previous == next) return null;
     _active = next;
@@ -96,6 +102,7 @@ class PartitionFence {
   }
 
   bool isActive(PullPartition partition, {int? atGeneration}) =>
+      !_held &&
       _active == partition &&
       (atGeneration == null || atGeneration == _generation);
 }

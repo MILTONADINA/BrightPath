@@ -3,7 +3,7 @@
   "head": "c85ffb3d530fb9ea53f49c522ffdf175d4fd8921",
   "base": "fix/learner-routes-school-scope-20261223 (from dev e686d7eb19)",
   "verdict_basis": [
-    "The school predicate holds on all 15 closed routes. No HIGH or CRITICAL tenant, school, sign-in or permission bypass was found, and the diff only narrows access compared with its base.",
+    "The school predicate holds on all 15 closed routes. No HIGH or CRITICAL bypass was found, and the diff only narrows access compared with its base. The items in findings are what remains.",
     "FIX reason 1 (binding rule, THE ADMITTING CASE): the route test seeds a user_roles row for the admitted holder, and the new predicates decide from label rows. The rules say a verdict treats this as FIX, and the brief gives no waiver. It is pre-existing and fail-closed: these routes were label-gated before this diff. Closing it needs an owner decision (see owner_questions), not a patch inside this predicate.",
     "FIX reason 2 (small code defect): POST subject-combinations derives its school scope from TEACHER rows, although the route does not admit TEACHER."
   ],
@@ -126,11 +126,41 @@
       "evidence": "pathway_id is checked by tenant and is_active only (institution-jss-pathway.service.ts:74-77), while the pathway list scopes subject_pathways by school. No backend writer of that column was found."
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "id": "F1",
+      "kind": "binding rule (admitting case), sign-in/permission",
+      "severity": "Verdict-blocking by rule; pre-existing and fail-closed",
+      "location": "backend/src/institution/institution-school-scope.route.spec.ts:97",
+      "detail": "The admitted holder is a seeded user_roles row and the predicates decide from label rows; a grant-only holder is refused at roles.guard.ts:220-222.",
+      "repair": "Owner waiver, or a separate grant-binding piece (see owner_questions).",
+      "rerun": "pnpm --filter backend exec jest src/institution/institution-school-scope.route.spec.ts --maxWorkers=2"
+    },
+    {
+      "id": "F2",
+      "kind": "school boundary",
+      "severity": "LOW",
+      "location": "backend/src/institution/services/subject-combination-school.helper.ts:51",
+      "detail": "A TEACHER row that the route does not admit changes the school a new combination is filed in.",
+      "repair": "See required_fixes.",
+      "rerun": "pnpm --filter backend exec jest src/institution/institution-school-scope.route.spec.ts --maxWorkers=2"
+    },
+    {
+      "id": "F3",
+      "kind": "school boundary, outside the 15 routes; pre-existing; not a reason for the FIX verdict",
+      "severity": "MEDIUM",
+      "location": "backend/src/institution/services/secondary-subject-combination.service.ts:121",
+      "detail": "Course registration accepts a sibling school's combination. See missed_routes.",
+      "repair": "Scope the combination lookup to the learner's school or no school.",
+      "rerun": "A new case for this route."
+    }
+  ],
   "follow_ups": [
     "A sibling learner answers 403 while a missing one answers 404 on KCPE progress PATCH, course registration POST, university application POST and clinic visit PATCH (release-disabled). Pre-existing existence distinction, outside the 15.",
     "createOrReturnByClientId replays look up the winner by id and tenant only (reading levels, university applications, prefect duty roster): a known sibling row id returns that row. LOW.",
     "Combinations created before this fix have no school and stay visible to every school; there is no backfill.",
+    "KCPE progress PATCH passes no route roles (institution-primary.controller.ts:95-98), so every role row of the caller counts in the reach check; same shape as F2, pre-existing.",
+    "career_exploration_activities and kcpe_prep_modules have no school column: their routes are tenant-wide by schema and name no learner.",
     "Homework with neither a class nor a school is now hidden from school-scoped staff (fails closed).",
     "POST institution/pre-primary/milestones/progress admits ADMIN and TEACHER but scopes with PRINCIPAL rows too; same shape as required fix 1, pre-existing.",
     "dev has moved to c898248525 and adds withoutPlatformLabels to resolveActorRoleRows. git merge-tree reports no conflict; the tests were not run on the merged tree."

@@ -1,0 +1,73 @@
+{
+  "verdict": "ACCEPT",
+  "head": "769d4a78bcb369b9bd62bda829fe25d368731f52",
+  "base_branch": "feature/q-approvers-panel-20261223",
+  "scope_judged": "FR-073 Approvers tab, its list read (families, person_name), the FR-022 staff-member-by-grant change it carries, and the five criteria of the brief. The named-permissions commits also on this branch and not on dev (ae1a0c49, 7c5845f3 and their parents) were not judged.",
+  "criteria": [
+    {
+      "id": "1 conflict markers",
+      "result": "HOLDS",
+      "evidence": "`git grep -n -E \"^(<<<<<<<|=======$|>>>>>>>)\"` on head 769d4a78bc prints nothing (exit 1). At 94e15c3f72 the markers are real: apps/portal/src/pages/admin/role-grants/SchoolAccessTabs.tsx lines 2, 60, 120. 43e7b20e40 removes all three and keeps both tabs (SchoolAccessTabs.tsx:38-41 on head)."
+    },
+    {
+      "id": "2 generator output only",
+      "result": "HOLDS, except the Dart SDK bytes, which were not regenerated",
+      "evidence": "787c579cb1 touches only backend/operation-catalogue.json. 769d4a78bc touches only backend/openapi.json, packages/dart-sdk/lib/** and packages/shared/src/api/generated/operations.ts. On head: `node scripts/generate-operation-catalogue.mjs --check` exit 0 (count=3334); `node scripts/check-openapi-freshness.mjs` prints \"PASS: backend/openapi.json exactly matches a fresh deterministic export\"; `node scripts/shared-ts-projection.mjs --check` prints \"PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json\". The working tree stayed clean. No `dart` in this container, so packages/dart-sdk was judged by path only."
+    },
+    {
+      "id": "3 new list fields leak nobody from another school or tenant",
+      "result": "HOLDS",
+      "evidence": "All under backend/src/approver-grants/approver-nominations-read.helper.ts. person_name is read with `tenant_id: scope.tenantId` and only for principal ids of the rows on the page (:95-105). Those rows carry tenant AND school predicates (:132-135). The caller must hold a live school administrator grant at exactly that school (assertNominationReader, :42-67). families is the constant closed list (:150). Test: approver-nominations.http.spec.ts 'the list carries the closed family list and each named person by name, from this tenant only' puts a same-id profile of another tenant first and still reads the own-tenant name."
+    },
+    {
+      "id": "4 naming and withdrawing refused across schools",
+      "result": "HOLDS",
+      "evidence": "approver-grants-store.helper.ts: nominationAuthority requires the caller's live school_administrator grant at the path school of the session tenant (:40-61); nominationTarget finds a row only by id AND tenant AND school AND family (:149-170); assertNominee refuses a non-member of that school (:173-193). The lifecycle calls authority before target on revoke (approver-grants-lifecycle.helper.ts:206-221). HTTP cases: naming at another school 403 (approver-nominations.http.spec.ts:289), listing another school 403 (:436), same person at a sibling school refused (approver-nominations.grant-member.http.spec.ts:154). Cross-school withdrawal is covered at service level only (approver-grants-isolation.spec.ts:75, not one of this brief's tests, not run) and by code; see follow_ups."
+    },
+    {
+      "id": "5 journey stubs only SupabaseGuard",
+      "result": "HOLDS for guards; two storage stand-ins exist",
+      "evidence": "backend/src/approver-grants/approver-nominations.screen.http.spec.ts: the only guard override is SupabaseGuard (:58). No controller is called directly. All user_roles rows are removed (:42) and the count is asserted zero after the nominee is hired through POST /access/role-grants (:117). Not guards, but stand-ins: PrismaService is the in-memory world() double (:56), which evaluates the predicates it is sent; session_reauth_proofs.findFirst always returns a fresh proof (:44), which the real RecentReauthGuard reads. The administrator's grant is seeded directly (approver-grants.spec-helper.ts:228). The test module imports only PrismaModule, ApproverGrantsHttpModule and RoleGrantsModule, so the app's global guards are not in this chain."
+    }
+  ],
+  "six_point_bar": {
+    "1 real route or routed screen": "HOLDS. HTTP journey (screen.http.spec) and the routed screen test, which starts from the menu link.",
+    "2 stored holder admitted in real wiring": "HOLDS for the list, naming and withdrawal routes (real services and route guards over a storage double). The candidates route is mocked in the portal test and not called by the journey; by code it admits the same school_administrator grant (backend/src/auth/role-grants/role-grant-school-authority.helper.ts).",
+    "3 capability ids are emitted BP ids": "HOLDS by code. BP-GRANT-ISSUE-001 and BP-GRANT-REVOKE-001 are school_administrator capabilities (backend/src/auth/role-grants/first-school-role.catalogue.ts:202-203). No test of this brief calls the real GET /me/capabilities.",
+    "4 admitting record written by a product chain": "HOLDS by code. school_administrator is issuable on POST /access/role-grants (role-grants.dto.ts:37); the nominee's teacher grant is written through that route in the journey. The administrator's own row is seeded in the test.",
+    "5 way in": "HOLDS in non-release builds only. Menu 'School access' (apps/portal/src/hooks/useRoleNavigation/nav-admin.ts:37-38) then the Approvers tab (SchoolAccessTabs.tsx:38,41). Hidden in a production-mode build: the known, ruled fix to come.",
+    "6 needed record can be produced": "HOLDS by code. The nominee needs a profile and a staff role grant at the school; the grant is given from the same School access screen."
+  },
+  "tests": [
+    { "command": "vitest run src/tests/pages/admin/role-grants/FR-073.approvers-panel.test.tsx", "last_line": "Tests  5 passed (5)" },
+    { "command": "jest src/approver-grants/approver-nominations.screen.http.spec.ts", "last_line": "Tests:       1 passed, 1 total" },
+    { "command": "jest src/approver-grants/approver-nominations.http.spec.ts", "last_line": "Tests:       41 passed, 41 total" },
+    { "command": "jest src/approver-grants/approver-nominations.release.http.spec.ts", "last_line": "Tests:       23 passed, 23 total" },
+    { "command": "jest src/approver-grants/approver-nominations.grant-member.http.spec.ts", "last_line": "Tests:       8 passed, 8 total" }
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8350 backend files, 1722 findMany calls, zero unbounded",
+    "god-files": "PASS: 8298 source files scanned with four per-tree floors"
+  },
+  "findings": [],
+  "follow_ups": [
+    "Known and ruled: the tab is offered by build mode (SchoolAccessTabs.tsx:38); re-gate it on what the capability projection publishes.",
+    "The nominee picker lists every active person of the tenant, not the school's members (backend/src/auth/role-grants/role-grant-candidates-helper.ts:42-46, unchanged by this piece). It can offer people of another school, whose names the administrator sees, and naming them is then refused APPROVER_PERSON_NOT_IN_SCHOOL.",
+    "FR-022 transitional label path (approver-grants-read.helper.ts, labelledAtSchool): a user_roles row with any label at the school, guardian or learner included, still makes an eligible nominee and keeps membership after the staff grant is revoked. Declared PROVISIONAL in the spec and no wider than dev, where the label row was the only test.",
+    "FR-073 says every refusal shows its reason and code. A candidate lookup refusal goes through grantError (ApproverDialogs.tsx:64), which shows no code and calls a code it does not know an unconfirmed outcome.",
+    "A failed list read shows approverError's write wording ('outcome could not be confirmed. Retry the same request') when there is no code (ApproversPanel.tsx:104, approvers-api.ts:79), not 'Could not load. Try again.'",
+    "A refusal whose code is not in REFUSALS (for example ACCESS.GRANT.NOT_FOUND) shows the code but freezes the request with only 'Retry same request' (approvers-api.ts:86-90).",
+    "A failed read of the caller's own grants hides the Approvers and Named permissions tabs with no error (SchoolAccessTabs.tsx:28-37, INV-TRUTH-001).",
+    "No HTTP case withdraws at a school the caller does not administer outside the release fence; add one beside approver-nominations.http.spec.ts:289.",
+    "features/feature-30-principal-capabilities.md has the FR-073 requirement line (:121) and no FR-073 scenario or traceability row.",
+    "dev is at e686d7eb19 and this head last joined dev at d01e226abb. The head was judged as pinned, not merged with current dev."
+  ],
+  "not_done": [
+    "Dart SDK regeneration check (no dart in this container).",
+    "No type check: this branch changes no product file.",
+    "The app's global APP_GUARD chain was not run; no test of this brief mounts it.",
+    "No real database, browser or staging run.",
+    "The named-permissions screen, routes and capability projection changes on this branch were not judged."
+  ],
+  "owner_questions": []
+}

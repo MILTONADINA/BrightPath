@@ -83,6 +83,28 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
   };
 }
 
+interface Routed {
+  bindings: ReadonlyMap<string, string>;
+  controllers: readonly string[];
+}
+
+/** The declared families and whether the catalogue admits each. */
+interface Families<F extends string> {
+  controllers: ReadonlyMap<F, ReadonlySet<{ name: string }>>;
+  handlers: ReadonlyMap<F, ReadonlySet<string>>;
+  admitted: (family: F) => boolean;
+}
+
+/** Catalogued bindings the release build lacks and no withheld family explains. */
+function unexplainedMissing<F extends string>(
+  catalogued: readonly string[],
+  release: Routed,
+  unrestricted: Routed,
+  families: Families<F>,
+): string[] {
+  return catalogued.filter((binding) => !release.bindings.has(binding));
+}
+
 /** The remaining routes a request for `binding`'s path would reach. */
 function servedBy(binding: string, routes: Map<string, string>): string[] {
   const [method, path] = binding.split(' ');
@@ -222,4 +244,60 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       ),
     ).toEqual([]);
   }, 900_000);
+
+  it('accepts a missing route only when the build withholds its whole family', () => {
+    const owners: [string, string][] = [
+      ['GET /withheld', 'WithheldController.list'],
+      ['POST /withheld-door', 'SharedController.withheldDoor'],
+      ['GET /included', 'IncludedController.list'],
+      ['GET /admitted-unbuilt', 'UnbuiltController.list'],
+      ['GET /half', 'HalfAController.list'],
+      ['GET /door-left', 'DoorLeftController.list'],
+      ['GET /no-family', 'SharedController.list'],
+    ];
+    const names = (...list: string[]) => new Set(list.map((name) => ({ name })));
+    const families: Families<string> = {
+      controllers: new Map([
+        ['withheld', names('WithheldController')],
+        ['included', names('IncludedController')],
+        ['admitted-unbuilt', names('UnbuiltController')],
+        ['half', names('HalfAController', 'HalfBController')],
+        ['door-left', names('DoorLeftController')],
+      ]),
+      handlers: new Map([
+        ['withheld', new Set(['SharedController.withheldDoor'])],
+        ['door-left', new Set(['SharedController.servedDoor'])],
+      ]),
+      admitted: (family) =>
+        family === 'included' || family === 'admitted-unbuilt',
+    };
+    const release: Routed = {
+      bindings: new Map([
+        ['GET /included/other', 'IncludedController.other'],
+        ['GET /half/b', 'HalfBController.list'],
+        ['GET /door', 'SharedController.servedDoor'],
+      ]),
+      controllers: ['IncludedController', 'HalfBController', 'SharedController'],
+    };
+    const unrestricted: Routed = {
+      bindings: new Map(owners),
+      controllers: [],
+    };
+
+    expect(
+      unexplainedMissing(
+        [...owners.map(([binding]) => binding), 'GET /nowhere'],
+        release,
+        unrestricted,
+        families,
+      ),
+    ).toEqual([
+      'GET /included',
+      'GET /admitted-unbuilt',
+      'GET /half',
+      'GET /door-left',
+      'GET /no-family',
+      'GET /nowhere',
+    ]);
+  });
 });

@@ -156,16 +156,16 @@ TVET requests.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `library.catalogue.write` | 23:204 "/ Create / revise title / POST /library/titles, PATCH /library/titles/:id / Bibliographic metadata only / library.catalogue.write for the..." | named grant | NONE | - |
-| `library.copy.write` | 23:205 "/ Register / retire copy / POST /library/copies, POST /library/copies/:id/retire / Scoped copy with condition / library.copy.write; ident..." | named grant | NONE | - |
-| `library.licence.write` | 23:206 "/ Register / change licence / POST /library/licences, PATCH /library/licences/:id / Entitlement, concurrency, expiry / library.licence.wr..." | named grant | NONE | - |
-| `library.reserve` | 23:207 "/ Reserve / cancel / POST /library/reservations, DELETE /library/reservations/:id / Capacity-protected claim / library.reserve; borrower ..." | named grant | NONE | - |
-| `library.loan.commit` | 23:208 "/ Commit loan / POST /library/loans / Borrower/copy against current availability / library.loan.commit; copy, borrower and reservation al..." | named grant | NONE | - |
-| `library.return.record` | 23:209 "/ Record return / POST /library/loans/:id/return / Return independent of fines / library.return.record / ZERO_OR_ONE /" | named grant | NONE | - |
-| `library.loss.record` | 23:210 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.review` |
-| `library.loss.review` | 23:210 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.record` |
-| `library.loss.correct` | 23:210 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.record` |
-| `library.fine.assess` | 23:211 "/ Assess fine / POST /library/fines / Obligation via finance ledger under approved policy version / library.fine.assess + finance obligat..." | named grant | REQUIRED | `library.fine.decide-appeal` |
+| `library.catalogue.write` | 23:205 "/ Create / revise title / POST /library/titles, PATCH /library/titles/:id / Bibliographic metadata only / library.catalogue.write for the..." | named grant | NONE | - |
+| `library.copy.write` | 23:206 "/ Register / retire copy / POST /library/copies, POST /library/copies/:id/retire / Scoped copy with condition / library.copy.write; ident..." | named grant | NONE | - |
+| `library.licence.write` | 23:207 "/ Register / change licence / POST /library/licences, PATCH /library/licences/:id / Entitlement, concurrency, expiry / library.licence.wr..." | named grant | NONE | - |
+| `library.reserve` | 23:208 "/ Reserve / cancel / POST /library/reservations, DELETE /library/reservations/:id / Capacity-protected claim / library.reserve; borrower ..." | named grant | NONE | - |
+| `library.loan.commit` | 23:209 "/ Commit loan / POST /library/loans / Borrower/copy against current availability / library.loan.commit; copy, borrower and reservation al..." | named grant | NONE | - |
+| `library.return.record` | 23:210 "/ Record return / POST /library/loans/:id/return / Return independent of fines / library.return.record / ZERO_OR_ONE /" | named grant | NONE | - |
+| `library.loss.record` | 23:211 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.review` |
+| `library.loss.review` | 23:211 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.record` |
+| `library.loss.correct` | 23:211 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.record` |
+| `library.fine.assess` | 23:212 "/ Assess fine / POST /library/fines / Obligation via finance ledger under approved policy version / library.fine.assess + finance obligat..." | named grant | REQUIRED | `library.fine.decide-appeal` |
 | `library.fine.decide-appeal` | 23:116 "- FR-014 (BP-LIBRARY-FINE-APPEAL-001): A library fine dispute MUST be recorded and resolved through a reasoned review by a holder of libr..." | named grant | REQUIRED | `library.fine.assess` |
 
 ### webhook (WEBHOOK_CAPABILITY_GRANTS)
@@ -778,22 +778,22 @@ TVET requests.
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
 | `tertiary.office.policy.record` | 62:120 "- FR-018 (BP-TERTIARY-UNIT-APPOINT-001): An academic-office appointment MUST be one effective-dated, versioned fact bound to an exact pub..." | named grant | REQUIRED | - |
-| `alumni.identity.bind` | 45:198 "Scope columns and delivery path (cross-spec conventions 8, 9 and 18). Every tenant-scoped table this file proposes or changes (parent, ch..." | named grant | REQUIRED | - |
+| `alumni.identity.bind` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 | `clinical.billing_catalogue.configure` | 07:109 "- FR-008 (BP-HEALTH-BILLING-001): The platform MUST create an authorized financial obligation from a clinical service without exposing di..." | named grant | REQUIRED | - |
 | `clinical.billing_payer.record` | 07:109 "- FR-008 (BP-HEALTH-BILLING-001): The platform MUST create an authorized financial obligation from a clinical service without exposing di..." | named grant | REQUIRED | - |
-| `clinical.read_purpose.configure` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant | REQUIRED | - |
-| `security.duty_rule.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | REQUIRED | `school.named_approver.access.duty_conflicts` |
-| `activity.certificate.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | `school.named_approver.student-certificate` |
+| `clinical.read_purpose.configure` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `security.duty_rule.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `activity.certificate.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 | `lms.quiz.accommodation.record` | 71:133 "/ Accommodations / Separate partition; the attempt references the approved accommodation version by opaque id. /" | named grant | REQUIRED | `school.named_approver.quiz.accommodation` |
-| `lms.quiz.offline_source.configure` | 69:205 "Scope columns and delivery path (cross-spec conventions 8, 9 and 18). Every tenant-scoped table this file proposes or changes (parent, ch..." | named grant | NONE | - |
-| `clinical.medication_policy.configure` | 07:173 "/ Delegation ceiling / Prescriber and administering roles are configured by the school's clinical authority policy; a delegator cannot gr..." | named grant | REQUIRED | - |
-| `developmental_milestone.definition.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | `school.named_approver.developmental_milestone` |
-| `placement.appeal_policy.configure` | 92:135 "- The accreditor/programme rule versions (placement required or not, plan structure, minimum evidence, frequency, assessor roles and sche..." | named grant | REQUIRED | - |
-| `tertiary.registration.prepare` | 62:8 "Input: Represent every operational institution - school, college, polytechnic, TVET or university - as one ADR-006 school leaf with versi..." | named grant | NONE | - |
-| `clinical.screening_protocol.approve` | 07:105 "- FR-006 (BP-HEALTH-SCREENING-001): The platform MUST record a consented screening observation under a named approved clinical protocol. ..." | named grant | REQUIRED | - |
-| `staff_subject_assignment.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | `school.named_approver.staff_subject_assignment` |
-| `tertiary.registration.fee_policy.configure` | 88:153 "- Fees, payments and refunds belong to the finance lane; this feature only records whether a fee obligation is conditionally required by ..." | named grant | REQUIRED | - |
-| `employment.work_calendar.configure` | 43:204 "/ POST / /staff/{id}/employment-terms / New effective term version (CAS expected_version) / Idempotency-Key + intent_id / tenant + leaf +..." | named grant | NONE | - |
+| `lms.quiz.offline_source.configure` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `clinical.medication_policy.configure` | 07:173 "/ Delegation ceiling / Prescriber and administering roles are configured by the school's clinical authority policy; a delegator cannot gr..." | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `developmental_milestone.definition.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `placement.appeal_policy.configure` | 92:135 "- The accreditor/programme rule versions (placement required or not, plan structure, minimum evidence, frequency, assessor roles and sche..." | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `tertiary.registration.prepare` | 62:121 "- FR-019 (BP-PROFESSIONAL-REGISTRATION-PREPARE-001): A professional-registration preparation case MUST be versioned under the exact selec..." | named grant | NONE | - |
+| `clinical.screening_protocol.approve` | 07:105 "- FR-006 (BP-HEALTH-SCREENING-001): The platform MUST record a consented screening observation under a named approved clinical protocol. ..." | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `staff_subject_assignment.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `tertiary.registration.fee_policy.configure` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `employment.work_calendar.configure` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 
 ### addendum-clinical (clinical encounter and read ports)
 
@@ -805,6 +805,27 @@ TVET requests.
 | `CLINICAL_ENCOUNTER_READ` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `CLINICAL_MEDICATION_ORDER_READ` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `CLINICAL_CONTENT_READ` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+
+### addendum-item44 (institution-model thank-you create and dispatch routes)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `institution-model.communication.compose` | 62:113 "- FR-011 (BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001): A current authorized author MUST compose exact versioned content for one purpose;..." | named grant | NONE | - |
+| `institution-model.communication.dispatch` | 62:113 "- FR-011 (BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001): A current authorized author MUST compose exact versioned content for one purpose;..." | named grant | REQUIRED | - |
+
+### addendum-boarding (feature 06 separate boarding acts)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `boarding.placement.record` | 06:106 "- FR-002 (BP-BOARDING-PLACE-001): The platform MUST make a reviewed inclusive accommodation placement under capacity, eligibility and saf..." | named grant | NONE | - |
+| `boarding.occupancy.record` | 06:108 "- FR-003 (BP-BOARDING-OCCUPANCY-001): The platform MUST record current physical occupancy separately from reserved placement and leave pe..." | named grant | NONE | - |
+| `boarding.roll_call.record` | 06:110 "- FR-004 (BP-BOARDING-ROLL-CALL-001): The platform MUST record deliberate versioned roll-call observations with an explicit unmarked stat..." | named grant | NONE | - |
+| `boarding.leave.approve` | 06:112 "- FR-005 (BP-BOARDING-LEAVE-APPROVE-001): The platform MUST approve or reject one leave request using current custody, policy and an auth..." | named grant | NONE | - |
+| `boarding.departure.record` | 06:114 "- FR-006 (BP-BOARDING-DEPART-001): The platform MUST record a boarding departure only as its own authorized custody transition. Approved ..." | named grant | NONE | - |
+| `boarding.handover.record` | 06:116 "- FR-007 (BP-BOARDING-HANDOVER-001): The platform MUST record explicit boarding custody handover to a currently authorized recipient. A l..." | named grant | NONE | - |
+| `boarding.return.record` | 06:118 "- FR-008 (BP-BOARDING-RETURN-001): The platform MUST record and reconcile a learner's boarding return without silently ending incident or..." | named grant | NONE | - |
+| `boarding.welfare.record` | 06:120 "- FR-009 (BP-BOARDING-WELFARE-001): The platform MUST record a confidential boarding welfare support event under a purpose-limited profes..." | named grant | REQUIRED | - |
+| `boarding.welfare.read` | 06:220 "/ Read scope / House staff see roster, placement, occupancy and transitions only for their assigned dormitories; welfare content only wit..." | named grant | REQUIRED | - |
 
 ### addendum-timetable (TIMETABLE_CAPABILITY_GRANTS_TOKEN)
 
@@ -822,15 +843,15 @@ TVET requests.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `evidence_hold.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | REQUIRED | `school.named_approver.evidence_hold` |
-| `national_exam_result.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | REQUIRED | `school.named_approver.national_exam_result` |
+| `evidence_hold.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `national_exam_result.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 
 ### addendum-tvet (TVET request drafting)
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `tvet.assessor_qualification.request` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | - |
-| `tvet.placement_record.request` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | - |
+| `tvet.assessor_qualification.request` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
+| `tvet.placement_record.request` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 
 ### addendum-records (cloud draft rows: records)
 
@@ -882,6 +903,12 @@ TVET requests.
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
 | `communication.outbox.read` | 09:216 "/ GET / /communication/dispatches/{id} / none / 200 {states per recipient and channel; verified cost_minor as exact integer text with ISO..." | named grant | NONE | - |
+
+### addendum-lms (staff grant admission: assignment drafting)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `lms.assignment.author` | 65:129 "/ Creator authority / A creator needs a current staff assignment to that class/subject or offering plus the exact assignment-authoring ca..." | named grant, plus the module assignment or relationship check | NONE | - |
 
 ## 4. Bindings that are not capability grants
 

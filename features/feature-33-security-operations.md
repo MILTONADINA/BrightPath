@@ -251,6 +251,10 @@ Migration: expand (new tables, dual-write), backfill with minimization (drop ID 
 | Incident actor removed while reading | per-read authorization | Next read denied | Evidence retained for current actors |
 | Backend outage during a drill | health | Manual procedure panel only | Resume capture after recovery; no back-filled completion |
 
+### Effect contract: round observation refusals before any write
+
+On `POST /security-ops/rounds/:roundId/observations`, the refusals `SECURITY.ROUND.NOT_ASSIGNED` and `SYNC.ROUND_TIME_AHEAD` are raised only when this request has written nothing: before its transaction opens, or after that transaction rolled back on a unique violation. Both MUST carry `provenNoEffect`, so the `Idempotency-Key` reservation is released and a re-send with the same key reaches the handler, which decides again (for `SYNC.ROUND_TIME_AHEAD` this includes a re-send with the corrected time). A refusal or failure raised after a write, or with an unknown outcome, MUST keep the key claimed (INV-CONC-002); neither refusal may be raised there. Proof: `backend/src/security-ops/security-round-observations.idempotency.spec.ts`.
+
 ---
 
 ## Rollout, Migration & Feature Flags

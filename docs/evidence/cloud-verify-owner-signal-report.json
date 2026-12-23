@@ -1,5 +1,6 @@
 {
   "verdict": "ACCEPT",
+  "verdict_basis": "ACCEPT judges the permission diff against FR-071a and its acceptance criteria: no tenant or school boundary, sign-in or permission bypass found, and no admitting-case rule is broken. It is NOT a statement that the item is finished under the six-point bar. Point 3 holds only in substance. Point 5 fails for one holder, the self-signed-up founder labelled 'admin' (self sign-up is off on dev, and the operator-chain owner has no label; the hook line behind it, useCapabilities.ts:35, is older than this work). Point 6 fails for school create and move, and was not shown for staff transfer, on the operator chain; feature 36 says those have no production journey in the first profile (features/feature-36-tenancy-lifecycle.md:165).",
   "head": "ddc5f9e87127236393d0ea3f9175123f75068912",
   "base_branch": "feature/owner-signal-20261223",
   "base_note": "Head was unchanged on a second fetch before this report was committed. Judged the builder's own commits e7daf2f1..ddc5f9e8 and the two merges 5779f82c and d28d42a6, not the merged bases 6d853c6795, afb4b10130 and 1db79b1176.",
@@ -80,7 +81,7 @@
       "3_bp_capability_ids": "HOLDS in substance, not in letter: the screens ask for 'school.rename' and 'tenant.slug.claim', which are the ids the real GET /me/capabilities emits for the owner on staging, but they are not BP-* ids",
       "4_record_written_by_product": "HOLDS in product (school or group sign-up, or bootstrap invitation acceptance writes the owner record); the admitting test seeds the invited holder's grant and record directly instead of walking that chain",
       "5_way_in": "HOLDS for a label-less owner and an 'owner'-labelled founder; DOES NOT HOLD for the school sign-up founder labelled 'admin' (no sidebar entry)",
-      "6_target_record_producible": "PARTLY VERIFIED: the founder cases create their records through sign-up; whether an invited standalone tenant can produce the group that move and create need was not verified"
+      "6_target_record_producible": "DOES NOT HOLD for create and move on the operator chain: both need a group root, and no product route creates one for an existing tenant (the organization writers in backend/src create school leaves only; the group writer is the group sign-up database function). The admitting cases for them insert the group directly (tenant-owner-routes.repo-contract.test.ts:539 and :657; the sign-up founder's move case also inserts its second group, :330). Staff transfer needs a second school and was not verified on that chain. This is the first-profile topology (feature-36:165), not a change made by this work. Rename, topology read and the slug and domain claims act on records the chain has. Archive on a standalone tenant was not checked."
     },
     "signal": {
       "1_real_route_test": "HOLDS",
@@ -106,7 +107,8 @@
     "If these routes enter the release catalogue: the owner path attaches no authorizationSnapshot, so the execution registry's named-school check would be skipped for it (release-authority-execution-registry.helper.ts).",
     "The TCB allowlist reason for roles.guard still says only 'Role check on the detailed health route only', while the guard now imports authority code.",
     "Builder changed scripts/generate-portal-capability-ids.mjs, a generated shared package file and scripts/masterpiece/reachable_files.json; check them when joining.",
-    "Older than this work: expiring another tenant's lapsed slug reservation writes no audit event for that tenant, and a pending domain claim never expires."
+    "Older than this work: expiring another tenant's lapsed slug reservation writes no audit event for that tenant, and a pending domain claim never expires.",
+    "Feature 36:165 says school create, move and transfer have no production journey in the first profile; keep them from being reported as finished for an invited owner until a product route creates a group."
   ],
   "not_done": [
     "No test campaign beyond the spec tests, except the temporary cross-tenant and no-step-up probe, run because the brief asks to repeat the cross-tenant check for archive, move and staff transfer. The probe is not committed.",
@@ -124,6 +126,7 @@
     "portal_SlugClaim_FR_024": "8 passed",
     "portal_TenantClaims_US_36_5": "4 passed",
     "subgate_unbounded_queries": "PASS: 8355 backend files, 1716 findMany calls, zero unbounded",
-    "subgate_god_files": "PASS: 8286 source files scanned with four per-tree floors"
+    "subgate_god_files": "PASS: 8286 source files scanned with four per-tree floors",
+    "jest_pattern_roles": "Test Suites: 21 passed; Tests: 297 passed (run to look for the brief's figure of 178; no match)"
   }
 }

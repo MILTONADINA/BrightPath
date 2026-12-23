@@ -158,9 +158,12 @@ describe('SaasCancellationService.cancel', () => {
       expect.objectContaining({
         status: 'cancelled',
         cancel_at_period_end: true,
-        current_period_end: new Date(EFFECTIVE),
       }),
       NOW,
+    );
+    // PBR-4: the paid-until date of 2026-07-01 is not pulled back.
+    expect(m(store.advanceSubscription).mock.calls[0][3]).not.toHaveProperty(
+      'current_period_end',
     );
     expect(tx.subscription_cancellations.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({

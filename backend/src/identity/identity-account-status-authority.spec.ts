@@ -1,7 +1,15 @@
+import { MODULE_METADATA } from '@nestjs/common/constants';
 import { rolesGrantIdentityCapability } from '../common/capabilities/identity.capabilities';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { AccountStatusEdges } from './identity-account-status-edges.token';
-import { ACCOUNT_STATUSES } from './identity-account-status.rules';
+import {
+  ACCOUNT_STATUS_REASONS_PROVIDER,
+  type AccountStatusEdges,
+} from './identity-account-status-edges.token';
+import {
+  ACCOUNT_STATUS_REASON_CODES,
+  ACCOUNT_STATUSES,
+} from './identity-account-status.rules';
+import { IdentityModule } from './identity.module';
 import {
   ACTOR,
   BYSTANDER,
@@ -78,18 +86,15 @@ describe('AC12 one spelling of every id, the stored one', () => {
   it.each([
     ['hyphenless', hyphenless(SUBJECT)],
     ['braced', `{${SUBJECT.toUpperCase()}}`],
-  ])(
-    'locks, answers and records the stored id for a %s id',
-    async (_n, id) => {
-      const w = statusWorld();
-      const answer = await suspend(w, id);
-      expect(answer.principal_id).toBe(SUBJECT);
-      expect(w.data.audit_logs[0].resource_id).toBe(SUBJECT);
-      const locks = JSON.stringify(w.tx.$executeRaw.mock.calls);
-      expect(locks).toContain(`${T1}:${SUBJECT}`);
-      expect(locks).not.toContain(id);
-    },
-  );
+  ])('locks, answers and records the stored id for a %s id', async (_n, id) => {
+    const w = statusWorld();
+    const answer = await suspend(w, id);
+    expect(answer.principal_id).toBe(SUBJECT);
+    expect(w.data.audit_logs[0].resource_id).toBe(SUBJECT);
+    const locks = JSON.stringify(w.tx.$executeRaw.mock.calls);
+    expect(locks).toContain(`${T1}:${SUBJECT}`);
+    expect(locks).not.toContain(id);
+  });
 
   it('replays for the actor id written in upper case', async () => {
     const w = statusWorld();
@@ -165,17 +170,17 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
   );
 
   it.each([
-    ['canonical', world('platform_release_owner', headmaster)],
+    ['canonical', () => world('platform_release_owner', headmaster)],
     [
       'legacy',
-      (() => {
+      () => {
         const data = baseWorld();
         data.user_roles.push(role(SUBJECT, 'mystery_role', S1));
         return statusWorld(data);
-      })(),
+      },
     ],
-  ])('refuses an unknown %s role with the same code', async (_n, w) => {
-    const error: unknown = await suspend(w).catch((e: unknown) => e);
+  ])('refuses an unknown %s role with the same code', async (_n, build) => {
+    const error: unknown = await suspend(build()).catch((e: unknown) => e);
     expect(error).toMatchObject(CEILING);
     expect(JSON.stringify(error)).not.toMatch(/mystery|release_owner/);
   });
@@ -207,6 +212,15 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
       code: ErrorCode.ACCESS_GRANT_LAST_ADMINISTRATOR,
     });
     expect(w.data).toEqual(before);
+  });
+
+  it('does not count a scheduled grant as the last administrator', async () => {
+    const w = world('school_administrator', (d) => {
+      operator(d);
+      d.access_grants.find((g) => g.principal_id === SUBJECT)!.effective_from =
+        new Date('2999-01-01');
+    });
+    await expect(suspend(w)).resolves.toMatchObject({ to_status: 'suspended' });
   });
 
   it('takes the grant lock of every school before reading grants', async () => {
@@ -334,6 +348,28 @@ describe('AC18 the reason code comes from a closed list', () => {
       ),
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FIELD_INVALID });
     expect(w.data).toEqual(before);
+  });
+});
+
+describe('AC18 the production binding lists no reason', () => {
+  it('binds the reviewed constant, empty and frozen, and applies nothing', async () => {
+    const providers = Reflect.getMetadata(
+      MODULE_METADATA.PROVIDERS,
+      IdentityModule,
+    ) as unknown[];
+    expect(providers).toContain(ACCOUNT_STATUS_REASONS_PROVIDER);
+    expect(ACCOUNT_STATUS_REASONS_PROVIDER.useValue).toBe(
+      ACCOUNT_STATUS_REASON_CODES,
+    );
+    expect(ACCOUNT_STATUS_REASON_CODES).toHaveLength(0);
+    expect(Object.isFrozen(ACCOUNT_STATUS_REASON_CODES)).toBe(true);
+    await expect(
+      service(
+        statusWorld(),
+        EVERY_EDGE,
+        ACCOUNT_STATUS_REASON_CODES,
+      ).applyStatusTransition(request(), SUBJECT, body('suspended')),
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FIELD_INVALID });
   });
 });
 

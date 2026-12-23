@@ -24,6 +24,14 @@ export const ALLOWED_STATUS_EDGES: ReadonlyArray<
   readonly [AccountStatus, AccountStatus]
 > = Object.freeze([]);
 
+/**
+ * The closed reason codes of an applied change. The list is the owner's to
+ * decide (DECISION::BP-ACCOUNT-STATUS-001); until then it is empty, so no free
+ * text such as a name can reach the audit row. A reviewed constant, never a
+ * runtime switch.
+ */
+export const ACCOUNT_STATUS_REASON_CODES: readonly string[] = Object.freeze([]);
+
 export function isAllowedStatusEdge(
   from: AccountStatus,
   to: AccountStatus,

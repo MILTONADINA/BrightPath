@@ -747,7 +747,9 @@ async function main() {
       await grant(target, 'finance_approver');
       await assert.rejects(apply(target, 'suspended'), (error) => {
         assert.equal(error.code, 'ACCESS.GRANT.CEILING_EXCEEDED');
-        assert.ok(!/finance|approver/i.test(JSON.stringify(error.getResponse())));
+        assert.ok(
+          !/finance|approver/i.test(JSON.stringify(error.getResponse())),
+        );
         return true;
       });
       assert.equal(await statusOf(target), 'active');

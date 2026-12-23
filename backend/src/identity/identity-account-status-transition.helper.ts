@@ -1,3 +1,4 @@
+import { InternalServerErrorException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { DomainException } from '../common/errors/domain.exception';
@@ -8,13 +9,17 @@ import type { IdentityAccountStatusTransitionDto } from './dto/identity-account.
 import {
   assertActorMayChangeStatus,
   assertAnActiveOwnerRemains,
+  lockTenantSchoolGrants,
 } from './identity-account-status-authority.helper';
 import {
-  accountNotFound,
   assertStatusEdge,
+  uuidSpelling,
   type AccountStatusCaller,
 } from './identity-account-status-check.helper';
-import type { AccountStatusEdges } from './identity-account-status-edges.token';
+import type {
+  AccountStatusEdges,
+  AccountStatusReasons,
+} from './identity-account-status-edges.token';
 import {
   endSubjectAccess,
   recordStatusAudit,
@@ -24,7 +29,11 @@ import {
   STATUS_RESOURCE,
   type StatusChange,
 } from './identity-account-status-effects.helper';
-import type { AccountStatus } from './identity-account-status.rules';
+import { accountNotFound } from './identity-account-status-refusals.helper';
+import {
+  parseAccountStatus,
+  type AccountStatus,
+} from './identity-account-status.rules';
 import { intentReusedWithDifferentRequest } from './identity-contact-change-state.helper';
 import { relationshipRequestDigest } from './learner-relationship-write.helper';
 
@@ -51,9 +60,10 @@ export interface AccountStatusAnswer {
 export interface AccountStatusDeps {
   prisma: PrismaService;
   edges: AccountStatusEdges;
+  reasonCodes: AccountStatusReasons;
 }
 
-/** The closed reason-code shape of the DTO; no free text reaches the audit. */
+/** The reason-code shape of the DTO: checked before anything is read. */
 const REASON_CODE = /^[a-z][a-z0-9_]{0,63}$/;
 
 /**
@@ -72,6 +82,15 @@ function lockSubjectMembership(
     )`);
 }
 
+const textOf = (value: Prisma.JsonValue | undefined): string | null =>
+  typeof value === 'string' ? value : null;
+
+const unreadableRecord = () =>
+  new InternalServerErrorException(
+    'The stored record of this request cannot be read.',
+  );
+
+/** A stored record is checked before it is answered, never taken on trust. */
 async function replayedAnswer(
   tx: Prisma.TransactionClient,
   tenantId: string,
@@ -88,15 +107,24 @@ async function replayedAnswer(
     select: { resource_id: true, changes: true },
   });
   if (!prior) return null;
-  const stored = prior.changes as Record<string, string>;
+  const stored = prior.changes;
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+    throw unreadableRecord();
+  }
   if (stored.request_digest !== digest) {
     throw intentReusedWithDifferentRequest();
   }
+  const from = parseAccountStatus(textOf(stored.from_status));
+  const to = parseAccountStatus(textOf(stored.to_status));
+  const effectiveAt = textOf(stored.effective_at);
+  if (!prior.resource_id || !from || !to || !effectiveAt) {
+    throw unreadableRecord();
+  }
   return {
-    principal_id: String(prior.resource_id),
-    from_status: stored.from_status as AccountStatus,
-    to_status: stored.to_status as AccountStatus,
-    effective_at: stored.effective_at,
+    principal_id: prior.resource_id,
+    from_status: from,
+    to_status: to,
+    effective_at: effectiveAt,
   };
 }
 
@@ -113,29 +141,31 @@ export async function applyAccountStatusTransition(
     );
   }
   const { tenantId } = caller;
-  // One spelling of every uuid: the lock keys, the digest and the
-  // self-reactivation rule must not depend on the letter case of a request.
-  const actorId = caller.actorId.toLowerCase();
-  const subjectId = principalId.toLowerCase();
-  const intentId = body.intent_id.toLowerCase();
+  // One spelling of every uuid before any lock key or digest is built.
+  const actorId = uuidSpelling(caller.actorId);
+  const requestedId = uuidSpelling(principalId);
+  const intentId = uuidSpelling(body.intent_id);
   const to = body.to_status;
-  const digest = relationshipRequestDigest(STATUS_CHANGED_ACTION, actorId, {
-    principal_id: subjectId,
-    to_status: to,
-    reason_code: body.reason_code,
-  });
 
   return withNaturalKeyLock(
     deps.prisma,
     'identity-account-status',
     [tenantId, intentId],
     async (tx) => {
-      await lockSubjectMembership(tx, tenantId, subjectId);
+      await lockSubjectMembership(tx, tenantId, requestedId);
       const profile = await tx.profiles.findFirst({
-        where: { id: subjectId, tenant_id: tenantId },
-        select: { status: true, organization_id: true },
+        where: { id: requestedId, tenant_id: tenantId },
+        select: { id: true, status: true, organization_id: true },
       });
       if (!profile) throw accountNotFound();
+      // From here on the stored id, never the request's text.
+      const subjectId = profile.id;
+      const digest = relationshipRequestDigest(STATUS_CHANGED_ACTION, actorId, {
+        principal_id: subjectId,
+        to_status: to,
+        reason_code: body.reason_code,
+      });
+      await lockTenantSchoolGrants(tx, tenantId);
       // The actor's CURRENT authority is checked before a replay is answered.
       const authority = await assertActorMayChangeStatus(
         tx,
@@ -145,16 +175,24 @@ export async function applyAccountStatusTransition(
       );
       const replay = await replayedAnswer(tx, tenantId, intentId, digest);
       if (replay) return replay;
-      authority.assertNoReachElsewhere();
+      await authority.assertNoReachElsewhere();
       const from = assertStatusEdge(
         actorId === subjectId,
         profile.status,
         to,
         deps.edges,
       );
+      // After the edge, so a forbidden edge answers the same for any reason.
+      if (!deps.reasonCodes.includes(body.reason_code)) {
+        throw new DomainException(
+          ErrorCode.VALIDATION_FIELD_INVALID,
+          'reason_code is not a recognised reason.',
+        );
+      }
       if (removesAccess(to)) {
         await assertOwnerRemainsAfterUserRemoval(tx, tenantId, subjectId);
         await assertAnActiveOwnerRemains(tx, tenantId, subjectId);
+        await authority.assertAnAdministratorRemains();
       }
       const change: StatusChange = {
         tenantId,

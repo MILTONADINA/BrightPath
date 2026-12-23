@@ -104,8 +104,11 @@ const grantRows = (data: World, where: Row) => {
   delete judged.OR;
   delete judged.effective_from;
   delete judged.id;
-  return data.access_grants.filter((r) =>
-    matches({ status: 'ACTIVE', scope_kind: 'SCHOOL', ...r }, judged),
+  const startedBy = (where.effective_from as { lte: Date } | undefined)?.lte;
+  return data.access_grants.filter(
+    (r) =>
+      matches({ status: 'ACTIVE', scope_kind: 'SCHOOL', ...r }, judged) &&
+      !(startedBy && (r.effective_from as Date | undefined)! > startedBy),
   );
 };
 
@@ -131,30 +134,10 @@ function answer(data: World, query: { sql: string; values: unknown[] }) {
     );
     return [{ reaches_elsewhere: elsewhere }];
   }
-  if (sql.includes('AS source')) {
-    const [tenantId, subjectId] = values;
-    return ofSubject(data, subjectId).filter(
-      (g: Row) => g.tenant_id === tenantId,
-    );
-  }
-  return grantsOf(data, values);
-}
-
-/** What the every-tenant grant SQL answers, over the in-memory rows. */
-function grantsOf(data: World, values: unknown[]): Row[] {
-  const tenantId = values[0];
-  const subjectId = values[values.length - 1];
-  return [
-    ...data.user_roles.filter((r) => r.user_id === subjectId),
-    ...data.access_grants.filter((g) => g.principal_id === subjectId),
-  ].map((g) => {
-    const here = g.tenant_id === tenantId;
-    return {
-      here,
-      organization_id: here ? g.organization_id : null,
-      role: here ? g.role : null,
-    };
-  });
+  const [tenantId, subjectId] = values;
+  return ofSubject(data, subjectId).filter(
+    (g: Row) => g.tenant_id === tenantId,
+  );
 }
 
 /** What the `last_active_owner` SQL answers, over the in-memory rows. */
@@ -251,12 +234,7 @@ export const service = (
   edges?: AccountStatusEdges,
   reasons: readonly string[] = REASONS,
 ) =>
-  new IdentityAccountService(
-    asPrisma(world.prisma),
-    undefined,
-    edges,
-    reasons,
-  );
+  new IdentityAccountService(asPrisma(world.prisma), undefined, edges, reasons);
 
 export const request = (
   over: Partial<RoleScopedRequest> = {},

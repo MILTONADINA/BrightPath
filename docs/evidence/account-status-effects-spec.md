@@ -39,3 +39,30 @@ through an injection token; no environment value, database row or request can ch
   actor. An account with no `public.users` row gets none and the transition still applies.
 - AC11. The routed operation stays disabled for an allowed edge and writes nothing, until the route
   publishes a success contract (controller, response DTO and OpenAPI are outside this lane).
+
+## Added by repair round 1 (verifier findings; proposed for FR-016)
+
+Written after the round's failing tests and before the report, not before the tests. Each comes from a
+finding of `cloud-verify-auto-account-status-effects-report.json`.
+
+- AC12. Every id has one spelling, the stored one. An id written in upper case, in braces or without
+  hyphens gives the same lock keys, digest, effects, audit row and answer.
+- AC13. Nobody changes the status of their own account, on any edge, applied or routed. This replaces
+  the self-reactivation half of AC4, which it contains.
+- AC14. A legacy role is judged by the role ceiling. A canonical `access_grants` role is judged by its
+  closed grantors (`ROLE_GRANTORS`): a school administrator of that school for teacher and finance
+  grants, the platform operator for a school administrator. An unknown role is refused. Every such
+  refusal is `ACCESS.GRANT.CEILING_EXCEEDED` and names no role. A school keeps a current school
+  administrator who can act (`ACCESS.GRANT.LAST_ADMINISTRATOR`); a scheduled grant makes nobody an
+  administrator yet. The transition holds the grant lock of
+  every school of the tenant.
+- AC15. The actor's authority and school scope come only from rows whose own role holds
+  `account.status.transition`: user-administration role rows and canonical school administrator grants
+  (INV-TENANCY-002).
+- AC16. The routed refusal answers the uniform not-found for an account outside the actor's school scope.
+- AC17. A stored retry record that cannot be read is refused, never answered.
+- AC18. The reason code is one of a closed, reviewed list bound like the edge table. The list is empty
+  until the owner decides it, so no free text reaches the audit row.
+
+AC8 is unchanged, and its cross-tenant read is **not** sanctioned by `INV-TENANCY-001`: see
+`owner_must_add` in `cloud-account-status-effects-fix1-report.json`.

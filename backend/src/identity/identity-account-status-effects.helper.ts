@@ -58,8 +58,8 @@ export async function endSubjectAccess(
   await revokeAllUserSessions(tx, subjectId, {
     now,
     transactionClient: true,
-    custodyActor:
-      actorId === subjectId ? 'SESSION_OWNER' : 'TENANT_ADMINISTRATOR',
+    // Nobody changes their own status, so the actor is never the owner.
+    custodyActor: 'TENANT_ADMINISTRATOR',
   });
   await clearTrustedDevicesInTransaction(tx, subjectId);
   await recordProviderRevokeOwed(tx, {

@@ -22,9 +22,9 @@ jest.mock('../common/capabilities/identity.capabilities', () => ({
   rolesGrantIdentityCapability: jest.fn(),
 }));
 jest.mock('../common/organization-scope.helper', () => ({
-  ...jest.requireActual<
-    typeof import('../common/organization-scope.helper')
-  >('../common/organization-scope.helper'),
+  ...jest.requireActual<typeof import('../common/organization-scope.helper')>(
+    '../common/organization-scope.helper',
+  ),
   resolveActorRoleRows: jest.fn(),
 }));
 jest.mock('./identity-context-selection.helper', () => ({

@@ -23,7 +23,9 @@ import {
 } from './identity-requirement-gate';
 import {
   ACCOUNT_STATUS_EDGES,
+  ACCOUNT_STATUS_REASONS,
   type AccountStatusEdges,
+  type AccountStatusReasons,
 } from './identity-account-status-edges.token';
 import {
   assertStatusChangeAdmissible,
@@ -33,7 +35,10 @@ import {
   applyAccountStatusTransition,
   type AccountStatusAnswer,
 } from './identity-account-status-transition.helper';
-import { ALLOWED_STATUS_EDGES } from './identity-account-status.rules';
+import {
+  ACCOUNT_STATUS_REASON_CODES,
+  ALLOWED_STATUS_EDGES,
+} from './identity-account-status.rules';
 import { selectBoundContext } from './identity-context-selection.helper';
 import type {
   IdentityAccountStatusTransitionDto,
@@ -47,18 +52,12 @@ import type {
 
 /**
  * Feature 21 account-level operations. Each method calls the release gate
- * first. Where the spec leaves the behaviour to an OPEN decision, the method
- * refuses after the gate instead of inventing the behaviour:
+ * first, then refuses where an OPEN decision owns the behaviour:
  * - bind: DECISION::BP-PRINCIPAL-BIND-001 (ceremony approval);
- * - contact change: FR-027 requires the path absent or server-denied in
- *   FIRST_SCHOOL_PORTAL_V1 (revoke-and-reinvite instead). The routed
- *   ceremony is IdentityContactChangeService (same gate, called first);
- *   changeContact here has no route and stays a denying entry point;
+ * - contact change: FR-027; routed in IdentityContactChangeService, not here;
  * - authority transition: DECISION::BP-ACCOUNT-AGE-TRANSITION-001 (LB-08);
- * - status: DECISION::BP-ACCOUNT-STATUS-001 (the edge table is empty).
- * The records these will write (identity_principals, identity_provider_
- * bindings, identity_account_status_events, identity_authority_transitions)
- * exist empty; no success path writes them until the decision is made.
+ * - status: DECISION::BP-ACCOUNT-STATUS-001 (empty edge table and reason list).
+ * No success path writes their records until those decisions are made.
  */
 @Injectable()
 export class IdentityAccountService {
@@ -70,6 +69,9 @@ export class IdentityAccountService {
     @Optional()
     @Inject(ACCOUNT_STATUS_EDGES)
     private readonly statusEdges: AccountStatusEdges = ALLOWED_STATUS_EDGES,
+    @Optional()
+    @Inject(ACCOUNT_STATUS_REASONS)
+    private readonly reasonCodes: AccountStatusReasons = ACCOUNT_STATUS_REASON_CODES,
   ) {}
 
   bind(_req: RoleScopedRequest, _body: IdentityPrincipalBindingDto): never {
@@ -137,7 +139,11 @@ export class IdentityAccountService {
     body: IdentityAccountStatusTransitionDto,
   ): Promise<AccountStatusAnswer> {
     return applyAccountStatusTransition(
-      { prisma: this.prisma, edges: this.statusEdges },
+      {
+        prisma: this.prisma,
+        edges: this.statusEdges,
+        reasonCodes: this.reasonCodes,
+      },
       resolveStatusCaller(req, this.release, () => this.actor(req)),
       principalId,
       body,

@@ -75,12 +75,12 @@
     }
   },
   "pin_rulings": {
-    "G5.5 compiled 3253": "SAFE. origin/dev e42243e27c measures-as-pinned 3246, plus 3 operator draft and 4 progression policy routes. Spec 6/6.",
-    "G5.5 typed 184": "SAFE. Dev 174 plus exactly ten new catalogue rows (1 assessment read, 3 drafts, 2 shell reads, 4 policy rows). Listed, not admitted. Spec 6/6.",
+    "G5.5 compiled 3253": "SAFE. Spec 6/6 at this head. The current dev head e42243e27c pins 3246; 3246 plus 3 operator draft and 4 progression policy routes is 3253.",
+    "G5.5 typed 184": "SAFE. Spec 6/6 at this head. The current dev head pins 174; the catalogue entries added over c898248525 are exactly ten (1 assessment read, 3 drafts, 2 shell reads, 4 policy rows). Listed, not admitted.",
     "Scope census 128": "SAFE. Dev 124 plus the 4 policy rows. Spec 10/10.",
     "G3.4 operations 191": "SAFE. node scripts/lib/preflight-g3-4-census.mjs --check: PASS operations=191 tables=322. Dev's catalogue has 181 entries (its pin 179 is stale by the two capability grant rows) plus the same ten.",
     "G3.4 tables 322": "SAFE. Same --check run. Dev pin 318 plus platform_operator_drafts, tenant_owner_records, progression_policy_versions and progression_policy_intents.",
-    "Artifact census typed 173": "SAFE. release-artifact-http-census.test.mjs 5/5 on the built artifact; revocation test 5/5. Dev pin 158 is stale by 3 approver naming and 2 grant routes (163), plus the ten.",
+    "Artifact census typed 173": "SAFE. release-artifact-http-census.test.mjs 5/5 on the built artifact; revocation test 5/5. Dev still pins 158; 158 plus 3 approver naming and 2 grant routes (163, inferred, dev's artifact was not built here) plus the ten is 173.",
     "Artifact census non-catalogued 2748": "SAFE. 2751 minus the assessment read and the two shell reads, now typed. Same run."
   },
   "findings": [],

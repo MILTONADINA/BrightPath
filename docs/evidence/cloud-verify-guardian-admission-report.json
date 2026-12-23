@@ -1,5 +1,6 @@
 {
   "verdict": "FIX",
+  "verdict_basis": "FIX rests on F-1, a school boundary item of the class this brief puts in findings. Separately, THE BAR says an item is finished only when all six points hold: points 4, 5 and 6 do not, so repairing F-1 alone does not make this item finished. Those three need work outside this piece.",
   "head": "362be6e7cfac2eac72d91bd9531c666c7163ae37",
   "judged": "The guardian part only: ca030a55c and 362be6e7c. The zero-role commits and the staff admission under them were not judged.",
   "method": "Code reading against FR-018.a, plus the two spec files that clause names and the backend type check. No probes or mutants (owner order 05:45), so each answer marked 'by reading' was not executed.",
@@ -32,7 +33,7 @@
     {
       "item": "Learner who moved school: what the guardian reads, and whether an old-school row is shown",
       "result": "DOES NOT HOLD for attendance, HOLDS for the timetable (by reading; no spec case)",
-      "detail": "A relationship recorded at the old school is refused once the learner row names the new school. With a relationship at the new school the timetable is held to that school (enrolment and active timetable). The attendance records read is not: see finding 1."
+      "detail": "Two different moves. (a) If the learner row itself names the new school: the old-school relationship is refused; with a new-school relationship the timetable is held to that school, the attendance read is not (finding 1). I found no product route that makes this change. (b) The transfer saga: transfer-in stages a packet at the destination (transfer-in.service.ts:66-131), and the source_closed handover step closes the source membership only (transfer-saga-stages.helper.ts:133-151, learner-membership-transition.helper.ts:212-237). It does not change students.current_status, so by that code a guardian whose relationship is still live at the old school keeps reading the old record under the old learner id until the relationship is ended or the status is changed."
     },
     {
       "item": "Every way the hook can return true for a guardian",
@@ -104,7 +105,7 @@
       "what": "The hook sets organizationScope to the one school and guardianSchool, and the timetable handler honours it. The attendance handler passes neither. With roles ['parent'] the helper takes the end-user branch and filters registers by tenant_id only.",
       "scenario": "A learner's row names school B and has marks in school A registers. A relationship recorded at B admits the guardian, and GET /attendance/student/:studentId/records returns the school A dates and statuses.",
       "against": "features/feature-01-academic-publication.md:211 FR-016 (every attendance query carries the school leaf organization_id), and this brief's 'closed to another school'.",
-      "limits": "Only date and status of the same learner. Labelled parents and students already get the same answer through this helper, and staff at school B do not. I found no route at this head that changes students.organization_id in place (search of Prisma update calls and migration SQL; not a full trace of transfer), so reach is latent. The CTO may rule that a guardian is meant to see the whole history; then FR-018.a should say so.",
+      "limits": "Only date and status of the same learner. Labelled parents and students already get the same answer through this helper, and staff at school B do not. Reach is latent: UpdateStudentDto is a standalone class without organization_id (students/dto/update-student.dto.ts:22), and a search of Prisma update calls and migration SQL found no in-place change of a learner's school. The CTO may rule that a guardian is meant to see the whole history; then FR-018.a should say so.",
       "repair": "Pass guardianSchool into the attendance read, as the timetable does, and add organization_id to the attendance_records predicate when it is set. Add a spec case with a sibling-school register for the same learner: the current fake marks carry no school, so the spec cannot see this."
     }
   ],
@@ -114,7 +115,8 @@
   "follow_ups": [
     "Spec cases missing for: two guardians; an end one second past; a principal-party relationship with no guardians record; state narrowed; a learner who moved school.",
     "Bar points 4, 5 and 6: an admitted way to record the relationship for a grant-only administrator, and a way for a label-less guardian to list their learners. Both lie outside this piece.",
-    "Outside this diff, not judged: guardian import binds an unbound guardians record to a user by email match (guardian-import.helper.ts:133-147). That column is now part of a label-free admitting record."
+    "Outside this diff, not judged: guardian import binds an unbound guardians record to a user by email match (guardian-import.helper.ts:133-147). That column is now part of a label-free admitting record.",
+    "Transfer-out leaves the source learner row's status as it was, so whether a guardian at the old school keeps live access after the hand-over depends on someone ending the relationship or changing the status. Decide whether the hand-over should do either."
   ],
   "not_done": [
     "The brief's 19 importer suites (552 tests) and the 8 condition-removal runs were not reproduced: the owner order forbids related-test sweeps and mutants.",

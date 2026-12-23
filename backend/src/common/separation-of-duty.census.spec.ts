@@ -151,6 +151,23 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  // Wave a1: the drafter never publishes their own version (SR-003, FR-013).
+  {
+    id: 'staffing.department_membership.version.publish',
+    proofs: ['src/departments/school-records/department-membership.spec.ts'],
+  },
+  {
+    id: 'staffing.subject_assignment.version.publish',
+    proofs: ['src/hod/subject-assignments/subject-assignment.spec.ts'],
+  },
+  {
+    id: 'institution.milestone_definition.version.publish',
+    proofs: ['src/institution/services/milestone-definitions/milestone-definition.spec.ts'],
+  },
+  {
+    id: 'learner.record.version.publish',
+    proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -333,6 +350,17 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Wave a1: one actor drafts or reads.
+  'staffing.department_membership.version.draft',
+  'staffing.department_membership.version.list',
+  'staffing.subject_assignment.version.draft',
+  'staffing.subject_assignment.version.list',
+  'institution.milestone_definition.version.draft',
+  'institution.milestone_definition.version.list',
+  'learner.achievement_record.version.draft',
+  'learner.certificate_record.version.draft',
+  'learner.team_membership_record.version.draft',
+  'learner.record.version.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

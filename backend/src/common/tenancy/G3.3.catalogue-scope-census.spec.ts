@@ -72,6 +72,11 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
+import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
+import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
+import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
@@ -87,7 +92,9 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  | 'ApproverPathSchoolGuard' // school admin grant at the school named in the path
+  | 'SchoolRecordPortAuthority'; // in-handler drafting source or school-named approver (wave a1 records)
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -104,13 +111,22 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  ApproverPathSchoolGuard: 3,
+  SchoolRecordPortAuthority: 10,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// The three approver nomination routes and the ten wave a1 record writes.
+const CATALOGUED_TENANT_ROUTES = 132;
+const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
+  DepartmentMembershipController,
+  SubjectAssignmentController,
+  MilestoneDefinitionController,
+  LearnerRecordController,
+];
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -144,6 +160,9 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (guards.includes(ApproverPathSchoolGuard)) return 'ApproverPathSchoolGuard';
+  if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
+    return 'SchoolRecordPortAuthority';
   return 'NONE';
 }
 

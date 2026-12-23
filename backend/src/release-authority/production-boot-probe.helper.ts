@@ -148,6 +148,7 @@ export const TCB_MODULES: Readonly<
     '../common/errors/error-contract-auth-sibling-rows',
     '../common/errors/error-contract-structured-details',
     '../common/errors/error-contract-v1-rows',
+    '../common/errors/error-contract-wave-a1-rows',
     '../common/errors/error-contract.redaction',
     '../common/errors/error-contract.registry',
     '../common/filters/error-envelope.helper',

@@ -283,6 +283,35 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // Wave a1: governed school records (feature 62) and learner records (feature 03).
+  'staffing.department_membership.version.draft':
+    'POST /api/v1/staffing/department-memberships/versions',
+  'staffing.department_membership.version.publish':
+    'POST /api/v1/staffing/department-memberships/versions/:versionId/publication',
+  'staffing.department_membership.version.list':
+    'GET /api/v1/staffing/department-memberships/versions',
+  'staffing.subject_assignment.version.draft':
+    'POST /api/v1/staffing/subject-assignments/versions',
+  'staffing.subject_assignment.version.publish':
+    'POST /api/v1/staffing/subject-assignments/versions/:versionId/publication',
+  'staffing.subject_assignment.version.list':
+    'GET /api/v1/staffing/subject-assignments/versions',
+  'institution.milestone_definition.version.draft':
+    'POST /api/v1/institution/pre-primary/milestone-definitions/versions',
+  'institution.milestone_definition.version.publish':
+    'POST /api/v1/institution/pre-primary/milestone-definitions/versions/:versionId/publication',
+  'institution.milestone_definition.version.list':
+    'GET /api/v1/institution/pre-primary/milestone-definitions/versions',
+  'learner.achievement_record.version.draft':
+    'POST /api/v1/learner-records/student-achievement/versions',
+  'learner.certificate_record.version.draft':
+    'POST /api/v1/learner-records/student-certificate/versions',
+  'learner.team_membership_record.version.draft':
+    'POST /api/v1/learner-records/sports-team-membership/versions',
+  'learner.record.version.publish':
+    'POST /api/v1/learner-records/:family/versions/:versionId/publication',
+  'learner.record.version.list':
+    'GET /api/v1/learner-records/:family/versions',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

@@ -2,10 +2,12 @@
  * INV-AUTHZ-352 (feature 96 FR-007, FR-009, FR-013): the platform operator
  * revokes and re-issues an administrator invitation on the platform tenant
  * route. The real routes, release gates, step-up guard, service and policy
- * ports run; only the store, the session context and the elevation read are
- * stand-ins.
+ * ports and the real elevation verifier and store run; only the data store and
+ * the session context are stand-ins. Each request's step-up is bound to it
+ * (INV-SEC-268), with the digests computed here independently of the server.
  */
 import { INestApplication } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
@@ -26,6 +28,10 @@ import {
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
+import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { provisioningElevationFixture } from '../domain-persistence/tenant-provisioning-elevation.spec-helper';
 import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.token';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
@@ -158,6 +164,8 @@ function store() {
   };
   const data = {
     ...db,
+    session_elevations:
+      provisioningElevationFixture(OPERATOR).session_elevations,
     ...auditFactsTableFake(),
     // A platform label row the routes must never read as authority.
     user_roles: table(
@@ -229,10 +237,11 @@ const moduleParts = (key: 'controllers' | 'providers') =>
 let app: INestApplication;
 let db: ReturnType<typeof store>;
 let caller: string;
-const elevated = jest.fn();
+let elevations: SessionElevationStore;
 
 async function start(release: unknown = ADMITTED) {
   db = store();
+  elevations = new SessionElevationStore(asPrisma(db));
   const runtime = {
     context: {
       policy: { sessionHandle: () => 'handle' },
@@ -250,7 +259,17 @@ async function start(release: unknown = ADMITTED) {
       },
       crypto: { digestHandle: () => 'digest' },
     },
-    purposeElevation: { isElevated: elevated },
+    purposeElevation: new PurposeElevationVerifier({
+      elevations,
+      consumeInvitation: (ceremony, binding, nowMs) =>
+        elevations.consumeInvitation(ceremony, binding, nowMs),
+      bindings: {
+        active: async () => [{ providerFactorId: 'factor', factorVersion: 1 }],
+      } as never,
+      // Every caller can hold a proof: authority is the route's to decide.
+      platformOperator: async () => true,
+      now: () => Date.now() + 1,
+    }),
   };
   const module = await Test.createTestingModule({
     controllers: moduleParts('controllers') as never[],
@@ -279,22 +298,58 @@ async function start(release: unknown = ADMITTED) {
 }
 
 beforeEach(async () => {
-  elevated.mockReset().mockResolvedValue(true);
   await start();
 });
 afterEach(() => app.close());
 
 type Verb = 'revoke' | 'reissue';
-function call(
+interface Target {
+  as?: string;
+  tenant?: string;
+  id?: string;
+  intent?: string;
+  version?: number;
+}
+const sha = (value: unknown) =>
+  `sha256:${createHash('sha256').update(JSON.stringify(value)).digest('hex')}`;
+
+/** A step-up ceremony bound to one operation on one invitation version. */
+async function stepUp(verb: Verb, over: Target = {}, bound = true) {
+  const operation = `identity.platform_administrator.invitation_${verb}`;
+  const intent = over.intent ?? INTENT;
+  await elevations.grant(
+    {
+      tenantId: null,
+      userId: over.as ?? OPERATOR,
+      sessionId: 'session',
+      sessionGeneration: 1,
+    },
+    'PLATFORM_ROLE_GRANT',
+    { id: 'factor', version: 1 },
+    'PASSWORD_TOTP',
+    Date.now(),
+    bound
+      ? {
+          idempotencyKey: sha([operation, intent]),
+          evidenceDigest: sha({
+            operation,
+            tenant_id: over.tenant ?? TENANT_A,
+            invitation_id: over.id ?? INVITE,
+            intent_id: intent,
+            expected_version: over.version ?? 1,
+          }),
+        }
+      : undefined,
+  );
+  // The column defaults the database applies; the in-memory table has none.
+  const granted = db.session_elevations.rows.at(-1) as Row;
+  granted.revoked_at = null;
+  granted.consumed_at = null;
+}
+
+async function send(
   verb: Verb,
-  over: {
-    as?: string;
-    tenant?: string;
-    id?: string;
-    intent?: string;
-    version?: number;
-    aal?: string;
-  } = {},
+  over: Target & { aal?: string; extra?: Row } = {},
 ) {
   return request(app.getHttpServer())
     .post(
@@ -305,7 +360,20 @@ function call(
     .send({
       intent_id: over.intent ?? INTENT,
       expected_version: over.version ?? 1,
+      ...over.extra,
     });
+}
+
+/** Step up for exactly this request, then send it. */
+async function call(verb: Verb, over: Target & { aal?: string } = {}) {
+  await stepUp(verb, over);
+  return send(verb, over);
+}
+
+async function status(pending: Promise<request.Response>, code: number) {
+  const res = await pending;
+  expect(res.status).toBe(code);
+  return res;
 }
 
 const rows = () => db.identity_invitations.rows;
@@ -318,7 +386,7 @@ const auditActions = () => db.audit_logs.rows.map((r) => r.action);
 
 describe('INV-AUTHZ-352 the operator revokes an administrator invitation', () => {
   it('revokes exactly that invitation and audits it', async () => {
-    const res = await call('revoke').expect(200);
+    const res = await status(call('revoke'), 200);
     expect(res.body).toMatchObject({ id: INVITE, state: 'revoked' });
     expect(row(INVITE)).toMatchObject({
       state: 'revoked',
@@ -327,40 +395,40 @@ describe('INV-AUTHZ-352 the operator revokes an administrator invitation', () =>
     });
     expect(row(OTHER_INVITE).state).toBe('pending');
     expect(auditActions()).toEqual(['identity.invitation.revoked']);
-    expect(elevated).toHaveBeenCalledWith(
-      expect.anything(),
-      'PLATFORM_ROLE_GRANT',
-    );
+    expect(db.session_elevations.rows[0].consumed_at).toBeInstanceOf(Date);
   });
 
   it('answers a replay of the intent with the first outcome and audits once', async () => {
-    const first = await call('revoke').expect(200);
-    const again = await call('revoke').expect(200);
+    const first = await status(call('revoke'), 200);
+    const again = await status(call('revoke'), 200);
     expect(again.body).toEqual(first.body);
     expect(auditActions()).toEqual(['identity.invitation.revoked']);
   });
 
   it('refuses a stale version and an intent spent on another invitation', async () => {
-    await call('revoke', { version: 7 }).expect(409);
+    await status(call('revoke', { version: 7 }), 409);
     untouched();
-    await call('revoke').expect(200);
+    await status(call('revoke'), 200);
     const res = await call('revoke', { id: OTHER_INVITE });
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(row(OTHER_INVITE).state).toBe('pending');
   });
 
   it('still revokes in a restricted tenant: revocation only narrows', async () => {
-    await call('revoke', {
-      tenant: TENANT_RESTRICTED,
-      id: RESTRICTED_INVITE,
-    }).expect(200);
+    await status(
+      call('revoke', {
+        tenant: TENANT_RESTRICTED,
+        id: RESTRICTED_INVITE,
+      }),
+      200,
+    );
     expect(row(RESTRICTED_INVITE).state).toBe('revoked');
   });
 });
 
 describe('INV-AUTHZ-352 the operator re-issues an administrator invitation', () => {
   it('replaces the row in one transaction and shows the new link once', async () => {
-    const res = await call('reissue').expect(201);
+    const res = await status(call('reissue'), 201);
     expect(res.headers['cache-control']).toContain('no-store');
     expect(res.body).toMatchObject({ state: 'pending', link_shown: true });
     expect(res.body.setup_link).toContain('https://portal.example/');
@@ -388,8 +456,8 @@ describe('INV-AUTHZ-352 the operator re-issues an administrator invitation', () 
   });
 
   it('answers a replay with the replacement and no link', async () => {
-    const first = await call('reissue').expect(201);
-    const again = await call('reissue').expect(201);
+    const first = await status(call('reissue'), 201);
+    const again = await status(call('reissue'), 201);
     expect(again.body).toMatchObject({
       id: first.body.id,
       link_shown: false,
@@ -400,7 +468,7 @@ describe('INV-AUTHZ-352 the operator re-issues an administrator invitation', () 
 
   it('gives an expired pending invitation a fresh expiry', async () => {
     row(INVITE).expires_at = new Date(Date.now() - HOUR);
-    const res = await call('reissue').expect(201);
+    const res = await status(call('reissue'), 201);
     expect(Date.parse(res.body.expires_at as string)).toBeGreaterThan(
       Date.now() + 71 * HOUR,
     );
@@ -417,6 +485,55 @@ describe('INV-AUTHZ-352 the operator re-issues an administrator invitation', () 
 });
 
 describe.each<Verb>(['revoke', 'reissue'])(
+  'INV-AUTHZ-352 the step-up for %s is bound to that one request',
+  (verb) => {
+    const other: Verb = verb === 'revoke' ? 'reissue' : 'revoke';
+
+    it.each<[string, Target]>([
+      ['another invitation', { id: OTHER_INVITE }],
+      ['another tenant', { tenant: TENANT_B }],
+      ['another intent', { intent: INTENT_2 }],
+      ['another version', { version: 2 }],
+    ])('refuses a proof approved for %s', async (_name, approved) => {
+      await stepUp(verb, approved);
+      await status(send(verb), 403);
+      untouched();
+    });
+
+    it('refuses a proof approved for the other operation', async () => {
+      await stepUp(other);
+      await status(send(verb), 403);
+      untouched();
+    });
+
+    it('refuses a purpose-only elevation that binds no request', async () => {
+      await stepUp(verb, {}, false);
+      await status(send(verb), 403);
+      untouched();
+    });
+
+    it('refuses a field the proof did not cover', async () => {
+      await stepUp(verb);
+      await status(send(verb, { extra: { organization_id: SCHOOL_B } }), 403);
+      untouched();
+    });
+
+    it('spends the proof: the same request again needs a new ceremony', async () => {
+      await stepUp(verb);
+      expect((await send(verb)).status).toBeLessThan(300);
+      const after = JSON.stringify(rows());
+      await status(send(verb), 403);
+      expect(JSON.stringify(rows())).toBe(after);
+    });
+
+    it('a proof bound to a stale version reaches the compare-and-set and changes nothing', async () => {
+      await status(call(verb, { version: 7 }), 409);
+      untouched();
+    });
+  },
+);
+
+describe.each<Verb>(['revoke', 'reissue'])(
   'INV-AUTHZ-352 who may %s, and which invitation',
   (verb) => {
     it.each([
@@ -425,14 +542,13 @@ describe.each<Verb>(['revoke', 'reissue'])(
       ['an operator whose grant has expired', EXPIRED],
       ['a school administrator', ADMIN],
     ])('refuses %s with 403 and changes nothing', async (_name, as) => {
-      await call(verb, { as }).expect(403);
+      await status(call(verb, { as }), 403);
       untouched();
     });
 
     it('refuses without a verified second factor or a live step-up', async () => {
-      await call(verb, { aal: 'aal1' }).expect(403);
-      elevated.mockResolvedValue(false);
-      await call(verb).expect(403);
+      await status(call(verb, { aal: 'aal1' }), 403);
+      await status(send(verb, { intent: INTENT_2 }), 403);
       untouched();
     });
 
@@ -441,7 +557,7 @@ describe.each<Verb>(['revoke', 'reissue'])(
       ['a tenant that does not exist', { tenant: UNKNOWN_TENANT }],
       ['a staff invitation', { id: STAFF_INVITE }],
     ])('answers 404 for %s and changes nothing', async (_name, over) => {
-      await call(verb, over).expect(404);
+      await status(call(verb, over), 404);
       untouched();
     });
 

@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { deriveCohortClass } from './academic-cohort-class-derive.helper';
 import {
   COHORT_SELECT,
   CohortView,
@@ -42,9 +43,15 @@ export function write(
     if (replay) return replay;
     await assertCohortInputs(prisma, tenantId, org, dto);
     try {
-      const row = await prisma.$transaction((tx) => effect(tx, org, digest), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
+      // FR-005.b: the class and section commit with the version or not at all.
+      const row = await prisma.$transaction(
+        async (tx) => {
+          const version = await effect(tx, org, digest);
+          await deriveCohortClass(tx, tenantId, org, version);
+          return version;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
       return toCohortView(row);
     } catch (error) {
       if (error instanceof DomainException) throw error;

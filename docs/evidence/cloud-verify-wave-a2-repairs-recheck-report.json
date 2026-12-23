@@ -22,17 +22,32 @@
       "docker_free_specs": "137 of 137 pass (six scripts/*drift*, *replay* and known-list test files)",
       "substitute": "Not the gate: whole chain replayed in PGlite (745 files, 0 failures), prisma db pull, then scripts/lib/prisma-schema-drift.mjs, on c902fa6e and on head. Head adds one line, 'REVERSE extra_fk public.locale_policy_jurisdiction_intents(tenant_id)->public.tenants(id)', the same class as the sibling tables' tenant keys. Blocking drift is 46 on both (PGlite's stub auth schema and existing drift)."
     },
-    "8": { "state": "PASS", "last_line": "PASS", "note": "semgrep 1.172.0 (the CI pin), 0 findings, baseline 0" },
-    "36": { "state": "PASS", "last_line": "PASS: 627 Flutter test files — 0 orphans" },
-    "43": { "state": "PASS", "last_line": "PASS" },
-    "44": { "state": "PASS", "last_line": "PASS" },
+    "8": {
+      "state": "PASS",
+      "note": "Whole section. Semgrep ratchet (1.172.0, the CI pin): 0 findings, baseline 0, last line PASS. sec039 support-elevation PGlite proof exit 0; direct-database-call gate and its selftest PASS; agent-tool-config tests 27/27 and its seven mutations detected; symlink test 2/2; portal CSV encoding tests 85/85 and check exit 0."
+    },
+    "36": {
+      "state": "PASS",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    "43": {
+      "state": "PASS",
+      "last_line": "PASS"
+    },
+    "44": {
+      "state": "PASS",
+      "last_line": "PASS"
+    },
     "own_tests": {
       "state": "PASS",
       "changed_files": "jurisdiction repo-contract 21/21, jurisdiction spec 19/19, single-writer repo-contract 3/3, participation db repo-contract 9/9, draft store spec 20/20, lifecycle spec 6/6",
       "reaching_files_spec": "Test Suites: 194 passed, 194 total; Tests: 1518 passed, 1518 total (src/analytics, src/locale-policy, src/common/domain-persistence-contract)",
       "reaching_files_repo_contract": "Test Suites: 7 passed, 7 total; Tests: 59 passed, 59 total (same three folders, jest.repo-contract.config.js)"
     },
-    "type_check": { "state": "PASS", "note": "backend tsc --noEmit exit 0; the seven changed test and spec-helper files, which tsconfig excludes, also exit 0 with a temporary config (removed)" }
+    "type_check": {
+      "state": "PASS",
+      "note": "backend tsc --noEmit exit 0; the seven changed test and spec-helper files, which tsconfig excludes, also exit 0 with a temporary config (removed)"
+    }
   },
   "criteria": [
     {
@@ -58,7 +73,7 @@
     {
       "criterion": "5. The tenant-delete guard cannot be used to delete history while the tenant exists",
       "result": "HOLDS",
-      "evidence": "bp_locale_tenant_intent_guard is bound only to the intent table; it is SECURITY INVOKER with an empty search_path. Only postgres and service_role hold DELETE, both bypass row security and can read tenants, and tenants does not FORCE row security. For both roles, delete, update of tenant_id, DELETE in a CTE, MERGE DELETE, TRUNCATE, TRUNCATE tenants CASCADE and a temp-table named tenants were all refused and the planted row survived. Mutants killed: admit every delete; admit while the tenant exists; admit every update; no truncate trigger; profile drafts given the tenant guard."
+      "evidence": "bp_locale_tenant_intent_guard is bound only to the intent table; it is SECURITY INVOKER with an empty search_path. On the replayed PGlite chain (hosted roles were not measured) only postgres and service_role hold DELETE, both bypass row security and can read tenants, and tenants does not FORCE row security. For both roles, delete, update of tenant_id, DELETE in a CTE, MERGE DELETE, TRUNCATE, TRUNCATE tenants CASCADE and a temp-table named tenants were all refused and the planted row survived. Mutants killed: admit every delete; admit while the tenant exists; admit every update; no truncate trigger; profile drafts given the tenant guard."
     },
     {
       "criterion": "6. Regression: the changed specs, and the ratchets [36], [43], [44] and section [8]",
@@ -77,10 +92,12 @@
     "JOIN, clears [17]: after that, move the pins in supabase/migrations/tests/preflight-g3-4.helper.mjs:348 (176, measured 200) and :361 (316 tables, re-measure), then rerun [17] with Docker, and [60].",
     "JOIN, introduced by 5360e674b9: backend/openapi.json is stale, so node scripts/check-openapi-freshness.mjs fails (not a merge-bar section). The only difference is nullable: true on ParticipationDefinitionVersionView.approvedBy; adding that line made the check pass (restored after). packages/dart-sdk/lib/src/model/participation_definition_version_view.dart:58 still says 'String get approvedBy'. Regenerate, or keep the field non-null: no client can receive null today, because the list filters approved_by not null (participation-definition-reads.helper.ts:74), so the old ?? '' was unreachable and the new FR-017 test feeds a row the real query excludes.",
     "INV-STRUCT-013 rules do not report tx['table'].create, tx.table?.create, a destructured or aliased delegate, or raw SQL. The clause names the alias and raw SQL, not bracket or optional-chain calls. Nested relation writes are outside the rule patterns and were not planted. A text search of non-test backend/src for bracket, optional-chain, alias, raw SQL and nested-write forms on the three tables found none.",
-    "Any database that applied the wave's earlier migration text must be rebuilt: CREATE TABLE IF NOT EXISTS would not add the CHECK, and the draft inputs column would stay jsonb. Whether such a database exists was not checked."
+    "Any database that applied the wave's earlier migration text must be rebuilt: CREATE TABLE IF NOT EXISTS would not add the CHECK, and the draft inputs column would stay jsonb. Whether such a database exists was not checked.",
+    "LC-007 says no table holds both platform-wide and per-tenant rows. A jurisdiction write also records an audit fact in control_plane_audit_facts (applyOnce in locale-policy-control-intent.helper.ts), which has no tenant_id (schema.prisma model control_plane_audit_facts) and is classed PLATFORM_CONTROL_PLANE: the fact names a tenant record by resource_id only. This predates the repairs and no tenant route was seen to read it, so it does not block. Either say in LC-007 that audit facts are excepted, or store the tenant."
   ],
   "not_done": [
     "[17] real PostgreSQL 17 proofs and [60] replay: need Docker.",
+    "[17]: only scripts/run-migration-regression-gate.sh was run; the section's other commands were not (the section is red either way).",
     "Concurrency: PGlite serves one connection, so no two-session race was run.",
     "LC-008's table of refusing records was checked only for the jurisdiction profile rows and the participation draft (existing tests); the claim about measurement with pull request 930 applied was not reproduced.",
     "Lint was not run (not a merge-bar section)."

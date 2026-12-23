@@ -171,6 +171,7 @@ async function main() {
   // tables beyond 86ec3c0dc9's measured 308; no ACL/RLS assertion changes.
   // 319 = 318 + access_write_fences, counted by the closure since train 10 (dev b1381a0371; not at
   // c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner confirms before main.
+  // Review file: merge-receipts/verifier-inbox-pins-811e048e38.json.
   assert.equal(census.tables.length, 319);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));

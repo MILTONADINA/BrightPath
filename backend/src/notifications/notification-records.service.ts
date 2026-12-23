@@ -7,6 +7,7 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import { withholdRestrictedPreviews } from './notification-message-preview.helper';
 
 @Injectable()
 export class NotificationRecordsService {
@@ -36,7 +37,12 @@ export class NotificationRecordsService {
       this.prisma.notifications.count({ where: whereClause }),
     ]);
     const page = toCursorPage(notifications, limit, total);
-    const data: Notification[] = page.data.map((n) => ({
+    const visible = await withholdRestrictedPreviews(
+      this.prisma,
+      tenantId,
+      page.data,
+    );
+    const data: Notification[] = visible.map((n) => ({
       id: n.id,
       tenantId,
       userId: n.recipient_id,

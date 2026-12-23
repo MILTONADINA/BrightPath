@@ -165,6 +165,15 @@ const TEACHER_OF_SCHOOL: RoleRow[] = [
   { role: 'teacher', organization_id: SCHOOL },
 ];
 
+/**
+ * The session also holds a role in a sibling school, so the session's roles
+ * differ from the captured tuple's while the tuple still matches SCHOOL.
+ */
+const TEACHER_HERE_PARENT_ELSEWHERE: RoleRow[] = [
+  { role: 'teacher', organization_id: SCHOOL },
+  { role: 'parent', organization_id: OTHER_SCHOOL },
+];
+
 describe(`${ROW}: offline-changed state is not authority on reconnect`, () => {
   it(`${ROW}: authorization raised in the offline cache has no effect and the intent is kept`, async () => {
     const h = await harness(TEACHER_OF_SCHOOL);
@@ -235,7 +244,7 @@ describe(`${ROW}: offline-changed state is not authority on reconnect`, () => {
   ])(
     `${ROW}: %s from the offline cache is refused at the boundary and the legitimate intent still commits once`,
     async (_label, cached) => {
-      const h = await harness(TEACHER_OF_SCHOOL);
+      const h = await harness(TEACHER_HERE_PARENT_ELSEWHERE);
 
       const err = await domainError(received(body(['teacher'], cached)));
 
@@ -243,10 +252,25 @@ describe(`${ROW}: offline-changed state is not authority on reconnect`, () => {
       expect(h.prisma.$transaction).not.toHaveBeenCalled();
       expect(h.intents).toEqual([]);
 
-      await h.service.submit(await received(body(['teacher'])), USER, TENANT, [
-        'teacher',
-      ]);
+      const send = async () =>
+        h.service.submit(await received(body(['teacher'])), USER, TENANT, [
+          'teacher',
+          'parent',
+        ]);
+      await send();
+      await expect(send()).resolves.toEqual({ success: true });
+
       expect(h.upsert).toHaveBeenCalledTimes(1);
+      // The write runs under the verified session's roles, never the cache's.
+      expect(h.upsert).toHaveBeenCalledWith(
+        'attendance_records',
+        expect.objectContaining({ id: RECORD_ID }),
+        USER,
+        TENANT,
+        ['teacher', 'parent'],
+        expect.anything(),
+        expect.any(Function),
+      );
       expect(h.intents).toEqual([
         expect.objectContaining({
           intent_id: INTENT_ID,

@@ -1,0 +1,289 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: PBR-5's lapse exemption never ends, so a once-lapsed school can skip periods and keep full access; PBR-3 is not built; the stack turns gates [62] [72] [73] red on dev and the two new tables have no Prisma model. No tenant leak, authority change or admission found.",
+  "head": "7549ba43527b6bcda084f441e8030b2a3bb4dc69",
+  "base": "d366ff9af35dee758c8ccda38d7aa4c1d64f6ad9",
+  "findings": [
+    {
+      "file": "backend/src/platform-billing/billing-payment.helper.ts",
+      "line": 51,
+      "clause": "PBR-5 (features/feature-93, FR-010)",
+      "severity": "high",
+      "command": "temporary spec src/platform-billing/zz-verifier-probe.spec.ts on the in-memory fixture, removed after: pnpm --filter backend exec jest src/platform-billing/zz-verifier-probe.spec.ts --maxWorkers=2",
+      "last_line": "PROBE paid period 6 only; periods 3 and 5 still unpaid {\"periods\":6,\"paid\":[\"2\",\"4\",\"6\"],\"standing\":\"full\"} ; control (opening period paid, period 2 skipped): {\"paid\":[\"1\",\"3\"],\"standing\":\"read_only\"}",
+      "what": "The lapse exemption never ends. The opening period stays unpaid for good, so EVERY later payment of a current period is marked endsTrialLapse, and billing-standing.helper.ts:33-43 then drops all earlier dues. A school that once lapsed its trial can skip every other period (or many in a row), pay only the current one and return to full access each time. A school that never lapsed stays read_only for the same skip. PBR-5 is about a lapsed trial school regaining access; after it has recovered, a later missed period should block until paid, as for any school. No committed test pays a second time after recovery. Repair: the marker is set only while no earlier payment has already ended the lapse (and add that test)."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-period.store.ts",
+      "line": 40,
+      "clause": "PBR-3 (FR-007)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/platform-billing/billing-period.service.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total (includes, at line 211, the assertion that a second school is refused BILLING_SCHOOL_SUBSCRIPTION_CONFLICT)",
+      "what": "Rule 3 is not built: a second school of a tenant is still refused and cannot be billed. No failing or passing test for PBR-3 is committed. The builder reports this honestly (verdict PARTIAL, owner_must_add); the reason given (canonical renewal keeps one term chain per subscription, outside the lane) matches the code read. The acceptance criterion is open."
+    },
+    {
+      "file": "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql",
+      "line": 0,
+      "clause": "INV-TENANCY-010, INV-TENANCY-029, INV-TENANCY-030; gates [62] [72] [73]",
+      "severity": "high",
+      "command": "gate sections [62] [72] [73] of scripts/ci-local-gates.sh, run on a local scratch merge of this head into origin/dev (never pushed)",
+      "last_line": "[62] new violation platform_billing_periods: no-rls ; [72] NEW FR-008 UNREGISTERED_JSON_EXTENSION platform_billing_periods.snapshot ; [73] platform_billing_standing_revisions: POLICY_MISSING - no CREATE POLICY",
+      "what": "The piece does not stand alone against origin/dev. Those three gates are green on dev ([73] has one older mutation-proof failure there, 38/39) and go red with this stack (35/39). The cause is this migration, which came with the base pieces, not the builder's own commits: it enables row security through a DO/EXECUTE loop, creates no policy, declares no restore note or closed catalogue class. The builder's own migration adds nothing to these reds. The file is not on dev yet; [73] reads each new file statically, so a later forward migration cannot clear it."
+    },
+    {
+      "file": "supabase/migrations/20261223093000_platform_billing_provisional_rules.sql",
+      "line": 43,
+      "clause": "gate [60] (INV-DATA-001); new-table check S5",
+      "severity": "high",
+      "command": "node scripts/check-new-table.mjs --base d366ff9a",
+      "last_line": "FAIL  S5 Prisma model  [backend/prisma/schema.prisma [60] [72]]  (for platform_billing_quotes and for platform_billing_quote_charges)",
+      "what": "Both new tables have no Prisma model. scripts/migration-replay-known-reverse-tables.txt states that a new table without a model fails gate [60]; the replay itself needs Docker and was not run, so the [60] red is read from that rule, the S5 red is run. The builder lists it under owner_must_add (schema.prisma is outside the lane). Adding the models may also make [72] ask for a JSON extension registration for platform_billing_quotes.snapshot."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-quote.helper.ts",
+      "line": 99,
+      "clause": "PBR-2: 'If canonical renewal refuses the term, nothing is frozen'",
+      "severity": "medium",
+      "command": "mutant: delete assertRenewable(store, quote.snapshot); run the rules, handoff, chain, trial-payment and period-repair files",
+      "last_line": "Tests: 20/20, 13/13, 6/6, 6/6, 12/12 passed (mutant survives all five)",
+      "what": "A stated clause of PBR-2 has no test. The code is right today: a probe with cancel_at_period_end set between quote and payment gave BILLING_RENEWAL_STATE_NOT_RENEWABLE, 0 periods, 1 recorded charge. Without the line a period would be frozen for a cancelled subscription and nothing would notice."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-period.store.ts",
+      "line": 133,
+      "clause": "PBR-1 (published calendar of the school's country); check 4",
+      "severity": "medium",
+      "command": "two mutants: 'country=$1' and 'published_at <= $3' each replaced by an always-true expression; pnpm --filter backend exec jest src/platform-billing/billing-provisional-rules.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-provisional.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests: 20 passed, 20 total ; Tests: 6 passed, 6 total (both mutants survive both files)",
+      "what": "termContaining is new and neither predicate is tested. Without them a Kenyan school could be billed from another country's calendar, or from a term not yet published, with every test green. Both fixtures hold one country and only published rows."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-payment.helper.ts",
+      "line": 51,
+      "clause": "PBR-5: only a lapsed trial school",
+      "severity": "medium",
+      "command": "mutant: drop '!openingPaid &&'; run the rules, service, period-repair and handoff files",
+      "last_line": "Tests: 20/20, 6/6, 12/12, 13/13 passed (mutant survives)",
+      "what": "The guard that keeps the lapse exemption away from schools that paid their opening period is untested. Without it any school could skip a period by paying a later one."
+    },
+    {
+      "file": "features/feature-93-workflow-account-release-recovery.md",
+      "line": 112,
+      "clause": "builder brief, update of 2026-12-23 02:11",
+      "severity": "medium",
+      "command": "grep -rn \"decided by the CTO\" features/feature-93-workflow-account-release-recovery.md",
+      "last_line": "no match; 'PROVISIONAL: awaiting the owner' appears on all five rules",
+      "what": "The brief requires each rule to be marked 'decided by the CTO under the owner's delegation of 2026-12-23' in place of the PROVISIONAL words. Spec, migration header and report still say provisional and awaiting the owner. The update was committed on the briefs branch at 08:14:57 UTC, after the builder's first commit (08:04:40 UTC), so the builder likely never saw it."
+    },
+    {
+      "file": "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts",
+      "line": 119,
+      "clause": "PBR-4: the paid-until date never moves back (FR-011)",
+      "severity": "medium",
+      "command": "read of the code (not probed)",
+      "last_line": "current_period_end: effectiveAt",
+      "what": "A cancellation with an earlier effective time still moves the paid-until date back. Outside the builder's lane, stated as not covered in the spec and report; the rule as ruled is not met on this path. Other writers of current_period_end outside school billing were not judged."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-quote.store.ts",
+      "line": 22,
+      "clause": "check 2 (predicate proof)",
+      "severity": "low",
+      "command": "eight mutants removing tenant, school or subscription predicates; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-provisional.repo-contract.test.ts --maxWorkers=2 ; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-isolation.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "only 'all three predicates removed from BillingQuoteStore.all' fails a test (1 failed, 5 passed); each single removal, all chargedQuote removals and the MAX(term_no) tenant removal pass",
+      "what": "Every new school-data query carries its predicates. No single one can be shown by a test: the subscription foreign key makes them redundant in any row the schema allows, and a foreign charge is refused either way. Defence in depth, not a leak."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-quote.helper.ts",
+      "line": 56,
+      "clause": "untested guards",
+      "severity": "low",
+      "command": "mutants: drop BILLING_PERIOD_NOT_NEXT in quoteTrial; drop price.version from the quote identity; findLast->find and drop the opening-period check for PBR-5; drop the TRUNCATE trigger on quote charges",
+      "last_line": "all survive the files that cover them",
+      "what": "Small guards with no test of their own."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-quote.helper.ts",
+      "line": 93,
+      "clause": "PBR-2 design",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest src/platform-billing/billing-provisional-rules.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 20 passed, 20 total (includes 'locks the quoted count and price once paid': quoted 1 learner, roster 2000, charged the quoted figure)",
+      "what": "A quote never expires. A school can prepare with few learners, add more, then pay the old quote during the trial (or after it while no period is open) and lock the low figure. The builder discloses this. Whether 'locks only when paid' allows it is for the CTO."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-period.store.ts",
+      "line": 134,
+      "clause": "PBR-1",
+      "severity": "low",
+      "command": "read of the code (not probed)",
+      "last_line": "ORDER BY published_at DESC, version DESC, starts_at DESC LIMIT 1",
+      "what": "termContaining picks the newest published row that CONTAINS the instant. If a newer calendar version moves a term so the trial end falls outside it, a superseded version's term still prices the period."
+    },
+    {
+      "file": "supabase/migrations/20261223093000_platform_billing_provisional_rules.sql",
+      "line": 15,
+      "clause": "check 9",
+      "severity": "low",
+      "command": "PostgreSQL 16.16 scratch cluster: CREATE TABLE from 20261222194000, then pg_get_constraintdef of the name ending check7",
+      "last_line": "platform_billing_periods_snapshot_check7 :: CHECK (amountMinor = GREATEST(rateMinor * learners, minimumMinor))",
+      "what": "Not purely additive: one check constraint is replaced. No row changes, the replacement is equal for every row without a pro-ration, and the generated name is confirmed on a real server (the builder had confirmed it on PGlite only)."
+    },
+    {
+      "file": "backend/src/platform-billing/",
+      "line": 0,
+      "clause": "brief: module is registered",
+      "severity": "low",
+      "command": "ls backend/src/platform-billing/*.module.ts",
+      "last_line": "No such file or directory",
+      "what": "No Nest module registers platform billing and nothing outside the folder imports it; only tests construct BillingPeriodService. Inherited from the base pieces and consistent with 'nothing admitted'."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "PBR-1",
+      "result": "PASS, with two untested calendar predicates",
+      "proof": "mutants round-down (4 tests fail), part day dropped (1), pro rata without a trial (2), database amount formula dropped (chain 1 fails); restored"
+    },
+    {
+      "criterion": "PBR-2",
+      "result": "PASS, with one untested clause (refused renewal)",
+      "proof": "mutants charge not recorded (3 fail), amount mismatch pays (1), quote evidence unchecked (1), quote after trial end (1), trial routing off (2), quote charge window dropped (1), quotes RLS off / append-only off / UPDATE granted (chain 1 each); restored"
+    },
+    {
+      "criterion": "PBR-3",
+      "result": "FAIL: not built",
+      "proof": "no test; second school still refused"
+    },
+    {
+      "criterion": "PBR-4",
+      "result": "PASS for settlement; cancellation path open",
+      "proof": "mutant 'always move the date' fails saas-collection.paid-until.spec.ts; restored"
+    },
+    {
+      "criterion": "PBR-5",
+      "result": "FAIL: recovery works, but the exemption is permanent",
+      "proof": "mutants no recovery (3 fail), old debts still block (3), ended period counts (1) are killed; probe shows repeat skipping keeps full access"
+    },
+    {
+      "criterion": "check 1: each criterion's test fails without the change",
+      "result": "FAIL",
+      "proof": "PBR-3 has no test; see PBR-1, 2, 4, 5 above"
+    },
+    {
+      "criterion": "check 2: tenant and school predicates",
+      "result": "PASS (presence); single removals are not detectable",
+      "proof": "see the low finding on billing-quote.store.ts; billing_term_calendars is a global reference table scoped by country"
+    },
+    {
+      "criterion": "check 3: a role name never grants",
+      "result": "PASS (nothing to grant)",
+      "proof": "added product lines contain no role, capability or flag; the only matches are the database SET ROLE in a test runner"
+    },
+    {
+      "criterion": "check 4: unbound or erroring source refuses",
+      "result": "PASS, predicates of the new calendar read untested",
+      "proof": "no published term refuses BILLING_TERM_CALENDAR_UNPUBLISHED; unverified payment refuses; errors propagate"
+    },
+    {
+      "criterion": "check 5: nobody acts on themselves",
+      "result": "NOT APPLICABLE",
+      "proof": "no actor input; actor_kind is fixed to 'job' by a database check"
+    },
+    {
+      "criterion": "check 6: stable codes, no protected identifier",
+      "result": "PASS",
+      "proof": "every new refusal is refuse() with a constant BILLING_* code"
+    },
+    {
+      "criterion": "check 7: no cast, suppression, weakened test or lowered baseline",
+      "result": "PASS",
+      "proof": "no as any / as unknown / eslint-disable / ts-ignore / skip / only / todo added; two JSON.parse type assertions in test files; no baseline, floor, pin, script or workflow changed; the changed assertions in trial-payment, period-repair and the isolation runner are rewrites forced by PBR-2, not weaker (the repair test still kills 'remind before start')"
+    },
+    {
+      "criterion": "check 8: nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "no module, route, catalogue, profile, capability, role or flag change; build reports the operation catalogue matches"
+    },
+    {
+      "criterion": "check 9: additive migration, RLS on new tables, no row moved",
+      "result": "PASS with a note",
+      "proof": "one check constraint replaced (low finding); both new tables have static RLS and a deny policy; no UPDATE or DELETE of rows"
+    },
+    {
+      "criterion": "check 10: every changed file in the lane",
+      "result": "PASS",
+      "proof": "platform-billing/**, saas-collection*, feature 93, one new migration, the report"
+    }
+  ],
+  "gates": {
+    "how": "each section of scripts/ci-local-gates.sh run unchanged with the script's own helper functions; reds rerun at d366ff9a, origin/dev and a scratch merge. No baseline, allow or exception entry added.",
+    "green_at_head": {
+      "1": "PASS (1330 files)",
+      "2": "PASS: 8231 source files scanned with four per-tree floors",
+      "5": "PASS (1/1, floor 1)",
+      "5a": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+      "10": "PASS (15454 backend, 8407 portal, 797 flutter, 605 edge files scanned)",
+      "14": "PASS",
+      "16": "PASS",
+      "34b": "PASS (improved)",
+      "36": "PASS: 627 Flutter test files, 0 orphans (at this head [36] scans portal and Flutter, not backend)",
+      "37": "PASS: 19825 source files, every role-rank call site is declared",
+      "43": "PASS",
+      "47": "PASS: 3097 Prisma date/money native types match 474 applied tables",
+      "52": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+      "55": "PASS: 14586 executable sources contain no direct schema/privilege execution bypass",
+      "57": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "64": "PASS (11/11, floor 11)",
+      "67": "PASS (17 tests, floor 17)",
+      "69": "check-migration-order: PASS (738 migrations at HEAD, 3 added vs merge base)",
+      "83": "PASS (2/2, floor 2)",
+      "86": "PASS: INV-VERIFY-001, 107 gates",
+      "87": "PASS (8/8, floor 8)",
+      "88": "PASS: 738 migrations replayed; 0 gated by tenant identity alone",
+      "90": "PASS",
+      "91": "Tests: 17 passed, 17 total",
+      "92": "PASS (1/1, floor 1)",
+      "97": "PASS (70 tracked entries)",
+      "99": "security inventories: current",
+      "15a (backend part)": "lint:ci exit 0",
+      "tsc": "exit 0",
+      "backend build": "PASS: backend build artifact is complete (8018 source modules, 8018 emitted modules)"
+    },
+    "red_from_this_stack": {
+      "62": "new violation platform_billing_periods: no-rls (green on dev, red on the merge)",
+      "72": "NEW FR-008 UNREGISTERED_JSON_EXTENSION platform_billing_periods.snapshot (green on dev, red on the merge)",
+      "73": "POLICY_MISSING - no CREATE POLICY; mutation proof 35/39 (dev alone 38/39)"
+    },
+    "red_not_from_this_piece": {
+      "8": "2 new semgrep fingerprints in two portal test files; merge with dev: 0 findings, green",
+      "11": "detector found only 175 assertion-free blocks (floor 2075); same at d366ff9a; merge green",
+      "38": "Tests: 1 failed, 38 passed (finance SEC-046 http spec); same at d366ff9a; merge 41/41",
+      "41": "11 FAIL lines identical at d366ff9a; the 8 on the merge are identical to origin/dev",
+      "44": "cross-surface source-only proof debt (release catalogue, portal, Flutter files); same at d366ff9a; merge green",
+      "68": "2 reference-name findings in portal evidence files; same at d366ff9a; merge green",
+      "89": "finance-student-statement.guard.ts has no admission proof; same at d366ff9a; merge green",
+      "84": "whole repo-contract suite: 540 passed, 1 failed (surface-repo-conformance openapi digest); the same test fails at d366ff9a and passes 18/18 on the merge",
+      "6": "compile and build are green. Five sub-suites of the section fail: four for missing tools here (initdb not on PATH, /usr/bin/ssh-keygen absent) and the release artifact HTTP census (2751 !== 2756 routes), not run at base or merge; the piece adds no controller or module, so it cannot change the route count"
+    }
+  },
+  "standalone": {
+    "against": "origin/dev 44978dfb",
+    "commits": 31,
+    "files": 41,
+    "insertions": 8013,
+    "deletions": 2,
+    "behind": 130,
+    "merge": "git merge-tree: no conflict",
+    "migrations": "check-migration-order --base origin/dev: PASS, 3 migrations added",
+    "module": "not registered (see low finding)"
+  },
+  "not_done": [
+    "Docker: gate [60] real replay and drift diff, gate [17] PostgreSQL migration suites, canonical backend verification, the /verify battery.",
+    "The whole backend unit suite and coverage (only the files covering the change, the lifecycle folder, the repo-contract suite and the jest runs inside gate sections).",
+    "No concurrency proof on real PostgreSQL for quote payments (PostgreSQL 16 was used only to read the constraint name).",
+    "Portal, marketing and Flutter sections that no changed file feeds (portal lint and typecheck included).",
+    "No staging, hosted service, real payment provider, price list or published calendar."
+  ]
+}

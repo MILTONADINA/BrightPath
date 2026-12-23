@@ -1,5 +1,6 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { withProgrammeNamesInForce } from './university-programme-in-force.helper';
 
 function organizationWhere(context: UniversityAuthorizationContext) {
   return context.organizationScope.tenantWide
@@ -121,21 +122,29 @@ export async function universityResearchProjects(
   }));
 }
 
-export function universityThesisSubmissions(
+export async function universityThesisSubmissions(
   prisma: PrismaService,
   context: UniversityAuthorizationContext,
 ) {
   const { tenantId } = context;
-  return prisma.thesis_submissions.findMany({
+  const rows = await prisma.thesis_submissions.findMany({
     where: {
       tenant_id: tenantId,
       students: { tenant_id: tenantId, ...organizationWhere(context) },
     },
     include: {
       students: { select: { first_name: true, last_name: true } },
-      academic_programs: { select: { name: true } },
+      academic_programs: {
+        select: {
+          name: true,
+          academic_departments: {
+            select: { faculties: { select: { organization_id: true } } },
+          },
+        },
+      },
     },
     orderBy: { created_at: 'desc' },
     take: 100,
   });
+  return withProgrammeNamesInForce(prisma, tenantId, rows);
 }

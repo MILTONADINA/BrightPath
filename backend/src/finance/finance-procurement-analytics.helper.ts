@@ -7,10 +7,6 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { procurementOrganizationWhere } from './procurement-organization-scope.helper';
 import { PROCUREMENT_UNIT_KEY } from './procurement-applied-schema.helper';
 import { usageCounterNumber } from './usage-counter-value.helper';
-import {
-  addGovernedSpend,
-  governedInForce,
-} from './procurement-governance-read.helper';
 
 export interface ProcurementMoneyBucket {
   currency: string;
@@ -75,16 +71,11 @@ export async function procurementStats(
       }),
       procurementAnalytics(prisma, tenantId, scope),
     ]);
-  // FR-033: published records in force count beside the rows held before.
-  const [governedOrders, governedSuppliers] = await Promise.all([
-    governedInForce(prisma, tenantId, scope, 'PURCHASE_ORDER'),
-    governedInForce(prisma, tenantId, scope, 'SUPPLIER'),
-  ]);
   return {
     pendingRequisitions: pending,
     approvedRequisitions: approved,
-    activePOs: activePOs + governedOrders.length,
-    suppliers: suppliers + governedSuppliers.length,
+    activePOs,
+    suppliers,
     ...analytics,
   };
 }
@@ -141,13 +132,6 @@ export async function procurementAnalytics(
       }),
     ]);
 
-  const governedOrders = await governedInForce(
-    prisma,
-    tenantId,
-    scope,
-    'PURCHASE_ORDER',
-    now,
-  );
   const ranked = [...categories].sort(
     (a, b) => b._count._all - a._count._all,
   )[0];
@@ -156,21 +140,14 @@ export async function procurementAnalytics(
 
   return {
     creationCurrency,
-    monthlySpendByCurrency: addGovernedSpend(
-      spendRows
-        .filter(
-          (row): row is SpendRow & { unit_code: string } => !!row.unit_code,
-        )
-        .map((row) => ({
-          currency: row.unit_code,
-          amount: new Prisma.Decimal(
-            row.amount as Prisma.Decimal.Value,
-          ).toFixed(2),
-        })),
-      governedOrders,
-      monthStart,
-      nextMonthStart,
-    ),
+    monthlySpendByCurrency: spendRows
+      .filter((row): row is SpendRow & { unit_code: string } => !!row.unit_code)
+      .map((row) => ({
+        currency: row.unit_code,
+        amount: new Prisma.Decimal(row.amount as Prisma.Decimal.Value).toFixed(
+          2,
+        ),
+      })),
     unmeasuredMonthlyOrders: usageCounterNumber(legacy?.row_count ?? 0n),
     avgApprovalDays:
       rawDays === null || rawDays === undefined

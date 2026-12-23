@@ -13,11 +13,6 @@ import {
   PURCHASE_ORDERS_UNAPPLIED_OMIT,
   PURCHASE_REQUISITIONS_UNAPPLIED_OMIT,
 } from './procurement-applied-schema.helper';
-import {
-  governedInForce,
-  governedOrderRows,
-  presentGovernedSupplier,
-} from './procurement-governance-read.helper';
 
 const numericRating = (value: unknown) => Number(value ?? 0); // justified: dimensionless supplier rating projected for display, never money.
 
@@ -74,26 +69,7 @@ export async function listCompletePurchaseOrders(
       }),
     { pageSize: 200, ceiling: 5_000 },
   );
-  const held = await presentPurchaseOrders(prisma, tenantId, rows, actorScope);
-  const governed = await governedOrderRows(
-    prisma,
-    tenantId,
-    actorScope,
-    async (ids) => {
-      const suppliers = await prisma.suppliers.findMany({
-        where: {
-          id: { in: ids },
-          tenant_id: tenantId,
-          ...procurementOrganizationWhere(actorScope),
-        },
-        // At most one row per named id, so none can be cut off.
-        take: ids.length,
-        select: { id: true, name: true },
-      });
-      return new Map(suppliers.map((row) => [row.id, row.name]));
-    },
-  );
-  return [...governed, ...held];
+  return presentPurchaseOrders(prisma, tenantId, rows, actorScope);
 }
 
 export async function listCompleteSuppliers(
@@ -115,7 +91,7 @@ export async function listCompleteSuppliers(
       }),
     { pageSize: 500, ceiling: 10_000 },
   );
-  const held = rows.map((supplier) => ({
+  return rows.map((supplier) => ({
     id: supplier.id,
     tenant_id: supplier.tenant_id,
     organization_id: supplier.organization_id ?? null,
@@ -126,15 +102,4 @@ export async function listCompleteSuppliers(
     rating: supplier.rating != null ? numericRating(supplier.rating) : null,
     is_active: supplier.is_active ?? true,
   }));
-  const governed = await governedInForce(
-    prisma,
-    tenantId,
-    actorScope,
-    'SUPPLIER',
-  );
-  if (!governed.length) return held;
-  return [
-    ...held,
-    ...governed.map((row) => presentGovernedSupplier(tenantId, row)),
-  ].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }

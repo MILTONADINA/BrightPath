@@ -48,8 +48,6 @@ import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-c
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
-import { FinanceGovernanceController } from '../../finance/finance-governance.controller';
-import { ProcurementGovernanceController } from '../../finance/procurement-governance.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
@@ -91,8 +89,6 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'FinanceGovernanceHandlerGrant' // role scope, then the service's current school grant
-  | 'ProcurementRoleScope' // role scope; publication also needs a school-named approver
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
@@ -115,10 +111,6 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
-  // Feature 19: three fund/provider and three procurement routes, catalogued
-  // DISABLED; their rows are in the G3.3 per-operation spec.
-  FinanceGovernanceHandlerGrant: 3,
-  ProcurementRoleScope: 3,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
@@ -126,8 +118,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-// Finance governance adds six: 122 -> 128 (measured on the integrated tree).
-const CATALOGUED_TENANT_ROUTES = 128;
+const CATALOGUED_TENANT_ROUTES = 122;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -164,10 +155,6 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'AssetCapabilityHandler';
   if (r.controller === FinanceRefundsController)
     return 'LegacyRefundDelegation';
-  if (r.controller === FinanceGovernanceController)
-    return 'FinanceGovernanceHandlerGrant';
-  if (r.controller === ProcurementGovernanceController)
-    return 'ProcurementRoleScope';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
   return 'NONE';

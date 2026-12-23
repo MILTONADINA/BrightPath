@@ -150,14 +150,10 @@ describe('adjudication repro: plan delete reports success before audit persists 
 
   beforeEach(async () => {
     prisma = {
-      plan_catalog: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'plan-1' }),
-        update: jest.fn().mockResolvedValue({ id: 'plan-1' }),
+      subscription_plans: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'plan-1', name: 'Gold' }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValueOnce([{ display_name: 'Gold', is_active: true }])
-        .mockResolvedValueOnce([{ used: false }]),
       audit_logs: {
         create: jest.fn(
           () => new Promise<void>((resolve) => (resolveAudit = resolve)),
@@ -183,7 +179,7 @@ describe('adjudication repro: plan delete reports success before audit persists 
       settled = true;
     });
     await new Promise((r) => setImmediate(r));
-    expect(prisma.plan_catalog.update).toHaveBeenCalled();
+    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalled();
     expect(settled).toBe(false);
     resolveAudit();
     await pending;

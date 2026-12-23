@@ -58,7 +58,9 @@ import {
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
 // Wiring wave a2 adds eight routes on top: 3244 -> 3252 (measured).
-const COMPILED_BINDINGS = 3252;
+// School capability grant and withdrawal routes (pull request 1003), whose pins
+// had not moved: 3252 -> 3254 (measured).
+const COMPILED_BINDINGS = 3254;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -83,7 +85,8 @@ const COMPILED_BINDINGS = 3252;
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 172 -> 180 (measured).
-const TYPED_CATALOGUE_BINDINGS = 180;
+// The two school capability grant bindings (pull request 1003): 180 -> 182.
+const TYPED_CATALOGUE_BINDINGS = 182;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

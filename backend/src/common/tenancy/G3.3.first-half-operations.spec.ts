@@ -359,6 +359,8 @@ function store(): Store {
         conversation_id: CONVERSATION_REF,
         purpose: 'guardian_messaging',
         locale: 'en',
+        // Feature 09: dispatch admits a published audience only.
+        published_by: 'school-named-publisher',
       },
     ]),
     conversation_messages: table([

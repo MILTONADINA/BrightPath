@@ -1,6 +1,10 @@
 import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Prisma } from '@prisma/client';
 import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
+import {
+  confirmedEmailAndDutyReads,
+  pairWithin,
+} from '../auth/duty-conflicts/duty-reads.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import { acceptIdentityInvitation } from './identity-invitation-accept.helper';
@@ -134,6 +138,8 @@ function harness() {
     access_grants: store.access_grants,
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
+    access_duty_conflicts: store.access_duty_conflicts,
+    $queryRaw: confirmedEmailAndDutyReads(store, INVITEE_EMAIL),
     organizations: store.organizations,
     // INV-AUTHZ-044: acceptance re-reads the tenant lifecycle inside the
     // transaction; this harness's tenant is live and unrestricted.
@@ -390,6 +396,17 @@ describe('BP-INVITATION-ACCEPT-001 FR-019 bind one identity ceremony to one curr
       (c) => c[0].data?.action === 'identity.invitation.accepted',
     );
     expect(accepted?.[0].data?.user_id).toBe('s-1');
+  });
+
+  it('BP-INVITATION-ACCEPT-001 FR-019 (feature 82): a published duty rule still refuses the invited grant', async () => {
+    const h = harness();
+    h.store.dutyRules.platform = [pairWithin('teacher')];
+    const out = await accept(h, pending());
+    // A refused grant rule rolls the acceptance back with this answer.
+    expect(out).toContain(ErrorCode.RELEASE_OPERATION_DISABLED);
+    expect(
+      h.store.access_grants.rows.filter((r) => r.principal_id !== ADMIN),
+    ).toEqual([]);
   });
 
   it('BP-INVITATION-ACCEPT-001 FR-019: expiry, revocation, replay, wrong subject or tenant, narrowed inviter and a lost race give one refusal and never both a refusal and a grant', async () => {

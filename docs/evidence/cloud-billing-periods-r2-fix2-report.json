@@ -62,7 +62,8 @@
    "failing_line": "unit: 'Tests: 6 failed, 6 passed, 12 total' (BILLING_EXCESS_CHARGE on the verified charge) | chain: 'Expected: \"resolved\" Received: \"BILLING_EXCESS_CHARGE\"' and 'Expected: \"BILLING_SETTLEMENT_UNCONFIRMED\" Received: \"resolved\"'",
    "passing_line": "billing-canonical-handoff.spec.ts 'Tests: 12 passed, 12 total'; billing-repair.repo-contract.test.ts 'Tests: 13 passed, 13 total'",
    "commit": "0d00bfaee (tests 30d52a653, clause 95b56cfb0)",
-   "why_left": ""
+   "why_left": "",
+   "reviewer_attention": "Repaired as the verifier's first direction says: 'do not treat a null held reference as proof of a second charge'. This also changes one case in the verifier's follow-up at billing-payment.helper.ts:37, which said that if the hand settlement and the later verified charge are two different payments, excess is right for the second. With no held reference the two cases cannot be told apart, so that second payment is now recorded as the period's paid charge, not as excess. It is not dropped (its evidence and provider reference are on the paid event, marked canonicalRef='unrecorded'), but it is not listed as a refund candidate. Requiring provider_ref on a hand settlement (owner_must_add) removes the case for new settlements."
   }
  ],
  "spec_map": [
@@ -166,22 +167,24 @@
   "Unchanged: one providerRef used for two periods at the same instant ends in a raw duplicate-key error from the unique index."
  ],
  "residual_risk": "F6: a hand settlement made with other money (for example a bank transfer) and a later provider charge for the same period cannot be told apart. The period shows paid once, the canonicalRef marker is the only trace, and nothing reads it yet.",
- "changed_assertions": [],
- "harness_changes": [
+ "changed_assertions": [
   {
    "file": "backend/src/platform-billing/billing-canonical-handoff.spec.ts",
    "old": "canonical() stand-in answered the held-reference read by intent id only; no operator route",
-   "new": "it also honours status='settled'; adds a hook after reconcile and settleByHand, refresh, duringNextPayment. No expectation changed."
+   "new": "it also honours status='settled'; adds a hook after reconcile and settleByHand, refresh, duringNextPayment. No expectation changed.",
+   "note": "stand-in only; no assertion changed"
   },
   {
    "file": "backend/src/platform-billing/billing-period.spec-helper.ts",
    "old": "no answer for the held-reference read (returned no rows)",
-   "new": "answers provider-1, so the adapter spec still sees a settled intent. No expectation changed."
+   "new": "answers provider-1, so the adapter spec still sees a settled intent. No expectation changed.",
+   "note": "stand-in only; no assertion changed"
   },
   {
    "file": "backend/src/platform-billing/billing-repair-runner.mjs",
    "old": "no hand-settlement scenario",
-   "new": "school 8 added; earlier scenarios unchanged."
+   "new": "school 8 added; earlier scenarios unchanged.",
+   "note": "stand-in only; no assertion changed"
   }
  ],
  "owner_must_add": [

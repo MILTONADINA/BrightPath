@@ -1,5 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { PrismaService } from '../prisma/prisma.service';
@@ -55,12 +56,10 @@ it.each(['GEMINI_NOT_CONFIGURED', 'GEMINI_UNAVAILABLE'])(
       setHeader: jest.fn(),
     };
     const request = { url: '/x', path: '/x', method: 'GET', headers: {} };
-    new HttpExceptionFilter().catch(new ServiceUnavailableException(name), {
-      switchToHttp: () => ({
-        getResponse: () => response,
-        getRequest: () => request,
-      }),
-    } as never);
+    new HttpExceptionFilter().catch(
+      new ServiceUnavailableException(name),
+      new ExecutionContextHost([request, response]),
+    );
     expect(response.status).toHaveBeenCalledWith(503);
     expect(json.mock.calls[0][0].error.message).toBe(name);
   },

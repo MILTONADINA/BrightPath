@@ -1,3 +1,4 @@
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { isProvenNoEffect } from '../common/errors/proven-no-effect-conflict.exception';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { InvitationReissueService } from './invitation-reissue.service';
@@ -377,12 +378,10 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
       setHeader: jest.fn(),
     };
     const request = { url: '/x', path: '/x', method: 'POST', headers: {} };
-    new HttpExceptionFilter().catch(refusal, {
-      switchToHttp: () => ({
-        getResponse: () => response,
-        getRequest: () => request,
-      }),
-    } as never);
+    new HttpExceptionFilter().catch(
+      refusal,
+      new ExecutionContextHost([request, response]),
+    );
 
     expect(response.status).toHaveBeenCalledWith(503);
     expect(json.mock.calls[0][0].error.message).toBe('FRONTEND_NOT_CONFIGURED');

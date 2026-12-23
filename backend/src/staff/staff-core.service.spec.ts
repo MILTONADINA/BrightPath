@@ -36,6 +36,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   const $transaction = jest.fn();
   const findProfile = jest.fn();
   const findSaga = jest.fn();
+  const createSaga = jest.fn().mockResolvedValue({});
   const prisma = {
     $transaction,
     profiles: { findUnique: findProfile },
@@ -44,7 +45,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     user_roles: { findMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     security_audit_events: {
-      create: jest.fn().mockResolvedValue({}),
+      create: createSaga,
       findFirst: findSaga,
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -140,7 +141,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       status: 503,
       response: { code: 'FRONTEND_NOT_CONFIGURED' },
     });
-    expect((prisma as any).security_audit_events.create).not.toHaveBeenCalled();
+    expect(createSaga).not.toHaveBeenCalled();
     expect($transaction).not.toHaveBeenCalled();
     expect(inviteUserByEmail).not.toHaveBeenCalled();
   });

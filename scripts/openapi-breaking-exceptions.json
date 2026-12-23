@@ -1031,13 +1031,6 @@
       "expires": "2027-05-16"
     },
     {
-      "key": "changed-constraint GET /api/v1/finance/invoices param query:before :: maxLength tightened (undefined -> 2048)",
-      "reason": "B1 input length/size bound (feature 79 FR-001/FR-014/FR-015 DTO bounds; page size <= 100): an unbounded string/array/page now answers 400 before any write. Commits c901ce928, af067e2ad, a93a35e15, 00377a92d, b6fdfc67a, d4ad283cf, d78a97de3, d0ba3aeb1, 554ee487d, 40b9e9676.",
-      "clause": "INV-CONTRACT-032",
-      "approver": "CTO under owner delegation (OWNER-DECISIONS 2026-11-18 gate-63 ruling)",
-      "expires": "2027-05-16"
-    },
-    {
       "key": "changed-constraint POST /api/v1/finance/invoices requestBody application/json/properties/notes :: maxLength tightened (undefined -> 2000)",
       "reason": "B1 input length/size bound (feature 79 FR-001/FR-014/FR-015 DTO bounds; page size <= 100): an unbounded string/array/page now answers 400 before any write. Commits c901ce928, af067e2ad, a93a35e15, 00377a92d, b6fdfc67a, d4ad283cf, d78a97de3, d0ba3aeb1, 554ee487d, 40b9e9676.",
       "clause": "INV-CONTRACT-032",
@@ -6104,6 +6097,62 @@
       "clause": "INV-CONTRACT-032",
       "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-03)",
       "expires": "2027-05-28"
+    },
+    {
+      "key": "removed-parameter GET /api/v1/finance/invoices param query:before :: parameter removed",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
+    },
+    {
+      "key": "removed-parameter GET /api/v1/finance/invoices param query:page :: parameter removed",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
+    },
+    {
+      "key": "removed-parameter GET /api/v1/finance/invoices param query:sort :: parameter removed",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
+    },
+    {
+      "key": "changed-type GET /api/v1/finance/invoices response 200 application/json/properties/data :: object -> array",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
+    },
+    {
+      "key": "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/message :: field removed",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
+    },
+    {
+      "key": "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/meta/properties/total :: field removed",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
+    },
+    {
+      "key": "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/meta/properties/count :: field removed",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
+    },
+    {
+      "key": "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/meta/properties/page :: field removed",
+      "reason": "69eb014964 (batch b85): the invoice list follows the paging envelope of API_DESIGN_SPEC section 1 (the rows in data, the keyset cursor in meta). The released shape nested the rows one level down and carried page, sort and page-count fields. Intentional: the route cannot satisfy both the paging rule and the released shape (an object cannot also be an array). The only reader of this route is the portal, which ships the matching generated client in the same batch, so portal and backend deploy together; no customer or third party reads the API before launch. The owner approved the eight entries for this route on 2026-12-22 12:05 CST (roadmap/owner-decisions.jsonl).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
+      "expires": "2027-03-31"
     }
   ]
 }

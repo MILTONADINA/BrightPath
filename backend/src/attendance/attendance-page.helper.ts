@@ -1,5 +1,6 @@
 /** Cursor page: at most `limit` items, plus the cursor for the next page. */
 export interface CursorPage<T> {
+  pagination: 'LIVE_KEYSET';
   paging_mode: 'LIVE_KEYSET';
   data: T[];
   meta: { limit: number; hasMore: boolean; nextCursor: string | null };
@@ -17,6 +18,7 @@ export function pageOf<T>(
   const hasMore = probed.length > limit;
   const data = hasMore ? probed.slice(0, limit) : probed;
   return {
+    pagination: 'LIVE_KEYSET',
     paging_mode: 'LIVE_KEYSET',
     data,
     meta: {

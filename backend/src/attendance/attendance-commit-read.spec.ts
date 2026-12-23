@@ -264,6 +264,8 @@ describe('BP-ATTENDANCE-CORRECT-001 committed register read (commit_id + version
     );
     expect(undeclaredResponseKeys(CommittedSessionViewDto, view)).toEqual([]);
     expect(projectResponse(CommittedSessionViewDto, view)).toEqual(view);
+    expect(view.pagination).toBe('LIVE_KEYSET');
+    expect(view.marks.pagination).toBe(view.pagination);
   });
 
   it('never returns a commit row of another tenant that names the same session', async () => {

@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { Test } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { PrismaService } from '../prisma/prisma.service';
+import { UpdateProfileDto } from '../users/dto/update-profile.dto';
+import { UsersProfileService } from '../users/users-profile.service';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 import { AuthController } from '../auth/auth.controller';
 import { discoverReleaseControllers } from './adr007-release-inventory.helper';
@@ -49,28 +53,56 @@ it.each(excluded)(
   },
 );
 
-it('records why GET profile cannot truthfully be added as an effect-free read', () => {
-  const source = readFileSync(
-    join(__dirname, '../users/users-profile.service.ts'),
-    'utf8',
+it('records why GET profile cannot truthfully be added as an effect-free read', async () => {
+  const prisma = {
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      upsert: jest.fn().mockResolvedValue({ id: 'user-1' }),
+    },
+    auth_users: {
+      findUnique: jest.fn().mockResolvedValue({
+        email: 'a@example.test',
+        raw_user_meta_data: { full_name: 'Ada' },
+      }),
+    },
+  };
+  const module = await Test.createTestingModule({
+    providers: [
+      UsersProfileService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+
+  await module.get(UsersProfileService).getProfile('user-1');
+
+  expect(prisma.profiles.upsert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { id: 'user-1' },
+      create: expect.objectContaining({ id: 'user-1', full_name: 'Ada' }),
+    }),
   );
-  const read = source.slice(
-    source.indexOf('async getProfile('),
-    source.indexOf('async updateProfile('),
-  );
-  expect(read).toContain('this.prisma.profiles.upsert(');
-  expect(read).toContain('create: {');
-  expect(read).toContain('where: { id: userId }');
 });
 
-it('records that profile update is an account/contact mutation, not a shell read', () => {
-  const source = readFileSync(
-    join(__dirname, '../users/dto/update-profile.dto.ts'),
-    'utf8',
-  );
-  for (const field of ['full_name', 'phone', 'avatar_url', 'gender'])
-    expect(source).toContain(`${field}?: string`);
-  expect(source).not.toContain('intent_id');
+it('records that profile update is an account/contact mutation, not a shell read', async () => {
+  const refused = async (body: object) =>
+    (
+      await validate(plainToInstance(UpdateProfileDto, body), {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      })
+    ).map((error) => error.property);
+
+  await expect(
+    refused({
+      full_name: 'Ada Lovelace',
+      phone: '+254712345678',
+      avatar_url: 'https://example.com/a.png',
+      gender: 'female',
+    }),
+  ).resolves.toEqual([]);
+  await expect(refused({ intent_id: 'intent-1' })).resolves.toEqual([
+    'intent_id',
+  ]);
 });
 
 it('typed fixture binds the real store interface without an unsafe class cast', async () => {

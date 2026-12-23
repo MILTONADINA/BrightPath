@@ -31,6 +31,7 @@ export interface CommittedMarkHistoryEntry {
 }
 
 export interface CommittedSessionView extends CommitView {
+  pagination: 'LIVE_KEYSET';
   marks: CursorPage<CommittedMarkVersion>;
 }
 
@@ -94,6 +95,7 @@ export async function readCommittedSession(
   );
   return {
     ...toCommitView(commit),
+    pagination: page.pagination,
     marks: {
       ...page,
       data: page.data.map((m) => {

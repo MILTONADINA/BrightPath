@@ -116,7 +116,7 @@ export function useInvoices(filters?: { status?: string; student_id?: string }) 
         query,
         queryClient,
         queryKey,
-        { generationBound: true },
+        { generationBound: true, cursorOnly: true },
     );
     const failure = classifyInfiniteFinanceFailure({
         error: query.error,

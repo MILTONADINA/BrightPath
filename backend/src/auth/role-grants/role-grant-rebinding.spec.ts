@@ -219,6 +219,54 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     const gated = files
       .filter((f) => f.rel.endsWith('.controller.ts'))
       .filter((f) => {
+        if (f.rel === 'finance/finance-students.controller.ts') {
+          // Mixed controller: only the statement handlers declare list A.
+          // Check both groups, rather than exempting the controller unchecked.
+          const { FinanceStudentsController } =
+            require('../../finance/finance-students.controller') as typeof import('../../finance/finance-students.controller');
+          const { FinanceStudentStatementGuard } =
+            require('../../finance/finance-student-statement.guard') as typeof import('../../finance/finance-student-statement.guard');
+          const { RolesGuard } =
+            require('../roles.guard') as typeof import('../roles.guard');
+          const { SchoolCapabilityGuard } =
+            require('./school-capability.guard') as typeof import('./school-capability.guard');
+          expect(
+            Reflect.getMetadata('__guards__', FinanceStudentsController),
+          ).not.toContain(RolesGuard);
+          expect(FinanceStudentStatementGuard.prototype).toBeInstanceOf(
+            SchoolCapabilityGuard,
+          );
+          for (const route of ['listForStatements', 'statement'] as const) {
+            const handler = FinanceStudentsController.prototype[route];
+            expect(Reflect.getMetadata('__guards__', handler)).toEqual([
+              FinanceStudentStatementGuard,
+            ]);
+            expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
+            expect(
+              Reflect.getMetadata('schoolGrantCapability', handler),
+            ).toEqual(['BP-STATEMENT-VIEW-001']);
+          }
+          for (const route of [
+            'listBasic',
+            'search',
+            'invoiceTenant',
+            'invoiceStudentProfile',
+          ] as const) {
+            const handler = FinanceStudentsController.prototype[route];
+            expect(Reflect.getMetadata('__guards__', handler)).toEqual([
+              RolesGuard,
+            ]);
+            expect(Reflect.getMetadata('roles', handler)).toEqual([
+              'admin',
+              'finance',
+              'bursar',
+            ]);
+            expect(
+              Reflect.getMetadata('schoolGrantCapability', handler),
+            ).toBeUndefined();
+          }
+          return false;
+        }
         if (f.rel === 'identity/identity-invitation-reissue.controller.ts') {
           const { IdentityInvitationReissueController } =
             require('../../identity/identity-invitation-reissue.controller') as typeof import('../../identity/identity-invitation-reissue.controller');

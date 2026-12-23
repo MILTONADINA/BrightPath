@@ -219,7 +219,7 @@
       "catalogue_operation_id": "identity.self.roles.read",
       "catalogued": true,
       "operation_class": "BUSINESS_HTTP",
-      "verdict": "PROFILE_REQUIRED",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/auth/auth_identity_fetcher.dart",

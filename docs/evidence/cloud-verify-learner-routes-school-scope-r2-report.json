@@ -1,0 +1,77 @@
+{
+  "verdict": "FIX",
+  "head": "c85ffb3d530fb9ea53f49c522ffdf175d4fd8921",
+  "base": "fix/learner-routes-school-scope-20261223 (merge base with dev: e686d7eb19)",
+  "judged_as": "A scope narrowing, per the CTO ruling in the r2 brief. The admitting-case rule is not applied.",
+  "summary": "The diff opens nothing. It does not fully hold: GET /institution/junior-secondary/stats sends a filter Prisma does not have, so it cannot answer a school-scoped caller. The route test passes because its mocked store invents that relation. The earlier verdict marked this criterion HOLDS.",
+  "criteria": [
+    {
+      "id": "narrows_and_opens_nothing",
+      "result": "HOLDS",
+      "evidence": [
+        "git diff e686d7eb19..c85ffb3d53: 14 files (services, specs, one spec helper). No controller, guard, module, @Roles, catalogue, profile, grant, migration, schema or OpenAPI file.",
+        "Every changed read gains a predicate beside tenant_id. The pathway count lost its literal tenant_id but gets it from studentSchoolScopeWhere (secondary-career-scope.helper.ts).",
+        "Every changed write gains a check before it. The removed private guard in portal-compat.service.ts filtered tenant_id and deleted_at null; assertStudentInSchoolScope keeps both and adds the school (counseling.helpers.ts).",
+        "The only new catch (institution-jss-pathway.service.ts) turns ForbiddenException into 404 and rethrows anything else.",
+        "New stored values are narrower than before: a combination gets the caller's one school or null (was always null); homework gets its class's school."
+      ]
+    },
+    {
+      "id": "route_test",
+      "result": "HOLDS, with the limit in finding F1",
+      "evidence": "pnpm --filter backend exec jest src/institution/institution-school-scope.route.spec.ts --maxWorkers=2 --verbose -> Tests: 34 passed, 34 total"
+    },
+    { "id": 1, "result": "HOLDS", "evidence": "The actor is req.user.sub, the tenant comes from profiles and the schools from that user's role rows. No body, query or header value reaches the scope. Re-read." },
+    { "id": 2, "result": "HOLDS", "evidence": "A sibling learner or class answers like a missing one, with no write. Covered by the route test; re-read." },
+    { "id": 3, "result": "HOLDS except the teacher-row case", "evidence": "Tenant-wide staff still reach both schools (route test). The POST subject-combinations exception is in ledger_notes." },
+    { "id": 4, "result": "DOES NOT HOLD (one count); the rest HOLD", "evidence": "GET junior-secondary/stats: see F1. The other lists and counts use relations and columns that exist in prisma/schema.prisma." },
+    { "id": 5, "result": "Unchanged", "evidence": "soleSchoolOf refuses a caller with several schools. Fails closed." },
+    { "id": 6, "result": "HOLDS", "evidence": "pre-primary.service.spec.ts now expects ForbiddenException and no findMany, which is stricter. The other three specs gain mocks only. Read, not run." },
+    { "id": 7, "result": "Unchanged", "evidence": "Practical assessments are not touched by this diff." },
+    { "id": 8, "result": "HOLDS, carried", "evidence": "Same head as the earlier verdict. The six named callers were not re-read." }
+  ],
+  "six_point_bar": {
+    "1_real_route_test": "Holds for 14 of the 15 closed routes. Not for junior-secondary stats: the test's store accepts a query the real client does not.",
+    "2_stored_holder_real_wiring": "Holds for a role-row holder on 14 routes (only SupabaseGuard is overridden). Not for junior-secondary stats (faked relation).",
+    "3_screen_capability_ids": "Not applicable: no screen.",
+    "4_designed_writer_of_admitting_record": "Not applicable under the CTO ruling: nothing new is admitted.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_producible_on_chain": "Not assessed."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "school boundary predicate is invalid; fails closed, no data disclosed",
+      "location": "backend/src/institution/services/institution-stats.service.ts:99",
+      "detail": "juniorSecondaryStats spreads learnerListScopeWhere() into student_pathway_selections.count. For a school-scoped caller that adds a `students` filter. Model student_pathway_selections has no relation fields (prisma/schema.prisma:7742-7758), and the generated student_pathway_selectionsWhereInput has no `students` key. The other four models counted this way do. Prisma rejects an unknown argument with PrismaClientValidationError.",
+      "scenario": "A principal, admin or teacher of school A calls GET /institution/junior-secondary/stats. The count rejects, so Promise.all fails and neither activePathways nor clubCount is returned (500 expected). Tenant-wide callers are unaffected because no `students` filter is added. The base query (tenant_id and status) was valid, so this diff introduces the failure.",
+      "why_the_test_passes": "institution-school-scope.route.spec.ts:150-151 stores pathway rows with a `students` object, and :76-81 rewrites the filter for the mock. The type check does not report spread-in excess properties.",
+      "reach_today": "Latent. InstitutionModule binds UNSIGNED_EMPTY_RELEASE_PROFILE, so the route is refused before the query. It fails once JUNIOR_SECONDARY is admitted. No portal screen calls getJuniorSecondaryStats.",
+      "how_established": "By reading the schema and the generated client types. Not reproduced at runtime: the owner order limits this run to the spec tests.",
+      "repair": "Add the relation to prisma/schema.prisma (`students` on student_pathway_selections and the back field on students). The database already has student_pathway_selections_student_id_fkey (supabase/migrations/20260117000000_baseline.sql:13284), so no migration is needed. Also make the route test refuse a relation filter the generated model does not declare, so that it is red on this head.",
+      "rerun": "pnpm --filter backend exec jest src/institution/institution-school-scope.route.spec.ts --maxWorkers=2"
+    }
+  ],
+  "ledger_notes": [
+    "MEDIUM, pre-existing: course registration accepts a sibling school's combination_id (secondary-subject-combination.service.ts:121, tenant check only).",
+    "LOW: a teacher row changes which school a new combination files in (subject-combination-school.helper.ts:51 uses the default staff roles, while the route admits ADMIN and PRINCIPAL only). Passing those two roles closes it."
+  ],
+  "follow_ups": [
+    "From the earlier verdict, carried and not re-checked. LOW: the milestone id is checked by tenant only on both milestone-progress routes; pathway_id is not school-checked on pathway select.",
+    "Carried: assessment definitions are shared between schools (LOW to MEDIUM); no learner record crosses.",
+    "Carried: a sibling learner answers 403 where a missing one answers 404 on KCPE progress PATCH, course registration, university application and clinic visit PATCH.",
+    "Carried: replay-by-client-id lookups use id and tenant only; combinations created before this fix have no school; KCPE progress PATCH passes no route roles; milestones/progress scopes with PRINCIPAL rows the route does not admit.",
+    "dev is now b1381a0371 and its schema.prisma still has no relation on student_pathway_selections."
+  ],
+  "commands": {
+    "route_test": "Tests:       34 passed, 34 total",
+    "unbounded_queries": "PASS: 8345 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "F1 was not reproduced against a Prisma client or database.",
+    "No mutants, probes, other suites, type check or gate sections, per the owner order. The earlier mutation proof is carried, not re-run; for junior-secondary stats it ran against the same mock.",
+    "Not merged with or tested against current dev."
+  ]
+}

@@ -66,6 +66,8 @@ function tenantGrant(row: DatabaseGrant): GrantRecord {
 }
 
 const PAGE = 200;
+/** The most unended rows one lookup answers from (INV-TRUTH-006). */
+const LOOKUP_CEILING = 200;
 
 /**
  * The matching rows that no revocation fact has ended, whatever its revoked_at
@@ -98,7 +100,7 @@ async function unrevoked(
     });
     const excluded = new Set(revoked.map((row) => row.grant_id));
     live.push(...rows.filter((row) => !excluded.has(row.id)));
-    if (live.length > PAGE)
+    if (live.length > LOOKUP_CEILING)
       throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
     if (rows.length < PAGE) return live;
     after = rows[rows.length - 1].id;

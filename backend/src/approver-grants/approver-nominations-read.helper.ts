@@ -133,6 +133,7 @@ export async function nominationPage(
   });
   const page = rows.slice(0, limit);
   return {
+    pagination: 'LIVE_KEYSET',
     items: await presentNominations(prisma, scope, page, at),
     next_cursor: rows.length > limit ? page[page.length - 1].id : null,
   };

@@ -14,8 +14,11 @@ export const SIBLING = '20000000-0000-4000-8000-000000000002';
 export const ADMIN = '30000000-0000-4000-8000-000000000001';
 export const PERSON = '30000000-0000-4000-8000-000000000002';
 export const OTHER = '30000000-0000-4000-8000-000000000003';
-export const NOW = new Date('2026-12-22T10:00:00.000Z');
-export const END = new Date('2026-12-23T10:00:00.000Z');
+// No calendar date: a writer that reads the real clock must find these fixtures
+// as current on any day the suite runs.
+export const NOW = new Date(Math.floor(Date.now() / 1000) * 1000);
+export const at = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
+export const END = at(1);
 export const FAMILY = 'university.research_panels';
 export const actor = (principalId = ADMIN): PrincipalActor => ({
   tenantId: TENANT,
@@ -200,7 +203,7 @@ export function world() {
       version: 1,
       parent_grant_id: null,
       granted_by: OTHER,
-      effective_from: new Date('2026-12-21T10:00:00.000Z'),
+      effective_from: at(-1),
       effective_to: null,
       intent_id: randomUUID(),
       request_digest: 'digest-0001',

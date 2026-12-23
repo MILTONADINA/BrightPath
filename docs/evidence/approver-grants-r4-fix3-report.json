@@ -1,0 +1,52 @@
+{
+  "verdict": "BOUNDED",
+  "for": ["join gate [51] on 4ce73e42f1", "re-check of 4ce73e42f1, follow-ups 1, 2 and 4"],
+  "assertions_changed_by_order": [
+    "principal-grant.capped-read.spec.ts 'FR-013: 201 live grants...' expected a first run that ends 200 and fails INCOMPLETE_READ; it now expects one run to fence all 201",
+    "principal-exit-fence.nomination.spec.ts 'ends more role grants on every run...' likewise now expects all 201 ended in one run"
+  ],
+  "bounded": {
+    "held_duties": "principal-grant.store findHeldDuties: ceiling 200 held (revoked excluded), past it ACCESS.GRANT.DUTY_CONFLICT and nothing is written",
+    "exit_fence": "chose to page through every grant row inside the one transaction, holding one page at a time, over failing at the cap: with a cap a leaver past it could never be exited, so the grants would stay alive. One capped read still serves a leaver whose grants fit it; a cut read is never acted on and switches to paging. The slice and INCOMPLETE_READ are gone. The transaction now asks for 60 s: the installed client's default is 5 s, which would roll a large leaver back on every retry. Proven on real PostgreSQL with three pages (201 grants, one run). A school check on the capped read had no test; one is added",
+    "ending": "correction: approver-grants-ending 'unended' did NOT already throw; it had no ceiling. Added 1000 unended nominations, past it APPROVER_ENDING_INCOMPLETE and nothing is written",
+    "lookup": "approver-grants-read 'unrevoked' already refused past 200; only the constant's name changed"
+  },
+  "scanner": "my four findings are gone. TRIM=1 and UNBOUNDED=1 remain: assets/asset-disposal-restore-check.helper.ts:79 and communication/outbox/comm-outbox-worker-death.spec-helper.ts:86, neither touched by any commit of this branch (git log 6260fbb9..HEAD)",
+  "mutants": {
+    "held_duty_ceiling_removed": "1 failed (201 refusal)",
+    "ending_ceiling_removed": "1 failed (1001 refusal)",
+    "lookup_ceiling_raised": "1 failed (201 refusal)",
+    "fence_acts_on_the_cut_read": "4 failed",
+    "fence_stops_after_first_page": "5 failed",
+    "fence_school_check_removed": "1 failed (only with the added tenant-wide case)",
+    "registry_has_an_unwalked_writer": "1 failed"
+  },
+  "dates": {
+    "cause": "approver-grants.spec-helper fixed NOW/END at 2026-12-22/23T10:00Z while issue and reinstate read the real clock",
+    "fixed": "NOW is read from the clock and every other date in this branch's own specs is relative to it (spec-helper, clock, refusals, duty-rules, approver-grants, nominations.http, person-duty, transitions.nomination)",
+    "red_with_old_dates": "Tests: 2 failed, 124 passed, 126 total",
+    "clock_400_days_ahead": "src/approver-grants, the branch's auth specs, src/gdpr, src/identity: Test Suites: 122 passed; Tests: 1507 passed",
+    "past_dates_left_in_shared_helpers_passed_as_now": [
+      "auth/principal-capabilities.spec-helper.ts:26 2026-11-10",
+      "auth/role-grants/role-grants.spec-helper.ts:18 2026-11-17",
+      "gdpr/gdpr-canonical-membership.helper.spec.ts:10 2026-12-09",
+      "identity/*US-21*, *feature-21* NOW 2026-11-10",
+      "auth/principal-grant.store.spec.ts:3 2026-01-01",
+      "docs/evidence/*.test.mjs synthetic date column value 2026-12-22"
+    ]
+  },
+  "gate_44": "grant-writer-ids.census.spec.ts no longer counted. The writers are enumerated from auth/grant-writers.registry (GRANT_WRITERS) and each is driven through it; GRANT_WRITER_IDS lists every id field against keyof the input type, so a new field fails tsc (proved: TS1360 'delegateId' is missing). Five entries remain, red on merge base 6260fbb9 without this branch and green on dev, so the check is not at zero on this branch until dev is brought in",
+  "gate_44_limit": "a registry is weaker than the old file scan for one case: a brand new function that writes access_grants and is never added to GRANT_WRITERS is not caught. Closing that needs a source rule (.claude/semgrep), outside this lane",
+  "exit_own_id": "scheduleExitFence respells the caller and body ids; own id in upper or mixed case now refuses ACCESS.GRANT.SELF_ESCALATION (red first, 2 failed)",
+  "open_follow_ups": [
+    "legacy capital-key duplicate miss: backend/src/auth/principal-grant-issue.helper.ts:142-143 compares only grant_key",
+    "unpinned respelling: backend/src/auth/person-duty-lock.helper.ts:20, no test fails without it"
+  ],
+  "tests": {
+    "four_folders": "'Test Suites: 1 failed, 556 passed, 557 total', 'Tests: 1 failed, 6601 passed, 6602 total' (the rebinding ratchet). Run before the 60 s timeout change; after it: the nine specs that use the fence 68 of 68, and the table, ceiling and approver specs 'Tests: 421 passed, 421 total'",
+    "real_postgres": "persistence 8 of 8, person lock 11 of 11, school lock 5 of 5",
+    "types_and_lint": "tsc --noEmit on the whole backend exit 0 on the final code; specs are excluded from it, so the two new specs were checked with a scratch tsconfig, exit 0; eslint on changed files exit 0; check_specs problems 0",
+    "ratchets": "[36] PASS, [43] PASS, [44] behavioural half PASS, cross-surface half five inherited entries, [51] TRIM=1 UNBOUNDED=1 as above"
+  },
+  "note": "docs/evidence/capped-grant-read-set-decisions-20261128.md still describes the old INCOMPLETE_READ exit; it is a dated record of that day and was not rewritten"
+}

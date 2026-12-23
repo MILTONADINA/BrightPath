@@ -25,7 +25,8 @@ import { assertReinstatementDuties } from './principal-grant-transitions.service
 const HELD = 'BP-FIN-CORRECTION-001:APPROVE';
 const PAIR = { operation_a: HELD, operation_b: approverOperation(FAMILY) };
 const REFUSED = { code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT };
-const LATER = new Date('2027-01-01T00:00:00.000Z');
+const DAY = 86_400_000;
+const LATER = new Date(Date.now() + 10 * DAY);
 type World = ReturnType<typeof world>;
 
 beforeAll(() => {
@@ -141,7 +142,7 @@ describe('a tenant-wide grant after a school nomination (FR-038)', () => {
   });
 
   it.each([
-    ['ended', { effective_to: new Date('2026-12-01T00:00:00.000Z') }],
+    ['ended', { effective_to: new Date(Date.now() - 21 * DAY) }],
     ['revoked', { status: 'REVOKED' }],
     ['of another tenant', { tenant_id: SIBLING }],
     ['of another person', { principal_id: SIBLING }],

@@ -22,7 +22,7 @@ vi.mock('@/contexts/AuthContext', () => {
     isLoading: false,
     hasRole: () => false,
     hasAnyRole: () => false,
-    getCurrentOrganizationId: () => null,
+    getCurrentOrganizationId: () => '50000000-0000-4000-8000-000000000001',
   };
   return { useAuth: () => auth };
 });
@@ -49,7 +49,11 @@ const YEAR = '10000000-0000-4000-8000-000000000001';
 const CALENDAR = '20000000-0000-4000-8000-000000000001';
 const COHORT = '30000000-0000-4000-8000-000000000001';
 const STAFF = '40000000-0000-4000-8000-000000000001';
-const GRANTS = ['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001'];
+const SCHOOL = '50000000-0000-4000-8000-000000000001';
+const GRANTS = [
+  'BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001', 'BP-ACADEMIC-LEVEL-001',
+];
+const LEVELS = [{ code: 'G4', name: 'Grade 4', ordinal: 1 }, { code: 'G5', name: 'Grade 5', ordinal: 2 }];
 
 const envelope = <T,>(data: T) => ({ data: { success: true, data } });
 const listed = <T,>(data: T[]) => envelope({ data, meta: { limit: 100, hasMore: false, nextCursor: null } });
@@ -59,6 +63,7 @@ interface Term { term_no: number; label: string; starts_on: string; ends_on: str
 
 /** What the server holds; the lists answer from it, the writes add to it. */
 const school = {
+  levels: LEVELS as typeof LEVELS | null,
   years: [] as Year[],
   calendars: [] as { id: string; academic_year_id: string; version_no: number; status: string; published_at: null; terms: Term[] }[],
   cohorts: [] as Record<string, unknown>[],
@@ -83,6 +88,8 @@ function admits(ids: string[]) {
       return listed(school.calendars.filter((v) => v.academic_year_id === config?.params?.academic_year_id));
     if (url.endsWith('/validation')) return envelope({ id: CALENDAR, status: 'draft', errors: [] });
     if (url === '/academic/cohorts') return listed(school.cohorts);
+    if (url === '/academic/level-structures/in-force' && config?.params?.organization_id === SCHOOL)
+      return envelope({ on_date: '2027-01-04', version: school.levels && { levels: school.levels } });
     if (url === '/academic/assignments') return listed(school.assignments);
     // Seeded: the staff record is made by the "hire an existing member" piece.
     if (url === '/academic/staff-choices') return listed([{ id: STAFF, display_name: 'Amina Otieno' }]);
@@ -157,6 +164,7 @@ beforeEach(() => {
   transport.get.mockReset();
   transport.post.mockReset();
   transport.request.mockReset();
+  school.levels = LEVELS;
   school.years = [];
   school.calendars = [];
   school.cohorts = [];
@@ -190,11 +198,13 @@ describe('academic set-up by grant, typing no id', () => {
     await choose(user, 'Published calendar version', /^Version 1/);
     noIdField();
     await user.type(screen.getByLabelText('Cohort name'), 'Grade 4 East');
-    await user.type(screen.getByLabelText('Grade level code'), 'G4');
+    await choose(user, 'Grade level', /^Grade 4/);
     await user.type(screen.getByLabelText('Capacity'), '40');
     await user.click(screen.getByRole('button', { name: 'Publish cohort' }));
     await waitFor(() => expect(postsTo('/academic/cohorts')).toHaveLength(1));
-    expect(postsTo('/academic/cohorts')[0]).toMatchObject({ calendar_version_id: CALENDAR, name: 'Grade 4 East' });
+    expect(postsTo('/academic/cohorts')[0]).toMatchObject({
+      calendar_version_id: CALENDAR, name: 'Grade 4 East', level_code: 'G4',
+    });
 
     await user.click(await screen.findByRole('link', { name: 'assignment screen' }));
     await choose(user, 'Staff member', /Amina Otieno/);
@@ -249,6 +259,24 @@ describe('academic set-up by grant, typing no id', () => {
   });
 });
 
+describe('the grade level comes from the levels in force (FR-005.c)', () => {
+  it('says when the school has none, links to the class levels screen and offers no free text', async () => {
+    admits(GRANTS);
+    school.levels = null;
+    open(ACADEMIC_VERSION_PATHS.cohorts);
+    expect(await screen.findByText(/no class levels in force/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Class levels' })).toHaveAttribute('href', '/settings/locale-policy/level-structures');
+    expect(screen.queryByRole('textbox', { name: /grade level/i })).not.toBeInTheDocument();
+  });
+
+  it('asks for no levels without the level grant', async () => {
+    admits(['BP-ACADEMIC-COHORT-001']);
+    open(ACADEMIC_VERSION_PATHS.cohorts);
+    expect(await screen.findByText(/needs the class levels permission/)).toBeInTheDocument();
+    expect(transport.get.mock.calls.map(([url]) => url)).not.toContain('/academic/level-structures/in-force');
+  });
+});
+
 describe('the superseding forms choose too', () => {
   const NEXT_CALENDAR = '20000000-0000-4000-8000-000000000002';
   const NEXT_COHORT = '30000000-0000-4000-8000-000000000002';
@@ -280,11 +308,15 @@ describe('the superseding forms choose too', () => {
     await user.click(await screen.findByRole('option', { name: /^2027/ }));
     await user.click(within(form).getByRole('combobox', { name: 'New calendar version' }));
     await user.click(await screen.findByRole('option', { name: /^Version 2/ }));
+    await user.click(within(form).getByRole('combobox', { name: 'New grade level' }));
+    await user.click(await screen.findByRole('option', { name: /^Grade 5/ }));
     noIdField();
     await confirm(user, label);
 
     await waitFor(() => expect(postsTo(`/academic/cohorts/${COHORT}/supersede`)).toHaveLength(1));
-    expect(postsTo(`/academic/cohorts/${COHORT}/supersede`)[0]).toMatchObject({ calendar_version_id: NEXT_CALENDAR });
+    expect(postsTo(`/academic/cohorts/${COHORT}/supersede`)[0]).toMatchObject({
+      calendar_version_id: NEXT_CALENDAR, level_code: 'G5',
+    });
   });
 
   it('a superseding assignment takes another published cohort version from the list', async () => {

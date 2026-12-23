@@ -47,7 +47,7 @@ function AdmittedYearChoice({ value, onChange, online, allowCreate }: YearChoice
   });
   if (!admitted)
     return (
-      <Alert severity="info" sx={{ mb: 2 }}>
+      <Alert severity="info" role="note" sx={{ mb: 2 }}>
         Choosing an academic year needs the school calendar permission.
       </Alert>
     );

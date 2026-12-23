@@ -19,15 +19,19 @@ vi.mock('@/lib/backend-api', () => ({
       ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', is_current: true }], meta: { limit: 100, hasMore: false } }))
       : url === '/academic/calendars'
       ? Promise.resolve(envelope({ data: [{ id: CALENDAR, academic_year_id: YEAR, version_no: 1, status: 'published', terms: [] }], meta: { limit: 50, hasMore: false } }))
+      : url === '/academic/level-structures/in-force'
+      ? Promise.resolve(envelope({ on_date: '2027-01-04', version: { levels: [{ code: 'G7', name: 'Grade 7', ordinal: 1 }] } }))
       : mockGet(url, ...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
 }));
 // The pickers ask for a list only while the projection admits its capability.
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({}) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => '50000000-0000-4000-8000-000000000001' }),
+}));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: (operation: string) =>
-    emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001']).has(operation),
+    emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-LEVEL-001']).has(operation),
 }));
 
 import CohortVersionsPage from './CohortVersionsPage';
@@ -64,7 +68,8 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, capacity = '30
   await user.click(await screen.findByRole('combobox', { name: 'Published calendar version' }));
   await user.click(await screen.findByRole('option', { name: /^Version 1/ }));
   await user.type(screen.getByLabelText('Cohort name'), 'Grade 7 East');
-  await user.type(screen.getByLabelText('Grade level code'), 'G7');
+  await user.click(await screen.findByRole('combobox', { name: 'Grade level' }));
+  await user.click(await screen.findByRole('option', { name: /^Grade 7/ }));
   await user.type(screen.getByLabelText('Capacity'), capacity);
   await user.click(screen.getByRole('button', { name: 'Publish cohort' }));
 }

@@ -46,7 +46,7 @@ function AdmittedStaffChoice({ value, onChange, online, disabled, label = 'Staff
     retry: false,
   });
   if (!admitted)
-    return <Alert severity="info">Choosing a staff member needs the teaching assignment permission.</Alert>;
+    return <Alert severity="info" role="note">Choosing a staff member needs the teaching assignment permission.</Alert>;
   return (
     <Box>
       {staff.isError && <AcademicFailureNotice failure={academicFailure(staff.error)} />}
@@ -92,7 +92,7 @@ function AdmittedCohortChoice({ value, onChange, online, disabled, label = 'Publ
     queryFn: fetchCohortChoices,
     retry: false,
   });
-  if (!admitted) return <Alert severity="info">Choosing a cohort needs the cohort permission.</Alert>;
+  if (!admitted) return <Alert severity="info" role="note">Choosing a cohort needs the cohort permission.</Alert>;
   const rows = (cohorts.data?.data ?? []).filter((c) => c.status === 'published');
   return (
     <Box>

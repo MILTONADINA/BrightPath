@@ -5,6 +5,7 @@ import {
 import { VersionTransitionAction } from './VersionTransitionAction';
 import { CohortChoiceField } from './AssignmentChoices';
 import { CalendarVersionChoice } from './CalendarVersionChoice';
+import { GradeLevelChoice } from './GradeLevelChoice';
 import {
   academicTransitionFailure, codeValue, dateValue, requiredValue, uuidValue, withLocalValidation,
 } from './academic-transition-helpers';
@@ -22,7 +23,14 @@ export function CohortSupersedeAction({ row, online }: { row: CohortVersion; onl
         ),
       },
       { name: 'name', label: 'New cohort name', value: row.name },
-      { name: 'level_code', label: 'New grade level code', value: row.level_code },
+      {
+        name: 'level_code', label: 'New grade level', value: row.level_code,
+        // The current level is kept until another one in force is chosen.
+        render: (value, set, disabled) => (
+          <GradeLevelChoice value={value} onChange={(next) => set(next || row.level_code)}
+            online={online} disabled={disabled} label="New grade level" />
+        ),
+      },
       { name: 'capacity', label: 'New capacity', value: String(row.capacity) },
     ]}
     save={(values, intent) => withLocalValidation(() => {

@@ -140,7 +140,7 @@ describe('FR-025 thesis reads', () => {
     await service.getDVCPending(context(['uni-a']), 'thesis', {});
     expect(statements()).toHaveLength(5);
     for (const statement of statements()) {
-      expect(statement.sql).toContain('s.organization_id = ANY');
+      expect(statement.sql).toContain('pg.organization_id = ANY');
       expect(statement.values).toContainEqual(['uni-a']);
       expect(statement.values).toContain(TENANT);
     }

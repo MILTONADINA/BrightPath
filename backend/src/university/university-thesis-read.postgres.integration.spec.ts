@@ -86,6 +86,12 @@ function result(n: number, tenant: string, school: string, projectId: string) {
         'rule_not_configured', '${ACTOR}', '${id(700 + n)}', repeat('a', 64));`;
 }
 
+/** The programme whose school is the current school of a project. */
+const programme = (programId: string, tenant: string, school: string) => `
+    INSERT INTO public.programs
+      (id, tenant_id, organization_id, program_code, program_name, program_type, duration_years)
+      VALUES ('${programId}', '${tenant}', '${school}', 'P-${programId.slice(-6)}', 'Programme', 'masters', 2);`;
+
 /** An old-model row. Its status would have counted as pending before FR-025. */
 function legacy(n: number): string {
   return `
@@ -103,6 +109,7 @@ const tables = [
   'research_projects',
   'student_program_enrollments',
   'students',
+  'programs',
 ];
 const removeRows =
   tables
@@ -115,6 +122,9 @@ const fixtures = [
   `INSERT INTO public.tenants (id, name, type, slug, country_code, timezone)
      VALUES ('${T1}', 'FR-025 one', 'standalone', 'fr025-one', 'KE', 'Africa/Nairobi'),
             ('${T2}', 'FR-025 two', 'standalone', 'fr025-two', 'KE', 'Africa/Nairobi');`,
+  programme(PR1, T1, S1),
+  programme(PR2, T1, S2),
+  programme(PR3, T2, S3),
   project(1, T1, S1, PR1),
   project(2, T1, S1, PR1),
   project(3, T1, S1, PR1),
@@ -178,14 +188,17 @@ registerAdmissionCase('FR-025 thesis reads');
 const [T3, T4] = [id(3), id(4)];
 const [S4, S5, S6, S7, S8] = [id(14), id(15), id(16), id(17), id(18)];
 const cross = (n: number) => id(1100 + n);
+// Tenant three's programmes of school four and five, and a programme of tenant
+// four that names school four.
+const [PG_A, PG_B, PG_FOREIGN] = [id(40), id(41), id(42)];
 const learner = (n: number, tenant: string, school: string) => `
     INSERT INTO public.students
       (id, tenant_id, organization_id, admission_number, first_name, last_name)
       VALUES ('${id(1200 + n)}', '${tenant}', '${school}', 'CROSS-${n}', 'Learner', 'Cross${n}');`;
-const enrolment = (n: number, tenant: string) => `
+const enrolment = (n: number, tenant: string, programId = PG_A) => `
     INSERT INTO public.student_program_enrollments
       (id, tenant_id, student_id, program_id, admission_year, expected_completion_year, registration_number)
-      VALUES ('${id(1300 + n)}', '${tenant}', '${id(1200 + n)}', '${PR1}', 2025, 2027, 'CROSS-REG-${n}');`;
+      VALUES ('${id(1300 + n)}', '${tenant}', '${id(1200 + n)}', '${programId}', 2025, 2027, 'CROSS-REG-${n}');`;
 const thesisProject = (n: number, tenant: string) => `
     INSERT INTO public.research_projects
       (id, tenant_id, student_program_enrollment_id, title, research_type, supervisor_id)
@@ -223,6 +236,9 @@ const crossRows = [
   `INSERT INTO public.tenants (id, name, type, slug, country_code, timezone)
      VALUES ('${T3}', 'FR-025 three', 'standalone', 'fr025-three', 'KE', 'America/Chicago'),
             ('${T4}', 'FR-025 four', 'standalone', 'fr025-four', 'KE', 'Foo/Bar');`,
+  programme(PG_A, T3, S4),
+  programme(PG_B, T3, S5),
+  programme(PG_FOREIGN, T4, S4),
   // 1: another tenant's examiner appointment.
   own(1, S4),
   version(1, T3, S4, 1, 1, APRIL),
@@ -258,6 +274,16 @@ const crossRows = [
   zonePolicy(2, T3, S7, 'Not/AZone'),
   learner(11, T4, S8) + enrolment(11, T4) + thesisProject(11, T4),
   version(13, T4, S8, 11, 1, '2026-04-02T02:00:00Z'),
+  // 30: submitted in school four, then re-anchored to a school five programme,
+  // where a later version, an examiner and a result were recorded.
+  learner(30, T3, S4) + enrolment(30, T3, PG_B) + thesisProject(30, T3),
+  version(14, T3, S4, 30, 1, APRIL),
+  version(15, T3, S5, 30, 2, '2026-04-20T12:00:00Z'),
+  examiner(3, T3, S5, 30),
+  result(8, T3, S5, cross(30)),
+  // 31: enrolled on a programme that belongs to another tenant.
+  learner(31, T3, S4) + enrolment(31, T3, PG_FOREIGN) + thesisProject(31, T3),
+  version(16, T3, S4, 31, 1, APRIL),
 ].join('\n');
 
 const removeCrossRows =
@@ -308,6 +334,36 @@ describeGuardedHistory(
       ['student', 6],
     ])('a %s of another tenant makes no thesis', async (_part, n) => {
       expect(await thesis(n)).toBeUndefined();
+    });
+
+    it('the school a thesis moved away from reads nothing of it', async () => {
+      expect(await thesis(30, [S4])).toBeUndefined();
+      const scope = context(T3, [S4]).organizationScope;
+      const waiting = await dvcPendingPage(
+        prisma,
+        T3,
+        'thesis',
+        { page: 1, limit: 100 },
+        scope,
+      );
+      expect(waiting.items.map((row) => row.id)).not.toContain(cross(30));
+      const stats = await universityDvcStats(prisma, context(T3, [S4]));
+      expect(stats.thesisSubmissions).toBe((await listed(T3, [S4])).length);
+    });
+
+    it('the school a thesis moved to reads it with what was recorded there', async () => {
+      expect(await thesis(30, [S5])).toMatchObject({
+        status: 'result_issued',
+        submission_date: '2026-04-20',
+      });
+    });
+
+    it('a tenant-wide caller still reads a moved thesis', async () => {
+      expect((await thesis(30))?.status).toBe('result_issued');
+    });
+
+    it('a programme of another tenant puts no thesis in a school scope', async () => {
+      expect(await thesis(31, [S4])).toBeUndefined();
     });
 
     it('a result stamped with another school decides the thesis', async () => {
@@ -391,7 +447,6 @@ const removeBoardRows =
     'user_roles',
     'profiles',
     ...tables,
-    'programs',
     'organizations',
   ]
     .map((t) => `DELETE FROM public.${t} WHERE tenant_id = '${T5}';`)

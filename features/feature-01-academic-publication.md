@@ -212,6 +212,17 @@
 - **FR-017** (INV-CONC-002, INV-CONC-008, INV-CONC-015, INV-CONC-019): Every mutating operation MUST declare `ZERO_OR_ONE` effect cardinality bound to the operation, actor/scope, `intent_id` and effect digest; every replayable entity MUST have conflict evidence and snapshot replays MUST prove and atomically consume their base version; both authored intent and the current authoritative version MUST remain available to the authorized resolution path.
 - **FR-018** (INV-TRUTH-015, INV-SEC-004, INV-SEC-005): Unknown or unrecorded state (unmarked, unentered, unpublished) MUST be displayed as such and never as present, zero or published; no client-supplied total, role, scope or publication state is authority; logs, events and errors MUST NOT carry grades or learner names.
 
+### Publication policy: the drafter never signs (BP-ASSESSMENT-POLICY-001, audit J004)
+
+The school's publication policy (LB-07 Option A) takes two people. These clauses narrow the policy routes under `/academic-publication/policy`; they grant no new authority.
+
+- **PPS-1** (drafter recorded): every new draft MUST record the principal who drafted it, in the same transaction. Rows that existed before this clause have no drafter and MUST NOT be rewritten.
+- **PPS-2** (second person): signing MUST be refused `403 ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN` when the signer is the recorded drafter. The signer MUST hold the same school capability (`BP-ASSESSMENT-POLICY-001`, same leaf school) the route already requires; a role name or rank grants nothing. A school with one holder cannot sign until a second holder is named.
+- **PPS-3** (unrecorded drafter): signing a draft with no recorded drafter MUST be refused `409 ACADEMIC.POLICY.DRAFTER_UNRECORDED`; it is drafted again.
+- **PPS-4** (review before signing): `GET /academic-publication/policy/drafts/pending` returns `{ draft }`: the highest-version unsigned, unsuperseded draft of the actor's own tenant and school that is newer than the signed version, with its recorded drafter and whether the reader is that drafter; otherwise `{ draft: null }`. A caller without the capability is refused and another school's or tenant's draft is never returned.
+- **PPS-5** (durable intent): draft and sign MUST require a UUID `Idempotency-Key` (`400 IDEMPOTENCY_KEY_REQUIRED` otherwise), recorded durably per tenant, school, operation and actor. The same key with the same request returns the original result without a second effect; with a different request it is refused `409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST`.
+- **PPS-6** (persistence and release): the change is additive; the signed policy in force is unchanged; row security stays enabled and client roles gain nothing; a release runtime refuses these operations until the release catalogue admits them.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

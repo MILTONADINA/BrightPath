@@ -8,8 +8,23 @@
     "same file :: slow best-effort drain does not block sibling resolution",
     "same file :: stale server-choice row reports race without dropping pending",
     "these four assume keep mine works with no known server version; the file is the reset-path builder's, and the fixture change is in the UI patch",
-    "inherited from dev, not from this branch: configured_commit_drift_test.dart (1), configured_commit_reconcile_test.dart (3), configured_commit_replay_test.dart (4)"
+    "the 8 configured-commit reds inherited from dev are gone: dev's fix 5bb81c0069 is merged and the three files give +23: All tests passed!"
   ],
+  "add_only_kinds": {
+    "rule": "A closed list (offlinePureAppendTables, offline_record_schema.dart). Such a row is tried again as the same request with the same idempotency key; keep mine is never offered for it. Default is not exempt.",
+    "listed": [
+      {
+        "kind": "security_round_observations",
+        "evidence": "POST /security-ops/rounds/:roundId/observations (security-round-observations.controller.ts:91); a known id returns the stored row (security-round-observations.service.ts:58-59, :152-166); the only write is a create (:68); a lost race reconciles (:97-101); no other update, delete or upsert of the table in backend/src."
+      }
+    ],
+    "not_listed": "Every other kind, including configured commits (one winner per session). security_rounds looks create-only on the sync route (sync-security-round.runner.ts:63-85) and was not added: not asked for.",
+    "blockers": [
+      "Server: a refused observation keeps its idempotency key claimed (idempotency.interceptor.ts:318-353; neither refusal carries provenNoEffect, security-round-observations.helper.ts:71-84), so the same-key re-send is answered 409 IDEMPOTENCY_OUTCOME_INDETERMINATE and never reaches the handler. Do not put a Try again button on a screen until this is changed: it would move a reviewable row into an indeterminate one.",
+      "Client, pre-existing: security_round_observations is not in native_operation_catalogue.dart, so the production Drift queue cannot store an observation at all (read from the code, not run)."
+    ],
+    "screen_wiring": "Not done: no screen calls tryAgainById yet. Held for the server change."
+  },
   "items": [
     {"criterion": "AC1", "state": "FULLY CODED"},
     {"criterion": "AC2", "state": "FULLY CODED"},
@@ -64,7 +79,9 @@
   "commits": ["ec0a2341c1", "c64ce7479c", "c69480e471", "cdefb44f40", "8f6b976079", "8d0401ef4b", "round 3 tests and fix, then the commit that adds this report, the patch and the locale keys"],
   "tests": {
     "analyze": "flutter analyze: No issues found!",
-    "round_3_run": "36 affected files: +276 -12; the 12 are listed in red_on_this_branch",
+    "round_3_run": "36 affected files before the dev fix merge: +276 -12",
+    "at_code_head": "affected files after the dev fix and the add-only rule: +364 -4; the 4 are listed in red_on_this_branch",
+    "add_only": "conflict_resolution_retry_test.dart +8: All tests passed!; red before the code: compile errors (tryAgainById and offlinePureAppendTables undefined); mutants: closed list and keep-mine guard removed +4 -4, new request key and marker check removed +5 -3",
     "ui_patch": "in a scratch clone with the patch: offline_attention, sync_repair, sync_status_indicator_test.dart and feature57 rows d and e +105: All tests passed!; analyze clean; git apply --check passes on this branch"
   },
   "picks_for_the_owner": [],
@@ -72,7 +89,7 @@
   "what_the_other_owners_must_add": [
     "Stacking: merge offline attention then reset path, apply docs/evidence/flutter-conflict-modes-ui.patch, rerun. Both may change the patched files, so expect to redo hunks by hand.",
     "Join: move the three strings into SyncLocalizations (docs/evidence/flutter-conflict-modes-l10n-keys.json).",
-    "Join: after dev's fix, rerun configured_commit_{drift,reconcile,replay}_test.dart on this branch. They are the only tests of a configured-commit conflict, which runs through the changed CreateReplayConflict and markConflicted, and their red hides it.",
+    "Stacking: the reset-path branch routes a held row through its sheet's 'stays' case, not 'failed'; move the refusal message there when applying the patch.",
     "Server (ordered by the CTO): the 409 from /sync/record/:table returns the stored conflict id and current version.",
     "Server (being built): a correction path with a reason for a changed mark on a submitted, completed or approved register.",
     "Server (ordered by the CTO): a write without a base version can still win (sync-upsert.helpers.ts:59).",
@@ -85,7 +102,7 @@
     "Device proof: not done.",
     "No running backend was used: server rules are mirrored from source by conflict_resolution_fake_server.dart.",
     "Release reach: every keep-mine test enables all legacy replays or sets mayReplay true. In today's release profile nothing is sent: generic replays are locked before any request and a waiting row is held in attention.",
-    "A row with no known server version cannot be sent again at all, including append-only kinds that could not overwrite (security observations, configured commits). It stays until the person discards it.",
+    "A row with no known server version cannot be sent again, except a listed add-only kind (see add_only_kinds). It stays until the person discards it.",
     "A kept grade or clinic row whose answer is lost returns to review against its own write: no second effect, but the person is asked again.",
     "For an approved register that only gains a pupil, the reason says 'changing a mark'; the correction step is still the route, the wording is not exact."
   ],

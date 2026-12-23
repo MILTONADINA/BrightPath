@@ -477,6 +477,26 @@
         "effect_time_revalidation": ["ENTITLEMENT", "RELATIONSHIP", "PROFILE"],
         "semantic_digest": "sem.v1:attendance.markable_classes.read"
       }
+    },
+    {
+      "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+      "change": "node scripts/profile-r2-per-id-traceability.mjs (checked in a throwaway worktree: the three tests then pass)",
+      "failing": "node --test scripts/profile-r2-per-id-traceability.test.mjs: # fail 2, CHECK DRIFT docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md"
+    },
+    {
+      "file": "scripts/masterpiece/reachable_files.json",
+      "change": "python3 scripts/masterpiece/reachability.py --write after the join (checked in a throwaway worktree: --check then matches)",
+      "failing": "python3 scripts/masterpiece/reachability.py --check: reachable manifest is stale (expected 12681 paths but recorded 12678; missing 3); also reddens ci-local-gates [48]"
+    },
+    {
+      "file": "scripts/release-artifact-http-census.test.mjs",
+      "change": "NON_CATALOGUED_BINDINGS 2751 -> 2750 (line 127) and TYPED_CATALOGUE_BINDINGS 158 -> 159 (line 129); checked with a temporary edit: 5 of 5 pass",
+      "failing": "node --test scripts/release-artifact-http-census.test.mjs after the backend build (ci-local-gates [6]): 2750 !== 2751 and 159 !== 158 (2 of 5; the base passes this census)"
+    },
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "change": "assert.equal(census.operations.length, 176) -> 177 (line 348) with its dated measurement note; checked with a temporary edit: the three G3.4 proofs pass 59, 46 and 214 tests and the table pin 316 does not move",
+      "failing": "node --test supabase/migrations/tests/preflight_g3_4_academic.test.mjs (and _finance, _identity_platform; ci-local-gates [17]): 177 !== 176; the base passes all three. Also the cause of the [17] migration test floor failures"
     }
   ],
   "not_done": [

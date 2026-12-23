@@ -157,7 +157,7 @@
 
 ### Staff finance records admitted by the stored grant (cloud screens 2026-12-23, PROVISIONAL)
 
-This clause adds no operation, capability, role or release admission. It binds two existing published reads (roadmap J076 and J080) to the OWNER-GRANT-001 grant store and names their portal screens. **PROVISIONAL**, pending the owner: (a) the admitting capability is `BP-STATEMENT-VIEW-001`, held by `finance_preparer` and `finance_approver`, because the learner statement it already admits discloses the same invoice and payment facts; (b) role labels no longer admit these staff reads, so a label with no grant is refused; (c) neither new screen binding is added to the release's enabled screens.
+This clause adds no operation, capability, role or release admission. It binds two existing published reads, `GET /finance/payments/{id}` and `GET /finance/invoices/{id}/pdf-data` (roadmap J076 and J080), to the OWNER-GRANT-001 grant store and names their portal screens. **PROVISIONAL**, pending the owner: (a) the admitting capability is `BP-STATEMENT-VIEW-001`, held by `finance_preparer` and `finance_approver`, because the learner statement it already admits discloses the same invoice and payment facts; (b) role labels no longer admit these staff reads, so a label with no grant is refused; (c) neither new screen binding is added to the release's enabled screens.
 
 **J076, staff payment status**
 
@@ -165,6 +165,12 @@ This clause adds no operation, capability, role or release admission. It binds t
 - **AC-SCREENS-J076-2**: the same read MUST refuse a role label without such a grant with 403, and MUST answer 404 for a payment of a school outside the grant.
 - **AC-SCREENS-J076-3**: `GET /me/capabilities` for that person MUST emit `BP-STATEMENT-VIEW-001` when the release authority publishes it.
 - **AC-SCREENS-J076-4**: the portal screen `/finance/payments/{paymentId}` MUST open for a holder of `BP-STATEMENT-VIEW-001` and for no grant-only person without it, read only `GET /finance/payments/{paymentId}`, and show the stored status as text with an icon, the amount with its currency, the receipt number, method and date. A failed read MUST show "Could not load. Try again." with a retry and MUST NOT show any payment status; a missing payment MUST be shown as not found.
+
+**J080, invoice report data**
+
+- **AC-SCREENS-J080-1**: `GET /finance/invoices/{id}/pdf-data` MUST admit a person whose current school role grant, written through `POST /access/role-grants`, contains `BP-STATEMENT-VIEW-001`, with no role label, and answer the invoice of a granted school with its items, exact money and currency.
+- **AC-SCREENS-J080-2**: the same read MUST refuse a role label without such a grant with 403, and MUST answer no invoice data for an invoice of a school outside the grant.
+- **AC-SCREENS-J080-3**: the portal screen `/finance/invoices/{invoiceId}/report` MUST open for a holder of `BP-STATEMENT-VIEW-001` and for no grant-only person without it, read only `GET /finance/invoices/{invoiceId}/pdf-data`, and show the invoice number, learner, dates, status, items, total, paid and balance with their currency, and offer printing only when that data was read. A failed read MUST show "Could not load. Try again." with a retry and MUST NOT show any amount; an empty answer MUST be shown as not found. The staff payment screen MUST link to the report of the invoice a payment belongs to.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -305,13 +311,13 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform for out-o
 | `POST` | `/finance/settings/stripe/test` | `testStripe` | `finance-gateway-settings.controller.ts` | ...ADMIN_FIN |
 | `POST` | `/finance/payment-gateways/:gatewayId/configure` | `configure` | `finance-gateway-settings.controller.ts` | ...ADMIN_FIN |
 | `POST` | `/finance/payment-gateways/:gatewayId/toggle` | `toggle` | `finance-gateway-settings.controller.ts` | ...ADMIN_FIN |
-| `POST` | `/finance/invoices/:id/cancel` | `cancel` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |
+| `POST` | `/finance/invoices/:id/cancel` | `cancel` | `finance-invoice-actions.controller.ts` | SchoolCapabilityGuard `BP-STATEMENT-VIEW-001` |
 | `PUT` | `/finance/invoices/:id/void` | `void` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |
 | `POST` | `/finance/invoices/:id/send-reminder` | `sendReminder` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |
 | `PATCH` | `/finance/receipts/:id/verify` | `verifyReceipt` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |
 | `GET` | `/finance/invoices/export` | `exportInvoices` | `finance-invoice-ops.controller.ts` | ...FIN_ROLES |
 | `POST` | `/finance/invoices/bulk` | `bulkInvoices` | `finance-invoice-ops.controller.ts` | ...FIN_ROLES |
-| `GET` | `/finance/invoices/:id/pdf-data` | `pdfData` | `finance-invoice-ops.controller.ts` | ...FIN_ROLES |
+| `GET` | `/finance/invoices/:id/pdf-data` | `pdfData` | `finance-invoice-ops.controller.ts` | SchoolCapabilityGuard `BP-STATEMENT-VIEW-001` |
 | `POST` | `/finance/invoices` | `createInvoice` | `finance-invoices.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR |
 | `GET` | `/finance/invoices` | `findAllInvoices` | `finance-invoices.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR |
 | `GET` | `/finance/invoices/recent` | `getRecentInvoices` | `finance-invoices.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR |
@@ -322,7 +328,7 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform for out-o
 | `GET` | `/finance/payment-gateways` | `listGateways` | `finance-payment-gateways.controller.ts` | ...FIN_ROLES |
 | `GET` | `/finance/invoices/unreconciled` | `unreconciledInvoices` | `finance-payments-extra.controller.ts` | ...FIN_ROLES |
 | `GET` | `/finance/invoices/:id/receipts` | `invoiceReceipts` | `finance-payments-extra.controller.ts` | ...FIN_ROLES |
-| `GET` | `/finance/invoices/:id/payments` | `getInvoicePayments` | `finance-payments.controller.ts` | SchoolCapabilityGuard `BP-STATEMENT-VIEW-001` |
+| `GET` | `/finance/invoices/:id/payments` | `getInvoicePayments` | `finance-payments.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR |
 | `POST` | `/finance/invoices/:id/payments` | `recordSubscriptionPayment` | `finance-platform-writes.controller.ts` | UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN |
 | `GET` | `/finance/invoices/unpaid` | `unpaid` | `finance-reconciliation-candidates.controller.ts` | UserRole.ADMIN, UserRole.FINANCE |
 | `GET` | `/finance/invoices/:id/tenant` | `invoiceTenant` | `finance-students.controller.ts` | ...FIN_ROLES |

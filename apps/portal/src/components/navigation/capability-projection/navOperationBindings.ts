@@ -139,4 +139,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/payments/:id (@StaffStatementRead, BP-STATEMENT-VIEW-001). A
   // `:param` binding owns that page only and is never a landing page.
   '/finance/payments/:paymentId': 'BP-STATEMENT-VIEW-001',
+  // AC-SCREENS-J080-3: InvoiceReportPage calls only GET
+  // /finance/invoices/:id/pdf-data, admitted by the same grant.
+  '/finance/invoices/:invoiceId/report': 'BP-STATEMENT-VIEW-001',
 });

@@ -148,6 +148,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 19 AC-SCREENS-J076-4, finance staff): StaffPaymentStatusPage
       // calls only GET /finance/payments/:id, @SchoolCapability('BP-STATEMENT-VIEW-001').
       ['/finance/payments/:paymentId', 'BP-STATEMENT-VIEW-001'],
+      // AC-SCREENS-J080-3: InvoiceReportPage calls only GET
+      // /finance/invoices/:id/pdf-data, @SchoolCapability('BP-STATEMENT-VIEW-001').
+      ['/finance/invoices/:invoiceId/report', 'BP-STATEMENT-VIEW-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

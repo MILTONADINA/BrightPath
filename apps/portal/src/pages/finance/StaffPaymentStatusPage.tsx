@@ -4,22 +4,21 @@
  * Reads only GET /finance/payments/{paymentId}. The status shown is the stored
  * one; a read that fails shows no status at all.
  */
-import { useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { fetchPaymentById } from '@/lib/api/financial/payments';
 import type { Payment } from '@/lib/api/financial/payment-contract-types';
-import { formatExactMoneyForDisplay } from '@/lib/exact-money-display';
 import {
   LoadingState,
   StatusLabel,
   ValueList,
   type StatusTone,
 } from './adjustments/components/AdjustmentsStatus';
+import { recordMoney } from './record-money-helper';
+import { RecordReadFailure } from './RecordReadFailure';
 
 const TONES: Readonly<Record<string, StatusTone>> = {
   completed: 'done',
@@ -27,29 +26,6 @@ const TONES: Readonly<Record<string, StatusTone>> = {
   failed: 'stopped',
   cancelled: 'stopped',
 };
-
-function money(amount: string, currency: string | null | undefined): string {
-  const shown = formatExactMoneyForDisplay(amount, { minimumFractionDigits: 2 }) ?? amount;
-  return currency ? `${currency} ${shown}` : `${shown} (currency not recorded)`;
-}
-
-function ReadFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-  if (status === 404) return <Alert severity="warning">Payment not found.</Alert>;
-  if (status === 403) return <Alert severity="warning">You do not have access to this payment.</Alert>;
-  return (
-    <Alert
-      severity="error"
-      action={
-        <Button color="inherit" onClick={onRetry} sx={{ minHeight: 48 }}>
-          Try again
-        </Button>
-      }
-    >
-      Could not load. Try again.
-    </Alert>
-  );
-}
 
 function PaymentFacts({ payment }: { payment: Payment }) {
   return (
@@ -59,12 +35,21 @@ function PaymentFacts({ payment }: { payment: Payment }) {
       </Box>
       <ValueList
         items={[
-          ['Amount', money(payment.amount, payment.currency)],
+          ['Amount', recordMoney(payment.amount, payment.currency)],
           ['Receipt number', payment.receipt_number],
           ['Method', payment.payment_method.replaceAll('_', ' ')],
           ['Payment date', payment.payment_date.slice(0, 10)],
         ]}
       />
+      {payment.invoices ? (
+        <Link
+          component={RouterLink}
+          to={`/finance/invoices/${payment.invoices.id}/report`}
+          sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 48 }}
+        >
+          {`Report for invoice ${payment.invoices.invoice_number}`}
+        </Link>
+      ) : null}
     </>
   );
 }
@@ -86,7 +71,7 @@ export default function StaffPaymentStatusPage() {
       {query.isPending || query.isFetching ? (
         <LoadingState label="Loading payment" />
       ) : query.isError ? (
-        <ReadFailure error={query.error} onRetry={() => void query.refetch()} />
+        <RecordReadFailure record="Payment" error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <PaymentFacts payment={query.data} />
       )}

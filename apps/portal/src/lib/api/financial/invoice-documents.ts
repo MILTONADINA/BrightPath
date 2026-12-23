@@ -21,6 +21,9 @@ export interface InvoiceWithDetails {
   amount_paid?: string | null;
   paid_amount?: string | null;
   due_date?: string | null;
+  issue_date?: string | null;
+  status?: string | null;
+  balance?: string | null;
   created_at: string;
   /**
    * The Prisma RELATION field name, camelCase — `invoiceItems`, not
@@ -29,8 +32,10 @@ export interface InvoiceWithDetails {
    * name rendered the fallback invoice with a total and an EMPTY line-item
    * table.
    */
-  invoiceItems?: Array<{ description?: string | null; amount?: string | null }>;
+  invoiceItems?: Array<{ id?: string; description?: string | null; amount?: string | null }>;
   students?: {
+    first_name?: string | null;
+    last_name?: string | null;
     admission_number?: string | null;
     profiles?: { full_name?: string | null } | null;
   } | null;

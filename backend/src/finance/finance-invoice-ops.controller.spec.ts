@@ -6,6 +6,7 @@ import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 
 const req = {
   user: { sub: 'u-1' },
@@ -30,6 +31,8 @@ describe('FinanceInvoiceOpsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(SchoolCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceInvoiceOpsController);

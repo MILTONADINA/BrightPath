@@ -26,6 +26,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
+import { StaffStatementRead } from './finance-staff-read.decorator';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -79,7 +81,8 @@ export class FinanceInvoiceOpsController {
   }
 
   @Get('invoices/:id/pdf-data')
-  @Roles(...FIN_ROLES)
+  @UseGuards(SchoolCapabilityGuard)
+  @StaffStatementRead()
   @ApiOperation({ summary: 'Invoice payload for PDF rendering' })
   @ApiParam({ name: 'id', format: 'uuid' })
   pdfData(

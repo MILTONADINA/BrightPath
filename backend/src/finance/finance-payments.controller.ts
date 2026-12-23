@@ -125,8 +125,7 @@ export class FinancePaymentsController {
   }
   @Get('invoices/:id/payments')
   @ApiOperation({ summary: 'Payments recorded against an invoice' })
-  @UseGuards(SchoolCapabilityGuard)
-  @StaffStatementRead()
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   getInvoicePayments(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -137,6 +136,7 @@ export class FinancePaymentsController {
       req.organizationScope,
     );
   }
+
   @Get('payments/:id')
   @ApiOperation({ summary: 'Get a payment by ID' })
   @UseGuards(SchoolCapabilityGuard)

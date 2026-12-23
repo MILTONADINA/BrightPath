@@ -109,6 +109,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/finance/invoices` | FinanceInvoices.tsx | **PRT** | desktop-heavy | Invoice management — bulk |
 | `/finance/payments-receipts` | PaymentsReceipts.tsx | **PRT** | desktop-heavy | Payment tracking — data-heavy |
 | `/finance/payments/:paymentId` | StaffPaymentStatusPage.tsx | **PRT** | desktop-heavy | Feature 19 one recorded payment (BP-STATEMENT-VIEW-001 grant); not in the release's enabled screens |
+| `/finance/invoices/:invoiceId/report` | InvoiceReportPage.tsx | **PRT** | desktop-heavy | Feature 19 invoice report data and print (BP-STATEMENT-VIEW-001 grant); not in the release's enabled screens |
 | `/finance/reconciliation` | Reconciliation.tsx | **PRT** | desktop-heavy | Bank reconciliation |
 | `/finance/reports` | FinanceReports.tsx | **PRT** | desktop-heavy | Financial reporting |
 | `/finance/analytics` | PaymentAnalytics.tsx | **PRT** | desktop-heavy | Payment analytics |

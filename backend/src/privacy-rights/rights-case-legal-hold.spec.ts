@@ -184,7 +184,9 @@ function database(setup: Setup = {}) {
       ),
     },
     rights_cases: {
-      findFirst: jest.fn(() => run('case.read', caseRow)),
+      findFirst: jest.fn((_args: { where: Record<string, unknown> }) =>
+        run('case.read', caseRow),
+      ),
       updateMany: jest.fn((_args: { data: Record<string, unknown> }) =>
         run('case.write', { count: 1 }),
       ),
@@ -547,5 +549,51 @@ describe('AC1 a hold filed under another learner record of the same person', () 
     await expect(plan({ learners: records(99) })).resolves.toEqual(
       nothingExcepted,
     );
+  });
+});
+
+describe('AC5 the completion step reads inside the case and caller scope', () => {
+  it.each([
+    ['another subject', { subject_ref: OTHER_SUBJECT }],
+    ['another school', { organization_id: OTHER_SCHOOL }],
+    ['another tenant', { tenant_id: OTHER_TENANT }],
+  ])('completes an item despite the hold of %s', async (_label, over) => {
+    const { result } = await attempt({ holds: [older(over)] });
+    expect(result).toMatchObject({ state: 'DONE', changed: true });
+  });
+
+  it('reads the case under the tenant and school of the caller', async () => {
+    const { prisma, tx } = database({ caseRow: { status: 'FULFILLING' } });
+    await new RightsCaseFulfilmentService(prisma as never).recordAttempt(
+      { ...actor, scope: { tenantWide: false, organizationIds: [SCHOOL] } },
+      'c1',
+      'DATABASE' as never,
+      { attempt_id: 'a1', outcome: 'DONE' },
+    );
+    // The first read is the service's own case load, the second the hold step's.
+    expect(tx.rights_cases.findFirst).toHaveBeenCalledTimes(2);
+    expect(tx.rights_cases.findFirst.mock.calls[1][0].where).toEqual({
+      id: 'c1',
+      tenant_id: TENANT,
+      organization_id: { in: [SCHOOL] },
+    });
+  });
+
+  it('treats a case the hold step cannot read back as held', async () => {
+    const db = database({ caseRow: { status: 'FULFILLING' } });
+    db.tx.rights_cases.findFirst
+      .mockResolvedValueOnce({ case_type: 'ERASURE' } as never)
+      .mockResolvedValueOnce(null as never);
+    await expect(
+      new RightsCaseFulfilmentService(db.prisma as never).recordAttempt(
+        actor,
+        'c1',
+        'DATABASE' as never,
+        { attempt_id: 'a1', outcome: 'DONE' },
+      ),
+    ).resolves.toMatchObject({ state: 'EXCEPTED' });
+    expect(
+      db.tx.rights_work_items.updateMany.mock.calls[0][0].data,
+    ).toMatchObject({ lawful_exception_ref: 'HOLDS_UNKNOWN' });
   });
 });

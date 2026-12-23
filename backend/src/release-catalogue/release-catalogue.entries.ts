@@ -947,6 +947,34 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest:
       'sem.v2:communication.dispatch.accept:message_ref:audience_ref',
   },
+  {
+    catalogue_operation_id: 'communication.capability.self.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/communication/capabilities',
+    client_versions: [],
+    requirement_id: 'BP-COMMS-REPORT-001',
+    acceptance_ids: ['BP-COMMS-REPORT-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PRINCIPAL_AUTHORITY_METADATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'own-principal', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose:
+      'tell the signed-in caller which communication safety capabilities the server would grant',
+    resource_scope:
+      'authenticated subject only, in the session tenant and one named school of that tenant',
+    duty_separation:
+      'read-only; no grant is issued or changed and no operation is authorized',
+    projection: 'capability ids only: held and undetermined',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:communication.capability.self.read',
+  },
   // ------------------------------------------------------------ HEALTH (FR-012)
   {
     catalogue_operation_id: 'meta.health.liveness',

@@ -104,11 +104,19 @@ const grantRows = (data: World, where: Row) => {
   delete judged.OR;
   delete judged.effective_from;
   delete judged.id;
-  const startedBy = (where.effective_from as { lte: Date } | undefined)?.lte;
+  const window = where.effective_from;
+  const startedBy =
+    typeof window === 'object' && window !== null && 'lte' in window
+      ? window.lte
+      : undefined;
   return data.access_grants.filter(
     (r) =>
       matches({ status: 'ACTIVE', scope_kind: 'SCHOOL', ...r }, judged) &&
-      !(startedBy && (r.effective_from as Date | undefined)! > startedBy),
+      !(
+        startedBy instanceof Date &&
+        r.effective_from instanceof Date &&
+        r.effective_from > startedBy
+      ),
   );
 };
 

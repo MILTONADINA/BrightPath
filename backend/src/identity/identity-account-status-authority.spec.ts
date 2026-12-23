@@ -114,7 +114,7 @@ describe('AC13 nobody changes their own status', () => {
     async (spelling) => {
       for (const [from, to] of EVERY_EDGE) {
         const data = baseWorld();
-        data.profiles.find((p) => p.id === ACTOR)!.status = from;
+        for (const p of data.profiles) if (p.id === ACTOR) p.status = from;
         const w = statusWorld(data);
         const svc = service(w, EVERY_EDGE);
         const own = { user: { tenant_id: T1, sub: spelling } };
@@ -199,7 +199,8 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
       'the other one cannot act',
       (d: World) => {
         d.access_grants.push(grant(BYSTANDER, 'school_administrator'));
-        d.profiles.find((p) => p.id === BYSTANDER)!.status = 'suspended';
+        for (const p of d.profiles)
+          if (p.id === BYSTANDER) p.status = 'suspended';
       },
     ],
   ])('keeps the last school administrator when %s', async (_n, others) => {
@@ -217,8 +218,9 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
   it('does not count a scheduled grant as the last administrator', async () => {
     const w = world('school_administrator', (d) => {
       operator(d);
-      d.access_grants.find((g) => g.principal_id === SUBJECT)!.effective_from =
-        new Date('2999-01-01');
+      for (const g of d.access_grants)
+        if (g.principal_id === SUBJECT)
+          g.effective_from = new Date('2999-01-01');
     });
     await expect(suspend(w)).resolves.toMatchObject({ to_status: 'suspended' });
   });
@@ -320,7 +322,7 @@ describe('AC17 a stored retry record that cannot be read is refused', () => {
     const w = statusWorld();
     await suspend(w);
     const stored = w.data.audit_logs[0];
-    stored.changes = { ...(stored.changes as object), ...broken };
+    stored.changes = Object.assign({}, stored.changes, broken);
     await expect(suspend(w)).rejects.toMatchObject({ status: 500 });
   });
 
@@ -353,11 +355,9 @@ describe('AC18 the reason code comes from a closed list', () => {
 
 describe('AC18 the production binding lists no reason', () => {
   it('binds the reviewed constant, empty and frozen, and applies nothing', async () => {
-    const providers = Reflect.getMetadata(
-      MODULE_METADATA.PROVIDERS,
-      IdentityModule,
-    ) as unknown[];
-    expect(providers).toContain(ACCOUNT_STATUS_REASONS_PROVIDER);
+    expect(
+      Reflect.getMetadata(MODULE_METADATA.PROVIDERS, IdentityModule),
+    ).toContain(ACCOUNT_STATUS_REASONS_PROVIDER);
     expect(ACCOUNT_STATUS_REASONS_PROVIDER.useValue).toBe(
       ACCOUNT_STATUS_REASON_CODES,
     );

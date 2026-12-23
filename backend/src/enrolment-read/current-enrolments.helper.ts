@@ -9,6 +9,7 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   liveLearnerIds,
   loadMembershipFacts,
+  type MembershipFacts,
   type UnplacedMembership,
 } from './membership-facts.helper';
 import {
@@ -206,18 +207,13 @@ export async function currentEnrolmentOfLearner(
   };
 }
 
-/**
- * The same question for many learners of one year (FR-020): which of them the
- * membership store holds. Each learner is read at its own school.
- */
-export async function learnersHeldByMembership(
+/** What the store says about these learners, each read at its own school. */
+async function factsBySchool(
   db: MembershipReader,
   tenantId: string,
-  academicYearId: string,
   learnerIds: readonly string[],
-): Promise<Set<string>> {
-  const held = new Set<string>();
-  if (!hasMembershipStore(db) || learnerIds.length === 0) return held;
+): Promise<MembershipFacts[]> {
+  if (!hasMembershipStore(db) || learnerIds.length === 0) return [];
   const ids = [...new Set(learnerIds)];
   const learners = await db.students.findMany({
     where: { tenant_id: tenantId, id: { in: ids } },
@@ -230,19 +226,60 @@ export async function learnersHeldByMembership(
     atSchool.push(learner.id);
     bySchool.set(learner.organization_id, atSchool);
   }
+  const facts: MembershipFacts[] = [];
   for (const [organizationId, atSchool] of bySchool) {
-    const facts = await loadMembershipFacts(db, {
-      tenantId,
-      organizationId,
-      learnerIds: atSchool,
-    });
-    for (const fact of [
-      ...facts.placed,
-      ...facts.unplaced,
-      ...facts.superseded,
-    ]) {
-      if (fact.academicYearId === academicYearId) held.add(fact.learnerId);
-    }
+    facts.push(
+      await loadMembershipFacts(db, {
+        tenantId,
+        organizationId,
+        learnerIds: atSchool,
+      }),
+    );
   }
-  return held;
+  return facts;
+}
+
+const learnersOfYear = (
+  rows: readonly { learnerId: string; academicYearId: string }[],
+  academicYearId: string,
+) =>
+  new Set(
+    rows
+      .filter((row) => row.academicYearId === academicYearId)
+      .map((row) => row.learnerId),
+  );
+
+/**
+ * The same question for many learners of one year (FR-020): which of them the
+ * membership store holds, in force (placed or not yet placed) or ended.
+ */
+export async function learnersHeldByMembership(
+  db: MembershipReader,
+  tenantId: string,
+  academicYearId: string,
+  learnerIds: readonly string[],
+): Promise<Set<string>> {
+  const facts = await factsBySchool(db, tenantId, learnerIds);
+  return learnersOfYear(
+    facts.flatMap((f) => [
+      ...f.placed,
+      ...f.unplaced,
+      ...f.superseded,
+    ]),
+    academicYearId,
+  );
+}
+
+/** Of those, the ones whose memberships of the year have all ended. */
+export async function learnersWithdrawnInYear(
+  db: MembershipReader,
+  tenantId: string,
+  academicYearId: string,
+  learnerIds: readonly string[],
+): Promise<Set<string>> {
+  const facts = await factsBySchool(db, tenantId, learnerIds);
+  return learnersOfYear(
+    facts.flatMap((f) => f.withdrawn),
+    academicYearId,
+  );
 }

@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
+import {
+  learnersHeldByMembership,
+  learnersWithdrawnInYear,
+} from '../enrolment-read/current-enrolments.helper';
 import {
   hasMembershipStore,
   type MembershipReader,
@@ -111,31 +114,50 @@ export async function listStudentsActiveInYear(
 export const ALREADY_ACTIVE_IN_YEAR_ERROR =
   'Student already has an active enrollment for this academic year';
 
+/** The per-item error for a learner whose enrolment of that year was withdrawn. */
+export const WITHDRAWN_IN_YEAR_ERROR =
+  'Student has a withdrawn enrollment for that academic year';
+
 /** The per-item outcome of a candidate left enrolled because its student is already active elsewhere that year. */
 export function alreadyActiveResults(
-  blocked: { id: string }[],
+  blocked: { id: string; withdrawn?: boolean }[],
 ): PromotionResult[] {
   return blocked.map((e) => ({
     enrollmentId: e.id,
     success: false,
-    error: ALREADY_ACTIVE_IN_YEAR_ERROR,
+    error: e.withdrawn ? WITHDRAWN_IN_YEAR_ERROR : ALREADY_ACTIVE_IN_YEAR_ERROR,
   }));
 }
 
-/** The learners of those rows whose own academic year is held. */
+/** The learners of those rows whose own academic year is held or withdrawn. */
 async function learnersOfHeldRows(
   tx: ActiveYearClient,
   tenantId: string,
   rowIds: string[],
-): Promise<string[]> {
-  if (!hasMembershipStore(tx)) return [];
+): Promise<{ held: string[]; withdrawn: string[] }> {
+  if (!hasMembershipStore(tx)) return { held: [], withdrawn: [] };
   const rows = await tx.student_enrollments.findMany({
     where: { id: { in: rowIds }, tenant_id: tenantId, deleted_at: null },
     select: { id: true, student_id: true, academic_year_id: true },
     take: rowIds.length,
   });
-  const held = await heldRowIds(tx, tenantId, rows);
-  return rows.filter((r) => held.has(r.id)).map((r) => r.student_id);
+  const heldRows = await heldRowIds(tx, tenantId, rows);
+  const withdrawn: string[] = [];
+  for (const year of new Set(rows.map((r) => r.academic_year_id))) {
+    const ofYear = rows.filter((r) => r.academic_year_id === year);
+    withdrawn.push(
+      ...(await learnersWithdrawnInYear(
+        tx,
+        tenantId,
+        year,
+        ofYear.map((r) => r.student_id),
+      )),
+    );
+  }
+  return {
+    held: rows.filter((r) => heldRows.has(r.id)).map((r) => r.student_id),
+    withdrawn,
+  };
 }
 
 /**
@@ -155,7 +177,7 @@ export async function partitionAlreadyActiveInYear<
   tenantId: string,
   target: { academicYearId: string; toClassSectionId: string },
   candidates: T[],
-): Promise<{ free: T[]; blocked: T[] }> {
+): Promise<{ free: T[]; blocked: (T & { withdrawn?: boolean })[] }> {
   if (candidates.length === 0) return { free: [], blocked: [] };
   const candidateIds = new Set(candidates.map((c) => c.id));
   const rows = await tx.student_enrollments.findMany({
@@ -179,14 +201,27 @@ export async function partitionAlreadyActiveInYear<
     target.academicYearId,
     candidates.map((c) => c.student_id),
   );
+  // FR-021: an old row of a held source year is not completed or promoted.
+  const source = await learnersOfHeldRows(tx, tenantId, [...candidateIds]);
+  const withdrawn = new Set([
+    ...source.withdrawn,
+    ...(await learnersWithdrawnInYear(
+      tx,
+      tenantId,
+      target.academicYearId,
+      candidates.map((c) => c.student_id),
+    )),
+  ]);
   const active = new Set([
     ...rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
     ...held,
-    // FR-021: an old row of a held source year is not completed or promoted.
-    ...(await learnersOfHeldRows(tx, tenantId, [...candidateIds])),
+    ...source.held,
   ]);
   return {
     free: candidates.filter((c) => !active.has(c.student_id)),
-    blocked: candidates.filter((c) => active.has(c.student_id)),
+    blocked: candidates
+      .filter((c) => active.has(c.student_id))
+      // A withdrawn learner is not "already enrolled": say which it is.
+      .map((c) => (withdrawn.has(c.student_id) ? { ...c, withdrawn: true } : c)),
   };
 }

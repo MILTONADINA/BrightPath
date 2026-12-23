@@ -42,6 +42,7 @@ import {
 } from '../enrolment-read/current-enrolments.helper';
 import { rosterCounts } from '../enrolment-read/membership-roster.helper';
 import {
+  alreadyActiveResults,
   findActiveYearEnrollment,
   listStudentsActiveInYear,
   partitionAlreadyActiveInYear,
@@ -55,6 +56,7 @@ import { LearnerBatchController } from './learner-batch/learner-batch.controller
 import { LearnerBatchService } from './learner-batch/learner-batch.service';
 
 const EXISTS = 'ENROLMENT.BATCH.ENROLMENT_EXISTS';
+const WITHDRAWN = 'ENROLMENT.BATCH.ENROLMENT_WITHDRAWN';
 const FULL = 'ENROLMENT.BATCH.CAPACITY_CHANGED';
 
 describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
@@ -329,7 +331,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
       decide(w, [p.learner, gone.learner, other]),
     ).resolves.toEqual([
       ['conflicted', EXISTS],
-      ['conflicted', EXISTS],
+      ['conflicted', WITHDRAWN],
       ['committed', null],
     ]);
     await expect(stored(p.learner)).resolves.toBe(0);
@@ -476,6 +478,32 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
       ],
     );
     expect(split.blocked.map((c) => c.id)).toEqual([gone.row]);
+    expect(alreadyActiveResults(split.blocked)).toEqual([
+      {
+        enrollmentId: gone.row,
+        success: false,
+        error: 'Student has a withdrawn enrollment for that academic year',
+      },
+    ]);
+  });
+
+  it('BP-PROGRESSION-WITHDRAW-001 FR-022: the old row of an unplaced member is neither completed nor transferred', async () => {
+    const w = await world();
+    const unlinked = await seedCohort(prisma, w.s);
+    const learner = await free(w);
+    await seedMembership(prisma, w.s, learner, unlinked);
+    const row = await seedLegacy(prisma, w.s, learner);
+    for (const status of ['completed', 'transferred']) {
+      await expect(
+        applyActiveTransition(prisma, w.s.tenantId, row, { status }),
+      ).rejects.toMatchObject({ status: 409 });
+    }
+    await expect(
+      prisma.student_enrollments.findFirstOrThrow({
+        where: { id: row },
+        select: { status: true },
+      }),
+    ).resolves.toEqual({ status: 'enrolled' });
   });
 
   it('BP-ENROLMENT-CREATE-001 FR-020: the promotion guards treat a held learner as already enrolled in the year', async () => {

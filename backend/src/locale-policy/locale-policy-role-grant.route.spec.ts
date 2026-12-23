@@ -1,6 +1,6 @@
 /**
  * features/feature-24, "Who holds a locale-policy capability on the school
- * routes", LG-3 to LG-6 (PROVISIONAL), over HTTP: the eleven role-held routes with
+ * routes", LG-3 to LG-7 (PROVISIONAL), over HTTP: the twelve role-held routes with
  * the real controllers, the real capability guard and source, and the real
  * services, against stored grant rows. The holder is the school
  * administrator's role grant carrying the requirement (first-school role
@@ -12,6 +12,7 @@ import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { LocalePolicySettingsController } from '../settings/locale-policy.controller';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { LocalePolicyAdmissionGuard } from './locale-policy-admission.guard';
@@ -170,8 +171,12 @@ async function appOver(world: World) {
     structureById: jest.fn((query: Query) => structures.findFirst(query)),
     subjectList: jest.fn((query: Query) => subjects.findMany(query)),
     subjectById: jest.fn((query: Query) => subjects.findFirst(query)),
+    jurisdiction: jest.fn(() => Promise.resolve(null)),
+    variants: jest.fn(() => Promise.resolve([])),
   };
   const records = {
+    jurisdiction_profiles: { findFirst: stores.jurisdiction },
+    institution_schema_variants: { findMany: stores.variants },
     tenants: {
       findUnique: () => Promise.resolve({ timezone: 'Africa/Nairobi' }),
     },
@@ -193,6 +198,7 @@ async function appOver(world: World) {
       // Before the subject controller, as in the module: `in-force` is no id.
       LocalePolicySubjectInForceController,
       LocalePolicySubjectController,
+      LocalePolicySettingsController,
     ],
     providers: [
       LocalePolicyCapabilityGuard,
@@ -322,6 +328,10 @@ const ROUTES: ReadonlyArray<readonly [string, Send]> = [
   [
     'subject by id',
     (app, school) => get(app, `${SUBJECT_PATH}/${RECORD}`, school),
+  ],
+  [
+    'locale settings view',
+    (app, school) => get(app, '/settings/locale-policy', school),
   ],
 ];
 

@@ -4,7 +4,6 @@ import '../../../../core/offline/native_offline_boundary.dart';
 import '../../../../core/offline/native_operation_catalogue.dart';
 import '../../../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 import '../../../../l10n/l10n_context.dart';
-import '../offline_work_copy.dart';
 import 'offline_section_entries.dart';
 
 /// Human label of a catalogue operation; unknown ids get a neutral label.
@@ -38,8 +37,8 @@ bool _restsOnUnreadCounts(OfflineSectionEntry entry) =>
 String offlineStatusLabel(AppLocalizations l10n, OfflineSectionEntry entry) {
   if (_restsOnUnreadCounts(entry)) {
     return entry.countsRead == OfflineWorkRead.checking
-        ? offlineStatusChecking
-        : offlineStatusUnavailable;
+        ? l10n.offlineStatusChecking
+        : l10n.offlineStatusUnavailable;
   }
   return switch (entry.status) {
     OfflineEntryStatus.ready => l10n.offlineStatusReady,

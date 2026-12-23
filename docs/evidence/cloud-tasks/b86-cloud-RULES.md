@@ -47,6 +47,12 @@ The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base
 - No `as any`, `as unknown as`, `eslint-disable`, `@ts-ignore`, `skip`, `only` or `todo`.
 - No file outside your lane. If the change needs one, do not edit it: name the file, line and exact change in the report.
 
+## Gate state on every report (binding for every verifier and repair, CTO 2026-12-23)
+
+Every report carries `gates_on_head`: `"green: [..sections run..]"`, or `"red: [..sections..]"` naming each red section and
+whether it is red on the base too, or `"not run: <why>"`. An ACCEPT on a head that is red on its own gates is NOT
+joinable and must say so in its verdict line.
+
 ## No MCP tools or connectors (binding for every session, CTO 2026-12-23)
 - Call no MCP tool and no connector, documentation lookups included. Nobody answers an approval prompt in a cloud session, so one such call stops the session for good.
 - Read documentation only from the repository and from `node_modules`.

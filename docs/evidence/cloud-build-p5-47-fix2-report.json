@@ -1,0 +1,136 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-repair-build-p5-47-fix1",
+  "base": "a4da8205fd63b42320b004f724ae1389ef18b354",
+  "branch": "feature/cloud-build-p5-47-fix2-20261222",
+  "verdict_line": "PARTIAL: F7 and F8 closed with a failing test first; F3 and F4 left (F4 NOT CONFIRMED); F1 and F2 left as ruled. Own tests pass. [36], [43], [44]: not run (owner order 05:45).",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "ruled: stays NOT_PROVEN in this piece"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "ruled: stays NOT_PROVEN in this piece"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "0d8070ee",
+      "why_left": "No open row could be proven by a test inside the lane, so none was added. Each row's reason is in docs/evidence/cloud-build-p5-47-criteria-map.json: client proof needed (15:FR-006, FR-007, FR-009, FR-011, FR-012, 54:FR-003), product code outside the lane (15:FR-001, FR-002, FR-003, FR-005, FR-010, FR-013, FR-014, 14:FR-004, FR-005), schema work (14:FR-006, FR-008, 31:FR-038), an owner, product or spec decision (14:FR-009, FR-011, 31:FR-029, 37:FR-005, 14:FR-007), ruled (31:FR-027), and the six rows with no requirement id. AC3 stays partial. With 14:FR-002 not credited, 25 rows with a requirement id and 6 without are open by the title rule."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "left",
+      "test": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts (unchanged)",
+      "failing_line": "",
+      "passing_line": "Tests: 6 passed, 6 total",
+      "commit": "0d8070ee",
+      "why_left": "14:FR-002 is NOT CONFIRMED: no spec owner has confirmed the reading of 'preserved'. No behaviour or test changed (ruling: keep as built). The test title still holds the row label and requirement id, so the title rule would count the row: do not credit it. See needs_decision."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/users/avatar-url-capability.spec.ts (both routes, 20 cases) and apps/flutter/test/core/services/file_upload_reconciler_test.dart (avatar group)",
+      "failing_line": "backend: Tests: 14 failed, 6 passed, 20 total; Flutter: 00:00 +7 -2: Some tests failed.",
+      "passing_line": "backend: Tests: 20 passed, 20 total; Flutter: 00:00 +9: All tests passed!",
+      "commit": "b871211c",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/record-boundaries/messages/message-audience-block.spec.ts (dispatch and read, both block directions, 8 cases)",
+      "failing_line": "Tests: 4 failed, 4 passed, 8 total",
+      "passing_line": "Tests: 8 passed, 8 total",
+      "commit": "ca782087",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F7",
+      "clause": "15:FR-007 (BP-FILE-CAPABILITY-CUSTODY-001), 54:FR-003 (BP-BLUEPRINT-0399-001); neither row is claimed as proven",
+      "test": "backend/src/users/avatar-url-capability.spec.ts; apps/flutter/test/core/services/file_upload_reconciler_test.dart",
+      "code": "backend/src/common/decorators/is-not-capability-url.decorator.ts, on users/dto/update-profile.dto.ts and users/dto/create-user.dto.ts (UpdateUserDto); apps/flutter/lib/core/services/file_upload_reconciler.dart"
+    },
+    {
+      "criterion": "F8",
+      "clause": "31:FR-027 and FR-028 (BP-MESSAGE-DIRECT-001), 9:FR-001 (BP-COMMS-BLOCK-001); no row is claimed as proven",
+      "test": "backend/src/record-boundaries/messages/message-audience-block.spec.ts",
+      "code": "backend/src/record-boundaries/messages/message-audience-block.helper.ts, called by record-boundaries-message-dispatch.service.ts and message-inbox-scope.helper.ts (inbox and mark-read)"
+    }
+  ],
+  "design_choices": [
+    "F8: the filter is a separate step at dispatch and at read, not inside currentRecipients. The send path calls currentRecipients first, so filtering there would turn its 403 MESSAGE_RECIPIENT_UNAVAILABLE into a not-found. The send path is unchanged.",
+    "F8: a blocked recipient is withheld as 'relationship_revoked'. The check constraint (supabase/migrations/20261110124521_31_record_boundary_records.sql:99) allows only that and 'sender_authority_revoked', so no migration was added and the sender's outcome page names no block.",
+    "F7: the server rule is structural (credentials before the host, any query, any fragment, a storage sign path), not a list of parameter names. An avatar URL with any query string is now refused, a harmless one such as ?s=200 included. Stored rows are untouched, but resending such a value unchanged is refused. No portal screen sends avatar_url.",
+    "F7: a queued upload with context profile or avatar now fails as non-retryable and sends nothing, rather than reporting success while the profile is unchanged. No caller under apps/flutter/lib sets that context today."
+  ],
+  "needs_decision": [
+    "F4, 14:FR-002: does 'legitimate intent MUST be preserved' allow a terminal CHANGED_AUTHORITY refusal of that intent id? Option A (default, kept as built): yes; the server keeps ids, key and digest, the client keeps the payload, and the same work under a new intent id commits. Option B: no; specify a revalidate-and-replay path for the same intent id, which changes 57:FR-013 behaviour and its pinned test.",
+    "Sibling of F8 (read in code, no test run): class messages apply no user block at send, dispatch or read. Should a block stop a school's class message to that recipient? Option A (default, left as built): no. Option B: yes, per 9:FR-001 'new delivery stops'; the safeguarding and emergency exceptions then need rules.",
+    "Stored data: profiles.avatar_url rows written before this fix may hold signed URLs. Cleaning them rewrites stored data. Default taken: not touched.",
+    "31:FR-029: who manages a message group, what history a joining or removed member sees, and the removal rules.",
+    "37:FR-005 and 14:FR-007: what does 'exercised under the actual client and maintenance roles' require when client roles hold no schema USAGE on public?"
+  ],
+  "changed_assertions": [
+    {
+      "test": "apps/flutter/test/core/services/file_upload_reconciler_test.dart :: PATCHes /users/me/profile with the server avatar url; avatar alias resolves to the same /users/me/profile write-back",
+      "old": "one PATCH /users/me/profile with avatar_url equal to result.fileUrl; the alias calls the same path",
+      "new": "for both contexts, with a signed fileUrl: throws FileUploadReconcileException and makes no API call",
+      "why": "F7: the old tests asserted the defect. The snake_case key assertion went with the request that is no longer sent. The file's header and recorder comments were updated to match."
+    }
+  ],
+  "owner_must_add": [
+    "No published operation attaches an uploaded file to a profile by id, so an uploaded avatar cannot be saved. It needs a server attach operation (schema) before files are admitted.",
+    "Other stored URL fields do not refuse a token-bearing URL; @IsNotCapabilityUrl() from backend/src/common/decorators/is-not-capability-url.decorator.ts would (its message names avatar_url and needs generalising first): guardians/dto/create-guardian.dto.ts:178 photo_url, library/dto/library.dto.ts:149 and :257 cover_image_url, organization/dto/update-org-school.dto.ts:166 logo_url (paths under backend/src). Not proven to receive signed URLs.",
+    "Carried from fix1 and unchanged: retire the 31:FR-027 NOT_PROVEN titles once the row is proven; retitle the 15:FR-013, FR-014 and 14:FR-004 proofs only after a completeness check."
+  ],
+  "commits": [
+    "ca782087 fix(messages): apply a user block to a direct message at dispatch and at read",
+    "b871211c fix(users): never store a signed or token-bearing URL as the avatar",
+    "0d8070ee docs(evidence): give each open p5-47 row its current reason and mark FR-002 not confirmed"
+  ],
+  "checks": {
+    "jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts": "Tests: 6 passed, 6 total",
+    "jest -c jest.repo-contract.config.js src/sync/feature-14-fr-003-isolation": "Tests: 10 passed, 10 total",
+    "jest src/sync/sync-captured-school-target.FR-013.spec.ts": "Tests: 2 passed, 2 total",
+    "jest src/sync/dto/sync-push-round-time-offset.spec.ts": "Tests: 18 passed, 18 total",
+    "jest src/record-boundaries/messages/message-audience-block.spec.ts": "Tests: 8 passed, 8 total",
+    "jest src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts": "Tests: 5 passed, 5 total",
+    "jest src/users/avatar-url-capability.spec.ts": "Tests: 20 passed, 20 total",
+    "flutter test test/core/services/file_upload_reconciler_test.dart (Flutter 3.50.1, after build_runner)": "00:00 +9: All tests passed!",
+    "dart analyze (the changed Dart file and its test)": "No issues found!",
+    "tsc --noEmit --incremental false (backend)": "exit 0",
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8275 backend files, 1695 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8231 source files scanned with four per-tree floors",
+    "node scripts/generate-operation-catalogue.mjs --check": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "node scripts/check-openapi-freshness.mjs": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  },
+  "not_done": [
+    "F1, F2: ruled, not worked on. F3, F4: left, see findings.",
+    "No section of scripts/ci-local-gates.sh was run, [36], [43] and [44] included: the owner order of 05:45 excludes gate sections.",
+    "No related-test sweep and no lint run. Existing specs of the changed dispatch, inbox and user DTO files were not run, apart from FR-027.v1-disabled-guards.spec.ts.",
+    "No full Flutter analyze or test suite, and no portal test. No real database: the two new backend tests use a mocked Prisma client."
+  ]
+}

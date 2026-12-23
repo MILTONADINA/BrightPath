@@ -21,6 +21,14 @@ export const CONTRIBUTION = '00000000-0000-4000-8000-0000000000e1';
 export const CONTRIBUTION_2 = '00000000-0000-4000-8000-0000000000e2';
 export const PLAN_KEY = '00000000-0000-4000-8000-0000000000f1';
 
+/** No spec seeds this many rows: reaching it means the double was misused. */
+const ROW_CEILING = 1000;
+function complete(rows: Row[]): Row[] {
+  if (rows.length >= ROW_CEILING)
+    throw new Error(`governedWorld read reached ${ROW_CEILING} rows`);
+  return rows;
+}
+
 /** Every predicate of every query is recorded: a dropped one is visible. */
 export function governedWorld() {
   const wheres: { table: string; where: Row }[] = [];
@@ -39,14 +47,15 @@ export function governedWorld() {
       },
       findMany: (query: Query) => {
         note(query.where);
-        return base.findMany(query);
+        return base.findMany({ ...query, take: query.take ?? ROW_CEILING });
       },
       create: base.create,
       createMany: ({ data }: { data: Row[] }) =>
         Promise.all(data.map((row) => base.create({ data: row }))),
       updateMany: ({ where, data }: { where: Row; data: Row }) => {
         note(where);
-        return base.findMany({ where }).then((hit) => {
+        return base.findMany({ where, take: ROW_CEILING }).then((found) => {
+          const hit = complete(found);
           hit.forEach((row) => Object.assign(row, data));
           return { count: hit.length };
         });

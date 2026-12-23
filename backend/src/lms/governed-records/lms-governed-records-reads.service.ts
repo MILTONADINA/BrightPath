@@ -47,6 +47,7 @@ export class LmsGovernedRecordsReads {
     window: PageWindow,
   ) {
     await this.allow(actor, family);
+    const bounds = pageWindow(window.page, window.limit);
     const rows: GovernedRow[] = await this.prisma.lms_governed_records.findMany(
       {
         where: {
@@ -57,7 +58,9 @@ export class LmsGovernedRecordsReads {
           stage: 'published',
         },
         orderBy: { version_no: 'desc' },
-        ...pageWindow(window.page, window.limit),
+        skip: bounds.skip,
+        // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+        take: bounds.take,
       },
     );
     return rows.map(governedView);

@@ -94,10 +94,13 @@ export class LmsAccessReads {
 
   async policies(actor: AccessActor, family: AccessFamily, page: PageWindow) {
     await this.allow(actor, family, 'lms.access.policy.read');
+    const bounds = pageWindow(page.page, page.limit);
     const rows = await this.prisma.lms_access_policy_versions.findMany({
       where: { ...accessScope(actor), family },
       orderBy: { version_no: 'desc' },
-      ...pageWindow(page.page, page.limit),
+      skip: bounds.skip,
+      // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+      take: bounds.take,
     });
     return rows.map(policyView);
   }
@@ -117,10 +120,13 @@ export class LmsAccessReads {
     page: PageWindow,
   ) {
     await this.allowAccommodation(actor);
+    const bounds = pageWindow(page.page, page.limit);
     const rows = await this.prisma.lms_accommodation_decisions.findMany({
       where: { ...accessScope(actor), chain_id: canonicalLmsId(studentId) },
       orderBy: { version_no: 'desc' },
-      ...pageWindow(page.page, page.limit),
+      skip: bounds.skip,
+      // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+      take: bounds.take,
     });
     return rows.map(accommodationView);
   }
@@ -140,6 +146,7 @@ export class LmsAccessReads {
 
   async guardianDecisions(actor: AccessActor, chain: Chain, page: PageWindow) {
     await this.allowGuardian(actor);
+    const bounds = pageWindow(page.page, page.limit);
     const rows = await this.prisma.lms_guardian_grant_decisions.findMany({
       where: {
         ...accessScope(actor),
@@ -153,7 +160,9 @@ export class LmsAccessReads {
         ),
       },
       orderBy: { version_no: 'desc' },
-      ...pageWindow(page.page, page.limit),
+      skip: bounds.skip,
+      // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+      take: bounds.take,
     });
     return rows.map(guardianView);
   }

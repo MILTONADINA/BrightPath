@@ -76,10 +76,13 @@ export class LmsEvidenceReads {
 
   discussionHistory(reader: EvidenceReader, page: PageWindow) {
     return this.read(reader, 'discussion', async (tx) => {
+      const bounds = pageWindow(page.page, page.limit);
       const rows = await tx.lms_discussion_policy_versions.findMany({
         where: scopeOf(reader),
         orderBy: { version: 'desc' },
-        ...pageWindow(page.page, page.limit),
+        skip: bounds.skip,
+        // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+        take: bounds.take,
       });
       return rows.map(discussionView);
     });
@@ -101,10 +104,13 @@ export class LmsEvidenceReads {
     page: PageWindow,
   ) {
     return this.read(reader, 'completion', async (tx) => {
+      const bounds = pageWindow(page.page, page.limit);
       const rows = await tx.lms_completion_evidence.findMany({
         where: { ...scopeOf(reader), ...completionWhere(key) },
         orderBy: { evidence_version: 'desc' },
-        ...pageWindow(page.page, page.limit),
+        skip: bounds.skip,
+        // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+        take: bounds.take,
       });
       return rows.map(completionView);
     });
@@ -126,10 +132,13 @@ export class LmsEvidenceReads {
 
   mediaHistory(reader: EvidenceReader, key: MediaKey, page: PageWindow) {
     return this.read(reader, 'media', async (tx) => {
+      const bounds = pageWindow(page.page, page.limit);
       const rows = await tx.lms_media_representations.findMany({
         where: { ...scopeOf(reader), ...mediaWhere(key) },
         orderBy: { version_no: 'desc' },
-        ...pageWindow(page.page, page.limit),
+        skip: bounds.skip,
+        // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+        take: bounds.take,
       });
       return rows.map(mediaView);
     });

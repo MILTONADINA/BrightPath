@@ -43,6 +43,7 @@ export class LmsGovernanceReads {
     page: PageWindow,
   ) {
     await this.governance.admitted(actor, family, 'read');
+    const bounds = pageWindow(page.page, page.limit);
     const rows = await this.prisma.lms_governance_versions.findMany({
       where: {
         tenant_id: actor.tenantId,
@@ -50,7 +51,9 @@ export class LmsGovernanceReads {
         family,
       },
       orderBy: { version_no: 'desc' },
-      ...pageWindow(page.page, page.limit),
+      skip: bounds.skip,
+      // A page, not a complete read: the ceiling is PAGE_WINDOW_MAX_LIMIT.
+      take: bounds.take,
     });
     return rows.map(governanceView);
   }

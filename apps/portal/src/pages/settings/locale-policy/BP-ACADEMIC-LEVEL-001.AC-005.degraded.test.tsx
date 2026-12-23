@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const ORG = '70000000-0000-4000-8000-000000000024';
 const VARIANT = '70000000-0000-4000-8000-0000000000aa';
@@ -21,6 +22,11 @@ vi.mock('@/lib/backend-api', () => ({
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
+}));
+// The row actions render for an admitted operation only: the staging stand-in.
+const admission = vi.hoisted(() => ({ operations: new Set<string>() }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) => emittable(admission.operations).has(operation),
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
@@ -93,6 +99,7 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
   beforeEach(() => {
     mockGet.mockReset();
     mockPost.mockReset();
+    admission.operations = new Set(['BP-ACADEMIC-LEVEL-001']);
     localStorage.clear();
     sessionStorage.clear();
     setItem = vi.spyOn(Storage.prototype, 'setItem');
@@ -373,6 +380,35 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     await screen.findByRole('button', { name: 'Reload the list' });
     expect(screen.queryByRole('button', { name: /Supersede level structure/ })).not.toBeInTheDocument();
     expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
+  });
+
+  const listReads = () => mockGet.mock.calls.filter(([url]) => url === '/academic/level-structures').length;
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a save is indeterminate, never "not saved", and read again', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValueOnce(refusal(502, 'INTERNAL'));
+    renderScreen();
+    await fillForm(user);
+    const before = listReads();
+    await user.click(screen.getByRole('button', { name: SAVE }));
+    expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
+    expect(screen.queryByText(/was not saved/)).not.toBeInTheDocument();
+    await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a supersede is indeterminate, never "refused", and read again', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValueOnce(refusal(500, 'INTERNAL'));
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderScreen();
+    await user.click(await screen.findByRole('button', { name: 'Supersede level structure' }));
+    await user.type(screen.getByLabelText('New effective from (YYYY-MM-DD)'), '2028-01-01');
+    const before = listReads();
+    await user.click(screen.getByRole('button', { name: 'Confirm Supersede level structure' }));
+    expect(await screen.findByText(/We could not confirm the new version/)).toBeInTheDocument();
+    expect(screen.queryByText(/was refused/)).not.toBeInTheDocument();
+    await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+    expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
   it.each([

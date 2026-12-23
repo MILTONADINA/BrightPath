@@ -354,6 +354,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   // Refused by the shipped LMS admission bindings, whoever calls.
   LMS_REFUSED: [
+    'lms.discussion.policy.publish',
+    'lms.discussion.policy.current_read',
+    'lms.discussion.policy.versions.list',
+    'lms.discussion.policy.version.read',
     'lms.access.policy.publish',
     'lms.access.guardian.decide',
     'lms.access.accommodation.decide',

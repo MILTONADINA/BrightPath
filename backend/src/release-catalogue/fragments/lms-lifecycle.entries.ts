@@ -1,8 +1,8 @@
 /**
  * Catalogue rows of the other LMS lifecycle routes, all DISABLED: listing is
  * not enabling. No row has a boot rule and no release list names these
- * operations or their requirement ids. The four discussion-policy routes have
- * no spec row to cite and are not listed (ruling pending).
+ * operations or their requirement ids. The discussion-policy rows cite feature
+ * 67 FR-002.a, which is PROVISIONAL until the owner confirms it.
  * release-catalogue.entries.ts carries the same rows, because the build checks
  * evaluate that file alone; lms-lifecycle.entries.spec.ts keeps the two equal.
  * Literal data only.
@@ -45,6 +45,8 @@ const cite = (id: string, ...also: string[]): Requirement => ({
 const GUARDIAN = cite('0627-001');
 /** Feature 66 FR-009.b (under FR-004): policy and accommodation decisions. */
 const DECISION = cite('0628-001');
+/** Feature 67 FR-002.a (PROVISIONAL): the appeal window and quarantine visibility. */
+const DISCUSSION = cite('0661-001', '0661-APPEAL-001', '0661-QUARANTINE-001');
 /** Feature 67 FR-014: completion evidence. */
 const COMPLETION = cite('0662-001');
 /** Feature 69 FR-004: media representation. */
@@ -200,6 +202,19 @@ export const LMS_LIFECYCLE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'access/students/:studentId/accommodation-decisions',
     'accommodation decision',
     DECISION,
+  ),
+  write(
+    'lms.discussion.policy.publish',
+    'evidence/discussion-policies',
+    'publish one discussion policy version',
+    DISCUSSION,
+    NAMED,
+  ),
+  ...history(
+    'lms.discussion.policy',
+    'evidence/discussion-policies',
+    'discussion policy',
+    DISCUSSION,
   ),
   write(
     'lms.completion.evidence.record',

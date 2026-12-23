@@ -246,6 +246,14 @@ const PINNED: Record<string, string> = {
   'lms.governance.versions.list': 'GET /api/v1/lms/governance/:family/versions',
   'lms.governance.version.read':
     'GET /api/v1/lms/governance/:family/versions/:version',
+  'lms.discussion.policy.publish':
+    'POST /api/v1/lms/evidence/discussion-policies',
+  'lms.discussion.policy.current_read':
+    'GET /api/v1/lms/evidence/discussion-policies/current',
+  'lms.discussion.policy.versions.list':
+    'GET /api/v1/lms/evidence/discussion-policies/versions',
+  'lms.discussion.policy.version.read':
+    'GET /api/v1/lms/evidence/discussion-policies/versions/:version',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

@@ -33,6 +33,7 @@ import {
   LmsGuardianReadQueryDto,
 } from '../../lms/access-grants/lms-access.dto';
 import { LmsCompletionReadsController } from '../../lms/evidence/lms-completion-reads.controller';
+import { LmsDiscussionReadsController } from '../../lms/evidence/lms-discussion-reads.controller';
 import { LmsEvidenceController } from '../../lms/evidence/lms-evidence.controller';
 import { LmsEvidenceModule } from '../../lms/evidence/lms-evidence.module';
 import { LmsMediaReadsController } from '../../lms/evidence/lms-media-reads.controller';
@@ -263,7 +264,21 @@ function refusedCall(route: CompiledRoute): Lms {
     roleScoped(route, prisma, caller);
   const name = `${route.controller.name}.${route.handler.name}`;
   const at = (caller: Caller) => ({ schoolId: caller.school ?? SCHOOL });
+  const discussions = (prisma: object) =>
+    controllerOf(LmsEvidenceModule, LmsDiscussionReadsController, prisma);
   const calls: Record<string, Lms> = {
+    'LmsEvidenceController.publishDiscussionPolicy': async (p, c) =>
+      (await writes(p)).publishDiscussionPolicy(auth(c), {
+        ...evidence(at(c).schoolId, c),
+        appealWindowDays: 7,
+        quarantineHidesDescendants: true,
+      }),
+    'LmsDiscussionReadsController.current': async (p, c) =>
+      (await discussions(p)).current(auth(c), at(c)),
+    'LmsDiscussionReadsController.history': async (p, c) =>
+      (await discussions(p)).history(auth(c), at(c)),
+    'LmsDiscussionReadsController.version': async (p, c) =>
+      (await discussions(p)).version(auth(c), 1, at(c)),
     'LmsAccessController.publishPolicy': async (p, c) =>
       (await access(p)).publishPolicy(
         auth(c),

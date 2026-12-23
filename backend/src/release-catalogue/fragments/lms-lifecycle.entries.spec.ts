@@ -11,7 +11,7 @@ const ids = ROWS.map((row) => row.catalogue_operation_id);
 
 describe('the LMS lifecycle catalogue rows', () => {
   it('pass the validator and are the same in the catalogue the release reads', () => {
-    expect(ROWS).toHaveLength(24);
+    expect(ROWS).toHaveLength(28);
     expect(ROWS.flatMap(validateCatalogueEntry)).toEqual([]);
     expect(
       RELEASE_CATALOGUE_ENTRIES.filter((row) =>

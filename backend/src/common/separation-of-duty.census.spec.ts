@@ -153,6 +153,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
   // LMS records: the drafter or preparer is refused as the second person.
   {
+    id: 'lms.discussion.policy.publish',
+    proofs: ['src/lms/evidence/lms-discussion-policy-lifecycle.spec.ts'],
+  },
+  {
     id: 'lms.governed.record.publish',
     proofs: ['src/lms/governed-records/lms-governed-records.spec.ts'],
   },
@@ -359,6 +363,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // LMS drafts (no effect until another person publishes) and reads.
+  'lms.discussion.policy.current_read',
+  'lms.discussion.policy.versions.list',
+  'lms.discussion.policy.version.read',
   'lms.discussion.hold.draft',
   'lms.discussion.retention_plan.draft',
   'lms.offline.quiz.proof.draft',

@@ -26,6 +26,7 @@
 import { LmsAccessController } from '../../lms/access-grants/lms-access.controller';
 import { LmsAccessPolicyReadsController } from '../../lms/access-grants/lms-access-policy-reads.controller';
 import { LmsAccessDecisionReadsController } from '../../lms/access-grants/lms-access-decision-reads.controller';
+import { LmsDiscussionReadsController } from '../../lms/evidence/lms-discussion-reads.controller';
 import { LmsEvidenceController } from '../../lms/evidence/lms-evidence.controller';
 import { LmsCompletionReadsController } from '../../lms/evidence/lms-completion-reads.controller';
 import { LmsMediaReadsController } from '../../lms/evidence/lms-media-reads.controller';
@@ -117,15 +118,15 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
   LmsGovernedHandlerAdmission: 8,
-  LmsClosedHandlerAdmission: 24,
+  LmsClosedHandlerAdmission: 28,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-// LMS adds 8 governed record routes and 24 lifecycle routes, all DISABLED.
-const CATALOGUED_TENANT_ROUTES = 151;
+// LMS adds 8 governed record routes and 28 lifecycle routes, all DISABLED.
+const CATALOGUED_TENANT_ROUTES = 155;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -143,6 +144,7 @@ const LMS_CLOSED: readonly unknown[] = [
   LmsAccessPolicyReadsController,
   LmsAccessDecisionReadsController,
   LmsEvidenceController,
+  LmsDiscussionReadsController,
   LmsCompletionReadsController,
   LmsMediaReadsController,
   LmsGovernanceController,

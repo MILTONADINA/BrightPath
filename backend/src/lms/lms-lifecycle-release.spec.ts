@@ -1,4 +1,6 @@
-/** AC5: every lifecycle route is uncatalogued, so a release runtime refuses it. */
+/** AC5: every lifecycle route is catalogued DISABLED, so a release runtime
+ * refuses it: no manifest admits it.
+ */
 import 'reflect-metadata';
 import {
   RequestMethod,
@@ -10,12 +12,9 @@ import {
   MODULE_METADATA,
   PATH_METADATA,
 } from '@nestjs/common/constants';
-import { Reflector } from '@nestjs/core';
-import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
 import type { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
-import type { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { LmsAccessGrantsModule } from './access-grants/lms-access-grants.module';
 import { LmsEvidenceModule } from './evidence/lms-evidence.module';
 import { LmsGovernanceModule } from './governance/lms-governance.module';
@@ -54,14 +53,6 @@ const routes = [
 const catalogue = new ReleaseCatalogueGateService(RELEASE_CATALOGUE_ENTRIES, {
   admittedOperationIds: () => Promise.resolve(new Set<string>()),
 } as ReleaseCatalogueAdmissionService);
-const guard = new ReleaseOperationGuard(
-  new Reflector(),
-  {
-    isDisabled: () => Promise.resolve(false),
-    isDisabledFresh: () => Promise.resolve(false),
-  } as ReleaseDisableStateService,
-  catalogue,
-);
 
 const previous = process.env.NODE_ENV;
 beforeAll(() => {
@@ -73,14 +64,6 @@ afterAll(() => {
 
 it('release sentinel census: covers all 36 lifecycle routes', () => {
   expect(routes).toHaveLength(36);
-});
-
-/** Catalogued DISABLED; only the discussion-policy routes have no spec row. */
-const catalogued = (path: string) =>
-  !path.startsWith('/lms/evidence/discussion-policies');
-
-it('release sentinel census: thirty-two of them are catalogued', () => {
-  expect(routes.filter(({ path }) => catalogued(path))).toHaveLength(32);
 });
 
 it.each(routes)(
@@ -98,16 +81,9 @@ it.each(routes)(
     const method =
       RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number];
     expect(catalogue.bindingOf(context)).toBe(`${method} /api/v1${path}`);
-    if (catalogued(path)) {
-      // The operation guard defers a compiled entry to manifest admission;
-      // no manifest admits it, so the catalogue gate still refuses it.
-      await expect(catalogue.evaluate(context)).resolves.toMatchObject({
-        verdict: { allow: false, code: 'RELEASE.OPERATION.DISABLED' },
-      });
-      return;
-    }
-    await expect(guard.canActivate(context)).rejects.toMatchObject({
-      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    // No manifest admits the typed entry, so the catalogue gate refuses it.
+    await expect(catalogue.evaluate(context)).resolves.toMatchObject({
+      verdict: { allow: false, code: 'RELEASE.OPERATION.DISABLED' },
     });
   },
 );

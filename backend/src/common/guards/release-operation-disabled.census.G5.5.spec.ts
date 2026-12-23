@@ -82,9 +82,8 @@ const COMPILED_BINDINGS = 3280;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-// LMS types 32 of its 36, none admitted: 172 -> 204 (measured). The four
-// discussion-policy routes have no spec row to cite and stay unmapped.
-const TYPED_CATALOGUE_BINDINGS = 204;
+// LMS types all 36, none admitted: 172 -> 208 (measured).
+const TYPED_CATALOGUE_BINDINGS = 208;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

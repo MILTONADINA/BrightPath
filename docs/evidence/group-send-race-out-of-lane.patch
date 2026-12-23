@@ -1,0 +1,43 @@
+diff --git a/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts b/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts
+index d9a564ca..f819899b 100644
+--- a/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts
++++ b/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts
+@@ -63,7 +63,17 @@ function build(world: World) {
+     },
+     conversation_messages: { findFirst: jest.fn().mockResolvedValue(null) },
+     $queryRaw: jest.fn(async () => world.relationshipRows),
+-    $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
++    $transaction: jest.fn(
++      async (fn: (t: unknown) => unknown): Promise<unknown> =>
++        // FR-029: the send transaction locks and re-reads authority.
++        fn({
++          ...tx,
++          $queryRaw: jest.fn().mockResolvedValue([]),
++          conversation_participants: prisma.conversation_participants,
++          comm_user_blocks: prisma.comm_user_blocks,
++          comm_moderation_restrictions: prisma.comm_moderation_restrictions,
++        }),
++    ),
+   };
+   const notify = jest.fn();
+   const settings = {
+diff --git a/backend/src/messages/messages-sanitized-send.spec.ts b/backend/src/messages/messages-sanitized-send.spec.ts
+index 5cc5c52d..a29b9041 100644
+--- a/backend/src/messages/messages-sanitized-send.spec.ts
++++ b/backend/src/messages/messages-sanitized-send.spec.ts
+@@ -54,7 +54,14 @@ function buildService() {
+       })),
+     },
+     conversations: { update: jest.fn().mockResolvedValue({}) },
+-    conversation_participants: { findMany: jest.fn().mockResolvedValue([]) },
++    // FR-029: the send transaction locks and re-reads authority.
++    $queryRaw: jest.fn().mockResolvedValue([]),
++    comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
++    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
++    conversation_participants: {
++      findFirst: jest.fn().mockResolvedValue({ id: 'p-1' }),
++      findMany: jest.fn().mockResolvedValue([]),
++    },
+     profiles: {
+       findUnique: jest.fn().mockResolvedValue(null),
+       findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),

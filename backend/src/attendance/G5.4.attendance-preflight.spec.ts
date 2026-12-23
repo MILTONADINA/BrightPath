@@ -190,6 +190,7 @@ describe('G5.4 corrections append and read back', () => {
       attendance_commits: {
         findFirst: jest.fn().mockResolvedValue(commitRow()),
       },
+      profiles: { findFirst: jest.fn().mockResolvedValue(null) },
       attendance_commit_marks: {
         findMany: jest.fn().mockResolvedValue([
           { learner_id: LEARNER_A, status: 'PRESENT' },

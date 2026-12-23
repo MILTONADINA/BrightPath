@@ -23,8 +23,10 @@ import {
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
 import {
+  openedRouteOperations,
   platformOperatorOperations,
   platformPublished,
+  platformScopeOperations,
 } from './platform-operator-operations.helper';
 import {
   DenyAllUxOperationGrants,
@@ -98,22 +100,26 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
   /**
    * ADR-007 platform scope: the verified profiles installed on this deployment
    * are the only release authority a tenant-less principal has. The published
-   * vocabulary is exactly the platform-operator operations those selected
-   * profiles require on the portal surface, and none at all when no profile is
-   * installed (the release authority is then unavailable, never ADMITTED).
+   * vocabulary is the platform-operator operations those selected profiles
+   * require on the portal surface, plus the operator route operations the
+   * PUBLICATION profile opens (INV-AUTHZ-344; it may stand alone, before any
+   * school or tenant profile exists). With neither, the release authority is
+   * unavailable, never ADMITTED.
    */
   async currentPlatform(): Promise<UxReleaseCatalogue> {
     const read = await this.reader.admittedInstalledProfiles();
-    if (!read.ok || read.profiles.length === 0)
+    if (!read.ok) return new UnsignedUxReleaseCatalogue().current();
+    const routes = await openedRouteOperations((executionId) =>
+      this.reader.publicationOpens(executionId),
+    );
+    if (read.profiles.length === 0 && routes.length === 0)
       return new UnsignedUxReleaseCatalogue().current();
-    return {
-      releaseState: 'ADMITTED',
-      published: platformPublished(
-        read.profiles
-          .filter((profile) => deliverySurfaceOf(profile.surface) === 'portal')
-          .flatMap((profile) => profile.requirements),
-      ),
-    };
+    const required = platformPublished(
+      read.profiles
+        .filter((profile) => deliverySurfaceOf(profile.surface) === 'portal')
+        .flatMap((profile) => profile.requirements),
+    );
+    return { releaseState: 'ADMITTED', published: [...required, ...routes] };
   }
 }
 
@@ -184,7 +190,7 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
     published: ReadonlySet<string>,
   ): Promise<ReadonlySet<string>> {
     if (surface !== 'portal') return new Set<string>();
-    return platformOperatorOperations(this.prisma, {
+    return platformScopeOperations(this.prisma, {
       principalId: actorUserId,
       published,
     });

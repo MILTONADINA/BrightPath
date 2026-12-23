@@ -1,0 +1,121 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the two changed deciding points are correct, but other operator reads still admit a school account on the grant alone, including a cross-tenant issue and revoke of school_administrator.",
+  "head": "ca8899d2a836d132c0faf9cbab27a740088a921b",
+  "base_branch": "fix/platform-operator-tenantless-20261223",
+  "origin_dev_seen": "69ac3027d68dbde9effa4e286fb3b71cec7803e5 (the brief names e42243e27c; dev has moved; the same files read the platform grant there)",
+  "clause": "INV-AUTHZ-355",
+  "criteria": [
+    {
+      "criterion": "It only narrows",
+      "result": "HOLDS",
+      "where": "backend/src/auth/role-grants/role-grant.resolver.ts:226-239 and 442-450; backend/src/platform/platform-operator-grant.guard.ts:21-27; backend/src/auth/platform-operator-authority.helper.ts:38",
+      "note": "Both changed points now require a profile with tenant_id null on top of the same grant read. The helper moved without a change of behaviour. No new path admits anyone."
+    },
+    {
+      "criterion": "Every deciding point for platform operator authority goes through holdsLivePlatformOperator",
+      "result": "FAILS",
+      "where": "Goes through it: platform-operator-grant.guard.ts:24 (routes platform-tenants.controller.ts:80-101); RoleGrantResolver.holdsOnPlatform (role-grant-module-adapters.ts:181,196); platform-operator-authority.helper.ts:66; finance/credit-note-apply.helper.ts:142; platform/platform-hod-audit.service.ts:69. Does not, and admits a school-bound holder on an HTTP route: see findings F1, F2, F3. Does not, but another check refuses a tenant principal today: see follow_ups."
+    },
+    {
+      "criterion": "An impersonated session is refused",
+      "result": "HOLDS",
+      "where": "backend/src/auth/supabase.strategy.ts:275-279 refuses any presented impersonation token before it is resolved",
+      "note": "The new spec's mock of resolveEffectiveImpersonation (spec line 48) is never reached."
+    },
+    {
+      "criterion": "An operator who gains a tenant loses platform authority at once (no cache keeps it)",
+      "result": "FAILS",
+      "where": "Holds for the two changed points: role-grant.resolver.ts:232-236 reads the profile on every call, nothing is memoised, and a portal session stops on a tenant mismatch (auth/bff-session-authenticator.ts, authenticate). Does not hold for the reads in F1, F2 and F3.",
+      "note": "Both product routes named in the brief write profiles.tenant_id (identity-invitation-accept.helper.ts:~273-283; signup RPC in supabase/migrations/20261208010000_profile_tenant_binding_guard.sql:88-93), so the rule's column is the right one."
+    },
+    {
+      "criterion": "Admitting cases: real route, access_grants only, no role row",
+      "result": "HOLDS",
+      "where": "backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts: activate, activation-offers, GET /ops/signals/:journey; user_roles is empty (line 127); SupabaseGuard, SupabaseStrategy and the controller and method guards are not overridden",
+      "note": "One stand-in does carry an authority decision, contrary to the brief. purposeElevation.isElevated (spec line 170) replaces a verifier that also checks tenant scope and the operator grant (purpose-elevation.helper.ts, isElevated). The admitting case is not weakened by it. See follow_ups for what it means for the dev red."
+    },
+    {
+      "criterion": "Do the unregistered app-global guards matter",
+      "result": "NOT A FINDING",
+      "where": "backend/src/app.module.ts:428-501",
+      "note": "A global guard can only refuse, so it cannot weaken a refusal row. For the admitted tenant-less operator, the real app also needs a session with a second factor (MfaPolicyGuard) and, in a release-restricted runtime, an admitted operation (ReleaseAdmissionGuard, ReleaseOperationGuard). SubscriptionGuard resolves no tenant for them. The spec does not prove the global chain."
+    },
+    {
+      "criterion": "Predicates as stated",
+      "result": "HOLDS",
+      "where": "role-grant.resolver.ts:232-236 (profile read by id, tenant_id compared to null in code); 303-321 (tenant_id null, organization_id null, PLATFORM, role, principal, current window; revoked rows removed); 186-207 (dead profiles removed)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "tenant boundary",
+      "title": "A school account holding the platform grant can issue and revoke school_administrator in another tenant",
+      "where": "backend/src/auth/role-grants/role-grant-rules.helper.ts:83-88 (grantorAuthorized, operator lane reads the grant only); role-grant-issue.helper.ts:265-266; role-grant-revoke.helper.ts:107 and 147; role-grants.controller.ts:80-101",
+      "chain": "Account of tenant A with a live PLATFORM platform_operator grant calls POST /access/role-grants or POST /access/role-grants/:id/revocations with tenant_id = B. roleGrantActorOf needs only a session tenant. RecentReauthGuard admits it: ROLE_GRANT is a tenant purpose on the portal channel, and a reauth proof works on Bearer. grantorAuthorized returns platform_operator without reading the profile's tenant. AuthorityFieldGuard does not refuse this body (handler has no AuthorityFieldPolicy).",
+      "limits": "The operator lane covers the school_administrator role only (ROLE_GRANTORS). The attacker needs the target school id and the principal or grant id in tenant B; an issue needs the grantee to already be a member of B; the last administrator of a school cannot be revoked.",
+      "release": "Both bindings are rows in release-catalogue.entries.ts (access.role_grant.issue and .revoke, BP-GRANT-ISSUE-001 and BP-GRANT-REVOKE-001).",
+      "basis": "Read from the code; no probe was run. Unchanged by this diff, present on dev.",
+      "fix": "In the operator lane call holdsLivePlatformOperator(client, input.actorId, input.now). Add real-route refusal cases for a school-bound holder."
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH",
+      "kind": "permission bypass",
+      "title": "A school account holding the platform grant can issue and revoke platform_operator grants",
+      "where": "backend/src/auth/role-grants/platform-grant-issue.helper.ts:125 (actor's own grant only); platform-grant-revoke.helper.ts:94 and 127; role-grants.controller.ts:103-135; role-grants.service.ts:111-133 (platformGrantActorOf requires no tenant condition)",
+      "chain": "Bearer channel: RecentReauthGuard (recent-reauth.guard.ts:79-92) requires a tenant id and a session reauth proof, which a school account has (POST /auth/identity/:userId/reauth). @RequireMfaProof needs its own second factor. The helper then checks only the actor's grant. The school account can give platform_operator to another tenant-less profile, or revoke another operator. The portal channel is refused for it (platform purposes need a tenant-less session).",
+      "release": "No release-catalogue row was found for either /access/role-grants/platform binding, so this is claimed for a runtime that is not release-restricted.",
+      "basis": "Read from the code; no probe was run. Unchanged by this diff, present on dev.",
+      "fix": "Decide the actor with holdsLivePlatformOperator at all three reads."
+    },
+    {
+      "id": "F3",
+      "severity": "HIGH",
+      "kind": "school boundary",
+      "title": "A school account holding the platform grant reads grants and grant candidates of every school in its tenant",
+      "where": "backend/src/auth/role-grants/role-grant-list-helper.ts:30 and 50; role-grant-candidates-helper.ts:29 and 47; role-grants.controller.ts:56-78",
+      "chain": "GET /access/role-grants and GET /access/role-grants/candidates need only a session with a tenant. A live grant row turns the school predicate into TRUE. No step-up, so both channels reach it. The tenant predicate still holds.",
+      "release": "No release-catalogue row was found for these GETs.",
+      "basis": "Read from the code; no probe was run. Unchanged by this diff, present on dev.",
+      "fix": "Set the platform flag from holdsLivePlatformOperator."
+    }
+  ],
+  "bearer_note": "Not a finding by itself: refusing a tenant-less operator at a Bearer step-up fails closed, and operator acts run from the portal session. The same lines invert for a school-bound holder: the Bearer step-up passes for a principal with a tenant and a reauth proof, while the portal channel refuses it for platform purposes. That is what makes F2 reachable.",
+  "six_points": {
+    "1_real_route": "Holds for activate, activation-offers and the ops signals read. Not shown for the PlatformOperatorGrantGuard routes.",
+    "2_stored_holder_admitted": "Holds: access_grants only, real controller and method guards, elevation stood in.",
+    "3_capability_ids": "Not applicable: no screen change.",
+    "4_record_written_by_product_chain": "Not exercised: the spec seeds the grant row. The existing chain is the bootstrap CLI, then POST /access/role-grants/platform.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_for_the_act": "Not exercised; unchanged by this piece."
+  },
+  "tests": {
+    "new_spec": "platform-operator-tenantless.INV-AUTHZ-355.spec.ts: Tests: 9 passed, 9 total",
+    "g3_3_consumer": "G3.3.first-half-operations.spec.ts: Tests: 186 passed, 186 total",
+    "auth_and_platform_folders": "Test Suites: 532 passed, 532 total; Tests: 6329 passed, 6329 total",
+    "tsc": "tsc exit 0",
+    "unbounded_queries": "PASS: 8350 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "Reads that skip the rule but sit behind another tenant refusal today; move them to the rule too: identity/platform-administrator-invitation.helper.ts:57 (the invitation elevation needs a tenant-less session); domain-persistence/tenant-provisioning-operator.helper.ts:30 (both guards refuse a tenant principal); audit/audit-search-authority.guard.ts:71 (branches on the session tenant first); auth/web-ceremonies/web-ceremonies.runtime.ts:142 and 214 (purpose scope); release-authority/control-plane-prerequisite-admission.helper.ts:251.",
+    "release-authority-operator-session.source.ts:73-97 and web-credentials/release-control-elevation.helper.ts check the stored session tenant, not the current profile tenant. An unspent release-control step-up made while tenant-less may outlive a tenant binding until it expires. Not proven.",
+    "auth/role-grants/release-owner-grant.helper.ts:246 and 390 do not check the issuer's or revoker's tenant. No HTTP route for them was found.",
+    "platform-grant-revoke.helper.ts:143 (last-operator rule) and platform-operator-bootstrap.helper.ts:71 count a school-bound holder as a live operator. After this piece such a holder can act less, so the only usable operator could be revoked and bootstrap would still be blocked.",
+    "ux-journeys/platform-operator-operations.helper.ts:60 still lists operator operation ids in GET /me/capabilities for a school-bound holder. Presentation only.",
+    "On dev, the new spec's red for activate and activation-offers rests on the stood-in elevation: the real portal verifier already refuses a tenant session for platform purposes. The dev exposure for those two routes is the Bearer channel. The ops signals read has no step-up.",
+    "Test gaps: no tenant-bound refusal case on a PlatformOperatorGrantGuard route (createTenant, update, delete); no case for a principal with no profile.",
+    "INV-AUTHZ-355 'Applies to' names only two readers while its rule is general; widen it with the fix.",
+    "PLATFORM_INVARIANTS_SPEC.md:20742-20768: the new clause is inserted inside INV-AUTHZ-353's 'Enforced by' sentence, which now ends on a comma; 'discovered by backend Jest.' for 353 is gone.",
+    "The two route refusals (an operator cannot initialize or accept a school invitation) are still to come, as the brief says."
+  ],
+  "not_done": [
+    "The red run on dev (3 of 9) was not repeated; it is reasoned from the diff.",
+    "No probe test for F1, F2 or F3 (owner order: no test campaign by a verifier).",
+    "Sections [36], [43] and [44] of ci-local-gates.sh were not run (owner order: no gate sections).",
+    "Real-Postgres integration and repository-contract suites, and the 4,211-file related step, were not run."
+  ]
+}

@@ -10,6 +10,11 @@ import {
   FINANCE_CURRENCY_PATTERN,
   FINANCE_EXACT_MONEY_PATTERN,
 } from '../finance-collection-intent.helper';
+import {
+  billableMemberships,
+  feeRoster,
+} from '../../enrolment-read/fee-roster.helper';
+import { excludingSuperseded } from '../../enrolment-read/superseded.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -156,25 +161,35 @@ export async function captureCohort(
   version: PublishedVersion,
   termId: string | null,
 ): Promise<CohortMember[]> {
+  const members = await feeRoster(tx, {
+    tenantId,
+    organizationId: version.organizationId,
+    academicYearId: version.academicYearId,
+    gradeLevelId: version.cohortAllGrades ? null : version.cohortGradeLevelId,
+    termId,
+  });
   const rows = await readCompleteSet(
     'obligation cohort enrolments',
     (take, cursorId) =>
       tx.student_enrollments.findMany({
-        where: {
-          tenant_id: tenantId,
-          academic_year_id: version.academicYearId,
-          ...(termId ? { term_id: termId } : {}),
-          ...(version.cohortAllGrades
-            ? {}
-            : { grade_level_id: version.cohortGradeLevelId ?? undefined }),
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-          students: {
+        where: excludingSuperseded(
+          {
             tenant_id: tenantId,
-            organization_id: version.organizationId,
+            academic_year_id: version.academicYearId,
+            ...(termId ? { term_id: termId } : {}),
+            ...(version.cohortAllGrades
+              ? {}
+              : { grade_level_id: version.cohortGradeLevelId ?? undefined }),
+            status: { in: ENROLLED_STATUSES },
             deleted_at: null,
+            students: {
+              tenant_id: tenantId,
+              organization_id: version.organizationId,
+              deleted_at: null,
+            },
           },
-        },
+          members.superseded,
+        ),
         select: { id: true, student_id: true },
         orderBy: { id: 'asc' },
         take,
@@ -188,12 +203,19 @@ export async function captureCohort(
     list.push(row.id);
     byStudent.set(row.student_id, list);
   }
-  return [...byStudent.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([student_id, ids]) => ({
+  // A superseded learner-year has no legacy row above, so no learner is in
+  // both maps and each is captured once.
+  const captured: CohortMember[] = [
+    ...[...byStudent.entries()].map(([student_id, ids]) => ({
       student_id,
       enrollment_id: ids.length === 1 ? ids[0] : null,
-    }));
+    })),
+    ...[...billableMemberships(members.placed)].map(([student_id, id]) => ({
+      student_id,
+      enrollment_id: id,
+    })),
+  ];
+  return captured.sort((a, b) => a.student_id.localeCompare(b.student_id));
 }
 
 export function cohortDigest(members: readonly CohortMember[]): string {

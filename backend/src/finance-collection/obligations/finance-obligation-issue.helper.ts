@@ -9,6 +9,8 @@ import {
   type PublishedVersion,
 } from './finance-obligation-capture.helper';
 import type { FinanceObligationRefusalReason } from './finance-obligation-batch.dto';
+import { feeRoster } from '../../enrolment-read/fee-roster.helper';
+import { excludingSuperseded } from '../../enrolment-read/superseded.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -35,6 +37,52 @@ type PendingItem = {
 };
 
 /**
+ * The captured enrolment id, legacy row or membership, is still the learner's
+ * current one for the batch year, grade and (for a membership) term.
+ */
+async function isStillEnrolled(
+  tx: Tx,
+  ctx: IssueContext,
+  item: PendingItem,
+): Promise<boolean> {
+  if (!item.enrollment_id) return false;
+  const members = await feeRoster(
+    tx,
+    {
+      tenantId: ctx.tenantId,
+      organizationId: ctx.batch.organization_id,
+      academicYearId: ctx.batch.academic_year_id,
+      gradeLevelId: ctx.version.cohortAllGrades
+        ? null
+        : ctx.version.cohortGradeLevelId,
+      termId: ctx.batch.term_id,
+    },
+    [item.student_id],
+  );
+  if (members.placed.some((m) => m.membershipId === item.enrollment_id)) {
+    return true;
+  }
+  const legacy = await tx.student_enrollments.findFirst({
+    where: excludingSuperseded(
+      {
+        id: item.enrollment_id,
+        tenant_id: ctx.tenantId,
+        student_id: item.student_id,
+        academic_year_id: ctx.batch.academic_year_id,
+        status: { in: ENROLLED_STATUSES },
+        deleted_at: null,
+        ...(ctx.version.cohortAllGrades
+          ? {}
+          : { grade_level_id: ctx.version.cohortGradeLevelId ?? undefined }),
+      },
+      members.superseded,
+    ),
+    select: { id: true },
+  });
+  return legacy !== null;
+}
+
+/**
  * Per-item refusal reasons, checked in a fixed order. Nothing is defaulted: a
  * missing currency is never a zero amount, a stale enrolment is never
  * replaced by another, and a learner already holding an obligation from this
@@ -56,23 +104,7 @@ async function refusalFor(
     select: { id: true },
   });
   if (!student) return 'student_out_of_scope';
-  const enrollment = item.enrollment_id
-    ? await tx.student_enrollments.findFirst({
-        where: {
-          id: item.enrollment_id,
-          tenant_id: ctx.tenantId,
-          student_id: item.student_id,
-          academic_year_id: ctx.batch.academic_year_id,
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-          ...(ctx.version.cohortAllGrades
-            ? {}
-            : { grade_level_id: ctx.version.cohortGradeLevelId ?? undefined }),
-        },
-        select: { id: true },
-      })
-    : null;
-  if (!enrollment) return 'stale_enrollment';
+  if (!(await isStillEnrolled(tx, ctx, item))) return 'stale_enrollment';
   const existing = await tx.invoices.findFirst({
     where: {
       tenant_id: ctx.tenantId,

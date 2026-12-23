@@ -10,6 +10,7 @@ export type MembershipStore = Pick<
   | 'class_sections'
   | 'classes'
   | 'students'
+  | 'terms'
 >;
 
 /**

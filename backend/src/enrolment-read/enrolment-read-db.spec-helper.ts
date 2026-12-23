@@ -248,6 +248,48 @@ export async function seedMembership(
   });
 }
 
+/** A staff account of the tenant, for writers whose audit row names a user. */
+export async function seedUser(prisma: PrismaService, tenantId: string) {
+  const id = randomUUID();
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO auth.users (id) VALUES ($1::text::uuid)`,
+    id,
+  );
+  return insert(prisma, 'users', {
+    id,
+    tenant_id: tenantId,
+    email: `${id}@example.test`,
+    first_name: 'Finance',
+    last_name: 'Officer',
+  });
+}
+
+/** A published fee-policy version of 1500.00 for the school's grade. */
+export function seedFeeVersion(prisma: PrismaService, s: SeededSchool) {
+  const actor = randomUUID();
+  return insert(prisma, 'fee_policy_versions', {
+    tenant_id: s.tenantId,
+    organization_id: s.schoolId,
+    policy_id: randomUUID(),
+    status: 'published',
+    revision: 1,
+    version_no: 1,
+    academic_year_id: s.yearId,
+    name: 'Tuition',
+    cohort_grade_level_id: s.gradeLevelId,
+    currency: 'KES',
+    due_rule: 'days_after_issue',
+    due_offset: 30,
+    discount_precedence: '{none}',
+    fee_structure_ids: `{${randomUUID()}}`,
+    lines: JSON.stringify([{ name: 'Tuition', amount: '1500.00' }]),
+    created_by: actor,
+    updated_by: actor,
+    published_by: actor,
+    published_at: '2026-01-01T00:00:00Z',
+  });
+}
+
 /** Draft and publish through the database rules (two different people). */
 export async function publishLink(
   prisma: PrismaService,

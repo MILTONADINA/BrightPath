@@ -488,6 +488,64 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
   };
 }
 
+/**
+ * Tertiary accommodation (feature 06 FR-014 to FR-018; J088, J104, O81). The
+ * register has no row of its own for it, so every binding sits under the
+ * boarding-place row, which is not a first-release requirement.
+ */
+interface TertiaryAccommodationSpec {
+  id: string;
+  binding: string;
+  effect: CatalogueEntry['effect_class'];
+  purpose: string;
+  resourceScope: string;
+  projection: string;
+}
+
+function tertiaryAccommodationEntry(
+  spec: TertiaryAccommodationSpec,
+  charge = false,
+): CatalogueEntry {
+  const intent = spec.effect !== 'NONE';
+  return {
+    catalogue_operation_id: spec.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: spec.binding,
+    client_versions: [],
+    requirement_id: 'BP-BOARDING-PLACE-001',
+    acceptance_ids: ['BP-BOARDING-PLACE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: charge ? ['tertiary.hostel_allocation.create'] : [],
+    data_class: 'TENANT_RECORD',
+    effect_class: spec.effect,
+    idempotency: intent ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      ...(charge
+        ? ['release-applicability', 'finance-capability']
+        : ['tertiary-accommodation-capability']),
+      'tenant-school-predicate',
+      'manifest-admission',
+      ...(intent ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: intent
+      ? 'repeat the request; the natural key returns the recorded outcome and applies nothing twice'
+      : 'stateless read; no effect to replay',
+    purpose: spec.purpose,
+    resource_scope: spec.resourceScope,
+    duty_separation: charge
+      ? 'finance.invoice.issue in the hostel school; no accommodation capability issues money'
+      : 'exact accommodation capability in the hostel school; issues and settles no money',
+    projection: spec.projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${spec.id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -5867,6 +5925,134 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel.create',
+    binding: 'POST /api/v1/tertiary/hostels',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'create one hostel of a school',
+    resourceScope: 'one hostel code in one granted school',
+    projection: 'hostel identity, state and totals',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel.amend',
+    binding: 'PATCH /api/v1/tertiary/hostels/:hostelId',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'amend the description of one hostel',
+    resourceScope:
+      'one hostel (path id) of the caller tenant and a granted school',
+    projection: 'hostel identity, state and totals',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel.retire',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/retire',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'retire one hostel with no live allocation',
+    resourceScope:
+      'one hostel (path id) of the caller tenant and a granted school',
+    projection: 'hostel identity, state and totals',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel.reopen',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/reopen',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'reopen one retired hostel',
+    resourceScope:
+      'one hostel (path id) of the caller tenant and a granted school',
+    projection: 'hostel identity, state and totals',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_room.list',
+    binding: 'GET /api/v1/tertiary/hostels/:hostelId/rooms',
+    effect: 'NONE',
+    purpose: 'read the rooms of one hostel',
+    resourceScope:
+      'one hostel (path id) of the caller tenant and a granted school; at most 100 rooms per page',
+    projection: 'room identity, capacity and state',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_room.add',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/rooms',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'add one room to an active hostel',
+    resourceScope: 'one room of one hostel in a granted school',
+    projection: 'room identity, capacity and state',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_room.close',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'close one room with no live allocation',
+    resourceScope: 'one room of one hostel in a granted school',
+    projection: 'room identity, capacity and state',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_room.reopen',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'reopen one closed room',
+    resourceScope: 'one room of one hostel in a granted school',
+    projection: 'room identity, capacity and state',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_allocation.list',
+    binding: 'GET /api/v1/tertiary/hostel-allocations',
+    effect: 'NONE',
+    purpose: 'read the allocations of the granted schools',
+    resourceScope:
+      'the granted schools of the caller tenant; at most 100 rows per page',
+    projection:
+      'allocation ids, bed number, state and dates; no money and no special requirements',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_allocation.create',
+    binding: 'POST /api/v1/tertiary/hostel-allocations',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'allocate one bed to one enrolled learner for one semester',
+    resourceScope: 'one bed, learner and semester in one granted school',
+    projection:
+      'allocation ids, bed number, state and dates; no money and no special requirements',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_allocation.check_in',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/check-in',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'record one observed arrival',
+    resourceScope: 'one allocation (path id) of a hostel in a granted school',
+    projection:
+      'allocation ids, bed number, state and dates; no money and no special requirements',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_allocation.check_out',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/check-out',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'record one observed departure',
+    resourceScope: 'one allocation (path id) of a hostel in a granted school',
+    projection:
+      'allocation ids, bed number, state and dates; no money and no special requirements',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_allocation.cancel',
+    binding: 'POST /api/v1/tertiary/hostel-allocations/:id/cancel',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'cancel one allocation never checked in and release its bed',
+    resourceScope: 'one allocation (path id) of a hostel in a granted school',
+    projection:
+      'allocation ids, bed number, state and dates; no money and no special requirements',
+  }),
+  tertiaryAccommodationEntry(
+    {
+      id: 'tertiary.hostel_allocation.charge',
+      binding: 'POST /api/v1/tertiary/hostel-allocations/:id/charge',
+      effect: 'ZERO_OR_ONE',
+      purpose:
+        'issue the one accommodation invoice of an allocation in the fee ledger',
+      resourceScope:
+        'one allocation (path id) of a hostel in a granted school; one live invoice',
+      projection:
+        'invoice identity, number, currency, total, due date and status',
+    },
+    true,
+  ),
 ];
 
 /**

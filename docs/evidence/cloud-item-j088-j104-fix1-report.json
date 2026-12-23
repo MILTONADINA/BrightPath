@@ -1,0 +1,135 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "Items 1, 3, 4 and 5 are closed. Item 2 is open: its eight suites are still red, and every red is a pinned count, pinned list, census classification or committed matrix. No product-code change turns them green without withdrawing the 14 catalogued bindings.",
+  "base": "0ae663566cfcb626638e45900f24f96b9dfc0e0b",
+  "code_head": "fd93b71fa (the report commit follows it)",
+  "closed": [
+    {
+      "item": 1,
+      "what": "The four controllers are no longer wrapped as a boarding department family, so a release-restricted build routes all 14 catalogued bindings. ReleaseAdmissionGuard still refuses each (503 with no admitter). FR-018 is amended first.",
+      "tests": [
+        {
+          "test": "src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts",
+          "failing": "Tests: 1 failed, 1 total (the 14 tertiary bindings were listed as admitted and not routed)",
+          "passing": "Tests: 1 passed, 1 total"
+        },
+        {
+          "test": "tertiary-accommodation.FR-017-018.spec.ts: is routed in a release-restricted build, and refused there until a manifest admits it",
+          "failing": "Tests: 1 failed, 9 passed, 10 total",
+          "passing": "Tests: 10 passed, 10 total"
+        }
+      ],
+      "commits": ["4098642c", "759a2492", "fd93b71f"]
+    },
+    {
+      "item": 3,
+      "what": "Allocate asks for the one bed (findFirst, literal case-insensitive match) and counts held rows. Check-in asks for the one resident of the bed and counts residents. No take and no allow marker.",
+      "tests": [
+        {
+          "test": "python3 scripts/code-quality-subgates.py unbounded-queries",
+          "failing": "FAIL: unbounded findMany queries (tertiary-allocations.service.ts:85, tertiary-residency.service.ts:69)",
+          "passing": "PASS: 8296 backend files, 1698 findMany calls, zero unbounded"
+        },
+        {
+          "test": "tertiary-allocations.FR-015.spec.ts: decides the bed and the capacity without listing the room (bounded reads)",
+          "failing": "Tests: 1 failed, 22 passed, 23 total",
+          "passing": "Tests: 23 passed, 23 total"
+        }
+      ],
+      "note": "The second added case in that spec, 'matches a stored bed number literally, in any letter case', guards existing behaviour and passed before the change too.",
+      "commits": ["13fc5552"]
+    },
+    {
+      "item": 4,
+      "what": "The allocation invoice lookup now carries tenant, hostel school and allocation learner, for both charge and cancel. A number held by a row outside that scope answers 409 and returns nothing.",
+      "tests": [
+        {
+          "test": "tertiary-accommodation-charge.FR-016.spec.ts: 'never returns an invoice of ... that holds the allocation number' (3 cases) and 'does not let an invoice of ... block the cancellation' (2 cases)",
+          "failing": "Received promise resolved instead of rejected (and, for cancel, rejected instead of resolved); Tests: 8 failed, 23 passed, 31 total, shared with item 5",
+          "passing": "Tests: 31 passed, 31 total"
+        }
+      ],
+      "commits": ["13fc5552"]
+    },
+    {
+      "item": 5,
+      "what": "A new charge is refused (409) when the learner already holds a live invoice of the same published fee version in that school that is not an accommodation invoice. It moves no money.",
+      "tests": [
+        {
+          "test": "tertiary-accommodation-charge.FR-016.spec.ts: 'refuses a version the learner already owes as a batch obligation ...' (3 cases)",
+          "failing": "Received promise resolved instead of rejected",
+          "passing": "Tests: 31 passed, 31 total"
+        }
+      ],
+      "note": "The added 'still charges past ...' cases and the second-semester case guard existing behaviour and passed before the change too.",
+      "commits": ["13fc5552"]
+    }
+  ],
+  "not_closed": [
+    {
+      "item": 2,
+      "what": "Same counts before and after this branch: 18 failing tests in 8 suites, all pin or census files.",
+      "suites": {
+        "G3.3.first-half-operations": "7 failed, 90 passed",
+        "G3.3.catalogue-scope-census": "2 failed, 8 passed",
+        "G3.3.finance-guard-scope-matrix": "2 failed, 5 passed",
+        "G3.3.finance-declared-chain": "1 failed, 14 passed",
+        "release-operation-disabled.census.G5.5": "3 failed, 3 passed",
+        "release-catalogue-fr-007": "1 failed, 5 passed",
+        "separation-of-duty.census": "1 failed, 5 passed",
+        "production-mode-admission-census": "1 failed, 2 passed"
+      }
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-accommodation.FR-017-018.spec.ts",
+      "old": "belongs to the boarding family, so a release-restricted build has none of it (familyControllersInBuild returns [])",
+      "new": "is routed in a release-restricted build, and refused there until a manifest admits it (module mounts 4 controllers; all 14 handlers throw ServiceUnavailableException)"
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "A learner was billed a fee version as a batch obligation in one semester or term. May the hostel charge for the second semester use the same version?",
+      "default_taken": "No. Any live non-accommodation invoice of that version refuses the hostel charge, whatever its term, because a semester cannot be mapped to a term here. An accommodation invoice of another allocation does not block, so a second semester billed only through the hostel charge still works."
+    },
+    {
+      "question": "The reverse order: after a hostel charge (term null), should a term-scoped batch from the same version be refused?",
+      "default_taken": "Unchanged, outside this piece: finance-obligation-issue.helper.ts matches existing obligations on the batch's term_id, so such a batch would not see the hostel invoice."
+    }
+  ],
+  "design_choices": [
+    "Item 1: dropped the family wrap rather than un-cataloguing the bindings, as the recheck line asks for routed controllers. Manifest admission is the release control.",
+    "Item 4: the unique invoice number collision is mapped to a ConflictException with a reason, not left to the global P2002 filter.",
+    "Test double: the tertiary spec-helper now models an escaped case-insensitive bed_number and NOT startsWith, raises the real Prisma P2002 class and records findMany calls. The shared in-memory-where evaluator is unchanged."
+  ],
+  "join_steps": [
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:113 CATALOGUED_TENANT_ROUTES 119 -> 133; :77-90 add Decider 'TertiaryAccommodationGuard'; :92-106 add its count 13 and raise FinanceCollectionCapabilityGuard 20 -> 21; :122 deciderOf returns it when routeGuards include TertiaryAccommodationGuard",
+    "backend/src/common/tenancy/G3.3.finance-guard-scope-matrix.spec.ts:83 49 -> 50; :84 20 -> 21; :86 11 -> 12 (the charge declares finance.invoice.issue)",
+    "backend/src/common/tenancy/G3.3.finance-declared-chain.spec.ts:68-285 add a PINNED row for TertiaryAccommodationChargeController, POST /api/v1/tertiary/hostel-allocations/:id/charge (its applicability guard answers 404 RELEASE.OPERATION.DISABLED first)",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 COMPILED_BINDINGS 3241 -> 3255; :82 TYPED_CATALOGUE_BINDINGS 169 -> 183",
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts: add the 14 tertiary id -> binding pairs to the pinned map, before the timetable entries (near :257)",
+    "backend/src/common/separation-of-duty.census.spec.ts:167 add the 14 tertiary ids to SINGLE_ACTOR_ENTRIES, subject to the report's open self-action finding",
+    "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.{json,md} and docs/security/inventories/production-mode-admission-census.{json,md}: regenerate with the census writer so the 14 operations have rows",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts: N=190 moves seven ids into the first half (finance.due_policy.record, finance.provider.callback, publication.grade.published.read, publication.grade.history.read, publication.grade.draft.cohort.read, enrolment.batch.options.read, platform.tenant.subscription_activate). :763-767 re-pin GUARD_IDS and the last id (platform.tenant.subscription_activate); :251 rowOf needs a deciding-guard case and scenario for those that resolve to no row. None of this is a tertiary route"
+  ],
+  "spec_tests_last_lines": {
+    "tertiary-accommodation-charge.FR-016.spec.ts": "Tests: 31 passed, 31 total",
+    "tertiary-allocations.FR-015.spec.ts": "Tests: 23 passed, 23 total",
+    "tertiary-accommodation.FR-017-018.spec.ts": "Tests: 10 passed, 10 total",
+    "FR-003.release-catalogue-route-survival.repo-contract.test.ts": "Tests: 1 passed, 1 total"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8296 backend files, 1698 findMany calls, zero unbounded",
+    "god-files": "PASS: 8240 source files scanned with four per-tree floors",
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "operation_catalogue": "regenerated with scripts/generate-operation-catalogue.mjs: count=3340, no file change",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+  },
+  "not_done": [
+    "The other findings of the verifier report (guard admission proof, wire-contract inventory, traceability receipt, portal release calls, shared projection, soft-delete cascade and the rest) are merge-ledger rows and were not touched.",
+    "Nothing was run against PostgreSQL or Docker. The literal case-insensitive bed lookup and the unique-key mapping are proven on the in-memory double only.",
+    "The refusal test uses ReleaseAdmissionGuard with no admitter; the release-authority gate path was not exercised for these routes.",
+    "features/check_specs.py, lint and the production build catalogue check were not run."
+  ]
+}

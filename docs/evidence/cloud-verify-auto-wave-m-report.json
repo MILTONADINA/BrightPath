@@ -1,0 +1,110 @@
+{
+  "verdict": "FIX",
+  "head": "13c1ace2dfa81567fe442c3cc053e7ade61adbbe",
+  "findings": [
+    {
+      "file": "backend/src/disciplinary/conduct/feature60-fr020-021.row.spec.ts",
+      "line": 575,
+      "clause": "features/feature-60-conduct-due-process.md FR-021, row proof for BP-BLUEPRINT-0734-001 (no export or analytics feed)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/disciplinary/conduct/feature60-fr020-021.row.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 7 passed, 8 total",
+      "what": "Regression caused by this wave: 8/8 on the base. Two new non-spec files outside disciplinary/ match the proof's reach pattern: backend/src/wiring/wave-m-catalogue.spec-helper.ts (imports at lines 9-10) and backend/src/release-catalogue/fragments/wave-m.entries.ts (route bindings and a comment naming /disciplinary/conduct). The builder report does not mention it. Repairable without weakening the proof inside the lane, for example by naming the test-only helper as a spec file or registering the two files as route registries with a stated reason; the second choice changes what the proof allows and needs review."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-db.spec-helper.ts",
+      "line": 333,
+      "clause": "INV-VERIFY-170",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/communication/outbox/sec019-future-clock.spec.ts",
+      "last_line": "# Tests:       38 failed, 3085 passed, 3123 total (inner run at head; the same command on the base: # Tests:       4 failed, 3059 passed, 3063 total)",
+      "what": "The seeded nomination expires on a fixed date (effective_to 2030-01-01) and the clock it is compared with is not pinned. The future-clock sweep goes from 4 to 38 inner failures: 27 FR-022 named-approver cases, 4 NO_SELF cases, 2 lifecycle transport cases and the feature 60 row of finding 1. With only that date changed to 2999 in a throwaway copy, 5 failures remain (the 4 of the base and finding 1). The outer line (1 failed, 3 passed, 4 total) is the same on base and head, so a suite-level comparison hides this. The race spec and the two .mjs proofs also carry 2030 dates."
+    },
+    {
+      "file": "backend/src/wiring/wave-m-criteria-map.repo-contract.test.ts",
+      "line": 34,
+      "clause": "INV-VERIFY-024; wave ruling (iv); scripts/ci-local-gates.sh section [44]",
+      "severity": "high",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs",
+      "last_line": "  backend backend/src/wiring/wave-m-criteria-map.repo-contract.test.ts: 1 > 0",
+      "what": "Exit 1 at head ('FAIL: cross-surface source-only proof debt increased'), exit 0 on the base. The new test reads source files to check that the map names real tests, and section [44] of the local gate runs this check, so the branch cannot pass the gate. Not listed by the builder under owner_must_add or not_done."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+      "line": 105,
+      "clause": "FR-020 (every query and write predicates tenant, school leaf and resource); check 2; AC3 sibling school",
+      "severity": "medium",
+      "command": "Throwaway worktree: delete 'organization_id: dto.organization_id,' from conduct-safety-assignment.service.ts lines 105 and 134 together, then run the named-approver, lifecycle, wave-m HTTP, transport and postgres-admission suites",
+      "last_line": "safety transition: school predicate gone from BOTH read and update -> SURVIVED all five suites",
+      "what": "The production predicates are present, and in the one real-database cross-school probe (PostgreSQL 16) a sibling school's approver withdrawing school A's purpose grant with their own organization_id got 404. The tests do not hold that boundary: the whole school scope of the safety transition, and separately of the purpose-grant read (conduct-purpose-grant-write.helper.ts:26), can be removed with all five suites green. Single-predicate mutants that survive the four behaviour suites: school on the purpose-grant read, safety read, safety update, renewal successor, withdrawal lookup, policy and replay; tenant on the safety update, renewal successor, withdrawal lookup, policy, replay, recipient lookup and approver school lookup. The recipient tenant predicate (conduct-authority-ceremony.helper.ts:130) matters most: conduct_purpose_grants.principal_id references users(id) alone and conduct_safety_assignments.user_id has no foreign key, so it is the only tenant check on the person appointed. AC3's sibling and foreign cases never have the other school's approver address school A's record with their own organization_id."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+      "line": 77,
+      "clause": "Wave ruling (ii): the decider runs before any read or write; FR-022 (a person not named is refused APPROVER_NOT_NAMED)",
+      "severity": "medium",
+      "command": "Temporary probe spec on a local PostgreSQL 16 replay (removed, not committed): an authenticated, un-named user of the tenant calls renew and revoke with a real id, then with a random id",
+      "last_line": "PROBE unnamed renew REAL id: {\"status\":403,\"code\":\"APPROVER_NOT_NAMED\"} then PROBE unnamed renew RANDOM id: {\"status\":404}",
+      "what": "A real decider exists (authorizeConductCeremony, conduct-authority-ceremony.helper.ts:65, which calls NamedApproverService.requireNamedApprover and pins the nomination row), so this is not the blocking case. It runs after a target-row read for renew (line 77), withdraw (line 126) and safety or retention revoke and reinstate (conduct-safety-assignment.service.ts:101). An un-named caller therefore learns whether a record id exists in a school. Ids are random UUIDs, which limits use. The order predates this wave. Purpose renew and withdraw no longer need the row to choose the authority, so the decider can move first; safety transitions use row.capability to choose the family and need a check that does not depend on the family, or the family taken from the pinned nomination."
+    },
+    {
+      "file": "supabase/migrations/20261223060600_conduct_named_approver_event_guard.sql",
+      "line": 42,
+      "clause": "FR-022 (the request pins the actor's own nomination row and its version; nobody acts on themselves)",
+      "severity": "medium",
+      "command": "Throwaway worktree: remove one predicate of conduct_authority_event_guard at a time, then node --test docs/evidence/b86-wave-m-named-approver.test.mjs and docs/evidence/module-conduct-persistence.test.mjs",
+      "last_line": "actor principal predicate -> SURVIVED both SQL proofs",
+      "what": "The database backstop is weakly proven. Removing the actor binding, pinned grant id, grant version, effective-from, actor-is-subject refusal or the separate-capabilities exception leaves both proofs green. Tenant and school predicates also survive but are backed by foreign keys, and non-delegable and granted-by-self by the nomination guard. Killed: exact operation, effective-to, revocation. Neither .mjs proof is run by a gate (the builder says so)."
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "line": 113,
+      "clause": "Wave ruling (ii): name the in-service decider for every route the scope census calls undecided",
+      "severity": "medium",
+      "command": "Throwaway worktree: merge the wave-m fragment into release-catalogue.entries.ts, then pnpm exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts --maxWorkers=1",
+      "last_line": "Tests:       2 failed, 8 passed, 10 total",
+      "what": "Once the joiner does what the builder asks, the three purpose-grant routes are reported with decider NONE and the pinned count of 119 catalogued tenant routes is wrong by three. Neither the builder report's owner_must_add nor the wave names the census or its decider. The decider to name is authorizeConductCeremony -> NamedApproverService.requireNamedApprover plus the pinned nomination row. The census file is outside the builder's lane, so this is a joiner item that must be written down."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+      "line": 130,
+      "clause": "No clause states it (spec gap)",
+      "severity": "low",
+      "command": "Temporary probe spec on a local PostgreSQL 16 replay: a named approver of school A appoints a person who belongs only to the sibling school",
+      "last_line": "PROBE safety_appointments appoint a member of the SIBLING school only: {\"status\":201,...}",
+      "what": "The appointee or recipient must be an active user of the tenant but need not belong to the school (safety and retention both answered 201). This predates the wave. Owner pick: whether FR-022 or a sibling clause should require school membership."
+    }
+  ],
+  "criteria": [
+    {"id": "check-1 / AC1-AC6", "result": "PASS", "proof": "At head: named-approver 58/58, lifecycle 96/96, transport 7/7, postgres-admission 7/7, wave-m HTTP 45/45, release 19/19, wiring module 2/2, registration 2/2, catalogue repo-contract 6/6, criteria map 2/2, named-approver .mjs 10/10, persistence .mjs 5/5, race spec 2/2 on local PostgreSQL 16. Broken: base production code gives HTTP 27/45 failed, named-approver 36/58, lifecycle 58/96; AppModule import removed 1 failed; dropping requireNamedApprover gives 36/58, 11/96 and 18/45 failed; planted boot-rule entry fails the release spec (1 of 19) and the catalogue spec (1 of 6); fragment deleted 6/6 failed; J142 removed from the map 1 failed. AC1 'every test file passes' holds for the conduct files the wave brings, but see findings 1 and 2 for existing tests it turns red."},
+    {"id": "check-2 tenant and school predicates", "result": "FAIL", "proof": "Production queries carry them and the one real-database cross-school probe (withdraw) answered 404, but removing them does not turn tests red (finding 4). Predicates whose removal does fail a test: tenant on the purpose-grant read and safety read, tenant and school on nominations, the leaf-school check and the FOR UPDATE tenant."},
+    {"id": "check-3 a role name grants nothing", "result": "PASS", "proof": "The decision reads only the actor's live SCHOOL nomination (role null, not delegable, exact operation); admin, platform and role-derived cases in conduct-authority-lifecycle.spec.ts are refused and pinning any other own nomination is killed by the named-approver suite (9 failed)."},
+    {"id": "check-4 unbound or erroring source refuses", "result": "PASS", "proof": "No nomination answers APPROVER_NOT_NAMED_YET; a missing database clock or policy denies; the transaction rollback cases in the suites write nothing."},
+    {"id": "check-5 nobody acts on themselves", "result": "PASS", "proof": "Issue and appoint compare the validated UUID without regard to case with the database subject check behind it; renew, withdraw, revoke and reinstate compare with grant.principal_id or row.user_id read from the database. Upper-cased own id on real PostgreSQL answers 403 CONDUCT.AUTHORITY.DENIED. Dropping the check (4 of 58) or its case folding (2 of 58) is killed."},
+    {"id": "check-6 stable codes, no protected identifier", "result": "PASS", "proof": "Refusals carry APPROVER_NOT_NAMED, APPROVER_NOT_NAMED_YET, CONDUCT.AUTHORITY.DENIED, CONDUCT.AUTHORITY.VERSION_CONFLICT or the global filter's status code for 404; no ids in bodies. The 403/404 difference is finding 5."},
+    {"id": "check-7 no cast, suppression, weakened test or lowered count", "result": "PASS with note", "proof": "Added lines hold no cast funnel, suppression or skip; no pin, baseline, floor, script, workflow or generated file changed; skip ratchet and guard preservation pass; tsc --noEmit and eslint on changed backend src files exit 0. The lifecycle rows 'purpose missing' and 'policy veto' were replaced. Their removal follows from the builder brief ('through the existing school-named approver grant'): a nomination cannot carry purposes or forbidden_purposes (supabase/migrations/20261222171000_school_named_approver_grants.sql:29). The consequence stays with the owner: a named conduct approver is no longer limited to one policy version and target, and no per-target veto exists (the builder lists this under picks_for_the_owner)."},
+    {"id": "check-8 nothing admitted or enabled", "result": "PASS", "proof": "No release profile, capability, role or flag changed; the fragment is not merged into the catalogue; the release spec refuses every wave route."},
+    {"id": "check-9 migrations additive", "result": "PASS", "proof": "One CREATE OR REPLACE of conduct_authority_event_guard, no table and no row change; 738 migrations replayed on local PostgreSQL 16 with failures=0; migration order, review, RLS, grant-before-RLS and schema-dependency gates pass."},
+    {"id": "check-10 files inside the lane", "result": "PASS with note", "proof": "docs/evidence/module-conduct-persistence.test.mjs is outside the lane. The rules allow updating an existing test that fails only because it asserted the old behaviour (the base version gives 1 pass, 4 fail against the head chain) and the builder reports it under changed_assertions."},
+    {"id": "ruling-i requirement ids", "result": "PASS", "proof": "The three entries cite BP-BLUEPRINT-0741-001, which no release profile list contains; requiredReleaseRequirementIds() returns the unavailable sentinel."},
+    {"id": "ruling-ii undecided routes", "result": "FAIL", "proof": "A real server-side decider exists and scopes tenant and school, so nothing is blocking; it runs after a row read on the renew, withdraw, revoke and reinstate routes (finding 5) and is not named for the census (finding 7)."},
+    {"id": "ruling-iii changed refusal tests", "result": "NOT APPLICABLE", "proof": "No existing test was changed from the operation-guard refusal to the admission-guard refusal."},
+    {"id": "ruling-iv gate sections for new files", "result": "FAIL", "proof": "Section [44] fails on the new criteria-map test (finding 3). Passing: [11], [16], [37], [41], [43], [55], [62], [68], [69], [73], [88], [90], [91]. Section [84] has one failure that the base has too."},
+    {"id": "full backend unit suite", "result": "INFORMATION", "proof": "pnpm --filter backend test -- --maxWorkers=3: Tests: 11 failed, 75060 passed, 75071 total; 7 suites failed. SEC-F18.run-anchored-pattern, graph-conduct-due-process-acceptance, release-operation-disabled.census.G5.5 and validation/dto-invariants fail the same way on the base; sec019 is finding 2; feature60-fr020-021 is finding 1; progression-batch-run-ceiling passes alone."}
+  ],
+  "deviations": [
+    "Wider runs than one file per command with --maxWorkers=2: the full backend unit suite (--maxWorkers=3), a src/disciplinary directory run, some runs with --maxWorkers=1, and the sec019 runs without a --maxWorkers flag.",
+    "A temporary probe spec was written as backend/src/wiring/zz-verify-tmp.integration.spec.ts, run against a local throwaway PostgreSQL 16 cluster, and removed; it was never committed.",
+    "Some mutants were applied in the working tree and restored from saved bytes; others ran in throwaway worktrees. A script of mine ran git checkout and git reset --hard inside its own throwaway worktree, which held only its own mutants. The repository's command guard later refused a direct git checkout and it was not retried.",
+    "Two first mutation attempts were invalid (a boot rule name that does not exist, and a mutant that did not compile); both were redone and only the valid results are cited."
+  ],
+  "not_done": [
+    "Canonical Docker backend verification and the coverage floors.",
+    "The full scripts/ci-local-gates.sh; only the sections listed under ruling-iv and related checks ran. The Docker parts of the gate were not run, and the migration replay used local PostgreSQL 16, not the CI version.",
+    "The semgrep invariants ratchet (semgrep is not installed here).",
+    "Regeneration and freshness checks of backend/openapi.json, the shared and Dart projections and the operation catalogue (the joiner's).",
+    "pnpm --filter backend build.",
+    "Anything on staging, a hosted service or a device.",
+    "No independent judgement on whether a register row describes the safety-assignment routes."
+  ]
+}

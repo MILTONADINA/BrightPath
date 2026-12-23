@@ -1,0 +1,593 @@
+{
+  "verdict": "FIX",
+  "verdict_basis": "Fixed criterion 4 fails: one wave E test is red on the merged tree and green on wave E alone, so the join causes it. No permission bypass was found: criteria 1 to 3 pass. The finding is a red test, not a BLOCKING one; it is here because a fixed-list criterion fails.",
+  "head": "d3b0c1870963866c035476b91ef703cb7f94a9c6",
+  "trees_compared": {
+    "merged": "d3b0c1870963866c035476b91ef703cb7f94a9c6",
+    "j055_head": "910e818999",
+    "wave_e_head": "e94dfa9a",
+    "neither": "7a0113f30ab84777071db89a21f852a4d231c0dd"
+  },
+  "method": "Verifier probes drove the real AppRoutes in a release build (vi.stubEnv MODE=production; wave E's condition is inert in test and development modes), with auth, the capability read, lazy screens and layout stubbed. The probe sources are NOT committed (the branch holds only this file); they ran in throwaway git worktrees under src/zz_probe/. Mutants and the trial fix were made in a throwaway worktree and undone by editing the text back; git diff there is empty.",
+  "criteria": [
+    {
+      "id": 1,
+      "text": "A grant-only operator is admitted to an operator page only when the release projection admits that exact page, and is sent away from every other page.",
+      "result": "PASS",
+      "proof": [
+        {
+          "command": "pnpm exec vitest run src/zz_probe --no-coverage --maxWorkers=1  (apps/portal, merged worktree: landing matrix, gate sweep, unusable-projection states)",
+          "last_line": "Test Files  3 passed (3) / Tests  9 passed (9)"
+        },
+        {
+          "command": "pnpm --filter @brightpath/portal exec vitest run operatorJourney operatorPageAdmission FR-010.prototypeModulesAbsent AcceptInvitation.US-96.3 PlatformTenantLifecycle.US-36.3 PaymentGatewaysPage admin-invitation.g52 --no-coverage --maxWorkers=1",
+          "last_line": "Tests  66 passed (66)"
+        },
+        {
+          "command": "Mutant: remove operatorPageAdmittedByGrant(...) from ProtectedRoute.tsx:188, run operatorJourney",
+          "last_line": "Tests  3 failed | 14 passed (17)"
+        },
+        {
+          "command": "Mutant: admit on any non-empty projection, run operatorJourney",
+          "last_line": "Tests  2 failed | 15 passed (17)"
+        }
+      ],
+      "observed": "98 addresses per principal. Each single operator operation renders only its own page (provisioning, restriction, lifecycle, signals, administrator-invitations); the other addresses redirect or are unbuilt (404 for every principal, 69 addresses). No operation, a failed read and a pending read render no operator page. AUTHORITY_UNAVAILABLE that still lists the operation, an incomplete or malformed answer, a DENIED item, a stale projection whose refresh does not land and another user's sign-in all end at setup. A tenant-less principal holding every school operation gets no school page. /platform-admin/tenants/provisioning/restriction with PROVISION alone passes the root guard by prefix ownership and is sent back by RBACRoute (see follow_ups)."
+    },
+    {
+      "id": 2,
+      "text": "For every path where gateDecidesAccess(currentPath) is true, a gate decides and runs.",
+      "result": "PASS",
+      "proof": [
+        {
+          "command": "Gate sweep probe: every route pattern filled with static siblings, case, trailing slash, double slash and percent-encoding",
+          "last_line": "urls 14759 exempt 140 violations 0 wildcard 0 platformExempt [] routes 13 admittable ['/grades/class-entry']"
+        },
+        {
+          "command": "pnpm --filter @brightpath/portal exec vitest run route-gate.release --no-coverage --maxWorkers=1",
+          "last_line": "Tests  155 passed (155)"
+        },
+        {
+          "command": "Mutant: remove && !gateDecidesAccess(currentPath) from ProtectedRoute.tsx:247, run route-gate.release",
+          "last_line": "Tests  72 failed | 83 passed (155)"
+        }
+      ],
+      "observed": "13 route patterns are gate-decided and each mounts TeacherEntryGate (gates_by_route). Only the capability check is skipped there; loading, sign-in, onboarding, email verification, password change, tenant and role props still run. No /platform address is gate-decided, so the two changes never apply to the same path. 12 of the 13 routes can never admit (they need an uncatalogued operation), so the admit branch is shown only on /grades/class-entry.",
+      "gates_by_route": [
+        {
+          "route": "/academic/assessment-definitions",
+          "gate": "/academic/assessment-definitions",
+          "opens": [
+            "AcademicAssessmentAssignmentsController_school=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/attendance/configured/mark",
+          "gate": "/teacher/attendance/configured",
+          "opens": [
+            "AttendanceMarkableClassesController_findMarkableClasses=null",
+            "AttendancePolicyController_current=BP-ATTENDANCE-POLICY-001"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/attendance/tracker",
+          "gate": "/attendance/tracker",
+          "opens": [
+            "AttendanceController_findAllRecords=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/grades/class-entry",
+          "gate": "/grades/class-entry",
+          "opens": [
+            "AcademicPublicationGradesController_draftCohort=BP-GRADE-DRAFT-001"
+          ],
+          "admittable": true,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "screen:ClassGradeEntry",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/grades/manager",
+          "gate": "/grades/manager",
+          "opens": [
+            "AssessmentsReadController_findAll=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/students",
+          "gate": "/students",
+          "opens": [
+            "StudentsController_findAll=null",
+            "StudentsController_getStats=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/teacher/assessments",
+          "gate": "/teacher/assessments",
+          "opens": [
+            "AssessmentsReadController_findAll=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/teacher/attendance",
+          "gate": "/teacher/attendance",
+          "opens": [
+            "TimetableEntriesController_getTeacherSchedule=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/teacher/attendance/configured",
+          "gate": "/teacher/attendance/configured",
+          "opens": [
+            "AttendanceMarkableClassesController_findMarkableClasses=null",
+            "AttendancePolicyController_current=BP-ATTENDANCE-POLICY-001"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/teacher/dashboard",
+          "gate": "/teacher/home",
+          "opens": [
+            "StaffByUserController_findByUserId=null",
+            "TeacherClassesController_getTeacherClasses=null",
+            "TimetableEntriesController_getTeacherSchedule=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/teacher/grade-entry",
+          "gate": "/teacher/grade-entry",
+          "opens": [
+            "AssessmentsReadController_findAll=null",
+            "TimetableEntriesController_getTeacherSchedule=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/teacher/grade-entry/:assessmentId",
+          "gate": "/teacher/grade-entry/:assessmentId",
+          "opens": [
+            "AssessmentsReadController_findOne=null",
+            "TeacherAssessmentsController_getAssessmentRoster=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        },
+        {
+          "route": "/teacher/home",
+          "gate": "/teacher/home",
+          "opens": [
+            "StaffByUserController_findByUserId=null",
+            "TeacherClassesController_getTeacherClasses=null",
+            "TimetableEntriesController_getTeacherSchedule=null"
+          ],
+          "admittable": false,
+          "teacher_without_admission": "gate:not-available",
+          "school_admin_without_admission": "gate:not-available",
+          "grant_only_without_admission": "gate:not-available",
+          "admitted_exactly": "gate:not-available",
+          "all_but_one": "gate:not-available",
+          "read_fails": "gate:read-failed",
+          "read_pending": "loading"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "text": "No-grant no-role user, school administrator and tenant user still land where they did before on the operator pages and /setup-required.",
+      "result": "PASS",
+      "proof": [
+        {
+          "command": "Landing matrix probe on all four trees; 8 non-operator principals, 86 operator-page and /setup-required addresses",
+          "last_line": "address differences: merged vs J055 head 0; vs wave E head 1; vs 7a0113f30a 1 (the same cell)"
+        },
+        {
+          "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/wave-e src/tests/portal-navigation src/tests/pages/grantOnlyLanding.test.tsx src/tests/pages/first-run src/pages/attendance/configured/J045 --no-coverage --maxWorkers=1  (covers /setup-required content in test mode)",
+          "last_line": "Tests  1 failed | 417 passed (418)  (the one failure is criterion 4's trace test)"
+        }
+      ],
+      "observed": "The one changed cell: a school administrator known only by grant (tenant, no role, holds BP-INVITATION-ISSUE-001) at /platform-admin/administrator-invitations saw AdministratorInvitationPage before and is now sent to /admin/role-grants. J055 did this on purpose: the page is rebound to identity.platform_administrator.invitation_issue. It closes access. In a release build /setup-required renders '404 Page not found' on all four trees, so the matrix shows the address only, not that page's content (see follow_ups)."
+    },
+    {
+      "id": 4,
+      "text": "Run the two changes' own journey tests on the merged tree and list any expectation that had to change.",
+      "result": "FAIL",
+      "proof": [
+        {
+          "command": "J055 journey tests (the second command of criterion 1)",
+          "last_line": "Test Files  7 passed (7) / Tests  66 passed (66)"
+        },
+        {
+          "command": "Wave E journey tests (the second command of criterion 3)",
+          "last_line": "Test Files  1 failed | 19 passed (20) / Tests  1 failed | 417 passed (418)"
+        },
+        {
+          "command": "The same trace test on wave E head e94dfa9a alone",
+          "last_line": "Tests  1 passed (1)"
+        }
+      ],
+      "changed_expectations": [
+        "apps/portal/src/tests/pages/grantOnlyLanding.test.tsx, hand-resolved at the join (both sides had edited the fixture). J055's TEACHER_GRANT (capture and grade-submit) is renamed CAPTURE_SUBMIT_GRANT and moved into its own case with the same assertions plus 'navigate was not called'. Wave E's TEACHER_GRANT (session and draft, navigates) is kept; its UNBOUND_GRANT case gained J055's premise expect(grantHomeRoute(...)).toBeNull(). No assertion was removed or weakened.",
+        "No other expectation was edited at the join (git show --remerge-diff d3b0c187 -- apps/portal/src shows only this file and the import lines of ProtectedRoute.tsx).",
+        "Needed and not made: administratorInvitation.trace.test.ts is red (finding F1)."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "criterion": 4,
+      "kind": "red test on the merged tree; not a permission bypass",
+      "test": "apps/portal/src/tests/portal-navigation/administratorInvitation.trace.test.ts:12, 'is already issued by a routed portal screen through the published operation'",
+      "last_line": "AssertionError: expected [ 'UNPUBLISHED POST {*}' ] to include 'PlatformAdministratorInvitationsContr…'",
+      "cause": "J055 commit c3c3a338 builds the path as API_OPERATIONS.PlatformAdministratorInvitationsController_issue.path.replace(/^\\/api\\/v1/, '').replace('{tenantId}', ...) (apps/portal/src/lib/api/identity/administrator-invitation-api.ts:33-37). Wave E's static scanner (apps/portal/src/tests/portal-navigation/screen-operations.mjs:43-53) follows the first replace only. The request on the wire is correct: the g52 receipt test passes.",
+      "effect": "Gate [21] fails on this tree (with two older failures listed under follow_ups).",
+      "proposed_change": "In ScreenGraph.value, before 'return super.value(node, m, seen);', add: if (n && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'replace' && /^\\{\\w+\\}$/.test(n.arguments[0]?.text ?? '')) { return this.value(n.expression.expression, m, seen).map((path) => path.replace(n.arguments[0].text, '{*}')); }",
+      "proved": "Trial in a throwaway worktree: vitest run src/tests/portal-navigation gave 'Tests  51 passed (51)'; the file was then restored. The trial is not committed: it is outside this lane."
+    }
+  ],
+  "follow_ups": [
+    "Wave E head e94dfa9a is itself red before the join: gates [34], [44], [99] and the portal test src/tests/security/no-api-service-worker-cache.test.ts ('src/pages/attendance/configured/J045.committed-record.test.tsx: production code imports the test tree: @/tests/portal-navigation/screen-operations.mjs'; reproduced on e94dfa9a: 'Tests  1 failed | 24 passed (25)'). That test also fails gate [21].",
+    "Red before either change (same result on 7a0113f30a): src/tests/w002/bursar.w002.test.ts, \"combines every non-empty outstanding status\" (\"Invoice list omitted authoritative pagination metadata\"; \"Tests  1 failed | 1 passed (2)\"); 7 portal E2E tests in gate [32]; gate [41].",
+    "Gate [32] cannot pass on 7a0113f30a here: 7 E2E tests expect a redirect from addresses the release build does not contain.",
+    "The cloud image carries Chromium 1243 while the repository's Playwright 1.62.1 needs 1248, so every browser suite fails at launch until PLAYWRIGHT_BROWSERS_PATH or executablePath is set.",
+    "/setup-required is not in the release build's enabled screens, so it renders '404 Page not found' on all four trees. A user sent there, including an operator whose capability read failed, sees a 404 instead of 'Could not load. Try again.' (INV-TRUTH-001). Pre-existing.",
+    "By reading hooks/useAuthRedirect.ts (not run): a grant-only operator who signs in at /auth with no tenant is sent to /setup-required, so in a release build only a direct link reaches their page.",
+    "A principal with the platform_admin label and no grant still reaches operator pages (all but administrator-invitations). Unchanged from 7a0113f30a and asserted by J055's own tests; it rests on the label, not on the projection. The lead should decide whether the BLOCKING sentence is meant to cover it; this verdict treats it as existing behaviour outside the two changes.",
+    "The root guard's grant check uses prefix ownership; only RBACRoute enforces the exact page. No page was reached through this.",
+    "A grant-only operator holds BP-GRANT-ISSUE/REVOKE and BP-AUDIT-SEARCH, but /platform-admin/platform-grants and /platform-admin/audit-logs/control-plane have no operation binding, so they stay closed to them.",
+    "No committed test exercises the two changes together.",
+    "docs/security/inventories/portal-release-calls.scope.json lists no screen for /platform-admin/administrator-invitations, so the release-call census has no row for its POST."
+  ],
+  "not_done": [
+    "The server side of the projection was not run: every test here feeds the client a stubbed GET /me/capabilities answer. That the backend admits each operation only to the right principal is not verified by this report.",
+    "No browser journey against a running backend; no Docker.",
+    "Backend, Flutter and edge gate sections were not run: the changed portal files do not feed them. That covers 1, 2, 4, 5, 6 (except the portal census), 7, 7c, 11-13, 15a-18, 20, 22, 25-28b, 30, 31, 34b, 38, 40, 42, 43, 46-48, 50, 53, 54, 56, 58, 60, 62, 63, 65, 66, 69-74, 77-84, 86-88, 93, 94, 98. [77], [79] and [81] concern dependencies and containers.",
+    "Gate [41]: its two blueprint commands after the failing detector suite did not run.",
+    "The browser suites ran on Chromium 1243, not the pinned 1248 build. Marketing browser suite was not run on the base, only shown to have identical inputs."
+  ],
+  "other_checks": [
+    {
+      "command": "pnpm --filter @brightpath/portal typecheck",
+      "last_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal lint:ci",
+      "last_line": "eslint . --max-warnings=0 (no diagnostics)"
+    },
+    {
+      "command": "node scripts/check-portal-release-calls.mjs --check-fresh",
+      "last_line": "portal_release_calls_exit 0 (freshness only): none"
+    }
+  ],
+  "gate_sections": [
+    {
+      "section": "3",
+      "result": "PASS",
+      "last_line": "PASS (5024 files)"
+    },
+    {
+      "section": "5a",
+      "result": "PASS",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "6",
+      "result": "PASS",
+      "last_line": "portal release-call census: tests 21, pass 21, fail 0",
+      "note": "Only the portal part of [6] (the release-call census) was run; the rest of [6] builds the backend."
+    },
+    {
+      "section": "7b",
+      "result": "PASS",
+      "last_line": "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8520 source files scanned)"
+    },
+    {
+      "section": "8",
+      "result": "PASS",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+      "note": "semgrep 1.172.0 (the version .github/workflows/workflow-guard-tests.yml pins), installed in a scratch venv. 0 findings, baseline 0. The last line is from the direct-database check that the same section runs."
+    },
+    {
+      "section": "9",
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    {
+      "section": "10",
+      "result": "PASS",
+      "last_line": "PASS (15442 backend, 8473 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "14",
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    {
+      "section": "19",
+      "result": "PASS",
+      "last_line": "PASS (3/3, floor 3)"
+    },
+    {
+      "section": "19b",
+      "result": "PASS",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    {
+      "section": "21",
+      "result": "FAIL",
+      "last_line": "FAIL: portal Vitest (exit 1, 30277 passed across 3 shards, floor 22591) -> 3 failing tests; browser steps rerun, see note",
+      "note": "Vitest: 3 failures of 30280. administratorInvitation.trace (finding F1, the join); no-api-service-worker-cache (red on wave E head alone); w002/bursar (red on the untouched base 7a0113f30a too). The gate run had no browser build for its two browser steps (Playwright 1.62.1 wants chromium 1248, the container has 1243), so both were rerun with PLAYWRIGHT_BROWSERS_PATH pointing the 1248 names at the installed 1243. Portal PWA: exit 0, contract 2/2 and browser \"2 passed\". Marketing suites: contracts 62/62, browser \"2 failed, 31 passed\" (expects the production portal and API addresses, got 127.0.0.1:8080). apps/marketing and packages/shared are identical to 7a0113f30a; marketing was not rerun there. Marketing typecheck, lint and build and the outcome-claims checks passed."
+    },
+    {
+      "section": "23",
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    {
+      "section": "24",
+      "result": "PASS",
+      "last_line": "PASS (14/14, floor 14)"
+    },
+    {
+      "section": "29",
+      "result": "PASS",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    {
+      "section": "32",
+      "result": "FAIL",
+      "last_line": "FAIL: portal E2E report: expected-pass total is 70 (7 failed, 61 skipped, 70 passed)",
+      "note": "Run with the same browser path as above (chromium 1243, not the pinned 1248). The untouched base 7a0113f30a gives the same 7 failing tests, 70 passed, 61 skipped. All 7 page snapshots, on this tree (a worktree at the same head) and on the base, show the release build's \"404 Page not found\" where the test expects a redirect (/staff, /communication, /notifications, /onboarding/welcome, sign-up addresses); no protected content."
+    },
+    {
+      "section": "33",
+      "result": "PASS",
+      "last_line": "PASS (18/18 guard tests; 3432 test files clean)"
+    },
+    {
+      "section": "34",
+      "result": "FAIL",
+      "last_line": "sh scripts/portal-vacuous-test-ratchet.sh --list",
+      "note": "Portal vacuous tests 8, baseline 7. Same 8 on wave E head e94dfa9a alone; 6 on J055 head and on 7a0113f30a. Wave E brought it, not the join.",
+      "failing_lines": [
+        "portal vacuous tests: 8 (baseline 7)"
+      ]
+    },
+    {
+      "section": "35",
+      "result": "PASS",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "section": "36",
+      "result": "PASS",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "section": "37",
+      "result": "PASS",
+      "last_line": "PASS: 19839 source files — every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "section": "39",
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    {
+      "section": "41",
+      "result": "FAIL",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "note": "Not portal-fed. Detector proofs fail 4 of 141 (\"profile auth home must be an absolute canonical directory\") and reconcile-cli 1 of 9. Both reproduce with the same counts on the untouched base 7a0113f30a. The && chain then skips the two blueprint commands after them.",
+      "failing_lines": [
+        "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136)",
+        "pinned reconciliation tool refuses an implicit write (INV-VERIFY-221): 8 of 9 (exit 1)"
+      ]
+    },
+    {
+      "section": "44",
+      "result": "FAIL",
+      "last_line": "portal apps/portal/src/tests/portal-navigation/teacherEntries.declarations.test.ts: 1 > 0",
+      "note": "Three portal source-only proofs (operations-census, published-operations, teacherEntries.declarations). Same three on wave E head alone; passes on J055 head and on 7a0113f30a."
+    },
+    {
+      "section": "45",
+      "result": "PASS",
+      "last_line": "OK: 0 unchecked (baseline 0)"
+    },
+    {
+      "section": "45a",
+      "result": "PASS",
+      "last_line": "INV-CONC-005 independent zero-population witness: PASS"
+    },
+    {
+      "section": "49",
+      "result": "PASS",
+      "last_line": "PASS: 2768 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+    },
+    {
+      "section": "51",
+      "result": "PASS",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    {
+      "section": "52",
+      "result": "PASS",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "55",
+      "result": "PASS",
+      "last_line": "PASS: 14597 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "57",
+      "result": "PASS",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "section": "59",
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    {
+      "section": "64",
+      "result": "PASS",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "67",
+      "result": "PASS",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "68",
+      "result": "PASS",
+      "last_line": "PASS: no third-party source text in 1522 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "75",
+      "result": "PASS",
+      "last_line": "public-secret-prefix: PASS files=8539 names=55"
+    },
+    {
+      "section": "76",
+      "result": "PASS",
+      "last_line": "secret-canary-scan: PASS marketing files=343 canaries=17"
+    },
+    {
+      "section": "85",
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "89",
+      "result": "PASS",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "90",
+      "result": "PASS",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "91",
+      "result": "PASS",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    {
+      "section": "92",
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "95",
+      "result": "PASS",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "96",
+      "result": "PASS",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "97",
+      "result": "PASS",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "99",
+      "result": "FAIL",
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "note": "docs/security/inventories/crypto-inventory.json is stale. Also stale on wave E head alone; current on J055 head and on 7a0113f30a."
+    }
+  ]
+}

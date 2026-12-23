@@ -133,6 +133,20 @@
 - **FR-037** (BP-ACADEMIC-RESOURCE-VERSION-001): A bookable room/resource definition MUST be one effective-dated, stable-identity version within one operational school leaf with exact versioned capacity, availability/calendar and accessibility/safety attributes and evidence provenance; defining a resource MUST NOT reserve capacity, grant access or certify physical safety.
 - **FR-038** (BP-ACADEMIC-RESOURCE-VERSION-001): An in-use change MUST preserve historical timetable/booking references and report invalidated future bookings for explicit revalidation; an unverified or expired safety assertion MUST remain labelled and MUST NOT satisfy the separate booking/publication safety gate; wrong-school references, invalid values and stale edits MUST refuse and a retry after response loss returns the same version.
 
+### Correcting a mark on a submitted register (BP-ATTENDANCE-CORRECT-001, FR-010)
+
+FR-010 above is the correction rule: one authorized, reasoned version is appended, the prior version and its provenance stay immutable, and nothing is overwritten in place. This section applies it to the register that phone capture writes (`attendance_records` with `attendance_entries`), which the configured-session correction operation does not reach (CTO decision, 2026-12-23).
+
+1. A correction is a separate operation, made online only. A sync replay is unchanged: it still refuses to change an existing mark of a register that is no longer a draft, and any entry on an approved register.
+2. Only a `submitted` or `completed` register is corrected. A draft is edited as before. An approved register, and any other status (a published one included), refuses until its approver reopens it.
+3. The caller holds BP-ATTENDANCE-CORRECT-001 in the register's school and is permitted to mark that class (the BP-ATTENDANCE-CAPTURE-001 grant and the class relationship). A role name grants nothing. A register that is missing, another tenant's, another school's or a class the caller may not mark gets one refusal.
+4. A non-blank reason is mandatory (LB-07-ATTENDANCE).
+5. The stored entry is version 1 and is never rewritten. Corrections are versions 2 and up, appended. The request names the version the caller saw; a stale version is a typed conflict that states the current one. The effective mark is the highest version.
+6. A repeated request with the same `intent_id` returns the version it already appended and adds none; the same `intent_id` with a different request is refused.
+7. The school's published attendance policy supplies `correction_window_days`, counted from the register's `marked_at`. No published window means no correction: BrightPath supplies no default (LB-07-VALUES).
+8. Reopening is a separate, reasoned, idempotent operation by a person who may approve that register (INV-AUTHZ-037). It returns an approved register to `submitted` and changes no mark.
+9. Both operations stay disabled until every reader of a register's marks reports the effective mark.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

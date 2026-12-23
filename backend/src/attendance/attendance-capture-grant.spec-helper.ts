@@ -33,6 +33,11 @@ function inList(want: unknown, have: unknown): boolean {
 export function captureGrantStore(holders: CaptureGrantHolder[]) {
   const grantId = (i: number) => `capture-grant-${i}`;
   return {
+    // The class check reads the school's calendar day (assignment end). A spec
+    // that needs another zone declares its own `tenants` after spreading this.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     access_grants: {
       findMany: jest.fn((args: { where: Where }) => {
         const where = args.where;

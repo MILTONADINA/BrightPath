@@ -1,5 +1,6 @@
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
+import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import {
@@ -61,12 +62,19 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     expect(uxOperationGrantsFor(prisma, reader(false), staging)).toBeInstanceOf(
       StagingUxOperationGrants,
     );
+    // FR-009a: the named school capabilities are published beside the two
+    // projected ids, and nothing else.
+    const published = [
+      'BP-ATTENDANCE-POLICY-001',
+      'BP-GRADE-PUBLISH-001',
+      ...Object.keys(SCHOOL_CAPABILITIES),
+    ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
       releaseState: 'ADMITTED',
-      published: [
-        { operationId: 'BP-ATTENDANCE-POLICY-001', surfaces: ['portal'] },
-        { operationId: 'BP-GRADE-PUBLISH-001', surfaces: ['portal'] },
-      ],
+      published: published.map((operationId) => ({
+        operationId,
+        surfaces: ['portal'],
+      })),
     });
   });
 

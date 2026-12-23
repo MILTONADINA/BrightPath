@@ -5,6 +5,7 @@
  * a prop must be listed below, with the ask that covers its callers; anything
  * the census cannot read fails it.
  */
+// INV-VERIFY-024-CLASS: Enumerates every portal product file for one rule about projection ids.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';

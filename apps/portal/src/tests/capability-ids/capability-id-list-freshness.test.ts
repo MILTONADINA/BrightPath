@@ -1,16 +1,32 @@
 /**
- * Feature 41 FR-009.a: the committed capability id list is exactly what the
- * backend sources generate, so no test stand-in can drift from the server.
+ * Feature 41 FR-009.a: the committed capability id list is exactly what the two
+ * backend sources declare, so no test stand-in can drift from the server.
+ *
+ * The test reads both sources and the list itself; the generator's parser turns
+ * the source texts into ids.
  */
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { capabilityIdsFrom } from '../../../../../scripts/generate-portal-capability-ids.mjs';
 import { EMITTABLE_CAPABILITY_IDS, emittable } from '../support/capability-stand-in';
 
-const generator = path.resolve(__dirname, '../../../../../scripts/generate-portal-capability-ids.mjs');
+const repository = path.resolve(__dirname, '../../../../..');
+const read = (file: string) => readFileSync(path.join(repository, file), 'utf8');
 
 describe('the generated capability id list', () => {
-  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: is fresh against the role catalogue and the platform routes', () => {
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue and the platform routes declare', () => {
+    const catalogue = read('backend/src/auth/role-grants/first-school-role.catalogue.ts');
+    const routes = read('backend/src/ux-journeys/platform-operator-operations.helper.ts');
+    const listed = JSON.parse(read('apps/portal/src/tests/support/capability-ids.generated.json')) as {
+      capability_ids: string[];
+    };
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes));
+  });
+
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: the committed file is what the generator writes', () => {
+    const generator = path.join(repository, 'scripts/generate-portal-capability-ids.mjs');
     expect(execFileSync(process.execPath, [generator, '--check'], { encoding: 'utf8' })).toContain('is fresh');
   });
 

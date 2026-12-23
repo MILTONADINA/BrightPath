@@ -9,6 +9,7 @@
  *
  * The sources are read with the TypeScript parser. An entry that is not a
  * string literal stops the run: a list that could silently lose ids is refused.
+ * The freshness test imports capabilityIdsFrom and gives it the source texts.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -31,8 +32,8 @@ function unwrap(node) {
   return node;
 }
 
-function declared(file, name) {
-  const source = ts.createSourceFile(file, readFileSync(path.join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true);
+function declared(file, text, name) {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   for (const statement of source.statements) {
     if (!ts.isVariableStatement(statement)) continue;
     for (const declaration of statement.declarationList.declarations) {
@@ -50,40 +51,45 @@ function literals(node, where) {
   });
 }
 
-function capabilityIds() {
-  const roles = declared(ROLE_CATALOGUE, 'ROLE_CAPABILITIES');
+/** The sorted ids the two source texts declare. */
+export function capabilityIdsFrom(catalogueText, routesText) {
+  const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
   if (!ts.isObjectLiteralExpression(roles)) throw new Error('ROLE_CAPABILITIES: expected an object literal');
   const ids = roles.properties.flatMap((property) => {
     if (!ts.isPropertyAssignment(property)) throw new Error('ROLE_CAPABILITIES: expected plain role entries');
     return literals(unwrap(property.initializer), `ROLE_CAPABILITIES.${property.name.getText()}`);
   });
-  ids.push(...literals(declared(PLATFORM_ROUTES, 'PLATFORM_ROUTE_OPERATION_IDS'), 'PLATFORM_ROUTE_OPERATION_IDS'));
+  const routes = declared(PLATFORM_ROUTES, routesText, 'PLATFORM_ROUTE_OPERATION_IDS');
+  ids.push(...literals(routes, 'PLATFORM_ROUTE_OPERATION_IDS'));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }
 
-const text = `${JSON.stringify(
-  {
-    generated_by: 'scripts/generate-portal-capability-ids.mjs',
-    sources: [ROLE_CATALOGUE, PLATFORM_ROUTES],
-    capability_ids: capabilityIds(),
-  },
-  null,
-  2,
-)}\n`;
-
-const mode = process.argv[2];
-const output = path.join(ROOT, OUTPUT);
-if (mode === '--write') {
-  writeFileSync(output, text);
-  console.log(`wrote ${OUTPUT}`);
-} else if (mode === '--check') {
-  if (readFileSync(output, 'utf8') !== text) {
-    console.error(`${OUTPUT} is stale: run node scripts/generate-portal-capability-ids.mjs --write`);
-    process.exit(1);
+function main(mode) {
+  const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const text = `${JSON.stringify(
+    {
+      generated_by: 'scripts/generate-portal-capability-ids.mjs',
+      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES],
+      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES)),
+    },
+    null,
+    2,
+  )}\n`;
+  const output = path.join(ROOT, OUTPUT);
+  if (mode === '--write') {
+    writeFileSync(output, text);
+    console.log(`wrote ${OUTPUT}`);
+  } else if (mode === '--check') {
+    if (readFileSync(output, 'utf8') !== text) {
+      console.error(`${OUTPUT} is stale: run node scripts/generate-portal-capability-ids.mjs --write`);
+      process.exit(1);
+    }
+    console.log(`${OUTPUT} is fresh`);
+  } else {
+    console.error('usage: generate-portal-capability-ids.mjs --write | --check');
+    process.exit(2);
   }
-  console.log(`${OUTPUT} is fresh`);
-} else {
-  console.error('usage: generate-portal-capability-ids.mjs --write | --check');
-  process.exit(2);
 }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv[2]);

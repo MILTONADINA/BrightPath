@@ -206,6 +206,7 @@ These clauses narrow FR-041, FR-043, FR-044, FR-049, FR-050, FR-051, FR-053, FR-
 - **FR-066 (malformed nomination)**: A nomination whose `namedBy` is missing, empty or not a string MUST be refused.
 - **FR-067 (what a write path may record)**: A roster is recorded only for a caller it names in some entry, current or not, and only when its `sequence` is at most 1000 above the recorded mark (above 0 when none is recorded). A higher sequence is refused and not recorded, so no single roster can exhaust the order and a later roster always supersedes. A caller the roster does not name is refused without touching the mark.
 - **FR-068 (nomination read)**: The school-nomination port MUST receive the tenant id and the school id of the question, so its binder predicates both.
+- **FR-069 (no self-appointment)**: An examiner appointment and a research supervisor assignment MUST be refused when the appointee is the acting person: the staff row of the acting account, or the account id itself. Ids are compared without regard to letter case, as the store compares them, and so is the examiner's comparison with the project supervisor. The refusal is the operation's not-eligible code, writes no appointment and is audited.
 
 - **AS-R4-AC1**: The owner's timeline and plan responses carry no other actor id, no other person's reason and no hold reference; the operator view carries all three; the stored plan item keeps the reference.
 - **AS-R4-AC2**: Each operation of FR-061 is admitted with the elevation and refused without it; a principal without the operator grant is refused; the reads need none.
@@ -214,6 +215,7 @@ These clauses narrow FR-041, FR-043, FR-044, FR-049, FR-050, FR-051, FR-053, FR-
 - **AS-R4-AC5**: A badly signed roster of a higher order is refused and the earlier roster is still admitted; `tenant.cancel` is not held through a request that names no tenant of its own.
 - **AS-R4-AC6**: A roster for another target or with none is refused without raising the mark; a malformed `namedBy` is refused.
 - **AS-R4-AC7**: A sequence 1000 above the mark is recorded and 1001 above is not; after the largest integer is offered, the next roster is still admitted; a stranger moves no mark; the nomination port receives the tenant id; a named ethics officer revokes a project that stores no drafter.
+- **AS-R4-AC8**: A granted holder who names their own staff row or account id, in any letter case, as examiner or supervisor is refused with no appointment and one denial record; the supervisor written in capitals is still refused as examiner; another person is admitted.
 
 ## Success Criteria
 

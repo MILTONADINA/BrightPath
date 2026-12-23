@@ -6056,6 +6056,7 @@
 "backend/src/auth/bff-web-session.token.ts",
 "backend/src/auth/browser-support-elevation-context.helper.ts",
 "backend/src/auth/browser-support-elevation.service.ts",
+"backend/src/auth/canonical-ids.helper.ts",
 "backend/src/auth/confirmed-provider-email.helper.ts",
 "backend/src/auth/credential-change-fence.helper.ts",
 "backend/src/auth/cross-tenant-resource-target.decorator.ts",

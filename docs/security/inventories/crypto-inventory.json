@@ -19,19 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 685,
+    "files": 690,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 268,
+      "hash": 271,
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-<<<<<<< HEAD
-      "random": 507,
-=======
-      "random": 505,
->>>>>>> origin/feature/cloud-wave-a1-r2-fix3-20261222
+      "random": 508,
       "signature": 17,
       "webcrypto": 49
     },
@@ -910,7 +906,6 @@
       "key_sources": []
     },
     {
-<<<<<<< HEAD
       "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
       "surface": "backend",
       "uses": [
@@ -927,8 +922,6 @@
       "key_sources": []
     },
     {
-=======
->>>>>>> origin/feature/cloud-wave-a1-r2-fix3-20261222
       "file": "backend/src/assessments/lms-quiz-journey-answer.service.ts",
       "surface": "backend",
       "uses": [
@@ -3637,6 +3630,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/departments/school-records/school-record.lifecycle.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            44
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/disciplinary/conduct/conduct-evidence-custody.policy.ts",
       "surface": "backend",
       "uses": [
@@ -5089,6 +5098,22 @@
           "count": 1,
           "lines": [
             95
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/institution/services/milestone-definitions/milestone-definition.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            134
           ]
         }
       ],
@@ -6618,7 +6643,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            112
+            111
           ]
         }
       ],
@@ -6748,6 +6773,38 @@
           "count": 1,
           "lines": [
             237
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/students/learner-records/learner-record-replay.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            13
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/students/learner-records/learner-records.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            89
           ]
         }
       ],
@@ -9314,7 +9371,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            78
+            79
           ]
         }
       ],
@@ -9798,7 +9855,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            34
+            42
           ]
         },
         {
@@ -9807,7 +9864,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            21
+            22
           ]
         }
       ],
@@ -9984,7 +10041,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            106
+            107
           ]
         }
       ],
@@ -12316,8 +12373,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            26,
-            27
+            45,
+            46
           ]
         }
       ],

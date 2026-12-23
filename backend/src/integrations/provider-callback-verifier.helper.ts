@@ -71,7 +71,7 @@ const FIXTURE_SIGNATURE = /^v1=[0-9a-f]{64}$/;
 const MAX_SIGNATURES = 8;
 const MAX_CANDIDATES = 100;
 
-function header(
+export function header(
   headers: VerifyProviderCallbackInput['headers'],
   name: string,
 ): string | undefined {

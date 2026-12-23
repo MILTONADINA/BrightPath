@@ -87,6 +87,7 @@ export class ProviderCallbackService {
       this.keys,
       contract,
       this.governedRoutes ?? NO_GOVERNED_CALLBACK_ROUTES,
+      headers,
     );
     const verdict = verifyProviderCallback({
       contract,

@@ -3,6 +3,7 @@
  * laid over the legacy rows. A published route version decides its route, so its
  * legacy row is dropped; a published retirement leaves no candidate.
  */
+import { Logger } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { GovernedCallbackRoutes } from './governed-callback-routes.helper';
 import type { ProviderOperationContract } from './provider-callback-contract.helper';
@@ -12,37 +13,65 @@ import {
   loadRoutingCandidates,
   resolveRoutingCandidates,
 } from './provider-callback-routing.helper';
-import type { ProviderRoutingCandidate } from './provider-callback-verifier.helper';
+import {
+  header,
+  type ProviderRoutingCandidate,
+} from './provider-callback-verifier.helper';
+
+const logger = new Logger('ProviderCallback');
 
 export async function loadGovernedRoutingCandidates(
   prisma: Pick<PrismaService, 'provider_callback_accounts'>,
   keys: ProviderCallbackKeyPort,
   contract: ProviderOperationContract,
   governed: GovernedCallbackRoutes,
+  headers: Record<string, string | string[] | undefined>,
 ): Promise<ProviderRoutingCandidate[]> {
-  const legacy = await loadRoutingCandidates(prisma, keys, contract);
+  // Narrow to the named account before the bound, so no other route crowds it
+  // out. A contract with the header and a request without it matches nothing.
+  const account = contract.headers.accountRef
+    ? (header(headers, contract.headers.accountRef) ?? '')
+    : undefined;
+  // One past the bound, so that a cut is seen.
+  const legacy = await loadRoutingCandidates(
+    prisma,
+    keys,
+    contract,
+    account,
+    MAX_ROUTING_CANDIDATES + 1,
+  );
   const published = await governed(contract.providerOperation);
   const decided = new Set(
     published.map((p) => `${p.environment}|${p.providerAccountRef}`),
   );
+  const admitted = published.filter(
+    (p) =>
+      p.enabled && (account === undefined || p.providerAccountRef === account),
+  );
   const own = await resolveRoutingCandidates(
     keys,
     contract,
-    published
-      .filter((p) => p.enabled)
-      .slice(0, MAX_ROUTING_CANDIDATES)
-      .map((p) => ({
-        tenant_id: p.tenantId,
-        organization_id: p.organizationId,
-        provider_account_ref: p.providerAccountRef,
-        environment: p.environment,
-        key_refs: p.keyRefs,
-      })),
+    admitted.slice(0, MAX_ROUTING_CANDIDATES).map((p) => ({
+      tenant_id: p.tenantId,
+      organization_id: p.organizationId,
+      provider_account_ref: p.providerAccountRef,
+      environment: p.environment,
+      key_refs: p.keyRefs,
+    })),
   );
-  return [
+  const all = [
     ...own,
     ...legacy.filter(
       (c) => !decided.has(`${c.environment}|${c.providerAccountRef}`),
     ),
-  ].slice(0, MAX_ROUTING_CANDIDATES);
+  ];
+  if (
+    admitted.length > MAX_ROUTING_CANDIDATES ||
+    all.length > MAX_ROUTING_CANDIDATES
+  )
+    logger.error(
+      `callback routing for ${contract.providerOperation} has more than ` +
+        `${MAX_ROUTING_CANDIDATES} candidate routes; the rest are not tried`,
+    );
+  return all.slice(0, MAX_ROUTING_CANDIDATES);
 }

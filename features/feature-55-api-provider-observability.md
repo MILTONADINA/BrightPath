@@ -113,6 +113,9 @@ and which version a reader may use. It enables, admits and activates nothing.
   draft is refused unless the tenant (and school, when given) exists, a provider operation contract
   exists, and no other tenant already holds that route. A published retirement removes the route,
   including a legacy row for it. No record is made from a callback or from a callback body.
+  Routing tries at most 100 candidates. Where the contract names the account in a header, the
+  candidates are narrowed to that account before the bound; where the bound still cuts routes, that
+  is logged, never dropped silently.
 - **GR-06 Retention periods** (webhooks, jobs) are platform records. No period is seeded or
   defaulted. Publishing writes the next version of the existing policy table that the purge reads.
   With none published the webhook purge answers `no_retention_policy` and the job purge refuses

@@ -1,4 +1,4 @@
-import { HttpException } from '@nestjs/common';
+import { HttpException, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import {
   MemoryTable,
@@ -86,13 +86,30 @@ async function publish(
   return s.service.publish(APPROVER, randomUUID(), draft.id);
 }
 
-const routes = (s: ReturnType<typeof setup>) =>
+/** The same operation under a contract whose requests name their account. */
+const namedAccount: ProviderOperationContract = {
+  ...contract,
+  headers: PROVIDER_CALLBACK_CATALOGUE[1].headers,
+};
+
+const routes = (
+  s: ReturnType<typeof setup>,
+  operationContract = contract,
+  headers: Record<string, string> = {},
+) =>
   loadGovernedRoutingCandidates(
     s.prisma,
     keys,
-    contract,
+    operationContract,
     governedCallbackRoutes(s.prisma),
+    headers,
   );
+
+/** A hundred published routes that sort ahead of the one a test looks for. */
+async function fillBound(s: ReturnType<typeof setup>) {
+  for (let i = 0; i < 100; i += 1)
+    await publish(s, { providerAccountRef: `acct-${i}` });
+}
 
 describe('J139 governed provider callback accounts', () => {
   it('GR-AC2 draft, publish and supersede; earlier versions are kept', async () => {
@@ -286,9 +303,42 @@ describe('J139 governed provider callback accounts', () => {
     const first = await s.service.draft(DRAFTER, intent, body());
     await publish(s, { tenantId: TENANT_B, organizationId: undefined });
     expect((await s.service.draft(DRAFTER, intent, body())).id).toBe(first.id);
-    expect(
-      await code(s.service.draft(DRAFTER, randomUUID(), body())),
-    ).toBe('CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT');
+    expect(await code(s.service.draft(DRAFTER, randomUUID(), body()))).toBe(
+      'CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT',
+    );
+  });
+
+  it('GR-05 a route past the 100-candidate bound is found by its account', async () => {
+    const s = setup();
+    await fillBound(s);
+    await publish(s, { providerAccountRef: 'zz-published' });
+    s.db.provider_callback_accounts.rows.push({
+      provider_operation: OPERATION,
+      enabled: true,
+      tenant_id: TENANT_A,
+      organization_id: null,
+      provider_account_ref: 'zz-legacy',
+      environment: 'sandbox',
+      key_refs: ['legacy-ref'],
+    });
+    for (const account of ['zz-published', 'zz-legacy'])
+      expect(
+        (await routes(s, namedAccount, { 'x-bp-account': account })).map(
+          (r) => r.providerAccountRef,
+        ),
+      ).toEqual([account]);
+  });
+
+  it('GR-05 routes cut by the bound are logged, never dropped silently', async () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const s = setup();
+    await fillBound(s);
+    await publish(s, { providerAccountRef: 'zz-published' });
+    expect(await routes(s)).toHaveLength(100);
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining(OPERATION));
+    logged.mockRestore();
   });
 
   it('GR-03 an older draft cannot be published over a newer version', async () => {

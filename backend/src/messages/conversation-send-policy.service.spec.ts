@@ -327,4 +327,34 @@ describe('ConversationSendPolicyService', () => {
     ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a guardian to another guardian', 'parent'],
+    ['a guardian to unlinked staff', 'principal'],
+  ])('FR-027: refuses %s', async (_label, recipient) => {
+    senderRows = [{ role: 'parent', organization_id: 'school-a' }];
+    recipientRows = [{ user_id: 'recipient-1', role: recipient }];
+
+    await expect(
+      service.assertCanSend('conversation-1', 'sender-1', 'tenant-1'),
+    ).rejects.toThrow('outside your authorized school relationship');
+  });
+
+  it.each([
+    ['a student sender', 'student', ['teacher']],
+    ['a student recipient', 'admin', ['student']],
+    ['a recipient with no live role', 'admin', []],
+    ['a recipient whose only role label is unknown', 'admin', ['former']],
+  ])(
+    'FR-027: refuses %s before any slot is claimed',
+    async (_label, sender, roles) => {
+      senderRows = [{ role: sender, organization_id: 'school-a' }];
+      recipientRows = roles.map((role) => ({ user_id: 'recipient-1', role }));
+
+      await expect(
+        service.assertCanSend('conversation-1', 'sender-1', 'tenant-1'),
+      ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    },
+  );
 });

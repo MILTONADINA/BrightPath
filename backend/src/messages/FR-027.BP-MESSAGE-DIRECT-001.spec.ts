@@ -101,7 +101,7 @@ function build(world: World) {
 const dto = (extra: Record<string, unknown> = {}) =>
   ({ conversationId: 'c1', content: 'hello', ...extra }) as never;
 
-describe('BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: only parent-educator pairs are relationship checked, and a send with no remaining counterpart is not refused; disabled in V1 per OWNER-COMMS-001) a replayed or refused direct message stores and delivers nothing new', () => {
+describe('BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: a staff sender has no school check, and a send with no remaining counterpart is not refused; disabled in V1 per OWNER-COMMS-001) a replayed or refused direct message stores and delivers nothing new', () => {
   let world: World;
   beforeEach(() => {
     world = {

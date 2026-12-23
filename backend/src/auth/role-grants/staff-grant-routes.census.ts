@@ -5,15 +5,27 @@ import {
 } from '../../common/testing/app-module-routes.spec-helper';
 import { STAFF_GRANT_ROUTE, type RouteSchool } from './staff-grant-route';
 
+/** What decides the act once the role gate admits on the staff grant. */
+export type StaffGrantRouteCheck =
+  /** The capability guard reads it from the handler. */
+  | { capability: string; checkedBy: 'guard' }
+  /** The service checks it after loading the record. */
+  | { capability: string; checkedBy: 'service' }
+  /** No capability: the spec row rests on a relationship, named here. */
+  | { relationship: string; checkedBy: 'relationship' };
+
 /**
  * Feature 30 FR-073: every route that declares the staff grant admission, with
- * the capability that decides it. `guard`: the capability guard reads it from the
- * handler. `service`: the service checks it after loading the record; the route
- * suite shows the refusal without it.
+ * what decides it. The route suites show the refusal without it.
  */
 export const STAFF_GRANT_ROUTES: Readonly<
-  Record<string, { capability: string; checkedBy: 'guard' | 'service' }>
+  Record<string, StaffGrantRouteCheck>
 > = {
+  'GET /api/v1/lms/quizzes': {
+    relationship:
+      'a live staff member of the school with a live teaching assignment (feature 70 FR-003a)',
+    checkedBy: 'relationship',
+  },
   'GET /api/v1/lms/assignments/:id/lateness': {
     capability: 'lms.assignment.lateness.read',
     checkedBy: 'guard',

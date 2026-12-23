@@ -58,7 +58,10 @@ const saved = { ...process.env };
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 let app: INestApplication;
-let caller = { sub: '', tenant_id: '' };
+let caller: { sub: string; tenant_id: string; actorSub?: string } = {
+  sub: '',
+  tenant_id: '',
+};
 let holder = '';
 let bare = '';
 let tenantId = '';
@@ -432,6 +435,14 @@ describe('FR-003 the quiz list rests on the teaching assignment, on grants alone
       status: 200,
       titles: [],
     });
+  });
+
+  it('refuses a support session of the teacher', async () => {
+    caller = { sub: holder, tenant_id: tenantId, actorSub: randomUUID() };
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/lms/quizzes')
+      .query({ organization_id: school });
+    expect(response.status).toBe(403);
   });
 
   it('refuses once the staff grant has ended, assignment or not', async () => {

@@ -58,6 +58,7 @@ export class LmsQuizJourneyController {
     private readonly staff: LmsQuizJourneyStaffService,
   ) {}
 
+  @AdmitsStaffByGrant(namedSchool)
   @Get('quizzes')
   @ApiOperation(doc.LIST_QUIZZES_OPERATION)
   @ApiOkResponse(doc.LIST_QUIZZES_OK)

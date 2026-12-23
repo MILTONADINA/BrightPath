@@ -108,6 +108,12 @@ PROVISIONAL (CTO ruling 2026-12-23): this file was silent on named school capabi
 - **AS-UX9a-1**: The holder of a named grant sees its id for that school; with the session at a sibling school, no grant, or an administrator without a named grant, it is absent; an ended or revoked grant is absent at the next call; the empty catalogue answers none.
 - **AS-UX9a-2**: A release runtime answers a named id only through its row's requirement in the school's profile; an impersonated session is answered none.
 
+### The platform operator on a staging stack (FR-009b, PROVISIONAL)
+
+PROVISIONAL (ledger BM-072): without it a bootstrap operator opens none of its own screens on a staging stack, and no school can be provisioned there.
+
+- **FR-009b (BP-UX-SURFACE-AUTHORITY-001, staging operator)**: In a runtime that is not release-restricted and has resolved a signed staging manifest, `GET /me/capabilities` MUST answer a tenant-less principal holding a live `platform_operator` grant, on the portal surface and in the platform scope only: the operation ids that role holds in the role catalogue for which a route guard admits the grant, and the operator route operation ids the manifest admits through the requirement its route gate names. It MUST NOT answer more than those guards admit: an id whose only route takes a school grant is absent, and an id whose routes also declare a role rule is answered only when the request's authorization snapshot satisfies that rule. An impersonated session is answered none, and nothing of the operator role enters a tenant's school scope.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

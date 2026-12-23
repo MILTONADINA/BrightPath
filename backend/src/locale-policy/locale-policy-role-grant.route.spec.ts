@@ -1,6 +1,6 @@
 /**
  * features/feature-24, "Who holds a locale-policy capability on the school
- * routes", LG-3 to LG-5 (PROVISIONAL), over HTTP: the seven role-held routes with
+ * routes", LG-3 to LG-6 (PROVISIONAL), over HTTP: the eleven role-held routes with
  * the real controllers, the real capability guard and source, and the real
  * services, against stored grant rows. The holder is the school
  * administrator's role grant carrying the requirement (first-school role
@@ -104,10 +104,36 @@ const schoolRow = (id: string): Row => ({
   archived_at: null,
 });
 
+const version = (id: string, school: string, tenant: string): Row => ({
+  id,
+  tenant_id: tenant,
+  organization_id: school,
+  status: 'active',
+  version_no: 1,
+  prior_version_id: null,
+  schema_variant_id: null,
+  effective_from: new Date('2026-01-01T00:00:00Z'),
+  effective_to: null,
+});
+const structureRow = (id = RECORD, school = SCHOOL, tenant = TENANT): Row => ({
+  ...version(id, school, tenant),
+  institution_type: 'school',
+  academic_levels: [],
+});
+const subjectRow = (id = RECORD, school = SCHOOL, tenant = TENANT): Row => ({
+  ...version(id, school, tenant),
+  subject_key: id,
+  code: 'MATH',
+  name: 'Mathematics',
+  curriculum_version: null,
+});
+
 interface World {
   grants?: Row[];
   revoked?: string[];
   impersonated?: boolean;
+  structures?: Row[];
+  subjects?: Row[];
 }
 
 /** The stored rows. A role label alone says admin; only grants are read. */
@@ -131,12 +157,32 @@ async function appOver(world: World) {
   const write = jest.fn(() => Promise.resolve({ id: 'next-version' }));
   const read = jest.fn(() => Promise.resolve(null));
   const list = jest.fn(() => Promise.resolve([]));
+  const structures = table(world.structures ?? [structureRow()]);
+  const subjects = table(world.subjects ?? [subjectRow()]);
+  type Query = { where: Row; take?: number };
+  // A query on effective dates is an in-force read: nothing is in force here.
+  const dated = (query: Query) =>
+    ['OR', 'AND', 'effective_from'].some((key) => key in query.where);
+  const stores = {
+    structureList: jest.fn((query: Query) => structures.findMany(query)),
+    structureById: jest.fn((query: Query) => structures.findFirst(query)),
+    subjectList: jest.fn((query: Query) => subjects.findMany(query)),
+    subjectById: jest.fn((query: Query) => subjects.findFirst(query)),
+  };
   const records = {
     tenants: {
       findUnique: () => Promise.resolve({ timezone: 'Africa/Nairobi' }),
     },
-    academic_level_structures: { findFirst: read },
-    academic_subject_versions: { findMany: list },
+    academic_level_structures: {
+      findFirst: (query: Query) =>
+        'id' in query.where ? stores.structureById(query) : read(),
+      findMany: stores.structureList,
+    },
+    academic_subject_versions: {
+      findFirst: stores.subjectById,
+      findMany: (query: Query) =>
+        dated(query) ? list() : stores.subjectList(query),
+    },
   };
   const prisma = { ...stored(world), ...records, $transaction: write };
   const moduleRef = await Test.createTestingModule({
@@ -170,7 +216,7 @@ async function appOver(world: World) {
     .compile();
   const app = moduleRef.createNestApplication();
   await app.init();
-  return { app, write, reads: [read, list] };
+  return { app, write, reads: [read, list, ...Object.values(stores)] };
 }
 
 const EFFECTIVE = '2027-01-01';
@@ -263,6 +309,16 @@ const ROUTES: ReadonlyArray<readonly [string, Send]> = [
     'subjects in force',
     (app, school) => get(app, `${SUBJECT_PATH}/in-force`, school),
   ],
+  ['level structure list', (app, school) => get(app, LEVEL_PATH, school)],
+  [
+    'level structure by id',
+    (app, school) => get(app, `${LEVEL_PATH}/${RECORD}`, school),
+  ],
+  ['subject list', (app, school) => get(app, SUBJECT_PATH, school)],
+  [
+    'subject by id',
+    (app, school) => get(app, `${SUBJECT_PATH}/${RECORD}`, school),
+  ],
 ];
 
 /** What an answer did: its class, and whether any record was touched. */
@@ -327,17 +383,68 @@ describe.each(ROUTES)('%s', (_name, send) => {
   });
 });
 
-/** No release entry names these reads, so no role holds them here. */
-describe.each<[string, string]>([
-  ['level structure list', LEVEL_PATH],
-  ['level structure by id', `${LEVEL_PATH}/${RECORD}`],
-  ['subject list', SUBJECT_PATH],
-  ['subject by id', `${SUBJECT_PATH}/${RECORD}`],
-])('%s', (_name, path) => {
-  it("refuses the school administrator's role grant", async () => {
-    const send: Send = (app, school) => get(app, path, school);
-    expect(
-      await outcomeOf({ grants: [administrator()] }, send, SCHOOL),
-    ).toEqual({ status: 403, touched: false });
+const id = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+/** LG-6: what the reads return to the holder, and no further. */
+describe.each([
+  ['level structures', LEVEL_PATH, structureRow, 'structures'],
+  ['subject versions', SUBJECT_PATH, subjectRow, 'subjects'],
+] as const)('LG-6 %s', (_name, path, row, key) => {
+  interface Page {
+    data: { id: string }[];
+    meta: { nextCursor: string | null; complete: boolean };
+  }
+
+  async function ask(rows: Row[], target: string, query: Row = {}) {
+    const built = await appOver({ grants: [administrator()], [key]: rows });
+    try {
+      return await request(built.app.getHttpServer() as never)
+        .get(target)
+        .query({ organization_id: SCHOOL, ...query });
+    } finally {
+      await built.app.close();
+    }
+  }
+
+  const mixed = [
+    row(id(1)),
+    row(id(2), SIBLING),
+    row(id(3), SCHOOL, OTHER_TENANT),
+  ];
+
+  it('lists the school only, not a sibling school or another tenant', async () => {
+    const answer = await ask(mixed, path);
+    expect(answer.status).toBe(200);
+    expect((answer.body as Page).data.map((r) => r.id)).toEqual([id(1)]);
+  });
+
+  it.each([2, 3])(
+    'answers not found for record %i, of another school or tenant',
+    async (n) => {
+      expect((await ask(mixed, `${path}/${id(n)}`)).status).toBe(404);
+    },
+  );
+
+  const many = Array.from({ length: 101 }, (_, i) => row(id(i + 1)));
+
+  it.each<[string, Row, number]>([
+    ['by default', {}, 25],
+    ['at most', { limit: 100 }, 100],
+  ])('pages %s', async (_case, query, size) => {
+    const page = (await ask(many, path, query)).body as Page;
+    expect(page.data).toHaveLength(size);
+    expect(page.meta).toEqual({ nextCursor: id(size), complete: false });
+  });
+
+  it('continues after the cursor and says when it is complete', async () => {
+    const page = (await ask(many, path, { limit: 100, after: id(100) }))
+      .body as Page;
+    expect(page.data.map((r) => r.id)).toEqual([id(101)]);
+    expect(page.meta).toEqual({ nextCursor: null, complete: true });
+  });
+
+  it('refuses a page size over 100', async () => {
+    expect((await ask(many, path, { limit: 101 })).status).toBe(400);
   });
 });

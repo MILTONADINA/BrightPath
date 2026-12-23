@@ -29618,3 +29618,36 @@ model platform_billing_standing_revisions {
   @@id([tenant_id, school_id])
   @@schema("public")
 }
+
+/// What an early payer was offered; not a period. Scoped FK, snapshot checks,
+/// deny policy and append-only guard are in SQL.
+model platform_billing_quotes {
+  id String @id @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  subscription_id String @db.Uuid
+  starts_at DateTime @db.Timestamptz(6)
+  effect_id String @unique @db.Uuid
+  snapshot Json
+  quoted_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([tenant_id, school_id, id])
+  @@index([tenant_id, school_id, subscription_id, quoted_at], map: "platform_billing_quotes_scope")
+  @@schema("public")
+}
+
+/// A verified charge received against a quote; scoped FK, deny policy and
+/// append-only guard are in SQL.
+model platform_billing_quote_charges {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  quote_id String @db.Uuid
+  provider_ref String @unique(map: "platform_billing_quote_charges_provider_ref")
+  evidence_ref String
+  amount_minor BigInt
+  currency String
+  actor_kind String @default("job")
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id, school_id, quote_id], map: "platform_billing_quote_charges_scope")
+  @@schema("public")
+}

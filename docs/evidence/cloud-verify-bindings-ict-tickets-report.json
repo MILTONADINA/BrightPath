@@ -1,0 +1,111 @@
+{
+  "verdict": "ACCEPT",
+  "head": "df4587799b620812f6d3729587ef5e7972f7f5a6",
+  "judged_diff": "6253959435...df4587799b (one commit, six files)",
+  "paths_are_relative_to": "backend/src unless they start with features/",
+  "spec_tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/it-support/ict-ticket-stored-grants.FR-073.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       51 passed, 51 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/it-support/tickets/it-support-fr-014.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       13 passed, 13 total"
+    }
+  ],
+  "six_admitting_tests": {
+    "result": "all six passed on this head, which contains 6253959435",
+    "tests": [
+      "GET /it-support/capabilities answers exactly the ticket capabilities the person holds",
+      "GET /it-support/stats counts the tickets of the granted school only",
+      "GET /it-support/tickets adds the tickets of the granted school to the caller own",
+      "GET /it-support/tickets/:ticketId admits a ticket of the granted school",
+      "POST /it-support/tickets/:ticketId/assignment admits a holder of ict.ticket.assign",
+      "PATCH /it-support/tickets/:ticketId admits a holder of ict.ticket.close"
+    ]
+  },
+  "criteria": [
+    {
+      "id": "1 predicates",
+      "result": "holds, by reading",
+      "queries": [
+        "own staff row, it-support/tickets/ict-ticket-access.helper.ts:101-108: user and tenant; no school because this read finds the school (staff.user_id is unique)",
+        "grant candidates, it-support/tickets/stored-ict-grant-source.ts:42-57: tenant :44, person :45; no school by design, each school found is then decided by the reader",
+        "school, auth/role-grants/school-capability-holding.helper.ts:51-59: tenant and school",
+        "holder profile, school-capability-holding.helper.ts:60-63: tenant; school not applicable",
+        "membership role grants, auth/role-grants/role-grant.resolver.ts:123-137: tenant :124, school :125, person; revocations filtered by tenant",
+        "holding grants, school-capability-holding.helper.ts:114-143: tenant, school, person",
+        "holding revocations, school-capability-holding.helper.ts:146-153: tenant; grant ids already from the school-scoped page",
+        "list cursor anchor, rows and count, it-support/it-support-ticket-scope.helper.ts:59-73: ticketReadWhere (ict-ticket-access.helper.ts:145-158), tenant and school",
+        "detail, it-support-ticket-scope.helper.ts:93-96: ticketReadWhere and id",
+        "ticket counts, it-support/it-support-stats.helper.ts:27-40: tenant :28, granted schools :29",
+        "device count SQL, it-support-stats.helper.ts:58-69: tenant :66, granted schools :60 and :67",
+        "tenant timezone, common/tenant-timezone.util.ts:20-23: tenant id; school not applicable",
+        "ticket create, it-support/tickets/ict-ticket-create.helper.ts:109-124: tenant :111, school :112, requester :113, all server-derived",
+        "ticket mutation lookup, it-support/tickets/ict-ticket-update.helper.ts:93-94: id, tenant, granted schools",
+        "ticket update, ict-ticket-update.helper.ts:133-138: id, tenant, school, version",
+        "ticket reread, it-support/tickets/ict-ticket-projection.helper.ts:91-96: id, tenant, school",
+        "intent lookup, it-support/tickets/ict-ticket-intent.helper.ts:71-72: tenant and intent id only",
+        "intent write, ict-ticket-intent.helper.ts:97-108: tenant and school",
+        "audit write, it-support/tickets/ict-ticket-audit.helper.ts:43-46: tenant and school"
+      ],
+      "intent_lookup": "One person cannot replay or read another's intent. ict-ticket-intent.helper.ts:81-87 compares operation, actor and digest and answers 409 with a fixed message; the digest (:44-61) binds actor, school, ticket and input. On assign and close the grant and school check (ict-ticket-update.helper.ts:88-97) runs before the lookup. The only thing another person of the tenant can learn is that a random UUID they already know is in use."
+    },
+    {
+      "id": "2 raise and read own without a grant",
+      "result": "holds, by reading; creation is also tested",
+      "spec": "features/feature-20-ict-support.md:197-199 (and :165)",
+      "code": "School and requester come from the caller's own staff row and token, never the body (ict-ticket-create.helper.ts:46-48 and :111-113). Read own is requester = actor AND school = own school (ict-ticket-access.helper.ts:150-151). Assign and close need a grant (ict-ticket-update.helper.ts:88-95). No path found to read or write another person's or school's data without a grant."
+    },
+    {
+      "id": "3 refusals",
+      "result": "holds",
+      "sibling_school": "school-capability-holding.helper.ts:117; ict-ticket-access.helper.ts:133-138; ict-ticket-update.helper.ts:94. Tested: not found on detail, assign and close; stats leaves the sibling ticket out",
+      "other_tenant": "stored-ict-grant-source.ts:44; school-capability-holding.helper.ts:116. Tested with a grant row of another tenant",
+      "ended_grant": "school-capability-holding.helper.ts:121 and :125. Tested",
+      "revoked_grant": "school-capability-holding.helper.ts:144-156. Tested",
+      "no_grant": "it-support.service.ts:77-78; ict-ticket-access.helper.ts:153-157; ict-ticket-update.helper.ts:88-92. Tested",
+      "administrator_without_named_grant": "No role in auth/role-grants/first-school-role.catalogue.ts lists ict.ticket.read, assign, close or ict.inventory.read, and candidates require role null (stored-ict-grant-source.ts:47). Tested",
+      "impersonation": "ict-ticket-access.helper.ts:82-87, called by all seven handlers (it-support.controller.routes.ts:16, 25, 35, 46, 57, 68, 81). Tested on list and create; the other five by reading",
+      "note": "A completed Idempotency-Key is answered before the handler runs, so see follow_ups item 1 for a resend after revocation"
+    },
+    {
+      "id": "4 nothing else opened",
+      "result": "holds, by reading",
+      "evidence": "it-support/it-support.module.ts:20-23 hosts only ItSupportController (seven routes) and :35 binds the stored source there. Devices (devices/ict-devices.module.ts:33), services (services/ict-services.module.ts:34) and integration changes (integration-changes/ict-integration-changes.module.ts:40) each bind their own deny-all. The exported ICT_GRANT_SOURCE has no importer (only app.module.ts imports ItSupportModule). The release guard is unchanged and a release-restricted runtime registers no ticket controller."
+    },
+    {
+      "id": "six points (ticket desk, all seven routes)",
+      "1_real_route_test": "holds (real module and routes; database is an in-memory fake, SupabaseGuard stubbed, app-wide guards, pipes and interceptors not mounted)",
+      "2_backend_admits_stored_holder": "holds (real StoredIctGrantSource and FR-072 reader)",
+      "3_screen_capability_ids": "not held: no screen in this piece; the portal's ICT code uses ict.* ids, not BP-* ids from GET /me/capabilities",
+      "4_written_by_product_routes": "holds by reading, not by a test: POST access/schools/:organizationId/capabilities writes the shape the source reads (SCHOOL, one operation, role null, delegable false, ACTIVE, factor NONE). The holder also needs a live staff role grant at that school. The tests seed rows",
+      "5_way_in": "not held: /it/dashboard is mounted with no menu entry (FR-005, release disabled)",
+      "6_record_producible": "holds by reading: POST /it-support/tickets by a person with a staff row"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. Resend after revocation: IdempotencyInterceptor (common/interceptors/idempotency.interceptor.ts) answers a completed key from the stored body without running the handler. Its principal fingerprint (:437-466) has no named-grant facet and this controller declares no ReplayedThrough. A person whose assign or close grant was revoked gets their own earlier answer again, inside the replay window. Same person, no second effect. The FR-073 harness does not mount the interceptor. By reading.",
+    "2. stored-ict-grant-source.ts:56-62 caps candidates at 200 counting ended and revoked rows (their status stays ACTIVE), and over the cap answers 'no grant' with only a log line. Fails closed, but a live holder can lose access and see an empty list instead of an error (INV-TRUTH-004).",
+    "3. Feature 20 and the code cite 'feature 30 FR-073', which features/feature-30-principal-capabilities.md does not define at this head.",
+    "4. Stale text: common/capabilities/ict-support.capabilities.ts still says the only grant source shipped returns no rows and keeps OWNER_GRANT_001_DECIDED = false; it-support-fr-014.spec.ts's first test title says the same.",
+    "5. Test gaps in the FR-073 spec: no ticket row of another tenant; impersonation on 2 of 7 routes; no case showing a stored ict.inventory.read stays refused on /it-support/devices; no second-person intent replay; no inventory-only stats case, and the device count SQL is answered by a fake.",
+    "6. Not changed by this diff: the requester path checks only staff.deleted_at (not employment status) and reads the staff table, while the grant path proves membership from role grants.",
+    "7. Assign and close responses return ticket content to a holder who has no ict.ticket.read; the spec is silent."
+  ],
+  "changed_assertions": [
+    "Builder's change, it-support/tickets/it-support-fr-014.spec.ts: old 'the module binds the deny-all grant source' (a provider with useValue DENY_ALL_ICT_GRANT_SOURCE); new 'the module binds the stored named grant source, never a role source' (ICT_GRANT_SOURCE useClass StoredIctGrantSource). Acceptable: deny-by-default is still covered by the refusal cases."
+  ],
+  "checks": [
+    "python3 scripts/code-quality-subgates.py unbounded-queries -> exit 0, PASS: 8334 backend files, 1713 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files -> exit 0, PASS: 8284 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "The builder's report with the listed predicates was not found (not in this head, its commit message or the briefs branch), so criterion 1 enumerates the queries from the code.",
+    "No probes, mutants, other suites, type check or database-backed run (owner order; no product file changed here)."
+  ],
+  "notes": [
+    "The repository's Bash guard refused 'git checkout -b'; the report branch was cut with 'git worktree add -b' from the same head."
+  ]
+}

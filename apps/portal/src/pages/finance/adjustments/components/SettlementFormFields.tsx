@@ -96,7 +96,7 @@ export function SettlementFormFields(props: {
         School: set by the server from your sign-in. It cannot be changed here.
       </Typography>
       <Typography variant="h6" component="h2" sx={{ mt: 2 }}>
-        Custody
+        Custody and allocation
       </Typography>
       <TextInput
         {...common('custody_evidence_ref')}
@@ -108,6 +108,11 @@ export function SettlementFormFields(props: {
       <Typography variant="body2" sx={{ mt: 1 }}>
         Custody holder: you. The server records your own staff record from your sign-in.
       </Typography>
+      <TextInput
+        {...common('proposed_obligation_id')}
+        label="Invoice to propose for allocation (optional)"
+        help="This only proposes an allocation. Allocating is a separate step."
+      />
     </>
   );
 }

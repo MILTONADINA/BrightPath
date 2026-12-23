@@ -1,6 +1,7 @@
 /**
  * Feature 19 PAYER-TEXT-7: a grant-only finance preparer reaches the record
- * screen and records a payment, typing no record identifier.
+ * screen and records a payment without typing a record identifier. The optional
+ * invoice proposal field is left empty.
  *
  * The real finance route table with its layout, sidebar, route guards, pages,
  * API clients and projection store. The person has no role label and no school
@@ -126,8 +127,12 @@ async function follow(href: string) {
   await userEvent.click(screen.getAllByRole('link').find((a) => a.getAttribute('href') === href) as HTMLElement);
 }
 const heading = () => screen.findByRole('heading', { name: 'Record a cash or bank settlement' }, { timeout: 15_000 });
-const noIdentifierField = () => {
-  expect(screen.queryByLabelText(/Payer ID|Learner ID|Custody holder ID|Invoice to propose/)).toBeNull();
+/** No identifier is required: the one typed-id field left is optional and empty. */
+const noRequiredIdentifierField = () => {
+  expect(screen.queryByLabelText(/Payer ID|Learner ID|Custody holder ID/)).toBeNull();
+  const proposal = screen.getByLabelText(/^Invoice to propose for allocation \(optional\)/);
+  expect(proposal).not.toBeRequired();
+  expect(proposal).toHaveValue('');
 };
 
 /** Fill everything but the learner, then check and record. */
@@ -168,7 +173,7 @@ describe('PAYER-TEXT-7 BP-FIN-MANUAL-SETTLEMENT-001 the way in to recording a pa
     app();
     await follow(RECORD);
     await heading();
-    noIdentifierField();
+    noRequiredIdentifierField();
     await screen.findByRole('option', { name: 'Ada Learner (ADM-001)' });
     await userEvent.selectOptions(screen.getByLabelText(/^Learner/), LEARNER);
     await recordRest();
@@ -180,7 +185,7 @@ describe('PAYER-TEXT-7 BP-FIN-MANUAL-SETTLEMENT-001 the way in to recording a pa
     await openStatement();
     await userEvent.click(screen.getByRole('link', { name: 'Record a payment' }));
     await heading();
-    noIdentifierField();
+    noRequiredIdentifierField();
     await screen.findByRole('option', { name: 'Ada Learner (ADM-001)' });
     expect(screen.getByLabelText(/^Learner/)).toHaveValue(LEARNER);
     await recordRest();

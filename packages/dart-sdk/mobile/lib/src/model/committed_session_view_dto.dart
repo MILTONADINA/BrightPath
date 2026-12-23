@@ -9,6 +9,7 @@
 // ignore_for_file: unused_element, unused_import
 import 'package:brightpath_mobile_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_mobile_api/src/model/committed_actor_dto.dart';
 
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -28,6 +29,7 @@ part 'committed_session_view_dto.g.dart';
 /// * [entryCount]
 /// * [status]
 /// * [committedAt]
+/// * [committedBy]
 /// * [marks]
 @BuiltValue()
 abstract class CommittedSessionViewDto
@@ -63,6 +65,9 @@ abstract class CommittedSessionViewDto
 
   @BuiltValueField(wireName: r'committed_at')
   DateTime get committedAt;
+
+  @BuiltValueField(wireName: r'committed_by')
+  CommittedActorDto get committedBy;
 
   @BuiltValueField(wireName: r'marks')
   CommittedMarkVersionPageDto get marks;
@@ -146,6 +151,11 @@ class _$CommittedSessionViewDtoSerializer
     yield serializers.serialize(
       object.committedAt,
       specifiedType: const FullType(DateTime),
+    );
+    yield r'committed_by';
+    yield serializers.serialize(
+      object.committedBy,
+      specifiedType: const FullType(CommittedActorDto),
     );
     yield r'marks';
     yield serializers.serialize(
@@ -247,6 +257,13 @@ class _$CommittedSessionViewDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.committedAt = valueDes;
+          break;
+        case r'committed_by':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CommittedActorDto),
+          ) as CommittedActorDto;
+          result.committedBy.replace(valueDes);
           break;
         case r'marks':
           final valueDes = serializers.deserialize(

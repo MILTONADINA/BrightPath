@@ -32,8 +32,7 @@ export class SchoolNamedAttendanceApprovers extends AttendanceNamedApprovers {
     personId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    if (!this.named || !isListed(family))
-      return Promise.resolve(false);
+    if (!this.named || !isListed(family)) return Promise.resolve(false);
     return this.named.isNamedApprover(
       schoolOrInstitutionId,
       family,

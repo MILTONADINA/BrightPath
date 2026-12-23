@@ -257,6 +257,35 @@ describe('INV-MONEY-271 what frees a claim', () => {
     ]);
   });
 
+  it('F5 leaves a given-up attempt alone on reconcile', async () => {
+    const { service, ledger, provider, journal } = await reserved();
+    journal.events.push(dispatched);
+    await ledger.release(expected, 'rejected');
+    const recover = jest.spyOn(provider, 'recover');
+    const undispatched = jest.spyOn(ledger, 'releaseUndispatched');
+    await expect(
+      service.reconcile(expected, 'stripe'),
+    ).resolves.toMatchObject({ released: 'rejected', binding: null });
+    expect(recover).not.toHaveBeenCalled();
+    expect(undispatched).not.toHaveBeenCalled();
+  });
+
+  it('F5 retires nothing held under another provider account', async () => {
+    const { service, ledger, journal } = fixture();
+    await ledger.reserve(expected, 'stripe', 'acct_other');
+    const release = jest.spyOn(ledger, 'release');
+    await expect(
+      service.retireStranded(expected, 'stripe', {
+        actorId: 'operator-1',
+        evidence: 'x',
+      }),
+    ).rejects.toMatchObject({
+      code: 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
+    });
+    expect(release).not.toHaveBeenCalled();
+    expect(kinds(journal)).toEqual(['reserved']);
+  });
+
   it('names a reference held elsewhere and keeps the claim', async () => {
     const { service, ledger } = fixture();
     jest

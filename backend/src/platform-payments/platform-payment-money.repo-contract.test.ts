@@ -41,6 +41,12 @@ const SECTIONS = [
   'recovery after a lost card reply sends nothing once less is due',
   'checkout serves no card secret once less is due',
   'an operator retire asks the provider first for a bound prompt',
+  'F5 an operator retire is refused on each sign of money',
+  'F5 the release guard refuses each unproven case',
+  'F5 a released attempt is neither dispatched nor released again',
+  'F5 a marked reservation is never claimed',
+  'F5 reserve refuses an invoice with nothing to pay',
+  'F2 a cancel is refused once anything may have been sent',
   'P8-72 INV-MONEY-271 a platform collection and a school fee collection write separate ledgers',
 ];
 

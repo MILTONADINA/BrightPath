@@ -110,9 +110,10 @@ BEGIN
   END IF;
   -- The finance writers' tenant lock, then the reservation row.
   PERFORM pg_advisory_xact_lock(hashtextextended('brightpath:finance:' || NEW.tenant_id::text, 0));
-  -- A cancel is the one release of an attempt that was never claimed.
+  -- A cancel is the one release of an attempt that was never claimed. The
+  -- journal guard allows no dispatch or binding without a claim.
   IF (NOT claimed AND reason <> 'cancelled')
-    OR (reason = 'cancelled' AND (claimed OR dispatched_at IS NOT NULL OR bound OR observed
+    OR (reason = 'cancelled' AND (claimed OR observed
       OR COALESCE(NEW.entry->'operator'->>'actorId', '') = ''
       OR COALESCE(NEW.entry->'operator'->>'evidence', '') = ''))
     OR (reason = 'never_dispatched' AND (dispatched_at IS NOT NULL OR bound OR observed))

@@ -934,6 +934,200 @@ try {
       assert.equal(transport.stk, 1);
     },
   );
+  const LATER = new Date('2026-12-23T13:00:00Z');
+  const refused = /PLATFORM_PAYMENT_RELEASE_REFUSED/;
+  const paymentRow = (scope, set) =>
+    h.db.query(
+      `UPDATE public.subscription_payments SET ${set} WHERE tenant_id=$1 AND id=$2`,
+      [scope.tenantId, scope.paymentId],
+    );
+  const observe = (scope, observation, kind = 'observed') =>
+    h.journal.transact(scope, () => ({
+      entries: [
+        kind === 'contradicted'
+          ? {
+              kind,
+              actor: 'provider',
+              at: h.clock.at.toISOString(),
+              eventId: 'e',
+              fingerprint: 'f',
+            }
+          : {
+              kind,
+              actor: 'provider',
+              at: h.clock.at.toISOString(),
+              observation,
+            },
+      ],
+      value: undefined,
+    }));
+  /** A journal line written past the ledger, at the next free sequence. */
+  const insertEntry = (scope, entry) =>
+    h.db.query(
+      `INSERT INTO public.platform_payment_journal
+         (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
+       SELECT $1::uuid,$2::uuid,$3::uuid,
+         (SELECT COALESCE(max(sequence),0)+1 FROM public.platform_payment_journal
+           WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid),
+         'stripe','acct_test1',$4::jsonb`,
+      [scope.tenantId, scope.schoolId, scope.paymentId, JSON.stringify(entry)],
+    );
+  /** A bound, day-old M-Pesa prompt that only an operator could retire. */
+  const strandedPrompt = async () => {
+    const scope = await seed('KE');
+    await h.mpesaService(h.mpesaStub()).collect(scope, 'mpesa', PHONE);
+    h.clock.at = LATER;
+    return scope;
+  };
+  await section(
+    'F5 an operator retire is refused on each sign of money',
+    async () => {
+      const base = { status: 'indeterminate', eventId: 'e', fingerprint: 'f' };
+      for (const [sign, observation, kind] of [
+        ['contradicted', undefined, 'contradicted'],
+        ['status paid', { ...base, status: 'paid' }],
+        ['reportedStatus paid', { ...base, reportedStatus: 'paid' }],
+        ['mismatch', { ...base, mismatch: 'amount_mismatch' }],
+        [
+          'receipt',
+          {
+            ...base,
+            mpesa: { receipt: 'R1', provenance: 'provider_reported_unverified' },
+          },
+        ],
+      ]) {
+        const scope = await strandedPrompt();
+        await observe(scope, observation, kind);
+        await assert.rejects(
+          h.ledger.release(scope, 'operator_no_intent', OPERATOR),
+          refused,
+          sign,
+        );
+        assert.equal((await row(scope)).status, 'pending', sign);
+        h.clock.at = new Date('2026-12-22T12:00:00Z');
+      }
+      // With no sign of money the same attempt is retired.
+      const clean = await strandedPrompt();
+      await h.ledger.release(clean, 'operator_no_intent', OPERATOR);
+      assert.equal((await row(clean)).status, 'failed');
+    },
+  );
+  await section('F5 the release guard refuses each unproven case', async () => {
+    const card = await seed();
+    await h.stripeService(h.stripeStub()).service.collect(card, 'stripe');
+    const undispatched = await claimed();
+    const sent = await claimed('KE');
+    await dispatch(sent);
+    h.clock.at = LATER;
+    for (const [name, scope, reason, operator] of [
+      ['a bound card intent', card, 'operator_no_intent', OPERATOR],
+      ['a never-sent attempt', undispatched, 'operator_no_intent', OPERATOR],
+      ['no actor', sent, 'operator_no_intent', { actorId: '', evidence: 'x' }],
+      ['a stale quote after a dispatch', sent, 'stale_quote'],
+    ]) {
+      await assert.rejects(
+        h.ledger.release(scope, reason, operator),
+        refused,
+        name,
+      );
+      assert.equal((await row(scope)).status, 'pending', name);
+    }
+    // The reservation is not the platform's to retire: no release is recorded.
+    const moved = await claimed();
+    await paymentRow(moved, `payment_reference='ck-other'`);
+    await assert.rejects(h.ledger.release(moved, 'not_sent'), refused);
+    assert.ok(!(await kinds(moved)).some((k) => k.startsWith('released')));
+  });
+  await section(
+    'F5 a released attempt is neither dispatched nor released again',
+    async () => {
+      const scope = await claimed();
+      await h.ledger.release(scope, 'not_sent');
+      const release = (actor, reason) => ({
+        kind: 'released',
+        actor,
+        at: '2026-12-22T12:00:00Z',
+        reason,
+      });
+      await assert.rejects(
+        insertEntry(scope, release('server', 'not_sent')),
+        /platform_payment_one_release/,
+      );
+      // Even a reservation put back to pending by hand is not sent again.
+      await paymentRow(scope, `status='pending'`);
+      await assert.rejects(dispatch(scope), {
+        code: 'PLATFORM_PAYMENT_ATTEMPT_RELEASED',
+      });
+      const other = await claimed();
+      for (const value of [
+        release('server', 'bogus'),
+        release('provider', 'not_sent'),
+      ])
+        await assert.rejects(
+          insertEntry(other, value),
+          /platform_payment_release_shape/,
+        );
+    },
+  );
+  await section('F5 a marked reservation is never claimed', async () => {
+    const scope = await seed();
+    await h.ledger.reserve(scope, 'stripe', 'acct_test1');
+    await paymentRow(
+      scope,
+      `payment_reference='platform-dispatched:${scope.paymentId}'`,
+    );
+    await assert.rejects(h.ledger.claim(scope), {
+      code: 'PLATFORM_PAYMENT_ALREADY_PROMPTED',
+    });
+  });
+  await section('F5 reserve refuses an invoice with nothing to pay', async () => {
+    const paid = await h.invoice('GH');
+    await h.completed({ ...paid, currency: 'USD' }, 100);
+    await assert.rejects(h.quotes.reserve(paid), notPayable);
+    const wrongCurrency = await h.invoice('GH');
+    await h.db.query(
+      `UPDATE public.subscription_invoices SET currency='KES' WHERE id=$1`,
+      [wrongCurrency.invoiceId],
+    );
+    await assert.rejects(h.quotes.reserve(wrongCurrency), notPayable);
+    for (const status of ['cancelled', 'void']) {
+      const closed = await h.invoice('GH');
+      await h.db.query(
+        `UPDATE public.subscription_invoices SET status=$2 WHERE id=$1`,
+        [closed.invoiceId, status],
+      );
+      await assert.rejects(
+        h.quotes.reserve(closed),
+        (error) => error.code === 'PLATFORM_PAYMENT_NOT_FOUND',
+        status,
+      );
+      assert.equal(await pendingRows(closed), 0, status);
+    }
+  });
+  await section(
+    'F2 a cancel is refused once anything may have been sent',
+    async () => {
+      // An observation needs no claim, so only its own rule refuses here.
+      const seen = await seed();
+      await h.ledger.reserve(seen, 'stripe', 'acct_test1');
+      await h.ledger.append(seen, {
+        status: 'indeterminate',
+        eventId: 'e',
+        fingerprint: 'f',
+      });
+      await assert.rejects(
+        h.ledger.release(seen, 'cancelled', OPERATOR),
+        refused,
+      );
+      assert.equal((await row(seen)).status, 'pending');
+      // Claimed alone is enough.
+      const scope = await claimed();
+      await assert.rejects(
+        h.ledger.release(scope, 'cancelled', OPERATOR),
+        refused,
+      );
+    },
+  );
   const {
     settleFeePaymentInTransaction,
   } = require('../finance/mobile-money-settlement.queries.ts');

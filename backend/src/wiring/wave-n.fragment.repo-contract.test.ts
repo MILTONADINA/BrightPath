@@ -6,6 +6,7 @@ import { ProgressionPolicyModule } from '../learner-membership/progression-polic
 import { requestBinding } from '../release-catalogue/release-catalogue-binding.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { PRODUCTION_ADMISSION_ACCEPTED } from '../release-control/release-control-runtime.helper';
+import { evaluateWithoutRuntimeImports } from './wave-n.proof.spec-helper';
 
 /**
  * The wave's release catalogue fragment: every entry names a route the built
@@ -118,13 +119,18 @@ describe('wave n release catalogue fragment', () => {
     ]);
   });
 
-  it('imports types only, so the catalogue checker can evaluate it', () => {
-    fragment();
-    const imports = readFileSync(`${fragmentPath}.ts`, 'utf8')
-      .split('\n')
-      .filter((line) => line.startsWith('import '));
-    expect(imports.filter((line) => !line.startsWith('import type '))).toEqual(
-      [],
-    );
+  it('evaluates with no runtime import, so the catalogue checker can evaluate it', () => {
+    const wave = fragment();
+    expect(
+      evaluateWithoutRuntimeImports(readFileSync(`${fragmentPath}.ts`, 'utf8')),
+    ).toEqual({ ...wave });
+  });
+
+  it('would refuse a source that imports code at run time', () => {
+    expect(() =>
+      evaluateWithoutRuntimeImports(
+        "import { join } from 'node:path';\nexport const at = join('a', 'b');",
+      ),
+    ).toThrow('runtime import refused: node:path');
   });
 });

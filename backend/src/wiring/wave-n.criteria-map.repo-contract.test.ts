@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { declaredTestTitles } from './wave-n.proof.spec-helper';
 
 /** The wave's criteria-to-test map names every item and only real tests. */
 const repo = join(__dirname, '..', '..', '..');
@@ -64,7 +65,7 @@ function findings(entries: readonly Entry[]): string[] {
       ...entry.test.flatMap((named) => {
         const file = join(repo, named.file);
         if (!existsSync(file)) return [`${entry.item}: no file ${named.file}`];
-        return readFileSync(file, 'utf8').includes(named.name)
+        return declaredTestTitles(readFileSync(file, 'utf8')).has(named.name)
           ? []
           : [`${entry.item}: no test "${named.name}" in ${named.file}`];
       }),
@@ -84,6 +85,20 @@ describe('wave n criteria map', () => {
     expect(all.length).toBeGreaterThan(0);
     expect(entries).toHaveLength(all.length);
     expect(findings(entries)).toEqual([]);
+  });
+
+  it('counts a declared test title only, never a mention of it', () => {
+    expect([
+      ...declaredTestTitles(
+        `// it('in a comment')
+        const text = 'a mention';
+        describe('a group', () => {
+          it('plain', () => undefined);
+          test.each([1])('tabled %s', () => undefined);
+          it.skip('skipped', () => undefined);
+        });`,
+      ),
+    ]).toEqual(['plain', 'tabled %s']);
   });
 
   it('would report a missing item, a missing test file and a missing test name', () => {

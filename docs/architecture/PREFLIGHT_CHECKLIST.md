@@ -304,7 +304,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G1.5 | PENDING | Agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit. | `docs/evidence/preflight-v1-classification-20261217.md:65` | record | REVIEW |
 | G1.6 | PENDING | The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2). | `backend/src/common/separation-of-duty.census.spec.ts:152` | source | ENG |
 | G1.7 | PENDING | The Blueprint reconciliation data delta is not reviewed. | `docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18` | source | REVIEW |
-| G2.1 | PENDING | 3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review. | `backend/release-catalogue-unmapped.baseline:1` | source | REVIEW |
+| G2.1 | PENDING | 3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review. | `backend/release-catalogue-unmapped.baseline:1` | source | ENG |
 | G2.2 | PENDING | Gate [6] retains a clean-build receipt, but none is retained here for this commit and no candidate is selected. | `scripts/ci-local-gates.sh:391` | check | ENG |
 | G2.3 | PENDING | ADR-007 is Proposed; key custody, promotion and revocation ceremonies are not performed. | `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3` | source | OWNER |
 | G2.4 | PENDING | No signed candidate manifest; it needs the PROFILE-R2 signature and owner keys. | `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3` | source | OWNER |

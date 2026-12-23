@@ -280,7 +280,7 @@
         "at": "backend/release-catalogue-unmapped.baseline:1",
         "contains": "DELETE /api/v1/academic/courses/:id",
         "read_as": "source",
-        "closer": "REVIEW"
+        "closer": "ENG"
       },
       "existing_titles": {
         "with_row_label": 8,

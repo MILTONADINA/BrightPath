@@ -63,7 +63,7 @@ void main() {
   }
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a page that would pass the approved row bound '
+    'BP-OFFLINE-PULL-001:a page that would pass the approved row bound '
     'applies nothing, keeps the cursor and locks the partition',
     () async {
       await start(_approval());
@@ -79,7 +79,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a page that removes one row and adds one at '
+    'BP-OFFLINE-PULL-001:a page that removes one row and adds one at '
     'the bound is applied',
     () async {
       await start(_approval());
@@ -93,7 +93,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a page that would pass the approved byte bound '
+    'BP-OFFLINE-PULL-001:a page that would pass the approved byte bound '
     'applies nothing and keeps the cursor',
     () async {
       // {"name":"..........."} is 21 bytes for a ten character name.
@@ -110,7 +110,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: an approval cannot raise a table above its '
+    'BP-OFFLINE-PULL-001:an approval cannot raise a table above its '
     'reviewed device cap',
     () async {
       await start(_approval(maxRows: 100000, maxBytes: 1000000));

@@ -193,18 +193,28 @@ void main() {
       expect(h.sent.last.containsKey('cursor'), isFalse);
       await expectAt('c6.sig', {'f'});
 
-      // Tenant switch mid-pull: nothing is written on either side.
+      // Tenant switch mid-pull, through the real switch: the first tenant's
+      // copy goes and the late answer writes nothing on either side.
+      Future<void> switchTo(PullPartition next) => switchActivePartition(
+            fence: h.fence,
+            next: next,
+            checkpoints: h.checkpoints,
+            descriptors: h.descriptors,
+            sink: h.sink,
+            transactions: h.transactions,
+          );
+      final elsewhere = partition(tenant: 'tenant-2');
       final switched = await _heldPull(h);
-      h.fence.activate(partition(tenant: 'tenant-2'));
+      await switchTo(elsewhere);
       switched.answer(_students(['x'], 'c7.sig'));
       expect(await switched.outcome, PullOutcome.fenced);
-      await expectAt('c6.sig', {'f'});
-      expect((await h.stored(partition(tenant: 'tenant-2'))).keys, [
-        'students/a',
-      ]);
-      h.fence.activate(partition());
+      await expectAt(null, {});
+      expect((await h.stored(elsewhere)).keys, ['students/a']);
+      await switchTo(partition());
+      h.serve(_students(['f'], 'c6.sig'));
+      expect(await h.pull(), PullOutcome.applied);
 
-      // Revocation observed while an answer travels, and afterwards.
+      // Revocation, as the server states it while another answer travels.
       await h.descriptors.write(
         partition(),
         DatasetDescriptor.tryParse(
@@ -213,11 +223,14 @@ void main() {
         null,
       );
       final revoked = await _heldPull(h);
-      await h.descriptors.lock(partition(), 'SYNC.LEASE.REVOKED');
+      h.answer = (p) async => throw refusal(p, 403, 'SYNC.LEASE.REVOKED');
+      expect(await h.pull(), PullOutcome.locked);
       revoked.answer(_students(['y'], 'c8.sig'));
       expect(await revoked.outcome, PullOutcome.locked);
       await expectAt('c6.sig', {'f'});
+      expect(await h.lockReason(), 'SYNC.LEASE.REVOKED');
       final requests = h.sent.length;
+      h.serve(_students(['z'], 'c9.sig'));
       expect(await h.pull(), PullOutcome.locked);
       expect(h.sent.length, requests);
     },

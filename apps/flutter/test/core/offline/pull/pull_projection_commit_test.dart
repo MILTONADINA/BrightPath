@@ -44,7 +44,7 @@ void main() {
   tearDown(() => h.db.close());
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a page, its tombstones and the checkpoint are '
+    'BP-OFFLINE-PULL-001:a page, its tombstones and the checkpoint are '
     'committed together',
     () async {
       h.serve(_second());
@@ -59,7 +59,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a checkpoint that cannot be written keeps '
+    'BP-OFFLINE-PULL-001:a checkpoint that cannot be written keeps '
     'none of the page',
     () async {
       final before = await h.stored();
@@ -72,7 +72,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: replaying the same page changes nothing',
+    'BP-OFFLINE-PULL-001:replaying the same page changes nothing',
     () async {
       h.serve(_second());
       expect(await h.pull(), PullOutcome.applied);
@@ -85,7 +85,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-017: rows and changes sharing one timestamp are '
+    'BP-OFFLINE-PULL-001:rows and changes sharing one timestamp are '
     'all applied',
     () async {
       // s1 and s2 already share updated_at; the change to s2 keeps it too.
@@ -106,7 +106,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-017: a failure halfway through a tombstone page '
+    'BP-OFFLINE-PULL-001:a failure halfway through a tombstone page '
     'keeps the old cursor and rows across a restart, and the replay applies',
     () async {
       final dir = await Directory.systemTemp.createTemp('bp_pulled_rows');

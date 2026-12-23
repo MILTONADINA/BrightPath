@@ -29,7 +29,7 @@ void main() {
 
   for (final MapEntry(key: part, value: other) in neighbours.entries) {
     test(
-      'BP-OFFLINE-PULL-001 FR-016: a tombstone leaves a partition that differs '
+      'BP-OFFLINE-PULL-001:a tombstone leaves a partition that differs '
       'only by $part untouched',
       () async {
         final h = ProjectionHarness();
@@ -68,7 +68,7 @@ void main() {
   }
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a tombstone removes the named table and row '
+    'BP-OFFLINE-PULL-001:a tombstone removes the named table and row '
     'only',
     () async {
       final h = ProjectionHarness();

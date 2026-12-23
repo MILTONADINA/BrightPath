@@ -34,7 +34,7 @@ class _CountingApi extends ApiClient {
 
 void main() {
   test(
-    'BP-OFFLINE-PULL-001 FR-016: with no approval the production providers '
+    'BP-OFFLINE-PULL-001:with no approval the production providers '
     'refuse a pull before any request and write nothing',
     () async {
       TestWidgetsFlutterBinding.ensureInitialized();
@@ -70,7 +70,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a pulled row is stored with the approved '
+    'BP-OFFLINE-PULL-001:a pulled row is stored with the approved '
     'columns only',
     () async {
       final h = ProjectionHarness();
@@ -97,7 +97,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a table the approval does not name, or names '
+    'BP-OFFLINE-PULL-001:a table the approval does not name, or names '
     'without columns or bounds, is refused before any request',
     () async {
       const partial = PullProjectionApproval(

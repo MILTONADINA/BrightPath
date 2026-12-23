@@ -36,7 +36,7 @@ void main() {
     (403, 'SYNC.CURSOR.PARTITION'),
   ]) {
     test(
-      'BP-OFFLINE-PULL-001 FR-017: $code purges this partition only, marks a '
+      'BP-OFFLINE-PULL-001:$code purges this partition only, marks a '
       'full resync and the next pull bootstraps',
       () async {
         h.answer =
@@ -62,7 +62,7 @@ void main() {
   };
   for (final MapEntry(key: what, value: next) in switches.entries) {
     test(
-      'BP-OFFLINE-PULL-001 FR-017: a $what switch while the page is being '
+      'BP-OFFLINE-PULL-001:a $what switch while the page is being '
       'written writes nothing into either partition',
       () async {
         final rows = await h.stored();
@@ -84,7 +84,7 @@ void main() {
   }
 
   test(
-    'BP-OFFLINE-PULL-001 FR-017: a switch while a resync purge is running '
+    'BP-OFFLINE-PULL-001:a switch while a resync purge is running '
     'leaves the old partition as it was',
     () async {
       h.answer = (p) async => throw refusal(
@@ -105,7 +105,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-016: a revocation locks the partition, applies '
+    'BP-OFFLINE-PULL-001:a revocation locks the partition, applies '
     'nothing and sends no further pull',
     () async {
       await h.db.customStatement(
@@ -136,7 +136,7 @@ void main() {
       );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-017: an owner change removes every row of the '
+    'BP-OFFLINE-PULL-001:an owner change removes every row of the '
     'earlier owner, also of a school left behind by a school switch',
     () async {
       await switchTo(other);
@@ -156,7 +156,25 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-017: losing the session purges the active '
+    'BP-OFFLINE-PULL-001: the same person in another tenant keeps none of the '
+    'first tenant rows',
+    () async {
+      final elsewhere = partition(tenant: 'tenant-2');
+      await h.sink.upsert(elsewhere.key, 'students', [
+        {'id': 'theirs', 'first_name': 'B'},
+      ]);
+
+      await switchTo(elsewhere);
+
+      expect(await h.stored(), isEmpty);
+      expect(await h.stored(other), isEmpty);
+      expect((await h.stored(elsewhere)).keys, ['students/theirs']);
+      expect(await h.totalRows(), 1);
+    },
+  );
+
+  test(
+    'BP-OFFLINE-PULL-001:losing the session purges the active '
     'partition rows and keeps only a resync mark',
     () async {
       await switchTo(null);
@@ -167,7 +185,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001 FR-017: a first activation removes rows another owner '
+    'BP-OFFLINE-PULL-001:a first activation removes rows another owner '
     'left on the device',
     () async {
       // As after a restart: the new process has no previous partition.

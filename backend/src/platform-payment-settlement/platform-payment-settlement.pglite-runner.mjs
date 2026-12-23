@@ -40,6 +40,11 @@ const cache = {
   },
 };
 const binding = new PlatformPaymentSettlementBinding(prisma, cache);
+const {
+  appliedState,
+  lockPaidAttempt,
+  takeProviderReference,
+} = require('./platform-payment-settlement.queries.ts');
 
 const invoiceOf = async (scope) =>
   (
@@ -335,6 +340,52 @@ try {
       'unsettled',
     );
   });
+  await section(
+    'AC2 the reference is taken only from the marker of this payment',
+    async () => {
+      const { scope, transport } = await card();
+      await h.stripeService(transport).service.reconcile(scope, 'stripe');
+      const other = await h.tenant();
+      // The lock itself names tenant, school and the dispatch marker.
+      const lock = (owner) =>
+        h.prisma.$transaction((tx) => lockPaidAttempt(tx, owner));
+      assert.equal((await lock(ownerOf(scope))).amount_minor, '10000');
+      for (const wrong of [
+        { tenantId: other.tenantId },
+        { schoolId: other.schoolId },
+      ])
+        assert.equal(await lock({ ...ownerOf(scope), ...wrong }), undefined);
+      const take = (owner) =>
+        h.prisma.$transaction((tx) =>
+          takeProviderReference(tx, owner, 'pi_elsewhere'),
+        );
+      await assert.rejects(
+        take({ ...ownerOf(scope), tenantId: other.tenantId }),
+        /was not claimed/,
+      );
+      const set = (change) =>
+        h.db.query(
+          `UPDATE public.subscription_payments SET ${change} WHERE id=$1`,
+          [scope.paymentId],
+        );
+      await set(`payment_reference='ck-finance'`);
+      assert.equal(await lock(ownerOf(scope)), undefined);
+      await assert.rejects(take(ownerOf(scope)), /was not claimed/);
+      await set(`payment_reference='${marker(scope)}', status='failed'`);
+      await assert.rejects(take(ownerOf(scope)), /was not claimed/);
+      assert.equal((await row(scope)).payment_reference, marker(scope));
+      // Settled, the row answers only its own tenant.
+      const done = await card();
+      await done.service.reconcile(done.scope, 'stripe');
+      const read = (owner) =>
+        h.prisma.$transaction((tx) => appliedState(tx, owner));
+      assert.equal(await read(ownerOf(done.scope)), 'settled');
+      assert.equal(
+        await read({ ...ownerOf(done.scope), tenantId: other.tenantId }),
+        'unsettled',
+      );
+    },
+  );
   await section(
     'S-6 a row another path completed is never written again',
     async () => {

@@ -1121,6 +1121,49 @@ try {
       );
       assert.equal(late.length, 1);
       assert.equal(late[0].observation.reportedStatus, 'paid');
+      // Another tenant named by a signed event finds nothing.
+      const sign = (data, id) => {
+        const body = Buffer.from(
+          JSON.stringify({
+            id,
+            type: 'payment_intent.succeeded',
+            livemode: false,
+            data: { object: data },
+          }),
+        );
+        const mac = createHmac('sha256', stripeCustody.webhookSecret)
+          .update(`${stamp}.`)
+          .update(body)
+          .digest('hex');
+        return service.callback('stripe', body, `t=${stamp},v1=${mac}`);
+      };
+      const notFound = (error) => error.code === 'PLATFORM_PAYMENT_NOT_FOUND';
+      const other = await seed();
+      await assert.rejects(
+        sign(
+          {
+            ...intent,
+            metadata: { ...intent.metadata, tenant_id: other.tenantId },
+          },
+          'evt_other_tenant',
+        ),
+        notFound,
+      );
+      // An attempt nobody gave up is not held: the provider retries later.
+      h.clock.at = new Date('2026-12-22T12:00:00Z');
+      const waiting = await seed();
+      const unsent = h.stripeStub({ losePost: true });
+      await assert.rejects(
+        h.stripeService(unsent).service.collect(waiting, 'stripe'),
+      );
+      h.clock.at = LATER;
+      const written = (await entries(waiting)).length;
+      const pending = [...h.intents.values()].find(
+        (i) => i.metadata.subscription_payment_id === waiting.paymentId,
+      );
+      Object.assign(pending, { status: 'succeeded', amount_received: 10000 });
+      await assert.rejects(sign(pending, 'evt_waiting'), notFound);
+      assert.equal((await entries(waiting)).length, written);
       h.clock.at = new Date('2026-12-22T12:00:00Z');
     },
   );

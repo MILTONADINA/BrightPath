@@ -143,8 +143,16 @@ describe('Feature 93 settlement binding', () => {
     ['the reference was not taken', [[paid], []]],
     ['the finance function left the row', [[paid], claimed, row('pending')]],
     [
-      'the amount breaks the finance rules',
-      [[{ ...paid, amount_minor: '0' }], claimed],
+      'the card amount breaks the finance rules',
+      [[{ ...paid, amount_minor: '0' }], claimed, row('completed')],
+    ],
+    [
+      'the M-Pesa reference breaks the finance rules',
+      [
+        [{ ...paid, provider: 'mpesa', reference: 'ck 1', currency: 'KES' }],
+        claimed,
+        row('completed'),
+      ],
     ],
   ])('S-1 rolls back and reads unsettled when %s', async (_, answers) => {
     const f = await fixture(...answers);

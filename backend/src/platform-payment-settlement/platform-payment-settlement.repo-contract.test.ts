@@ -21,6 +21,7 @@ const SECTIONS = [
   'AC4 a held or given-up attempt is never settled',
   'AC4 a contradicted success is never settled',
   'AC4 never across a tenant or a school',
+  'AC2 the reference is taken only from the marker of this payment',
   'S-6 a row another path completed is never written again',
   'S-7 money for an invoice already paid is held for refund, not applied',
   'AC5 the tenant cache is dropped after the commit and only then',

@@ -17,7 +17,8 @@ export interface PaidAttempt {
 /**
  * The paid, still unapplied attempt of exactly this tenant, school and payment,
  * with its reservation row locked under the finance writers' tenant lock. A
- * released or contradicted attempt is never returned.
+ * contradicted attempt is never returned; a released one has a failed row,
+ * and the database refuses a release once money was reported.
  */
 export async function lockPaidAttempt(
   tx: Tx,
@@ -51,7 +52,7 @@ export async function lockPaidAttempt(
       AND NOT EXISTS (SELECT 1 FROM public.platform_payment_journal AS held
         WHERE held.tenant_id = q.tenant_id AND held.school_id = q.school_id
           AND held.payment_id = q.payment_id
-          AND held.entry->>'kind' IN ('released', 'contradicted'))
+          AND held.entry->>'kind' = 'contradicted')
     FOR UPDATE OF p
   `);
   return rows[0];

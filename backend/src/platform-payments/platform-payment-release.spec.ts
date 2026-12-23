@@ -644,6 +644,30 @@ describe('INV-MONEY-271 a success signed for a given-up attempt', () => {
     });
   });
 
+  it('F6 leaves a bound attempt to its own reference, released or not', async () => {
+    const { service, ledger, journal, provider } = await reserved();
+    journal.events.push(dispatched);
+    await ledger.bind(
+      expected,
+      { providerRef: 'pi_bound', merchantRequestId: '' },
+      'initiation',
+    );
+    await ledger.release(expected, 'operator_no_intent', {
+      actorId: 'operator-1',
+      evidence: 'provider shows none',
+    });
+    const query = jest.spyOn(provider, 'reconcile');
+    // The event names this payment but another intent than the bound one.
+    const raw = event({
+      tenant_id: signedFor.tenantId,
+      subscription_payment_id: signedFor.paymentId,
+    });
+    await expect(deliver(service, raw)).rejects.toThrow(
+      'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
+    );
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('F6 leaves an event that names no payment to the bound lookup', async () => {
     const { service } = await givenUp();
     await expect(deliver(service, event())).rejects.toThrow(

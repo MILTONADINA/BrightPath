@@ -24,6 +24,11 @@ import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalo
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { ReleaseAuthorityFenceInterceptor } from '../release-authority/release-authority-fence.interceptor';
+import {
+  attachSchoolSnapshot,
+  type SignedReleaseGate,
+} from '../boarding/release-gate.spec-helper';
 
 export const ids = {
   tenant: '10000000-0000-4000-8000-000000000001',
@@ -222,6 +227,8 @@ export async function lifecycleApp(
   extraControllers: Type<unknown>[] = [],
   /** The production error filter; without it a test reads the raw exception. */
   filtered = false,
+  /** The real authority gate over a signed test manifest, both stages. */
+  gate?: SignedReleaseGate,
 ) {
   const db = lifecycleDatabase();
   const admission = { admittedOperationIds: jest.fn() };
@@ -248,6 +255,7 @@ export async function lifecycleApp(
             useValue: RELEASE_CATALOGUE_ENTRIES,
           },
           { provide: ReleaseCatalogueAdmissionService, useValue: admission },
+          ...(gate?.providers ?? []),
         ]
       : [],
   })
@@ -276,6 +284,7 @@ export async function lifecycleApp(
           ids.school,
         ),
       );
+      if (gate) attachSchoolSnapshot(req, actor, tenant, ids.school);
       next();
     },
   );
@@ -287,6 +296,11 @@ export async function lifecycleApp(
     }),
   );
   if (filtered) app.useGlobalFilters(new HttpExceptionFilter());
+  if (gate) {
+    // The gate reads the application's literal bindings, prefix included.
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalInterceptors(module.get(ReleaseAuthorityFenceInterceptor));
+  }
   await app.init();
   return { app, module, db, admission };
 }

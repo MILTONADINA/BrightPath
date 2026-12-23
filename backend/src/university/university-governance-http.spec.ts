@@ -10,9 +10,22 @@ import { routeResponseMismatches } from '../common/testing/response-shape.spec-h
 import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
 import { UniversityQualificationPoliciesController } from './university-qualification-policies.controller';
 import { UniversityQualificationFactsController } from './university-qualification-facts.controller';
+import {
+  BFF_TEST_HEADERS,
+  signedReleaseGate,
+  type SignedReleaseGate,
+} from '../boarding/release-gate.spec-helper';
+import { ReleaseAuthorityGate } from '../release-authority/release-authority-gate.service';
 
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn().mockResolvedValue({ id: 'audit-one' }),
+}));
+
+// The BFF cookie intake is outside this spec: one test header stands in for it.
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: (request: {
+    headers: Record<string, string | undefined>;
+  }) => request.headers['x-test-channel'] === 'bff',
 }));
 
 const CONTROLLERS = [
@@ -47,8 +60,8 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-async function harness(release = false) {
-  const f = await lifecycleApp(release, CONTROLLERS);
+async function harness(release = false, gate?: SignedReleaseGate) {
+  const f = await lifecycleApp(release, CONTROLLERS, false, gate);
   app = f.app;
   const scope = { tenant_id: ids.tenant, organization_id: ids.school };
   f.db.tables.profiles.push({
@@ -539,7 +552,11 @@ it('the real release guard refuses every panel and qualification handler before 
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    const f = await harness(true);
+    // The authority gate decides, under a signed manifest that omits them all.
+    const gate = signedReleaseGate(CONTROLLERS, ids.tenant, ids.school);
+    gate.omit(...gate.bindings);
+    const f = await harness(true, gate);
+    const deny = jest.spyOn(f.module.get(ReleaseAuthorityGate), 'deny');
     const calls = [
       ...[
         'appointments',
@@ -558,10 +575,15 @@ it('the real release guard refuses every panel and qualification handler before 
       ['get', `${QUALIFICATIONS}/facts/versions/${ids.programme}`] as const,
     ];
     for (const [method, path] of calls) {
-      const result = await request(server())[method](path).send({});
+      const result = await request(server())
+        [method](`/api/v1${path}`)
+        .set(BFF_TEST_HEADERS)
+        .send({});
       expect(result.status).toBe(503);
       expect(result.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
     }
+    expect(calls).toHaveLength(gate.bindings.length);
+    expect(deny.mock.calls).toEqual(calls.map(() => ['NOT_ENABLED']));
     expect(f.db.tables.research_governance_decisions ?? []).toHaveLength(0);
     expect(f.db.tables.university_qualification_facts ?? []).toHaveLength(0);
     expect(f.admission.admittedOperationIds).not.toHaveBeenCalled();

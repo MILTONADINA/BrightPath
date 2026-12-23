@@ -12,9 +12,21 @@ import {
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { UniversityResearchPoliciesController } from './university-research-policies.controller';
 import { UniversityRegistrationPoliciesController } from './university-registration-policies.controller';
+import {
+  BFF_TEST_HEADERS,
+  signedReleaseGate,
+} from '../boarding/release-gate.spec-helper';
+import { ReleaseAuthorityGate } from '../release-authority/release-authority-gate.service';
 
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn().mockResolvedValue({ id: 'audit-one' }),
+}));
+
+// The BFF cookie intake is outside this spec: one test header stands in for it.
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: (request: {
+    headers: Record<string, string | undefined>;
+  }) => request.headers['x-test-channel'] === 'bff',
 }));
 const start = new Date('2030-01-01T00:00:00Z');
 const live = new Date('2030-01-03T00:00:00Z');
@@ -345,25 +357,39 @@ it('the real release guard and compiled catalogue refuse every new handler befor
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    const f = await lifecycleApp(true);
+    // The authority gate decides, under a signed manifest that omits them all.
+    const gate = signedReleaseGate(
+      [
+        UniversityResearchPoliciesController,
+        UniversityRegistrationPoliciesController,
+      ],
+      ids.tenant,
+      ids.school,
+    );
+    gate.omit(...gate.bindings);
+    const f = await lifecycleApp(true, [], false, gate);
     app = f.app;
+    const deny = jest.spyOn(f.module.get(ReleaseAuthorityGate), 'deny');
     for (const group of ['registration-policies', 'research-policies']) {
-      const base = `/university/governance/${group}/workload`;
+      const base = `/api/v1/university/governance/${group}/workload`;
       for (const action of ['drafts', 'publications', 'withdrawals']) {
         const result = await request(app.getHttpServer())
           .post(`${base}/${action}`)
+          .set(BFF_TEST_HEADERS)
           .send({});
         expect(result.status).toBe(503);
         expect(result.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
       }
       for (const action of ['current', `versions/${ids.programme}`]) {
-        const result = await request(app.getHttpServer()).get(
-          `${base}/${action}`,
-        );
+        const result = await request(app.getHttpServer())
+          .get(`${base}/${action}`)
+          .set(BFF_TEST_HEADERS);
         expect(result.status).toBe(503);
         expect(result.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
       }
     }
+    expect(gate.bindings).toHaveLength(10);
+    expect(deny.mock.calls).toEqual(gate.bindings.map(() => ['NOT_ENABLED']));
     expect(f.db.tables.tertiary_policy_facts ?? []).toHaveLength(0);
     expect(f.db.tables.research_policy_events ?? []).toHaveLength(0);
     expect(f.admission.admittedOperationIds).not.toHaveBeenCalled();

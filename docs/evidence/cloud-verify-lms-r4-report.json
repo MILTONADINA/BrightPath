@@ -58,7 +58,7 @@
         "backend/src/lms/access-grants/guardian-grant.service.ts:51",
         "backend/src/lms/access-grants/guardian-grant.service.ts:65"
       ],
-      "failing_scenario": "The approver sends their own id in upper case as target.guardianUserId, with a colleague as requestedBy. The self check is case-sensitive, no database constraint compares the approver with the guardian, and the grant row is written with guardian_user_id = granted_by; the guardian read then serves the material. The decision chain is keyed by the typed string, so a second approver who revokes with the canonical id is told GRANT_NOT_ACTIVE and the read continues. Needs an existing guardian relationship and an enrolled learner. Code from the joined access part, on this branch since base a8ab815ae7.",
+      "failing_scenario": "The approver sends their own id in upper case as target.guardianUserId, with a colleague as requestedBy. The self check is case-sensitive, no database constraint compares the approver with the guardian, and the grant row is written with guardian_user_id = granted_by; the guardian read helper then returns the material. GET lms/materials calls that helper only for a caller who also holds the parent role (lms-material-access.helper.ts:121, behind @RequireLmsCapability(\"materials\")); the :id/content route is release-disabled. Route conditions read, not exercised. The decision chain is keyed by the typed string, so a second approver who revokes with the canonical id is told GRANT_NOT_ACTIVE and the read continues. Needs an existing guardian relationship and an enrolled learner. Code from the joined access part, on this branch since base a8ab815ae7.",
       "evidence": "Real ceremony on the replayed chain (probe2 N, admission and named-approver ports stubbed true): lowercase own id refused SELF_APPROVAL_DENIED; upper case written, stored guardian = granted_by, legacy read [\"content\"]; N2 second approver revoke refused GRANT_NOT_ACTIVE (base 0) and BASE_VERSION_STALE (base 1), read still [\"content\"]. The other two uses of the same comparison did NOT get through: an upper-case requestedBy passes it but the database refuses the row (CHECK actor_id <> requested_by, constraint lms_access_policy_versions_check, probe2 M); the accommodation ceremony checks the learner profile read from the database (code reading).",
       "smallest_repair": "Canonicalise every person id at the DTO boundary (lower-case) before the comparison, the chain key and the request. Add the upper-case case to the access spec. Suggested, not run."
     },
@@ -72,9 +72,9 @@
         "backend/src/lms/lms-guardian-grant.helper.ts:48",
         "features/feature-66-lms-content.md:70"
       ],
-      "failing_scenario": "No case trick needed. Approve a guardian grant, then revoke it: the decision row is appended, lms_material_guardian_grants.revoked_at stays null, and the read used by the material routes (lms-material-content.service.ts:44, lms-material-access.helper.ts:123) still returns the material. A correction from content to summary likewise leaves content. FR-003: \"revocation denies new access\". Latent today: admission refuses the decision and no profile enables guardian reads.",
+      "failing_scenario": "No case trick needed. Approve a guardian grant, then revoke it: the decision row is appended, lms_material_guardian_grants.revoked_at stays null, and guardianGrantedProjections still returns the material. GET lms/materials calls it for a caller with the parent role (lms-material-access.helper.ts:121-127, lms-reads.service.ts:79) behind @RequireLmsCapability(\"materials\"); the :id/content route that would apply the projection is release-disabled (route conditions read, not exercised). A correction from content to summary likewise leaves content in the helper. Every governed approval requires guardian_reads_enabled (access-grants/guardian-context.ts:38), the same flag that turns this read on, so each one creates a grant this read serves and no governed action ends. FR-003: \"revocation denies new access\". Latent today: admission refuses the decision and no profile enables guardian reads.",
       "evidence": "probe2 P_ORDINARY_REVOCATION {approved, afterApproval:[\"content\"], revoked: version 3, governedReadAfter: GRANT_NOT_ACTIVE, legacyReadAfterRevocation:[\"content\"], grantRowStillLive:1}; P2 {governedProjection:\"summary\", legacyProjection:[\"content\"]}. The legacy helper predates the branch; the governed ceremony that writes its table is new on this branch.",
-      "smallest_repair": "On revoke, set revoked_at and revoked_by on the row named by latest.record_ref in the same transaction. Tried and reverted: the legacy read came back empty, and access-lifecycle.spec.ts was 63 of 64 only because its harness mocks no updateMany (add the mock and assert the call). The narrowing correction also needs the old row ended and a new one created (not run). Alternatively make the legacy read consult the decisions."
+      "smallest_repair": "Replace the legacy read, as the code itself asks (guardian-grant.service.ts:160 and guardian-read.ts:17, \"Must replace, not widen\"): for each grant require the latest decision of its chain to be approved and active, and take the projection from that decision; a grant with no decision needs an owner decision. Not run. Tried and reverted instead: setting revoked_at on latest.record_ref at revoke emptied the legacy read, but it conflicts with the rule \"Corrections append decisions; NEVER rewrite an earlier grant row\" (guardian-grant.service.ts:110) and the test \"appends correction and revocation without changing stored rows\"; that test failed under it because its harness mocks no updateMany."
     },
     {
       "id": "F5",
@@ -111,7 +111,7 @@
         "backend/src/auth/principal-grant-issue.helper.ts:40"
       ],
       "failing_scenario": "An administrator naming their own id in upper case passes APPROVER_SELF_NAMING and the issuer's self-escalation check. The nomination guard or constraint then refuses the insert, so no self-nomination exists, but the caller gets an unmapped database error (P2039) and not the named refusal. No HTTP route calls the issuer today.",
-      "evidence": "Real ApproverGrantsLifecycle.issue on the replayed chain (probe2 O): lowercase refused APPROVER_SELF_NAMING; upper case refused P2039 by the database nomination rule; 0 nomination rows.",
+      "evidence": "Real ApproverGrantsLifecycle.issue on the replayed chain (probe2 O): lowercase refused APPROVER_SELF_NAMING; upper case refused P2039 by the database nomination rule; control: naming another person of the school succeeded; 0 nomination rows for the caller.",
       "smallest_repair": "Canonicalise personId before both comparisons."
     },
     {
@@ -684,6 +684,7 @@
   ],
   "commits": [
     "97b8cdf6c3e2ec346c59de16c999d0ad805258da (first report)",
-    "the following commit (this corrected report)"
+    "df81c6a5 (corrected after the real ceremonies)",
+    "the following commit (route conditions, repair and control added)"
   ]
 }

@@ -11,6 +11,7 @@ import { getDepartmentStats } from './departments-stats.helper';
 import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { findDepartmentPage } from './departments-page.helper';
 import { findDepartmentDetail } from './departments-detail.helper';
+import { lockAndAssertMovable } from './department-move-guard';
 import {
   DEPARTMENT_AUDIT_ACTION,
   auditedDepartmentWrite,
@@ -140,12 +141,16 @@ export class DepartmentsService {
       this.prisma,
       scope,
       DEPARTMENT_AUDIT_ACTION.updated,
-      (tx) =>
-        tx.departments.update({
+      async (tx) => {
+        if (data.school_id !== undefined && data.school_id !== school) {
+          await lockAndAssertMovable(tx, id, scope, data);
+        }
+        return tx.departments.update({
           where: { id, AND: [departmentScopeWhere(scope)] },
           data: departmentUpdateData(data),
           omit: DEPARTMENTS_UNAPPLIED_OMIT,
-        }),
+        });
+      },
       suppliedFieldNames(data),
     );
   }

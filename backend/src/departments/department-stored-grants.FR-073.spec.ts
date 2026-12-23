@@ -57,6 +57,8 @@ describe('FR-073 department grant binding', () => {
   };
 
   it('a stored named grant creates the department in that school', async () => {
+    // The holder has grant rows only: no role label row is seeded.
+    world.rows('user_roles').length = 0;
     world.named(CAPABILITY);
     await expect(create()).resolves.toBe(201);
     expect(world.rows('departments')).toEqual([
@@ -94,7 +96,7 @@ describe('FR-073 department routes stay inside the granted school', () => {
     department: DEPARTMENT,
     deleted_at: null,
   });
-  const gradeAt = (organization_id: string, percentage: number) => ({
+  const gradeAt = (organization_id: string | null, percentage: number) => ({
     tenant_id: TENANT,
     organization_id,
     deleted_at: null,
@@ -129,6 +131,8 @@ describe('FR-073 department routes stay inside the granted school', () => {
         staff: person,
       })),
       grades: [gradeAt(SCHOOL, 80), gradeAt(SIBLING, 10)],
+      hod_assignments: [],
+      department_delegations: [],
       assessments: [SCHOOL, SIBLING].map((organization_id) => ({
         tenant_id: TENANT,
         organization_id,
@@ -187,6 +191,73 @@ describe('FR-073 department routes stay inside the granted school', () => {
     expect(world.rows('departments')[0].head_of_department_id).toBeNull();
   });
 
+  describe('moving a department to another school', () => {
+    beforeEach(() => {
+      // The caller manages departments at both schools.
+      world.grant({ role: 'teacher', organization_id: SIBLING });
+      world.named('department.manage', { organization_id: SIBLING });
+      world.rows('staff_departments').length = 0;
+      world.rows('staff')[0].department = null;
+      world.rows('staff')[1].department = null;
+    });
+    const move = () =>
+      http().patch(`/departments/${DEPARTMENT}`).send({ school_id: SIBLING });
+    const stays = () =>
+      expect(world.rows('departments')[0].organization_id).toBe(SCHOOL);
+
+    it('moves a department that carries nothing of another school', async () => {
+      await move().expect(200);
+      expect(world.rows('departments')[0].organization_id).toBe(SIBLING);
+    });
+
+    it.each([
+      [
+        'its head',
+        () =>
+          Object.assign(world.rows('departments')[0], {
+            head_of_department_id: OWN_STAFF,
+          }),
+      ],
+      [
+        'a member',
+        () =>
+          world.rows('staff_departments').push({
+            tenant_id: TENANT,
+            department_id: DEPARTMENT,
+            left_at: null,
+            staff: world.rows('staff')[0],
+          }),
+      ],
+      [
+        'a staff record naming it',
+        () => (world.rows('staff')[0].department = DEPARTMENT),
+      ],
+      [
+        'a head assignment',
+        () =>
+          world.rows('hod_assignments').push({
+            tenant_id: TENANT,
+            department_id: DEPARTMENT,
+            user_id: 'someone-at-the-first-school',
+          }),
+      ],
+      [
+        'a delegation',
+        () =>
+          world.rows('department_delegations').push({
+            tenant_id: TENANT,
+            department_id: DEPARTMENT,
+            delegator_id: 'someone-at-the-first-school',
+            delegate_id: 'another',
+          }),
+      ],
+    ])('is refused while %s is of the old school', async (_what, attach) => {
+      attach();
+      await move().expect(409);
+      stays();
+    });
+  });
+
   it('statistics count the school only', async () => {
     const response = await http()
       .get(`/departments/${DEPARTMENT}/stats`)
@@ -198,6 +269,14 @@ describe('FR-073 department routes stay inside the granted school', () => {
       pendingGrades: 1,
       passRate: 100,
     });
+  });
+
+  it('statistics still count rows written with no school', async () => {
+    world.rows('grades').push(gradeAt(null, 80));
+    const response = await http()
+      .get(`/departments/${DEPARTMENT}/stats`)
+      .expect(200);
+    expect(response.body).toMatchObject({ pendingGrades: 2 });
   });
 
   it('the detail read asks for staff of the granted school only', async () => {

@@ -6,7 +6,7 @@
     "1_fix_closed": {
       "holds": true,
       "evidence": [
-        "backend/src/locale-policy/locale-policy-role-grant.route.spec.ts:110-126 stored(): user_roles is empty unless world.labelled. labelled: true appears only in the case 'a person with an admin role label and no grant', which is refused 403. Every admitting case holds an access_grants row only.",
+        "backend/src/locale-policy/locale-policy-role-grant.route.spec.ts:109-127 stored(): user_roles is empty unless world.labelled. labelled: true appears only in the case 'a person with an admin role label and no grant', which is refused 403. Every admitting case holds an access_grants row only.",
         "Same file: the only overrideGuard is SupabaseGuard, which only sets req.user. LocalePolicyAdmissionGuard, LocalePolicyCapabilityGuard and LocalePolicyCapabilityService are real. NODE_ENV=production, so the runtime is release-restricted.",
         "By grep, no user_roles or role-label read in backend/src/locale-policy product code, the settings controller and helper, or the grant reader files, so no service-level lookup decides from a label row.",
         "Run: route spec 79 passed of 79; subject guard spec 30 passed of 30.",
@@ -19,9 +19,9 @@
       "finding_true": [
         "backend/src/locale-policy/locale-policy-operations.catalogue.ts:148 ATOMIC leaves out cells 5 and 6; :160 gives BP-ACADEMIC-SUBJECT-001 that row; :167-171 requirementActivatable is false with any PENDING cell. docs/product/PRODUCT_REQUIREMENT_REGISTER.csv:6 shows the same two PENDING cells.",
         "locale-policy-admission.guard.ts:55-56 ANDs that term outside releaseTermAdmits, so it refuses in every runtime and no manifest lifts it. 'Every runtime' is proved by reading; the spec runs the production setting only.",
-        "All six subject handlers carry LocalePolicySchoolRoutes (locale-policy-subject.controller.ts:40-41, locale-policy-subject-in-force.controller.ts:22-23), whose first guard is the admission guard. Six route cases answered 404 with nothing touched.",
+        "All six subject handlers carry LocalePolicySchoolRoutes (locale-policy-subject.controller.ts:46-47, locale-policy-subject-in-force.controller.ts:21-22), whose first guard is the admission guard. Six route cases answered 404 with nothing touched.",
         "The guard runs before SupabaseGuard, so the 404 refuses everyone, not only a grant-only holder.",
-        "Level routes admit: BP-ACADEMIC-LEVEL-001 has all cells APPLIES (:153-159). That is in a release-restricted runtime with a manifest decision; elsewhere at this head the static admitted=false still answers 404."
+        "Level routes admit: BP-ACADEMIC-LEVEL-001 has all cells APPLIES (:151-153, :159). That is in a release-restricted runtime with a manifest decision; elsewhere at this head the static admitted=false still answers 404."
       ],
       "proof_honest": [
         "locale-policy-role-grant.subject-guard.spec.ts runs the real LocalePolicyCapabilityGuard and LocalePolicyCapabilityService with real controller and handler metadata for all six handlers, over stored grant rows. Its fake has no user_roles table at all. Each handler admits the administrator's role grant with scope [that school] and refuses no grant, a teacher, an ended grant and impersonation.",

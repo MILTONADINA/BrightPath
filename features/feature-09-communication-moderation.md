@@ -129,6 +129,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - Report is malicious or duplicated: one case per reporter and target; an abusive report is not a finding; reporter identity stays minimized.
 - Moderator is the reported person's line manager or the original decider: conflicted; cannot view or hear.
 - Hostile rich content (script, tracking pixel, oversize table) is edited, retracted and moderated: sanitized versions retained; unauthorized viewers see only the permitted projection.
+- A `javascript:`, `vbscript:` or `data:` scheme not preceded by a letter is split by a tag, bracket or other scheme the sanitizer removes: it is not reassembled on any surface, removal is bounded and linear, a second pass changes nothing, and the length cap leaves no half tag or half entity (FR-025; finding SEC-132). Proven by `backend/src/common/security-content/G3.6.rich-text-property.spec.ts`.
 - High priority flag set on an ordinary message: no emergency override, no moderation power, no safeguarding disclosure.
 - Emergency: false alert, absent confirmer, unreachable recipient, feature-phone or offline recipient: documented cancel, exception and manual fallback paths; no claim of safety from provider acceptance.
 - Relationship revoked or opt-out recorded while the job is queued: provider effect suppressed unless a mandatory or emergency basis applies to that exact purpose.

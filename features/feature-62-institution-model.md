@@ -368,6 +368,9 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **O-81-3** (DECIDED-PENDING-EVIDENCE). Are RTO 4 h / RPO 24 h approved? **Decided value:** Evidence-gated targets only: no RPO or RTO statement until 7 green backup nights and one real-artifact restore on the production project; then claimable only while the heartbeat is green (<= 26 h) and the restore receipt is <= 35 days old with paper dual-running; RTO replaced by the measured drill value plus 50 percent. Evidence that changes it: the 7 nights and the restore receipt (earliest about 2026-12-01).
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
+### PROVISIONAL 2026-12-23: institution route gates (roadmap item 44)
+
+- **ITEM44-ROUTE-GRANTS** (PROVISIONAL, owner to confirm). Which stored grant admits each `/institution-model/*` and `/institution/<level>/*` route? **Default taken:** every route keeps its current role-label gate and no grant is bound. No id of the first-school role catalogue (`OWNER-GRANT-001`, list A) and no grantable row of the provisional named-capability table names any of these acts, and a route is not bound to a role default or to the capability of a different act. A route moves when its act has a named capability with a product issue path; a level route also needs a release that admits its level.
 
 ---
 

@@ -56,7 +56,10 @@ const none = (): MembershipFacts => ({
   unplaced: [],
 });
 
-const page = (cursorId: string | null) =>
+/** Keyset step of a complete read. */
+const page = (
+  cursorId: string | null,
+): { cursor?: { id: string }; skip?: number } =>
   cursorId ? { cursor: { id: cursorId }, skip: 1 } : {};
 
 function readMemberships(db: MembershipStore, q: FactsQuery) {

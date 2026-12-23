@@ -140,7 +140,7 @@ export class CohortSectionLinkService {
         });
         try {
           return await tx.cohort_section_link_versions.update({
-            where: { id: draft.id },
+            where: { ...school, id: draft.id },
             data: {
               status: 'published',
               published_by: actorId,

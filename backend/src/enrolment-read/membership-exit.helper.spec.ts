@@ -1,0 +1,250 @@
+import {
+  discloseEnrolmentExit,
+  readEnrolmentExit,
+  resolveEnrolmentExitCtx,
+} from '../enrollments/enrolment-exit-scope.helper';
+import { writeEnrolmentExit } from '../enrollments/enrolment-exit-write.helper';
+import { DAY } from './enrolment-read-fake.spec-helper';
+import {
+  findMembershipTarget,
+  membershipExitOf,
+  openMembershipIds,
+} from './membership-exit.helper';
+
+const at = new Date('2026-03-02T09:00:00Z');
+
+function endRow(over: Record<string, unknown> = {}) {
+  return {
+    id: 'end-1',
+    tenant_id: 't1',
+    organization_id: 'o1',
+    membership_id: 'm1',
+    effective_at: at,
+    reason_code: 'VOLUNTARY',
+    reason_text: null,
+    request_digest: 'd1',
+    closed_records: [{ membership_kind: 'bed', membership_id: 'bed-1' }, 7],
+    created_at: at,
+    ...over,
+  };
+}
+
+function client() {
+  return {
+    $executeRaw: jest.fn(),
+    enrolment_memberships: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'm1',
+        organization_id: 'o1',
+        learner_id: 'l1',
+      }),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ id: 'm1', calendar_version_id: 'cal' }]),
+    },
+    enrolment_membership_ends: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn(async ({ data }) => endRow(data)),
+    },
+    academic_calendar_versions: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ id: 'cal', academic_year_id: 'y1' }]),
+    },
+    cohort_section_link_versions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    class_sections: { findMany: jest.fn().mockResolvedValue([]) },
+    student_enrollments: {
+      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'y1' }),
+      count: jest.fn().mockResolvedValue(0),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    bed_allocations: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'bed-1' }]),
+      updateMany: jest.fn(),
+    },
+    transport_assignments: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn(),
+    },
+    enrolment_exits: {
+      create: jest.fn(async ({ data }) => ({
+        id: 'x1',
+        created_at: at,
+        ...data,
+      })),
+    },
+    membership_end_events: { createMany: jest.fn() },
+  };
+}
+
+const audit = { logAwait: jest.fn() };
+const write = (enrolmentId: string, store?: 'membership') => ({
+  ctx: {
+    tenantId: 't1',
+    organizationId: 'o1',
+    enrolmentId,
+    studentId: 'l1',
+    actorId: 'a1',
+    ...(store ? { store } : {}),
+  },
+  dto: {
+    effective_at: at.toISOString(),
+    reason_code: 'VOLUNTARY' as const,
+    intent_id: 'i1',
+  },
+  digest: 'd1',
+  effectiveAt: at,
+  effectiveDay: DAY('2026-03-02'),
+  now: at,
+});
+const run = (tx: ReturnType<typeof client>, input: ReturnType<typeof write>) =>
+  writeEnrolmentExit(tx as never, audit as never, input);
+
+describe('FR-014 withdrawal of a membership', () => {
+  it('AC4 appends one end fact and closes the holdings of a last membership', async () => {
+    const tx = client();
+    const out = await run(tx, write('m1', 'membership'));
+    expect(out.events.map((e) => e.membership_kind)).toEqual([
+      'enrolment',
+      'bed',
+    ]);
+    expect(tx.enrolment_membership_ends.create).toHaveBeenCalledTimes(1);
+    expect(tx.student_enrollments.updateMany).not.toHaveBeenCalled();
+    expect(tx.bed_allocations.updateMany).toHaveBeenCalled();
+  });
+
+  it('AC4 another open membership keeps the bed', async () => {
+    const tx = client();
+    tx.enrolment_memberships.findMany.mockResolvedValue([
+      { id: 'm1', calendar_version_id: 'cal' },
+      { id: 'm2', calendar_version_id: 'cal' },
+    ]);
+    const out = await run(tx, write('m1', 'membership'));
+    expect(out.events).toHaveLength(1);
+    expect(tx.bed_allocations.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('AC4 replays the same intent, refuses a changed one and a second end', async () => {
+    const tx = client();
+    tx.enrolment_membership_ends.findFirst.mockResolvedValueOnce(
+      endRow() as never,
+    );
+    await expect(run(tx, write('m1', 'membership'))).resolves.toMatchObject({
+      exit: { id: 'end-1', enrolment_id: 'm1' },
+    });
+    tx.enrolment_membership_ends.findFirst.mockResolvedValueOnce(
+      endRow({ request_digest: 'other' }) as never,
+    );
+    await expect(run(tx, write('m1', 'membership'))).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+    tx.enrolment_membership_ends.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(endRow() as never);
+    await expect(run(tx, write('m1', 'membership'))).rejects.toMatchObject({
+      code: 'ENROLMENT.EXIT.NOT_ACTIVE',
+    });
+    expect(tx.enrolment_membership_ends.create).not.toHaveBeenCalled();
+  });
+
+  it('AC4 a membership exit without the store is an error, not a success', async () => {
+    const { enrolment_memberships: _store, ...tx } = client();
+    await expect(
+      writeEnrolmentExit(
+        tx as never,
+        audit as never,
+        write('m1', 'membership'),
+      ),
+    ).rejects.toThrow('membership store unavailable');
+  });
+
+  it('AC4 a legacy withdrawal also ends the memberships of that year', async () => {
+    const tx = client();
+    const out = await run(tx, write('e1'));
+    expect(out.events.map((e) => e.membership_id)).toEqual([
+      'e1',
+      'bed-1',
+      'm1',
+    ]);
+    expect(tx.enrolment_membership_ends.create).toHaveBeenCalledTimes(1);
+    const noYear = client();
+    noYear.student_enrollments.findFirst.mockResolvedValue(null as never);
+    await run(noYear, write('e1'));
+    expect(noYear.enrolment_membership_ends.create).not.toHaveBeenCalled();
+  });
+
+  it('AC3 the target lookup is scoped and the year filter uses the calendar', async () => {
+    const db = client();
+    await findMembershipTarget(
+      db as never,
+      't1',
+      { tenantWide: true, organizationIds: [] },
+      'm1',
+    );
+    expect(db.enrolment_memberships.findFirst.mock.calls[0]).toEqual([
+      expect.objectContaining({ where: { id: 'm1', tenant_id: 't1' } }),
+    ]);
+    db.enrolment_memberships.findFirst.mockResolvedValue(null as never);
+    await expect(
+      findMembershipTarget(
+        db as never,
+        't1',
+        { tenantWide: false, organizationIds: ['o1'] },
+        'm1',
+      ),
+    ).resolves.toBeNull();
+    const school = { tenantId: 't1', organizationId: 'o1' };
+    db.academic_calendar_versions.findMany.mockResolvedValue([]);
+    await expect(
+      openMembershipIds(db as never, school, 'l1', 'y2'),
+    ).resolves.toEqual([]);
+    db.enrolment_memberships.findMany.mockResolvedValue([]);
+    await expect(openMembershipIds(db as never, school, 'l1')).resolves.toEqual(
+      [],
+    );
+    expect(
+      membershipExitOf(endRow({ closed_records: null }) as never).events,
+    ).toHaveLength(1);
+    const ended = client();
+    ended.enrolment_membership_ends.findMany.mockResolvedValue([
+      { membership_id: 'm1' },
+    ] as never);
+    await expect(
+      openMembershipIds(ended as never, school, 'l1'),
+    ).resolves.toEqual([]);
+  });
+
+  it('AC4 the context and the read resolve a membership id', async () => {
+    const db = client();
+    db.student_enrollments.findFirst.mockResolvedValue(null as never);
+    const actor = {
+      tenantId: 't1',
+      actorId: 'a1',
+      scope: { tenantWide: false, organizationIds: ['o1'] },
+    };
+    const ctx = await resolveEnrolmentExitCtx(db as never, actor, 'm1');
+    expect(ctx).toMatchObject({ store: 'membership', studentId: 'l1' });
+    await expect(
+      readEnrolmentExit(db as never, ctx, { enrolment_id: 'm1' }),
+    ).resolves.toBeNull();
+    db.enrolment_membership_ends.findFirst.mockResolvedValue(endRow() as never);
+    const stored = await readEnrolmentExit(db as never, ctx, {
+      intent_id: 'i1',
+    });
+    expect(discloseEnrolmentExit(actor, ctx, stored)).toMatchObject({
+      enrolment_id: 'm1',
+    });
+    await expect(
+      readEnrolmentExit({} as never, ctx, { enrolment_id: 'm1' }),
+    ).resolves.toBeNull();
+    db.enrolment_memberships.findFirst.mockResolvedValue(null as never);
+    await expect(
+      resolveEnrolmentExitCtx(db as never, actor, 'm9'),
+    ).rejects.toMatchObject({
+      response: { code: 'PERSISTENCE.RESOURCE.NOT_FOUND' },
+    });
+  });
+});

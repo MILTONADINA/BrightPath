@@ -63,9 +63,8 @@ async function membershipEntries(
 ) {
   const removed = new Set<string>();
   const added = new Map<string, ListEnrolment[]>();
-  if (!hasMembershipStore(db) || !db.student_enrollments) {
-    return { removed, added };
-  }
+  const legacy = db.student_enrollments;
+  if (!legacy || !hasMembershipStore(db)) return { removed, added };
   const students = await db.students.findMany({
     where: { tenant_id: tenantId, id: { in: learnerIds } },
     select: { id: true, organization_id: true },
@@ -85,7 +84,7 @@ async function membershipEntries(
       learnerIds: ids,
     });
     if (facts.superseded.length === 0) continue;
-    const rows = await db.student_enrollments.findMany({
+    const rows = await legacy.findMany({
       // prisma-scan-allow-unbounded -- the legacy rows of one page of learners
       // of one school; a cut list would leave a superseded class on screen.
       where: {

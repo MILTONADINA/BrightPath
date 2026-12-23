@@ -77,8 +77,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // held by finance_preparer and finance_approver.
   '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
   // ReportProjectionView calls only GET /reports/:projection (feature 37,
-  // BP-REPORT-VIEW-001, school_administrator). The backend route is role-label
-  // gated and grants no report.view.* capability yet, so it answers 404.
+  // BP-REPORT-VIEW-001, school_administrator), @SchoolCapability on
+  // report-projection.controller.ts. The named page comes first so a
+  // report-only principal lands on a page that exists (feature 01 FR-020).
+  '/principal/reports/projections/assessment-mean-scores': 'BP-REPORT-VIEW-001',
   '/principal/reports/projections': 'BP-REPORT-VIEW-001',
   // List A staff invitations (school_administrator in first-school-role.catalogue.ts):
   // IdentityInvitationsPage calls POST /identity/invitations

@@ -30,7 +30,7 @@ const state = vi.hoisted(() => ({
 
 const ready = (ids: string[]): CapabilityProjection => ({
   status: 'ready',
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: Date.now(),
 });
 
@@ -82,6 +82,7 @@ vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities: vi.fn(async () => ({ ver
 import { useAuthRedirect } from '@/hooks/useAuthRedirect';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import SetupRequired from '@/pages/SetupRequired';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 function withQuery({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

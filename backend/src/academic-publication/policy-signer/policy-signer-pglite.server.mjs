@@ -100,7 +100,15 @@ for (const file of chain.slice(at))
   await db.exec(readFileSync(join(migrations, file), 'utf8'));
 const after = await snapshot();
 
-const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
+// The package's runtime default is one connection. The pool opens a replacement
+// after a database error before the old socket has closed, and it would be
+// refused ("Connection terminated unexpectedly").
+const server = new PGLiteSocketServer({
+  db,
+  port: 0,
+  host: '127.0.0.1',
+  maxConnections: 10,
+});
 await server.start();
 const port = Number(String(server.getServerConn()).split(':').pop());
 process.stdout.write(

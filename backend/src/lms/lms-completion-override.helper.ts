@@ -1,8 +1,9 @@
 /**
  * The completion version each learner override selects (FR-014, FR-014.a).
- * `overrides` arrive oldest first, so the latest one for a module decides. An
- * override counts only while every revocation of a later version was both
- * recorded and in effect strictly before it; a missing time fails that test.
+ * The latest override for a module decides. Two at the same instant have no
+ * order, so when they name different versions neither is in force. An override
+ * counts only while every revocation of a later version was both recorded and
+ * in effect strictly before it; a missing time fails that test.
  */
 export function acceptedLmsCompletions(
   overrides: readonly {
@@ -18,19 +19,28 @@ export function acceptedLmsCompletions(
     created_at: Date;
   }[],
 ): Map<string, number> {
-  const accepted = new Map<string, number>();
+  const latest = new Map<string, { at: number; versions: Set<number> }>();
   for (const o of overrides) {
     if (o.kind !== 'completion') continue;
-    const madeAt = Number(o.created_at);
+    const at = Number(o.created_at);
+    const held = latest.get(o.module_id);
+    if (!held || at > held.at)
+      latest.set(o.module_id, { at, versions: new Set() });
+    else if (at < held.at) continue;
+    latest.get(o.module_id)?.versions.add(o.corrected_version);
+  }
+  const accepted = new Map<string, number>();
+  for (const [moduleId, { at, versions }] of latest) {
+    const [version, ...others] = versions;
+    if (others.length > 0) continue;
     const outlived = evidence.some(
       (e) =>
-        e.module_id === o.module_id &&
-        e.evidence_version > o.corrected_version &&
+        e.module_id === moduleId &&
+        e.evidence_version > version &&
         e.revoked_at !== null &&
-        !(Number(e.created_at) < madeAt && Number(e.revoked_at) < madeAt),
+        !(Number(e.created_at) < at && Number(e.revoked_at) < at),
     );
-    if (outlived) accepted.delete(o.module_id);
-    else accepted.set(o.module_id, o.corrected_version);
+    if (!outlived) accepted.set(moduleId, version);
   }
   return accepted;
 }

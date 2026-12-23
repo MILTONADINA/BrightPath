@@ -110,8 +110,8 @@ export class MemoryDb {
   /** Runs once when the school lock is requested: a commit made during the wait. */
   whileWaiting: () => void = () => {};
 
-  /** The database clock; `clockReads` records when it was asked. */
-  databaseNow: () => Date = () => new Date();
+  /** The database clock, strictly increasing like every fake row clock. */
+  databaseNow: () => Date = () => new Date(clock++);
 
   private databaseClock = () => Promise.resolve([{ now: this.databaseNow() }]);
 

@@ -88,6 +88,26 @@ function fixture(authority = holdsCapability) {
 }
 
 describe('FR-014 order of completion, revocation and override events', () => {
+  it('the fake database clock is as strictly increasing as the row clock', () => {
+    const db = new MemoryDb();
+    const reads = Array.from({ length: 50 }, () => db.databaseNow().getTime());
+    expect(reads).toEqual([...new Set(reads)].sort((a, b) => a - b));
+  });
+
+  it('two overrides at the same instant that disagree leave nothing in force, whatever their ids', async () => {
+    const f = fixture();
+    f.evidence(1, 'complete');
+    f.evidence(2, 'revoked');
+    await f.override(1);
+    await f.override(2);
+    const [first, second] = f.db.tables.lms_unlock_overrides;
+    const at = new Date();
+    // The one naming the unlocking version sorts last by id.
+    Object.assign(first, { id: 'ffffffff', created_at: at });
+    Object.assign(second, { id: '00000000', created_at: at });
+    await expect(f.unlocked()).resolves.toBe(false);
+  });
+
   it('override then revocation: the revocation wins and a replayed intent does not revive the override', async () => {
     const f = fixture();
     f.evidence(1, 'complete');

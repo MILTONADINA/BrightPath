@@ -1,0 +1,110 @@
+{
+  "verdict": "FIX",
+  "item": "FR-013.a: section list and link names, tenant and school scope",
+  "head": "0cdc614adf",
+  "judged": "git diff ad8866e5cd..0cdc614adf (one commit)",
+  "summary": "Criterion 2 does not hold: neither list binds its cursor to the school or the query. No row crosses a school or tenant, because both reads keep their predicates. The other criteria hold, with the limits noted on 4 and 5.",
+  "criteria": [
+    {
+      "criterion": "1. Tenant and school predicates on the options read and on the two names; no existence leak; cohort_version_id checked against the path school",
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/enrolment-read/cohort-section-options.service.ts:19-30: cohort and calendar are read by {tenant, path school, id}; another school's, another tenant's or a nonexistent cohort gets the same 404.",
+        "cohort-section-options.service.ts:32-43: sections are read by tenant, is_active, and classes {tenant, school, academic year of the calendar}. This matches the target trigger in supabase/migrations/20261223220200_cohort_section_link_versions.sql:51-73, plus is_active.",
+        "backend/src/enrolment-read/cohort-section-link.controller.ts:67-68: SupabaseGuard and SchoolCapabilityGuard with the enrolment capability; a path school the caller holds no grant in is 'School not found'.",
+        "backend/src/enrolment-read/cohort-section-link.routes.repo-contract.test.ts:364-370: stranger 403, approver 403, sibling administrator 404 at both schools, impersonated 403."
+      ],
+      "not_proven_by_a_test": "No new case uses another TENANT's cohort or section; the tenant predicate was read, not exercised."
+    },
+    {
+      "criterion": "2. The cursor is scoped: a cursor from another school or another query is refused",
+      "result": "DOES NOT HOLD",
+      "evidence": [
+        "backend/src/enrolment-read/dto/cohort-section-link.dto.ts:40-41: the cursor is validated only as a UUID.",
+        "cohort-section-options.service.ts:38 and cohort-section-link-view.helper.ts:33: it goes straight into {id: {gt: cursor}}. No anchor lookup, no MAC, and no global pipe or interceptor that binds it.",
+        "So a section id of a sibling school, a nextCursor from another cohort_version_id, or any random UUID is answered 200, not refused.",
+        "The new cases (routes test lines 316-362) page only with the query's own nextCursor; none sends a foreign one."
+      ],
+      "method": "Established by reading the code; no probe was run (owner order: spec tests only)."
+    },
+    {
+      "criterion": "3. Names are never resolved across schools",
+      "result": "HOLDS",
+      "evidence": [
+        "cohort-section-link-view.helper.ts:66-71: cohort names by {tenant, school}.",
+        "cohort-section-link-view.helper.ts:72-79: section names by tenant and classes {tenant, school}. A row not found gives null, never another school's name."
+      ]
+    },
+    {
+      "criterion": "4. The DISABLED row is refused in a production build",
+      "result": "HOLDS for a build with no signed profile listing the id",
+      "evidence": [
+        "The gate decides by operation id: backend/src/common/release-operation-catalogue.helper.ts:498 (!admitted.has(catalogue_operation_id)), reached from release-catalogue/release-catalogue-gate.helper.ts decideCatalogueGate.",
+        "release-catalogue/fragments/cohort-section-links.entries.spec.ts 6/6: all four rows answer RELEASE.OPERATION.DISABLED with an empty admitted set.",
+        "Scratch run with a regenerated operation-catalogue and census matrix (never committed to this branch): the omission case passed, 'operations=84 refused_when_omitted=84 leaks=none'; section_options is ADMITTED only over the BFF session under the all-enabled test profile and REFUSED over Bearer."
+      ],
+      "selector_note_BM-147": "The row carries requirement BP-ENROLMENT-CREATE-001, on list A (auth/role-grants/first-school-role.catalogue.ts:52). Two builders select by requirement id and so pick it up unasked: deploy/selfhost/practice/practice-root-core.cjs:113-116 and :296 (into the practice SCHOOL profile's enabled_operations unless --omit) and backend/scripts/hosted-release-root.cjs:65-72 (into the hosted build allowlist, which mounts but does not admit). Read, not run."
+    },
+    {
+      "criterion": "5. Three new route cases failed first; link tests 15/15; censuses and link specs 1044; G3.3 188/188; only production-mode-admission-census red (3 cases)",
+      "result": "HOLDS except two claims not reproduced (the red-first run and the 1044 total)",
+      "evidence": [
+        "cohort-section-link.routes.repo-contract.test.ts 7/7 and cohort-section-link.repo-contract.test.ts 8/8 (15/15).",
+        "cohort-section-link.service.spec.ts 4/4; cohort-section-links.entries.spec.ts 6/6.",
+        "G3.3.first-half-operations.spec.ts 188/188; G3.3.catalogue-scope-census.spec.ts 10/10; separation-of-duty.census.spec.ts 6/6; release-operation-disabled.census.G5.5.spec.ts 6/6; release-catalogue-fr-007.spec.ts 6/6; release-catalogue-list-paging.census.spec.ts 17/17.",
+        "backend tsc --noEmit --incremental false: exit 0.",
+        "production-mode-admission-census.spec.ts on the head: 'Tests: 3 failed, 3 total', each 'missing build operation enrolment.cohort_section_link.draft'.",
+        "The same file in scratch after node scripts/generate-operation-catalogue.mjs: two cases passed (the matrix one in update mode, writing outside the repo); the omission case still failed because the committed matrix lacks the four cohort_section_link ids, and passed once the regenerated matrix was put in place. So the red is stale generated input only."
+      ],
+      "not_reproduced": [
+        "'Failed first' was not run. By inspection the three cases cannot pass at ad8866e5cd: it has no section-options route and its list rows carry no cohort_name or class_section_name.",
+        "The set behind '1044' is not named, so the total was not reproduced."
+      ]
+    }
+  ],
+  "ratchets": {
+    "merged_with": "origin/dev c898248525 (dev moved from e686d7eb19 during this verification; this is the current head), on a local scratch branch that was not pushed",
+    "merge_conflicts": "4 files, resolved in scratch only so the checks could read the tree: backend/src/common/separation-of-duty.census.spec.ts, backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts, backend/src/common/tenancy/G3.3.first-half-operations.spec.ts, scripts/wire-contract-inventory.json",
+    "36": "PASS: 671 Flutter test files — 0 orphans",
+    "43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8668 files / PASS",
+    "44": "PASS (check-behavioural-proofs and check-cross-surface-source-proofs, selftests exit 0)",
+    "unbounded-queries": "PASS: 8372 backend files, 1740 findMany calls, zero unbounded",
+    "god-files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM: a school-scope contract not met; no row, name or existence information crosses a school or tenant",
+      "title": "The section-options and link-list cursors are bare UUIDs bound to neither school nor query",
+      "where": [
+        "backend/src/enrolment-read/cohort-section-options.service.ts:38",
+        "backend/src/enrolment-read/cohort-section-link-view.helper.ts:33",
+        "backend/src/enrolment-read/dto/cohort-section-link.dto.ts:40-41"
+      ],
+      "against": "Criterion 2 of the brief; docs/architecture/specs/API_DESIGN_SPEC.md section 1 and API-PAGE-AC-001 ('wrong-filter and wrong-scope cursors fail closed'). The list helper's bare cursor predates this commit (the link list is from 55a31414d2); the new options read copies it and both now declare LIVE_KEYSET.",
+      "repair": "Use common/bound-list-cursor.helper.ts (encodeListCursor / decodeListCursorId) on both, bound to the endpoint, the filter (cohort_version_id for the options), the tenant and the path school; accept the opaque form in the DTO and drop format uuid from nextCursor. The list test's 'nextCursor: page.body.data[0].id' assertion changes with it. Add a sibling-school cursor case and an other-cohort cursor case, each expecting 400. An anchor lookup alone (assertScopedUuidPaginationAnchor) would not refuse a cursor from another cohort of the same year."
+    }
+  ],
+  "six_points": {
+    "1_real_route": "HOLDS",
+    "2_stored_holder_in_real_wiring": "HOLDS: access_grants rows only, no user_roles row; only SupabaseGuard is stubbed (and PrismaService points at the PGlite chain database)",
+    "3_screen_capability_ids": "NOT APPLICABLE: no screen",
+    "4_record_written_by_product_chain": "NOT PROVEN: the test writes the access_grants rows directly",
+    "5_way_in": "NOT MET: no screen in this piece",
+    "6_needed_records_producible": "NOT VERIFIED end to end",
+    "item_finished": false
+  },
+  "follow_ups": [
+    "Join: backend/operation-catalogue.json, the production-mode-admission-census matrix (docs/security/inventories and its copy under backend/test/fixtures/canonical-mount) and backend/openapi.json (no section-options path) need regenerating; the portal cannot call the route until the last and its clients are done.",
+    "Join: the merge with dev conflicts in the four files above; the route and decider counts need remeasuring on the merged tree.",
+    "BM-147: the fourth row is selected by requirement id by the practice and hosted builders (criterion 4).",
+    "LOW, by reading: the options read filters class_sections.is_active but not classes.is_active, so an active section of a retired class would be offered."
+  ],
+  "not_done": [
+    "No mutants or probes, no whole suites, no Docker or browser run.",
+    "The red-first run and the '1044' total were not reproduced.",
+    "openapi.json was not regenerated, so the paging census was not run against the new route's published shape.",
+    "The selectors were read, not executed."
+  ],
+  "note": "The brief's file name starts 'lead-held-' and its title says 'wanted now'; it was worked on because this session was told to do exactly that brief."
+}

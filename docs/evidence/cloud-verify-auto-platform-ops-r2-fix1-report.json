@@ -21,7 +21,7 @@
       "result": "FAIL",
       "command": "node scripts/check-migration-rls.mjs; node scripts/check-domain-persistence-contract.mjs; node scripts/check-migration-review.mjs; node scripts/check-restore-note-dependencies.mjs; node scripts/generate-operation-catalogue.mjs --check",
       "last_line": "STALE: backend/operation-catalogue.json does not match source",
-      "note": "All five still red: RLS lint 2 new violations; persistence contract 558 findings / 554 debt; migration review stale STATE entry webhook_retention_policies; restore notes 2 problems; catalogue STALE. No pin was moved, which is correct."
+      "note": "All five still red: RLS lint 2 new violations; persistence contract 558 findings / 554 debt; migration review stale STATE entry webhook_retention_policies; restore notes 2 problems; catalogue STALE. No pin was moved, which is correct. The same two restore-note problems also fail 2 of 7 tests in supabase/migrations/tests/restore_note_dependencies.test.mjs, a test the round 1 report names."
     },
     {
       "finding": "F04",
@@ -82,9 +82,9 @@
     {
       "finding": "F12",
       "result": "FAIL",
-      "command": "git diff --name-only 40c3de2a12...bced5c0cc",
-      "last_line": "message-edit.helper.ts is not in the diff",
-      "note": "appendMessageEdit still takes no message row lock. The retry half now has a test (F09 R5). Deadlock neither reproduced nor disproved. Repair is outside the lane."
+      "command": "grep -c \"FOR UPDATE\" backend/src/messages/message-versions/message-edit.helper.ts",
+      "last_line": "0",
+      "note": "message-edit.helper.ts is not in the repair diff; appendMessageEdit (read) creates the version row with no message row lock first. The retry half now has a test (F09 R5). Deadlock neither reproduced nor disproved. Repair is outside the lane."
     },
     {
       "finding": "F13",
@@ -311,6 +311,10 @@
       "src/release-control/governed/governed.content.spec.ts: Tests: 8 passed, 8 total",
       "src/release-control/governed/governed.stores.spec.ts: Tests: 7 passed, 7 total",
       "src/release-control/release-control-adr007-subordination.spec.ts: Tests: 5 passed, 5 total"
+    ],
+    "also_run": [
+      "pnpm --filter @brightpath/portal exec vitest run src/tests/pages/secondary/KCSEAnalytics.test.tsx --no-coverage --maxWorkers=2: Tests 4 passed (4)",
+      "node --test supabase/migrations/tests/restore_note_dependencies.test.mjs: tests 7, pass 5, fail 2 (F03: the two restore notes that must list 20261223002501)"
     ]
   },
   "other_checks": [

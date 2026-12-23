@@ -148,6 +148,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      // Feature 17 D17-HIRE (BM-126), for review: the staff page records an existing
+      // member through routes admitted by the school_administrator role grant, the
+      // one school role that holds BP-GRANT-ISSUE-001. It is not a @SchoolCapability
+      // route. Last: no grant home moves.
+      ['/staff', 'BP-GRANT-ISSUE-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -137,4 +137,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/administrator-invitations, which the handler
   // authorizes by a live platform grant. Appended last: no grant home moves.
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
+  // Feature 17 D17-HIRE (BM-126): the school administrator records an existing
+  // member from the staff page. Staging publishes this list A id to the holder
+  // of that role grant; the hire routes admit by the same grant on the server.
+  // Appended last: no grant home moves.
+  '/staff': 'BP-GRANT-ISSUE-001',
 });

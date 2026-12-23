@@ -17,6 +17,7 @@ import GroupsIcon from "@mui/icons-material/Groups";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
 import LayersIcon from "@mui/icons-material/Layers";
 import ListAltIcon from "@mui/icons-material/ListAlt";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import ManageSearchIcon from "@mui/icons-material/ManageSearch";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
@@ -42,6 +43,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Assessment Definitions", href: "/academic/assessment-definitions", icon: AssignmentTurnedInIcon },
   { label: "Attendance Policy", href: "/attendance/policy", icon: EventAvailableIcon },
   { label: "Staff Invitations", href: "/identity/invitations", icon: PersonAddIcon },
+  { label: "Staff", href: "/staff", icon: ManageAccountsIcon },
   { label: "Fee Items", href: "/finance/collection/fee-items", icon: ListAltIcon },
   { label: "Fee Drafts", href: "/finance/collection/fee-drafts", icon: EditNoteIcon },
   { label: "Issue Fees", href: "/finance/collection/issue", icon: ReceiptLongIcon },

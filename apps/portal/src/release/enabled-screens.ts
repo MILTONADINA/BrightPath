@@ -29,6 +29,7 @@ export const PORTAL_ENABLED_SCREENS = [
   {"route": "/admin/users-roles", "symbol": "UsersRoles", "file": "apps/portal/src/routes/admin.routes.tsx", "requirements": ["BP-GRANT-ISSUE-001", "BP-GRANT-REVOKE-001", "BP-SESSION-REVOKE-001"]},
   {"route": "/principal/access/grants", "symbol": "AccessGrants", "file": "apps/portal/src/routes/principal.routes.tsx", "requirements": ["BP-GRANT-ISSUE-001", "BP-GRANT-REVOKE-001", "BP-SESSION-REVOKE-001"]},
   {"route": "/principal/access/exits/:exitId", "symbol": "ExitChecklist", "file": "apps/portal/src/routes/principal.routes.tsx", "requirements": ["BP-GRANT-ISSUE-001", "BP-GRANT-REVOKE-001", "BP-SESSION-REVOKE-001"]},
+  {"route": "/staff", "symbol": "Staff", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-GRANT-ISSUE-001"]},
   {"route": "/settings/sessions", "symbol": "SessionManagement", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-SESSION-REVOKE-001"]},
   {"route": "/security/sessions", "symbol": "SessionManagementDashboard", "file": "apps/portal/src/routes/shared.routes.tsx", "requirements": ["BP-SESSION-REVOKE-001"]},
   {"route": "/platform-admin/tenants", "symbol": "Tenants", "file": "apps/portal/src/routes/platform.routes.tsx", "requirements": ["BP-TENANT-PROVISION-001", "BP-TENANT-RESTRICT-001", "BP-SAAS-ACTIVATE-001"]},

@@ -49,7 +49,8 @@ const ROWS: ReadonlyArray<[string, string, Answer, Answer]> = [
   ['unknown path', '/this-route-does-not-exist', 'not-found', 'not-found'],
   ['unknown path under onboarding', '/onboarding/not-a-step', 'not-found', 'not-found'],
   ['closed public screen', '/privacy', 'not-found', 'not-found'],
-  ['closed session screen', '/staff', 'sign-in', 'not-found'],
+  // /staff opened with D17-HIRE; its payroll child stays closed.
+  ['closed session screen', '/staff/payroll', 'sign-in', 'not-found'],
   ['closed session screen', '/communication', 'sign-in', 'not-found'],
   ['closed session screen', '/notifications', 'sign-in', 'not-found'],
   ['closed session screen outside the root guard', '/onboarding/welcome', 'sign-in', 'not-found'],
@@ -84,7 +85,7 @@ describe('closed screen order in a production build', () => {
 
   it('shows neither answer for a closed session screen while the session is being read', async () => {
     session.isLoading = true;
-    await visit('/staff');
+    await visit('/staff/payroll');
     expect(signIn()).toBeNull();
     expect(notFound()).toBeNull();
   });

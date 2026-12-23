@@ -1,10 +1,12 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import { BackupExportResult } from './backup.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
 import { assertRestoreFksInTenant } from './backup-restore-fk-guard';
 import {
+  assertBackupNamesCaller,
   assertNoCascadeWipe,
   CLEAR_DIRECTIVE_KEY,
   parseClearDirective,
@@ -56,6 +58,7 @@ export class BackupRestoreService {
     clearedTables: string[];
     totalRecords: number;
   }> {
+    requireTenantId(tenantId); // INV-TENANCY-012: before any query or delete
     this.validateEnvelope(tenantId, backup);
 
     // FAIL LOUDLY on partial restore. If the backup carries non-empty tables we
@@ -160,11 +163,7 @@ export class BackupRestoreService {
         'Invalid backup format: export is incomplete and cannot be restored. Generate a complete backup and retry.',
       );
     }
-    if (backup.tenantId && backup.tenantId !== tenantId) {
-      throw new BadRequestException(
-        'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
-      );
-    }
+    assertBackupNamesCaller(backup.tenantId, tenantId);
   }
 
   /**

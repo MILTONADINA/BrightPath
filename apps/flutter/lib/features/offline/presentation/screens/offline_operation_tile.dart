@@ -27,21 +27,36 @@ String offlineOperationLabel(AppLocalizations l10n, String operationId) =>
       _ => l10n.offlineOperationOther,
     };
 
-/// Status text; never "saved" (feature 27 US-27.4).
-String offlineStatusLabel(AppLocalizations l10n, OfflineSectionEntry entry) =>
-    switch (entry.status) {
-      OfflineEntryStatus.ready => l10n.offlineStatusReady,
-      OfflineEntryStatus.queued => l10n.offlineStatusQueued(entry.queued),
-      OfflineEntryStatus.needsAttention => l10n.offlineStatusNeedsAttention,
-      OfflineEntryStatus.needsConnection => l10n.offlineStatusNeedsConnection,
-    };
+/// "Ready" and a waiting count rest on the saved work having been read.
+bool _restsOnUnreadCounts(OfflineSectionEntry entry) =>
+    entry.countsRead != OfflineWorkRead.complete &&
+    (entry.status == OfflineEntryStatus.ready ||
+        entry.status == OfflineEntryStatus.queued);
 
-IconData _iconFor(OfflineEntryStatus status) => switch (status) {
-      OfflineEntryStatus.ready => Icons.check_circle_outline,
-      OfflineEntryStatus.queued => Icons.schedule,
-      OfflineEntryStatus.needsAttention => Icons.error_outline,
-      OfflineEntryStatus.needsConnection => Icons.cloud_off_outlined,
-    };
+/// Status text; never "saved" (feature 27 US-27.4).
+String offlineStatusLabel(AppLocalizations l10n, OfflineSectionEntry entry) {
+  if (_restsOnUnreadCounts(entry)) {
+    return entry.countsRead == OfflineWorkRead.checking
+        ? l10n.offlineStatusChecking
+        : l10n.offlineStatusUnavailable;
+  }
+  return switch (entry.status) {
+    OfflineEntryStatus.ready => l10n.offlineStatusReady,
+    OfflineEntryStatus.queued => l10n.offlineStatusQueued(entry.queued),
+    OfflineEntryStatus.needsAttention => l10n.offlineStatusNeedsAttention,
+    OfflineEntryStatus.needsConnection => l10n.offlineStatusNeedsConnection,
+  };
+}
+
+IconData _iconFor(OfflineSectionEntry entry) {
+  if (_restsOnUnreadCounts(entry)) return Icons.help_outline;
+  return switch (entry.status) {
+    OfflineEntryStatus.ready => Icons.check_circle_outline,
+    OfflineEntryStatus.queued => Icons.schedule,
+    OfflineEntryStatus.needsAttention => Icons.error_outline,
+    OfflineEntryStatus.needsConnection => Icons.cloud_off_outlined,
+  };
+}
 
 /// One admitted operation with its status. The state is carried by text and
 /// icon shape, not colour alone; the row is at least 48 dp tall.
@@ -67,7 +82,7 @@ class OfflineOperationTile extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: ListTile(
             leading: Icon(
-              _iconFor(entry.status),
+              _iconFor(entry),
               color: entry.status == OfflineEntryStatus.needsAttention
                   ? scheme.error
                   : scheme.onSurfaceVariant,

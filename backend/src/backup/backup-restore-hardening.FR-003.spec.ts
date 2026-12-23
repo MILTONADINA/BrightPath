@@ -10,7 +10,7 @@ import {
 
 const envelope = (confirmation: unknown) => ({
   exportedAt: '2026-01-01T00:00:00Z',
-  tenantId: 'tenant-1',
+  tenantId: 'aaaaaaaa-1111-4111-8111-111111111111',
   tables: { departments: [] },
   metadata: { version: '1.0', tableCount: 1, totalRecords: 0, complete: true },
   confirmation,

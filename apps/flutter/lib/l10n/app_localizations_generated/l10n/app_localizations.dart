@@ -2118,6 +2118,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Amount unavailable'**
   String get payerAmountUnavailable;
+
+  /// A saved-work store could not be read
+  ///
+  /// In en, this message translates to:
+  /// **'Saved work could not be checked'**
+  String get offlineWorkUnavailableTitle;
+
+  /// Explains the unreadable saved work notice
+  ///
+  /// In en, this message translates to:
+  /// **'Counts may be incomplete. Nothing was changed or deleted.'**
+  String get offlineWorkUnavailableBody;
+
+  /// Offline operation status when saved work could not be read
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get offlineStatusUnavailable;
+
+  /// Offline operation status while saved work is read
+  ///
+  /// In en, this message translates to:
+  /// **'Checking saved work'**
+  String get offlineStatusChecking;
+
+  /// Saved work of operations the release does not list
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 saved item needs attention. This release does not list its task.} other{{count} saved items need attention. This release does not list their tasks.}}'**
+  String offlineOtherWorkBody(int count);
+
+  /// Opens the Needs attention list
+  ///
+  /// In en, this message translates to:
+  /// **'Open needs attention'**
+  String get offlineOtherWorkOpen;
+
+  /// Saved items waiting to be sent
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to send'**
+  String offlineWorkWaitingCount(int count);
+
+  /// Saved items needing a decision
+  ///
+  /// In en, this message translates to:
+  /// **'{count} needing a decision'**
+  String offlineWorkDecisionCount(int count);
+
+  /// Saved items with an unknown outcome
+  ///
+  /// In en, this message translates to:
+  /// **'{count} with an unknown outcome'**
+  String offlineWorkUnknownCount(int count);
+
+  /// Saved items locked on this phone
+  ///
+  /// In en, this message translates to:
+  /// **'{count} locked on this phone'**
+  String offlineWorkLockedCount(int count);
+
+  /// State of one saved item: waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get offlineWorkStateWaiting;
+
+  /// State of one saved item: needs a person
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a decision'**
+  String get offlineWorkStateDecision;
+
+  /// State of one saved item: unknown outcome
+  ///
+  /// In en, this message translates to:
+  /// **'Outcome unknown'**
+  String get offlineWorkStateUnknown;
+
+  /// State of one saved item: locked
+  ///
+  /// In en, this message translates to:
+  /// **'Locked on this phone'**
+  String get offlineWorkStateLocked;
 }
 
 class _AppLocalizationsDelegate

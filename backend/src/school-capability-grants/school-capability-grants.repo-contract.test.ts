@@ -687,8 +687,7 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
   });
 });
 
-const until = (days: number) =>
-  new Date(Date.now() + days * DAY).toISOString();
+const until = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 
 /** An issuer whose administrator appointments at school A end at these. */
 async function appointedUntil(w: World, ...ends: Date[]): Promise<void> {
@@ -723,9 +722,11 @@ const addendumIds = (): string[] => {
   )
     .split('\n')
     .find((text) => text.startsWith('- **FR-088'));
-  return [...String(line).split('Listed (')[1].matchAll(/`([^`]+)`/g)].map(
-    (match) => match[1],
-  );
+  return [
+    ...String(line)
+      .split('Listed (')[1]
+      .matchAll(/`([^`]+)`/g),
+  ].map((match) => match[1]);
 };
 
 describe('FR-088 each addendum capability is grantable at its school only', () => {
@@ -751,9 +752,7 @@ describe('FR-088 each addendum capability is grantable at its school only', () =
         elsewhere,
       ]);
     }
-    expect(answers).toEqual(
-      ids.map((id) => [id, 201, 403, 404, true, false]),
-    );
+    expect(answers).toEqual(ids.map((id) => [id, 201, 403, 404, true, false]));
     await expect(
       prisma.access_grants.count({
         where: { tenant_id: foreign.tenantId, role: null },
@@ -800,7 +799,9 @@ describe('FR-081 the window has a maximum', () => {
     const w = await world();
     const later = new Date(until(20));
     await appointedUntil(w, new Date(until(10)), later);
-    await grant(w.a, w.staff, { effective_to: later.toISOString() }).expect(201);
+    await grant(w.a, w.staff, { effective_to: later.toISOString() }).expect(
+      201,
+    );
     const response = await grant(w.a, w.staff, {
       capability: PREPARE,
       effective_to: new Date(later.getTime() + 1000).toISOString(),

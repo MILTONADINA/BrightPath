@@ -79,10 +79,12 @@ describe('FR-080 the closed school capability catalogue', () => {
   });
 
   it.each([
-    ...['fund', 'fund_policy', 'provider', 'provider_policy'].flatMap((kind) => [
-      `finance.governance.${kind}.draft`,
-      `finance.governance.${kind}.publish`,
-    ]),
+    ...['fund', 'fund_policy', 'provider', 'provider_policy'].flatMap(
+      (kind) => [
+        `finance.governance.${kind}.draft`,
+        `finance.governance.${kind}.publish`,
+      ],
+    ),
     'privacy.erasure.approve',
     'privacy.erasure.execute',
     'privacy.case.read',

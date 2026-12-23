@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:3803999cff44294914d03f502d3c2f2acee82bed1d692893fbe66bfbc8602599",
+  "count": 3328,
   "unclassified_count": 67,
   "operations": [
     {
@@ -27505,6 +27505,35 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-write.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/records/:id/corrections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/records/:id/corrections",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-register-correction.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/records/:id/reopen",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/records/:id/reopen",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-register-correction.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/attendance/records/bulk",

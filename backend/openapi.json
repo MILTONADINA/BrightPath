@@ -53691,6 +53691,166 @@
         ]
       }
     },
+    "/api/v1/attendance/records/{id}/corrections": {
+      "post": {
+        "operationId": "AttendanceRegisterCorrectionController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectRegisterMarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction appended (or replayed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RegisterCorrectionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ATTENDANCE_CORRECTION_CONFLICT (details.register_status, or details.current_version_no and current_status), ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_CORRECTION_WINDOW_CLOSED or ATTENDANCE_INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a reasoned correction of one mark of a submitted or completed register (idempotent by intent_id; never overwrites)",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/records/{id}/reopen": {
+      "post": {
+        "operationId": "AttendanceRegisterCorrectionController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenRegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Register reopened (or replayed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RegisterReopeningViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ATTENDANCE_CORRECTION_CONFLICT (details.register_status) or ATTENDANCE_INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Return an approved register to submitted, with a reason (idempotent by intent_id)",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
     "/api/v1/enrolment-memberships": {
       "post": {
         "operationId": "EnrolmentCreateController_create",
@@ -245034,6 +245194,173 @@
           "success",
           "data",
           "meta"
+        ]
+      },
+      "CorrectRegisterMarkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a replay returns the same version"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version_no": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "description": "version_no of the mark the caller saw: 1 is the stored mark, n is correction n. A stale base is refused with ATTENDANCE_CORRECTION_CONFLICT."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late",
+              "excused",
+              "half_day"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "base_version_no",
+          "status",
+          "reason"
+        ]
+      },
+      "RegisterCorrectionViewDto": {
+        "type": "object",
+        "properties": {
+          "correction_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number",
+            "minimum": 2
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late",
+              "excused",
+              "half_day"
+            ]
+          },
+          "previous_status": {
+            "type": "string",
+            "description": "The mark this version superseded"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "corrected_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "corrected_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "correction_id",
+          "record_id",
+          "student_id",
+          "intent_id",
+          "version_no",
+          "status",
+          "previous_status",
+          "reason",
+          "corrected_by",
+          "corrected_at"
+        ]
+      },
+      "ReopenRegisterDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a replay never reopens a second time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
+        ]
+      },
+      "RegisterReopeningViewDto": {
+        "type": "object",
+        "properties": {
+          "reopening_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted"
+            ],
+            "description": "The status this reopening set"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reopened_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reopened_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reopening_id",
+          "record_id",
+          "intent_id",
+          "status",
+          "reason",
+          "reopened_by",
+          "reopened_at"
         ]
       },
       "CreateEnrolmentMembershipDto": {

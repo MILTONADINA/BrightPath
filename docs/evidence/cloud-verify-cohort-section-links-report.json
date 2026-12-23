@@ -59,6 +59,7 @@
   },
   "findings": [],
   "follow_ups": [
+    "Merge ad8866e5cd with this work, not 55a31414d2 alone: at 55a31414d2 tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts is red because of the judged diff (the two link writes are missing from its list of effectful list A routes). ad8866e5cd adds them, and adds the publication to the in-service grant list. Its two repaired specs were read, not run.",
     "Join step: backend/openapi.json has no cohort-section-links path and backend/operation-catalogue.json has none of the three ids. 'node scripts/generate-operation-catalogue.mjs --check' exits 1: 'STALE: backend/operation-catalogue.json does not match source'. The committed catalogue also has no access.named_approver id, so it was behind before this commit. The OpenAPI freshness script was not run; the portal cannot call these routes until openapi.json is regenerated.",
     "Add a test that withdraws the nomination between the first and second approver check, or at least asserts the second call receives the transaction (see criterion 1).",
     "The route test always sends Idempotency-Key and does not register IdempotencyInterceptor, so neither the missing-header refusal nor a replay of these two writes is exercised.",
@@ -91,7 +92,8 @@
     "src/common/guards/release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total",
     "src/release-catalogue/release-catalogue-fr-007.spec.ts: Tests: 6 passed, 6 total",
     "src/release-catalogue/release-catalogue-rows15-22.spec.ts: Tests: 66 passed, 66 total",
-    "backend tsc --noEmit --incremental false: exit 0"
+    "backend tsc --noEmit --incremental false: exit 0",
+    "src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts at 55a31414d2: Tests: 1 failed, 16 passed, 17 total ('is exactly the list A, effect-bearing HTTP catalogue bindings')"
   ],
   "checks": {
     "unbounded-queries": "PASS: 8354 backend files, 1736 findMany calls, zero unbounded",
@@ -101,5 +103,6 @@
     "The builder's '106 suites, 1349 tests' was not re-run.",
     "The builder's red run (4 of 4 with 404) was not reproduced.",
     "No mutants, probes, gate sections or Docker run; the selectors were walked by reading and were not executed."
-  ]
+  ],
+  "moved_base": "After this verification started at 55a31414d2, feature/cohort-derives-class-20261223 moved to ad8866e5cd: one commit, two spec files (sync/sync-helper.service.spec.ts and tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts), no product code. The verdict is on 55a31414d2."
 }

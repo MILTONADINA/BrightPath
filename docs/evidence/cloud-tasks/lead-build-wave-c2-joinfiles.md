@@ -22,3 +22,9 @@ mostly there. Source: `origin/feature/cloud-verify-auto-wave-c2-r2-fix1-20261222
 
 Report `verdict`, `findings_closed`, `findings_left`, `gates_on_head`, `commits`, `not_done`. This is the end of the second
 round: what is still open goes to the CTO, not to a third round.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
+registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
+with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.

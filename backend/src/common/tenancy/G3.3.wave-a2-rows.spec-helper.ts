@@ -265,7 +265,13 @@ async function programmeScope(route: CompiledRoute, call: Call, bound = true) {
   const req = keyed(call) as ReturnType<typeof keyed> & {
     institutionRulesScope?: { tenantId: string; organizationIds: string[] };
   };
-  if (route.handler.name === 'publish') return req;
+  if (route.handler.name === 'publish') {
+    // The real chain of publish: RolesGuard is skipped by @SkipRoles and reads
+    // no row, so no role label takes part.
+    const roles = await fromModule(RolesGuard, {});
+    await roles.canActivate(routeContext(route, req));
+    return req;
+  }
   const capability = reflector.get<string>(
     INSTITUTION_RULES_CAPABILITY_KEY,
     route.handler,

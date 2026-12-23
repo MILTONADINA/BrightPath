@@ -138,3 +138,93 @@ describe('LMS quiz drafting by named school grant (FR-003)', () => {
     },
   );
 });
+
+describe('LMS quiz authoring routes on a staff role grant (FR-073)', () => {
+  let app: INestApplication;
+  afterEach(() => app.close());
+
+  const policy = {
+    max_score: '10',
+    score_unit: 'points',
+    score_precision: 0,
+    scoring_policy_ref: 'scoring/v1',
+    publication_policy_ref: 'publication/v1',
+    timing_policy_ref: 'timing/v1',
+    accommodation_policy_ref: uuid(0x77),
+    attempt_policy_ref: 'attempt/v1',
+    delivery_policy_ref: 'delivery/v1',
+    integrity_policy_ref: 'integrity/v1',
+    attempts_allowed: 1,
+    explanation_policy: 'NEVER',
+    duration_seconds: 600,
+    opens_at: '2026-11-20T08:00:00Z',
+    closes_at: '2026-11-20T17:00:00Z',
+    opens_inclusive: true,
+    closes_inclusive: false,
+    local_timezone: 'Africa/Nairobi',
+    calendar_version: 'calendar/v1',
+  };
+
+  const authoring = async (quizId: string) => {
+    const http = () => request(app.getHttpServer());
+    const base = `/lms/quizzes/${quizId}`;
+    const answers = [
+      await http()
+        .patch(base)
+        .send({ expected_row_version: 1, title: 'Renamed' }),
+      await http()
+        .put(`${base}/policies`)
+        .send({ ...policy, intent_id: uuid(0x61) }),
+      await http()
+        .post(`${base}/questions`)
+        .send({
+          intent_id: uuid(0x62),
+          question_type: 'TRUE_FALSE',
+          prompt: 'Is half of four two?',
+          points: '1',
+          payload: { correct: true },
+          accessibility: {},
+        }),
+      await http()
+        .put(`${base}/questions/order`)
+        .send({ intent_id: uuid(0x63), question_ids: [uuid(0x55)] }),
+    ];
+    return answers.map((response) => [response.status, response.body.code]);
+  };
+
+  it('FR-073 AS-R7-AC1: each authoring route admits the named holder and refuses without the named grant', async () => {
+    const w = world([member, named]);
+    app = await boot(w.prisma);
+    await request(app.getHttpServer())
+      .post('/lms/quizzes')
+      .send({
+        intent_id: uuid(0x98),
+        title: 'Decimals',
+        assessment_category_version: 'category/v1',
+        class_id: CLASS_7A,
+        subject_id: SUBJECT_X,
+      })
+      .expect(201);
+    const quizId = String(w.quiz.tables.lms_quizzes[0].id);
+
+    // Past both gates: not refused at the door, not answered "no such quiz",
+    // and the body reached the service.
+    for (const [status, code] of await authoring(quizId)) {
+      expect(status).not.toBe(403);
+      expect(['QUIZ_NOT_FOUND', 'VALIDATION.FIELD_INVALID']).not.toContain(
+        code,
+      );
+    }
+
+    const store = (
+      w.prisma as unknown as { access_grants: { rows: { role: unknown }[] } }
+    ).access_grants;
+    store.rows.splice(
+      store.rows.findIndex((row) => row.role === null),
+      1,
+    );
+    expect(await authoring(quizId)).toEqual(
+      Array(4).fill([404, 'QUIZ_NOT_FOUND']),
+    );
+  });
+});

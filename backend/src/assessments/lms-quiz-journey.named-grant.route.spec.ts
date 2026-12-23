@@ -25,6 +25,7 @@ import {
 } from '../lms/lms-named-grant.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { LmsQuizJourneyModule } from './lms-quiz-journey.module';
+import { NamedLmsQuizJourneyGrants } from './named-lms-quiz-journey-grants';
 import {
   ATTEMPT,
   attemptRow,
@@ -138,4 +139,55 @@ describe('LMS quiz staff capabilities by named school grant (FR-003)', () => {
       expect(w.tx.lms_attempt_extensions.create).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  // The draft source is still unbound, so publish cannot complete for anyone;
+  // the verdict refuses on the answer asked for here (publish service spec).
+  it.each([true, false])(
+    'FR-073 AS-R7-AC1: publish asks the capability for the staff member (held: %s)',
+    async (held) => {
+      const holds = jest.spyOn(NamedLmsQuizJourneyGrants.prototype, 'holds');
+      const grants = held ? [member, named('lms.quiz.publish')] : [member];
+      const app = await boot(world(grants).prisma);
+      const res = await request(app.getHttpServer())
+        .post(`/lms/quizzes/${QUIZ}/publish`)
+        .set('Idempotency-Key', intent(7))
+        .send({
+          organization_id: SCHOOL,
+          intent_id: intent(7),
+          base_version: 1,
+          window_opens_local: '2026-11-20T08:00',
+          window_closes_local: '2026-11-20T17:00',
+          timezone: 'Africa/Nairobi',
+          calendar_version_id: intent(8),
+        });
+      await app.close();
+      expect(res.body.code).not.toBe('OPERATION.NOT_PERMITTED');
+      expect(holds).toHaveBeenCalledWith(
+        { tenantId: TENANT, organizationId: SCHOOL },
+        TEACHER,
+        'lms.quiz.publish',
+      );
+      await expect(holds.mock.results[0]?.value).resolves.toBe(held);
+    },
+  );
+
+  it('FR-073 AS-R7-AC1: reconcile admits its named holder and refuses without it', async () => {
+    const send = async (grants: Record<string, unknown>[]) => {
+      const app = await boot(world(grants).prisma);
+      const res = await request(app.getHttpServer())
+        .post(`/lms/attempts/${ATTEMPT}/reconcile`)
+        .set('Idempotency-Key', intent(9))
+        .send({ organization_id: SCHOOL, intent_id: intent(9) });
+      await app.close();
+      return [res.status, res.body.code as string | undefined];
+    };
+    // The holder reaches the attempt rule; without the grant there is no quiz.
+    const [status] = await send([member, named('lms.attempt.reconcile')]);
+    expect([400, 404]).not.toContain(status);
+    expect((await send([member]))[0]).toBe(404);
+  });
 });

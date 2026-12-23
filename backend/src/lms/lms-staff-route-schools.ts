@@ -24,9 +24,11 @@ export const assignmentSchool: RouteSchool = async ({
 };
 
 /** The school the body or query names; membership of it is then proved. */
-export const namedSchool: RouteSchool = async ({ request }) => {
+export const namedSchool: RouteSchool = ({ request }) => {
   const body = request.body as { organization_id?: unknown } | undefined;
-  return uuidOrNull(body?.organization_id ?? request.query?.organization_id);
+  return Promise.resolve(
+    uuidOrNull(body?.organization_id ?? request.query?.organization_id),
+  );
 };
 
 /** The school of the quiz in the path. */

@@ -106,3 +106,45 @@ describe('LMS assignment capabilities by named school grant (FR-008)', () => {
     expect([res.status, res.body.code]).toEqual([200, undefined]);
   });
 });
+
+/**
+ * The capability guard runs before body validation, so an empty body still shows
+ * both gates: the role gate (staff grant) and the capability check.
+ */
+describe('LMS assignment staff routes on a staff role grant (FR-073)', () => {
+  let app: INestApplication;
+  afterEach(() => app.close());
+
+  const base = `/lms/assignments/${ASSIGNMENT}`;
+  const fact = 'b0000000-0000-4000-8000-00000000fac7';
+
+  it.each([
+    ['lms.assignment.publish', `${base}/publish`],
+    ['lms.assignment.lateness.decide', `${base}/lateness/${fact}/consequence`],
+  ])(
+    'FR-073 AS-R7-AC1: %s admits its named holder and refuses without it',
+    async (capability, path) => {
+      app = await bootLmsRoutes(
+        lmsWorld([staffGrant(), namedGrant(capability)]).prisma,
+        { sub: TEACHER },
+      );
+      const held = await request(app.getHttpServer())
+        .post(path)
+        .set('Idempotency-Key', 'held-1')
+        .send({});
+      expect(held.status).not.toBe(403);
+      await app.close();
+      app = await bootLmsRoutes(lmsWorld([staffGrant()]).prisma, {
+        sub: TEACHER,
+      });
+      const bare = await request(app.getHttpServer())
+        .post(path)
+        .set('Idempotency-Key', 'bare-1')
+        .send({});
+      expect([bare.status, bare.body.code]).toEqual([
+        403,
+        ErrorCode.LMS_CAPABILITY_DENIED,
+      ]);
+    },
+  );
+});

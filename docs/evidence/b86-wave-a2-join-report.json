@@ -1,7 +1,7 @@
 {
   "for": "join of wiring wave a2 with approver grants, on feature/q-wave-a2-20261223",
   "heads_joined": {
-    "approver_grants": "08cd77d90c614c0711f8d75d6f7578a3187a6f9b (its later re-check answered FIX; its repair is re-merged when it reaches dev)",
+    "approver_grants": "merged to dev as pull request 962 (with 970 and 974); this branch carries dev",
     "wave_a2": "1739dcc14cd25415a808098dad0370e7e531130a (verifier ACCEPT on branch feature/cloud-verify-wave-a2-r2-20261222)",
     "wave_a2_repair": "08bf2583da7cb3b380fbc46f7f742cf092f9d30d (verifier re-check ordered; no receipt before it)"
   },
@@ -16,13 +16,16 @@
     "the eleven wave list reads state pagination LIVE_KEYSET (INV-VERIFY-202)",
     "three closed-class tables registered after independent review (the intent table only at repair commit 358f7d1766)",
     "catalogue pins: G5.5, FR-007, separation of duty, G3.4 census; all operations disabled",
-    "removed the schema-variant and jurisdiction-profile controllers, their 8 catalogue entries and route specs (CTO ruling under owner order O84); services, DTOs, tables and service tests stay; 16 operations remain, all disabled"
+    "removed the schema-variant and jurisdiction-profile controllers, their 8 catalogue entries and route specs (CTO ruling under owner order O84); services, DTOs, tables and service tests stay; 16 operations remain, all disabled",
+    "sixteen authority rows (INV-TENANCY-099) in common/tenancy/G3.3.wave-a2-rows.spec-helper.ts, commit 057dbcd370",
+    "every wave page bound stated as a top-level take (required check: unbounded findMany)",
+    "the nine wave migrations renamed to 20261223214400..215200, after dev newest (gate 69)",
+    "G3.3 scope census composes 122 (approver routes) plus sixteen = 138; G3.4 pins 195 operations, 339 tables"
   ],
   "corrections": [
     "commit 3f3a869de5 says '13 entries NO_MODE (with the two existing keys of the diff)': the census listed eleven routes; thirteen was the diff line count"
   ],
   "open": [
-    "G3.3 first-half spec red: enrolment.batch.options.read, publication.grade.draft.cohort.read, identity.invitation.issue, identity.invitation.revoke (SchoolCapabilityGuard); publication.grade.history.read, publication.grade.published.read (in-handler academic admission); platform.tenant.subscription_activate, platform.tenant.activation_offers_read, identity.platform_administrator.invitation_issue (platform operator); auth.bff.setup_complete, finance.provider.callback (no principal guard); a separate builder owns the spec",
     "control_plane_audit_facts records jurisdiction record ids with no tenant column (reviewer follow-up, older table)",
     "reviewer follow-up: ON DELETE CASCADE on the tenant tables meets the append-only trigger; the repair states removal is refused (feature 24 LC-008)",
     "wave verifier follow-ups remain as written in its report, the high one (erasure ignores holds) included"

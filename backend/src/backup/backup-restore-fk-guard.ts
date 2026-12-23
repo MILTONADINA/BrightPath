@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Cross-tenant FK guard for backup restore.
@@ -97,6 +98,7 @@ export async function assertRestoreFksInTenant(
   rows: Record<string, unknown>[],
   tenantId: string,
 ): Promise<void> {
+  requireTenantId(tenantId);
   const columns = FK_PARENTS[table];
   if (!columns) return;
   assertAliasesAgree(table, rows);

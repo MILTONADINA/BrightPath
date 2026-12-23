@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { LIVE_CASCADE_CHILDREN } from '../academic/live-cascade-children.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
@@ -300,6 +301,7 @@ export async function assertNoCascadeWipe(
   parents: readonly string[],
   handled: ReadonlySet<string>,
 ): Promise<void> {
+  requireTenantId(tenantId);
   const client = prisma as Record<string, CountDelegate | undefined> &
     RawCapableClient;
   const tables = cascadeExposure(parents, handled);

@@ -1,6 +1,7 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import { BackupExportResult } from './backup.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
 import { assertRestoreFksInTenant } from './backup-restore-fk-guard';
@@ -56,6 +57,7 @@ export class BackupRestoreService {
     clearedTables: string[];
     totalRecords: number;
   }> {
+    requireTenantId(tenantId); // INV-TENANCY-012: before any query or delete
     this.validateEnvelope(tenantId, backup);
 
     // FAIL LOUDLY on partial restore. If the backup carries non-empty tables we

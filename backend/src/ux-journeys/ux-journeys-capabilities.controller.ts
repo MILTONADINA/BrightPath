@@ -29,7 +29,7 @@ import {
 } from './dto/ux-journeys-capabilities.dto';
 import {
   UxJourneysCapabilitiesService,
-  type PlatformViewer,
+  type ProjectionViewer,
 } from './ux-journeys-capabilities.service';
 
 @ApiTags('Capabilities')
@@ -63,8 +63,7 @@ export class UxJourneysCapabilitiesController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { tenantId, userId } = uxJourneysViewerOf(req);
-    const viewer =
-      tenantId === null ? await this.platformViewer(req) : undefined;
+    const viewer = await this.viewerOf(req, tenantId);
     if (viewer)
       return this.capabilities.project(tenantId, userId, query, null, viewer);
     const school = await this.actingSchool(req);
@@ -74,15 +73,16 @@ export class UxJourneysCapabilitiesController {
   }
 
   /**
-   * FR-009b: a support session is answered nothing; otherwise the role rows of
-   * this request's own snapshot, the ones RolesGuard reads. A snapshot that
-   * cannot be taken gives no rows, so a role-ruled id is withheld.
+   * FR-009b/c: a support session is marked. For a tenant-less caller, the role
+   * rows of this request's own snapshot, the ones RolesGuard reads; a snapshot
+   * that cannot be taken gives no rows, so a role-ruled id is withheld.
    */
-  private async platformViewer(
+  private async viewerOf(
     req: AuthenticatedRequest,
-  ): Promise<PlatformViewer | undefined> {
+    tenantId: string | null,
+  ): Promise<ProjectionViewer | undefined> {
     if (isImpersonatedRequest(req)) return { impersonated: true };
-    if (!this.prisma) return undefined;
+    if (tenantId !== null || !this.prisma) return undefined;
     try {
       const snapshot = await requestAuthorizationSnapshot(this.prisma, req);
       return { roleRows: snapshot?.roleRows ?? [] };

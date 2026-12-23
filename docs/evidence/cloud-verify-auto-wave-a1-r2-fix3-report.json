@@ -1,0 +1,58 @@
+{
+  "verdict": "ACCEPT",
+  "head": "38ea742a31f66f41af28aa3423aec7adf172d651",
+  "diff": "19c5a9d5c616f8efe85231c6a3f0d8300900150d...38ea742a31f66f41af28aa3423aec7adf172d651: hod-staff-courses.helper.ts, its new spec file and the repair report",
+  "criteria": [
+    {
+      "criterion": "unbounded-queries passes",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8353 backend files, 1720 findMany calls, zero unbounded",
+      "judgment": "The pass comes from the top-level take. The helper has no prisma-scan-allow-unbounded marker, and the diff changes no script or baseline."
+    },
+    {
+      "criterion": "The repaired read in hod-staff-courses.helper.ts cannot silently cut its rows",
+      "command": "pnpm --filter backend exec jest src/hod/hod-staff-courses.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 passed, 1 total",
+      "judgment": "take is the count of distinct subject ids in the `in` list. subjects.id is the primary key (schema.prisma model subjects, subjects_pkey), so no more rows than that can match. The early return on an empty assignment list means take is never 0. The tenant predicate is kept. The one Prisma client extension rewrites only the assessments delegate. The assignment list feeding the read comes from everyRow pages, which return every row or refuse at 200,000, so the bound also has a fixed ceiling (INV-TRUTH-006)."
+    },
+    {
+      "criterion": "Other spec files that call into this helper file",
+      "command": "pnpm --filter backend exec jest src/hod/subject-assignments/subject-assignment.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "criterion": "Other spec files that call into this helper file",
+      "command": "pnpm --filter backend exec jest src/departments/school-records/school-record.edges.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "criterion": "The repaired query on the real Prisma client over the migration chain (PGlite, no Docker)",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/hod/subject-assignments/subject-assignment.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total",
+      "note": "The run also logged 'Postgres idle client error: Connection terminated unexpectedly' from the pool error handler; the suite passed."
+    },
+    {
+      "criterion": "The changed surface compiles",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "tsc exit 0"
+    },
+    {
+      "criterion": "god-files passes (required before a push)",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8244 source files scanned with four per-tree floors"
+    }
+  ],
+  "wave_rulings": {
+    "i": "Not applicable: the diff adds or changes no catalogue entry.",
+    "ii": "Not applicable: the diff adds or changes no route.",
+    "iii": "Not applicable: the diff changes no guard test.",
+    "iv": "Not run, see not_done."
+  },
+  "findings": [],
+  "follow_ups": [],
+  "not_done": [
+    "The failing line before the repair was not reproduced: no revert or mutant was run (owner order). Read statically, the new assertion expects take 2 and two ids, while the old read passed three ids and no take, so it would have failed.",
+    "No gate section was run although wave ruling (iv) asks for it: the owner order in the rules file forbids gate sections and wins. The only new file under backend/src is a spec that creates no table.",
+    "hod-department-staff.service.spec.ts, which the repair report also lists, was not run: it does not import this helper file."
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "verdict": "DONE",
+  "job": "cloud-security-ops-fix2-20261222",
+  "base": {
+    "branch": "feature/cloud-security-ops-fix1-20261222",
+    "head": "c083abc60653c4aac5788a4418e920826e1ff4ed"
+  },
+  "branch": "feature/cloud-security-ops-fix2-20261222",
+  "repair_round": "2 of at most 2",
+  "summary": "The three listed findings (all low; F14, F15, F16 of the verifier's numbering) are closed, each with a test. No product TypeScript changed: one additive migration, one spec sentence and tests. Nothing is admitted, enabled or activated. No pull request, no merge.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/security-ops/security-governance-persistence.repo-contract.test.ts: 'refuses a version row no publication claims: %s (F1)' (10 cases), 'refuses the row at a real commit too and keeps nothing (F1)', 'commits a version with its publication under the backend role (F1)'",
+      "failing_line": "Expected pattern: /no publication/  Received string: \"accepted\"  (Tests: 10 failed, 44 passed, 54 total)",
+      "passing_line": "Tests: 64 passed, 64 total (56 of 56 at the F1 commit)",
+      "commit": "2e67a3b2",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "closed",
+      "test": "security-profile-lifecycle.service.spec.ts: 'refuses a stale draft as stale before judging its strength (F2)'; redirect-allowlist-lifecycle.service.spec.ts: 'refuses a draft when a newer version leaves the next number free (F2)'; governed-record.helper.spec.ts: 'a page asked for %s holds at most %s'; backend/src/security-ops/security-governance-persistence.repo-contract.test.ts: 'refuses truncate of %s by its own guard (F2)'",
+      "failing_line": "one guard removed at a time: profile stale check 'Tests: 1 failed, 29 passed, 30 total'; redirect stale check 'Tests: 1 failed, 35 passed, 36 total'; page cap 'Tests: 2 failed, 14 passed, 16 total'; each of the four draft no_truncate triggers 'Tests: 1 failed, 63 passed, 64 total'",
+      "passing_line": "guards restored: Tests: 82 passed, 82 total (three unit files); Tests: 64 passed, 64 total (persistence proof)",
+      "commit": "e6df7598",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/common/security-content/governed-spec-typing.spec.ts: '%s asserts no type away' (11 files), 'sees an erasing assertion however it is written'; governed-record.helper.spec.ts: 'gives its transaction back when a spy on it is restored'",
+      "failing_line": "+ \"104: }) as never;\"  (the six casts, five files; Tests: 5 failed, 6 passed, 11 total). Follow-ups after the gatekeeper review: scan control 'Tests: 1 failed, 11 passed, 12 total' with the text match; composite forms and the spy restore 'Tests: 2 failed, 28 passed, 30 total'",
+      "passing_line": "Tests: 30 passed, 30 total (scan and helper specs); piece folders 1778 passed",
+      "commit": "ae410f7d, f0a5321f, 631997db",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC2 (F1)",
+      "clause": "feature 33 FR-016, sentence added first: the database refuses, at commit, a version row no publication of its exact tenant, school and key claims",
+      "test": "backend/src/security-ops/security-governance-persistence.repo-contract.test.ts :: refuses a version row no publication claims",
+      "red": "Received string: \"accepted\"",
+      "green": "Tests: 64 passed, 64 total",
+      "code": "supabase/migrations/20261223002007_governed_version_publication_required.sql"
+    },
+    {
+      "criterion": "AC2, AC5, AC6 (F2)",
+      "clause": "feature 33 FR-016 (stale publication refused; no truncate) and AC5 (100 at most)",
+      "test": "see findings F2",
+      "red": "see findings F2",
+      "green": "see findings F2",
+      "code": "guards unchanged: security-profile-publish.helper.ts:148, redirect-allowlist-publish.helper.ts:70, governed-record.helper.ts:169, migrations 20261223002000..002003"
+    },
+    {
+      "criterion": "F3",
+      "clause": "no functional clause: the job rule 'no casts'",
+      "test": "governed-spec-typing.spec.ts",
+      "red": "Tests: 5 failed, 6 passed, 11 total",
+      "green": "Tests: 30 passed, 30 total",
+      "code": "backend/src/common/security-content/governed-fake-db.spec-helper.ts"
+    }
+  ],
+  "design_choices": [
+    "F1 is closed in the database, not the readers: a reader that skipped unpublished rows would change what existing rows mean (FR-016 keeps them as they are). The check is a deferred constraint trigger because the publication's foreign key makes the version row come first. It fires on new rows only.",
+    "F2: the two platform stale checks are masked by the version unique key when the next number is taken, so their tests use a state where it cannot stand in (a stale and weaker draft; a free next number). The second is reachable only by writing to the database directly.",
+    "F3: the fake's proxy now stands on a constructed PrismaService, so its type needs no assertion, no any and no narrowing. Property access is answered by the fake; the service is never connected. A first form (Object.create plus instanceof) was rejected by the gatekeeper as a relabel and replaced."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [
+    {
+      "file": "backend/src/security-ops/security-governance-persistence.repo-contract.test.ts",
+      "test": "refuses in the database too a %s publisher who drafted it, or a forged drafter (security_retention_policy)",
+      "old": "fixture inserted retention version 90 with no publication, in its own transaction",
+      "new": "the version row travels in the same statement as the direct publication (CTE); the /two_people/ and /draft_fk/ expectations are unchanged"
+    },
+    {
+      "file": "security-retention-policies.service.spec.ts",
+      "test": "requires the capability of %s to draft it",
+      "old": "capability names typed as string[] and cast at the grant source",
+      "new": "typed as SecurityOperationsCapability; same values and same expectations"
+    },
+    {
+      "file": "four lifecycle specs",
+      "test": "the lost-intent cases that spy on $transaction",
+      "old": "db.client cast twice to be spied on",
+      "new": "db.client is typed; same spy and same expectation"
+    }
+  ],
+  "sibling_sweep": [
+    "F1: only the two school publishers and the profile publisher write these three tables (searched every file type outside node_modules). The redirect reader already reads publications, so it has no unpublished-row path.",
+    "F2: the entry procedure and retention stale checks are not masked (their next number is always free without the check), so their existing tests already fail without them; read from the code, not mutated here.",
+    "F3: security-incident-evidence.service.spec.ts, which predates this piece, has five assertions of its own (lines 36, 120, 123, 138, 229); the piece added none and it is not in the finding. Older auth-ceremonies specs carry 'as never' too. Both left.",
+    "The backend tsconfig excludes spec files, so 'tsc --noEmit' never type-checked them. A temporary config including the piece's specs passed (exit 0) and was removed."
+  ],
+  "owner_must_add": [
+    "RED until applied: supabase/migrations/tests/restore_note_dependencies.test.mjs (gate [73]), 2 of 7 tests. Run `node scripts/check-restore-note-dependencies.mjs --write`, which changes two revert-first lines of scripts/migration-review-declarations.json (outside this lane): the 20261110124437 note gains 20261223002007, 20261223002001 and 20261223002000; the 20261110124449 note gains 20261223002007 and 20261223002002. With that run in a throwaway worktree: restore-note dependencies 292 notes, 0 problems; 7 passed. Three of the five entries are already red on base c083abc6; 002007 adds the other two.",
+    "Everything the round 1 report lists under owner_must_add still stands.",
+    "Apply 20261223002007 with the rest of the block. It needs no code change and may go before or after the code.",
+    "A data-only restore of security_entry_procedures, security_retention_policies or security_profile_versions must load each row and its publication in one transaction, or disable the triggers. A full dump restore is unaffected because triggers are created after the data.",
+    "Any operator step that inserted a security_profile_versions row by hand is now refused. None is in the repository."
+  ],
+  "commits": [
+    "2e67a3b2 fix(db): refuse a version row that no publication claims (F1)",
+    "e6df7598 test(security-ops): cover the stale checks, the page cap and the draft truncate guards (F2)",
+    "ae410f7d test(security-ops): type the governed fake database and drop the six casts (F3)",
+    "f0a5321f test(security-ops): build the fake on a real service and scan assertions by syntax (F3); cover the applied page cap (F2)",
+    "631997db test(security-ops): restore a spy on the fake transaction; scan composite assertion types (F3)",
+    "plus the commit that adds this report"
+  ],
+  "piece_tests_last_lines": [
+    "jest src/security-ops src/common/session-custody src/common/security-content src/security (631997db): Test Suites: 171 passed, 171 total / Tests: 1778 passed, 1778 total",
+    "jest -c jest.repo-contract.config.js security-governance-persistence.repo-contract.test.ts (631997db): Tests: 64 passed, 64 total",
+    "jest src/onboarding src/auth/signup-intents src/communication/email/system-email src/queues (ae410f7d): Test Suites: 156 passed, 156 total / Tests: 1338 passed, 1338 total",
+    "jest src/release-catalogue release-operation-disabled src/common/validation separation-of-duty app.module src/common/errors (ae410f7d): Test Suites: 66 passed, 66 total / Tests: 929 passed, 929 total",
+    "all repo-contract (ae410f7d): Test Suites: 1 failed, 89 passed, 90 total / Tests: 1 failed, 579 passed, 580 total (boot-baseline-v2 'owner show produces exact baseline...', recorded on base 6224309197 by the verifier; not in this diff)",
+    "node --test supabase/migrations/tests/*.test.mjs without the postgres files (ae410f7d): # tests 1035 # pass 1030 # fail 5 (3 G3.4 preflight, unclassified tables; 2 restore-note, see owner_must_add)",
+    "tsc --noEmit --incremental false (631997db): exit 0; temporary spec config: exit 0; eslint --max-warnings=0 on the changed backend .ts files: exit 0"
+  ],
+  "checks": {
+    "pass": [
+      "check-migration-order --base origin/feature/cloud-security-ops-fix1-20261222: 743 migrations at HEAD, 1 added vs merge base",
+      "check-migration-only-ddl",
+      "check-migration-review",
+      "migration-credential-scan (749 migrations)",
+      "security-inventories --check",
+      "check-applied-schema-deps",
+      "scan-unapplied-schema-deps",
+      "check-vendored-baseline-freshness",
+      "check-spec-traceability",
+      "check-backend-jest-mount-scope",
+      "check-behavioural-proofs",
+      "check-tenancy-invariants (114 current / 114 recorded)",
+      "G3.4 preflight in a throwaway worktree with the owner items applied (4 tables classified, census 318): 321 of 321, 743 migrations, replay_failures=0, no new pin from 002007"
+    ],
+    "red_on_the_untouched_base_too": [
+      "check-migration-rls: the same 4 unclassified-no-tenant-id tables",
+      "preflight_g3_4_*: 3 of 3 fail on 'unclassified redirect_allowlist_version_drafts'",
+      "restore_note_dependencies: 2 of 7 fail on base c083abc6 (run there); this branch adds two entries to the same two notes"
+    ]
+  },
+  "independent_review": [
+    "verification-gatekeeper at ae410f7d: F1 PASS (13 guard removals each fail a test), F2 PASS (7 removals), F3 FAIL (the fake still relabelled an any); no expectation weakened.",
+    "verification-gatekeeper at f0a5321f: F3 PASS and the page-cap follow-up PASS; nine governed specs run with pg connect and query patched to throw, zero dials. It raised three low gaps: spy restore, composite assertion forms, reflection on the unused service.",
+    "631997db closes the first two with a failing test each and was NOT re-reviewed by the gatekeeper."
+  ],
+  "not_done": [
+    "Canonical backend verification and the finance Postgres regression: both need Docker, which this job does not use. Database proofs ran on PGlite. The *.postgres migration tests were not run.",
+    "Coverage, semgrep (not installed) and scripts/ci-local-gates.sh as a whole were not run. No product TypeScript changed.",
+    "The F1 guard proves a publication claims the key. It does not compare the version row's content with the draft, so a service-role writer who forges draft, publication and row together is not stopped.",
+    "The fake's delegates are not checked against Prisma's types, the assertion scan reads a hand-written file list, and reflection on the fake (getOwnPropertyDescriptor) reaches the unconnected service.",
+    "The verifier's follow_ups (five low or info items) are outside the listed findings and were not touched."
+  ]
+}

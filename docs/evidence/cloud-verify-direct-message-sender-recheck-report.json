@@ -1,5 +1,6 @@
 {
   "verdict": "ACCEPT",
+  "verdict_depends_on": "One judgement, open to the owner: follow_ups 2 (the legacy message edit route has no role or block check) is read as outside this piece and unreachable in a deployed runtime. If the CTO rules it part of FR-027, the verdict is FIX.",
   "head": "21da31cd0128f99a2aa744797e739d3bd04b649d",
   "code_head": "c384cccc74ff3980a64b9193dbb48fab9e400a11",
   "base_branch": "feature/cloud-direct-message-proof-fix4-20261222",
@@ -941,7 +942,7 @@
     {
       "n": 2,
       "severity": "medium",
-      "what": "Editing is not admission-checked. PATCH /conversations/messages/:messageId checks only tenant and authorship (conversation-message-guard.ts:11-49, conversation-message-history.helper.ts:72-87): no role, capability, block or restriction. By reading, a sender whose role has ended, or whom the recipient has since blocked, can rewrite the text of a message already delivered. It does not depend on the send grant. Not reachable in a deployed runtime today: the global ReleaseAdmissionGuard refuses every product route there (backend/src/common/guards/release-admission.guard.ts:95-127; app.module.ts:425). That guard reads no roles, so admitting messaging would open it. The other edit path (POST /messages/:messageId/versions) is disabled and role-checked. Outside this piece (an edit, not a send) and older than it, so it is not counted in findings."
+      "what": "Editing is not admission-checked. PATCH /conversations/messages/:messageId checks only tenant and authorship (conversation-message-guard.ts:11-49, conversation-message-history.helper.ts:72-87): no role, capability, block or restriction. By reading, a sender whose role has ended, or whom the recipient has since blocked, can rewrite the text of a message already delivered. It does not depend on the send grant. Not reachable in a deployed runtime today: the route is listed as unmapped (backend/release-catalogue-unmapped.baseline:1544), and ReleaseOperationGuard refuses a route with no compiled typed entry there (backend/src/common/guards/release-operation.guard.ts, reason NOT_COMPILED_TYPED_ENTRY). Read from the code and that list, not run against a deployment. Neither check reads roles, so mapping and admitting the route would open it. The other edit path (POST /messages/:messageId/versions) is disabled and role-checked. Outside this piece (an edit, not a send) and older than it, so it is not counted in findings."
     },
     {
       "n": 3,

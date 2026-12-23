@@ -4,6 +4,7 @@ import { validate } from 'class-validator';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
+import { steppedUp } from './testing/operator-write.spec-helper';
 import { requestDigest } from './cohort-profiles-schema';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileEvidenceController } from './profile-evidence.controller';
@@ -76,11 +77,14 @@ function harness(
         created_at: new Date('2026-11-12T00:00:00Z'),
       }),
   );
-  const access = new CohortProfilesAccessService({
-    platformGranted: (a: string, c: CohortProfileCapability) =>
-      Promise.resolve(granted.some(([x, y]) => x === a && y === c)),
-    tenantGranted: () => Promise.resolve(false),
-  });
+  const access = new CohortProfilesAccessService(
+    {
+      platformGranted: (a: string, c: CohortProfileCapability) =>
+        Promise.resolve(granted.some(([x, y]) => x === a && y === c)),
+      tenantGranted: () => Promise.resolve(false),
+    },
+    steppedUp,
+  );
   const controller = new ProfileEvidenceController(
     access,
     new ProfileBudgetsService(prisma as never),

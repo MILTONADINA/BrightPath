@@ -124898,7 +124898,18 @@
     "/api/v1/profile/claims": {
       "get": {
         "operationId": "ProfileClaimsController_read",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Target tenant, for a caller that has no tenant of its own",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -124947,7 +124958,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Availability claims of the caller tenant cohort profile (EVIDENCED / UNAVAILABLE)",
+        "summary": "Availability claims of one tenant cohort profile (EVIDENCED / UNAVAILABLE)",
         "tags": [
           "Cohort Profiles"
         ]
@@ -125075,7 +125086,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
           },
           "409": {
             "description": "PROFILE.INTENT.CONFLICT"
@@ -125159,7 +125170,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
           },
           "409": {
             "description": "PROFILE.INTENT.CONFLICT"
@@ -125377,7 +125388,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "409": {
             "description": "PROFILE.INTENT.CONFLICT"
@@ -125460,7 +125471,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -125537,7 +125548,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "404": {
             "description": "RELEASE.MANIFEST.NOT_FOUND"
@@ -125622,7 +125633,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "PROFILE.CAPABILITY.NOT_GRANTED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED or RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -125636,6 +125647,229 @@
         "summary": "Cohort membership, newest first (max 100 per page)",
         "tags": [
           "Release Control"
+        ]
+      }
+    },
+    "/api/v1/profile/locales/{locale}/evidence-submissions": {
+      "post": {
+        "operationId": "OperatorDraftsController_submitLocaleEvidence",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": true,
+            "in": "path",
+            "description": "BCP 47 language tag, e.g. en, en-GB, am-Ethi",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortProfilesLocaleAdmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesOperatorDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "PROFILE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit locale evidence for another operator to admit",
+        "tags": [
+          "Cohort Profiles"
+        ]
+      }
+    },
+    "/api/v1/ops/signal-inventory-drafts": {
+      "post": {
+        "operationId": "OperatorDraftsController_draftSignalInventory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortProfilesApproveSignalInventoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesOperatorDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "PROFILE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a signal inventory for another operator to approve",
+        "tags": [
+          "Cohort Profiles"
+        ]
+      }
+    },
+    "/api/v1/control/manifest-drafts": {
+      "post": {
+        "operationId": "OperatorDraftsController_draftManifest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortProfilesDraftManifestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesOperatorDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "PROFILE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a release manifest for another operator to admit",
+        "tags": [
+          "Cohort Profiles"
         ]
       }
     },
@@ -300282,6 +300516,54 @@
         "required": [
           "items",
           "next_cursor"
+        ]
+      },
+      "CohortProfilesOperatorDraftView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LOCALE_EVIDENCE",
+              "SIGNAL_INVENTORY",
+              "RELEASE_MANIFEST"
+            ]
+          },
+          "content_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "content_digest",
+          "created_at"
+        ]
+      },
+      "CohortProfilesDraftManifestDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Stable intent id; a replay with a different body is refused"
+          },
+          "manifest": {
+            "type": "string",
+            "description": "Exact manifest bytes (UTF-8 JSON text) as they will be signed",
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "intent_id",
+          "manifest"
         ]
       },
       "AssetStockMovementDto": {

@@ -37,9 +37,12 @@ describe('OrganizationService', () => {
     },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       upsert: jest.fn(),
       update: jest.fn(),
     },
+    // FR-071: the founder's actor row, read before it is written.
+    public_users: { findFirst: jest.fn(), createMany: jest.fn() },
     organizations: {
       findFirst: jest.fn(),
       findMany: jest.fn(),

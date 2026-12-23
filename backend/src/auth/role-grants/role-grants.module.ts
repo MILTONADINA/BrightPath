@@ -6,6 +6,20 @@ import {
   RoleGrantCohortProfilesGrants,
   RoleGrantTenancyLifecycleGrants,
 } from './role-grant-module-adapters';
+import {
+  NoOperatorRoster,
+  NoSchoolNominations,
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+  SCHOOL_NOMINATION_SOURCE,
+  TENANT_OWNER_RECORD_SOURCE,
+  TENANT_OWNER_STEP_UP_SOURCE,
+} from './authority-source.ports';
+import { AuthoritySourceResolver } from './authority-source.resolver';
+import { ManifestTransitionAuthority } from './manifest-transition-authority';
+import { PrismaOperatorRosterMark } from './operator-roster-mark.store';
+import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
+import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
 
 /** OWNER-GRANT-001 Option A role grants on the FEATURE-30 grant store. */
 @Module({
@@ -15,8 +29,25 @@ import {
     RoleGrantResolver,
     RoleGrantTenancyLifecycleGrants,
     RoleGrantCohortProfilesGrants,
+    // Feature 30 FR-046: each port refuses until its record owner binds it.
+    { provide: SCHOOL_NOMINATION_SOURCE, useClass: NoSchoolNominations },
+    // FR-070: the live owner record of the asked tenant.
+    { provide: TENANT_OWNER_RECORD_SOURCE, useClass: PrismaTenantOwnerRecords },
+    // FR-049: admits only an elevation of the acting session; no owner record,
+    // no authority.
+    {
+      provide: TENANT_OWNER_STEP_UP_SOURCE,
+      useClass: SessionElevationTenantOwnerStepUp,
+    },
+    { provide: OPERATOR_ROSTER_SOURCE, useClass: NoOperatorRoster },
+    // FR-056: durable and shared, so an older roster stays refused.
+    { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
+    AuthoritySourceResolver,
+    ManifestTransitionAuthority,
   ],
   exports: [
+    AuthoritySourceResolver,
+    ManifestTransitionAuthority,
     RoleGrantResolver,
     RoleGrantTenancyLifecycleGrants,
     RoleGrantCohortProfilesGrants,

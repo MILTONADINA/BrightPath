@@ -1132,9 +1132,11 @@ import 'package:brightpath_api/src/model/cohort_profiles_claim_cell_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_claim_text_block_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_claims_profile_ref_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_claims_view_dto.dart';
+import 'package:brightpath_api/src/model/cohort_profiles_draft_manifest_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_locale_admission_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_locale_checks_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_locale_journey_dto.dart';
+import 'package:brightpath_api/src/model/cohort_profiles_operator_draft_view.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_record_budget_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_signal_field_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_signal_label_dto.dart';
@@ -2947,6 +2949,7 @@ import 'package:brightpath_api/src/model/open_case_dto.dart';
 import 'package:brightpath_api/src/model/open_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/open_employment_investigation_dto.dart';
 import 'package:brightpath_api/src/model/open_roll_call_dto.dart';
+import 'package:brightpath_api/src/model/operator_drafts_controller_submit_locale_evidence201_response.dart';
 import 'package:brightpath_api/src/model/ops_journey_signal_view.dart';
 import 'package:brightpath_api/src/model/ops_journey_signals_view.dart';
 import 'package:brightpath_api/src/model/ops_signal_drop_count_view.dart';
@@ -6370,9 +6373,11 @@ part 'serializers.g.dart';
   CohortProfilesClaimTextBlockDto,
   CohortProfilesClaimsProfileRefDto,
   CohortProfilesClaimsViewDto,
+  CohortProfilesDraftManifestDto,
   CohortProfilesLocaleAdmissionDto,
   CohortProfilesLocaleChecksDto,
   CohortProfilesLocaleJourneyDto,
+  CohortProfilesOperatorDraftView,
   CohortProfilesRecordBudgetDto,
   CohortProfilesSignalFieldDto,
   CohortProfilesSignalLabelDto,
@@ -8185,6 +8190,7 @@ part 'serializers.g.dart';
   OpenConfiguredSessionDto,
   OpenEmploymentInvestigationDto,
   OpenRollCallDto,
+  OperatorDraftsControllerSubmitLocaleEvidence201Response,
   OpsJourneySignalView,
   OpsJourneySignalsView,
   OpsSignalDropCountView,

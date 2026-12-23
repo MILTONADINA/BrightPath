@@ -97,6 +97,17 @@ export class ProfileLocaleAdmissionView {
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
 }
 
+/** A stored operator draft (operator-drafts.service.ts); never its content. */
+export class CohortProfilesOperatorDraftView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({
+    enum: ['LOCALE_EVIDENCE', 'SIGNAL_INVENTORY', 'RELEASE_MANIFEST'],
+  })
+  kind!: string;
+  @ApiProperty({ type: String }) content_digest!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+}
+
 /** `MANIFEST_LIST_SELECT` (release-control-read.helper.ts); never bytes or signatures. */
 class ReleaseManifestCoreView {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

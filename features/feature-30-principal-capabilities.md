@@ -178,6 +178,108 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - A custom role composes a grant forbidding a safeguarded purpose with an allowing grant: the explicit denial wins.
 - The MFA/step-up condition is removed from a protected operation by misconfiguration: the operation denies (missing metadata fails closed).
 
+## Authority Sources Outside the First-School Grant List
+
+The first-school grant list (OWNER-GRANT-001 option A, `backend/src/auth/role-grants/first-school-role.catalogue.ts`) stays closed and unchanged. The capabilities below are asserted by routes and services but no first-school role contains them. They resolve through a separate source. Building the source enables, admits and activates nothing.
+
+- **FR-040 (closed map)**: The backend MUST keep one closed map naming, for each capability in the table below, its holder class and scope. A capability in neither this map nor the first-school list resolves to no authority. Role names, rank and administrator standing grant none of them.
+
+| Capability | Holder class | Scope |
+| --- | --- | --- |
+| `research.ethics.approve`, `research.supervisor.assign`, `research.result.issue`, `research.examiner.appoint`, `research.grant.issue` | SCHOOL_NAMED (one nomination family per capability) | SCHOOL |
+| `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.slug.claim`, `tenant.domain.claim`, `tenant.lifecycle.read`, `tenant.delete` | TENANT_OWNER | TENANT |
+| `profile.claims.read` | PLATFORM_OPERATOR | TENANT (the caller's own verified tenant) |
+| `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit`, `release.manifest.transition`, `release.manifest.read`, `release.cohort.read`, `saas.suspend`, `saas.trial.start`, `saas.catalog.manage`, `saas.catalog.approve` | PLATFORM_OPERATOR | PLATFORM |
+
+- **FR-041 (school-named holder)**: A SCHOOL_NAMED capability passes only on a nomination of that person, for that family, in that tenant and leaf school, made by a different person of that same school, whose window has started and not ended and which is not revoked. Self-naming, an expired or future window, revocation, a sibling school and another tenant are each refused.
+- **FR-042 (tenant owner)**: A TENANT_OWNER capability passes only for the person recorded as the owner of that tenant at sign-up (record not ended) who also holds a second-factor step-up for that tenant and capability that is in its window and at most 15 minutes old. An administrator, a platform operator and the owner of another tenant are refused.
+- **FR-043 (platform operator)**: A PLATFORM_OPERATOR capability passes only for a live profile with no tenant (FR-052), named for that exact capability by an entry of an operator roster record that verifies against the release boot-policy trust anchors (an unrevoked `OWNER_APPROVER` key, schema `brightpath.platform-operator-roster.v1`). No roster, no anchors, a bad signature, an altered or expired record and a revoked, expired or future entry are each refused. A platform-operator role grant alone confers none of them.
+- **FR-044 (no self-approval)**: Where the source is told who drafted the item, an approving capability MUST be refused to that drafter.
+- **FR-045 (target binding)**: A source MUST refuse where the enforcement point does not supply the target tenant (or school) and the server cannot derive it from a route that binds it to the caller's verified tenant. It MUST NOT substitute the caller's own tenant for a tenant named in the request path.
+- **FR-046 (refusing ports)**: Nominations, owner records, step-ups and the roster are read through ports whose default answers nothing. A port that fails refuses. Public refusal codes stay those of the consumer: `LIFECYCLE.OPERATION.NOT_GRANTED`, `PROFILE.CAPABILITY.NOT_GRANTED`, `RESEARCH.AUTHORITY.MISSING`.
+- **FR-047 (release and denial record)**: A source never admits an operation to a release runtime: the release-admission guard refuses these routes until the catalogue admits them. A source refusal is logged with the capability and a closed reason only, never with a person, tenant, school or payload.
+- **FR-048 (delete)**: `tenant.delete` gets authority only. Its effect stays refused (`RELEASE.OPERATION.DISABLED`); unpaid tenants are read-only with export.
+
+### Acceptance criteria (FR-040 to FR-048)
+
+- **AS-AC1**: Each mapped capability has one holder class and scope; an unmapped capability is refused; the first-school list is byte-for-byte unchanged.
+- **AS-AC2**: A live nomination by another person of the school admits; each FR-041 refusal fails its test when its check is removed.
+- **AS-AC3**: The recorded owner with a fresh step-up is admitted; no step-up, a stale one, an administrator, an operator and another tenant's owner are refused.
+- **AS-AC4**: A verified roster entry admits; each FR-043 refusal and the drafter's own approval are refused.
+- **AS-AC5**: Per capability: the granted holder is admitted, an ungranted caller and a revoked holder are refused with the consumer's code, and a repeated check writes nothing.
+- **AS-AC6**: In a release runtime every route that asserts one of these capabilities is refused; a source denial is logged without identifiers.
+
+### Routes, step-up and roster order (FR-049 to FR-054)
+
+These clauses narrow FR-042, FR-043 and FR-045 and are applied with them.
+
+- **FR-049 (step-up purpose and acting request)**: `school.create`, `school.archive`, `tenant.cancel` and `tenant.delete` MUST take the tenant-scope elevation purpose `TENANT_LIFECYCLE`; `saas.suspend`, `saas.trial.start`, `saas.catalog.manage` and `saas.catalog.approve` MUST take the platform-scope purpose `PLATFORM_TENANT_LIFECYCLE`. Every route that asserts one of the eight MUST pass the acting request to the authority check. The owner's step-up (FR-042) MUST be read from the `TENANT_LIFECYCLE` elevation of the acting session only; without a request it is refused. A platform purpose is honoured at use only for a principal that also holds a live platform-operator grant (INV-AUTHZ-044), so a rostered operator needs both to perform a stepped-up operation.
+- **FR-050 (tenant in the path)**: The cancellation, deletion-plan and lifecycle-timeline routes MUST refuse with `LIFECYCLE.OPERATION.NOT_GRANTED`, before any read, a path tenant that is not the caller's verified tenant, and MUST ask the source about that tenant. They carry no role-name gate: authority comes from the source alone. The effect of `tenant.delete` stays refused (FR-048).
+- **FR-051 (drafter at the approval check)**: The check for a manifest transition MUST resolve the drafter from the stored record (the person who admitted the manifest), and MUST refuse that person, an unknown manifest and an unreadable drafter. A check that is given no drafter for a transition MUST NOT admit.
+- **FR-052 (operator tenant parameter)**: A platform operator has no tenant of its own, so the roster holder class MUST refuse a profile that has one. `profile.claims.read` MUST accept an explicit `tenant_id` (a UUID) from a caller with no tenant; a caller with a tenant who names another tenant is refused.
+- **FR-053 (roster order)**: A roster body MUST carry a positive integer `sequence` inside the signed bytes. Once a roster verifies, the highest verified sequence and that roster's digest are the mark; a roster below the mark, or another roster at the same sequence, MUST be refused even while unexpired. The mark is read and raised through a port shared by all instances; an unknown mark refuses.
+- **FR-054 (profile reads)**: The caller-tenant read and the operator-profile read MUST each be their own query with its own tenant predicate. The caller-tenant read MUST predicate the verified tenant of the acting request; without a request there is no caller tenant and the capability is refused.
+
+- **AS-R2-AC1**: For each route of the eight capabilities, a granted holder with a fresh step-up of the required purpose is admitted; no elevation, the other scope's purpose and a removed request are refused.
+- **AS-R2-AC2**: On each tenant-owner route the owner is admitted for their own tenant; another tenant in the path, another person and a role label are refused; delete execution of a granted owner answers `RELEASE.OPERATION.DISABLED`.
+- **AS-R2-AC3**: The manifest's admitter cannot transition it; another rostered operator can; an unknown manifest is refused.
+- **AS-R2-AC4**: A tenant-less rostered operator reads the named tenant; a tenant caller naming another tenant and an unrostered caller are refused.
+- **AS-R2-AC5**: After sequence 2 verifies, sequence 1 is refused while unexpired; an unknown mark refuses.
+- **AS-R2-AC6**: The tenancy check reads both profile queries and its recorded debt does not grow.
+
+### Call sites, durable roster order and drafters (FR-055 to FR-059)
+
+These clauses narrow FR-042, FR-044, FR-051 and FR-053 and are applied with them.
+
+- **FR-055 (every owner route passes the request)**: The school rename, school move (the move and its topology read), staff transfer, slug-claim and domain-claim routes MUST pass the acting request to the authority check, so the owner record and the fresh `TENANT_LIFECYCLE` step-up are read for them. Without it they refuse. A route role label only narrows and never grants.
+- **FR-056 (durable roster mark)**: The roster mark MUST be kept in a tenant-less, append-only control-plane table that survives a restart and is shared by all instances (row security on, client roles granted nothing), read and raised inside one transaction. Only a write path raises it, and only after the roster signature verified. A read path never writes, and admits only the roster that is exactly the recorded mark: with no mark, a newer roster not yet recorded, an older roster or another roster at the same sequence it refuses.
+- **FR-057 (transition route)**: `POST control/manifests/:id/transitions` MUST ask the drafter-aware transition check about its target manifest, and answer `PROFILE.CAPABILITY.NOT_GRANTED` unless it returns true.
+- **FR-058 (research source)**: The research capability check MUST also consult the school-named source (FR-041). A recorded current research grant keeps its effect. A source that is absent, fails or answers anything but `true` adds no authority.
+- **FR-059 (no approval without a drafter)**: `research.ethics.approve`, `profile.locale.admit`, `ops.signal_inventory.approve`, `release.manifest.admit` and `release.manifest.transition` MUST NOT be admitted by the source unless a stored record names the drafter and the drafter is another person. Where no such record exists the source refuses everyone.
+
+- **AS-R3-AC1**: On each route of FR-055 the recorded owner is admitted after step-up, and is refused with no elevation or when the request is not passed.
+- **AS-R3-AC2**: After a restart an older roster, a different roster at the same sequence and an unreadable mark are refused; a read never writes a mark; client roles cannot read or write the table and nobody can change or delete a row.
+- **AS-R3-AC3**: The admitter of a manifest gets `PROFILE.CAPABILITY.NOT_GRANTED` on every transition of it; another rostered operator passes.
+- **AS-R3-AC4**: A live school nomination holds the research capability; no source, a failing source and a non-`true` answer do not.
+- **AS-R3-AC5**: Each capability of FR-059 is refused to a rostered or named person when no drafter is given.
+
+### Owner view, operator step-up, drafter records and roster rules (FR-060 to FR-068)
+
+These clauses narrow FR-041, FR-043, FR-044, FR-049, FR-050, FR-051, FR-053, FR-056 and FR-059 and are applied with them.
+
+- **FR-060 (owner view of lifecycle records)**: The lifecycle timeline and every deletion-plan response given to the tenant owner (create, read, execute) MUST carry no actor identity other than the reader's own, no free-text reason of an event the reader did not perform, and no legal-hold reference. A platform operator's view carries all three. The view is chosen by the reading path, never by a role label or a request value: every owner-facing route applies the owner view to the record the service answers. Stored rows are not changed: a plan still records the hold reference.
+- **FR-061 (platform step-up on operator writes)**: `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit` and `release.manifest.transition` MUST, after the grant, require a fresh `PLATFORM_TENANT_LIFECYCLE` elevation of the acting session. That purpose is honoured only for a principal that also holds a live platform-operator grant (INV-AUTHZ-044). Without it the operation is refused with `LIFECYCLE.STEP_UP.REQUIRED` and has no effect. Reads are unchanged.
+- **FR-062 (drafter records)**: Three operations store who drafted exactly what, in an append-only control-plane record: locale evidence (`profile.locale.submit`), a signal inventory draft (`ops.signal_inventory.draft`) and a manifest draft (`release.manifest.draft`). The record binds a digest of the exact content the approval takes: the approval request without its intent id (with its locale, for a locale), or the signed manifest bytes. Each of these three capabilities is rostered on its own; it confers no approval and an approval capability confers no submission. Storing a draft admits nothing.
+- **FR-063 (approval takes the stored drafter)**: Locale admission, inventory approval and manifest admission MUST pass the stored drafter of the exact content to the source. They are refused to every person who stored a draft of that content, and refused when no draft of it is stored or the record cannot be read. No request field names a drafter. A manifest transition is refused to the admitter (FR-051) and to every person who stored a draft of that manifest (FR-044).
+- **FR-064 (research ethics drafter)**: Research ethics approval MUST be refused to the project's researcher (the account of the enrolled student, `students.profile_id`) and to a protocol submitter (`research_proposal_versions.actor_id` of a `submitted` transition, read as `staff.user_id`), whatever grant row or nomination they hold. A project that stores neither is refused with `RESEARCH.AUTHORITY.MISSING` and reason `DRAFTER_UNKNOWN`. Revocation is not an approval (FR-059 names approval only): it only narrows what may be collected (feature 77 FR-007), so whoever holds `research.ethics.approve`, by grant row or nomination, MUST be able to revoke, with or without a stored drafter.
+- **FR-065 (roster target)**: The signed roster body MUST carry `target`, a deployment target. It verifies only when the installed boot policy names exactly one deployment target and the two are equal; a roster for another target, or with none, is unverified and does not raise the mark.
+- **FR-066 (malformed nomination)**: A nomination whose `namedBy` is missing, empty or not a string MUST be refused.
+- **FR-067 (what a write path may record)**: A roster is recorded only for a caller it names in some entry, current or not, and only when its `sequence` is at most 1000 above the recorded mark (above 0 when none is recorded). A higher sequence is refused and not recorded, so no single roster can exhaust the order and a later roster always supersedes. A caller the roster does not name is refused without touching the mark.
+- **FR-068 (nomination read)**: The school-nomination port MUST receive the tenant id and the school id of the question, so its binder predicates both.
+- **FR-069 (no self-appointment)**: An examiner appointment and a research supervisor assignment MUST be refused when the appointee is the acting person: the staff row of the acting account, or the account id itself. Ids are compared without regard to letter case, as the store compares them, and so is the examiner's comparison with the project supervisor. The refusal is the operation's not-eligible code, writes no appointment and is audited.
+
+- **AS-R4-AC1**: The owner's timeline and plan responses carry no other actor id, no other person's reason and no hold reference; the operator view carries all three; the stored plan item keeps the reference.
+- **AS-R4-AC2**: Each operation of FR-061 is admitted with the elevation and refused without it; a principal without the operator grant is refused; the reads need none.
+- **AS-R4-AC3**: On the replayed migration chain, each draft is stored; its drafter is refused; another rostered operator is admitted; content with no draft is refused; rows cannot be changed or deleted and client roles hold no right.
+- **AS-R4-AC4**: The researcher and a protocol submitter are refused; another holder is admitted; a project with neither is refused.
+- **AS-R4-AC5**: A badly signed roster of a higher order is refused and the earlier roster is still admitted; `tenant.cancel` is not held through a request that names no tenant of its own.
+- **AS-R4-AC6**: A roster for another target or with none is refused without raising the mark; a malformed `namedBy` is refused.
+- **AS-R4-AC7**: A sequence 1000 above the mark is recorded and 1001 above is not; after the largest integer is offered, the next roster is still admitted; a stranger moves no mark; the nomination port receives the tenant id; a named ethics officer revokes a project that stores no drafter.
+- **AS-R4-AC8**: A granted holder who names their own staff row or account id, in any letter case, as examiner or supervisor is refused with no appointment and one denial record; the supervisor written in capitals is still refused as examiner; another person is admitted.
+
+### Tenant owner record (FR-070, FR-071)
+
+These clauses define the record FR-042 reads.
+
+- **FR-070 (the owner record)**: The owner of a tenant MUST be read from a stored record of tenant, owner person, source, recorded instant and end instant. A tenant holds at most one live record. Row security is on, client roles hold no right, and the backend role may only read and add: no row is changed or removed, so nothing writes the end instant until an ownership transfer is specified. The read predicates the tenant. No record, an ended record and an unreadable record refuse every TENANT_OWNER capability. No role label, administrator standing or existing data creates a record, and nothing backfills one.
+- **FR-071 (who writes it)**: Exactly two writes create a record. School and group sign-up write it for the founder, in the transaction that creates the tenant. Operator provisioning names the owner through the bootstrap invitation: accepting a school-administrator invitation whose contact digest matches the committed provisioning intent's stored bootstrap-owner hash writes it in the acceptance transaction, and counts as at sign-up. That write happens only while the tenant has no record at all. Platform tenant creation and an owner-network child name no owner, so they have no record. Sign-up MUST also leave the founder a `public.users` row in the new tenant: every write that names the founder as its actor references it.
+
+- **AS-R5-AC1**: On the replayed migration chain, school sign-up with and without an institution level, and group sign-up, each leave exactly one live record naming the founder, written by the transaction that created the tenant, and a `public.users` row for the founder in that tenant.
+- **AS-R5-AC2**: Accepting the bootstrap-owner invitation writes the record, also after that invitation is withdrawn and another is issued to the same contact; an invitation to any other contact writes none; a tenant that already has a record keeps it.
+- **AS-R5-AC3**: A tenant created by platform tenant creation has no record and its owner routes refuse; the owner of one tenant is refused on another; an administrator or owner role label without the record is refused.
+- **AS-R5-AC4**: For each of `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.lifecycle.read`, `tenant.slug.claim` and `tenant.domain.claim`, the founder recorded by sign-up is admitted after the step-up and the route stores or answers the real outcome.
+- **AS-R5-AC5**: The table refuses a second live record and any change or removal by the backend role, and grants client roles nothing.
+
 ## Success Criteria
 
 - **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.

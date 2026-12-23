@@ -39,6 +39,7 @@ describe('claim controllers', () => {
       expect(authority.assertGranted).toHaveBeenCalledWith(
         ACTOR,
         'tenant.domain.claim',
+        req(),
       );
       expect(domains.verify).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
       expect(domains.rotate).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
@@ -85,6 +86,7 @@ describe('claim controllers', () => {
       expect(authority.assertGranted).toHaveBeenCalledWith(
         ACTOR,
         'tenant.slug.claim',
+        req(),
       );
       expect(slugs.confirm).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);
       expect(slugs.release).toHaveBeenCalledWith(TENANT, CLAIM, ACTOR, dto);

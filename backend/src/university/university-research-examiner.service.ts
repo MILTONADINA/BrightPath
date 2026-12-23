@@ -119,17 +119,30 @@ export class UniversityResearchExaminerService {
       select: { person_id: true },
       take: 100,
     });
-    const verdict = evaluateExaminerAppointment(
-      toExaminerRule(ruleRow),
-      {
-        examinerId: dto.examiner_id,
-        // No detection source is named in the spec: only declared relations are checked.
-        detectedRelatedPersonIds: [],
-        declaredRelatedPersonIds: declarations.map((row) => row.person_id),
-        external: dto.external,
-      },
-      { studentId: project.studentId, supervisorId: project.supervisorId },
-    );
+    // A uuid column ignores letter case, so the comparisons here do too. The
+    // staff read names no school on purpose: the appointer's row at another
+    // school is still the appointer (FR-069).
+    const examinerId = dto.examiner_id.toLowerCase();
+    const account = userId.toLowerCase();
+    const appointee = await tx.staff.findFirst({
+      where: { id: examinerId, tenant_id: tenantId },
+      select: { user_id: true },
+    });
+    const self =
+      examinerId === account || appointee?.user_id.toLowerCase() === account;
+    const verdict = self
+      ? { ok: false as const, code: 'SELF_APPOINTMENT' }
+      : evaluateExaminerAppointment(
+          toExaminerRule(ruleRow),
+          {
+            examinerId,
+            // No detection source is named in the spec: only declared relations are checked.
+            detectedRelatedPersonIds: [],
+            declaredRelatedPersonIds: declarations.map((row) => row.person_id),
+            external: dto.external,
+          },
+          { studentId: project.studentId, supervisorId: project.supervisorId },
+        );
     if (!verdict.ok) {
       await tx.audit_logs.create({
         data: {
@@ -150,7 +163,7 @@ export class UniversityResearchExaminerService {
         tenant_id: tenantId,
         organization_id: project.organizationId,
         project_id: project.id,
-        examiner_id: dto.examiner_id,
+        examiner_id: examinerId,
         external: verdict.external,
         rule_version: ruleRow?.version ?? 0,
         appointed_by: userId,

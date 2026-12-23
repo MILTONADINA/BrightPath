@@ -1,0 +1,90 @@
+{
+  "verdict": "FIX",
+  "head": "46ab6f1fc489dce652f64828276daada533654a3",
+  "diff_judged": "526a45680d..46ab6f1fc4",
+  "criteria": [
+    {
+      "id": "1 RULE C (BM-142): year-wide line once per learner, policy, academic year and item",
+      "holds": false,
+      "evidence": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts:22-64; finance-obligation-issue.helper.ts:101-117 and :131; finance-obligation-read.helper.ts:108; apps/portal/src/pages/finance/collection/obligation-refusals.ts:35",
+      "detail": "Holds for an unchanged item: route cases cover year-then-term, term-then-year, two terms and another policy. The batch result carries already_billed_lines, the portal row names them, and nothing left is existing_obligation, never a zero invoice. It fails for an item that was superseded: see finding F1.",
+      "two_batches_at_once": "Two obligation batches cannot both bill (code reading). issue.helper.ts:131 takes the tenant finance advisory lock as the first statement of each item transaction, no isolation level is set, so the later reads see the winner's committed invoice. No spec test runs two connections at once (PGlite is one connection). A supersede racing a batch is not covered by that lock: see F1."
+    },
+    {
+      "id": "2 NOTE: structure lines are year-wide; a price edit cannot rebill a billed item",
+      "holds": false,
+      "evidence": "finance-fee-item-rules.helper.ts:134-160; finance-fee-item-write.helper.ts:79 and :216; finance-obligation-billed.helper.ts:29-38",
+      "detail": "A supersede AFTER an issued obligation is refused (409), checked across the whole lineage. A supersede BEFORE the first bill is allowed, the published version still bills the old row, and the successor row then bills the same learner again. See F1 and term_consequence."
+    },
+    {
+      "id": "3 PREVIEW EQUALS PUBLICATION",
+      "holds": true,
+      "evidence": "backend/src/finance/fee-policy-lines.helper.ts:152-191; fee-policy.service.ts:125; fee-policy-list.helper.ts:40; fee-policy-publish.service.ts:141-158",
+      "detail": "I could not make them differ for the same stored data: single read, list and publish use one builder with the same predicates and the same id order, structures-only drafts included; a missing fee sets preview_incomplete with names only and publish refuses 400 with the same names; another school's fee is reported without its name. They CAN differ across time for a structure (follow-up P1)."
+    },
+    {
+      "id": "4 FR-019.a states the guarantee for obligation batches and names the legacy bulk route as outside",
+      "holds": true,
+      "evidence": "features/feature-19-finance-collection.md:144",
+      "detail": "Both are stated (BM-140, BM-142). The text says 'per ... item'; the code identifies an item by one version row, not the item lineage, which is F1."
+    },
+    {
+      "id": "5 changed assertion: a term batch no longer rebills a year-wide item",
+      "holds": true,
+      "evidence": "fee-items-publish.FR-015a.route.repo-contract.test.ts:860-866",
+      "detail": "Right under the ruling. Old: term issue 201 and 2 invoices for learner1 from the policy. New: refused existing_obligation and 1. The four other edited spec files only add an invoice_items.findMany mock."
+    },
+    {
+      "id": "6 migration of already_billed_lines",
+      "holds": true,
+      "evidence": "supabase/migrations/20261223224100_fee_policy_fee_items.sql:41; 20261110124523_19_finance_collection_fees_ledger_provider.sql:451-453",
+      "detail": "text[] NOT NULL DEFAULT '{}', no money column, on an existing table that has tenant_id and row security with a deny-direct policy. The edited migration file is not on origin/dev (b1381a0371); see follow-up P4."
+    }
+  ],
+  "term_consequence": "Conforms to the ruling as written, but is not safe to ship without a CTO decision. The obligation path never reads fee_structures.billing_frequency, and the portal's default for a fee structure is per_term (apps/portal/src/components/fees/FeeProfileDialog.tsx:44; options also include monthly and per_semester). So a structure marked per_term, monthly or per_semester is now billed once per academic year; before this diff a term 2 batch billed it again. The second term is refused existing_obligation (the batch row names the fee, nothing warns at preview or publish), which under-bills unless someone notices. The only way to charge every term is a term-bound item: items are per grade, items of two terms cannot share a draft, so each term needs a new item set, a draft, a separate approval and a batch; once the term 2 version is published, a late joiner can no longer be billed term 1 from that policy (only the latest version issues). A year-wide fee repeated in a different policy is billed again (the guarantee is per policy).",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "A year-wide fee item superseded before its first bill is billed to the same learner twice",
+      "file": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts",
+      "line": 29,
+      "detail": "splitAlreadyBilled matches invoice_items.source_fee_item_id against the exact item row ids of the version being billed. A supersede creates a new row id in the same item_key lineage.",
+      "reproduced": "Through the real routes: publish v1 with year-wide item A (33.00); supersede A to A2 (34.00), accepted 201 because nothing is billed yet; year batch of v1 issues A to learner3; republish with A2; term 1 batch of v2 issues A2 to learner3. Result: two invoice lines 'Probe yearly' 33.00 and 34.00, already_billed_lines empty on both.",
+      "race": "Same cause (code reading, not reproduced): supersede holds the 'finance-fee-items' school lock and the batch holds the tenant finance lock, so a supersede can pass assertFeeItemNotInUse while a batch is billing the old row.",
+      "suggested_fix": "Decide 'already billed' by the item lineage (finance_fee_items.item_key): match source_fee_item_id against every row id of each due item's lineage, and add this case to the route file. That also closes the race for billing."
+    }
+  ],
+  "follow_ups": [
+    "P1 (code reading): a structure referenced only by a draft can still have its amount edited (assertFeeStructureNotInUse guards published versions and invoice lines, fee-structure-update.helper.ts) and publish's expected_revision covers only the draft, so an approver can read 50.00 and publish a later amount. Bind publish to the previewed lines, for example a digest of them.",
+    "P2: no file under apps/portal/src reads preview_incomplete or missing_fees.",
+    "P3: replacing a billed fee structure with a new structure, or with a fee item, gives it a new identity, so it is billed again for the same year.",
+    "P4: 20261223224100 was edited in place. Any database that already applied the version from 526a45680d will not get the new column.",
+    "P5: a draft create or update response returns the stored row without the preview."
+  ],
+  "owner_questions": [
+    "Should a structure whose billing_frequency is per_term, per_semester or monthly be billed once per year? PROVISIONAL safe default until answered: refuse or flag it at preview and publish, so no school under-bills without knowing."
+  ],
+  "tests_run": [
+    { "file": "backend fee-items-publish.FR-015a.route.repo-contract.test.ts", "result": "Tests: 19 passed, 19 total" },
+    { "file": "supabase/migrations/tests/fee_policy_versions.test.mjs", "result": "# pass 20, # fail 0" },
+    { "file": "portal obligation-refusals.FR-019a.test.ts", "result": "Tests 2 passed (2)" },
+    { "file": "backend obligation-batch-issue.fr-019.spec.ts", "result": "Tests: 11 passed, 11 total" },
+    { "file": "backend obligation-batch-resume.us-19-3.spec.ts", "result": "Tests: 6 passed, 6 total" },
+    { "file": "backend finance-audit-atomicity.fr-004.spec.ts", "result": "Tests: 30 passed, 30 total" },
+    { "file": "backend f19-provider-obligation.proof.spec.ts", "result": "Tests: 21 passed, 21 total" }
+  ],
+  "mutant": "Confirmed: making the year-line predicate at billed.helper.ts:59 select term lines instead (!line.term_id to !!line.term_id) turned exactly 4 of 19 route cases red. Negating the seen.has match instead turned 8 red. Restored; the tree was clean afterwards.",
+  "probe_disclosure": "F1 was reproduced with one temporary case in an uncommitted copy of the route file (1 failed, 19 skipped), removed from the tree afterwards. No product file, test or check is changed on this branch.",
+  "six_points_note": "The diff adds no screen. Point 1 (real route) and point 2 (the year-wide issuers hold only access_grants rows, no authorization guard is overridden) hold for the new route cases. Points 3 to 6 were not judged.",
+  "push_checks": [
+    "unbounded-queries exit 0: PASS: 8336 backend files, 1727 findMany calls, zero unbounded",
+    "god-files exit 0: PASS: 8285 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "The builder's 'openapi breaking PASS' was not rerun.",
+    "No type check, gate section, Docker or browser run (verifier scope).",
+    "Concurrency was judged from code only; no two-connection test exists in the spec.",
+    "The SQL that Prisma emits for the distinct plus take query at billed.helper.ts:34-55 was not inspected."
+  ]
+}

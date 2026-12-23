@@ -34,6 +34,15 @@
       "json_column_registrations": "attendance_capture_signals.signal_data, attendance_nfc_batches.batch_data, attendance_policy_publications.evidence, attendance_qr_challenges.challenge_data, course_attendance.capture_time, course_attendance_corrections.capture_time, course_attendance_receipts.result, course_session_batches.publication_data, course_session_batches.sessions, course_sessions.session_data"
     }
   ],
+  "blocks_merging_alone": [
+    "64 of the new TENANT_SCHOOL_RESOURCE routes have no authority decider the G3.3 scope census knows (common/tenancy/G3.3.catalogue-scope-census.spec.ts): the named-approver or capability check sits in the services, not in a route guard it recognises. Someone must review each controller and add its decider, or add a guard. The count pin there moves 119 to 183.",
+    "8 LMS version histories are page/offset bare arrays (release-catalogue-list-paging census): lms/access/guardian-decisions, lms/access/policies/:family/versions, lms/access/students/:studentId/accommodation-decisions/versions, lms/evidence/completion/versions, lms/evidence/discussion-policies/versions, lms/evidence/media-representations/versions, lms/governance/:family/versions, lms/governed/:family/chains/:chainId/versions. They need keyset paging and an envelope: a response contract change for the LMS owner.",
+    "9 DTO fields take a school or tenant id as input (common/validation/dto-invariants FR-004): DraftKcseResultDto.organizationId, DraftEvidenceHoldDto.organizationId, DraftCallbackAccountDto.organizationId and .tenantId, LmsGuardianReadQueryDto.schoolId, LmsGovernancePublishDto.schoolId, LmsSchoolQueryDto.schoolId, SchoolPageQueryDto.organizationId, SchoolPublishDto.organizationId. Each needs a reviewed authority-field-denylist entry naming the server check, or a redesign.",
+    "platform_record_drafts and platform_record_publications are unclassified: check-migration-rls fails and all three G3.4 whole-chain role proofs stop there",
+    "check-domain-persistence-contract (15 new JSON columns, 2 tenantless tables) and check-migration-review (stale webhook_retention_policies STATE entry) fail until the registrations below are made",
+    "91 error codes are not in the shared registry, so a refusal with one of them is not yet the registered envelope",
+    "messages-sanitized-send.spec.ts and communication/fr-016-report-rows.spec.ts are red: their Prisma doubles have no $queryRaw for the message row lock"
+  ],
   "for_the_wiring_owner": [
     "backend/src/common/errors/error-codes.ts and error-contract.registry.ts: the exact lines in docs/evidence/b86-wave-f-error-code-lines.txt (91 rows)",
     "backend/src/approver-grants/approver-families.ts, the names this wave asks for that the list at 97bfc55314 does not carry: evidence_hold, national_exam_result, lms.transfer_limits, lms.measurement_evidence, lms.media_representations, lms.discussion_holds, lms.discussion_retention, lms.offline_quiz_proofs, attendance_session, attendance_unit, attendance_qr, attendance_remark, attendance_capture, attendance_card_revocation, tertiary_attendance_capability_grant, tertiary_attendance_rule",
@@ -47,8 +56,11 @@
     "backend/operation-catalogue.json: node scripts/generate-operation-catalogue.mjs",
     "backend/release-catalogue-unmapped.baseline: node scripts/check-release-catalogue.mjs --tighten removes the 15 tertiary capture rows (they are typed now)",
     "release-operation-disabled.census.G5.5.spec.ts: COMPILED_BINDINGS 3241 to 3302, TYPED_CATALOGUE_BINDINGS 169 to 245",
-    "G3.4 census.operations.length pin in supabase/migrations/tests/preflight-g3-4.helper.mjs",
-    "backend/openapi.json (new routes, tertiary session page and roster gain pagination), then the shared TypeScript projection and the Dart SDK",
+    "G3.4 census.operations.length pin in supabase/migrations/tests/preflight-g3-4.helper.mjs (measurable only after the two platform tables are classified)",
+    "G3.3 first half takes the first floor(N/2) entries: N grows 176 to 252, so 38 older operations cross into it and fail there until it has rows for them",
+    "G3.3 scope census: CATALOGUED_TENANT_ROUTES 119 to 183",
+    "release-authority/production-mode-admission-census: the committed matrix needs the 76 entries",
+    "backend/openapi.json (new routes; 'pagination' on the tertiary sessions, roster, capability grant and policy rule pages and the six platform record pages; chainId and integer bounds), then the shared TypeScript projection and the Dart SDK. G3.6 passes only with this file and operation-catalogue.json regenerated.",
     "node scripts/security-inventories.mjs --write (kept at the batch version on the platform-ops merge)",
     "apps/portal/src/integrations/supabase/types.ts"
   ],

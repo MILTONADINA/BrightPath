@@ -46,6 +46,13 @@ describe('wave f release catalogue fragment', () => {
     expect([...own].sort()).toEqual(waveRoutes);
   });
 
+  // The catalogue holds a literal copy: its build check cannot follow imports.
+  it('the catalogue copy equals the fragment', () => {
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter((entry) => own.has(entry.binding)),
+    ).toEqual(WAVE_F_ENTRIES);
+  });
+
   it('gives each route its own id that no other entry uses', () => {
     const ids = WAVE_F_ENTRIES.map((entry) => entry.catalogue_operation_id);
     expect(new Set(ids).size).toBe(WAVE_F_ENTRIES.length);
@@ -57,7 +64,11 @@ describe('wave f release catalogue fragment', () => {
     '%s is complete and refused without a manifest',
     (binding, entry) => {
       expect(validateCatalogueEntry(entry)).toEqual([]);
-      expect(entry.authentication_class).toBe('USER');
+      // As every existing platform operator operation: the execution registry
+      // runs a CONTROL_PLANE entry only by exact id, never as a user's call.
+      expect(entry.authentication_class).toBe(
+        entry.scope_kind === 'CONTROL_PLANE' ? 'CONTROL_PLANE' : 'USER',
+      );
       expect(
         gateOperation({
           binding,

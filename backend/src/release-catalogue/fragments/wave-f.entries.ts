@@ -34,7 +34,8 @@ function entry(family: Family, [id, route, purpose]: Route): CatalogueEntry {
     requirement_id: family.requirement,
     acceptance_ids: family.accepts,
     scope_kind: family.scope,
-    authentication_class: 'USER',
+    authentication_class:
+      family.scope === 'CONTROL_PLANE' ? 'CONTROL_PLANE' : 'USER',
     dependencies: [],
     data_class: family.data,
     effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',

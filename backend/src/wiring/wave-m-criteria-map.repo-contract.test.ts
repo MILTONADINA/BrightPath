@@ -16,9 +16,12 @@ const ITEMS = ['J141', 'J142'];
  */
 const TEST_TEXT = new Map(
   [
+    'backend/src/disciplinary/conduct/conduct-authority-decider-order.spec.ts',
     'backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts',
     'backend/src/disciplinary/conduct/conduct-authority-named-approver.spec.ts',
     'backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts',
+    'backend/src/disciplinary/conduct/conduct-authority-recipient.spec.ts',
+    'backend/src/disciplinary/conduct/conduct-authority-scope.spec.ts',
     'backend/src/wiring/wave-m-authority.http.spec.ts',
     'backend/src/wiring/wave-m-catalogue.repo-contract.test.ts',
     'backend/src/wiring/wave-m-registration.spec.ts',

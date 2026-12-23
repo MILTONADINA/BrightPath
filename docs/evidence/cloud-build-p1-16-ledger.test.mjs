@@ -1,0 +1,127 @@
+// P1#16: consistency of the V1 preflight row ledger in
+// docs/architecture/PREFLIGHT_CHECKLIST.md with
+// docs/evidence/cloud-build-p1-16-criteria-map.json and the cited lines.
+// Rule: features/feature-12-department-acceptance.md, "V1 preflight row ledger".
+//
+// These tests check the ledger only. They prove NO checklist row, so every
+// per-row title says NOT_PROVEN and carries no requirement id.
+//
+// The citations are pinned to the base commit named in the map. A later change
+// to a cited line fails its row here: re-read the row, do not just re-point it.
+//
+// Run: node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import {
+  CHECKLIST_PATH,
+  parseChecklist,
+  splitRecordSection,
+} from '../../scripts/check-v1-preflight-completion.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+const DISPOSITIONS = ['PASS', 'FAIL', 'PENDING', 'N/A'];
+const CLOSERS = ['ENG', 'DOCKER', 'BROWSER', 'REVIEW', 'HOST', 'DEVICE', 'OWNER'];
+
+const map = JSON.parse(read('docs/evidence/cloud-build-p1-16-criteria-map.json'));
+const checklist = read(CHECKLIST_PATH);
+const record = splitRecordSection(checklist) ?? '';
+
+/** The ledger's table rows, in order. */
+function parseLedger(text) {
+  const start = text.indexOf('### V1 row ledger');
+  if (start === -1) return [];
+  return text
+    .slice(start)
+    .split('\n')
+    .filter((line) => line.startsWith('| G'))
+    .map((line) => {
+      const cells = line.split('|').map((cell) => cell.trim());
+      return {
+        line,
+        id: cells[1],
+        disposition: cells[2],
+        missing: cells[3],
+        at: (cells[4] ?? '').replaceAll('`', ''),
+        readAs: cells[5],
+        closer: cells[6],
+      };
+    });
+}
+
+/** Every reason the ledger entry for one mapped item is not acceptable. */
+function rowProblems(ledger, item, checklistLines) {
+  const id = item.item.split('/')[1];
+  const rows = ledger.filter((row) => row.id === id);
+  if (rows.length !== 1) return [`${id}: ${rows.length} ledger entries, expected 1`];
+  const [row] = rows;
+  const problems = [];
+  if (!DISPOSITIONS.includes(row.disposition)) {
+    problems.push(`${id}: unknown disposition "${row.disposition}"`);
+  }
+  // No item in this map carries whole-row evidence or a signed exclusion.
+  if (row.disposition === 'PASS') problems.push(`${id}: PASS without whole-row evidence`);
+  if (row.disposition === 'N/A') problems.push(`${id}: N/A without a standing approval`);
+  if (row.disposition !== item.disposition) {
+    problems.push(`${id}: ledger says ${row.disposition}, map says ${item.disposition}`);
+  }
+  if (row.missing !== item.missing.text) problems.push(`${id}: missing text differs from the map`);
+  if (!CLOSERS.includes(row.closer) || row.closer !== item.missing.closer) {
+    problems.push(`${id}: closer "${row.closer}" is unknown or differs from the map`);
+  }
+  if (row.readAs !== item.missing.read_as) problems.push(`${id}: read-as differs from the map`);
+  if (row.at !== item.missing.at) problems.push(`${id}: citation differs from the map`);
+  const [file, number] = row.at.split(':');
+  if (!file || !fs.existsSync(path.join(ROOT, file))) {
+    problems.push(`${id}: cited file does not exist: ${file}`);
+  } else if (!read(file).split('\n')[Number(number) - 1]?.includes(item.missing.contains)) {
+    problems.push(`${id}: line ${number} of ${file} does not contain "${item.missing.contains}"`);
+  }
+  const codeLine = Number(item.code.split(':')[1]);
+  if (checklistLines[codeLine - 1] !== row.line) {
+    problems.push(`${id}: ${item.code} is not this ledger entry`);
+  }
+  return problems;
+}
+
+const ledger = parseLedger(record);
+const checklistLines = checklist.split('\n');
+
+for (const item of map.items) {
+  test(item.test.name, () => {
+    assert.deepEqual(rowProblems(ledger, item, checklistLines), []);
+  });
+}
+
+test('the ledger and the map list every checkbox row once, in source order', () => {
+  const ids = parseChecklist(checklist).map((row) => row.id);
+  assert.equal(ids.length, 58);
+  assert.deepEqual(ledger.map((row) => row.id), ids);
+  assert.deepEqual(map.items.map((item) => item.item.split('/')[1]), ids);
+});
+
+test('the ledger names the commit it was read at', () => {
+  assert.ok(record.includes(`Read at dev \`${map.base.slice(0, 12)}\``));
+});
+
+test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
+  const [item] = map.items;
+  const [first, ...rest] = ledger;
+  assert.ok(first, 'the ledger has no entry to mutate');
+  const problems = (rows, mapped = item) => rowProblems(rows, mapped, checklistLines);
+  assert.deepEqual(problems(ledger), []);
+  assert.match(problems(rest).join(), /0 ledger entries/);
+  assert.match(problems([first, first]).join(), /2 ledger entries/);
+  for (const disposition of ['PASS', 'N/A', 'DONE']) {
+    assert.notDeepEqual(problems([{ ...first, disposition }, ...rest]), []);
+  }
+  assert.match(problems([{ ...first, closer: 'NOBODY' }]).join(), /closer/);
+  const moved = { ...item, missing: { ...item.missing, contains: 'no such text' } };
+  assert.match(problems(ledger, moved).join(), /does not contain/);
+});

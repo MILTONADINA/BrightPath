@@ -114,7 +114,9 @@
     "check-wire-contract-roundtrip: FAILS, one stale line (owner_must_add 2)",
     "jest -c jest.repo-contract.config.js academic-resource-version-ddl.repo-contract.test.ts: 10 passed",
     "check-backend-jest-mount-scope: PASS (it failed on the first pushed version of the two new specs)",
-    "node --test scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs: 103 passed"
+    "semgrep 1.172.0 (the CI pin), scripts/semgrep-invariants-ratchet.sh with SEMGREP_REQUIRED=1: PASS, 0 findings (baseline 0), 0 scan errors",
+    "added lines of the lane diff: no as any, as unknown as, eslint-disable, @ts-ignore, skip, only or todo",
+    "node --test of the two prisma-schema-drift test files: 103 passed. These test the drift tool itself, not this schema"
   ],
   "changed_assertions": [
     {
@@ -170,6 +172,6 @@
     "Replay edge: a timetable publication that started before the change's instant but committed after the first read carries an earlier created_at and would appear on a later replay. Storing nothing cannot close this.",
     "published_at may be stamped by the application and reservation created_at by the database; which one Prisma does was not verified. Clock skew would decide which side a booking made within it falls, the same way on every replay.",
     "No test for the defensive branches: a malformed stored availability or safety value, and a superseded version whose predecessor row is missing (404).",
-    "Not run (need Docker or a hosted database): the canonical backend verification and coverage, the full backend suite, check-migration-replay (both tiers), and the migration on a real Supabase stack."
+    "Not run (need Docker or a hosted database): the canonical backend verification and coverage, the full backend suite, check-migration-replay (both tiers), and the migration on a real Supabase stack. So schema.prisma was not compared with a rebuilt database. The new foreign key is in the migration only, like the other composite scope keys; the comparator reports such a key as reverse drift without blocking."
   ]
 }

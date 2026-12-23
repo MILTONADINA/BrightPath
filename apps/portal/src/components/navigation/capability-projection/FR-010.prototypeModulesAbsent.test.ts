@@ -101,6 +101,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
+      // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
+      ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],
       ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
       // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
       // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and

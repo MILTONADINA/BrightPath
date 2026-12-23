@@ -17,7 +17,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import HighlightOffIcon from '@mui/icons-material/HighlightOff';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import {
   isBootstrapOwnerState,
   isProvisioningState,
@@ -62,6 +62,8 @@ export interface ProvisioningStatusCardProps {
   onRetry: () => void;
   onRefresh: () => void;
   onStartNew: () => void;
+  /** Where the confirmed tenant leads; supplied by the route page. */
+  committedLinks?: (tenantId: string) => ReactNode;
 }
 
 export function ProvisioningStatusCard({
@@ -72,6 +74,7 @@ export function ProvisioningStatusCard({
   onRetry,
   onRefresh,
   onStartNew,
+  committedLinks,
 }: ProvisioningStatusCardProps) {
   const T = COPY.provisioning;
   // An unknown state is shown as pending: the screen never claims success it was not told.
@@ -108,6 +111,7 @@ export function ProvisioningStatusCard({
         {result.recovery_hint && <Typography variant="body2">{result.recovery_hint}</Typography>}
         {result.tenant_id && <Typography variant="body2">{T.tenantLine(result.tenant_id)}</Typography>}
       </Alert>
+      {state === 'COMMITTED' && result.tenant_id && committedLinks?.(result.tenant_id)}
 
       {owner && (
         <Alert severity={owner === 'ACCEPTED' ? 'success' : 'warning'} role="status" data-owner-state={owner}>

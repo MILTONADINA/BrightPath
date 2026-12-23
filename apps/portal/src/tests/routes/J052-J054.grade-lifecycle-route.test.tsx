@@ -45,6 +45,7 @@ vi.mock('@/components/DashboardLayout', () => ({
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { sharedRoutes } from '@/routes/shared.routes';
 import { RoleBasedLayout } from '@/components/layout/RoleBasedLayout';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const BASE = '/academic-publication/grades';
 const ASSESSMENT = '11111111-1111-4111-8111-111111111111';
@@ -115,7 +116,7 @@ function signIn(name: string, roles: string[], operations: string[], held = oper
     if (url === '/me/capabilities') {
       return Promise.resolve({ data: {
         release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',
-        items: operations.map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
+        items: [...emittable(operations)].map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
         meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
       } });
     }

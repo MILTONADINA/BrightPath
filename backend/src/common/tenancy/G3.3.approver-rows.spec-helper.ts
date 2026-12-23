@@ -57,11 +57,23 @@ export const proveApproverNomination: Prover = async (route) => {
       },
     });
     const adminGrant = w.db.access_grants.rows[0];
+    const school = attempt.school ?? SCHOOL;
+    // At another school the target is made valid there (the person belongs to
+    // it, the nomination sits in it), so only the issuer's own school check is
+    // left to refuse; without that check the sibling case is admitted.
+    if (school !== SCHOOL)
+      w.db.user_roles.rows.push({
+        id: randomUUID(),
+        user_id: PERSON,
+        tenant_id: TENANT,
+        organization_id: school,
+      });
     const nomination =
       method === 'withdraw'
-        ? w.nominated(
-            attempt.own ? { principal_id: ADMIN, granted_by: OTHER } : {},
-          )
+        ? w.nominated({
+            organization_id: school,
+            ...(attempt.own ? { principal_id: ADMIN, granted_by: OTHER } : {}),
+          })
         : null;
     if (attempt.revoked)
       w.db.access_grant_revocations.rows.push({
@@ -86,7 +98,6 @@ export const proveApproverNomination: Prover = async (route) => {
       },
       headers: {},
     } as never;
-    const school = attempt.school ?? SCHOOL;
     const answer = await outcome(() => {
       if (method === 'list') return controller.list(req, school, {});
       if (method === 'name')

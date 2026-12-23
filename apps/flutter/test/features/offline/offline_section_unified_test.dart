@@ -10,9 +10,12 @@ import 'package:brightpath/core/database/daos/offline_operation_records_dao.dart
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/native_offline_boundary.dart';
+import 'package:brightpath/core/offline/typed_operation_record.dart';
 import 'package:brightpath/core/offline/unified_attention/unified_offline_counts.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_entries.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_screen.dart';
+import 'package:brightpath/features/offline_outbox/outbox_store_setup.dart';
+import 'package:brightpath/offline/typed_outbox_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -321,6 +324,8 @@ void main() {
     });
   });
 
+  _outboxWritesReachTheOpenSection();
+
   group('AC3 a changed sign-in never shows the previous counts', () {
     test('while the new scope is being read nothing is claimed', () async {
       final stores = WorkStores();
@@ -356,6 +361,49 @@ void main() {
       final after = subscription.read().single;
       expect(after.countsRead, OfflineWorkRead.complete);
       expect(after.status, OfflineEntryStatus.ready);
+    });
+  });
+}
+
+void _outboxWritesReachTheOpenSection() {
+  group('an outbox write reaches the open section', () {
+    test('insert and save both re-read without reopening', () async {
+      final stores = WorkStores();
+      addTearDown(stores.db.close);
+      await ensureOperationOutboxTable(stores.db);
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(() => authFor(mine)),
+          appDatabaseProvider.overrideWithValue(stores.db),
+          nativeOfflineBoundaryProvider.overrideWithValue(_attendanceOnly),
+          isOnlineProvider.overrideWithValue(true),
+        ],
+      );
+      addTearDown(container.dispose);
+      final subscription = container.listen(
+        offlineSectionEntriesProvider,
+        (_, __) {},
+      );
+      addTearDown(subscription.close);
+      await container.read(offlineOperationCountsProvider.future);
+      OfflineEntryStatus status() => subscription.read().single.status;
+      expect(status(), OfflineEntryStatus.ready);
+
+      // No notification from the test: the store has to send its own.
+      final store = DriftTypedOutboxStore(stores.db);
+      await stores.outbox('o-1');
+      await until(() => status() == OfflineEntryStatus.queued);
+
+      final record = (await store.open(
+        principalId: mine.principal,
+        tenantId: mine.tenant,
+        schoolId: mine.school,
+      ))
+          .single;
+      await store.save(
+        record.transition(OutboxState.sending).transition(OutboxState.conflict),
+      );
+      await until(() => status() == OfflineEntryStatus.needsAttention);
     });
   });
 }

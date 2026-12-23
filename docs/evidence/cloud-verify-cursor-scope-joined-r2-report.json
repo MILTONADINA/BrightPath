@@ -41,6 +41,7 @@
   "follow_ups": [
     "API-PAGE-AC-002 records it is not yet met everywhere: some raw-SQL lists (households, moderation cases, support tickets, security audit events, warden allocations) still answer an empty page for a cursor row outside the scope. Not changed by this repair.",
     "By reading (no mutant run): the wiring spec's second case would still pass if PrismaService did not apply the assessment soft-delete proxy. The behavioural proof of that wrapper on the real service is in src/prisma/prisma.service.spec.ts, and the repair report says no jest case drives a pending-schema error through the composed service.",
+    "CursorScopedPrismaClient is exported, and constructed directly it has no assessment soft-delete or pending-schema guard. Only PrismaService uses it today; nothing run here shows gate [43] would flag a second consumer.",
     "Open owner question already marked PROVISIONAL in the spec: a row hidden only by a dropped status or is_active filter can still position a page for a caller who holds its id."
   ],
   "not_done": [

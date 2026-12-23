@@ -1,0 +1,57 @@
+{
+  "verdict": "ACCEPT",
+  "head": "37190dbb89ec5978b8aad37239fa2fa943f97929",
+  "range": "647cfc7f85..37190dbb89 holds five commits, not three: c0b41a7f (clause), 99d3917e (failing tests), b5f6dbe4 (fix), 1a51f31b (one more test), 37190dbb (the builder's report). All five were in scope.",
+  "criteria": [
+    {
+      "criterion": "Both changed spec files pass at the head",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-commit-actor/staff-exit-name.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/attendance/attendance-commit-read.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       8 passed, 8 total ; Tests:       45 passed, 45 total"
+    },
+    {
+      "criterion": "Each new test fails without the change (staff-exit-instant.helper.ts put back to 647cfc7f85, then restored; blob equals HEAD 8ccfa9e68f37782b9fdbc7f88d27a7358ce55762)",
+      "command": "git show 647cfc7f85:backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts > <same path> ; then the two jest commands above",
+      "last_line": "Tests:       1 failed, 7 passed, 8 total ; Tests:       2 failed, 43 passed, 45 total (received \"Amina Otieno\"). Two of the three new tests fail for the late fence. 'still counts the due instant' passes on the old code by design (follow_ups 1). The second read-spec failure, 'measures the grant against the latest exit', is an older test: it fails on the old helper only because the fake findFirst no longer sorts."
+    },
+    {
+      "criterion": "Every query keeps its tenant predicate; the other predicates and both halves of the instant are held by a test",
+      "command": "python3 -I <scratch>/mutant.py /home/user/BrightPath (10 mutants of staff-exit-instant.helper.ts, each alone, both specs, file restored)",
+      "last_line": "10 of 10 killed: staff tenant, staff person, employment tenant, employment staff, exit tenant, exit state, exit employment, due instant ignored, fence write instant ignored, earliest instead of latest. The last line was 'earliest instead of latest | Tests: 1 failed, 7 passed, 8 total | Tests: 3 failed, 42 passed, 45 total'."
+    },
+    {
+      "criterion": "Tenant and school predicates against the previous head",
+      "command": "git diff 647cfc7f85..37190dbb89 -- backend features ; node scripts/check-tenancy-invariants.mjs",
+      "last_line": "114 current / 114 recorded identities. The staff, employment and exit where clauses are unchanged (only select, order, take and findFirst to findMany changed). These queries carried no school predicate before and carry none now: the exit record does not say how far it reached, so the read fails closed, as the helper comment and the FR-010 clause say."
+    },
+    {
+      "criterion": "Regression: the other test files the builder reports name",
+      "command": "pnpm --filter backend exec jest <file> --maxWorkers=2, one file per command: G5.4.attendance-version-history, G5.4.attendance-preflight, attendance-page.integration-wave4, FR-004.attendance-journey-denied, release-catalogue-rows23-28, native-bearer.http, response-projection-route-wide",
+      "last_line": "6/6, 5/5, 6/6, 3/3, 37/37, 732/732, 3/3 passed"
+    },
+    {
+      "criterion": "Regression: script registration test",
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_line": "# tests 15, # pass 15, # fail 0"
+    },
+    {
+      "criterion": "Backend type check (extra: jest does not type-check)",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit=0"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. low: attendance-commit-read.spec.ts 'still counts the due instant when the employment was last written before it' (1a51f31b) does not fail without the change. It guards behaviour the old code already had, and it does fail when the due instant is dropped from the new code. The builder's report says the same. Recorded because the brief asks each new test to fail without the change.",
+    "2. low, read not run: appendVersionIn (backend/src/staff/employment-relationships-version.helper.ts) has no employment status check, so a later version of an ended employment can move hr_employments.updated_at forward. The read would then treat the exit as later than it was and could hide the name of a grant-only person re-hired in between. It can only hide a name, but it departs from the clause's 'the instant the fence ended the employment'. Storing the fence instant on the exit transition would remove this.",
+    "3. low, read not run: the fence writes the clock reading taken when its request began, so a grant created between that reading and the fence commit would still count as made after the exit (name shown). The builder declares this.",
+    "4. owner to confirm (carried): with no role row, a sibling-school member holding only a grant made before the exit shows person_id with no name.",
+    "5. carried from the fix2 verification, not checked here: backend/src/users/users-deprovision.helper.ts may leave access grants ACTIVE, the same shape as the staff-exit grant hole. That verifier read it and did not run it.",
+    "6. carried, not re-run here: backend/openapi.json and the client projections still need regenerating."
+  ],
+  "not_done": [
+    "The staff-exit grant hole in backend/src/staff/staff-offboarding.helper.ts: excluded by the brief, not counted.",
+    "No real-database probe of my own: the late fence was checked with the specs' fakes and by reading fenceStaffExit and migration 20261110124427 (no trigger there rewrites hr_employments.updated_at).",
+    "Not run: real PostgreSQL, Docker, staging, a live HTTP request, the whole backend suite, the coverage gate, scripts/ci-local-gates.sh, semgrep, eslint, prettier.",
+    "advisor review: unavailable (rate limited). No MCP tool or connector was called."
+  ]
+}

@@ -1,5 +1,13 @@
 import { Prisma } from '@prisma/client';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { toTimeOfDay } from '../common/time-of-day.helper';
+import {
+  effectiveEntry,
+  latestCorrection,
+  REGISTER_CORRECTIONS,
+  writesStoredMark,
+  writtenEntry,
+} from './attendance-effective-mark.helper';
 import { advanceAttendanceRecordVersions } from './attendance-record-version.helper';
 import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
 import { distinctLeaves, leafFor } from './attendance-leaf-scope.helper';
@@ -37,20 +45,34 @@ export async function upsertAttendanceEntriesInTransaction(
   );
   const organizationIds = distinctLeaves(leaves);
   const leafOf = (recordId: string) => leafFor(leaves, recordId);
-  const existingEntries = await tx.attendance_entries.findMany({
-    where: {
-      attendance_record_id: { in: recordIds },
-      student_id: { in: studentIds },
-      tenant_id: tenantId,
-      organization_id: { in: organizationIds },
-    },
-    take: 500,
-  });
+  const existingEntries = await requireAppliedSchema(
+    ...REGISTER_CORRECTIONS,
+    () =>
+      tx.attendance_entries.findMany({
+        where: {
+          attendance_record_id: { in: recordIds },
+          student_id: { in: studentIds },
+          tenant_id: tenantId,
+          organization_id: { in: organizationIds },
+        },
+        include: { attendance_entry_corrections: latestCorrection(tenantId) },
+        take: 500,
+      }),
+  );
   const existingMap = new Map(
     existingEntries.map((entry) => [
       `${entry.attendance_record_id}|${entry.student_id}`,
-      entry,
+      effectiveEntry(entry, leafOf(entry.attendance_record_id)),
     ]),
+  );
+  // Feature 31, rule 13: a corrected mark is never rewritten in place.
+  const keepsStored = new Set(
+    data
+      .map((e) => `${e.attendance_record_id}|${e.student_id}`)
+      .filter((key, index) => {
+        const prior = existingMap.get(key);
+        return prior && !writesStoredMark(prior, data[index].status);
+      }),
   );
   // attendance-9: after commit a change to an existing mark is a correction;
   // the plan (and any refusal) is complete before the first write.
@@ -61,6 +83,7 @@ export async function upsertAttendanceEntriesInTransaction(
     status: string | undefined;
     notes: string | undefined | null;
     arrival_time: unknown;
+    prior: { status: string; original_status?: string };
   }[] = [];
   const toCreate: Prisma.attendance_entriesUncheckedCreateInput[] = [];
   for (const entry of data) {
@@ -70,9 +93,10 @@ export async function upsertAttendanceEntriesInTransaction(
       toUpdate.push({
         id: existing.id,
         organizationId: leafOf(entry.attendance_record_id),
-        status: entry.status,
+        status: keepsStored.has(key) ? undefined : entry.status,
         notes: entry.notes,
         arrival_time: entry.arrival_time,
+        prior: existing,
       });
     } else {
       toCreate.push({
@@ -84,19 +108,22 @@ export async function upsertAttendanceEntriesInTransaction(
     }
   }
   const updated = await Promise.all(
-    toUpdate.map((entry) =>
-      tx.attendance_entries.update({
-        where: {
-          id: entry.id,
-          tenant_id: tenantId,
-          organization_id: entry.organizationId,
-        },
-        data: {
-          status: entry.status,
-          notes: entry.notes as string | undefined,
-          arrival_time: toTimeOfDay(entry.arrival_time),
-        },
-      }),
+    toUpdate.map(async (entry) =>
+      writtenEntry(
+        await tx.attendance_entries.update({
+          where: {
+            id: entry.id,
+            tenant_id: tenantId,
+            organization_id: entry.organizationId,
+          },
+          data: {
+            status: entry.status,
+            notes: entry.notes as string | undefined,
+            arrival_time: toTimeOfDay(entry.arrival_time),
+          },
+        }),
+        entry.prior,
+      ),
     ),
   );
   const upserted = await Promise.all(

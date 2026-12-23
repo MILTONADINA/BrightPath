@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
@@ -28,6 +27,7 @@ import {
   findAttendanceRecord,
   findAttendanceRecords,
   findStudentAttendanceRecords,
+  findUpdatedAttendanceRecord,
 } from './attendance-record-read.helper';
 
 @Injectable()
@@ -139,17 +139,7 @@ export class AttendanceRecordsService {
         'Attendance register is approved or changed concurrently and cannot be changed',
       );
     }
-    const record = await this.prisma.attendance_records.findFirst({
-      where: { id, ...leaf },
-      include: {
-        classes: true,
-        attendance_entries: ATTENDANCE_ENTRIES_INCLUDE,
-      },
-    });
-    if (!record) {
-      throw new ConflictException('Attendance register changed concurrently');
-    }
-    return record;
+    return findUpdatedAttendanceRecord(this.prisma, id, leaf);
   }
   async removeRecord(
     id: string,

@@ -2,6 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import {
+  effectiveMarkSql,
+  REGISTER_CORRECTIONS,
+} from './attendance-effective-mark.helper';
 import {
   attendanceOrganizationSqlFilter,
   resolveAttendanceScope,
@@ -52,30 +57,33 @@ export class AttendanceTrendsService {
     // answer by paging the entire tenant/year (including every nested entry)
     // into memory with no ceiling. Aggregate in PostgreSQL instead: completeness
     // is retained while memory scales with day buckets, not attendance volume.
-    const aggregates = await this.prisma.$queryRaw<AttendanceTrendAggregate[]>(
-      Prisma.sql`
-        SELECT
-          r.date,
-          -- FR-002: named denominator = marked entries only. A missing learner
-          -- has no row and an UNMARKED/blank status is excluded, so neither is
-          -- ever counted as absent or as a non-present mark.
-          COUNT(*) FILTER (
-            WHERE e.status IS NOT NULL
-              AND e.status <> ''
-              AND lower(e.status) <> 'unmarked'
-          ) AS total_entries,
-          COUNT(*) FILTER (WHERE e.status = 'present') AS present_entries,
-          COUNT(*) FILTER (WHERE e.status = 'absent') AS absent_entries
-        FROM public.attendance_records AS r
-        INNER JOIN public.attendance_entries AS e
-          ON e.attendance_record_id = r.id
-        WHERE r.tenant_id = ${tenantId}::uuid
-          AND e.tenant_id = ${tenantId}::uuid
-          AND r.date >= ${startDay}::date
-          AND r.date <= ${endDay}::date
-          ${attendanceOrganizationSqlFilter(organizationId)}
-        GROUP BY r.date
-      `,
+    const aggregates = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+      this.prisma.$queryRaw<AttendanceTrendAggregate[]>(
+        Prisma.sql`
+            SELECT
+              r.date,
+              -- FR-002: named denominator = marked entries only. A missing
+              -- learner has no row and an UNMARKED/blank status is excluded,
+              -- so neither is ever counted as absent or as a non-present mark.
+              COUNT(*) FILTER (
+                WHERE m.status IS NOT NULL
+                  AND m.status <> ''
+                  AND lower(m.status) <> 'unmarked'
+              ) AS total_entries,
+              COUNT(*) FILTER (WHERE m.status = 'present') AS present_entries,
+              COUNT(*) FILTER (WHERE m.status = 'absent') AS absent_entries
+            FROM public.attendance_records AS r
+            INNER JOIN public.attendance_entries AS e
+              ON e.attendance_record_id = r.id
+            CROSS JOIN LATERAL (SELECT ${effectiveMarkSql('e')} AS status) AS m
+            WHERE r.tenant_id = ${tenantId}::uuid
+              AND e.tenant_id = ${tenantId}::uuid
+              AND r.date >= ${startDay}::date
+              AND r.date <= ${endDay}::date
+              ${attendanceOrganizationSqlFilter(organizationId)}
+            GROUP BY r.date
+          `,
+      ),
     );
     const byDate = new Map<
       string,

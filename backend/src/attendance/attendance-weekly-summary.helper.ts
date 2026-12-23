@@ -1,6 +1,10 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { Prisma } from '@prisma/client';
+import {
+  correctedMarkShifts,
+  effectiveGroups,
+} from './attendance-effective-mark.helper';
 
 // justified: `total*` here are attendance HEAD-COUNTS and a percentage, not
 // money — no Decimal column is involved anywhere in this file.
@@ -37,17 +41,22 @@ export async function computeWeeklySummary(
   const weekStart = new Date(`${endDay}T00:00:00.000Z`);
   weekStart.setUTCDate(weekStart.getUTCDate() - 6);
 
-  const grouped = await prisma.attendance_entries.groupBy({
-    by: ['status'],
-    where: {
-      tenant_id: tenantId,
-      attendance_records: {
-        ...recordScope,
-        date: { gte: weekStart, lte: new Date(`${endDay}T00:00:00.000Z`) },
-      },
+  const where: Prisma.attendance_entriesWhereInput = {
+    tenant_id: tenantId,
+    attendance_records: {
+      ...recordScope,
+      date: { gte: weekStart, lte: new Date(`${endDay}T00:00:00.000Z`) },
     },
+  };
+  const stored = await prisma.attendance_entries.groupBy({
+    by: ['status'],
+    where,
     _count: { status: true },
   });
+  const grouped = effectiveGroups(
+    stored.map((g) => ({ status: g.status, marks: g._count.status })),
+    await correctedMarkShifts(prisma, tenantId, where),
+  );
 
   let totalPresent = 0;
   let totalAbsent = 0;
@@ -57,7 +66,7 @@ export async function computeWeeklySummary(
   // missing learner has no row and an UNMARKED/blank status is excluded, so
   // neither ever counts as absent or drags the rate down.
   for (const g of grouped) {
-    const n = g._count.status;
+    const n = g.marks;
     if (!g.status || g.status.toLowerCase() === 'unmarked') continue;
     totalRecords += n;
     if (g.status === 'present') totalPresent += n;

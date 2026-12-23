@@ -1079,6 +1079,9 @@ model attendance_entries {
   /// Backfilled only where the owning record resolves the leaf; NULL is never a wildcard.
   organization_id      String?            @db.Uuid
   organizations        organizations?     @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "attendance_entries_organization_tenant_fk", onDelete: NoAction, onUpdate: NoAction)
+  /// Corrections of this mark; the highest version_no is the effective mark
+  /// (attendance-effective-mark.helper.ts).
+  attendance_entry_corrections attendance_entry_corrections[]
 
   @@unique([attendance_record_id, student_id])
   @@index([created_at(sort: Desc)], map: "idx_attendance_entries_created_at")
@@ -11077,6 +11080,7 @@ model attendance_entry_corrections {
   reason               String
   corrected_by         String   @db.Uuid
   corrected_at         DateTime @default(now()) @db.Timestamptz(6)
+  attendance_entries   attendance_entries @relation(fields: [attendance_entry_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([tenant_id, intent_id], map: "attendance_entry_corrections_intent_key")
   @@unique([attendance_entry_id, version_no], map: "attendance_entry_corrections_version_key")

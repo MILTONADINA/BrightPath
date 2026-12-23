@@ -5,6 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
 import { attendanceMutationFact } from './attendance-audit-fact.helper';
 import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
+import { effectiveEntry } from './attendance-effective-mark.helper';
 import { isUniqueViolation } from './attendance-intent.helper';
 import {
   CORRECTABLE_REGISTER_STATUSES,
@@ -70,14 +71,22 @@ export async function currentRegisterMark(
       organization_id: scope.organizationId,
       attendance_entry_id: entry.id,
     },
-    select: { version_no: true, status: true },
+    select: {
+      version_no: true,
+      status: true,
+      organization_id: true,
+      corrected_at: true,
+    },
     orderBy: { version_no: 'desc' },
   });
-  return {
-    entryId: entry.id,
-    versionNo: latest?.version_no ?? 1,
-    status: latest?.status ?? entry.status,
-  };
+  const { status } = effectiveEntry(
+    {
+      status: entry.status,
+      attendance_entry_corrections: latest ? [latest] : [],
+    },
+    scope.organizationId,
+  );
+  return { entryId: entry.id, versionNo: latest?.version_no ?? 1, status };
 }
 
 /**

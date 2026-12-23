@@ -15,6 +15,7 @@ part 'tvet_governed_request_page_view.g.dart';
 /// Properties:
 /// * [data]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class TvetGovernedRequestPageView
     implements
@@ -24,6 +25,10 @@ abstract class TvetGovernedRequestPageView
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  TvetGovernedRequestPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   TvetGovernedRequestPageView._();
 
@@ -68,6 +73,11 @@ class _$TvetGovernedRequestPageViewSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(TvetGovernedRequestPageViewPaginationEnum),
+    );
   }
 
   @override
@@ -109,6 +119,14 @@ class _$TvetGovernedRequestPageViewSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(TvetGovernedRequestPageViewPaginationEnum),
+          ) as TvetGovernedRequestPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -136,4 +154,20 @@ class _$TvetGovernedRequestPageViewSerializer
     );
     return result.build();
   }
+}
+
+class TvetGovernedRequestPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const TvetGovernedRequestPageViewPaginationEnum LIVE_KEYSET =
+      _$tvetGovernedRequestPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<TvetGovernedRequestPageViewPaginationEnum> get serializer =>
+      _$tvetGovernedRequestPageViewPaginationEnumSerializer;
+
+  const TvetGovernedRequestPageViewPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<TvetGovernedRequestPageViewPaginationEnum> get values =>
+      _$tvetGovernedRequestPageViewPaginationEnumValues;
+  static TvetGovernedRequestPageViewPaginationEnum valueOf(String name) =>
+      _$tvetGovernedRequestPageViewPaginationEnumValueOf(name);
 }

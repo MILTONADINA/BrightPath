@@ -15,6 +15,7 @@ part 'policy_receipt_page_dto.g.dart';
 /// Properties:
 /// * [data]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class PolicyReceiptPageDto
     implements Built<PolicyReceiptPageDto, PolicyReceiptPageDtoBuilder> {
@@ -23,6 +24,10 @@ abstract class PolicyReceiptPageDto
 
   @BuiltValueField(wireName: r'nextCursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  PolicyReceiptPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   PolicyReceiptPageDto._();
 
@@ -65,6 +70,11 @@ class _$PolicyReceiptPageDtoSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(PolicyReceiptPageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -106,6 +116,13 @@ class _$PolicyReceiptPageDtoSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PolicyReceiptPageDtoPaginationEnum),
+          ) as PolicyReceiptPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -133,4 +150,20 @@ class _$PolicyReceiptPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class PolicyReceiptPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const PolicyReceiptPageDtoPaginationEnum LIVE_KEYSET =
+      _$policyReceiptPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<PolicyReceiptPageDtoPaginationEnum> get serializer =>
+      _$policyReceiptPageDtoPaginationEnumSerializer;
+
+  const PolicyReceiptPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<PolicyReceiptPageDtoPaginationEnum> get values =>
+      _$policyReceiptPageDtoPaginationEnumValues;
+  static PolicyReceiptPageDtoPaginationEnum valueOf(String name) =>
+      _$policyReceiptPageDtoPaginationEnumValueOf(name);
 }

@@ -647,6 +647,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/alumni/alumni-domain-error.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            39
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/alumni/alumni-eligibility-award.hook.ts",
       "surface": "backend",
       "uses": [
@@ -730,22 +746,6 @@
           "count": 1,
           "lines": [
             178
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            112
           ]
         }
       ],

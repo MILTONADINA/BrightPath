@@ -276008,11 +276008,18 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "AlumniWirePrerequisiteDraftDto": {
@@ -283003,11 +283010,18 @@
           "nextCursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "nextCursor"
+          "nextCursor",
+          "pagination"
         ]
       },
       "CostApprovalRequestDto": {
@@ -299029,11 +299043,18 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "TvetGovernedReviewDto": {

@@ -15,6 +15,7 @@ part 'alumni_wire_prerequisite_page_dto.g.dart';
 /// Properties:
 /// * [data]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class AlumniWirePrerequisitePageDto
     implements
@@ -25,6 +26,10 @@ abstract class AlumniWirePrerequisitePageDto
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  AlumniWirePrerequisitePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   AlumniWirePrerequisitePageDto._();
 
@@ -69,6 +74,12 @@ class _$AlumniWirePrerequisitePageDtoSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(AlumniWirePrerequisitePageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$AlumniWirePrerequisitePageDtoSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(AlumniWirePrerequisitePageDtoPaginationEnum),
+          ) as AlumniWirePrerequisitePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,21 @@ class _$AlumniWirePrerequisitePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class AlumniWirePrerequisitePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const AlumniWirePrerequisitePageDtoPaginationEnum LIVE_KEYSET =
+      _$alumniWirePrerequisitePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<AlumniWirePrerequisitePageDtoPaginationEnum>
+      get serializer => _$alumniWirePrerequisitePageDtoPaginationEnumSerializer;
+
+  const AlumniWirePrerequisitePageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<AlumniWirePrerequisitePageDtoPaginationEnum> get values =>
+      _$alumniWirePrerequisitePageDtoPaginationEnumValues;
+  static AlumniWirePrerequisitePageDtoPaginationEnum valueOf(String name) =>
+      _$alumniWirePrerequisitePageDtoPaginationEnumValueOf(name);
 }

@@ -40,11 +40,9 @@ function harness(named = true) {
   class Approvers extends SectionLinkApprovers {
     isNamedApprover = jest.fn().mockResolvedValue(named);
   }
-  const service = new CohortSectionLinkService(
-    prismaDouble(prisma),
-    new Approvers(),
-  );
-  return { service, prisma, links };
+  const approvers = new Approvers();
+  const service = new CohortSectionLinkService(prismaDouble(prisma), approvers);
+  return { service, prisma, links, approvers };
 }
 
 const targetError = new Error('enrolment.section_link_target_invalid');
@@ -105,6 +103,33 @@ describe('FR-013 CohortSectionLinkService', () => {
       response: { code: 'ENROLMENT_SECTION_LINK_NOT_DRAFT' },
     });
     expect(h.links.update).not.toHaveBeenCalled();
+  });
+
+  it('AC1 a nomination withdrawn before the writing transaction publishes nothing', async () => {
+    const h = harness();
+    // Named when first asked; withdrawn by the time the lock is held.
+    h.approvers.isNamedApprover
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    h.links.findFirst.mockResolvedValue({
+      id: 'link-1',
+      cohort_version_id: 'c1',
+      drafted_by: 'a1',
+    });
+    await expect(
+      h.service.publish('t1', 'a2', publish),
+    ).rejects.toMatchObject({
+      response: { code: 'ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED' },
+    });
+    // The second ask is made on the writing transaction.
+    expect(h.approvers.isNamedApprover).toHaveBeenLastCalledWith(
+      'o1',
+      'cohort_section_link',
+      'a2',
+      h.prisma,
+    );
+    expect(h.links.update).not.toHaveBeenCalled();
+    expect(h.links.updateMany).not.toHaveBeenCalled();
   });
 
   it('AC1 publishing supersedes the previous link and maps a moved section', async () => {

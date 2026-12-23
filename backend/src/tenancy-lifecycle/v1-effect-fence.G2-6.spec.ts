@@ -216,15 +216,6 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-TENANT-RESTRICT-001',
     'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
   ],
-  // Feature 96 FR-013: the cohort-to-section link writes cite row 21, DISABLED.
-  [
-    'BP-ENROLMENT-CREATE-001',
-    'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
-  ],
-  [
-    'BP-ENROLMENT-CREATE-001',
-    'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
-  ],
 ];
 
 /**
@@ -350,10 +341,6 @@ const IN_SERVICE_CURRENT_GRANT_ROUTES: readonly string[] = [
   // and tenancy-lifecycle-controllers.cov.spec.ts proves both denial paths.
   'POST /api/v1/platform/tenants/:tenantId/restrictions',
   'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
-  // Feature 96 FR-013: CohortSectionLinkService asks the named-approver check
-  // inside the writing transaction; G3.3 (section link rows) refuses a revoked
-  // nomination, a sibling school and an impersonated session.
-  'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
 ];
 
 type Route = {

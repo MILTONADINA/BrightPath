@@ -1,8 +1,8 @@
 /**
- * Catalogue rows of the three cohort-to-section link routes (feature 96 FR-013,
- * which cites BP-ENROLMENT-CREATE-001), all DISABLED: listing is not enabling.
- * No row has a boot rule and no release profile names these operations, so the
- * release admission gate refuses each one until a signed manifest lists it.
+ * Catalogue rows of the four cohort-to-section link routes (feature 96 FR-013).
+ * PENDING REGISTRATION (ledger BM-133): they cite their own id, which no release
+ * list names, because no selector reads a disabled marker. No row has a boot
+ * rule, so the release admission gate refuses each one in a restricted runtime.
  * release-catalogue.entries.ts carries the same rows, because the build checks
  * evaluate that file alone and cannot follow an import;
  * cohort-section-links.entries.spec.ts keeps the two equal. Literal data only.
@@ -28,8 +28,8 @@ const SHARED: Shared = {
   operation_class: 'BUSINESS_HTTP',
   artifact_member: 'backend',
   client_versions: [],
-  requirement_id: 'BP-ENROLMENT-CREATE-001',
-  acceptance_ids: ['BP-ENROLMENT-CREATE-AC-001'],
+  requirement_id: 'BP-ENROLMENT-SECTION-LINK-001',
+  acceptance_ids: ['BP-ENROLMENT-SECTION-LINK-AC-001'],
   scope_kind: 'TENANT_SCHOOL_RESOURCE',
   authentication_class: 'USER',
   dependencies: [],

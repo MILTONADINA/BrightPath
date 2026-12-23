@@ -150,6 +150,14 @@ No new table is required by this requirement. Required changes to existing struc
 | Stale or revoked delegation | Delegation rows are checked for validity window and revocation at effect time. |
 | Enumeration of family operations | Absent routes answer like unknown routes (`404`). |
 
+**Portal answer for a path the release build does not serve.** The portal MUST decide the answer from the version-controlled route state, never from a role label or a client flag, and in this order:
+
+1. A screen on the `ABSENT` list (`release-profile-routes.ts`), and a path that names no screen, MUST answer the not-found page on the typed path, to a signed-in and a signed-out visitor alike, with no redirect and without waiting for the session.
+2. A screen that needs a session and is mounted in the portal but not open in this build MUST send a signed-out visitor to sign-in. The not-found page for it is shown only to a signed-in person. While the session is still being read, neither MUST be shown.
+3. The closed sign-up aliases (`/signup`, `/school-admin/signup`, `/resume-signup`) MUST redirect to sign-in (`/auth`). Whether self-service sign-up is open stays with OWNER-IDENTITY-001.
+
+A public screen that is closed in this build answers the not-found page. None of these answers opens a screen or grants an operation; server authorization is unchanged. Proof: `apps/portal/src/release/closed-screen-order.test.tsx` and the signed-out browser journeys under `apps/portal/e2e/`.
+
 **PII**: department records hold staff references and budget figures (financial and identity columns stay out of general projections; the department detail read already uses a narrow staff projection). **Audit events**: `department.created|updated|deleted`, `department.access.denied`, each atomic with the write (`BP-AUDIT-WRITE-001`). **Offline**: online-only; department administration is a portal workflow with no offline portion and no local copy.
 
 ---

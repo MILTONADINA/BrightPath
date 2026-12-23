@@ -157,8 +157,10 @@ class LeaseHolder {
         return RenewOutcome.deferred;
       }
       _pendingIntent.remove(leaseId);
-      if (!error.locks) return RenewOutcome.failed;
-      await store.revoke(partition, error.code ?? 'LEASE_REVOKED');
+      final ended = error.revocation;
+      // An expired sign-in says nothing about the lease.
+      if (ended == null) return RenewOutcome.failed;
+      await store.revoke(partition, ended);
       return fence.isActive(partition, atGeneration: generation)
           ? RenewOutcome.locked
           : RenewOutcome.failed;

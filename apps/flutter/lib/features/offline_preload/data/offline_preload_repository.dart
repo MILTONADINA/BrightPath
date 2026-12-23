@@ -146,7 +146,7 @@ class OfflinePreloadRepository {
       final d = DatasetDescriptor.tryParse(body?['dataset']);
       if (!fence.isActive(partition, atGeneration: generation)) {
         // A revocation names its copy, wherever the session is now.
-        final ended = endedLease(d);
+        final ended = endedAuthority(d);
         if (ended != null) await descriptors.revoke(partition, ended);
         return reasonPartitionFenced;
       }
@@ -180,7 +180,7 @@ class OfflinePreloadRepository {
         first: page == 1,
         pages: pages,
         observe: () => leases.observe(partition, d),
-        ended: endedLease(d),
+        ended: endedAuthority(d),
       );
       if (unwritten != null) return unwritten;
       left = afterOwnWrite(sent);

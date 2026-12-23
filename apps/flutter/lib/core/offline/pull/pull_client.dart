@@ -31,6 +31,9 @@ enum PullOutcome {
   /// Authenticated observation of lost authority; partition locked.
   locked,
 
+  /// The sign-in was rejected, not the access: nothing is locked or lost.
+  signInRequired,
+
   /// Partial, over-bound, malformed or overtaken answer; nothing changed.
   incomplete,
 

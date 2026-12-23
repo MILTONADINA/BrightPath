@@ -26,12 +26,14 @@ Future<PullOutcome> applyPullRefusal({
   final here = fence.isActive(partition, atGeneration: generation);
   // A revocation names its copy: it applies however late, whatever the session
   // is on now, and touches that partition only.
-  if (error.locks) {
-    await descriptors.revoke(partition, error.code ?? 'ACCESS_REVOKED');
+  final ended = error.revocation;
+  if (ended != null) {
+    await descriptors.revoke(partition, ended);
     return here ? PullOutcome.locked : PullOutcome.fenced;
   }
   // Any other answer of a partition that was left changes nothing.
   if (!here) return PullOutcome.fenced;
+  if (error.needsSignIn) return PullOutcome.signInRequired;
   if (error.demandsFullResync) {
     try {
       // Rows behind a refused cursor may miss tombstones: purge this partition

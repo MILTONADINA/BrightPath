@@ -8,6 +8,7 @@ import 'package:brightpath/core/offline/pull/lease_holder.dart';
 import 'package:brightpath/core/offline/pull/pull_client.dart';
 import 'package:brightpath/core/offline/pull/pull_projection.dart';
 import 'package:brightpath/core/offline/pull/pull_stores.dart';
+import 'package:brightpath/features/offline_preload/widgets/dataset_status_card.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -425,6 +426,169 @@ void main() {
         expect(await h.lockReason(), reason);
         expect((await h.stored()).keys, ['students/old']);
         expect(await h.lockReason(other), isNull);
+      },
+    );
+  }
+
+  Map<String, dynamic> label({
+    String lease = 'REVOKED',
+    List<String> reasons = const [],
+  }) =>
+      {
+        'dataset': descriptorJson(
+          leaseState: lease,
+          reasons: reasons,
+          observedAt: DateTime.utc(2026),
+        ),
+      };
+
+  DioException capacity(Map<String, dynamic> details) =>
+      refusal('/preload', 422, 'SYNC.PRELOAD.CAPACITY', details);
+
+  // What the answer says about access decides, not its status code.
+  final labels = <String, (Map<String, dynamic>, String)>{
+    'a revoked lease': (label(), 'LEASE_REVOKED'),
+    'a revoked scope': (
+      label(lease: 'ACTIVE', reasons: ['SCOPE_REVOKED']),
+      'SCOPE_REVOKED',
+    ),
+  };
+  final moves = <String, Future<void> Function()>{
+    'overtaken by a pull': () async {
+      h.serve(_page('newer', 'c1.sig'));
+      expect(await h.pull(tables: ['students']), PullOutcome.applied);
+    },
+    'after a school switch': () => leaveTheSchool(),
+  };
+  for (final MapEntry(key: what, value: said) in labels.entries) {
+    for (final MapEntry(key: moved, value: move) in moves.entries) {
+      test(
+        'BP-OFFLINE-PRELOAD-001: a capacity refusal labelling $what, $moved, '
+        'still locks the copy',
+        () async {
+          await seed();
+          final held = await _heldPreload(h);
+          await move();
+          held.fail(capacity(said.$1));
+          await held.outcome;
+
+          expect(await h.lockReason(), said.$2);
+        },
+      );
+    }
+  }
+
+  test(
+    'BP-OFFLINE-PULL-001: a pull or renewal refusal that labels a revoked lease '
+    'locks under any status',
+    () async {
+      await seed();
+      final renewal = await heldRenewal();
+      renewal.fail(capacity(label()));
+      expect(await renewal.outcome, RenewOutcome.locked);
+      expect(await h.lockReason(), 'LEASE_REVOKED');
+
+      await seed();
+      h.answer = (p) async => throw capacity(label());
+      expect(await h.pull(tables: ['students']), PullOutcome.locked);
+      expect(await h.lockReason(), 'LEASE_REVOKED');
+    },
+  );
+
+  DioException expired([String path = '/sync']) =>
+      refusal(path, 401, 'UNAUTHORIZED');
+
+  final signInAnswers = <String, DioException Function()>{
+    'an expired token': expired,
+    'a password change still owed': () =>
+        refusal('/sync', 403, 'FORCE_PASSWORD_CHANGE'),
+  };
+  for (final MapEntry(key: what, value: answer) in signInAnswers.entries) {
+    test(
+      'BP-OFFLINE-PULL-001: after $what and signing in again the next pull '
+      'applies and the rows were kept',
+      () async {
+        await seed();
+        h.serve(_page('a', 'c1.sig'));
+        expect(await h.pull(tables: ['students']), PullOutcome.applied);
+        h.answer = (p) async => throw answer();
+
+        expect(await h.pull(tables: ['students']), PullOutcome.signInRequired);
+        expect(await h.lockReason(), isNull);
+        expect((await h.stored()).keys, ['students/a']);
+
+        h.serve(_page('b', 'c2.sig'));
+        expect(await h.pull(tables: ['students']), PullOutcome.applied);
+        expect(h.sent.last['cursor'], 'c1.sig');
+        expect((await h.stored()).keys, ['students/a', 'students/b']);
+      },
+    );
+  }
+
+  test(
+    'BP-OFFLINE-PRELOAD-001: after an expired token a preload keeps the copy, '
+    'and the next one succeeds',
+    () async {
+      await seed();
+      final held = await _heldPreload(h);
+      held.fail(expired('/preload'));
+
+      expect(await held.outcome, 'SIGN_IN_REQUIRED');
+      expect(
+        describeDatasetReason('SIGN_IN_REQUIRED'),
+        'Sign in again to continue',
+      );
+      expect(await h.lockReason(), isNull);
+      expect((await h.stored()).keys, ['students/old']);
+      await seed();
+    },
+  );
+
+  // A request still out at sign-out is answered 401: its session has ended.
+  final outAtSignOut = <String, Future<Future<void> Function()> Function()>{
+    'a pull': () async {
+      final held = await _heldPull(h);
+      return () async {
+        held.fail(expired());
+        await held.outcome;
+      };
+    },
+    'a preload': () async {
+      final held = await _heldPreload(h);
+      return () async {
+        held.fail(expired('/preload'));
+        await held.outcome;
+      };
+    },
+    'a lease renewal': () async {
+      final held = await heldRenewal();
+      return () async {
+        held.fail(expired('/renew'));
+        await held.outcome;
+      };
+    },
+  };
+  for (final MapEntry(key: what, value: start) in outAtSignOut.entries) {
+    test(
+      'BP-OFFLINE-PULL-001: $what answered 401 after sign-out records no lock',
+      () async {
+        await seed();
+        final arrive = await start();
+        // Sign-out: the store is wiped and the fence has no partition.
+        for (final table in h.db.allTables) {
+          await h.db.delete(table).go();
+        }
+        h.fence.activate(null);
+        await arrive();
+
+        expect(
+          await h.db.select(h.db.offlineDatasetDescriptors).get(),
+          isEmpty,
+        );
+        expect(await h.db.select(h.db.pulledCopyStates).get(), isEmpty);
+        h.fence.activate(partition());
+        h.serve(_page('again', 'c1.sig'));
+        expect(await h.pull(tables: ['students']), PullOutcome.applied);
       },
     );
   }

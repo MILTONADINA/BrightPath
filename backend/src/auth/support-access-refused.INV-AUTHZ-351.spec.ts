@@ -32,7 +32,10 @@ describe('INV-AUTHZ-351 support access is refused', () => {
 
   async function strategyOver(prisma: unknown) {
     const module = await Test.createTestingModule({
-      providers: [SupabaseStrategy, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        SupabaseStrategy,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
     return module.get(SupabaseStrategy);
   }
@@ -58,7 +61,9 @@ describe('INV-AUTHZ-351 support access is refused', () => {
         message: 'Support access is not available in this release.',
       });
       expect(
-        world.$queryRaw.mock.calls.flat().map((c: unknown) => JSON.stringify(c)),
+        world.$queryRaw.mock.calls
+          .flat()
+          .map((c: unknown) => JSON.stringify(c)),
       ).not.toContainEqual(expect.stringContaining('impersonation_logs'));
     },
   );
@@ -74,9 +79,10 @@ describe('INV-AUTHZ-351 support access is refused', () => {
     });
   });
 
-  const actor = { sub: 'actor-1', userId: 'actor-1' } as Partial<
-    BffPrincipal
-  > as BffPrincipal;
+  const actor = {
+    sub: 'actor-1',
+    userId: 'actor-1',
+  } as Partial<BffPrincipal> as BffPrincipal;
   const elevated = (rows: unknown[]) =>
     ({ $queryRaw: jest.fn().mockResolvedValue(rows) }) as never;
 
@@ -111,9 +117,9 @@ describe('INV-AUTHZ-351 support access is refused', () => {
   });
 
   it('compiles neither the impersonation nor the support-elevation routes', () => {
-    const bindings = compiledRoutesOf(
-      loadAppModule({ fullSurface: true }),
-    ).map((route) => route.binding);
+    const bindings = compiledRoutesOf(loadAppModule({ fullSurface: true })).map(
+      (route) => route.binding,
+    );
     expect(bindings.length).toBeGreaterThan(3000);
     expect(
       bindings.filter((b) =>

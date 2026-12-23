@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_ROLES } from '../auth/app-roles';
+import { holdsLivePlatformOperator } from '../auth/platform-operator-authority.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { appendCreditNoteCredit } from '../finance-collection/ledger/ledger-credit-note.helper';
@@ -125,9 +126,11 @@ export async function assertPlatformAdminCaller(
 ): Promise<void> {
   // INV-TRUTH-004: push the capability predicate into the query; a capped role
   // prefix could hide the authorizing platform_admin/super_admin row.
-  const grant = await prisma.user_roles.findFirst({
+  const label = await prisma.user_roles.findFirst({
     where: {
       user_id: userId,
+      tenant_id: null,
+      organization_id: null,
       role: {
         in: [APP_ROLES.PLATFORM_ADMIN, 'super_admin'],
         mode: 'insensitive',
@@ -135,7 +138,8 @@ export async function assertPlatformAdminCaller(
     },
     select: { id: true },
   });
-  if (!grant) {
+  // INV-AUTHZ-350: the row is a label; the live operator grant is the authority.
+  if (!label || !(await holdsLivePlatformOperator(prisma, userId))) {
     throw financeForbidden(
       'Only platform administrators can record subscription-invoice payments',
     );

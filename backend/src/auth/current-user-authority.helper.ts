@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { PrismaService } from '../prisma/prisma.service';
+import { withoutUnprovenPlatformLabels } from './platform-operator-authority.helper';
 import { currentSchoolGrantRead } from './role-grants/current-school-role-grants.helper';
 
 export interface CurrentUserAuthorityRow {
@@ -173,7 +174,13 @@ export async function readCurrentUserAuthority(
       ), '[]'::jsonb) AS family_rows
   `;
   const snapshot: CurrentUserAuthoritySnapshot = {
-    roleRows: result[0]?.role_rows ?? [],
+    // INV-AUTHZ-350: the portal is told only the authority the server honours,
+    // so revoking a grant also changes the authority version.
+    roleRows: await withoutUnprovenPlatformLabels(
+      prisma,
+      userId,
+      result[0]?.role_rows ?? [],
+    ),
     profileRows: result[0]?.profile_rows ?? [],
     familyRows: result[0]?.family_rows ?? [],
   };

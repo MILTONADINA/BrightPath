@@ -19165,10 +19165,11 @@ school's plan and invoice it.
 **Enforced by:**
 `backend/src/auth/platform-operator-authority.INV-AUTHZ-350.spec.ts` (every
 compiled route that requires the platform role, against no grant, revoked,
-expired and tenant-scoped callers, with a live-grant control; the snapshot and
-direct-reader rules) and
-`backend/src/auth/platform-operator-authority-effects.INV-AUTHZ-350.spec.ts`
-(the invoice and plan writes that must not happen), discovered by backend Jest.
+expired and tenant-scoped callers, with a live-grant control, and the snapshot
+rule), `backend/src/auth/platform-operator-authority-effects.INV-AUTHZ-350.spec.ts`
+(the invoice and plan writes that must not happen) and
+`backend/src/auth/platform-operator-authority-readers.INV-AUTHZ-350.spec.ts`
+(each direct reader of role rows), discovered by backend Jest.
 
 ### INV-AUTHZ-351 — Support access MUST be refused, not merely unstartable, while the release has no support feature
 
@@ -19192,8 +19193,11 @@ row written outside the API made `GET /auth/roles` answer as the target, and
 the only thing refusing the rest was an incidental snapshot mismatch.
 
 **Enforced by:**
-`backend/src/auth/support-access-refused.INV-AUTHZ-351.spec.ts`, discovered by
-backend Jest.
+`backend/src/auth/support-access-refused.INV-AUTHZ-351.spec.ts`,
+`backend/src/auth/supabase.strategy.spec.ts`,
+`backend/src/auth/auth-current-coverage-closure.spec.ts` and
+`backend/src/auth/browser-support-elevation-context.helper.spec.ts`,
+discovered by backend Jest.
 
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 

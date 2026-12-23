@@ -26,6 +26,7 @@ import {
   permittedRolesForCheck,
 } from './roles-permissions-scope.helper';
 import { ROLE_PERMISSIONS } from './roles-permissions-matrix.helper';
+import { isPlatformLabel } from './platform-operator-authority.helper';
 
 /**
  * Roles Permissions Controller
@@ -59,7 +60,12 @@ export class RolesPermissionsController {
     if (!tenantId) return { allowed: false, reason: 'Permission denied' };
     // US-82.1: advisory only; a missing action/entity type or an unmatched
     // pair fails closed without reading the DB (no document status is read).
-    const permittedRoles = permittedRolesForCheck(ROLE_PERMISSIONS, data);
+    // INV-AUTHZ-350: this answers inside one tenant, where a platform label is
+    // no authority.
+    const permittedRoles = permittedRolesForCheck(
+      ROLE_PERMISSIONS,
+      data,
+    ).filter((role) => !isPlatformLabel(role));
     if (permittedRoles.length === 0) {
       return { allowed: false, reason: 'Permission denied' };
     }

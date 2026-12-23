@@ -40,8 +40,7 @@ async function honoured(run: () => Promise<boolean>): Promise<string> {
     return (await run()) ? 'yes' : 'no';
   } catch (error) {
     const status = (error as { getStatus?: () => number }).getStatus?.();
-    if (status === undefined && !(error as { code?: string }).code)
-      throw error;
+    if (status === undefined && !(error as { code?: string }).code) throw error;
     return 'no';
   }
 }

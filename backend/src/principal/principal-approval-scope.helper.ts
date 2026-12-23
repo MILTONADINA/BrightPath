@@ -2,10 +2,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, ROLE_ALIASES } from '../auth/app-roles';
 import { ForbiddenException } from '@nestjs/common';
 
-const TENANT_WIDE_ROLES = new Set<string>([
-  APP_ROLES.OWNER,
-  APP_ROLES.PLATFORM_ADMIN,
-]);
+// INV-AUTHZ-350: every read here is inside one tenant, where a platform label
+// is no authority, so the platform role is not an approval role.
+const TENANT_WIDE_ROLES = new Set<string>([APP_ROLES.OWNER]);
 
 const SCHOOL_LEADERSHIP_ROLES = new Set<string>([
   APP_ROLES.PRINCIPAL,

@@ -1,6 +1,8 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, normalizeRole } from '../auth/app-roles';
+import { withoutUnprovenPlatformLabels } from '../auth/platform-operator-authority.helper';
+import type { RoleGrantClient } from '../auth/role-grants/role-grant.resolver';
 import {
   resolveActorCapabilityOrganizationScope,
   type ActorOrganizationScope,
@@ -67,7 +69,7 @@ export async function resolveJobsCapabilityScope(
  * row of any other role never opens the control plane.
  */
 export async function holdsGlobalJobsCapability(
-  prisma: Pick<PrismaService, 'user_roles'>,
+  prisma: Pick<PrismaService, 'user_roles'> & RoleGrantClient,
   capability: JobsCapability,
   userId: string | null | undefined,
 ): Promise<boolean> {
@@ -82,7 +84,9 @@ export async function holdsGlobalJobsCapability(
     select: { role: true, organization_id: true },
     distinct: ['role'],
   });
-  return rows.some(
+  // INV-AUTHZ-350: the platform label needs a live operator grant.
+  const proven = await withoutUnprovenPlatformLabels(prisma, userId, rows);
+  return proven.some(
     (row) => normalizeRole(row.role) === APP_ROLES.PLATFORM_ADMIN,
   );
 }

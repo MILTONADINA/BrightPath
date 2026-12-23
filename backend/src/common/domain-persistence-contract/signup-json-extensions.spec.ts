@@ -34,7 +34,8 @@ const COLUMNS = [
   'signup_safeguard_policies.data',
   'signup_safeguard_registrations.checkpoint',
 ];
-const root = resolve(__dirname, '../../../..');
+// Registry paths are repository-relative; the canonical mount carries backend/ only.
+const backend = resolve(__dirname, '../../..');
 const uuid = '00000000-0000-4000-8000-000000000001';
 
 const result = {
@@ -86,10 +87,12 @@ const draftErrors = (
 describe('FR-008 sign-up and commercial-policy JSON extensions, version 1', () => {
   it('registers each column with a validator, a named index and these cases', () => {
     const models = parsePrismaModels(
-      readFileSync(resolve(root, 'backend/prisma/schema.prisma'), 'utf8'),
+      readFileSync(resolve(backend, 'prisma/schema.prisma'), 'utf8'),
     );
     const findings = reviewJsonColumns(models, {
-      fileExists: (path) => existsSync(resolve(root, path)),
+      fileExists: (path) =>
+        path.startsWith('backend/') &&
+        existsSync(resolve(backend, path.slice('backend/'.length))),
     }).filter((finding) => COLUMNS.includes(finding.subject));
     expect(findings).toEqual([]);
     for (const column of COLUMNS) {

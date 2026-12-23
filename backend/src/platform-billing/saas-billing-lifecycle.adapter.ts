@@ -55,6 +55,7 @@ export class SaasBillingLifecycleAdapter implements BillingLifecyclePort {
         method: 'provider',
       },
       { userId: null, kind: 'job' },
+      scope.schoolId,
     );
     return {
       termId: result.term.id,

@@ -205,11 +205,11 @@ describe('paid school period/invoice/renewal', () => {
       f.service.open(scope.tenantId, scope.schoolId, scope.firstStartsAt),
     ).rejects.toThrow('BILLING_SCHOOL_NOT_FOUND');
     f.setSchoolExists(true);
-    f.setBoundSchool('sibling');
+    f.setBoundSubscription('another-subscription');
     await expect(
       f.service.open(scope.tenantId, scope.schoolId, scope.firstStartsAt),
     ).rejects.toThrow('BILLING_SCHOOL_SUBSCRIPTION_CONFLICT');
-    f.setBoundSchool(scope.schoolId);
+    f.setBoundSubscription(scope.subscriptionId);
     await expect(
       f.service.open(
         scope.tenantId,

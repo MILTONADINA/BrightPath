@@ -24,16 +24,49 @@ import {
 } from './billing-period.spec-helper';
 
 const school = { ...scope, tenantId: TENANT, subscriptionId: SUB_ID };
+const SECOND_SCHOOL = '99999999-9999-4999-8999-999999999999';
 
-async function canonical(over: Record<string, unknown> = {}) {
+/** One tenant's canonical subscription and the billing periods of its schools. */
+function tenancy(over: Record<string, unknown> = {}) {
   const life = makeTx(
     makeSubscription({
       current_period_end: new Date(school.firstStartsAt),
       ...over,
     }),
   );
+  const books: { schoolId: string; f: ReturnType<typeof fixture> }[] = [];
+  /** What the database answers for one school's term chain. */
+  const chain = (schoolId: unknown) => {
+    const others = books
+      .filter((b) => b.schoolId !== schoolId)
+      .flatMap((b) => b.f.periods.map((p) => p.id));
+    const own = life.terms.filter((t) => !others.includes(String(t.intent_id)));
+    return {
+      ends_at: (own.at(-1)?.ends_at as Date | undefined) ?? null,
+      shared: life.terms.some((t) => others.includes(String(t.intent_id))),
+    };
+  };
+  life.tx.$queryRaw.mockImplementation(
+    (strings: TemplateStringsArray, ...values: unknown[]) =>
+      Promise.resolve(
+        strings.join('?').includes('platform_billing_periods')
+          ? [chain(values.at(-1))]
+          : [{ now: new Date('2027-01-31T00:00:00.000Z') }],
+      ),
+  );
+  return { life, books, chain };
+}
+
+async function canonical(
+  over: Record<string, unknown> = {},
+  tenant = tenancy(over),
+  schoolId = school.schoolId,
+) {
+  const { life } = tenant;
+  const own = { ...school, schoolId };
   const f = fixture();
-  f.scopes.resolve.mockImplementation(() => Promise.resolve({ ...school }));
+  tenant.books.push({ schoolId, f });
+  f.scopes.resolve.mockImplementation(() => Promise.resolve({ ...own }));
   const nextNo = () =>
     Math.max(0, ...life.terms.map((t) => Number(t.term_no))) + 1;
   const sql: BillingSql = {
@@ -42,14 +75,36 @@ async function canonical(over: Record<string, unknown> = {}) {
       values: readonly unknown[] = [],
     ): Promise<{ rows: R[] }> {
       let rows: QueryResultRow[] | null = null;
-      if (text.includes('AS term_end'))
+      if (text.includes('AS term_end')) {
+        const { ends_at, shared } = tenant.chain(schoolId);
         rows = [
           {
             status: life.state.sub.status,
             cancel_at_period_end: life.state.sub.cancel_at_period_end,
-            current_period_end: life.state.sub.current_period_end,
-            term_end: life.terms.at(-1)?.ends_at ?? null,
+            current_period_end: shared
+              ? null
+              : life.state.sub.current_period_end,
+            term_end: ends_at,
           },
+        ];
+      } else if (text.includes('AS held'))
+        rows = tenant.books
+          .filter(
+            (b) =>
+              b.schoolId !== schoolId &&
+              b.f.events.some(
+                (e) => e.kind === 'paid' && e.payload.providerRef === values[2],
+              ),
+          )
+          .map(() => ({ held: 1 }));
+      else if (text.includes('SELECT subscription_id FROM'))
+        rows = [{ subscription_id: SUB_ID }];
+      else if (
+        text === 'SELECT gen_random_uuid() AS id' &&
+        schoolId === SECOND_SCHOOL
+      )
+        rows = [
+          { id: `77777777-7777-4777-8777-00000000000${f.periods.length + 1}` },
         ];
       else if (text.includes('AS renewal_term_no'))
         rows = [
@@ -113,24 +168,30 @@ async function canonical(over: Record<string, unknown> = {}) {
     f.payments,
     f.standing,
   );
-  const open = () =>
-    service.open(school.tenantId, school.schoolId, school.firstStartsAt);
+  const open = (start = school.firstStartsAt) =>
+    service.open(school.tenantId, schoolId, start);
+  /** The canonical intent that bills one of this school's periods. */
+  const intentOf = (periodId: string) => {
+    const term = life.terms.find((t) => t.intent_id === periodId);
+    return life.intents.find((i) => i.term_id === term?.id)!;
+  };
   const pay = async (providerRef: string) => {
     const period = f.periods[0];
     f.payments.verify.mockResolvedValueOnce({
       ...verified(period, {
         termId: '',
         intentId: '',
-        effectId: String(life.intents[0].effect_id),
+        effectId: String(intentOf(period.id).effect_id),
       }),
       tenantId: school.tenantId,
+      schoolId,
       subscriptionId: school.subscriptionId,
       evidenceRef: `evidence-${providerRef}`,
       providerRef,
     });
     await service.verifiedPayment(
       school.tenantId,
-      school.schoolId,
+      schoolId,
       period.id,
       `evidence-${providerRef}`,
     );
@@ -156,6 +217,8 @@ async function canonical(over: Record<string, unknown> = {}) {
     life,
     open,
     pay,
+    intentOf,
+    renewals: module.get(SaasRenewalService),
     prepare: () =>
       service.openForTrialPayment(school.tenantId, school.schoolId),
     payId: (periodId: string) =>
@@ -167,7 +230,7 @@ async function canonical(over: Record<string, unknown> = {}) {
       ),
     paid,
     settleByHand,
-    refresh: () => service.refreshStanding(school.tenantId, school.schoolId),
+    refresh: () => service.refreshStanding(school.tenantId, schoolId),
     duringNextPayment: (hook: () => Promise<void>) => {
       afterReconcile = hook;
     },
@@ -347,5 +410,100 @@ describe('R-AC12: a hand settlement that holds no provider reference', () => {
     );
     expect(c.paid()).toHaveLength(0);
     expect(c.f.excess).toEqual([]);
+  });
+});
+
+describe('PBR-3: each school of a tenant is billed on its own period', () => {
+  const FIRST_END = '2026-02-01T00:00:00.000Z';
+  async function twoSchools() {
+    const tenant = tenancy();
+    const a = await canonical({}, tenant);
+    const b = await canonical({}, tenant, SECOND_SCHOOL);
+    return { a, b, life: tenant.life };
+  }
+
+  it('gives a second school its own period, term and intent from its own start', async () => {
+    const { a, b, life } = await twoSchools();
+    await a.open();
+    await b.open();
+    expect(a.f.periods).toHaveLength(1);
+    expect(b.f.periods).toHaveLength(1);
+    expect(
+      life.terms.map((t) => [t.term_no, t.intent_id, t.starts_at]),
+    ).toEqual([
+      [1, a.f.periods[0].id, new Date(school.firstStartsAt)],
+      [2, b.f.periods[0].id, new Date(school.firstStartsAt)],
+    ]);
+    expect(life.intents).toHaveLength(2);
+  });
+  it('lets one school pay without paying or restoring the other', async () => {
+    const { a, b } = await twoSchools();
+    await a.open();
+    await b.open();
+    await b.pay('provider-b');
+    expect(b.intentOf(b.f.periods[0].id).status).toBe('settled');
+    expect(a.intentOf(a.f.periods[0].id).status).toBe('pending');
+    expect(a.paid()).toHaveLength(0);
+    for (const s of [a, b]) {
+      s.f.setNow('2026-01-20T00:00:00.000Z');
+      await s.refresh();
+    }
+    expect(a.f.current?.standing).toBe('read_only');
+    expect(b.f.current?.standing).toBe('full');
+  });
+  it('continues each school on its own chain', async () => {
+    const { a, b, life } = await twoSchools();
+    await a.open();
+    await b.open();
+    a.f.setNow(FIRST_END);
+    b.f.setNow(FIRST_END);
+    await a.open(FIRST_END);
+    await b.open(FIRST_END);
+    expect(life.terms.map((t) => t.term_no)).toEqual([1, 2, 3, 4]);
+    expect(life.terms.slice(2).map((t) => t.starts_at)).toEqual([
+      new Date(FIRST_END),
+      new Date(FIRST_END),
+    ]);
+  });
+  it('never lets one provider charge pay two schools', async () => {
+    const { a, b } = await twoSchools();
+    await a.open();
+    await b.open();
+    await a.pay('provider-1');
+    await expect(b.pay('provider-1')).rejects.toThrow(
+      'BILLING_PROVIDER_REF_REUSED',
+    );
+    expect(b.intentOf(b.f.periods[0].id).status).toBe('pending');
+    expect(b.paid()).toHaveLength(0);
+  });
+  it('does not hand one school the term another took with the same number', async () => {
+    const { a } = await twoSchools();
+    const term = (intent_id: string) => ({
+      intent_id,
+      base_version: a.life.state.sub.version,
+      term_no: 1,
+      starts_at: school.firstStartsAt,
+      ends_at: FIRST_END,
+      plan_version_id: 'plan-v1',
+      price_version_id: 'price-v1',
+      currency: 'USD',
+      amount: '102.00',
+      method: 'provider' as const,
+    });
+    const job = { userId: null, kind: 'job' as const };
+    await a.renewals.renew(
+      SUB_ID,
+      term('aaaaaaaa-aaaa-4aaa-8aaa-000000000001'),
+      job,
+      school.schoolId,
+    );
+    await expect(
+      a.renewals.renew(
+        SUB_ID,
+        term('bbbbbbbb-bbbb-4bbb-8bbb-000000000001'),
+        job,
+        SECOND_SCHOOL,
+      ),
+    ).rejects.toMatchObject({ code: 'SUBSCRIPTION.TERM_EXISTS' });
   });
 });

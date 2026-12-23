@@ -53,7 +53,7 @@ export function fixture() {
   let revision = 0;
   let schoolExists = true;
   let subscriptionExists = true;
-  let boundSchool = scope.schoolId;
+  let boundSubscription = scope.subscriptionId;
   let calendar: { ends_at: Date; version: string } | null = null;
   let statementFailure = '';
   const queries: { text: string; values: readonly unknown[] }[] = [];
@@ -82,8 +82,8 @@ export function fixture() {
         rows = subscriptionExists ? [{ id: scope.subscriptionId }] : [];
       else if (text.includes('SELECT id FROM public.organizations'))
         rows = schoolExists ? [{ id: scope.schoolId }] : [];
-      else if (text.includes('SELECT school_id FROM'))
-        rows = [{ school_id: boundSchool }];
+      else if (text.includes('SELECT subscription_id FROM'))
+        rows = [{ subscription_id: boundSubscription }];
       else if (text.includes('clock_timestamp')) rows = [{ now }];
       else if (text.includes('SELECT id, snapshot')) rows = periods;
       else if (text.includes('AS term_end'))
@@ -269,8 +269,8 @@ export function fixture() {
     setSubscriptionExists: (value: boolean) => {
       subscriptionExists = value;
     },
-    setBoundSchool: (value: string) => {
-      boundSchool = value;
+    setBoundSubscription: (value: string) => {
+      boundSubscription = value;
     },
     setStatementFailure: (value: string) => {
       statementFailure = value;

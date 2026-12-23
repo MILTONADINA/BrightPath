@@ -30,7 +30,10 @@ export async function assertRefUnused(
     (id) => periods.find((p) => p.id === id)?.snapshot.startsAt,
   );
   if (quoted) windows.push(quoted.snapshot.startsAt);
-  if (windows.some((window) => window !== startsAt))
+  if (
+    (await store.heldByAnotherSchool(providerRef)) ||
+    windows.some((window) => window !== startsAt)
+  )
     refuse('BILLING_PROVIDER_REF_REUSED');
 }
 

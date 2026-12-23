@@ -11,6 +11,9 @@ const { PracticeInvoiceNumbers } = require('./billing-period.ports.ts');
 const {
   SaasBillingLifecycleAdapter,
 } = require('./saas-billing-lifecycle.adapter.ts');
+const {
+  schoolChainEnd,
+} = require('../subscriptions/lifecycle/saas-renewal-chain.helper.ts');
 const input = JSON.parse(
   await new Promise((resolve) => {
     let text = '';
@@ -219,7 +222,6 @@ try {
   const calls = verifications;
   // A resolver that hands back a mixed-up scope must still be stopped in the database.
   const foreignSchool = { ...A, schoolId: B.schoolId };
-  const siblingSchool = { ...A, schoolId: sibling };
   const foreignSubscription = { ...A, subscriptionId: B.subscriptionId };
   out.refusals = {
     open: await code(() => service.open(...as(foreignSchool), START)),
@@ -237,7 +239,6 @@ try {
     subscription: await code(() =>
       service.open(...as(foreignSubscription), START),
     ),
-    sibling: await code(() => service.open(...as(siblingSchool), START)),
     payForeignPeriod: await code(() =>
       service.verifiedPayment(...as(A), bPeriod.id, 'payment-b'),
     ),
@@ -275,6 +276,80 @@ try {
   };
   out.wroteNothing = (await state()) === before;
   out.foreignVerifications = verifications - calls;
+
+  // PBR-3: a second school of tenant A is billed on its own period.
+  const S = { ...A, schoolId: sibling };
+  const sPeriod = await service.open(...as(S), START);
+  const intent = (
+    await db.query(
+      `SELECT i.effect_id FROM public.collection_intents i
+       JOIN public.subscription_terms t ON t.id=i.term_id WHERE t.intent_id=$1`,
+      [sPeriod.id],
+    )
+  ).rows[0];
+  const charge = (scope, period) => ({
+    ...scope,
+    periodId: period.id,
+    effectId: intent.effect_id,
+    amountMinor: period.snapshot.amountMinor,
+    currency: 'USD',
+    evidenceRef: 'payment-s',
+    providerRef: 'provider-s',
+  });
+  evidence = charge(S, sPeriod);
+  await service.verifiedPayment(...as(S), sPeriod.id, 'payment-s');
+  const aIntent = (
+    await db.query(
+      `SELECT i.effect_id FROM public.collection_intents i
+       JOIN public.subscription_terms t ON t.id=i.term_id WHERE t.intent_id=$1`,
+      [aPeriod.id],
+    )
+  ).rows[0];
+  evidence = { ...charge(A, aPeriod), effectId: aIntent.effect_id };
+  const reused = await code(() =>
+    service.verifiedPayment(...as(A), aPeriod.id, 'payment-s'),
+  );
+  // The canonical chain query itself, run as written.
+  const chainEnd = (scope, schoolId) =>
+    database.transaction(async (sql) => {
+      const end = await schoolChainEnd(
+        {
+          $queryRaw: async (strings, ...values) =>
+            (
+              await sql.query(
+                strings.reduce((text, part, i) => `${text}$${i}${part}`),
+                values,
+              )
+            ).rows,
+        },
+        {
+          id: scope.subscriptionId,
+          tenant_id: scope.tenantId,
+          current_period_end: new Date('2000-01-01T00:00:00.000Z'),
+        },
+        schoolId,
+      );
+      return end && new Date(end).toISOString();
+    });
+  const paidFor = async (schoolId) =>
+    (
+      await db.query(
+        `SELECT count(*)::int AS n FROM public.platform_billing_period_events WHERE school_id=$1 AND kind='paid'`,
+        [schoolId],
+      )
+    ).rows[0].n;
+  out.second = {
+    startsAt: sPeriod.snapshot.startsAt,
+    termNo: sPeriod.snapshot.termNo,
+    paid: [await paidFor(sibling), await paidFor(A.schoolId)],
+    reused,
+    chains: {
+      first: await chainEnd(A, A.schoolId),
+      second: await chainEnd(A, sibling),
+      unbilled: await chainEnd(A, uuid(9)),
+      onlySchool: await chainEnd(B, B.schoolId),
+    },
+  };
 
   await db.exec('RESET ROLE');
   await db.query(

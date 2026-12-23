@@ -38,6 +38,7 @@ describe('existing lifecycle and PostgreSQL adapters', () => {
         method: 'provider',
       },
       { userId: null, kind: 'job' },
+      scope.schoolId,
     );
     const payment = verified(period, f.link);
     await adapter.reconcile(period, f.link, payment);

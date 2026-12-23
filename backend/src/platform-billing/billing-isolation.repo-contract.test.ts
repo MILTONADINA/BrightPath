@@ -16,6 +16,16 @@ interface Observed {
   wroteNothing: boolean;
   foreignVerifications: number;
   calendars: { KE: string; US: string };
+  second: {
+    startsAt: string;
+    termNo: number;
+    paid: number[];
+    reused: string;
+    chains: Record<
+      'first' | 'second' | 'unbilled' | 'onlySchool',
+      string | null
+    >;
+  };
   early: {
     periods: number;
     startsAt: string;
@@ -71,7 +81,6 @@ describe('billing isolation and early payment on the complete migration chain', 
       standing: 'BILLING_SCHOOL_NOT_FOUND',
       early: 'BILLING_SCHOOL_NOT_FOUND',
       subscription: 'BILLING_SUBSCRIPTION_NOT_FOUND',
-      sibling: 'BILLING_SCHOOL_SUBSCRIPTION_CONFLICT',
       payForeignPeriod: 'BILLING_PERIOD_NOT_FOUND',
       renewForeignSubscription: 'BILLING_SUBSCRIPTION_NOT_FOUND',
     });
@@ -79,6 +88,17 @@ describe('billing isolation and early payment on the complete migration chain', 
     expect(seen.refusals.foreignInsert).toContain('violates');
     expect(seen.wroteNothing).toBe(true);
     expect(seen.foreignVerifications).toBe(0);
+  });
+  it('bills a second school of the tenant on its own period (PBR-3)', () => {
+    const end = '2026-02-01T00:00:00.000Z';
+    expect(seen.second).toEqual({
+      startsAt: '2026-01-01T00:00:00.000Z',
+      termNo: 2,
+      paid: [1, 0],
+      reused: 'BILLING_PROVIDER_REF_REUSED',
+      // A school with no term, beside one that has terms, continues nothing.
+      chains: { first: end, second: end, unbilled: null, onlySchool: end },
+    });
   });
   it('reads a term calendar only for the school country', () => {
     expect(seen.calendars).toEqual({

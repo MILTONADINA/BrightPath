@@ -19,9 +19,9 @@
   ],
   "note": "Line numbers are as of generation and are not compared; per-file site counts are compared, as in the INV-SEC-098 census.",
   "totals": {
-    "files": 87,
-    "sites": 132,
-    "unlisted_files": 0,
+    "files": 88,
+    "sites": 133,
+    "unlisted_files": 1,
     "guarded_consumers": 6
   },
   "files": [
@@ -701,6 +701,26 @@
       "control": "INV-SEC-098:constant",
       "reason": "registers the Nest HttpModule only; the injecting services are listed individually",
       "reviewed_site_count": 1
+    },
+    {
+      "file": "backend/src/platform-payments/platform-payment-transport.ts",
+      "surface": "backend",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "const response = await fetch(url, {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [
+        "https://api.stripe.com",
+        "https://sandbox.safaricom.co.ke"
+      ],
+      "config_keys": [],
+      "allowlisted": false,
+      "control": "UNLISTED",
+      "reason": null,
+      "reviewed_site_count": null
     },
     {
       "file": "backend/src/platform/platform-bulk.util.ts",

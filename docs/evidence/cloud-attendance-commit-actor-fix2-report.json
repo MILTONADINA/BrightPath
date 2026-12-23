@@ -7,9 +7,9 @@
       "severity": "medium",
       "status": "closed",
       "test": "backend/src/attendance/attendance-commit-actor/staff-exit-name.spec.ts :: J045: committer name after a staff exit :: shows no name when the exit left the commit grant behind and they hold a role in another tenant",
-      "failing_line": "-   \"display_name\": null, +   \"display_name\": \"Amina Otieno\"; \"Tests:       2 failed, 5 passed, 7 total\" (e15f649363 code, new tests); read spec: Received: \"Amina Otieno\", \"Tests:       2 failed, 41 passed, 43 total\"",
-      "passing_line": "Tests:       7 passed, 7 total (staff-exit-name.spec.ts); Tests:       43 passed, 43 total (attendance-commit-read.spec.ts)",
-      "commit": "c9aff674",
+      "failing_line": "-   \"display_name\": null, +   \"display_name\": \"Amina Otieno\"; \"Tests:       2 failed, 5 passed, 7 total\" (e15f649363 code, new tests); read spec: \"Tests:       2 failed, 41 passed, 43 total\". Second red, on my own first fix c9aff674 (exit fenced after it was due): \"Tests:       1 failed, 7 passed, 8 total\" and \"Tests:       1 failed, 43 passed, 44 total\"",
+      "passing_line": "Tests:       8 passed, 8 total (staff-exit-name.spec.ts); Tests:       45 passed, 45 total (attendance-commit-read.spec.ts)",
+      "commit": "c9aff674, completed by b5f6dbe4",
       "why_left": ""
     },
     {
@@ -26,10 +26,10 @@
   "spec_map": [
     {
       "criterion": "F1: a committer who left by staff exit shows no name, even with the commit grant left behind and a role in another tenant",
-      "clause": "feature-31 FR-010, committed record committer paragraph (J045), features/feature-31-record-boundaries.md:105 (amended first, commit 5535d19f)",
+      "clause": "feature-31 FR-010, committed record committer paragraph (J045), features/feature-31-record-boundaries.md:105 (amended before each fix, commits 5535d19f and c0b41a7f)",
       "test": "staff-exit-name.spec.ts :: shows no name when the exit left the commit grant behind and they hold a role in another tenant; attendance-commit-read.spec.ts :: shows no name when the only grant was made before a staff exit that took effect; measures the grant against the latest exit, not the first one found",
       "red": "\"Tests:       2 failed, 5 passed, 7 total\"; \"Tests:       2 failed, 41 passed, 43 total\" (received \"Amina Otieno\")",
-      "green": "\"Tests:       7 passed, 7 total\"; \"Tests:       43 passed, 43 total\"",
+      "green": "\"Tests:       8 passed, 8 total\"; \"Tests:       45 passed, 45 total\"",
       "code": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts; backend/src/attendance/attendance-commit-actor/tenant-membership.helper.ts"
     },
     {
@@ -37,21 +37,29 @@
       "clause": "same paragraph",
       "test": "staff-exit-name.spec.ts :: shows no name when a school exit leaves only a sibling-school grant made before it",
       "red": "received \"Amina Otieno\" (second of the 2 failures)",
-      "green": "Tests:       7 passed, 7 total",
+      "green": "Tests:       8 passed, 8 total",
       "code": "backend/src/attendance/attendance-commit-actor/tenant-membership.helper.ts"
+    },
+    {
+      "criterion": "F1: an exit fenced after it was due counts from when it was carried out",
+      "clause": "same paragraph",
+      "test": "staff-exit-name.spec.ts :: shows no name when the grant was made after the exit was due but before it was fenced; attendance-commit-read.spec.ts :: measures the grant against the instant a late exit was carried out; still counts the due instant when the employment was last written before it",
+      "red": "\"Tests:       1 failed, 7 passed, 8 total\"; \"Tests:       1 failed, 43 passed, 44 total\" (received \"Amina Otieno\"). The third test passes on arrival and is proved by the 'due instant ignored' mutation",
+      "green": "\"Tests:       8 passed, 8 total\"; \"Tests:       45 passed, 45 total\"",
+      "code": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts"
     },
     {
       "criterion": "A grant made after the exit, a role row, a scheduled or cancelled exit, and another tenant's or person's staff, employment or exit rows do not hide the name",
       "clause": "same paragraph",
       "test": "attendance-commit-read.spec.ts :: keeps the name of a grant made after the exit; keeps the name of a grant-only member despite <8 rows>; reads no staff or exit record when a role row already proves membership. staff-exit-name.spec.ts :: keeps the name when a grant was made after the exit; keeps the name when a school exit leaves them at another school of the tenant",
       "red": "These pass before the fix by design; each new predicate was removed alone and made a test fail (mutation_proof)",
-      "green": "Tests:       43 passed, 43 total",
+      "green": "Tests:       45 passed, 45 total",
       "code": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts"
     }
   ],
   "mutation_proof": {
-    "note": "Each applied alone to the committed code, both specs run, file restored.",
-    "leftover-grant filter removed": "exit spec 2 failed; read spec 2 failed",
+    "note": "Each applied alone to the final committed code, both specs run, file restored.",
+    "leftover-grant filter removed": "exit spec 3 failed; read spec 4 failed",
     "staff tenant predicate": "read spec 1 failed",
     "staff person predicate": "read spec 1 failed",
     "employment tenant predicate": "read spec 1 failed",
@@ -59,16 +67,20 @@
     "exit tenant predicate": "read spec 1 failed",
     "exit state predicate": "read spec 2 failed",
     "exit employment predicate": "read spec 3 failed",
-    "latest-exit ordering": "read spec 1 failed"
+    "fence write instant ignored": "exit spec 1 failed; read spec 1 failed",
+    "due instant ignored": "read spec 1 failed",
+    "earliest instead of latest": "exit spec 1 failed; read spec 3 failed"
   },
   "real_schema_probe": {
-    "how": "Scratch repo-contract test, not committed. Whole supabase/migrations chain on PGlite, real PrismaService, real writeRoleGrant, fenceStaffExit (Supabase auth admin stubbed) and committedActor. Seed rows inserted with triggers off; grant, exit and reads with triggers on; an empty auth.sessions table added.",
+    "how": "Scratch repo-contract test, not committed. Whole supabase/migrations chain on PGlite, real PrismaService, real writeRoleGrant, fenceStaffExit (Supabase auth admin stubbed) and committedActor. Seed rows inserted with triggers off; grant, exit and reads with triggers on; an empty auth.sessions table added. Run on the final code.",
     "lines": [
       "A tenant-wide exit, no role elsewhere: status archived, roleRows 0, activeGrants 1, nameAfterExit null",
       "B tenant-wide exit, role in another tenant: status active, roleRows 0, activeGrants 1, nameAfterExit null",
       "C school-scoped exit, librarian role at a sibling school: roleRows 1, activeGrants 1, nameAfterExit 'Amina Otieno'",
       "D tenant-wide exit, then a new grant at a sibling school: roleRows 0, activeGrants 2, nameAfterExit 'Amina Otieno'",
-      "B with the new filter removed: nameAfterExit 'Amina Otieno' (the probe can see the defect)"
+      "E exit due before the grant was made, fenced after it, role in another tenant: roleRows 0, activeGrants 1, nameAfterExit null",
+      "B with the new filter removed: nameAfterExit 'Amina Otieno' (the probe can see the defect)",
+      "E on c9aff674 (before b5f6dbe4): nameAfterExit 'Amina Otieno'"
     ]
   },
   "design_choices": [
@@ -76,13 +88,14 @@
     "Fail closed across schools. With no role row, any grant made before the latest effected exit is ignored, whatever its school. hr_exit_transitions does not store whether the exit was tenant-wide, and audit_logs is not read to guess. Cost: after a school-scoped exit, a member of a sibling school who holds only a grant made before the exit shows person_id with no name. The alternative (ignore only grants of the exited school) would still name a tenant-wide leaver who holds a grant at a second school.",
     "For that cost the clause sentence 'A move to another school of the same tenant does not remove the name' now reads '... where the membership there is a role row or a grant made after the exit'. This narrows the earlier wording; the owner can choose otherwise.",
     "The comparison uses access_grants.created_at, not effective_from, so a grant scheduled before the exit to start after it is also ignored.",
+    "The exit instant is the later of effective_at and hr_employments.updated_at of the exit's employment, which the fence writes in its own transaction. A re-hire makes a new employment row. A later edit of an ended employment would move the instant later, which can only hide a name. Residual: the fence writes the clock reading taken when its request began, so a grant created in the moment between that reading and the commit would still count.",
     "The exit reads run only when no role row exists, so role-row members cost no extra query."
   ],
   "needs_decision": [],
   "changed_assertions": [],
   "test_fixture_changes": [
-    "staff-exit-name.spec.ts: the exit fake now stores what fenceStaffExit writes (the transition state) and answers staff, employment and exit reads by predicate; its grant fake honours created_at. No existing expected value changed.",
-    "attendance-commit-read.spec.ts: the table fake honours a descending orderBy; grant() gained created_at; the fixture gained empty staff, hr_employments and hr_exit_transitions tables. No existing expected value changed."
+    "staff-exit-name.spec.ts: the exit fake now stores what fenceStaffExit writes (the transition state and the employment status and updated_at) and answers staff, employment and exit reads by predicate; its grant fake honours created_at. No existing expected value changed.",
+    "attendance-commit-read.spec.ts: grant() gained created_at; the fixture gained empty staff, hr_employments and hr_exit_transitions tables. No existing expected value changed."
   ],
   "sibling_sweep": "committedActor is still the only place in the lane that returns a person's name; the commit read helper and service select no full_name. The correction history returns no actor.",
   "owner_must_add": [
@@ -96,8 +109,8 @@
     "Carried from round 1: cd backend && NODE_OPTIONS=--max-old-space-size=8192 npm run swagger:export; node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write. This round changes no DTO or controller."
   ],
   "checks": {
-    "attendance-commit-read.spec.ts": "Tests:       43 passed, 43 total",
-    "staff-exit-name.spec.ts": "Tests:       7 passed, 7 total",
+    "attendance-commit-read.spec.ts": "Tests:       45 passed, 45 total",
+    "staff-exit-name.spec.ts": "Tests:       8 passed, 8 total",
     "G5.4.attendance-version-history.spec.ts": "Tests:       6 passed, 6 total",
     "G5.4.attendance-preflight.spec.ts": "Tests:       5 passed, 5 total",
     "attendance-page.integration-wave4.spec.ts": "Tests:       6 passed, 6 total",
@@ -120,7 +133,12 @@
     "5535d19f docs(attendance): clause first",
     "af1a3381 test(attendance): failing tests",
     "c9aff674 fix(attendance): repair",
-    "(this report: the following commit)"
+    "647cfc7f docs(evidence): first form of this report",
+    "c0b41a7f docs(attendance): clause, the exit counts from when it was carried out",
+    "99d3917e test(attendance): failing tests for a late fence",
+    "b5f6dbe4 fix(attendance): repair for a late fence",
+    "1a51f31b test(attendance): the due instant still counts",
+    "(this report update: the following commit)"
   ],
   "not_done": [
     "F2: not fixed (outside the lane).",

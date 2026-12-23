@@ -147,7 +147,7 @@
     - facility link: a booking whose governing version did not link the new facility (a new or moved link), whether it holds the new facility or the one left behind, is listed, because those bookings were not made against this definition;
     - status: only `published` and `superseded` exist and a superseding edit always publishes, so no status change can invalidate today. A withdraw or retire state must be specified here before it is added.
   - *Truth.* A resource with no facility link MUST NOT answer an empty list: it answers `NOT_DETERMINABLE` with the code `ACADEMIC_RESOURCE_FACILITY_NOT_LINKED` and no list. An empty list means a linked resource where the change invalidates nothing. A stored value that cannot be read never passes a booking: a safety assertion item that is not an object counts as an unverified assertion, and an availability window without a numeric weekday and readable `HH:MM` times covers nothing.
-  - *Bound.* At most 100 bookings are returned, ordered by start; `has_more` says when there are more.
+  - *Bound.* At most 100 bookings are returned, ordered by start; `has_more` says when there are more. Every earlier version is read or nothing is judged: past 200,000 of them the request fails with an error, never an answer from part of the history. That read follows the commit, so the new version stands while its response, and a replay of it, report the error.
   - *No rewrite.* No reservation, timetable version or slot is updated or deleted.
 
   Acceptance criteria:

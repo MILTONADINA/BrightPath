@@ -53,12 +53,12 @@
 
 These clauses govern one unsigned document. Their ids are proposals: none is registered, none is an approval, and none enables a row. The proofs are in `backend/src/common/full-platform-release-profile.repo-contract.test.ts`.
 
-- **PROPOSED-F61-FP-01** (BP-BLUEPRINT-0767-001): The full-platform release profile MUST be one document, `docs/product/release-profiles/FULL_PLATFORM_V1.md`, that says it is a DRAFT and unapproved, has activation state `NOT_LISTED`, records signature `NONE` and assigns no `catalogue_operation_id`.
+- **PROPOSED-F61-FP-01** (BP-BLUEPRINT-0767-001): The full-platform release profile proposal MUST be one document, `docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md`, that says it is a DRAFT, PROVISIONAL and unapproved proposal for the owner, is not a release profile, has activation state `NOT_LISTED`, records signature `NONE` and assigns no `catalogue_operation_id`.
 - **PROPOSED-F61-FP-02** (BP-BLUEPRINT-0766-001): Its row table MUST carry every `PRODUCT_REQUIREMENT_REGISTER.csv` row whose id starts with `BP-SAAS-`, `BP-TENANT-` or `BP-PAYMENT-`, and every further row its terms depend on, exactly once, with a draft state of `PROPOSED` or `NOT_ADDRESSED`. No row is enabled.
-- **PROPOSED-F61-FP-03** (BP-BLUEPRINT-0766-001): Every trial and payment term MUST cite a source defined in the profile, and every source MUST state its authority. An order nobody signed MUST be recorded as a direction, not a signature.
-- **PROPOSED-F61-FP-04** (BP-BLUEPRINT-0766-001): Where a term differs from an owner-ratified decision or a feature clause, the profile MUST list an owner question naming both sides, and each row the question names MUST cite it.
-- **PROPOSED-F61-FP-05** (BP-BLUEPRINT-0766-001): Every repository path the profile cites as existing code MUST exist at the same revision. Code on an unmerged branch MUST NOT be cited as existing.
-- **PROPOSED-F61-FP-06** (BP-BLUEPRINT-0766-001): The profile MUST pass the FR-004 availability-claim scan with no enabled term.
+- **PROPOSED-F61-FP-03** (BP-BLUEPRINT-0766-001): Every trial and payment term MUST cite a source defined in the proposal, and every source MUST state its authority. An order nobody signed MUST be recorded as a direction, not a signature.
+- **PROPOSED-F61-FP-04** (BP-BLUEPRINT-0766-001): Where a term differs from an owner-ratified decision or a feature clause, the proposal MUST list an owner question naming both sides, and each row the question names MUST cite it.
+- **PROPOSED-F61-FP-05** (BP-BLUEPRINT-0766-001): Every repository path the proposal cites as existing code MUST exist at the same revision. Code on an unmerged branch MUST NOT be cited as existing.
+- **PROPOSED-F61-FP-06** (BP-BLUEPRINT-0766-001): The proposal MUST pass the FR-004 availability-claim scan with no enabled term.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

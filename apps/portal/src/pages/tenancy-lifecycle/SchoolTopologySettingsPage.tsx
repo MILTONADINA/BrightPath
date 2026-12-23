@@ -27,18 +27,26 @@ import SchoolCreateDialog from './organization/SchoolCreateDialog';
 import SchoolRenameDialog from './organization/SchoolRenameDialog';
 import SchoolArchiveDialog from './organization/SchoolArchiveDialog';
 import { useOnline } from './organization/organization-screen-shared';
+import OwnerStepUpGate from './organization/OwnerStepUpGate';
 import {
   DENIED_COPY,
   OFFLINE_COPY,
   isDenied,
   isGroupRoot,
-  isLeafSchool,
   refusalMessage,
   type TopologyNode,
   type TopologyPage,
 } from './lifecycle-screen-shared';
 
 export default function SchoolTopologySettingsPage() {
+  return (
+    <OwnerStepUpGate>
+      <SchoolTopologySettings />
+    </OwnerStepUpGate>
+  );
+}
+
+function SchoolTopologySettings() {
   const online = useOnline();
   const [moving, setMoving] = useState<TopologyNode | null>(null);
   const [creating, setCreating] = useState(false);
@@ -62,7 +70,8 @@ export default function SchoolTopologySettingsPage() {
 
   const nodes = topology.data?.pages.flatMap((page) => page.items) ?? [];
   const groups = nodes.filter(isGroupRoot);
-  const leaves = nodes.filter(isLeafSchool);
+  // A provisioned tenant's one school has no parent group and is still a school.
+  const leaves = nodes.filter((node) => !isGroupRoot(node));
   const groupName = (id: string | null) => groups.find((g) => g.id === id)?.name ?? 'Group';
 
   return (
@@ -131,7 +140,7 @@ export default function SchoolTopologySettingsPage() {
                       <Button
                         variant="outlined"
                         size="small"
-                        disabled={!online || groups.length < 2}
+                        disabled={!online || groups.length < 2 || leaf.parent_organization_id === null}
                         onClick={() => setMoving(leaf)}
                         aria-label={`Move ${leaf.name}`}
                       >
@@ -140,7 +149,8 @@ export default function SchoolTopologySettingsPage() {
                       <Button
                         size="small"
                         color="warning"
-                        disabled={!online}
+                        // The backend refuses to archive a standalone school.
+                        disabled={!online || leaf.parent_organization_id === null}
                         onClick={() => setArchiving(leaf)}
                         aria-label={`Archive ${leaf.name}`}
                       >
@@ -156,7 +166,11 @@ export default function SchoolTopologySettingsPage() {
                         component="span"
                         size="small"
                         icon={<AccountTreeOutlined fontSize="small" />}
-                        label={`In ${groupName(leaf.parent_organization_id)}`}
+                        label={
+                          leaf.parent_organization_id === null
+                            ? 'Standalone school'
+                            : `In ${groupName(leaf.parent_organization_id)}`
+                        }
                         variant="outlined"
                       />
                     }

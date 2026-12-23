@@ -17,6 +17,7 @@ import { DENIED_COPY, OFFLINE_COPY } from '../lifecycle-screen-shared';
 import DomainClaimPanel from './DomainClaimPanel';
 import SlugClaimPanel from './SlugClaimPanel';
 import { CLAIM_GRANTS_NO_ACCESS_COPY, useOnline } from './organization-screen-shared';
+import OwnerStepUpGate from './OwnerStepUpGate';
 
 export default function TenantClaimsPage() {
   const { isLoading: loading, getCurrentTenantId } = useAuth();
@@ -42,7 +43,7 @@ export default function TenantClaimsPage() {
       ) : tenantId === null ? (
         <Alert severity="info">{DENIED_COPY}</Alert>
       ) : (
-        <>
+        <OwnerStepUpGate>
           <Paper variant="outlined" sx={{ p: 2 }} component="section" aria-labelledby="slug-claim-heading">
             <Typography id="slug-claim-heading" variant="h6" component="h2" sx={{ mb: 1 }}>
               Organization address
@@ -61,7 +62,7 @@ export default function TenantClaimsPage() {
             </Typography>
             <DomainClaimPanel tenantId={tenantId} />
           </Paper>
-        </>
+        </OwnerStepUpGate>
       )}
     </Box>
   );

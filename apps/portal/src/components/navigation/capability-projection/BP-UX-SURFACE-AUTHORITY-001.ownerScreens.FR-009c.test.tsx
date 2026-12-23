@@ -134,7 +134,10 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     backend(OWNER_IDS, [STANDALONE]);
     open('/start');
     await followEntryAndConfirm();
-    fireEvent.click(await screen.findByRole('button', { name: 'Rename Alpha School' }));
+    const rename = await screen.findByRole('button', { name: 'Rename Alpha School' });
+    // The backend refuses to archive a standalone school, so the screen does not offer it.
+    expect(screen.getByRole('button', { name: 'Archive Alpha School' })).toBeDisabled();
+    fireEvent.click(rename);
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/New school name/), { target: { value: 'Alpha Academy' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save name' }));
@@ -145,7 +148,6 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
         expect.anything(),
       ),
     );
-    expect(screen.getByRole('button', { name: 'Archive Alpha School' })).toBeDisabled();
   });
 
   it('AS-UX9c-1 archives a school of a group from the sidebar entry', async () => {
@@ -172,7 +174,11 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     backend(OWNER_IDS, [STANDALONE]);
     state.requestStepUp.mockImplementation(async () => false);
     open(TOPOLOGY);
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm identity' }));
+    const confirm = await screen.findByRole('button', { name: 'Confirm identity' });
+    expect(screen.getByText(/Confirm it is you/)).toBeInTheDocument();
+    // Not stepped up is never shown as "no access".
+    expect(screen.queryByText(/do not have (access|permission)/i)).not.toBeInTheDocument();
+    fireEvent.click(confirm);
     await waitFor(() => expect(state.requestStepUp).toHaveBeenCalled());
     expect(state.get).not.toHaveBeenCalledWith('/organization/school-topology', expect.anything());
   });

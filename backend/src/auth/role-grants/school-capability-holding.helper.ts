@@ -5,43 +5,76 @@
  *
  * Not the authority for a tenant owner, a platform operator or a per-record
  * right (assigned course, guardian relationship, record ownership). Duty
- * pairs are refused at issue.
+ * pairs are refused at issue. It takes no lock: a write decided on this answer
+ * can race a revocation.
  */
 import { ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import {
-  activePerson,
-  schoolMember,
-} from '../../approver-grants/approver-grants-read.helper';
+import { activePerson } from '../../approver-grants/approver-grants-read.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { operationalSchoolWhere } from '../../common/operational-school-scope.helper';
 import {
   requestGrantPrincipalId,
   requestTenantId,
 } from '../../common/request-identity';
-import { rolesHolding } from './first-school-role.catalogue';
+import { rolesHolding, SCHOOL_ROLES } from './first-school-role.catalogue';
 import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
-import { activeLeafSchools } from './school-capability-grants.helper';
+import { liveSchoolRoleGrants, type RoleGrantClient } from './role-grant.resolver';
+import {
+  isSchoolCapability,
+  SCHOOL_CAPABILITIES,
+} from './school-capability.catalogue';
 
-export type CapabilityHoldingClient = Pick<
-  Prisma.TransactionClient,
-  | 'access_grants'
-  | 'access_grant_revocations'
-  | 'profiles'
-  | 'organizations'
-  | 'user_roles'
->;
+export type CapabilityHoldingClient = RoleGrantClient &
+  Pick<Prisma.TransactionClient, 'organizations'>;
 
 const PAGE = 200;
+
+/**
+ * Membership of a school, from the grant store: an operational leaf school of
+ * the tenant, a live profile of that tenant, and a live staff role grant at
+ * that school. A role label row is not read, and a guardian or learner role is
+ * not membership. An ended or revoked role grant ends it.
+ */
+export async function isStaffMemberOfSchool(
+  tenantId: string,
+  organizationId: string,
+  principalId: string,
+  now: Date,
+  tx: CapabilityHoldingClient,
+): Promise<boolean> {
+  if (!tenantId || !organizationId || !principalId) return false;
+  const school = await tx.organizations.findFirst({
+    where: {
+      AND: [
+        operationalSchoolWhere(tenantId, organizationId),
+        { type: 'school', archived_at: null },
+      ],
+    },
+    select: { id: true },
+  });
+  if (!school || !(await activePerson(tx, tenantId, principalId))) return false;
+  const staff = await liveSchoolRoleGrants(tx, {
+    tenantId,
+    organizationId,
+    principalId,
+    roles: SCHOOL_ROLES,
+    now,
+  });
+  return staff.length > 0;
+}
 
 /**
  * `principalId` is the REAL actor: the caller refuses impersonation first
  * (requireSchoolCapability does), because this reader cannot see it.
  *
- * True only when a grant holds the capability under the factors the caller has
- * proved. A grant that needs a second factor, without `secondFactorVerified`,
- * never answers true: when only such grants hold it, the call throws
+ * True only for a capability of the closed catalogue that a grant holds under
+ * the factors the caller has proved. When the catalogue or every holding grant
+ * needs a second factor and `secondFactorVerified` is not true, the call throws
  * SECURITY.STEP_UP.REQUIRED so the caller can demand step-up.
+ * `secondFactorVerified` is trusted as passed: each caller derives it from the
+ * session of this request, never from a client value.
  */
 export async function holdsCapability(
   tenantId: string,
@@ -54,12 +87,16 @@ export async function holdsCapability(
 ): Promise<boolean> {
   // An empty id must never widen a predicate.
   if (!tenantId || !organizationId || !capability || !principalId) return false;
-  const leaves = await activeLeafSchools(tx, tenantId, [organizationId]);
-  if (!leaves.has(organizationId)) return false;
-  // Live in THIS school: an active profile and a membership row there.
-  if (!(await activePerson(tx, tenantId, principalId))) return false;
-  if (!(await schoolMember(tx, tenantId, organizationId, principalId)))
-    return false;
+  // Approver nominations and any other unlisted row are never answered.
+  if (!isSchoolCapability(capability)) return false;
+  const member = await isStaffMemberOfSchool(
+    tenantId,
+    organizationId,
+    principalId,
+    now,
+    tx,
+  );
+  if (!member) return false;
   const roles = rolesHolding(capability).filter(
     (role) => role !== 'platform_operator',
   );
@@ -81,7 +118,12 @@ export async function holdsCapability(
             {
               OR: [
                 { role: { in: roles } },
-                { role: null, operations: { has: capability } },
+                // A named grant only: one a delegable holder issued is not.
+                {
+                  role: null,
+                  delegable: false,
+                  operations: { has: capability },
+                },
               ],
             },
           ],
@@ -107,8 +149,10 @@ export async function holdsCapability(
   });
   // A read cut short can only hide a live row, so no row found answers no.
   if (rows.length === 0) return false;
-  if (secondFactorVerified || rows.some((row) => row.mfa_condition === 'NONE'))
-    return true;
+  const factorNeeded =
+    SCHOOL_CAPABILITIES[capability].mfa !== 'NONE' ||
+    !rows.some((row) => row.mfa_condition === 'NONE');
+  if (secondFactorVerified || !factorNeeded) return true;
   throw new DomainException(
     ErrorCode.SECURITY_STEP_UP_REQUIRED,
     'A second factor is required for this action',

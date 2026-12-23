@@ -1,7 +1,11 @@
+import { Test } from '@nestjs/testing';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
-import type { WorkLeaveGrantPort } from '../common/capabilities/work-and-leave.capabilities';
-import { asPrisma } from '../common/testing/in-memory-where';
+import {
+  WORK_LEAVE_GRANTS,
+  type WorkLeaveGrantPort,
+} from '../common/capabilities/work-and-leave.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
 
 /** DLP-3 / DLP-3a / DLP-4: each aggregate section answers on its own. */
 
@@ -37,18 +41,32 @@ const TENANT_WIDE = { tenantWide: true, schools: [] };
 const ONE_SCHOOL = { tenantWide: false, schools: ['school-a'] };
 const GRANTED = { tenantWide: true, organizationIds: [] };
 
-function setup(
+/** Both projection services over the fake; with no `grants` none is bound. */
+async function services(
+  prisma: ReturnType<typeof fakePrisma>,
+  grants?: WorkLeaveGrantPort,
+) {
+  const module = await Test.createTestingModule({
+    providers: [
+      PrincipalApprovalsService,
+      PrincipalApprovalsListService,
+      { provide: PrismaService, useValue: prisma },
+      ...(grants ? [{ provide: WORK_LEAVE_GRANTS, useValue: grants }] : []),
+    ],
+  }).compile();
+  return {
+    counts: module.get(PrincipalApprovalsService),
+    list: module.get(PrincipalApprovalsListService),
+  };
+}
+
+async function setup(
   roles: { tenantWide: boolean; schools: string[] },
   scopeFor: WorkLeaveGrantPort['scopeFor'],
 ) {
   const prisma = fakePrisma(roles);
   const grants = { scopeFor: jest.fn(scopeFor) };
-  return {
-    prisma,
-    grants,
-    counts: new PrincipalApprovalsService(asPrisma(prisma), grants),
-    list: new PrincipalApprovalsListService(asPrisma(prisma), grants),
-  };
+  return { prisma, ...(await services(prisma, grants)) };
 }
 
 const noGrant = () => Promise.resolve(null);
@@ -64,7 +82,7 @@ describe('AC1 a missing leave authority withholds only the leave figure', () => 
   ])(
     '%s: the other figures are answered and leave is null',
     async (_label, scopeFor) => {
-      const { prisma, counts } = setup(TENANT_WIDE, scopeFor);
+      const { prisma, counts } = await setup(TENANT_WIDE, scopeFor);
       await expect(counts.countsForUser('u1')).resolves.toStrictEqual({
         assessments: 3,
         expenses: 5,
@@ -76,7 +94,7 @@ describe('AC1 a missing leave authority withholds only the leave figure', () => 
 
   it('no bound grant source behaves as a missing grant', async () => {
     const prisma = fakePrisma(TENANT_WIDE);
-    const counts = new PrincipalApprovalsService(asPrisma(prisma));
+    const { counts } = await services(prisma);
     await expect(counts.countsForUser('u1')).resolves.toStrictEqual({
       assessments: 3,
       expenses: 5,
@@ -88,7 +106,7 @@ describe('AC1 a missing leave authority withholds only the leave figure', () => 
 
 describe('AC2 failures still refuse the whole request', () => {
   it('a grant-source failure propagates and no figure is read', async () => {
-    const { prisma, counts } = setup(TENANT_WIDE, () =>
+    const { prisma, counts } = await setup(TENANT_WIDE, () =>
       Promise.reject(new Error('grant-source-down')),
     );
     await expect(counts.countsForUser('u1')).rejects.toThrow(
@@ -106,7 +124,7 @@ describe('AC2 failures still refuse the whole request', () => {
   ])(
     'a tenant mismatch %s is refused before any count is read',
     async (_label, scopeFor, secondProfile) => {
-      const { prisma, counts } = setup(TENANT_WIDE, scopeFor);
+      const { prisma, counts } = await setup(TENANT_WIDE, scopeFor);
       prisma.profiles.findUnique
         .mockResolvedValueOnce({ tenant_id: 't1' })
         .mockResolvedValueOnce(secondProfile);
@@ -127,7 +145,7 @@ describe('AC3 an expense figure that is not counted is null, never zero', () => 
   ])(
     'a school-scoped caller %s gets expenses null',
     async (_label, scopeFor, leaveRequests) => {
-      const { prisma, counts } = setup(ONE_SCHOOL, scopeFor);
+      const { prisma, counts } = await setup(ONE_SCHOOL, scopeFor);
       await expect(counts.countsForUser('u1')).resolves.toStrictEqual({
         assessments: 3,
         expenses: null,
@@ -138,7 +156,7 @@ describe('AC3 an expense figure that is not counted is null, never zero', () => 
   );
 
   it('a tenant-wide caller gets the tenant expense count', async () => {
-    const { prisma, counts } = setup(TENANT_WIDE, granted);
+    const { prisma, counts } = await setup(TENANT_WIDE, granted);
     await expect(counts.countsForUser('u1')).resolves.toStrictEqual({
       assessments: 3,
       expenses: 5,
@@ -150,7 +168,7 @@ describe('AC3 an expense figure that is not counted is null, never zero', () => 
 
 describe('AC4 the leave-only reads keep their refusal', () => {
   it('the single leave count answers 403 without the grant', async () => {
-    const { prisma, counts } = setup(TENANT_WIDE, noGrant);
+    const { prisma, counts } = await setup(TENANT_WIDE, noGrant);
     await expect(counts.leaveRequestsCountForUser('u1')).rejects.toMatchObject(
       NOT_GRANTED,
     );
@@ -158,7 +176,7 @@ describe('AC4 the leave-only reads keep their refusal', () => {
   });
 
   it('the leave queue answers 403 without the grant', async () => {
-    const { prisma, list } = setup(TENANT_WIDE, noGrant);
+    const { prisma, list } = await setup(TENANT_WIDE, noGrant);
     await expect(list.pendingLeaveRequests('u1')).rejects.toMatchObject(
       NOT_GRANTED,
     );

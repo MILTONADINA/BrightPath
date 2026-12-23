@@ -763,10 +763,8 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // Batch 85 measured by docs/evidence/b85-four-reds/measure.mjs:
     // N=176, 88 first-half ids = 73 decided + the same 15 NOT_PROVEN.
     // Catalogue growth brings the delegated refund handler into this half.
-    // Feature 09 inbox appends three entries (N=179), so one more existing id
-    // enters this half, guard-decided: 89 ids = 74 decided + the same 15.
-    expect(GUARD_IDS.length).toBe(74);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.due_policy.record');
+    expect(GUARD_IDS.length).toBe(73);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.refund.request');
     expect(rowsById.get('finance.refund.request')?.guard).toBe('LEGACY_REFUND');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.decide');

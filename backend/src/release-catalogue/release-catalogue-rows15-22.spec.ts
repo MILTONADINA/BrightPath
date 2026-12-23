@@ -17,6 +17,7 @@ import { LocalePolicyLevelStructureController } from '../locale-policy/locale-po
 import { LocalePolicySubjectController } from '../locale-policy/locale-policy-subject.controller';
 import { MiscEnrollmentHistoryController } from '../misc/misc-enrollment-history.controller';
 import { MiscStaffClassTeacherController } from '../misc/misc-staff-class-teacher.controller';
+import { ClassTeacherController } from '../academic-versions/class-teacher.controller';
 import { TimetableTeacherAssignmentController } from '../timetable/timetable-teacher-assignment.controller';
 import {
   buildExecutionRegistry,
@@ -56,6 +57,7 @@ const policies = AcademicAssessmentPolicyController.prototype;
 const publicationPolicies = AcademicPublicationPolicyController.prototype;
 const legacyLevels = AcademicGradeLevelsController.prototype;
 const classTeacher = MiscStaffClassTeacherController.prototype;
+const classTeachers = ClassTeacherController.prototype;
 const timetableTeacher = TimetableTeacherAssignmentController.prototype;
 const prerequisites = EnrolmentPrerequisiteController.prototype;
 const prerequisitePolicies = EnrolmentPolicyController.prototype;
@@ -186,6 +188,24 @@ const ENTRIES = [
     controller: AcademicAssignmentVersionController,
     handler: assignments.end,
     dependencies: ['academic.assignment.assign'],
+  },
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.class_teacher.assign',
+    binding: 'PUT /api/v1/academic/class-teachers/:sectionId',
+    controller: ClassTeacherController,
+    handler: classTeachers.assign,
+    dependencies: [],
+  },
+  {
+    row: 19,
+    requirement: ASSIGNMENT,
+    id: 'academic.class_teacher.clear',
+    binding: 'DELETE /api/v1/academic/class-teachers/:sectionId',
+    controller: ClassTeacherController,
+    handler: classTeachers.clear,
+    dependencies: [],
   },
   {
     row: 21,

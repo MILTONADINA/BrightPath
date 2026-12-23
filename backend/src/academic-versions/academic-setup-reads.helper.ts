@@ -122,20 +122,16 @@ export async function listAcademicYears(
   );
 }
 
-export async function listStaffChoices(
-  prisma: PrismaService,
-  { actorId, tenantId, scope }: SetupActor,
-  query: AcademicStaffChoiceQueryDto,
-): Promise<AcademicStaffChoicePageDto> {
-  const organizationId = await attendanceSchoolScope(
-    prisma,
-    actorId,
-    tenantId,
-    scope,
-  );
-  const limit = query.limit ?? DEFAULT_PAGE;
-  const today = toDbDate(await resolveTenantLocalDate(prisma, tenantId));
-  const live: Prisma.staffWhereInput = {
+/**
+ * The staff of one school who may be named on the school date: the one answer
+ * behind the choices read and every write that names a person from it.
+ */
+export function eligibleStaffWhere(
+  tenantId: string,
+  organizationId: string,
+  today: Date,
+): Prisma.staffWhereInput {
+  return {
     tenant_id: tenantId,
     organization_id: organizationId,
     deleted_at: null,
@@ -155,6 +151,22 @@ export async function listStaffChoices(
       },
     ],
   };
+}
+
+export async function listStaffChoices(
+  prisma: PrismaService,
+  { actorId, tenantId, scope }: SetupActor,
+  query: AcademicStaffChoiceQueryDto,
+): Promise<AcademicStaffChoicePageDto> {
+  const organizationId = await attendanceSchoolScope(
+    prisma,
+    actorId,
+    tenantId,
+    scope,
+  );
+  const limit = query.limit ?? DEFAULT_PAGE;
+  const today = toDbDate(await resolveTenantLocalDate(prisma, tenantId));
+  const live = eligibleStaffWhere(tenantId, organizationId, today);
   // The cursor is looked up inside the school: a foreign id is an unknown id.
   if (
     query.after &&

@@ -322808,6 +322808,12 @@
       "ProgressionPolicyPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "maxItems": 100,
             "type": "array",
@@ -322825,6 +322831,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "next_cursor",
           "complete"

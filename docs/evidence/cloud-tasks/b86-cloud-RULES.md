@@ -47,6 +47,13 @@ An item is finished only when all six hold. A verdict or report says, per item, 
 
 CURRENT DEV HEAD (CTO, 09:25 CST 2026-12-23, train 6): `8dfddb4aa0`. Where a brief says base `dev` and names an older head, use the current dev head and say which.
 
+## THE ADMITTING CASE (CTO, 2026-12-23; binding for every build and every verdict)
+
+A person on the operator chain has ONLY `access_grants` rows, never a `user_roles` row. The admitting case must run the REAL guard chain
+(every guard on the controller and the method) with a grant-only holder. A test that overrides `RolesGuard` (or any guard), calls the
+controller directly, or seeds a `user_roles` row for the admitted holder proves nothing: in a verdict it is a FIX. Look also for
+service-level lookups that decide from label rows.
+
 ## Delivery
 - Start from `chore/b85-cloud-base-20261222`. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`. If not, stop and report.
 - Cut ONE new branch with the name in your brief. Push only that branch.

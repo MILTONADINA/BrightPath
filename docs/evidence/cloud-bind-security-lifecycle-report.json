@@ -1,0 +1,101 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-build-bind-security-lifecycle (J132, J133)",
+  "base": "ed5f5cb0575cb7ee1f45cd063ebd544d36193d60",
+  "stop_reason": "The brief's merge step (git merge --no-edit origin/feature/shared-capability-grant-reader-20261223) conflicts. The brief says to stop on a conflict and report the files. The merge was aborted. No product code, test or spec was changed.",
+  "merge_conflict": {
+    "reader_head_tried": "b096d322bfd4bb84c84d6721816de3c5cc91ad49",
+    "commit_named_by_rules": "b729ca2410 (git merge-tree shows the same two conflicts)",
+    "files": [
+      {
+        "file": "docs/security/inventories/crypto-inventory.json",
+        "conflict": "Generated inventory. The 'random' count is 505 on the base and 507 on the reader branch, and the reader branch adds file entries. Needs regeneration, not a hand merge."
+      },
+      {
+        "file": "features/feature-57-api-sync.md",
+        "conflict": "Both sides add a different FR-030 and FR-031 (base: BP-OFFLINE-DOCUMENT-CUSTODY-001 and BP-OFFLINE-INTENT-001/STORAGE-ARCHITECTURE-001; reader branch: BP-OFFLINE-PULL-001/PRELOAD-001). One side must be renumbered."
+      }
+    ]
+  },
+  "items": [
+    {
+      "item": "J132 governed work-order type publication",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "No SECURITY_LIFECYCLE_AUTHORITY provider: backend/src/security-ops/security-ops.module.ts:83; injected at backend/src/security-ops/security-governed-configuration.service.ts:43",
+        "No SECURITY_CAPABILITY_GRANTS provider either: the route backend/src/security-ops/security-governed.controller.ts:50-51 also needs facility.workorder.manage from that unbound source (backend/src/security-ops/security-operations-capability.guard.ts:97-105)"
+      ]
+    },
+    {
+      "item": "J133 separately authorized append-only safety decisions",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "No SECURITY_LIFECYCLE_AUTHORITY provider: backend/src/security-ops/security-ops.module.ts:83; injected at backend/src/security-ops/facility-safety-decision.service.ts:48",
+        "No product route can create the work order it decides on: backend/src/security-ops/facility-work-orders.controller.ts:54-55 needs facility.workorder.manage (unbound SECURITY_CAPABILITY_GRANTS), and creation also needs a type published by J132 (backend/src/security-ops/facility-work-orders-write.helper.ts:44-45)"
+      ]
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "Another school's holder is refused",
+      "clause": "features/feature-33-security-operations.md FR-016",
+      "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts: denies both writers with no effect for {schoolId: SCHOOL_B} (existing test, fake authority source, so it does not meet bar (b))",
+      "red": "not obtainable: the behaviour is already present at ed5f5cb057",
+      "green": "Tests:       40 skipped, 1 passed, 41 total (whole file: Tests:       41 passed, 41 total)",
+      "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts:116-117"
+    }
+  ],
+  "findings": [
+    "The brief says the port does not take the school. SecurityLifecycleAuthoritySource.resolve receives the actor, which carries tenantId and schoolId (backend/src/security-ops/security-operations.helper.ts:16-20), and requireLifecycleAuthority refuses a grant whose tenant or school differs (security-governed-lifecycle.helper.ts:116-117). The signature was not changed.",
+    "The port in this module that does not take the school is SecurityCapabilityGrantSource.grantedCapabilities(tenantId, actorUserId), backend/src/security-ops/security-operations-capability.guard.ts:34-39. Not changed."
+  ],
+  "missing_bindings": [
+    {
+      "module": "SecurityOpsModule",
+      "token": "SECURITY_LIFECYCLE_AUTHORITY",
+      "where": "backend/src/security-ops/security-ops.module.ts:83",
+      "why": [
+        "No holder: SCHOOL_CAPABILITIES is empty on the reader branch (backend/src/auth/role-grants/school-capability.catalogue.ts:7), so holdsCapability answers false for every id. OWNER-GRANT-001 provisional section 4: capability ids not declared, no holder until listed.",
+        "Shape: holdsCapability (reader branch, backend/src/auth/role-grants/school-capability-holding.helper.ts:79) returns a boolean. FR-016 and the port need appointedBy, authorityReference (stored on the safety decision row) and a finite window. An adapter must not invent these.",
+        "Request context: the reader needs its caller to refuse impersonation and pass the session's second factor (same file, line 86). SecurityActor carries neither."
+      ]
+    },
+    {
+      "module": "SecurityOpsModule",
+      "token": "SECURITY_CAPABILITY_GRANTS",
+      "where": "backend/src/security-ops/security-ops.module.ts:57 (comment; no provider)",
+      "why": [
+        "J132 and the work orders J133 depends on are gated on facility.workorder.manage. Outside this brief's token; blocks bar (d)."
+      ]
+    }
+  ],
+  "owner_must_add": [
+    "Capability ids to list before SECURITY_LIFECYCLE_AUTHORITY can have a holder: facility.workorder_type.publish, facility.workorder.safety.record (the only two callers of requireLifecycleAuthority). security.entry_procedure.publish is in the port's type but no caller uses this token for it.",
+    "Resolve the two merge conflicts between feature/b86-wave-b-20261222 and feature/shared-capability-grant-reader-20261223, then rerun this brief."
+  ],
+  "owner_questions": [
+    {
+      "question": "Is a lifecycle holder a capability grant or a school appointment? What supplies authorityReference, what is the MFA condition, and may the window be open-ended?",
+      "default_taken": "SECURITY_LIFECYCLE_AUTHORITY stays unbound and answers 503 SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE. Nobody is admitted."
+    }
+  ],
+  "join_steps": [
+    "backend/src/security-ops/wave-b-module-wiring.spec.ts:147 asserts SecurityOpsModule binds no SECURITY_LIFECYCLE_AUTHORITY; it must change in the commit that binds it."
+  ],
+  "design_choices": [],
+  "new_migrations": [],
+  "changed_assertions": [],
+  "commits": [
+    "Only the commit that adds this report, on feature/cloud-bind-security-lifecycle-20261222"
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8344 backend files, 1717 findMany calls, zero unbounded",
+    "god_files": "PASS: 8257 source files scanned with four per-tree floors",
+    "typecheck": "not run: no code changed"
+  },
+  "not_done": [
+    "Merge of the shared grant reader (conflict)",
+    "Bind SECURITY_LIFECYCLE_AUTHORITY to the shared reader",
+    "Test through the real route: a stored holder is admitted at their own school and refused at another (bars (a) to (d))"
+  ]
+}

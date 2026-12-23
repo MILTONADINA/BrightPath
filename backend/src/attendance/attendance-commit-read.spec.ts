@@ -63,8 +63,18 @@ function matches(row: Row, where: Row): boolean {
 function table(rows: Row[]) {
   return {
     findFirst: jest.fn(
-      async ({ where }: { where: Row }) =>
-        rows.find((r) => matches(r, where)) ?? null,
+      async ({
+        where,
+        orderBy,
+      }: {
+        where: Row;
+        orderBy?: Record<string, 'desc'>;
+      }) => {
+        const found = rows.filter((r) => matches(r, where));
+        const [key] = Object.keys(orderBy ?? {});
+        if (key) found.sort((a, b) => Number(b[key]) - Number(a[key]));
+        return found[0] ?? null;
+      },
     ),
     findMany: jest.fn(
       async ({ where, take }: { where: Row; take?: number }) => {
@@ -90,6 +100,7 @@ function grant(over: Row = {}): Row {
     status: 'ACTIVE',
     effective_from: new Date('2020-01-01T00:00:00.000Z'),
     effective_to: null,
+    created_at: new Date('2020-01-01T00:00:00.000Z'),
     ...over,
   };
 }
@@ -99,6 +110,9 @@ function fixture() {
     user_roles: table([{ id: 'r1', user_id: COMMITTER, tenant_id: TENANT_A }]),
     access_grants: table([]),
     access_grant_revocations: table([]),
+    staff: table([]),
+    hr_employments: table([]),
+    hr_exit_transitions: table([]),
     classes: table([
       {
         id: COHORT,
@@ -630,6 +644,102 @@ describe('committed register read: who committed (J045)', () => {
         ),
       }),
     ).resolves.toBe('Amina Otieno');
+  });
+
+  const staffRow = (over: Row = {}): Row => ({
+    id: 'staff-1',
+    tenant_id: TENANT_A,
+    user_id: COMMITTER,
+    ...over,
+  });
+  const employmentRow = (over: Row = {}): Row => ({
+    id: 'emp-1',
+    tenant_id: TENANT_A,
+    staff_id: 'staff-1',
+    ...over,
+  });
+  const exitRow = (over: Row = {}): Row => ({
+    id: 'exit-1',
+    tenant_id: TENANT_A,
+    employment_id: 'emp-1',
+    state: 'effected',
+    effective_at: new Date('2025-01-01T00:00:00.000Z'),
+    ...over,
+  });
+  /** A grant-only member (grant made 2020) with a staff exit recorded in 2025. */
+  const exited = (
+    staff: Row[] = [staffRow()],
+    employments: Row[] = [employmentRow()],
+    exits: Row[] = [exitRow()],
+    grants: Row[] = [grant()],
+  ) => ({
+    user_roles: table([]),
+    access_grants: table(grants),
+    staff: table(staff),
+    hr_employments: table(employments),
+    hr_exit_transitions: table(exits),
+  });
+
+  it('shows no name when the only grant was made before a staff exit that took effect', async () => {
+    await expect(committedBy(exited())).resolves.toBeNull();
+  });
+
+  it('measures the grant against the latest exit, not the first one found', async () => {
+    const older = exitRow({
+      id: 'exit-0',
+      effective_at: new Date('2019-01-01T00:00:00.000Z'),
+    });
+    await expect(
+      committedBy(exited(undefined, undefined, [older, exitRow()])),
+    ).resolves.toBeNull();
+  });
+
+  it('keeps the name of a grant made after the exit', async () => {
+    const rehired = grant({ created_at: new Date('2025-06-01T00:00:00.000Z') });
+    await expect(
+      committedBy(exited(undefined, undefined, undefined, [rehired])),
+    ).resolves.toBe('Amina Otieno');
+  });
+
+  it.each([
+    [
+      'a scheduled exit',
+      exited(undefined, undefined, [exitRow({ state: 'scheduled' })]),
+    ],
+    [
+      'a cancelled exit',
+      exited(undefined, undefined, [exitRow({ state: 'cancelled' })]),
+    ],
+    [
+      'an exit recorded under another tenant',
+      exited(undefined, undefined, [exitRow({ tenant_id: TENANT_B })]),
+    ],
+    [
+      "an exit of another person's employment",
+      exited(undefined, undefined, [exitRow({ employment_id: 'emp-9' })]),
+    ],
+    [
+      'an employment recorded under another tenant',
+      exited(undefined, [employmentRow({ tenant_id: TENANT_B })]),
+    ],
+    [
+      "another person's employment",
+      exited(undefined, [employmentRow({ staff_id: 'staff-9' })]),
+    ],
+    [
+      'a staff record under another tenant',
+      exited([staffRow({ tenant_id: TENANT_B })]),
+    ],
+    ["another person's staff record", exited([staffRow({ user_id: ACTOR })])],
+  ])('keeps the name of a grant-only member despite %s', async (_, rows) => {
+    await expect(committedBy(rows)).resolves.toBe('Amina Otieno');
+  });
+
+  it('reads no staff or exit record when a role row already proves membership', async () => {
+    const prisma = fixture();
+    await read(prisma);
+    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    expect(prisma.hr_exit_transitions.findFirst).not.toHaveBeenCalled();
   });
 
   it('shows no name for a disabled account that still has a role row', async () => {

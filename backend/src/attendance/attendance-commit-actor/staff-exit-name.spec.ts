@@ -56,31 +56,50 @@ function world(otherRoles: Row[], grants: Row[] = []) {
   };
   let roles: Row[] = [role(TENANT, ORG), ...otherRoles];
   const count = jest.fn().mockResolvedValue({ count: 1 });
+  // Stored rows: the name read sees the exit state the fence itself wrote.
+  const transition: Row = {
+    id: 'exit-1',
+    tenant_id: TENANT,
+    organization_id: ORG,
+    employment_id: 'emp-1',
+    state: 'scheduled',
+    effective_at: new Date('2026-11-12T09:00:00.000Z'),
+    actor_id: 'admin-1',
+  };
+  const employment: Row = {
+    id: 'emp-1',
+    tenant_id: TENANT,
+    organization_id: ORG,
+    staff_id: 'staff-1',
+  };
+  const staff: Row = {
+    id: 'staff-1',
+    tenant_id: TENANT,
+    user_id: USER,
+    organization_id: ORG,
+  };
+  const find = (row: Row) =>
+    jest.fn(({ where }: { where: Row }) =>
+      Promise.resolve(matches(row, where) ? row : null),
+    );
   const tx = {
     hr_exit_transitions: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'exit-1',
-        tenant_id: TENANT,
-        organization_id: ORG,
-        employment_id: 'emp-1',
-        state: 'scheduled',
-        effective_at: new Date('2026-11-12T09:00:00.000Z'),
-        actor_id: 'admin-1',
+      findFirst: find(transition),
+      updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
+        if (!matches(transition, where)) return Promise.resolve({ count: 0 });
+        Object.assign(transition, data);
+        return Promise.resolve({ count: 1 });
       }),
-      updateMany: count,
     },
     hr_employments: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ id: 'emp-1', staff_id: 'staff-1' }),
+      findFirst: find(employment),
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(matches(employment, where) ? [employment] : []),
+      ),
       updateMany: count,
     },
     staff: {
-      findFirst: jest.fn().mockResolvedValue({
-        id: 'staff-1',
-        user_id: USER,
-        organization_id: ORG,
-      }),
+      findFirst: find(staff),
       updateMany: count,
     },
     classes: { updateMany: count },
@@ -100,12 +119,23 @@ function world(otherRoles: Row[], grants: Row[] = []) {
     },
     access_grants: {
       findMany: jest.fn(
-        ({ where }: { where: { principal_id: string; tenant_id: string } }) =>
+        ({
+          where,
+        }: {
+          where: {
+            principal_id: string;
+            tenant_id: string;
+            created_at?: { gt: Date };
+          };
+        }) =>
           Promise.resolve(
             grants.filter(
               (g) =>
                 g.principal_id === where.principal_id &&
-                g.tenant_id === where.tenant_id,
+                g.tenant_id === where.tenant_id &&
+                (!where.created_at ||
+                  (g.created_at instanceof Date &&
+                    g.created_at > where.created_at.gt)),
             ),
           ),
       ),
@@ -137,6 +167,17 @@ function world(otherRoles: Row[], grants: Row[] = []) {
   };
   return { prisma, supabase, profile };
 }
+
+/** A current access grant of the committer in the tenant, made at `createdAt`. */
+const commitGrant = (createdAt: string, organizationId = ORG): Row => ({
+  id: `grant-${organizationId}`,
+  principal_id: USER,
+  tenant_id: TENANT,
+  organization_id: organizationId,
+  created_at: new Date(createdAt),
+});
+const BEFORE_EXIT = '2026-01-10T00:00:00.000Z';
+const AFTER_EXIT = '2026-11-13T00:00:00.000Z';
 
 async function exit(state: ReturnType<typeof world>) {
   const outcome = await fenceStaffExit(
@@ -176,6 +217,39 @@ describe('J045: committer name after a staff exit', () => {
       display_name: null,
     });
     expect(state.profile.status).toBe('archived');
+  });
+
+  it('shows no name when the exit left the commit grant behind and they hold a role in another tenant', async () => {
+    const state = world([role(OTHER_TENANT, ORG)], [commitGrant(BEFORE_EXIT)]);
+    await expect(exit(state)).resolves.toEqual({
+      person_id: USER,
+      display_name: null,
+    });
+    // Not archived: only the exit record says the grant is left over.
+    expect(state.profile.status).toBe('active');
+  });
+
+  it('shows no name when a school exit leaves only a sibling-school grant made before it', async () => {
+    jest
+      .mocked(authorizeStaffExit)
+      .mockResolvedValueOnce({ tenantWide: false, organizationIds: [ORG] });
+    // The exit record does not say how far it reached, so the read fails closed.
+    const state = world(
+      [role(OTHER_TENANT, ORG)],
+      [commitGrant(BEFORE_EXIT, SIBLING_ORG)],
+    );
+    await expect(exit(state)).resolves.toEqual({
+      person_id: USER,
+      display_name: null,
+    });
+  });
+
+  it('keeps the name when a grant was made after the exit', async () => {
+    const state = world([role(OTHER_TENANT, ORG)], [commitGrant(AFTER_EXIT)]);
+    await expect(exit(state)).resolves.toEqual({
+      person_id: USER,
+      display_name: 'Amina Otieno',
+    });
   });
 
   it('keeps the name when a school exit leaves them at another school of the tenant', async () => {

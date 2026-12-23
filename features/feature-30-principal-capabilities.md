@@ -100,7 +100,7 @@ Decision of 2026-12-22: each school, and each institution, names its own approve
 - **FR-019** (BP-GRANT-ISSUE-001): The approver families MUST be one closed, additively extensible list; any other value, including a wildcard, a role label or a catalogued operation id, MUST be refused before any read or write.
 - **FR-020** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): Only a current school administrator of that exact school, active, stepped-up and not impersonated, MUST be able to name or withdraw an approver, and MUST be re-checked under the school grant lock. No administrator or platform-operator label confers approval.
 - **FR-021** (BP-GRANT-ISSUE-001): Nobody MUST be able to name, or withdraw, their own nomination.
-- **FR-022** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A nominee MUST be an active person of the same tenant and a member of that school, both when named and at every approval check; a person who has left the school holds no approval from an earlier nomination.
+- **FR-022** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A nominee MUST be an active person of the same tenant and a member of that school, both when named and at every approval check; a person who has left the school holds no approval from an earlier nomination. Wherever an approver module decides that membership (a naming, the approval check, and whether any nominee is still usable), a member is a staff member of the school by the one reader of FR-072 (Staff membership), asked at the database time of the rest of the decision, so an ended or revoked staff grant ends it. Transitional, to be removed: a role label row at exactly that tenant and school also counts, whatever its label, so that no member today loses membership; while it stands, a person holding such a row stays a member after their staff grant ends.
 - **FR-023** (BP-GRANT-ISSUE-001): A nomination MUST carry a finite window that ends after it starts and does not start in the past, and every naming and withdrawal MUST carry a non-blank reason of at most 500 characters.
 - **FR-024** (BP-GRANT-ISSUE-001): There MUST be at most one live or scheduled nomination per person, family and school; a forbidden duty combination MUST be refused, whether the rule is a recorded pair or one the grant store holds in force (the published platform and school duty rules of feature 82 FR-017); a retried intent MUST return the first result and a changed request under the same intent MUST be refused.
 - **FR-025** (BP-GRANT-REVOKE-001): Nomination history MUST be append-only: a withdrawal appends a revocation, an event and an audit row together, a nomination is withdrawn once, and a correction supersedes a predecessor of the same person, family and school in one transaction. A scheduled exit and a data erasure MUST end a nomination through the same append path and MUST NOT update its row; ending an already ended nomination does nothing. An exit or erasure in which the actor is the named person MUST be refused (`APPROVER_SELF_NAMING`), and a revoke, narrow or reinstate aimed at a nomination id MUST answer `APPROVER_NOMINATION_WITHDRAW_ONLY`. The database MUST refuse a change or deletion of a nomination and a history without its actor and reason.
@@ -681,6 +681,14 @@ These scenarios have no register acceptance id yet; the register owner assigns t
 *   **When** they stop being an active member of that school
 *   **Then** every later approval check refuses them
 
+#### Scenario: FR-022: a staff member by grant is a school member
+
+*   **Given** a person who holds a live staff role grant at the school and no role label row there
+*   **When** the school administrator names them as an approver
+*   **Then** they are named and the approval check admits them
+*   **And** a staff grant at a sibling school or of another tenant, or one that has ended or been revoked, admits no naming
+*   **And** once their staff grant is revoked or ends they no longer count as an approver or as a usable nominee
+
 #### Scenario: FR-023: a nomination has a finite future window and a reason
 
 *   **Given** a school administrator naming another person
@@ -917,6 +925,8 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-020: only the school's own administrator names or withdraws | FR-020 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::only the current exact-school administrator may nominate: sibling` |
 | FR-021: nobody names or withdraws themselves | FR-021 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::a school with exactly one person cannot bootstrap by self naming` |
 | FR-022: approval ends when the person leaves the school | FR-022 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named person with no membership` |
+| FR-022: a staff member by grant is a school member | FR-022 | `JEST-CASE backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts::names a staff member who holds only a role grant, and the approval check admits them` |
+| FR-022: a revoked staff grant ends a nominee | FR-022 | `JEST-CASE backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts::stops counting a nominee once their staff grant is revoked` |
 | FR-023: a nomination has a finite future window and a reason | FR-023 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a window that ends at its start with its own code` |
 | FR-024: one live nomination, and a retried intent is stable | FR-024 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::refuses conflicting duties across families and duplicate/scheduled nominations` |
 | FR-025: history is append-only, including exit and erasure | FR-025 | `JEST-CASE backend/src/approver-grants/approver-grants-ending.spec.ts::appends revocation, event and audit for this school, scheduled nominations included, and changes no row` |

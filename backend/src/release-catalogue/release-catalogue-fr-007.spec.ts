@@ -220,6 +220,11 @@ const PINNED: Record<string, string> = {
   'academic.assignment.assign': 'POST /api/v1/academic/assignments',
   'academic.assignment.staff_choices': 'GET /api/v1/academic/staff-choices',
   'academic.assignment.list': 'GET /api/v1/academic/assignments',
+  'academic.class_teacher.list': 'GET /api/v1/academic/class-teachers',
+  'academic.class_teacher.assign':
+    'PUT /api/v1/academic/class-teachers/:sectionId',
+  'academic.class_teacher.clear':
+    'DELETE /api/v1/academic/class-teachers/:sectionId',
   'academic.calendar.list': 'GET /api/v1/academic/calendars',
   'academic.calendar.validation':
     'GET /api/v1/academic/calendars/:id/validation',

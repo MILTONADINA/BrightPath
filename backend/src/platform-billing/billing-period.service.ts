@@ -1,0 +1,159 @@
+import type { BillingDatabase } from './billing-database';
+import type {
+  ActiveStudentCountPort,
+  BillingLifecyclePort,
+  BillingPaymentPort,
+  BillingPricePort,
+  BillingScopePort,
+  BillingStandingPort,
+  InvoiceNumberPort,
+} from './billing-period.ports';
+import { assertPracticeRuntime } from './billing-period.ports';
+import type {
+  BillingPeriod,
+  RenewalLink,
+  SchoolBillingScope,
+} from './billing-period.types';
+import { refuse } from './billing-period.types';
+import { assertPayment, instant } from './billing-period-policy.helper';
+import { freezePeriod } from './billing-period-freeze.helper';
+import { BillingPeriodStore } from './billing-period.store';
+import { projectStanding } from './billing-standing.helper';
+
+/** Resumable saga: freeze -> existing renewal -> link -> existing reconciliation -> paid -> standing.
+ * Each durable step survives a lost response; no provider call runs inside a DB lock.
+ */
+export class BillingPeriodService {
+  constructor(
+    runtime: string,
+    private readonly db: BillingDatabase,
+    private readonly scopes: BillingScopePort,
+    private readonly counts: ActiveStudentCountPort,
+    private readonly prices: BillingPricePort,
+    private readonly numbers: InvoiceNumberPort,
+    private readonly lifecycle: BillingLifecyclePort,
+    private readonly payments: BillingPaymentPort,
+    private readonly standing: BillingStandingPort,
+  ) {
+    assertPracticeRuntime(runtime);
+  }
+
+  private async scope(
+    tenantId: string,
+    schoolId: string,
+  ): Promise<SchoolBillingScope> {
+    const scope = await this.scopes.resolve(tenantId, schoolId);
+    if (scope.tenantId !== tenantId || scope.schoolId !== schoolId)
+      refuse('BILLING_SCOPE_MISMATCH');
+    if (scope.trialEndsAt && scope.trialEndsAt !== scope.firstStartsAt)
+      refuse('BILLING_TRIAL_BOUNDARY_MISMATCH');
+    return scope;
+  }
+  async open(
+    tenantId: string,
+    schoolId: string,
+    expectedStart: string,
+  ): Promise<BillingPeriod> {
+    const scope = await this.scope(tenantId, schoolId);
+    return this.freezeAndLink(scope, expectedStart, false);
+  }
+  /** A school in its trial may pay early; the period still starts at the trial end. */
+  async openForTrialPayment(
+    tenantId: string,
+    schoolId: string,
+  ): Promise<BillingPeriod> {
+    const scope = await this.scope(tenantId, schoolId);
+    if (!scope.trialEndsAt) refuse('BILLING_NOT_IN_TRIAL');
+    return this.freezeAndLink(scope, scope.trialEndsAt, true);
+  }
+  private async freezeAndLink(
+    scope: SchoolBillingScope,
+    expectedStart: string,
+    early: boolean,
+  ): Promise<BillingPeriod> {
+    const ports = {
+      counts: this.counts,
+      prices: this.prices,
+      numbers: this.numbers,
+    };
+    const period = await this.db.transaction((sql) =>
+      freezePeriod(sql, scope, ports, expectedStart, early),
+    );
+    await this.link(scope, period);
+    return period;
+  }
+  private async link(
+    scope: SchoolBillingScope,
+    period: BillingPeriod,
+  ): Promise<RenewalLink> {
+    const linked = await this.db.transaction(async (sql) => {
+      const events = await new BillingPeriodStore(sql, scope).events();
+      const payload = events.find(
+        (e) => e.period_id === period.id && e.kind === 'renewal_linked',
+      )?.payload;
+      return payload
+        ? {
+            termId: payload.termId,
+            intentId: payload.intentId,
+            effectId: payload.effectId,
+          }
+        : null;
+    });
+    if (linked) return linked;
+    const link = await this.lifecycle.renew(period);
+    await this.db.transaction(async (sql) => {
+      const store = new BillingPeriodStore(sql, scope);
+      await store.lock();
+      await store.event(period.id, 'renewal_linked', link);
+    });
+    return link;
+  }
+  async verifiedPayment(
+    tenantId: string,
+    schoolId: string,
+    periodId: string,
+    evidenceRef: string,
+  ): Promise<void> {
+    const scope = await this.scope(tenantId, schoolId);
+    const period = await this.db.transaction(async (sql) =>
+      (await new BillingPeriodStore(sql, scope).periods()).find(
+        (p) => p.id === periodId,
+      ),
+    );
+    if (!period) refuse('BILLING_PERIOD_NOT_FOUND');
+    const link = await this.link(scope, period);
+    const payment = await this.payments.verify(evidenceRef);
+    assertPayment(period, link, payment);
+    await this.lifecycle.reconcile(period, link, payment);
+    await this.db.transaction(async (sql) => {
+      const store = new BillingPeriodStore(sql, scope);
+      await store.lock();
+      await store.event(period.id, 'paid', {
+        evidenceRef: payment.evidenceRef,
+        providerRef: payment.providerRef,
+      });
+    });
+    await this.refreshStanding(tenantId, schoolId);
+  }
+  async refreshStanding(tenantId: string, schoolId: string): Promise<void> {
+    const scope = await this.scope(tenantId, schoolId);
+    const projection = await this.db.transaction(async (sql) => {
+      const store = new BillingPeriodStore(sql, scope);
+      return projectStanding(store, await store.lock());
+    });
+    await this.standing.apply(projection);
+  }
+  /** Existing scheduler calls this for a due school; never creates a second scheduler. */
+  async tick(tenantId: string, schoolId: string): Promise<void> {
+    const scope = await this.scope(tenantId, schoolId);
+    const due = await this.db.transaction(async (sql) => {
+      const store = new BillingPeriodStore(sql, scope);
+      const now = await store.lock();
+      const periods = await store.periods();
+      const start = periods.at(-1)?.snapshot.endsAt ?? scope.firstStartsAt;
+      return instant(start) <= now ? start : null;
+    });
+    if (due) await this.open(tenantId, schoolId, due);
+    await this.refreshStanding(tenantId, schoolId);
+  }
+}

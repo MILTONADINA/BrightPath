@@ -114,8 +114,8 @@ and which version a reader may use. It enables, admits and activates nothing.
   exists, and no other tenant already holds that route. A published retirement removes the route,
   including a legacy row for it. No record is made from a callback or from a callback body.
   Routing tries at most 100 candidates. Where the contract names the account in a header, the
-  candidates are narrowed to that account before the bound; where the bound still cuts routes, that
-  is logged, never dropped silently.
+  published candidates are narrowed to that account before the bound. The legacy table is still read
+  up to 100 rows by id. Where the bound cuts, or may cut, routes, that is logged.
 - **GR-06 Retention periods** (webhooks, jobs) are platform records. No period is seeded or
   defaulted. Publishing writes the next version of the existing policy table that the purge reads.
   With none published the webhook purge answers `no_retention_policy` and the job purge refuses

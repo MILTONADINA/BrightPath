@@ -110,9 +110,13 @@ describe('J163 routes (GR-AC4, GR-AC5)', () => {
     await draft({ ...body, tenantId: TENANT }).expect(400);
     // The school is the path segment; a body or query may not name one.
     await draft({ ...body, organizationId: SCHOOL }).expect(400);
-    await http().get(`${root(SCHOOL)}?organizationId=${SCHOOL}`).expect(400);
+    await http()
+      .get(`${root(SCHOOL)}?organizationId=${SCHOOL}`)
+      .expect(400);
     await http().get(root('not-a-uuid')).expect(400);
-    await http().get(`${root(SCHOOL)}?limit=101`).expect(400);
+    await http()
+      .get(`${root(SCHOOL)}?limit=101`)
+      .expect(400);
     expect(service.draft).not.toHaveBeenCalled();
   });
 

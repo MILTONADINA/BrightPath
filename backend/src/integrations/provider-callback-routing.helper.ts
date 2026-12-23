@@ -4,8 +4,7 @@
  *
  * This is the one deliberately cross-tenant lookup: before authentication the
  * tenant is unknown, so the candidates are the ENABLED mapping rows for the
- * exact provider operation (and the account the request names, where the
- * contract has one), bounded to 100. The verifier then picks the single
+ * exact provider operation, bounded to 100. The verifier then picks the single
  * row whose key verifies the signed bytes; the sender never names a tenant.
  * Every follow-on read or write is predicated on that row's tenant_id.
  */
@@ -21,15 +20,9 @@ export async function loadRoutingCandidates(
   prisma: Pick<PrismaService, 'provider_callback_accounts'>,
   keys: ProviderCallbackKeyPort,
   contract: ProviderOperationContract,
-  account?: string,
-  take: number = MAX_ROUTING_CANDIDATES,
 ): Promise<ProviderRoutingCandidate[]> {
   const rows = await prisma.provider_callback_accounts.findMany({
-    where: {
-      provider_operation: contract.providerOperation,
-      enabled: true,
-      ...(account === undefined ? {} : { provider_account_ref: account }),
-    },
+    where: { provider_operation: contract.providerOperation, enabled: true },
     select: {
       tenant_id: true,
       organization_id: true,
@@ -38,7 +31,7 @@ export async function loadRoutingCandidates(
       key_refs: true,
     },
     orderBy: { id: 'asc' },
-    take,
+    take: MAX_ROUTING_CANDIDATES,
   });
   return resolveRoutingCandidates(keys, contract, rows);
 }

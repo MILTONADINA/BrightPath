@@ -233,13 +233,19 @@ describe('GR-07 hold against cleanup', () => {
     ],
     ['the call throws', () => Promise.reject(new Error('reset'))],
     ['the call never answers', () => new Promise<Listing>(() => undefined)],
-  ])('GR-13 accepts and says unverified when %s', async (_name, answer) => {
-    const s = setup();
-    const draft = await indeterminateLast(s);
-    s.list.mockImplementation(answer);
-    expect(await s.publish(draft.id)).toMatchObject({ bytesUnverified: true });
-    expect(s.db.evidence_holds.rows).toHaveLength(1);
-  }, 15_000);
+  ])(
+    'GR-13 accepts and says unverified when %s',
+    async (_name, answer) => {
+      const s = setup();
+      const draft = await indeterminateLast(s);
+      s.list.mockImplementation(answer);
+      expect(await s.publish(draft.id)).toMatchObject({
+        bytesUnverified: true,
+      });
+      expect(s.db.evidence_holds.rows).toHaveLength(1);
+    },
+    15_000,
+  );
 
   it('GR-13 a replayed publication still says the bytes are unverified', async () => {
     const s = setup();

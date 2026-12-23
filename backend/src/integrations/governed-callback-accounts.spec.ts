@@ -341,6 +341,26 @@ describe('J139 governed provider callback accounts', () => {
     logged.mockRestore();
   });
 
+  it('GR-05 a legacy read that stops at the bound is logged', async () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const s = setup();
+    for (let i = 0; i < 100; i += 1)
+      s.db.provider_callback_accounts.rows.push({
+        provider_operation: OPERATION,
+        enabled: true,
+        tenant_id: TENANT_A,
+        organization_id: null,
+        provider_account_ref: `legacy-${i}`,
+        environment: 'sandbox',
+        key_refs: ['legacy-ref'],
+      });
+    expect(await routes(s)).toHaveLength(100);
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining(OPERATION));
+    logged.mockRestore();
+  });
+
   it('GR-03 an older draft cannot be published over a newer version', async () => {
     const s = setup();
     const old = await s.service.draft(DRAFTER, randomUUID(), body());

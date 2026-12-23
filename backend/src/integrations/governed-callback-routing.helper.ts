@@ -32,13 +32,9 @@ export async function loadGovernedRoutingCandidates(
   const account = contract.headers.accountRef
     ? (header(headers, contract.headers.accountRef) ?? '')
     : undefined;
-  // One past the bound, so that a cut is seen.
-  const legacy = await loadRoutingCandidates(
-    prisma,
-    keys,
-    contract,
-    account,
-    MAX_ROUTING_CANDIDATES + 1,
+  const read = await loadRoutingCandidates(prisma, keys, contract);
+  const legacy = read.filter(
+    (c) => account === undefined || c.providerAccountRef === account,
   );
   const published = await governed(contract.providerOperation);
   const decided = new Set(
@@ -65,13 +61,15 @@ export async function loadGovernedRoutingCandidates(
       (c) => !decided.has(`${c.environment}|${c.providerAccountRef}`),
     ),
   ];
+  // The legacy read stops at the bound itself, so reaching it counts.
   if (
     admitted.length > MAX_ROUTING_CANDIDATES ||
-    all.length > MAX_ROUTING_CANDIDATES
+    all.length > MAX_ROUTING_CANDIDATES ||
+    read.length === MAX_ROUTING_CANDIDATES
   )
     logger.error(
-      `callback routing for ${contract.providerOperation} has more than ` +
-        `${MAX_ROUTING_CANDIDATES} candidate routes; the rest are not tried`,
+      `callback routing for ${contract.providerOperation} reached the bound of ` +
+        `${MAX_ROUTING_CANDIDATES} candidate routes; routes past it are not tried`,
     );
   return all.slice(0, MAX_ROUTING_CANDIDATES);
 }

@@ -17,11 +17,7 @@ export function storedBytesProbe(supabase?: SupabaseService): StoredBytesProbe {
     let timer: NodeJS.Timeout | undefined;
     try {
       return await Promise.race([
-        objectPresent(
-          supabase.getClient(),
-          FILE_QUARANTINE_BUCKET,
-          serverPath,
-        ),
+        objectPresent(supabase.getClient(), FILE_QUARANTINE_BUCKET, serverPath),
         new Promise<null>((resolve) => {
           timer = setTimeout(() => resolve(null), BYTES_PROBE_TIMEOUT_MS);
         }),

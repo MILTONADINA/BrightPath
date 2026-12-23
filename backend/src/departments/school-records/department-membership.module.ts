@@ -8,7 +8,7 @@ import { SchoolNamedApprovers } from './school-named-approvers';
 import { SCHOOL_RECORD_APPROVERS } from './school-record.types';
 
 /**
- * Not imported by the application module yet (registration has one owner).
+ * The application takes it through wiring/wave-a1.wiring.module.ts.
  * Publishing asks the school-named approver grant. Drafting stays refused: no
  * capability grant source is bound.
  */

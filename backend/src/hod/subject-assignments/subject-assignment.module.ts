@@ -13,7 +13,7 @@ import {
 } from './subject-assignment.service';
 
 /**
- * Not imported by the application module yet (registration has one owner).
+ * The application takes it through wiring/wave-a1.wiring.module.ts.
  * Publishing asks the school-named approver grant. Drafting stays refused: no
  * drafting capability exists.
  */

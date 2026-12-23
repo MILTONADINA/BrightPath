@@ -336,6 +336,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ACADEMIC_READ: [
     'publication.grade.published.read',
     'publication.grade.history.read',
+    'publication.grade.awaiting.read',
   ],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
   APPROVER_NOMINATION: [

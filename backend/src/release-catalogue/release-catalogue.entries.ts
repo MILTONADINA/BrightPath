@@ -297,8 +297,8 @@ function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
 // catalogue id is the dotted release id of the same operation, never a second
 // semantic operation. The role-grant map in auth/role-grants/role-grant-module-adapters.ts admits a live
 // grant of publish for the first read, of approve, correct OR withdraw for the
-// second, and of draft for the third only (the draft grant admits no other
-// read). Listing is not enabling: each
+// second, and of draft for the third (and for the drafter's own assessment
+// list, FR-022; it admits no other duty's read). Listing is not enabling: each
 // binding is served only when the active manifest admits its exact operation id,
 // and a route not listed here stays UNMAPPED and answers 404
 // RELEASE.OPERATION.DISABLED in a release-restricted runtime.

@@ -397,7 +397,12 @@ export const proveDrafterRead: Prover = async (route) => {
           return Promise.resolve([]);
         },
       },
-      assessment_definitions: { findMany: () => Promise.resolve([]) },
+      assessment_definitions: {
+        findMany: ({ where }: { where: Record<string, string> }) => {
+          if (where.organization_id !== LEAF_A1) bound = 'UNSCOPED';
+          return Promise.resolve([]);
+        },
+      },
     };
     const controller = await fromModule(
       AcademicPublicationDraftAssessmentsController,

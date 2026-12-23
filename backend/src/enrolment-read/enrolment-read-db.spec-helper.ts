@@ -248,6 +248,34 @@ export async function seedMembership(
   });
 }
 
+/** Draft and publish through the database rules (two different people). */
+export async function publishLink(
+  prisma: PrismaService,
+  s: SeededSchool,
+  cohortId: string,
+  sectionId = s.sectionId,
+) {
+  const link = await prisma.cohort_section_link_versions.create({
+    data: {
+      tenant_id: s.tenantId,
+      organization_id: s.schoolId,
+      cohort_version_id: cohortId,
+      class_section_id: sectionId,
+      version_no: 1,
+      status: 'draft',
+      drafted_by: randomUUID(),
+    },
+  });
+  await prisma.cohort_section_link_versions.update({
+    where: { id: link.id },
+    data: {
+      status: 'published',
+      published_by: randomUUID(),
+      published_at: new Date(),
+    },
+  });
+}
+
 export function seedLegacy(
   prisma: PrismaService,
   s: SeededSchool,

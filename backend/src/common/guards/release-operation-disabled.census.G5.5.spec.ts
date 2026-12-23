@@ -84,9 +84,25 @@ const COMPILED_BINDINGS = 3247;
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
 // Three operator draft bindings: 172 -> 175. Listing is not enabling.
 const TYPED_CATALOGUE_BINDINGS = 175;
-/** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
+/**
+ * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
+ * The three operator draft routes (feature 30 FR-062) are deny-only too, like
+ * their uncatalogued approval routes, until execution definitions exist: each
+ * line below is approved by "supervisor ruling 2026-12-23, owner confirms
+ * before main" (ledger BM-043), review
+ * merge-receipts/verifier-integration-2-<head>.json.
+ */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',
+  // Draft of a release manifest for another operator to admit; supervisor
+  // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
+  'POST /api/v1/control/manifest-drafts',
+  // Draft of a signal inventory for another operator to approve; supervisor
+  // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
+  'POST /api/v1/ops/signal-inventory-drafts',
+  // Locale evidence for another operator to admit; supervisor ruling
+  // 2026-12-23, owner confirms before main; verifier-integration-2.
+  'POST /api/v1/profile/locales/:locale/evidence-submissions',
   'POST /api/v1/release-control/activations',
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',

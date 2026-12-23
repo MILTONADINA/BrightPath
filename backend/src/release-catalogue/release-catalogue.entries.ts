@@ -5902,6 +5902,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'live profile.locale.submit roster entry; the submitter never admits it',
     projection: 'draft id, kind, content digest and time',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:profile.locale.evidence_submit',
   },
   {
@@ -5937,6 +5938,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'live ops.signal_inventory.draft roster entry; the author never approves it',
     projection: 'draft id, kind, content digest and time',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:operations.signal_inventory.draft',
   },
   {
@@ -5970,6 +5972,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'live release.manifest.draft roster entry; the drafter never admits or transitions it',
     projection: 'draft id, kind, content digest and time',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:release.manifest.draft',
   },
 ];

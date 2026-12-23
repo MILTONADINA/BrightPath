@@ -1,7 +1,7 @@
 {
   "verdict": "FIX",
   "head": "af992f5198db6b4c5b790eb3c1e02994dcd49439",
-  "summary": "F1, F2, F3, F4, F6, F8 and F9 are fixed. F5 and F7 are not (the repair report also marks both left). The piece also turns gate [48] red. No new money, tenant-boundary or sign-in/permission defect was found.",
+  "summary": "F1, F2, F3, F4, F6, F8 and F9 are fixed. F5 and F7 are not (the repair report also marks both left). The piece also turns gate [48] red. No new money, tenant-boundary or sign-in/permission defect was found. All three blocking entries need files outside the builder lane (repair round 1 of at most 2), so another builder round in the same lane cannot close them.",
   "criteria": [
     {
       "finding": "F1",
@@ -78,7 +78,7 @@
       "file": "scripts/masterpiece/reachable_files.json",
       "line": 0,
       "severity": "medium",
-      "what": "Not one of the brief's four kinds; reported here under 'A red the piece causes is a failure'. Gate [48] reachability.py --check: 'reachable manifest is stale (expected 12679 paths but recorded 12678; missing 1; first missing: backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts)'. The same check passes on 42b87d950 ('reachable manifest: exact current-tree match'), and origin/dev's manifest does not list the file. The original piece's import (87180e61) made it reachable; neither builder report mentions it. Fix, on the tree joined with dev: python3 scripts/masterpiece/reachability.py --write, and commit the manifest (outside the builder lane)."
+      "what": "Not one of the brief's four kinds; reported here under 'A red the piece causes is a failure'. Gate [48] reachability.py --check: 'reachable manifest is stale (expected 12679 paths but recorded 12678; missing 1; first missing: backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts)'. The same check passes on 42b87d950 ('reachable manifest: exact current-tree match'), and origin/dev's manifest does not list the file. The original piece's import (87180e61) made it reachable; neither builder report mentions it. Fix, on the tree joined with dev: python3 scripts/masterpiece/reachability.py --write, and commit the manifest (outside the builder lane). Dev does this as a join chore (d46d6712, 0df7080e)."
     }
   ],
   "follow_ups": [
@@ -113,7 +113,8 @@
     "result": "files=37 green=37 red=0 tests=374, none skipped",
     "typecheck": "tsc --noEmit --incremental false: exit 0",
     "lint": "eslint on the 9 backend files the repair changed, --max-warnings=0: exit 0",
-    "weakened_tests": "The repair removes no expect() line: the only removed test lines are fixture casts in the piece's own unit spec. Two older fixtures gained an empty $queryRaw. No baseline, floor, pin, workflow or generated file is in the diff."
+    "weakened_tests": "The repair removes no expect() line: the only removed test lines are fixture casts in the piece's own unit spec. Two older fixtures gained an empty $queryRaw. No baseline, floor, pin, workflow or generated file is in the diff.",
+    "outside_gdpr": "Specs outside src/gdpr that import gdpr code: src/grades/learner-grade-channel.F-1.spec.ts run alone, 30 passed of 30. users/profile-tenant-lifecycle.r11.postgres.integration.spec.ts imports only eraseIdentityAccess (unchanged) and needs real PostgreSQL: not run."
   },
   "gates": {
     "how": "Each section's text was copied unchanged out of scripts/ci-local-gates.sh with its shared shell functions and run as its own bash script; preflight (needs Docker) was not run. The tree stayed clean.",

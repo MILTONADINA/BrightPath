@@ -263,6 +263,15 @@ A family that names who publishes a research policy (`university.research_ethics
 - **AS-R5-AC2**: A member not named, one named for the matching publisher family or for another holder family, one named at a sibling school only, one whose nomination was withdrawn and one who left the school are refused with `RESEARCH.AUTHORITY.MISSING`, and nothing is written.
 - **AS-R5-AC3**: The port answers nothing for another tenant, another school, another capability or another person, and a transaction handed to it is locked and read.
 
+### School context of a capability route (FR-071)
+
+Added 2026-12-23: a route with no role list passed the role guard before the school rows were published, so every caller of these research routes was refused.
+
+- **FR-071 (school rows of a capability route)**: A research route under no role list MUST take its school scope from the caller's live `user_roles` rows in the request authorization snapshot, under the liveness rule of the role guard. The rows only narrow the schools a request acts in; authority stays the capability (FR-058) or the route's own relationship check. No role list is added. A caller with no live row is refused.
+- **AS-R6-AC1**: Over HTTP through the university module, a named holder is admitted on each capability route of their own school.
+- **AS-R6-AC2**: The same holder is refused on another school's project and another tenant's; a member with no capability is refused; a caller whose role row has ended and a disabled account are refused.
+- **AS-R6-AC3**: Every research handler that skips the role list carries the school-row guard.
+
 ## Success Criteria
 
 - **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.

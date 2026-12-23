@@ -24,6 +24,7 @@ import {
   RevokeEthicsApprovalDto,
 } from './dto/university-research-ethics.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchEthicsApprovalView } from './dto/university-research-data-response.dto';
 
 /**
@@ -41,6 +42,7 @@ export class UniversityResearchEthicsController {
 
   @Post(':id/ethics-approvals')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Record an effective-dated ethics and safety scope (subject classes and sites)',
@@ -67,6 +69,7 @@ export class UniversityResearchEthicsController {
 
   @Post(':id/ethics-approvals/:approvalId/revoke')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Revoke an ethics approval; collection fails from the revocation instant',

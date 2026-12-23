@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { HttpException, Logger } from '@nestjs/common';
+import { writeRoleGrant } from '../auth/role-grants/role-grant-issue.helper';
 import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper';
 import {
   startReleaseAuthorityDb,
@@ -266,6 +267,116 @@ it('AC3 (database): holds of another tenant and of an unrelated school naming th
 
   await place(elsewhere, who.subject);
   await place({ tenant: who.tenant, organization: sibling }, who.learner);
+
+  await expect(erase(who)).resolves.toMatchObject({ success: true });
+});
+
+/** A canonical role grant, written by the production writer: no user_roles row. */
+async function grantRole(
+  who: Learner,
+  organization: string,
+  effectiveFrom = new Date(),
+  principal = who.subject,
+) {
+  // The writer's audit row names the grantor in public.users.
+  await db.prisma.$executeRaw`
+    INSERT INTO public.users (id, email, first_name, last_name)
+    VALUES (${who.admin}::uuid, ${`${who.admin}@example.test`}, 'Syn', 'Admin')
+    ON CONFLICT (id) DO NOTHING`;
+  return db.prisma.$transaction((tx) =>
+    writeRoleGrant(tx, {
+      tenantId: who.tenant,
+      organizationId: organization,
+      principalId: principal,
+      role: 'teacher',
+      grantedBy: who.admin,
+      effectiveFrom,
+      effectiveTo: null,
+      intentId: randomUUID(),
+      digest: 'b'.repeat(64),
+      now: new Date(),
+      auditAction: 'access.role_grant.issued',
+    }),
+  );
+}
+
+/** A canonical grant of tenant scope: it names no school. */
+const grantTenantWide = (
+  tenant: string,
+  who: Learner,
+  status: 'ACTIVE' | 'REVOKED' = 'ACTIVE',
+) =>
+  db.prisma.access_grants.create({
+    data: {
+      tenant_id: tenant,
+      scope_kind: 'TENANT',
+      organization_id: null,
+      principal_id: who.subject,
+      operations: ['synthetic.read'],
+      effective_from: new Date(),
+      status,
+      granted_by: who.admin,
+      intent_id: randomUUID(),
+      request_digest: 'c'.repeat(64),
+      grant_key: randomUUID(),
+    },
+    select: { id: true },
+  });
+
+/** A second school of the learner's tenant, with a hold on the user id. */
+async function heldSecondSchool(who: Learner) {
+  const second = await school(who.tenant);
+  await place({ tenant: who.tenant, organization: second }, who.subject);
+  return second;
+}
+
+it('FR-013 (database): a hold at a school reached only by a canonical grant refuses', async () => {
+  const who = await approvedLearner();
+  await grantRole(who, await heldSecondSchool(who));
+
+  await expect(outcome(who)).resolves.toEqual(heldRefusal);
+  await untouched(who);
+});
+
+it('FR-013 (database): a scheduled canonical grant counts, because the erasure ends it', async () => {
+  const who = await approvedLearner();
+  const nextYear = new Date(Date.now() + 365 * 86_400_000);
+  await grantRole(who, await heldSecondSchool(who), nextYear);
+
+  await expect(outcome(who)).resolves.toEqual(heldRefusal);
+  await untouched(who);
+});
+
+it('FR-013 (database): a tenant-scope grant is held by a hold at any school', async () => {
+  const who = await approvedLearner();
+  await heldSecondSchool(who);
+  await grantTenantWide(who.tenant, who);
+
+  await expect(outcome(who)).resolves.toEqual(heldRefusal);
+  await untouched(who);
+});
+
+it('FR-013 (database): a revoked grant, an ended status, another tenant or another person adds no school', async () => {
+  const who = await approvedLearner();
+  const second = await heldSecondSchool(who);
+  const revoked = await grantRole(who, second);
+  await db.prisma.access_grant_revocations.create({
+    data: {
+      tenant_id: who.tenant,
+      organization_id: second,
+      grant_id: revoked.id,
+      revoked_by: who.admin,
+      revoked_at: new Date(),
+      intent_id: randomUUID(),
+      request_digest: 'd'.repeat(64),
+      reason: 'synthetic',
+    },
+    select: { id: true },
+  });
+  await grantTenantWide(who.tenant, who, 'REVOKED');
+  await grantTenantWide((await tenantWithSchool()).tenant, who);
+  const colleague = await approvedLearner();
+  await grantRole(who, second, new Date(), colleague.subject);
 
   await expect(erase(who)).resolves.toMatchObject({ success: true });
 });

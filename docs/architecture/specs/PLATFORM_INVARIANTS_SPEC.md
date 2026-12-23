@@ -20743,15 +20743,37 @@ data.
 
 ### INV-AUTHZ-355 — A platform grant MUST admit only a principal with no tenant
 
-**Applies to:** every read that admits on a live PLATFORM `platform_operator` grant:
-`PlatformOperatorGrantGuard` and `RoleGrantResolver.holdsOnPlatform`, which carries
-`TenancyLifecycleAuthority` (activation and its offer read) and the cohort-profile
-operator reads.
+**Applies to:** exactly two deciding points, `PlatformOperatorGrantGuard` and
+`RoleGrantResolver.holdsOnPlatform`. The second carries `TenancyLifecycleAuthority`
+(activation and its offer read) and the cohort-profile operator reads.
 
-**Normative:** A live platform grant MUST admit only a principal whose profile has no
-tenant. A school-bound account, or a principal with no profile, MUST be refused
-whatever grant row exists. One function states this,
-`holdsLivePlatformOperator`; a new platform decision MUST call it and MUST NOT
+**NOT yet covered (ledger BM-177):** these also admit on the grant read alone, so a
+school-bound account holding a platform row still passes them. Each path is under
+`backend/src/`:
+
+- `auth/role-grants/role-grant-rules.helper.ts` (the school role grantor)
+- `auth/role-grants/role-grant-candidates-helper.ts`
+- `auth/role-grants/role-grant-list-helper.ts`
+- `auth/role-grants/platform-grant-issue.helper.ts`
+- `auth/role-grants/platform-grant-revoke.helper.ts` (the revoker's own authority)
+- `auth/role-grants/release-owner-grant.helper.ts`
+- `audit/audit-search-authority.guard.ts`
+- `domain-persistence/tenant-provisioning-operator.helper.ts`
+- `auth/web-ceremonies/web-ceremonies.runtime.ts`
+- `auth/web-credentials/release-control-elevation.helper.ts`
+- `release-authority/release-authority-operator-session.source.ts`
+- `release-authority/control-plane-prerequisite-admission.helper.ts`
+- `identity/platform-administrator-invitation.helper.ts`
+
+**Deliberately un-narrowed (INV-AUTHZ-174):** a read that counts a platform grant to
+protect its holder or to demand more of them MUST keep seeing it: the
+recovery-assist ceiling, the last-operator check and the second-factor
+requirement.
+
+**Normative:** At the two deciding points a live platform grant MUST admit only a
+principal whose profile has no tenant. A school-bound account, or a principal with
+no profile, MUST be refused whatever grant row exists. One function states this,
+`holdsLivePlatformOperator`; a new platform admission MUST call it and MUST NOT
 decide on the grant read alone.
 
 **Falsified by:** a principal whose profile names a tenant being admitted to a

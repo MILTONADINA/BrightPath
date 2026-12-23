@@ -11550,6 +11550,7 @@
 "backend/src/teacher/teacher.controller.ts",
 "backend/src/teacher/teacher.module.ts",
 "backend/src/teacher/teacher.service.ts",
+"backend/src/teacher/teaching-assignee.helper.ts",
 "backend/src/tenancy-lifecycle/activation-offers.service.ts",
 "backend/src/tenancy-lifecycle/authority-generation-bump.helper.ts",
 "backend/src/tenancy-lifecycle/authority-generation.guard.ts",

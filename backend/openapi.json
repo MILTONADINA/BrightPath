@@ -113775,6 +113775,490 @@
         ]
       }
     },
+    "/api/v1/disciplinary/conduct/purpose-grants": {
+      "post": {
+        "operationId": "ConductAuthorityController_issuePurpose",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueConductPurposeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductAuthorityReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "No exact current school-named approver mandate or self-directed ceremony"
+          },
+          "404": {
+            "description": "Not available in this release, or resource not found"
+          },
+          "409": {
+            "description": "Stale version or intent reused with different content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue an immutable purpose grant under the school-named issuer mandate",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/purpose-grants/{id}/renewals": {
+      "post": {
+        "operationId": "ConductAuthorityController_renewPurpose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewConductPurposeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductAuthorityReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "No exact current school-named approver mandate or self-directed ceremony"
+          },
+          "404": {
+            "description": "Not available in this release, or resource not found"
+          },
+          "409": {
+            "description": "Stale version or intent reused with different content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Renew by creating a new independently authorized purpose grant",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/purpose-grants/{id}/withdrawals": {
+      "post": {
+        "operationId": "ConductAuthorityController_withdrawPurpose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConductAuthorityCeremonyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductAuthorityReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "No exact current school-named approver mandate or self-directed ceremony"
+          },
+          "404": {
+            "description": "Not available in this release, or resource not found"
+          },
+          "409": {
+            "description": "Stale version or intent reused with different content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append an immediate withdrawal of exactly one purpose grant",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/safety-assignments": {
+      "post": {
+        "operationId": "ConductSafetyAssignmentController_appoint",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointConductAuthorityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductAuthorityReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "Exact school-named mandate required; self-appointment refused"
+          },
+          "404": {
+            "description": "Not available in this release, or resource not found"
+          },
+          "409": {
+            "description": "Stale version or intent reused with different content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Appoint a safety authority or separately authorized retention operator",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations": {
+      "post": {
+        "operationId": "ConductSafetyAssignmentController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConductAuthorityCeremonyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductAuthorityReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "Exact school-named mandate required; self-appointment refused"
+          },
+          "404": {
+            "description": "Not available in this release, or resource not found"
+          },
+          "409": {
+            "description": "Stale version or intent reused with different content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke an assignment with a versioned audited transition",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/safety-assignments/{id}/reinstatements": {
+      "post": {
+        "operationId": "ConductSafetyAssignmentController_reinstate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConductAuthorityCeremonyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductAuthorityReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated principal required"
+          },
+          "403": {
+            "description": "Exact school-named mandate required; self-appointment refused"
+          },
+          "404": {
+            "description": "Not available in this release, or resource not found"
+          },
+          "409": {
+            "description": "Stale version or intent reused with different content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reinstate under fresh appointing authority, never self-reinstatement",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/disciplinary/hearings/{id}/receipts": {
       "post": {
         "operationId": "ConductHearingReceiptController_recordReceipt",
@@ -290470,6 +290954,247 @@
           "triage_status",
           "manual_response_required",
           "replayed"
+        ]
+      },
+      "IssueConductPurposeDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authority_grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact current school-named approver grant"
+          },
+          "expected_authority_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact school policy version bound into the approver grant purpose"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "0 for initial creation; exact current version otherwise"
+          },
+          "reason_code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "maxLength": 100
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partition": {
+            "type": "string",
+            "enum": [
+              "allegation",
+              "witness",
+              "protected_evidence",
+              "safeguarding",
+              "appeal",
+              "outcome"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "authority_grant_id",
+          "expected_authority_version",
+          "policy_version_id",
+          "expected_version",
+          "reason_code",
+          "principal_id",
+          "partition",
+          "expires_at"
+        ]
+      },
+      "ConductAuthorityReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
+      "RenewConductPurposeDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authority_grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact current school-named approver grant"
+          },
+          "expected_authority_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact school policy version bound into the approver grant purpose"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "0 for initial creation; exact current version otherwise"
+          },
+          "reason_code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "maxLength": 100
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "authority_grant_id",
+          "expected_authority_version",
+          "policy_version_id",
+          "expected_version",
+          "reason_code",
+          "expires_at"
+        ]
+      },
+      "ConductAuthorityCeremonyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authority_grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact current school-named approver grant"
+          },
+          "expected_authority_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact school policy version bound into the approver grant purpose"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "0 for initial creation; exact current version otherwise"
+          },
+          "reason_code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "authority_grant_id",
+          "expected_authority_version",
+          "policy_version_id",
+          "expected_version",
+          "reason_code"
+        ]
+      },
+      "AppointConductAuthorityDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authority_grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact current school-named approver grant"
+          },
+          "expected_authority_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact school policy version bound into the approver grant purpose"
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "0 for initial creation; exact current version otherwise"
+          },
+          "reason_code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "maxLength": 100
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "conduct_safety_authority",
+              "conduct_retention_operator"
+            ]
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "authority_grant_id",
+          "expected_authority_version",
+          "policy_version_id",
+          "expected_version",
+          "reason_code",
+          "principal_id",
+          "capability"
         ]
       },
       "CreateHearingReceiptDto": {

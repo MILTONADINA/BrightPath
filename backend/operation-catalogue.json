@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:f0efcb51754c3249d572543680352f047431b1c80ac871bbecf9267ed56b6595",
+  "count": 3332,
   "unclassified_count": 67,
   "operations": [
     {
@@ -30160,6 +30160,45 @@
       "source": "backend/src/disciplinary/conduct/conduct-outcome-obligation.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/disciplinary/conduct/purpose-grants",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/purpose-grants/:id/renewals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants/:id/renewals",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-authority.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/disciplinary/conduct/retention-runs",
       "surface": "backend-http",
       "method": "POST",
@@ -30172,6 +30211,45 @@
       ],
       "public_marker": false,
       "source": "backend/src/disciplinary/conduct/conduct-retention.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/safety-assignments",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/disciplinary/conduct/safety-assignments/:id/revocations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/disciplinary/conduct/safety-assignments/:id/revocations",
+      "owning_module": "disciplinary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/disciplinary/counseling",

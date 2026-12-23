@@ -21,7 +21,7 @@
     {
       "criterion": "1. Red first: 200 where 400 was due",
       "holds": true,
-      "evidence": "With the old 'id: { gt: cursor }' line put back in both lists: 'Tests: 2 failed, 7 passed, 9 total', both API-PAGE-AC-002 cases 'Expected: 400 Received: 200'. Then restored: 9 of 9, git status clean."
+      "evidence": "With the old 'id: { gt: cursor }' line put back in both lists: 'Tests: 2 failed, 7 passed, 9 total', both API-PAGE-AC-002 cases 'Expected: 400 Received: 200'. Then restored: 9 of 9, git status clean. Each case stops at its first failing assertion, so the refusal seen red is the sibling-school one in both; the other-year and altered-id refusals are red by reading the old 'id > cursor' line."
     },
     {
       "criterion": "1. Stated limit: a cursor carries between two cohort versions of one academic year",
@@ -62,6 +62,7 @@
       "6_record_produced_through_product": "not shown"
     }
   },
+  "six_point_bar_reading": "The admitting test fixtures (rows written with Prisma) are unchanged by this delta and were not re-judged, so points 4 and 6 are not shown rather than failed by it. The missing route-level withdrawal race case is the first LOW follow-up.",
   "findings": [],
   "follow_ups": [
     "LOW: add a case on the real adapter where the nomination ends before the publish transaction; today only the call shape is tested.",
@@ -72,7 +73,7 @@
     "god-files: PASS: 8292 source files scanned with four per-tree floors (exit 0)"
   ],
   "not_done": [
-    "'334 of 334 unit specs' was not reproduced: neither the brief nor the tree names the command or file set. Run instead: cohort-section-link.service.spec.ts (5) and the three census specs (10, 190, 6).",
+    "'334 of 334 unit specs' was not reproduced: the brief names no command or file set. One candidate in the tree (docs/evidence/p2-control-catalogue-bindings-20261210.md:98, 334 tests over 26 release-catalogue spec files) is a multi-file run in the excluded pending-id area and was not run or matched to this claim. Run instead: cohort-section-link.service.spec.ts (5) and the three census specs (10, 190, 6).",
     "The wire-contract inventory and traceability receipt conflict resolutions were not checked for freshness.",
     "The known reds listed in the brief (G5.5, operation-catalogue.json and census matrix, openapi.json, wire-contract roundtrip) were not run or judged.",
     "The pending-id commits up to 53834c308c were excluded, as the brief says. The unit case for criterion 2 arrived in b3695919, inside that span, and was judged only because criterion 2 asks for it.",

@@ -1,0 +1,118 @@
+{
+  "verdict": "ACCEPT",
+  "head": "c1250aed2494a847d0418afddd7cf79a1aa7cb71",
+  "diff_base": "70cc621d7bd2a15376ababbceb213352c37610de",
+  "verdict_scope": "The four FR-029 group rules of the builder brief, at the reviewed head. Nothing is admitted, enabled or activated; FR-029 stays disabled in V1. The send/removal race in not_done is outside this verdict.",
+  "findings": [
+    {
+      "file": "backend/src/messages/conversation-membership-change.helper.ts",
+      "line": 66,
+      "clause": "FR-029 rule 4 (every addition is recorded)",
+      "severity": "low",
+      "command": "read only (no probe, per owner order)",
+      "last_line": "",
+      "what": "removeMember does not take the conversations row lock that addMembers takes. If an add names an active member (read at line 27) and that member's removal or leave commits before the reactivation at line 45, the member is re-admitted with a new join and no add record: the latest record says removed. Low: the window is inside one transaction, and adds refuse in the product today because the send capability has no grant source. Repair: both writers take the same lock."
+    },
+    {
+      "file": "backend/src/messages/conversation-group-authority.helper.ts",
+      "line": 29,
+      "clause": "FR-029 rule 1 (staff holding group-manage for the group's school)",
+      "severity": "low",
+      "command": "read only",
+      "last_line": "",
+      "what": "The group's school is the creator's CURRENT profiles.organization_id. If the creator moves school, management of the group moves with them to the other school's grant holders, while the audit rows keep the school at creation time. Not reachable today (the bound grant source denies all). Fix the school at creation, or decide this explicitly, BEFORE any grant source is bound."
+    },
+    {
+      "file": "backend/src/messages/conversation-group-authority.helper.ts",
+      "line": 50,
+      "clause": "FR-029 rule 1",
+      "severity": "low",
+      "command": "read only",
+      "last_line": "",
+      "what": "A creator who has left and also holds the group-manage grant is refused: the creator branch returns or throws without trying the grant. The spec row says a staff holder MUST be able to add or remove. Fails closed."
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.ts",
+      "line": 52,
+      "clause": "FR-029 rule 1",
+      "severity": "low",
+      "command": "read only",
+      "last_line": "",
+      "what": "Manager authority (creator still a member, or grant) is checked before the transaction, not inside it, for both add (line 52) and remove (line 110). A manager who leaves or loses the grant in between still completes that one change."
+    },
+    {
+      "file": "backend/src/messages/conversation-membership-change.helper.ts",
+      "line": 45,
+      "clause": "FR-029 rule 2 (join boundary)",
+      "severity": "low",
+      "command": "read only",
+      "last_line": "",
+      "what": "A re-join writes joined_at from the application clock (new Date()), while the send path leaves message created_at to its column default. Where those clocks differ, the boundary shifts by the skew and a message sent just before a re-join could show. Related: the notification filter (messages-participant-read.helper.ts:23) uses joined_at only, without the created_at fallback that history and unread counts use."
+    },
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 127,
+      "clause": "b86 RULES: PROVISIONAL defaults and missing_bindings",
+      "severity": "low",
+      "command": "read only",
+      "last_line": "",
+      "what": "The builder's two owner-question defaults (a member may leave; no message preview) are not marked PROVISIONAL in the spec file. The builder report has no missing_bindings entry for the deny-all token (backend/src/messages/messages.module.ts, CONVERSATION_GROUP_MANAGE_GRANTS). The rule-row Proof line (131) does not name comm-dispatch-group-join-boundary.spec.ts, the only effect-time proof for rule 2."
+    },
+    {
+      "file": "backend/src/files/files.service.ts",
+      "line": 118,
+      "clause": "FR-029 rules 2 and 3; pre-existing, not changed by this diff",
+      "severity": "low",
+      "command": "read only",
+      "last_line": "",
+      "what": "GET of a file by id is not membership-aware for conversation_message attachments: ownership is checked only for learner-role callers, and an uploader always passes. A removed member keeps their own attachment, and a staff caller who knows a file id can read it whether or not they are in the group. Message responses do not return the file id."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "rule 1 (manager; a role name grants nothing)",
+      "status": "proven",
+      "evidence": "group-message-rules.repo-contract.test.ts rule 1 (three tests); conversation-participants.service.spec.ts. Read: authority uses conversations.created_by plus current membership, or the injected grant; the module binds deny-all, so the staff path refuses."
+    },
+    {
+      "criterion": "rule 2 (join boundary)",
+      "status": "proven",
+      "evidence": "group-message-rules.repo-contract.test.ts rule 2 tests; comm-dispatch-group-join-boundary.spec.ts (with a positive and a non-group control). Read: history filter, both unread SQL queries, previews, mark-read, event feed, version history, report and queued dispatch carry the window. No search over conversation messages was found."
+    },
+    {
+      "criterion": "rule 3 (removal)",
+      "status": "proven",
+      "evidence": "group-message-rules.repo-contract.test.ts rule 3 (three tests). Read: list, read and unread paths require left_at null; edit, delete, durable edit/retract and version lists refuse; new group notifications carry no message text."
+    },
+    {
+      "criterion": "rule 4 (record)",
+      "status": "proven for sequential changes; one low concurrency gap (first finding)",
+      "evidence": "group-message-rules.repo-contract.test.ts rule 4 (two tests); audit rows are written in the membership transaction."
+    },
+    {
+      "criterion": "tenant and school boundary; nothing admitted or enabled",
+      "status": "proven",
+      "evidence": "New queries carry tenant_id. Direct database access: conv_messages_select still exists, but 20260904220000 revokes all table and schema privileges from anon and authenticated and no later migration was found that grants conversation tables back, so the join boundary is not bypassed there (read, not executed). No capability, profile, catalogue or flag change in the diff."
+    }
+  ],
+  "tests_run": {
+    "jest -c jest.repo-contract.config.js src/messages/group-message-rules.repo-contract.test.ts": "Tests:       15 passed, 15 total",
+    "jest src/communication/outbox/comm-dispatch-group-join-boundary.spec.ts": "Tests:       3 passed, 3 total",
+    "jest src/record-boundaries/messages/FR-029.v1-disabled-refusal.spec.ts": "Tests:       65 passed, 65 total",
+    "jest src/record-boundaries/messages/message-v1-release-gate.spec.ts": "Tests:       97 passed, 97 total",
+    "jest src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts": "Tests:       7 passed, 7 total",
+    "jest src/messages/conversation-participants.service.spec.ts": "Tests:       11 passed, 11 total",
+    "jest src/messages/conversations-crud.service.spec.ts": "Tests:       18 passed, 18 total",
+    "jest -c jest.repo-contract.config.js src/messages/direct-message-proof.repo-contract.test.ts": "Tests:       140 passed, 140 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "check_unbounded_queries": "PASS: 8276 backend files, 1695 findMany calls, zero unbounded",
+  "check_god_files": "PASS: 8231 source files scanned with four per-tree floors",
+  "changed_assertions_review": "The edited specs move authority from a role label to created_by and add joined_at and record mocks. The one weakened-looking change (FR-029 spec: $transaction not called, now called once) still asserts that no message is created. No assertion was found removed without a replacement.",
+  "not_done": [
+    "Send/removal race, not judged as a finding of this diff: send checks membership before its insert transaction (messages-send.service.ts), so a removal that commits in between lets that one message through. It exists on the base, the builder declared it, and the group-send-race briefs own it. FR-029 should not be enabled until it is joined.",
+    "Join step: feature/cloud-group-send-race-fix2-20261222 requires every writer of left_at to take lockMembershipForRemoval. removeMember (and addMembers, for the first finding) must take it when the branches are joined, and that branch's role-label assertConversationAdmin must not come back.",
+    "Not run, per the owner order: other specs that import changed files (for example messages.service, messages-send.service, FR-027/FR-028, message-versions and visibility specs). This report says nothing about whether they pass.",
+    "No mutants, probes, gate sections or whole suites. Findings marked read only were not executed. The red lines in the builder report were not reproduced."
+  ]
+}

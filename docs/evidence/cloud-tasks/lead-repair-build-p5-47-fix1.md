@@ -81,3 +81,15 @@ The verdict line carries the state of [36], [43], [44] and the own tests on the 
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
 registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
 with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.
+
+## The verifier's note on this round, and the standing answers (supervisor, binding)
+
+- F7 and F8 are outside the lane: product code and tests outside it are ALLOWED for them, each in its own commit named in your report. Gate files, baselines, pins and invariant specs stay join steps.
+- F1 and F2 need a product decision or schema work: do not invent one. Keep the rows NOT_PROVEN and list them under `needs_decision` with both options.
+- F4 needs a spec owner: until one confirms the reading, report it as NOT CONFIRMED (never CONNECTED) and list it under `needs_decision`.
+
+## Gate sections (supervisor O83: the merge bar)
+
+Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
+ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
+The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.

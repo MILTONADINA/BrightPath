@@ -3,7 +3,7 @@
   "summary": "PARTIAL. 7 of the 9 findings are closed (F1, F3, F4, F5, F6, F8, F9) and 2 are left (F2, F7). F2 is high and stays open because only a join step may regenerate the release-call inventory, so this head is still red at the gate [6] census test. F3 is closed by narrowing AC-003: a student or guardian still cannot see their own published grades. Nothing is admitted, enabled or activated.",
   "base": "18cdd3049e546a06341ba9b26fce302fe3a7672b",
   "branch": "feature/cloud-item-j006-fix1-20261222",
-  "judged_head": "542fe689ac5ae8201cf4a5ad7a9f22a73daf85b3 (every commit after it changes this report only)",
+  "judged_head": "0590b3208e4f22cb4dc40777bf14aa83e883dc85 (the commits after it change this report only)",
   "findings": [
     {
       "id": "F1",
@@ -20,7 +20,7 @@
       "severity": "high",
       "status": "left",
       "test": "scripts/check-portal-release-calls.test.mjs > 'real-tree inventory is deterministic, complete by verdict and contains manual-finance and shared-shell evidence'",
-      "failing_line": "On 542fe689: not ok 21; # pass 20 # fail 1. node scripts/check-portal-release-calls.mjs --check-fresh: portal_release_calls_exit 1 (freshness only): inventory STALE",
+      "failing_line": "On 0590b320: # pass 20 # fail 1 (not ok 21). node scripts/check-portal-release-calls.mjs --check-fresh: portal_release_calls_exit 1 (freshness only): inventory STALE",
       "passing_line": "Measured only, not committed: after --write in this tree the same test gave # pass 21 # fail 0; both inventory files were then restored byte for byte",
       "commit": "",
       "why_left": "The fix is a regenerated inventory (docs/security/inventories/portal-release-calls.json and .md). The rules file and the supervisor's standing answer make generated inventories a join step, not a builder change. See owner_must_add 1."
@@ -29,10 +29,10 @@
       "id": "F3",
       "severity": "medium",
       "status": "closed",
-      "test": "GradesTable.test.tsx > student and guardian sessions > 'shows a student|guardian session no assessment choice, grade row or value when both reads are refused'; backend/src/academic-publication/fr-019.learner-guardian-refusal.spec.ts (4 cases, real AssessmentListReadGuard and admitAcademicOperation)",
-      "failing_line": "Portal, assessment refusal guard removed: 3 failed (both session cases showed 'No assessments yet.'). Backend, STUDENT and PARENT added to ASSESSMENT_READ_ROLES and the no-grant refusal replaced by an admit: 'Received promise resolved instead of rejected'; Tests: 4 failed, 4 total",
-      "passing_line": "Guards restored: portal Tests 18 passed (18); backend Tests: 4 passed, 4 total",
-      "commit": "6fe57d3b80f31d37660b8e69c612e571991c33ed (AC-003 narrowed), b915ed86e9e4334eb1eb6cabebe71b2ccc4960f8 (portal tests), e86bfb7c5dce07f522fe5c8bde1c15a2cba4cc69 (backend spec)",
+      "test": "GradesTable.test.tsx > student and guardian sessions > 'shows a learner or guardian session no assessment choice, grade row or value when both reads are refused' (one case: the component reads no role); backend/src/academic-publication/fr-019.learner-guardian-refusal.spec.ts (student and parent, 4 cases, real AssessmentListReadGuard and admitAcademicOperation)",
+      "failing_line": "Guards removed (STUDENT and PARENT added to ASSESSMENT_READ_ROLES, the no-grant refusal replaced by an admit, the portal assessment error guard dropped): backend 'Tests: 4 failed, 4 total'; portal 'Tests 2 failed | 15 passed (17)', the session case showing 'No assessments yet.'",
+      "passing_line": "Guards restored: backend 'Tests: 4 passed, 4 total'; portal 'Tests 17 passed (17)'",
+      "commit": "6fe57d3b80f31d37660b8e69c612e571991c33ed (AC-003 narrowed), b915ed86e9e4334eb1eb6cabebe71b2ccc4960f8 (portal tests), e86bfb7c5dce07f522fe5c8bde1c15a2cba4cc69 (backend spec), 0590b3208e4f22cb4dc40777bf14aa83e883dc85 (the role label is an input where it is named)",
       "why_left": ""
     },
     {
@@ -116,9 +116,9 @@
     {
       "criterion": "AC3 (narrowed): a learner or guardian session is refused both reads and sees no row",
       "clause": "FR-019-AC-003",
-      "test": "fr-019.learner-guardian-refusal.spec.ts; the two portal session cases",
-      "red": "4 failed, 4 total (backend) and 3 failed (portal) with the guards removed",
-      "green": "4 passed; 18 passed",
+      "test": "fr-019.learner-guardian-refusal.spec.ts; the portal learner or guardian session case",
+      "red": "4 failed, 4 total (backend) and 2 failed of 17 (portal) with the guards removed",
+      "green": "4 passed; 17 passed",
       "code": "No product change: backend/src/assessments/assessment-read-roles.ts and academic-publication-actor.helper.ts:72 already refuse"
     }
   ],
@@ -141,7 +141,8 @@
   "design_choices": [
     "F1: the guards test isPending, not isLoading. A paused read with no answer shows the standard failure copy with Retry and resumes by itself when the connection returns. The app's networkMode is unchanged. While offline, Retry and Load more do nothing visible; rows already read stay on screen.",
     "F6: the Grade column is removed rather than the clause widened. The clause says projection fields only, the staff published table shows no letter, and no pass mark or scale is to be invented (FR-014). The client now derives nothing from a mark, so INV-CONTRACT-006 is not engaged.",
-    "F5: the test calls every grades API export and inspects the requested paths, not the source text (gate [44] counts source-only proofs)."
+    "F5: the test calls every grades API export and inspects the requested paths, not the source text (gate [44] counts source-only proofs).",
+    "Gate sections: the brief's last paragraphs say to run every section the changed files feed; the rules file's merge bar (O83) says to run no other than its own list and supersedes older gate lists. O83 was followed. Fed sections therefore not run here include [3], [8], [9], [10], [15b], [21], [23], [33], [34], [35], [37], [48], [49], [51], [59] and [64], and the backend sections a new spec file feeds. Some checks of [41] and the [6] census test were run for the feature file and F2."
   ],
   "owner_must_add": [
     "1. Join step for F2: run node scripts/check-portal-release-calls.mjs --write and commit docs/security/inventories/portal-release-calls.json and .md, with no allowlist entry. The command itself exits 1 because of findings that were there before; that is expected. Measured on 542fe689: rows 5194 to 5192; UNCATALOGUED 4485 to 4483; OK 88 and NOT-ENABLED 621 unchanged; the two GET /api/v1/grades/list rows go; two GET /api/v1/students/by-profile/:profileId/id rows are replaced by rows with the same binding and a different import chain; findings after the write 5104. Measure again if the portal changes before the join.",
@@ -154,9 +155,9 @@
   "owner_questions": [
     "See needs_decision 1 and 2; both took the default that admits nobody."
   ],
-  "gates_on_head": "red: [6 release-call census test: red on 542fe689, green with the base portal files; caused by the piece; F2; not a merge-bar section]; green: [36, 43, 44]",
+  "gates_on_head": "red: [6 release-call census test, not a merge-bar section: red on 0590b320 and also red on this round's base 18cdd304 (inherited from the piece, F2; this round did not introduce it); the verifier saw it pass with the base portal files of dev 44978dfb]; green: [36, 43, 44]",
   "gate_last_lines": {
-    "own_tests_portal": "GradesTable.test, grades.test, tables-accessibility.test, AssessmentsManagement.test: Test Files 4 passed (4); Tests 114 passed (114)",
+    "own_tests_portal": "GradesTable.test, grades.test, tables-accessibility.test, AssessmentsManagement.test: Test Files 4 passed (4); Tests 113 passed (113)",
     "own_tests_backend": "fr-019.published-read-scope.spec: 10 passed; fr-019.learner-guardian-refusal.spec: 4 passed",
     "36": "PASS: 7171 backend suites — 0 orphans; PASS: 627 Flutter test files — 0 orphans",
     "43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8565 files; PASS",
@@ -167,7 +168,7 @@
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
     "backend_tsc": "exit 0",
     "eslint": "exit 0 on the three changed portal files and the two new backend specs",
-    "feature_file": "PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2"
+    "feature_file": "masterpiece lifecycle: PASS; spec traceability: 0 UNENFORCED, PASS; blueprint catalogue current and structure PASS; third-party text: PASS; K14 freshness: 3 pass, 0 fail (needs full history and ssh-keygen; both were added to this container, it failed 3 of 3 without ssh-keygen)"
   },
   "commits": [
     "6fe57d3b80f31d37660b8e69c612e571991c33ed",
@@ -181,10 +182,12 @@
     "b915ed86e9e4334eb1eb6cabebe71b2ccc4960f8",
     "e86bfb7c5dce07f522fe5c8bde1c15a2cba4cc69",
     "542fe689ac5ae8201cf4a5ad7a9f22a73daf85b3",
-    "plus the commit that adds this report"
+    "b8bcc9fddbf8281bd402e7791a3c85d591b188ac",
+    "0590b3208e4f22cb4dc40777bf14aa83e883dc85",
+    "plus the commit that updates this report"
   ],
   "outside_lane": [
-    "backend/src/academic-publication/fr-019.learner-guardian-refusal.spec.ts (new test only, commit e86bfb7c)",
+    "backend/src/academic-publication/fr-019.learner-guardian-refusal.spec.ts (new test only, commits e86bfb7c and 0590b320)",
     "backend/src/academic-publication/fr-019.published-read-scope.spec.ts (new test only, commit 542fe689)"
   ],
   "not_done": [

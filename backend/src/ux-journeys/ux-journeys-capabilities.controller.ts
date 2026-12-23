@@ -61,6 +61,9 @@ export class UxJourneysCapabilitiesController {
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { tenantId, userId } = uxJourneysViewerOf(req);
     const school = await this.actingSchool(req);
+    // FR-009b: the owner's operations are for the owner's own session alone.
+    if (tenantId && !isImpersonatedRequest(req))
+      return this.capabilities.project(tenantId, userId, query, school, true);
     return school
       ? this.capabilities.project(tenantId, userId, query, school)
       : this.capabilities.project(tenantId, userId, query);

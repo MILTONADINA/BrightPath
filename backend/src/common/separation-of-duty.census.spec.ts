@@ -162,6 +162,20 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'boarding.welfare_assignments.decide', proofs: ASSIGNMENT_PROOFS },
   { id: 'boarding.placement_assignments.decide', proofs: ASSIGNMENT_PROOFS },
   { id: 'staff.hr_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
+  {
+    id: 'profile.locale.evidence_submit',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'operations.signal_inventory.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'release.manifest.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },

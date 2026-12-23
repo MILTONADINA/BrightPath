@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f987e7b096712ed3ac19ebdf27f2948893f62b5b0a464bdfff9ec89e9bd718af",
-  "count": 3337,
+  "digest": "sha256:035c99038590444aeff2941287de9102921086cdb708d0d49f7ce3a5472ff168",
+  "count": 3340,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15963,7 +15963,6 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -15977,7 +15976,6 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -29712,6 +29710,19 @@
       "source": "backend/src/app.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/control/manifest-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/control/manifest-drafts",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/control/manifests",
       "surface": "backend-http",
       "method": "POST",
@@ -35600,8 +35611,8 @@
       "owning_module": "lms",
       "auth_class": "supabase-session",
       "guards": [
-        "LmsAssignmentModelCapabilityGuard",
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -35616,8 +35627,8 @@
       "owning_module": "lms",
       "auth_class": "supabase-session",
       "guards": [
-        "LmsAssignmentModelCapabilityGuard",
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -35681,6 +35692,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "LmsCapabilityGuard",
+        "OwnActNotImpersonatedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -37191,6 +37203,19 @@
       "source": "backend/src/cohort-profiles/ops-signals.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/ops/signal-inventory-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/ops/signal-inventory-drafts",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/organization/:tenantId/config",
       "surface": "backend-http",
       "method": "POST",
@@ -38446,7 +38471,6 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38460,7 +38484,6 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38474,7 +38497,6 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -39040,6 +39062,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/cohort-profiles/profile-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/profile/locales/:locale/evidence-submissions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/profile/locales/:locale/evidence-submissions",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/progression/batches",

@@ -208,6 +208,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.withdraw':
     'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
+  // The three draft routes of the staff permission authority sources
+  // (feature 30 FR-062), listed and not enabled.
+  'profile.locale.evidence_submit':
+    'POST /api/v1/profile/locales/:locale/evidence-submissions',
+  'operations.signal_inventory.draft':
+    'POST /api/v1/ops/signal-inventory-drafts',
+  'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
   // Feature 30 FR-086 school capability grants, listed and on no release list.
   'access.school_capability.issue':
     'POST /api/v1/access/schools/:organizationId/capabilities',

@@ -55,7 +55,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     ).toBeInstanceOf(DenyAllUxOperationGrants);
   });
 
-  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities on the portal', async () => {
+  it('INV-AUTHZ-045 a signed staging projection selects the staging adapters and publishes exactly its capabilities and the owner operations (FR-009b) on the portal', async () => {
     const catalogue = uxReleaseCatalogueFor(reader(false), staging);
     expect(catalogue).toBeInstanceOf(StagingUxReleaseCatalogue);
     expect(uxOperationGrantsFor(prisma, reader(false), staging)).toBeInstanceOf(
@@ -66,6 +66,15 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       published: [
         { operationId: 'BP-ATTENDANCE-POLICY-001', surfaces: ['portal'] },
         { operationId: 'BP-GRADE-PUBLISH-001', surfaces: ['portal'] },
+        { operationId: 'school.archive', surfaces: ['portal'] },
+        { operationId: 'school.create', surfaces: ['portal'] },
+        { operationId: 'school.move', surfaces: ['portal'] },
+        { operationId: 'school.rename', surfaces: ['portal'] },
+        { operationId: 'staff.school.transfer', surfaces: ['portal'] },
+        { operationId: 'tenant.cancel', surfaces: ['portal'] },
+        { operationId: 'tenant.domain.claim', surfaces: ['portal'] },
+        { operationId: 'tenant.lifecycle.read', surfaces: ['portal'] },
+        { operationId: 'tenant.slug.claim', surfaces: ['portal'] },
       ],
     });
   });

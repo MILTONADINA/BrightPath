@@ -49,6 +49,11 @@ export interface UxOperationGrantPort {
      * are answered for it alone; null answers none.
      */
     actingSchoolId?: string | null,
+    /**
+     * True only for a session acting as itself (FR-009b): the tenant owner's
+     * operations are answered for nobody else.
+     */
+    ownSession?: boolean,
   ): Promise<ReadonlySet<string>>;
 
   /**

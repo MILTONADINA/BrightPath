@@ -1,3 +1,5 @@
+import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
+
 /**
  * Explicit bindings from FIRST_SCHOOL_PORTAL_V1 list A. Other navigation
  * entries remain absent until an accepted operation is bound. Role labels
@@ -137,4 +139,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/administrator-invitations, which the handler
   // authorizes by a live platform grant. Appended last: no grant home moves.
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
+  // Feature 41 FR-009c: the tenant owner's screens, admitted by the operations
+  // the projection answers for the recorded owner (FR-009b). Appended last.
+  '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
 });

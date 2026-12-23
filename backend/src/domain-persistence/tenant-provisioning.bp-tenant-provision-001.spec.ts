@@ -132,6 +132,14 @@ function world(opts: { inApp?: boolean } = {}) {
       return { count: 1 };
     }),
   });
+  // FR-071: acceptance writes the owner record, insert-or-nothing.
+  const ownerRecords = table([], [['tenant_id']]);
+  Object.assign(ownerRecords, {
+    createMany: jest.fn(async (a: { data: Row[] }) => {
+      for (const data of a.data) await ownerRecords.create({ data });
+      return { count: a.data.length };
+    }),
+  });
   failing('audit_logs', db.audit_logs);
   failing('control_plane_audit_facts', db.control_plane_audit_facts);
   const store: Record<string, unknown> = {
@@ -161,6 +169,7 @@ function world(opts: { inApp?: boolean } = {}) {
     tenant_restrictions: table([], []),
     entitlement_suspensions: table([], []),
     tenant_cancellations: table([], []),
+    tenant_owner_records: ownerRecords,
     public_users: publicUsers,
     identity_invitations: failing(
       'identity_invitations',

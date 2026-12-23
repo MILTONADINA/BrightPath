@@ -38,7 +38,8 @@ const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
     bound === null
       ? value === null
       : value !== null && matches(value as Row, bound as Row),
-  not: (value, bound) => value !== bound,
+  // As in SQL: a null column is not "different from" anything.
+  not: (value, bound) => value !== null && value !== bound,
   equals: (value, bound) => value === bound,
 };
 
@@ -165,15 +166,6 @@ export function grantWorld(tables: Record<string, Row[]> = {}) {
         status: 'active',
         is_active: true,
         subscription_status: 'active',
-      },
-    ]),
-    user_roles: table([
-      {
-        id: 'role-row',
-        user_id: PERSON,
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        role: 'teacher',
       },
     ]),
     $executeRaw: () => Promise.resolve(1),

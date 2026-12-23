@@ -142,7 +142,7 @@ export class DepartmentsService {
       scope,
       DEPARTMENT_AUDIT_ACTION.updated,
       async (tx) => {
-        if (data.school_id !== undefined && data.school_id !== school) {
+        if (data.school_id !== undefined) {
           await lockAndAssertMovable(tx, id, scope, data);
         }
         return tx.departments.update({

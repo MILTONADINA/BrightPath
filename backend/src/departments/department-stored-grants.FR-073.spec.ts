@@ -199,11 +199,45 @@ describe('FR-073 department routes stay inside the granted school', () => {
       world.rows('staff_departments').length = 0;
       world.rows('staff')[0].department = null;
       world.rows('staff')[1].department = null;
+      world.rows('grades').length = 0;
+      world.rows('assessments').length = 0;
     });
     const move = () =>
       http().patch(`/departments/${DEPARTMENT}`).send({ school_id: SIBLING });
     const stays = () =>
       expect(world.rows('departments')[0].organization_id).toBe(SCHOOL);
+
+    const marked = (organization_id: string | null, row: object = {}) => ({
+      tenant_id: TENANT,
+      organization_id,
+      deleted_at: null,
+      subjects: { tenant_id: TENANT, department_id: DEPARTMENT },
+      ...row,
+    });
+
+    it.each([
+      ['a grade of the old school', 'grades', SCHOOL],
+      ['a grade written with no school', 'grades', null],
+      ['an assessment of the old school', 'assessments', SCHOOL],
+      ['an assessment written with no school', 'assessments', null],
+    ])('is refused while %s hangs under it', async (_what, table, school) => {
+      world.rows(table).push(marked(school));
+      await move().expect(409);
+      stays();
+    });
+
+    it('moves with marks of the new school and deleted marks', async () => {
+      world.rows('grades').push(marked(SIBLING));
+      world.rows('grades').push(marked(SCHOOL, { deleted_at: new Date() }));
+      world.rows('assessments').push(marked(SIBLING));
+      await move().expect(200);
+    });
+
+    it('is refused while a staff record names it by name', async () => {
+      world.rows('staff')[0].department = 'Science';
+      await move().send({ school_id: SIBLING, name: 'Physics' }).expect(409);
+      stays();
+    });
 
     it('moves a department that carries nothing of another school', async () => {
       await move().expect(200);

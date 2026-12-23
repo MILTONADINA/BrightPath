@@ -7,6 +7,7 @@ import request from 'supertest';
 import {
   moduleOver,
   grantWorld,
+  SCHOOL,
   refusals,
   PERSON,
   TENANT,
@@ -48,6 +49,15 @@ describe('FR-073 communication grant binding', () => {
           deleted_at: null,
         },
       ],
+    });
+    // RolesGuard on the communication controllers still reads a label row; it
+    // goes when the grant opt-in of the route guard is applied to these routes.
+    world.rows('user_roles').push({
+      id: 'role-row',
+      user_id: PERSON,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      role: 'teacher',
     });
   });
   afterEach(async () => {

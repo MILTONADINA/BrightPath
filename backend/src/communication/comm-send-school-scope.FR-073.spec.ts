@@ -105,8 +105,18 @@ describe('FR-073 a send stays in the granted school', () => {
         },
       ],
     });
+    // RolesGuard on the communication controllers still reads a label row; it
+    // goes when the grant opt-in of the route guard is applied to these routes.
+    world.rows('user_roles').push({
+      id: 'role-row',
+      user_id: PERSON,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      role: 'teacher',
+    });
     world.rows('profiles').push(person(HERE), person(THERE));
-    world.db.$queryRaw = () => Promise.resolve([world.rows('communications')[0]]);
+    world.db.$queryRaw = () =>
+      Promise.resolve([world.rows('communications')[0]]);
     world.named('communication.message.send');
   });
   afterEach(async () => {

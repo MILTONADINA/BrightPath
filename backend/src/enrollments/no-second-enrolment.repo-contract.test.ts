@@ -33,6 +33,11 @@ import {
 } from '../enrolment-read/enrolment-read-db.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  currentEnrolmentOfLearner,
+  learnersHeldByMembership,
+} from '../enrolment-read/current-enrolments.helper';
+import { rosterCounts } from '../enrolment-read/membership-roster.helper';
+import {
   findActiveYearEnrollment,
   listStudentsActiveInYear,
   partitionAlreadyActiveInYear,
@@ -93,6 +98,11 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     const s = await seedSchool(prisma, tenant);
     const cohort = await seedCohort(prisma, s);
     await publishLink(prisma, s, cohort);
+    // The roster committer reads the grade and year from the section row.
+    await prisma.class_sections.update({
+      where: { id: s.sectionId },
+      data: { grade_level_id: s.gradeLevelId, academic_year_id: s.yearId },
+    });
     const actorId = await seedUser(prisma, tenant);
     await prisma.access_grants.create({
       data: {
@@ -114,9 +124,19 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
   }
   type World = Awaited<ReturnType<typeof world>>;
 
+  /** A learner whose record status permits enrolment. */
+  async function free(w: World) {
+    const id = await seedStudent(prisma, w.s);
+    await prisma.students.update({
+      where: { id },
+      data: { current_status: 'active' },
+    });
+    return id;
+  }
+
   /** Placed by membership only. */
   async function placed(w: World) {
-    const learner = await seedStudent(prisma, w.s);
+    const learner = await free(w);
     const membership = await seedMembership(prisma, w.s, learner, w.cohort);
     return { learner, membership };
   }
@@ -141,7 +161,6 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     return { learner, row };
   }
 
-  const free = (w: World) => seedStudent(prisma, w.s);
   const capacity = (s: SeededSchool, seats: number) =>
     prisma.class_sections.update({
       where: { id: s.sectionId },
@@ -225,15 +244,25 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
       where: { id: batchId },
       data: {
         state: 'processing',
+        pending_count: learners.length,
+        committed_count: 0,
+        rejected_count: 0,
+        conflicted_count: 0,
+        indeterminate_count: 0,
+        skipped_duplicate_count: 0,
         lease_owner: leaseOwner,
         lease_expires_at: new Date(Date.now() + 600_000),
       },
     });
     await prisma.learner_batch_items.updateMany({
       where: { batch_id: batchId },
+      // The learner-only validation settles an existing learner; the committer
+      // takes pending items only.
       data: {
         class_section_id: w.s.sectionId,
         grade_level_id: w.s.gradeLevelId,
+        outcome: 'pending',
+        error_code: null,
       },
     });
     const pending = await prisma.learner_batch_items.findMany({
@@ -419,5 +448,64 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     ]);
     await expect(statusOf(gone.row)).resolves.toBe('enrolled');
     await expect(statusOf(kept)).resolves.toBe('withdrawn');
+  });
+
+  it('BP-ENROLMENT-CREATE-001 FR-017: each read is one school of one tenant: a sibling and another tenant are neither read nor counted', async () => {
+    const tenant = await seedTenant(prisma);
+    const mine = await seedSchool(prisma, tenant);
+    const sibling = await seedSchool(prisma, tenant);
+    const foreign = await seedSchool(prisma, await seedTenant(prisma));
+    const placeIn = async (s: SeededSchool, link = true) => {
+      const cohort = await seedCohort(prisma, s);
+      if (link) await publishLink(prisma, s, cohort);
+      const learner = await seedStudent(prisma, s);
+      await seedMembership(prisma, s, learner, cohort);
+      return learner;
+    };
+    const theirs = await placeIn(sibling);
+    await placeIn(foreign);
+    const unplaced = await placeIn(mine, false);
+    const old = await seedStudent(prisma, mine);
+    await seedLegacy(prisma, mine, old);
+    const scope = (s: SeededSchool) => ({
+      tenantId: s.tenantId,
+      organizationId: s.schoolId,
+    });
+    const count = async (at: SeededSchool, of: SeededSchool) =>
+      (await rosterCounts(prisma, scope(at), [of.sectionId])).get(of.sectionId);
+
+    // The old row counts; an unplaced member occupies no section.
+    await expect(count(mine, mine)).resolves.toBe(1);
+    await expect(count(sibling, sibling)).resolves.toBe(1);
+    // Another school's section is nobody's here.
+    await expect(count(sibling, mine)).resolves.toBe(0);
+    await expect(count(mine, foreign)).resolves.toBe(0);
+
+    await expect(
+      currentEnrolmentOfLearner(prisma, scope(sibling), theirs, sibling.yearId),
+    ).resolves.toMatchObject({
+      current: { source: 'membership', classSectionId: sibling.sectionId },
+      heldByMembership: true,
+    });
+    await expect(
+      currentEnrolmentOfLearner(prisma, scope(mine), theirs, sibling.yearId),
+    ).resolves.toEqual({ current: null, heldByMembership: false });
+    await expect(
+      currentEnrolmentOfLearner(prisma, scope(mine), unplaced, mine.yearId),
+    ).resolves.toMatchObject({
+      current: { source: 'membership', classSectionId: null },
+      heldByMembership: true,
+    });
+    await expect(
+      currentEnrolmentOfLearner(prisma, scope(mine), old, mine.yearId),
+    ).resolves.toMatchObject({
+      current: { source: 'legacy', classSectionId: mine.sectionId },
+      heldByMembership: false,
+    });
+    await expect(
+      learnersHeldByMembership(prisma, foreign.tenantId, sibling.yearId, [
+        theirs,
+      ]),
+    ).resolves.toEqual(new Set());
   });
 });

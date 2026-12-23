@@ -5,13 +5,12 @@
  * Prisma finds the `cursor` row by id alone, whatever the `where` says, so a
  * foreign id would reveal that the row exists and where it sorts. Before a
  * `findMany` with a caller cursor runs, the row is looked up under that query's
- * own `where`. When it is not there the answer is no rows, which is what Prisma
- * answers for an id that names no row.
+ * own `where`, then under it without row state. When it is in neither the page
+ * is refused: an empty page would present a cut list as complete.
  */
-import { isCallerCursor } from './keyset-pagination.helper';
-
-/** Row-state filters: a row may leave these between two pages of one list. */
-const LIFECYCLE_FIELDS = new Set(['deleted_at', 'is_active', 'status']);
+import { BadRequestException } from '@nestjs/common';
+import { scopeOnly } from './keyset-cursor-state.helper';
+import { INVALID_CURSOR, isCallerCursor } from './keyset-pagination.helper';
 
 type Callable = (...args: unknown[]) => unknown;
 type Where = Record<string, unknown>;
@@ -24,20 +23,12 @@ function isRecord(value: unknown): value is Where {
   return typeof value === 'object' && value !== null;
 }
 
-/** `where` without its top-level and `AND` row-state filters. */
-function scopeOnly(where: unknown): unknown {
-  if (!isRecord(where)) return where;
-  return Object.fromEntries(
-    Object.entries(where)
-      .filter(([field]) => !LIFECYCLE_FIELDS.has(field))
-      .map(([field, value]) => [
-        field,
-        field === 'AND' ? [value].flat().map(scopeOnly) : value,
-      ]),
-  );
-}
-
-async function findsCursorRow(
+/**
+ * True when the cursor row is still on the list, false when only its row state
+ * took it off. Any other miss is the one refusal, so a foreign id answers
+ * exactly as an unknown one.
+ */
+async function isCursorRowListed(
   delegate: object,
   where: unknown,
   cursor: object,
@@ -46,16 +37,16 @@ async function findsCursorRow(
   if (!isCallable(findFirst)) {
     throw new TypeError('Prisma delegate cannot resolve a page cursor');
   }
-  const own = where ?? {};
-  // The second lookup keeps a soft-deleted or re-stated row positioning its
-  // own list. Every tenant, school and resource predicate still applies.
-  for (const scope of [own, scopeOnly(own)]) {
+  const finds = async (scope: unknown): Promise<boolean> => {
     const row: unknown = await Reflect.apply(findFirst, delegate, [
       { where: { AND: [scope, cursor] }, select: { id: true } },
     ]);
-    if (row) return true;
-  }
-  return false;
+    return Boolean(row);
+  };
+  const own = where ?? {};
+  if (await finds(own)) return true;
+  if (await finds(scopeOnly(own))) return false;
+  throw new BadRequestException(INVALID_CURSOR);
 }
 
 function scopeDelegate(delegate: object): object {
@@ -71,8 +62,11 @@ function scopeDelegate(delegate: object): object {
           return Reflect.apply(original, target, args);
         }
         const { where, cursor } = query;
-        return findsCursorRow(target, where, cursor).then((found) =>
-          found ? Reflect.apply(original, target, args) : [],
+        return isCursorRowListed(target, where, cursor).then((listed) =>
+          // A cursor row off the list takes no `skip`: it would drop the next.
+          Reflect.apply(original, target, [
+            listed ? query : { ...query, skip: 0 },
+          ]),
         );
       };
     },

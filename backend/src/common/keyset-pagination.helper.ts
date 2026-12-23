@@ -8,7 +8,7 @@ export interface CreatedAtCursor {
 
 type CursorRow = { id: string; created_at: Date | string | null };
 
-const INVALID_CURSOR = 'Invalid pagination cursor';
+export const INVALID_CURSOR = 'Invalid pagination cursor';
 
 /**
  * Cursors a caller named, and the Prisma `cursor` objects made from them

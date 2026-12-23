@@ -110,8 +110,8 @@ describe('API-PAGE-AC-002 GET /it-support/devices', () => {
   ])('answers a row id of %s as an id that names no row', async (_n, id) => {
     const foreign = await list(id);
     expect(foreign).toEqual(await list(NOBODY));
-    expect(foreign.status).toBe(200);
-    expect(foreign.body.data).toEqual([]);
+    expect(foreign.status).toBe(400);
+    expect(foreign.body.message).toBe('Invalid pagination cursor');
   });
 
   it('still positions a page at a row id inside the caller leaf', async () => {

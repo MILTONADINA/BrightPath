@@ -31,15 +31,15 @@ import {
 import { PrismaService } from './prisma.service';
 
 describe('PrismaService caller cursor scope wiring', () => {
-  it('answers a cursor outside the where with no rows', async () => {
+  it('refuses a cursor outside the where without reading a page', async () => {
     const after = Buffer.from(
       JSON.stringify({ version: 2, id: 'foreign' }),
     ).toString('base64url');
-    const rows = await new PrismaService().dormitories.findMany({
+    const rows = new PrismaService().dormitories.findMany({
       where: { tenant_id: 'tenant-a' },
       ...createdAtCursorArgs(decodeCreatedAtCursor(after)),
     });
-    expect(rows).toEqual([]);
+    await expect(rows).rejects.toThrow('Invalid pagination cursor');
     expect(mockFindFirst).toHaveBeenCalledWith({
       where: { AND: [{ tenant_id: 'tenant-a' }, { id: 'foreign' }] },
       select: { id: true },

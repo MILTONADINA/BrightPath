@@ -92,14 +92,21 @@ describe('API-PAGE-AC-002 GET /boarding/dormitories', () => {
     return { status: response.status, body: response.body };
   };
 
+  /** What a refusal says, without the per-request ids and clock. */
+  const refusal = ({ status, body }: Awaited<ReturnType<typeof list>>) => ({
+    status,
+    error: { ...body.error, correlation_id: null, request_id: null },
+    meta: { ...body.meta, timestamp: null },
+  });
+
   it.each([
     ['another tenant', OTHER_TENANT],
     ['a sibling school', OTHER_SCHOOL],
   ])('answers a row id of %s as an id that names no row', async (_n, id) => {
     const foreign = await list(id);
-    expect(foreign).toEqual(await list(NOBODY));
-    expect(foreign.status).toBe(200);
-    expect(foreign.body.data).toEqual([]);
+    expect(refusal(foreign)).toEqual(refusal(await list(NOBODY)));
+    expect(foreign.status).toBe(400);
+    expect(foreign.body.error.message).toBe('Invalid pagination cursor');
   });
 
   it('still positions a page at a row id inside the caller school', async () => {

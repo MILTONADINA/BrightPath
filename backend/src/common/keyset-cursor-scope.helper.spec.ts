@@ -13,6 +13,8 @@ import {
 } from './testing/scoped-cursor-fake.spec-helper';
 
 const NOBODY = '99999999-9999-4999-8999-999999999999';
+/** The one refusal: never an empty page that reads as a complete list. */
+const REFUSED = 'Invalid pagination cursor';
 
 function row(id: string, tenant: string, school: string, day: number): FakeRow {
   return {
@@ -71,25 +73,21 @@ async function list(client: Client, after?: string, limit = 2) {
 describe('API-PAGE-AC-002: a caller cursor is resolved in the caller scope', () => {
   it('answers another tenant row id exactly as an id that names no row', async () => {
     const { client } = setup();
-    const foreign = await list(client, cursorNaming('b1'));
-    const nobody = await list(client, cursorNaming(NOBODY));
-    expect(foreign).toEqual(nobody);
-    expect(foreign.ids).toEqual([]);
+    await expect(list(client, cursorNaming('b1'))).rejects.toThrow(REFUSED);
+    await expect(list(client, cursorNaming(NOBODY))).rejects.toThrow(REFUSED);
   });
 
   it('answers a sibling school row id exactly as an id that names no row', async () => {
     const { client } = setup();
-    expect(await list(client, cursorNaming('s2'))).toEqual(
-      await list(client, cursorNaming(NOBODY)),
-    );
+    await expect(list(client, cursorNaming('s2'))).rejects.toThrow(REFUSED);
+    await expect(list(client, cursorNaming(NOBODY))).rejects.toThrow(REFUSED);
   });
 
   it('keeps a soft-deleted foreign row indistinguishable from no row', async () => {
     const { client, rows } = setup();
     rows.find((r) => r.id === 'b1')!.deleted_at = new Date();
-    expect(await list(client, cursorNaming('b1'))).toEqual(
-      await list(client, cursorNaming(NOBODY)),
-    );
+    await expect(list(client, cursorNaming('b1'))).rejects.toThrow(REFUSED);
+    await expect(list(client, cursorNaming(NOBODY))).rejects.toThrow(REFUSED);
   });
 
   it('continues an in-scope traversal without skip or repeat', async () => {
@@ -129,24 +127,24 @@ describe('API-PAGE-AC-002: a caller cursor is resolved in the caller scope', () 
 
   it('resolves the cursor in scope inside an interactive transaction', async () => {
     const { client } = setup();
-    const rows = await client.$transaction(async (tx) =>
+    const rows = client.$transaction(async (tx) =>
       tx.items.findMany({
         where: WHERE,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         ...createdAtCursorArgs(decodeCreatedAtCursor(cursorNaming('b1'))),
       }),
     );
-    expect(rows).toEqual([]);
+    await expect(rows).rejects.toThrow(REFUSED);
   });
 
   it('resolves a cursor id a caller supplied outside the createdAt codec', async () => {
     const { client } = setup();
-    const rows = await client.items.findMany({
+    const rows = client.items.findMany({
       where: WHERE,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       ...createdAtCursorArgs(callerCursor('b1')),
     });
-    expect(rows).toEqual([]);
+    await expect(rows).rejects.toThrow(REFUSED);
   });
 
   it('resolves the forgeable recognition audience cursor in scope', async () => {
@@ -176,9 +174,9 @@ describe('API-PAGE-AC-002: a caller cursor is resolved in the caller scope', () 
     });
     const store = new RecognitionAudiencePrismaStore(client as never);
     const scope = { tenantId: 'tenant-a', organizationId: 'school-1' };
-    expect(
-      await store.listVisibleAwards(scope as never, 'learner', 5, 'b1'),
-    ).toEqual([]);
+    await expect(
+      store.listVisibleAwards(scope as never, 'learner', 5, 'b1'),
+    ).rejects.toThrow(REFUSED);
   });
 });
 

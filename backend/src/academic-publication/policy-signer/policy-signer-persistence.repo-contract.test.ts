@@ -62,6 +62,10 @@ afterAll(async () => {
   await prisma?.$disconnect();
   child?.removeAllListeners('exit');
   child?.stdin?.end();
+  await new Promise<void>((resolve) => {
+    if (!child || child.exitCode !== null) resolve();
+    else child.once('exit', () => resolve());
+  });
 });
 
 const actor = (organizationId = seed.schoolId) => ({

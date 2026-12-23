@@ -4,32 +4,22 @@ import { policyScope } from './policy-write.helper';
 
 /**
  * PPS-4: the newest draft of the actor's own school that can still be signed,
- * so a second holder reviews exactly what they would sign.
+ * so a second holder reviews exactly what they would sign. One read: the newest
+ * unsuperseded version is either that draft or the signed policy, so a sign
+ * that lands meanwhile cannot surface a signed row as pending.
  */
 export async function findPendingDraft(
   prisma: PrismaService,
   actor: AcademicPolicyActor,
 ) {
-  const signed = await prisma.academic_publication_policies.findFirst({
-    where: {
-      ...policyScope(actor),
-      signed_at: { not: null },
-      superseded_at: null,
-    },
-    orderBy: { version: 'desc' },
-  });
-  // Newer than the signed version, so never a signed row.
-  const draft = await prisma.academic_publication_policies.findFirst({
-    where: {
-      ...policyScope(actor),
-      superseded_at: null,
-      version: { gt: signed?.version ?? 0 },
-    },
+  const newest = await prisma.academic_publication_policies.findFirst({
+    where: { ...policyScope(actor), superseded_at: null },
     orderBy: { version: 'desc' },
   });
   return {
-    draft: draft
-      ? { ...draft, drafted_by_you: draft.drafted_by === actor.actorId }
-      : null,
+    draft:
+      newest && !newest.signed_at
+        ? { ...newest, drafted_by_you: newest.drafted_by === actor.actorId }
+        : null,
   };
 }

@@ -16,7 +16,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: (): CapabilityProjection => ({
     status: 'ready',
-    admitted: new Set(['BP-LEARNER-ONBOARD-001']),
+    admitted: emittable(['BP-LEARNER-ONBOARD-001']),
     fetchedAtMs: Date.now(),
   }),
 }));
@@ -28,6 +28,7 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: http }));
 
 import LearnerOnboardPage from '@/pages/students/learner-onboard/LearnerOnboardPage';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const COHORT = {
   id: '22222222-2222-4222-8222-222222222222', cohort_key: 'k', version_no: 1,

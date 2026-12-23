@@ -7,6 +7,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
 import { ReleaseCatalogueAdmissionService } from '../../release-catalogue/release-catalogue-admission.service';
 import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../../release-catalogue/release-catalogue.tokens';
+import { releaseRuntimeRefusal } from '../../communication/audiences/comm-route.spec-helper';
 import { ReleaseEvidenceController } from './release-evidence.controller';
 
 /** Feature 80 FR-026: the real guard and gate, real handler and catalogue. */
@@ -53,6 +54,15 @@ describe('AC5 the recording operation in a release-restricted runtime', () => {
         code: 'RELEASE.OPERATION.DISABLED',
         reason: 'NOT_ADMITTED',
       },
+    });
+  });
+
+  it('AC5 passes both global guards only once a signed manifest lists it', async () => {
+    await expect(
+      releaseRuntimeRefusal(ReleaseEvidenceController, handler),
+    ).resolves.toMatchObject({
+      binding: 'POST /api/v1/security/release-evidence',
+      verdict: { allow: false, reason: 'NOT_ADMITTED' },
     });
   });
 

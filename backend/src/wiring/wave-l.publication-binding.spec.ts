@@ -1,0 +1,406 @@
+import { randomUUID } from 'node:crypto';
+import { ContextIdFactory } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import {
+  OTHER as REVIEWER_PERSON,
+  ADMIN,
+  FOREIGN,
+  PERSON as AUTHOR_PERSON,
+  SCHOOL,
+  SIBLING,
+  TENANT,
+  world,
+} from '../approver-grants/approver-grants.spec-helper';
+import { approverOperation } from '../approver-grants/approver-families';
+import type { NamedApproverRequest } from '../approver-grants/named-approver.service';
+import {
+  projectionFixtures,
+  requestFor,
+  reviewed,
+} from '../platform/catalogue-publication.spec-helper';
+import type { CatalogueSourceDraft } from '../platform/catalogue-publication-source.helper';
+import { CataloguePublicationService } from '../platform/catalogue-publication.service';
+import type {
+  CatalogueProjection,
+  PublicationFamily,
+} from '../platform/catalogue-publication.types';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  APP_GLOBALS,
+  withBootPlaceholders,
+} from './wave-l.globals.spec-helper';
+import { WaveLWiringModule } from './wave-l.wiring.module';
+
+/** AC3: the built module, the real approver adapter and grant reads; only the
+ * database is in memory. SQL, constraints and locks are not proved here. */
+type Sql = { text: string; values: unknown[] };
+type Stored = { author: unknown; body: unknown };
+const keyOf = (values: unknown[]) => JSON.stringify(values);
+
+function catalogueDatabase() {
+  const w = world();
+  const sources = new Map<string, Stored>();
+  const decisions = new Map<string, Record<string, unknown>[]>();
+  const publications: { values: unknown[]; id: string }[] = [];
+  const locks: string[] = [];
+  const writes: Sql[] = [];
+
+  const query = (sql: Sql): Promise<unknown[]> => {
+    const v = sql.values;
+    if (sql.text.includes('clock_timestamp')) return w.db.$queryRaw(sql);
+    if (sql.text.includes('SELECT body =')) {
+      const found = sources.get(keyOf(v.slice(1, 4)));
+      return Promise.resolve(
+        found ? [{ matches: JSON.stringify(found.body) === v[0] }] : [],
+      );
+    }
+    if (sql.text.includes('SELECT body FROM')) {
+      const found = sources.get(keyOf(v.slice(0, 3)));
+      const visible = found && (v.length === 3 || found.author === v[3]);
+      return Promise.resolve(visible ? [{ body: found.body }] : []);
+    }
+    if (sql.text.includes('INSERT INTO public.governed_catalogue_source_dec')) {
+      const row = {
+        decision_version: v[7],
+        decision: v[8],
+        actor_id: v[9],
+        review_ref: v[10],
+        reason: v[11],
+        decided_at: v[12],
+      };
+      const key = keyOf(v.slice(0, 3));
+      decisions.set(key, [row, ...(decisions.get(key) ?? [])]);
+      return Promise.resolve([row]);
+    }
+    if (sql.text.includes('FROM public.governed_catalogue_source_decisions'))
+      return Promise.resolve((decisions.get(keyOf(v)) ?? []).slice(0, 1));
+    if (sql.text.includes('source_binding =')) return Promise.resolve([]);
+    if (sql.text.includes('SELECT id, publication_version'))
+      return Promise.resolve([]);
+    if (
+      sql.text.includes('INSERT INTO public.governed_catalogue_publications')
+    ) {
+      const id = randomUUID();
+      publications.push({ values: v, id });
+      return Promise.resolve([
+        {
+          id,
+          family: v[0],
+          catalogue_key: v[4],
+          publication_version: v[5],
+          source_ref: v[6],
+          source_version: v[7],
+          target_ref: v[18],
+        },
+      ]);
+    }
+    throw new Error(`unmodelled query: ${sql.text}`);
+  };
+  const execute = (sql: Sql): Promise<number> => {
+    if (sql.text.includes('pg_advisory_xact_lock')) {
+      locks.push(String(sql.values[0]));
+      return Promise.resolve(1);
+    }
+    if (sql.text.includes('INSERT INTO public.governed_catalogue_sources')) {
+      const body: unknown = JSON.parse(String(sql.values[7]));
+      sources.set(keyOf(sql.values.slice(0, 3)), {
+        author: sql.values[3],
+        body,
+      });
+      return Promise.resolve(1);
+    }
+    writes.push(sql);
+    return Promise.resolve(1);
+  };
+  /** A transaction client has no $connect; the root client does. */
+  const tx = { ...w.db, $queryRaw: query, $executeRaw: execute };
+  const prisma = {
+    ...tx,
+    $connect: () => Promise.resolve(),
+    $transaction: (work: (client: typeof tx) => Promise<unknown>) => work(tx),
+  };
+
+  /** A reviewed source placed directly, to reach the publication-time check. */
+  function seed(draft: CatalogueSourceDraft, decidedBy: string) {
+    const key = keyOf([
+      draft.projection.family,
+      draft.sourceRef,
+      draft.sourceVersion,
+    ]);
+    const body: unknown = JSON.parse(JSON.stringify(draft));
+    sources.set(key, { author: draft.authorId, body });
+    decisions.set(key, [
+      {
+        decision_version: 1,
+        decision: 'reviewed',
+        actor_id: decidedBy,
+        review_ref: 'seeded-review',
+        reason: 'Seeded review',
+        decided_at: new Date('2026-12-01T00:00:00.000Z'),
+      },
+    ]);
+  }
+  const nominate = (principal: string) =>
+    w.nominated({
+      principal_id: principal,
+      operations: [approverOperation('exchange.external_identifiers')],
+    });
+  return { w, prisma, locks, writes, publications, seed, nominate };
+}
+
+function draftOf(
+  projection: CatalogueProjection,
+  authorId: string = AUTHOR_PERSON,
+): CatalogueSourceDraft {
+  const {
+    reviewerId: _reviewer,
+    reviewedAt: _at,
+    reviewRef: _ref,
+    state: _state,
+    ...draft
+  } = reviewed(projection);
+  return {
+    ...draft,
+    authorId,
+    effectiveFrom: new Date('2000-01-01T00:00:00.000Z'),
+    effectiveTo: new Date('2100-01-01T00:00:00.000Z'),
+  };
+}
+function fixture(family: PublicationFamily): CatalogueProjection {
+  const found = projectionFixtures().find((p) => p.family === family);
+  if (!found) throw new Error(`no fixture for ${family}`);
+  return 'scope' in found
+    ? { ...found, scope: { tenantId: TENANT, organizationId: SCHOOL } }
+    : found;
+}
+const mapping = (organizationId: string = SCHOOL): CatalogueProjection => {
+  const found = fixture('identifier_mappings');
+  return 'scope' in found
+    ? { ...found, scope: { tenantId: TENANT, organizationId } }
+    : found;
+};
+const requestOf = (draft: CatalogueSourceDraft, actorId = draft.authorId) => ({
+  ...requestFor(reviewed(draft.projection)),
+  actorId,
+});
+const decisionOf = (draft: CatalogueSourceDraft, actorId: string) => ({
+  ...requestOf(draft, actorId),
+  decision: 'reviewed' as const,
+  reviewRef: 'school-review',
+  reason: 'Checked against the registry',
+});
+const refused = (code: string) =>
+  expect.objectContaining({ response: expect.objectContaining({ code }) });
+
+async function built() {
+  const db = catalogueDatabase();
+  db.nominate(AUTHOR_PERSON);
+  db.nominate(REVIEWER_PERSON);
+  const module = await Test.createTestingModule({
+    imports: [...APP_GLOBALS, WaveLWiringModule],
+  })
+    .overrideProvider(PrismaService)
+    .useValue(db.prisma)
+    .compile();
+  /** One service per request context, as a route would receive it. */
+  const as = (user: NamedApproverRequest['user'] & { sub: string }) => {
+    const context = ContextIdFactory.create();
+    module.registerRequestByContextId({ user }, context);
+    return module.resolve(CataloguePublicationService, context, {
+      strict: false,
+    });
+  };
+  const signedIn = (sub: string) => as({ sub, tenant_id: TENANT });
+  return { ...db, module, as, signedIn };
+}
+type Built = Awaited<ReturnType<typeof built>>;
+
+describe('wave l publication through the built module', () => {
+  let restore: () => void;
+  beforeAll(() => {
+    restore = withBootPlaceholders();
+  });
+  afterAll(() => restore());
+  let t: Built;
+  beforeEach(async () => {
+    t = await built();
+  });
+  afterEach(async () => {
+    await t.module.close();
+  });
+
+  it('lets a named approver publish an identifier mapping for their own school', async () => {
+    const draft = draftOf(mapping());
+    const author = await t.signedIn(AUTHOR_PERSON);
+    const reviewer = await t.signedIn(REVIEWER_PERSON);
+    await author.stageSource(AUTHOR_PERSON, draft);
+    await reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON));
+    await expect(author.publish(requestOf(draft))).resolves.toMatchObject({
+      family: 'identifier_mappings',
+      publication_version: 1,
+    });
+    expect(t.writes).toHaveLength(1);
+    expect(t.writes[0].text).toContain('public.identifier_mappings');
+    expect(t.writes[0].values).toEqual(
+      expect.arrayContaining([TENANT, SCHOOL]),
+    );
+  });
+
+  it('refuses the same approver for a sibling school', async () => {
+    const draft = draftOf(mapping(SIBLING));
+    const author = await t.signedIn(AUTHOR_PERSON);
+    await expect(author.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    t.seed(draft, REVIEWER_PERSON);
+    await expect(author.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
+    expect(t.publications).toHaveLength(0);
+  });
+
+  it('refuses a request from another tenant', async () => {
+    const draft = draftOf(mapping());
+    const outsider = await t.as({ sub: AUTHOR_PERSON, tenant_id: FOREIGN });
+    await expect(outsider.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    t.seed(draft, REVIEWER_PERSON);
+    await expect(outsider.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
+  });
+
+  it('refuses a named approver on their own source', async () => {
+    const draft = draftOf(mapping());
+    const author = await t.signedIn(AUTHOR_PERSON);
+    await author.stageSource(AUTHOR_PERSON, draft);
+    await expect(
+      author.decideSource(decisionOf(draft, AUTHOR_PERSON)),
+    ).rejects.toEqual(refused('CATALOGUE_SEPARATION_REQUIRED'));
+    await expect(author.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_SOURCE_UNAVAILABLE'),
+    );
+    t.seed(draft, AUTHOR_PERSON);
+    await expect(author.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_SEPARATION_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
+  });
+
+  it('gives an unnamed administrator, an impersonation and a request without a tenant nothing', async () => {
+    const draft = draftOf(mapping());
+    const administrator = await t.signedIn(ADMIN);
+    await expect(
+      administrator.stageSource(ADMIN, draftOf(mapping(), ADMIN)),
+    ).rejects.toEqual(refused('CATALOGUE_NAMED_APPROVER_REQUIRED'));
+    for (const user of [
+      { sub: AUTHOR_PERSON, tenant_id: TENANT, actorSub: ADMIN },
+      {
+        sub: AUTHOR_PERSON,
+        tenant_id: TENANT,
+        impersonationSessionId: 'support-session',
+      },
+      { sub: AUTHOR_PERSON },
+    ]) {
+      const service = await t.as(user);
+      await expect(service.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+        refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+      );
+    }
+  });
+
+  it('refuses publication once the publisher is no longer a named approver', async () => {
+    const draft = draftOf(mapping());
+    const author = await t.signedIn(AUTHOR_PERSON);
+    const reviewer = await t.signedIn(REVIEWER_PERSON);
+    await author.stageSource(AUTHOR_PERSON, draft);
+    await reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON));
+    for (const grant of t.w.db.access_grants.rows)
+      if (grant.principal_id === AUTHOR_PERSON)
+        t.w.db.access_grant_revocations.rows.push({
+          grant_id: grant.id,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+        });
+    await expect(author.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
+  });
+
+  it('takes the source lock before the school grant lock on every step', async () => {
+    const draft = draftOf(mapping());
+    const author = await t.signedIn(AUTHOR_PERSON);
+    const reviewer = await t.signedIn(REVIEWER_PERSON);
+    const order = ['catalogue-source', 'access-role-grants'];
+    const names = async (work: () => Promise<unknown>) => {
+      t.locks.length = 0;
+      await work();
+      return t.locks
+        .slice(0, 2)
+        .map((key) => order.find((name) => key.includes(name)));
+    };
+    expect(await names(() => author.stageSource(AUTHOR_PERSON, draft))).toEqual(
+      order,
+    );
+    expect(
+      await names(() =>
+        reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON)),
+      ),
+    ).toEqual(order);
+    expect(await names(() => author.publish(requestOf(draft)))).toEqual(order);
+  });
+
+  it.each([
+    'provider_operation_contracts',
+    'exchange_connections',
+    'exchange_schema_versions',
+    'webhook_event_types',
+  ] as const)(
+    'refuses the platform-reviewer family %s: no reviewer source exists',
+    async (family) => {
+      const draft = draftOf(fixture(family));
+      const author = await t.signedIn(AUTHOR_PERSON);
+      await expect(author.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+        refused('CATALOGUE_REVIEWER_REQUIRED'),
+      );
+      t.seed(draft, REVIEWER_PERSON);
+      await expect(author.publish(requestOf(draft))).rejects.toEqual(
+        refused('CATALOGUE_REVIEWER_REQUIRED'),
+      );
+      expect(t.writes).toHaveLength(0);
+      expect(t.publications).toHaveLength(0);
+    },
+  );
+
+  it.each(['plan_entitlements', 'entitlement_operation_maps'] as const)(
+    'refuses the commercial family %s: no price list is bound',
+    async (family) => {
+      const draft = draftOf(fixture(family));
+      const author = await t.signedIn(AUTHOR_PERSON);
+      await expect(author.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+        refused('CATALOGUE_PRICE_LIST_SOURCE_REQUIRED'),
+      );
+      await expect(author.publish(requestOf(draft))).rejects.toEqual(
+        refused('CATALOGUE_SOURCE_UNAVAILABLE'),
+      );
+      expect(t.writes).toHaveLength(0);
+    },
+  );
+
+  it('refuses video provider evidence: no approver family names it', async () => {
+    const draft = draftOf(fixture('lms_video_provider_profiles'));
+    const author = await t.signedIn(AUTHOR_PERSON);
+    await expect(author.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    t.seed(draft, REVIEWER_PERSON);
+    await expect(author.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
+  });
+});

@@ -43,7 +43,7 @@
         "release-catalogue/fragments/cohort-section-links.entries.spec.ts 6/6: all four rows answer RELEASE.OPERATION.DISABLED with an empty admitted set.",
         "Scratch run with a regenerated operation-catalogue and census matrix (never committed to this branch): the omission case passed, 'operations=84 refused_when_omitted=84 leaks=none'; section_options is ADMITTED only over the BFF session under the all-enabled test profile and REFUSED over Bearer."
       ],
-      "selector_note_BM-147": "The row carries requirement BP-ENROLMENT-CREATE-001, on list A (auth/role-grants/first-school-role.catalogue.ts:52). Two builders select by requirement id and so pick it up unasked: deploy/selfhost/practice/practice-root-core.cjs:113-116 and :296 (into the practice SCHOOL profile's enabled_operations unless --omit) and backend/scripts/hosted-release-root.cjs:65-72 (into the hosted build allowlist, which mounts but does not admit). Read, not run."
+      "selector_note_BM-147": "The row carries requirement BP-ENROLMENT-CREATE-001, on list A (auth/role-grants/first-school-role.catalogue.ts:52). Two builders select by requirement id and so pick it up unasked: deploy/selfhost/practice/practice-root-core.cjs:113-116 and :296 (into the practice SCHOOL profile's enabled_operations unless --omit) and backend/scripts/hosted-release-root.cjs:65-72 (into the hosted build allowlist, which, per the earlier verdict on feature/cloud-verify-cohort-section-links-20261222, mounts but does not admit). Selection lines read, not run."
     },
     {
       "criterion": "5. Three new route cases failed first; link tests 15/15; censuses and link specs 1044; G3.3 188/188; only production-mode-admission-census red (3 cases)",
@@ -74,7 +74,7 @@
   "findings": [
     {
       "id": "F1",
-      "severity": "MEDIUM: a school-scope contract not met; no row, name or existence information crosses a school or tenant",
+      "severity": "SCHOOL BOUNDARY (cursor scope): the school-scoped cursor the brief requires is absent. Impact is limited: no row, name or existence information crosses a school or tenant.",
       "title": "The section-options and link-list cursors are bare UUIDs bound to neither school nor query",
       "where": [
         "backend/src/enrolment-read/cohort-section-options.service.ts:38",
@@ -82,7 +82,7 @@
         "backend/src/enrolment-read/dto/cohort-section-link.dto.ts:40-41"
       ],
       "against": "Criterion 2 of the brief; docs/architecture/specs/API_DESIGN_SPEC.md section 1 and API-PAGE-AC-001 ('wrong-filter and wrong-scope cursors fail closed'). The list helper's bare cursor predates this commit (the link list is from 55a31414d2); the new options read copies it and both now declare LIVE_KEYSET.",
-      "repair": "Use common/bound-list-cursor.helper.ts (encodeListCursor / decodeListCursorId) on both, bound to the endpoint, the filter (cohort_version_id for the options), the tenant and the path school; accept the opaque form in the DTO and drop format uuid from nextCursor. The list test's 'nextCursor: page.body.data[0].id' assertion changes with it. Add a sibling-school cursor case and an other-cohort cursor case, each expecting 400. An anchor lookup alone (assertScopedUuidPaginationAnchor) would not refuse a cursor from another cohort of the same year."
+      "repair": "Use common/bound-list-cursor.helper.ts (encodeListCursor / decodeListCursorId) on both, bound to the endpoint, the filter (cohort_version_id for the options), the tenant and the path school; accept the opaque form in the DTO and drop format uuid from nextCursor. The list test's 'nextCursor: page.body.data[0].id' assertion changes with it. Add a sibling-school cursor case and an other-cohort cursor case, each expecting 400. An anchor lookup alone (assertScopedUuidPaginationAnchor) would not refuse a cursor from another cohort of the same year. The controller is at 148 of 150 lines, so the change belongs in the helper or service."
     }
   ],
   "six_points": {
@@ -98,7 +98,8 @@
     "Join: backend/operation-catalogue.json, the production-mode-admission-census matrix (docs/security/inventories and its copy under backend/test/fixtures/canonical-mount) and backend/openapi.json (no section-options path) need regenerating; the portal cannot call the route until the last and its clients are done.",
     "Join: the merge with dev conflicts in the four files above; the route and decider counts need remeasuring on the merged tree.",
     "BM-147: the fourth row is selected by requirement id by the practice and hosted builders (criterion 4).",
-    "LOW, by reading: the options read filters class_sections.is_active but not classes.is_active, so an active section of a retired class would be offered."
+    "LOW, by reading: the options read filters class_sections.is_active but not classes.is_active, so an active section of a retired class would be offered.",
+    "API-PAGE-AC-002 and its scoped-lookup helper (accepted on feature/cursor-scope-joined-20261223) are not on origin/dev c898248525. Going by that branch's verdict reports, the helper checks Prisma cursor arguments, so it would not see these two reads, which seek with id > cursor in where. If that rule reaches dev first, the repair should follow it."
   ],
   "not_done": [
     "No mutants or probes, no whole suites, no Docker or browser run.",

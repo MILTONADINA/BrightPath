@@ -8986,13 +8986,15 @@ undefined name fail, files outside `scripts/` and
 `backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts` and
 `privacy_legal_holds` only by
 `backend/src/locale-policy/locale-policy-legal-hold.helper.ts` (feature 24
-LC-001). No other module, another lifecycle included, MUST call a Prisma
+LC-001). Any other module, another lifecycle included, MUST NOT call a Prisma
 create, upsert, update or delete on that table. The lifecycle service of each
-record, driven for real, MUST change no other lifecycle's record table.
+record, driven for real, MUST NOT change another lifecycle's record table.
 
-**Falsified by:** a Prisma write of one of the three tables from any other
-non-test file under `backend/src` that the rule of that table does not report;
-or a lifecycle run that changes a table outside its own set.
+**Falsified by:** a direct Prisma model call writing one of the three tables
+from any other non-test file under `backend/src` that the rule of that table
+does not report; or a lifecycle run that changes a table outside its own set.
+The rules read direct model calls only: an aliased delegate or raw SQL is not
+reported.
 
 **Why:** Product code reads all three as authority (schema variant in force,
 jurisdiction in force, active legal hold). A second writer skips the draft,

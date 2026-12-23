@@ -219,4 +219,23 @@ describe('FR-020 participation definition database rules', () => {
       await db.sql(`SELECT id FROM ${table} WHERE id = '${approved}'`),
     ).toEqual([]);
   });
+
+  // A draft has no key to tenants and no cascade, so a removal is stopped by
+  // its school key and never reaches the history trigger.
+  it('keeps a draft through a removal, refused by name and not by the history trigger', async () => {
+    const school = await db.seedSchool();
+    expect(await db.refusal(draft(school, randomUUID(), null))).toBe(
+      'accepted',
+    );
+    expect(
+      await db.refusal(
+        `DELETE FROM public.organizations WHERE id = '${school.organizationId}'`,
+      ),
+    ).toContain('participation_definition_drafts_leaf');
+    const removal = await db.refusal(
+      `DELETE FROM public.tenants WHERE id = '${school.tenantId}'`,
+    );
+    expect(removal).not.toBe('accepted');
+    expect(removal).not.toContain('HISTORY_IMMUTABLE');
+  });
 });

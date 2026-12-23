@@ -187,6 +187,8 @@ export function grantStoreFake() {
     ),
     // INV-AUTHZ-172: the users mirror a tenant-less platform grantee receives.
     public_users: table([], [['id'], ['email']]),
+    // Provider subjects; empty unless a test makes one by hand.
+    auth_users: table([], [['id']]),
     $executeRaw: jest.fn(async () => 1),
     $queryRaw: jest.fn(
       async (query: { sql?: string; values?: unknown[] }): Promise<unknown[]> =>

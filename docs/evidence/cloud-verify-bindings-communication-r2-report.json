@@ -50,6 +50,7 @@
       "detail": "Removed '...text(body.user_id),': 1 failed, 6 passed (POST /notifications expected 404, received 403: the relationship probe is a second layer). Removed '...stored,': 2 failed, 5 passed (PATCH expected 404, received 200; draft send expected 404, received 500 because it passed the guard into the harness's empty audit double). Restored: 7 passed; git status clean."
     }
   ],
+  "route_list_check": "A grep of kind: 'send' and RequireCommCapability('communication.message.send') finds exactly these seven. The other askers of communication.message.send are unchanged since r1 (the diff touches nothing under notifications/ or messages/): push admission (asks with a school, no reach check; r1 found no producer of its organizationId) and the conversation send policy (null school, refused).",
   "unreachable_ruling": "The spec's rule, not an over-refusal. features/feature-30-principal-capabilities.md:139 'School of a send': every person named or stored 'MUST be a student, staff member or guardian of it; one outside, or one unknown, refuses the whole send'. That line was added by the repair commit itself, so it was checked against older text: feature-09:99 FR-024 asks a current relationship and resource, and the recipient attach and email relay already applied the same predicate (communication-recipient-authorization.helper.ts) before this repair. staff.organization_id is not nullable (backend/prisma/schema.prisma:6273), so there is no tenant-level staff record; a person holding only a tenant-wide role row (owner, group administrator) or a school role row with no student, staff or guardian record cannot be reached by a school-granted send, including a reply to them. Default kept: refuse.",
   "findings": [],
   "six_points": {
@@ -68,6 +69,7 @@
     "The committed spec installs no validation pipe and mocks the catalogue; drop the mock once the filled catalogue is merged (it passed 7/7 here with the mock removed and the one id listed).",
     "A draft or message with more than 1000 recipients is always refused (helper:20, :31), although attach allows repeated batches of 100.",
     "communication-recipient-authorization.helper.ts:139 caps the guardian read at the number of distinct ids while guardians.user_id is not unique: a parent with two guardian rows may push another parent out and refuse a legitimate list (read, not executed; fails closed).",
+    "message_recipients.tenant_id is nullable (schema.prisma:4587) and the guard's read filters on it, so a row with a null tenant would be skipped; both current writers set it (read, not executed).",
     "The guard now queries the store before validation: an oversized recipients array reaches the queries before ArrayMaxSize, and a malformed :id reaches them before ParseUUIDPipe (read, not executed)."
   ],
   "owner_questions": [

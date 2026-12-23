@@ -1,0 +1,116 @@
+{
+  "verdict": "ACCEPT",
+  "head": "8d0cddd89b4f84cd99400611973d8158c666985c (feature/place-learners-20261223)",
+  "scope": "The delta b64d686ae3..8d0cddd89b and the BM-124 question. The product code at b64d686ae3 is judged by another session and is not judged here.",
+  "criteria": [
+    {
+      "criterion": "1. The delta holds only the new test and the spec sentence",
+      "result": "HOLDS, with one precision",
+      "evidence": "git diff --stat b64d686ae3..8d0cddd89b: two files, 297 insertions, 1 deletion: backend/src/enrollments/enrolment-batch/feature96-FR-017.place-learners.repo-contract.test.ts (new, 296 lines) and features/feature-96-workflow-identity-enrolment.md:77. The FR-017 line gains one new sentence (the database backs only same-cohort duplicates) and also a clause on the sentence before it (', because placing creates an enrolment'). Neither changes a rule. No product code."
+    },
+    {
+      "criterion": "2a. The test run",
+      "result": "PASS 4/4",
+      "evidence": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/enrollments/enrolment-batch/feature96-FR-017.place-learners.repo-contract.test.ts --maxWorkers=2 => 'Tests: 4 passed, 4 total'. The plain 'jest <path>' form in the rules does not match *.repo-contract.test.ts; the config flag is needed (gate 84 uses it). Teardown logs 'Postgres idle client error: Connection terminated unexpectedly' after the tests; it does not fail the run."
+    },
+    {
+      "criterion": "2b. Whole migration chain, real route, real PrismaService",
+      "result": "HOLDS",
+      "evidence": "enrolment-read-db.spec-helper.ts starts testing/chain-pglite.server.mjs, which runs replayChain over supabase/migrations and asserts failures == []; it then builds new PrismaService(). The test mounts the real EnrolmentBatch, EnrolmentPolicy and EnrolmentPrerequisite controllers and services in a hand-built testing module; only SupabaseGuard is overridden, so the real SchoolCapabilityGuard reads the stored access_grants row, and no user_roles row is seeded. It is not the whole AppModule: the global APP_GUARDs of app.module.ts:426-499 do not run."
+    },
+    {
+      "criterion": "2c. 4 of 4, and 2 fail when the year check is removed",
+      "result": "PROVEN",
+      "evidence": "Checked in a scratch copy, no product file edited: a copy of the test with openMembershipIds mocked to answer [] (the check at enrolment-batch-existing-record.helper.ts:70) gave '2 failed, 2 passed, 4 total'. The failures are 'writes one record and one membership per item...' (its last block, test lines 221-227, the validation-time check) and 'places a learner once when two validated batches are committed together' (test lines 230-245, the commit-time check)."
+    },
+    {
+      "criterion": "2d. One record and one membership per item; the same audit row as the single route",
+      "result": "HOLDS, within the columns compared",
+      "evidence": "Test 1 asserts two records, two memberships and both cross-links, then compares the batch record's audit row with one made through POST /enrolment-prerequisites (test line 215). Six columns are compared (action, resource_type, school_id, user_id, status, changes), not the whole row."
+    },
+    {
+      "criterion": "2e. A refusal rolls record and audit back",
+      "result": "PROVEN",
+      "evidence": "The withdrawn learner is refused by createEnrolmentInTransaction (enrolment-create-transaction.helper.ts:53, enrolment-prerequisite-policy.helper.ts:57), which runs after authorizeExistingRecord (enrolment-batch-item.helper.ts:111 then :117). The test alone does not show the write happened before the refusal, so a scratch copy wrapped writePrerequisiteRecord: in that case it returned a record id (record and audit row written), and the test's counts then showed both gone."
+    },
+    {
+      "criterion": "2f. A full class answers ENROLMENT_COHORT_FULL",
+      "result": "PROVEN",
+      "evidence": "Test 4 (test lines 274-294): capacity 1, outcomes committed then conflicted:ENROLMENT_COHORT_FULL, one record and one membership. The capacity is set with the table's user triggers switched off for the set-up only."
+    },
+    {
+      "criterion": "2g. A second commit of a finished batch answers 200 and writes nothing",
+      "result": "HOLDS; 'nothing' is asserted for records and memberships only",
+      "evidence": "Test lines 218-219. By reading, enrolment-batch.service.ts:114-115 returns the stored summary before the lease claim, so the path has no write."
+    },
+    {
+      "criterion": "3. BM-124",
+      "result": "NOT WORSE than a ledger line on integrity; one adjacent defect to add to the ledger",
+      "evidence": "See bm124_ruling."
+    }
+  ],
+  "bm124_ruling": {
+    "ruling": "NOT WORSE. Two truly concurrent record-less batch commits did not make a second membership in one academic year, on PostgreSQL 16.16 with a pool of 10. SERIALIZABLE is what holds the rule.",
+    "isolation": "Serializable on the batch path: learner-batch-chunk.helper.ts:65 calls runEnrollmentSerializableTransaction; enrollment-serializable-transaction.ts:20 sets Serializable; @prisma/adapter-pg 7.10.0 sends SET TRANSACTION ISOLATION LEVEL after BEGIN. A probe trigger on enrolment_memberships logged 'serializable' for the batch inserts and 'read committed' for the single route.",
+    "concurrent_runs": {
+      "harness": "Scratch only, not committed: the 745 migrations replayed on a local PostgreSQL 16.16 cluster with no failure; a BEFORE INSERT trigger on enrolment_memberships sleeping 0.6 s so both transactions read before either commits; the real controllers, guard and PrismaService.",
+      "one_learner_two_cohorts": "10 trials: 10 items committed and 10 not (4 ENROLMENT_DUPLICATE_ACTIVE, 6 indeterminate); 0 learners with two memberships, 0 unconsumed prerequisite records.",
+      "ten_learners_two_batches": "10 committed, 10 conflicted:ENROLMENT_DUPLICATE_ACTIVE, every learner exactly one membership.",
+      "control": "Same 10 trials with the isolation level forced to ReadCommitted by a wrapper in the scratch test: 20 committed, 10 of 10 learners with two memberships. The harness does create the race."
+    },
+    "serialization_failure": "Retried only when it is raised by a statement. Raised by a statement, it arrives as PrismaClientKnownRequestError P2034, is retried (up to 3 attempts, enrollment-serializable-transaction.ts:4 and :23-31), and the loser answers ENROLMENT_DUPLICATE_ACTIVE. Raised at COMMIT, it arrives as a raw DriverAdapterError (originalCode 40001, kind TransactionWriteConflict), which the P2034 test at :24-26 does not match: no retry, and the item is stored as indeterminate ENROLMENT.BATCH.OUTCOME_UNKNOWN (enrolment-batch-item.helper.ts:199-200) although it rolled back. That was 6 of 10 trials in the first run and 5 of 10 in the second. The item is terminal in that batch; placing again in a new batch is safe. By reading, a P2034 that is retried three times ends as conflicted ENROLMENT_BATCH_ITEM_REFUSED (not reached in these runs).",
+    "other_writers": "The one product write of enrolment_memberships is enrolment-create-transaction.helper.ts:81; no migration function or edge function inserts. It has two callers: the batch item (Serializable) and EnrolmentCreateService (enrolment-create.service.ts:36-46, withNaturalKeyLock, database default isolation = READ COMMITTED, lock keyed on the intent id, not the learner).",
+    "no_race_needed": "The single route (POST /enrolment-memberships) and a batch item that names a record never run the year check; they check the same cohort version only (enrolment-create-transaction.helper.ts:73). Run sequentially: batch commit, then the single route into a second cohort of the year (201), then a named-record batch item into a third (committed): three memberships in one year. So the one-per-year rule is a re-placement guard for record-less items (FR-017), not a learner-wide invariant. The read-committed single route running beside a record-less commit (5 of 5 gave two memberships) reaches nothing that the sequential order does not reach.",
+    "what_the_ledger_line_should_say": "(1) Concurrent record-less commits are held by SERIALIZABLE, with no constraint behind it. (2) The single route and named-record items do not apply the year rule at all. (3) A serialization failure at COMMIT is not retried and is reported as outcome unknown."
+  },
+  "findings": [],
+  "follow_ups": [
+    {
+      "severity": "MEDIUM",
+      "title": "A serialization failure at COMMIT is neither retried nor recognised",
+      "where": "backend/src/enrollments/enrollment-serializable-transaction.ts:23-27",
+      "detail": "Prisma 7.10.0 with @prisma/adapter-pg throws DriverAdapterError, not P2034, when 40001 is raised by COMMIT. The helper is shared, so other callers very likely see the same raw error (not tested here). Fix in the helper: also treat a DriverAdapterError whose cause.kind is TransactionWriteConflict as retryable, with a real-PostgreSQL two-connection test. It moves no money and admits nobody. Not introduced by this delta: the helper file is not in the diff."
+    },
+    {
+      "severity": "MEDIUM (owner question, existing behaviour)",
+      "title": "Two open memberships in one year can be billed twice across grade-scoped fee runs",
+      "where": "backend/src/finance-collection/obligations/finance-obligation-capture.helper.ts:222, finance-obligation-issue.helper.ts:125-135, enrolment-read/fee-roster.helper.ts",
+      "detail": "By reading, not run. If an administrator enrols one learner through the single route into linked sections of two different grades in the same year, each grade's run captures the learner once and the existing-obligation check is per fee policy version, so two invoices can be issued. Two sections of the same grade give no billable membership (refused as stale, visible). An all-grades run captures once. The record-less batch path cannot create this state. Ledger it for the owner."
+    },
+    {
+      "severity": "LOW",
+      "title": "The test seeds its grant directly",
+      "where": "feature96-FR-017.place-learners.repo-contract.test.ts, beforeAll",
+      "detail": "The access_grants row is inserted with Prisma, not issued by the grant route. Its operations list names only BP-ENROLMENT-BATCH-001; admission comes from the role school_administrator, which holds both capabilities, so the list is not what admits the caller. The test therefore does not show the refusal of an actor who lacks BP-ENROLMENT-CREATE-001."
+    }
+  ],
+  "six_points": {
+    "item": "FR-017 as this test proves it",
+    "1_real_route": "holds (the real controllers and guard; not the whole AppModule)",
+    "2_stored_holder_admitted": "holds (grant row only, real SchoolCapabilityGuard, SupabaseGuard stubbed for the session)",
+    "3_capability_ids_on_screen": "not judged (no screen in the delta)",
+    "4_designed_chain_writes_the_grant": "not shown by this test (grant inserted directly)",
+    "5_way_in": "not judged (no screen in the delta)",
+    "6_record_producible_in_product": "not shown by this test (learners, cohorts and calendar inserted directly; the policy is drafted and published through the routes)"
+  },
+  "owner_questions": [
+    {
+      "question": "May a learner hold open memberships in two cohorts of one academic year, through the single route or a named record?",
+      "default_taken": "Left as built: nothing changed."
+    }
+  ],
+  "design_choices": [
+    "The brief asks to try two concurrent commits and to judge the '2 fail' claim. Both were done with scratch files in a throwaway worktree and a throwaway local database; no product file, test or check was edited or committed.",
+    "No MCP tool or connector was used."
+  ],
+  "not_done": [
+    "No type check: this branch changes no package.",
+    "The concurrency runs used local PostgreSQL 16.16 with an injected delay, not the hosted database or its pooler; the rate of COMMIT-time failures in production is unknown.",
+    "Three-attempt exhaustion was traced by reading only.",
+    "Whether concurrent batches of different learners can also fail at COMMIT was not tried."
+  ],
+  "checks": {
+    "unbounded_queries": "exit 0: PASS: 8354 backend files, 1739 findMany calls, zero unbounded",
+    "god_files": "exit 0: PASS: 8294 source files scanned with four per-tree floors"
+  }
+}

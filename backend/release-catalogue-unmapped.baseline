@@ -910,7 +910,6 @@ GET /api/v1/maintenance/facilities/:id
 GET /api/v1/maintenance/requests
 GET /api/v1/maintenance/requests/:id
 GET /api/v1/maintenance/stats
-GET /api/v1/me/capabilities
 GET /api/v1/medical-records
 GET /api/v1/medical-records/emergency/:studentId
 GET /api/v1/medical-records/statistics
@@ -1488,7 +1487,6 @@ GET /api/v1/users/:id/roles
 GET /api/v1/users/accessibility
 GET /api/v1/users/me/notification-preferences
 GET /api/v1/users/me/organization
-GET /api/v1/users/me/profile
 GET /api/v1/users/profiles-with-roles
 GET /api/v1/users/profiles-with-roles/page
 GET /api/v1/workflow-contract/admissions

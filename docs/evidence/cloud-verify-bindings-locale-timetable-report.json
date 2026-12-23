@@ -1,0 +1,106 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The diff 1f8c47a031...318cd10c7d against features/feature-24 LG-1 to LG-4. It does not say J049 or J050 is finished: see six_points.",
+  "head": "318cd10c7dc5507ba820fb7751002113868266a6",
+  "base": "1f8c47a031",
+  "criteria": [
+    {
+      "id": 1,
+      "result": "HOLDS",
+      "criterion": "Request resource's school (never one from the body) and the real actor",
+      "evidence": [
+        "The binding hands the reader no client-supplied school. backend/src/locale-policy/locale-policy-capability.guard.ts:41,43,46 passes tenant, real actor and the operation's catalogue capability; backend/src/auth/role-grants/school-capability-schools.helper.ts:32-51 takes candidate schools from that person's own grant rows and :58 asks holdsCapability for each. No client value changes the set.",
+        "The request's school is then checked against that set: guard :54, locale-policy-request.ts:91 (assertSchoolInScope), locale-policy-level-structure.service.ts:53,91 and locale-policy-subject.service.ts:54,89,122. Record lookups carry tenant and school: locale-policy-level-structure-effects.helper.ts:86-88, locale-policy-subject.helper.ts:83-89.",
+        "Literal note: the two CREATE routes take organization_id from the body (existing DTOs). It is only checked against the grant-derived set (service :53 and :54), never trusted as authority. Not a bypass.",
+        "The binding goes through a new helper over holdsCapability, not requireSchoolCapability. The helper's own access_grants read can only omit a school: the reader decides every admission."
+      ]
+    },
+    {
+      "id": 2,
+      "result": "HOLDS",
+      "criterion": "Impersonation is refused",
+      "evidence": [
+        "locale-policy-capability.guard.ts:43 uses requestGrantPrincipalId (common/request-identity.ts:35), which throws before any grant read. The field names it checks are the ones auth/supabase.strategy.ts:328-329 sets.",
+        "Route spec 'refuses an impersonated request' passed for both routes. G3.3 LOCALE rows now expect 403 (was admit)."
+      ]
+    },
+    {
+      "id": 3,
+      "result": "HOLDS",
+      "criterion": "Sibling school, other tenant, ended, revoked, no grant, administrator without a named grant",
+      "evidence": [
+        "backend/src/locale-policy/locale-policy-named-grant.route.spec.ts:222 (sibling, 404) and :229-257 (the others, 403, writes 0), all passed for both routes with the two ids.",
+        "An administrator role cannot admit: no role list in first-school-role.catalogue.ts holds academic.level.write or academic.subject.write, so only the named-grant branch can (helper :46; reader requires role null and delegable false)."
+      ]
+    },
+    {
+      "id": 4,
+      "result": "HOLDS",
+      "criterion": "With the catalogue empty, nothing is admitted",
+      "evidence": [
+        "school-capability-schools.helper.ts:31 returns [] before any query for an unlisted id; school-capability.catalogue.ts:9 is Object.freeze({}) on this head.",
+        "Route spec on the untouched head: 17 passed, 5 failed of 22. The 5: admits x2 (got 403), sibling 404 x2 (got 403), second-factor x1 (got []). No request was admitted."
+      ]
+    },
+    {
+      "id": 5,
+      "result": "HOLDS, wider than the two write ids",
+      "criterion": "Was any other caller changed, or left reading the old source?",
+      "evidence": [
+        "The only product caller of LocalePolicyCapabilityService is LocalePolicyCapabilityGuard. No caller is left on the old source.",
+        "Every route behind that guard now reads the grant store: level-structure, subject and subject in-force controllers (locale-policy-route.decorators.ts:48, reads included), settings/locale-policy.controller.ts:50, and locale-policy-rights.controller.ts:89,106,128.",
+        "All stay closed today twice over: the catalogue is empty and every operation is admitted:false (LocalePolicyAdmissionGuard runs first).",
+        "After the catalogue is filled (origin/feature/school-capability-grants-20261223 at a68741f5 lists academic.*.read and .write with mfa NONE, privacy.* with mfa REQUIRED, and no locale.policy.read): academic reads and writes admit a named holder once release admission allows; locale.policy.read stays refused; privacy routes answer step-up because no session proof is passed (locale-policy-capability.service.ts:24). GET rights case also keeps its empty RolesGuard list (common/capabilities/privacy-rights.capabilities.ts:37). The two erasure-plan POSTs (controller :106, :128) have no such list, so only the step-up and release admission hold them."
+      ]
+    },
+    {
+      "id": 6,
+      "result": "HOLDS",
+      "criterion": "Repeat the proof with the two ids in the working tree only",
+      "evidence": [
+        "Added academic.level.write and academic.subject.write with mfa NONE (the value the provisional table gives) in school-capability.catalogue.ts: route spec 22 passed, 22 total.",
+        "Restored by reversing the edit; git status --porcelain was empty before this file was written. Never committed."
+      ]
+    }
+  ],
+  "findings": [],
+  "six_points": {
+    "note": "Neither item is finished. Points as of this head.",
+    "J049_and_J050": {
+      "1_real_route_test": "PARTIAL: HTTP through the real controllers, guard, source and reader; identity is a stand-in, release admission is opened and $transaction is stubbed (route spec :141,:156,:158).",
+      "2_stored_holder_in_real_wiring": "NOT on this head (empty catalogue). Holds only with the two ids added.",
+      "3_screen_asks_emitted_BP_id": "NOT ESTABLISHED for this binding: the nav asks BP-ACADEMIC-LEVEL-001 / BP-ACADEMIC-SUBJECT-001 (navOperationBindings.ts:116-117), which is not what these routes admit by.",
+      "4_record_written_by_product_routes": "NO on this head: the spec seeds a named grant that no product route here writes.",
+      "5_way_in": "NOT for a named holder as such: the menu entry is gated on the BP id above, not on the named grant. Not exercised.",
+      "6_record_producible_by_same_chain": "NO on this head: no issue route. Route release admission is also closed (404 in every runtime)."
+    }
+  },
+  "spec_tests": {
+    "locale-policy-named-grant.route.spec.ts, head": "Tests: 5 failed, 17 passed, 22 total",
+    "locale-policy-named-grant.route.spec.ts, two ids added": "Tests: 22 passed, 22 total",
+    "locale-policy.FR-001.spec.ts": "Tests: 6 passed, 6 total",
+    "v1-effect-fence.G2-6.spec.ts": "Tests: 17 passed, 17 total",
+    "G3.3.first-half-operations.spec.ts": "Tests: 184 passed, 184 total"
+  },
+  "type_check": "backend tsc --noEmit --incremental false (12288 MB heap): exit 0",
+  "checks": {
+    "unbounded-queries": "PASS: 8325 backend files, 1713 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": "Reviewed: G3.3 impersonated ADMIT to 403 is stricter and matches LG-4; FR-001 and G2-6 only give the source a store and reword titles. The G2-6 case now proves an unlisted id, a narrower claim than 'grants nothing'.",
+  "follow_ups": [
+    "Step-up cannot be satisfied: the guard never passes a session second factor, so a grant or catalogue entry needing one answers SECURITY.STEP_UP.REQUIRED even after step-up. Fails closed. Affects privacy.* once listed.",
+    "When one school admits and another needs step-up, the second is dropped silently (helper :77), so a request for it answers 404 instead of step-up. Fails closed.",
+    "CANDIDATE_CAP 200 counts rows still ACTIVE but ended or revoked, ordered by id; a person with very many such rows could lose a school. Fails closed.",
+    "Portal entry is gated on BP-ACADEMIC-LEVEL-001 / -SUBJECT-001, which the administrator role holds, while the backend wants a named grant: an administrator would see the screen and be refused, a named holder without the role would not see it.",
+    "Stale comments: common/capabilities/locale-policy.capabilities.ts:4 ('no grant source exists') and G3.3.school-rows.spec-helper.ts:135 ('production source grants nothing').",
+    "The route spec covers the two supersede routes only; create, archive and the reads share the guard and assertSchoolInScope but have no named-grant route case here."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "J086 (timetable) is not in this diff; timetable.module.ts was not reviewed.",
+    "No mutants, probes, gate sections, browser or Docker runs (owner order: spec tests only).",
+    "The join with the catalogue branch was read, not run.",
+    "The builder's red on G3.3.catalogue-scope-census was not re-run."
+  ]
+}

@@ -69,6 +69,8 @@ function catalogueDatabase() {
   const publications: { values: unknown[]; id: string }[] = [];
   const locks: string[] = [];
   const writes: Sql[] = [];
+  /** Connections a governed publication has published. */
+  const connections = new Set(['test-exchange']);
 
   const query = (sql: Sql): Promise<unknown[]> => {
     const v = sql.values;
@@ -103,6 +105,10 @@ function catalogueDatabase() {
     if (sql.text.includes('FROM public.governed_catalogue_source_decisions'))
       return Promise.resolve(
         (decisions.get(keyOf(v.slice(0, 3))) ?? []).slice(0, 1),
+      );
+    if (sql.text.includes("family = 'exchange_connections'"))
+      return Promise.resolve(
+        connections.has(String(v[0])) ? [{ id: 'connection' }] : [],
       );
     if (sql.text.includes('source_binding =')) return Promise.resolve([]);
     if (sql.text.includes('SELECT id, publication_version'))
@@ -179,7 +185,16 @@ function catalogueDatabase() {
       principal_id: principal,
       operations: [approverOperation('exchange.external_identifiers')],
     });
-  return { w, prisma, locks, writes, publications, seed, nominate };
+  return {
+    w,
+    prisma,
+    locks,
+    writes,
+    publications,
+    connections,
+    seed,
+    nominate,
+  };
 }
 
 function draftOf(
@@ -278,6 +293,20 @@ describe('wave l publication through the built module', () => {
     expect(t.writes[0].values).toEqual(
       expect.arrayContaining([TENANT, SCHOOL]),
     );
+  });
+
+  it('refuses a mapping on a connection that was never published, with a stable code', async () => {
+    t.connections.clear();
+    const draft = draftOf(mapping());
+    const author = await t.signedIn(AUTHOR_PERSON);
+    const reviewer = await t.signedIn(REVIEWER_PERSON);
+    await author.stageSource(AUTHOR_PERSON, draft);
+    await reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON));
+    await expect(author.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_CONNECTION_PUBLICATION_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
+    expect(t.publications).toHaveLength(0);
   });
 
   it('refuses the same approver for a sibling school', async () => {

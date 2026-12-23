@@ -72,7 +72,14 @@ export async function insertCatalogueProjection(
         VALUES (${p.connection}, ${p.version}, ${p.effectiveFrom}::date, ${p.effectiveTo}::date, 'draft', ${p.legalOwner}, ${p.certificationStatus})`);
       return `exchange_schema_versions:${p.connection}:${p.version}`;
     }
-    case 'identifier_mappings':
+    case 'identifier_mappings': {
+      // As for a schema version: only a governed publication supplies a connection.
+      const published = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+        SELECT id FROM public.governed_catalogue_publications
+        WHERE family = 'exchange_connections' AND catalogue_key = ${p.connection}
+          AND scope_key = 'platform' LIMIT 1`);
+      if (published.length === 0)
+        refusePublication('CATALOGUE_CONNECTION_PUBLICATION_REQUIRED');
       // The existing tenant/connection-wide exclusions remain the arbiter, including sibling schools.
       await tx.$executeRaw(Prisma.sql`
         INSERT INTO public.identifier_mappings(tenant_id, organization_id, connection, internal_id, external_id,
@@ -80,6 +87,7 @@ export async function insertCatalogueProjection(
         VALUES (${p.scope.tenantId}::uuid, ${p.scope.organizationId}::uuid, ${p.connection}, ${p.internalId}::uuid, ${p.externalId},
           ${p.effectiveFrom}::date, ${p.effectiveTo}::date, ${p.provenance}, ${s.publicationVersion}, ${s.authorId}::uuid)`);
       return `identifier_mappings:${p.connection}:${p.internalId}:${s.publicationVersion}`;
+    }
     case 'webhook_event_types':
       await tx.$executeRaw(Prisma.sql`
         INSERT INTO public.webhook_event_types(event_type, schema_version, payload_contract_ref, allowed_fields, data_classes,

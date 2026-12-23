@@ -1,0 +1,109 @@
+{
+  "verdict": "FIX",
+  "head": "edc8be53b1401a79c386e129b086bed562f1ab99",
+  "summary": "F2, F4 and F5 are fixed and their tests fail when the protection is removed. F1 (medium) and F3 (low) are not fixed: both need files under scripts/, which the repair lane forbids, so the owner or joiner has to make them. No new money, tenant or sign-in/permission finding. The repair added two specs and its report and changed no product file.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "lines 2472-2513 of scripts/ci-local-gates.sh (gate [71] file-naming block) extracted to a scratch file with a final echo of the fail flag, run under bash from the repo root",
+      "last_line": "FAIL: deploy/selfhost/tests/seed-publication-policy.test.mjs is not run by gate [71]; add it with its literal path. / gate71 naming fail=1"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "policy-scope.spec.ts with policyScope(actor) on the supersede updateMany (academic-publication-policy.service.ts:127) removed, then kept as tenant only, then as school only; one mutant at a time",
+      "last_line": "Tests: 1 failed, 4 passed, 5 total (each of the three mutants; unmutated: 5 passed, 5 total)"
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "policy-scope.spec.ts with the scope of the final sign updateMany (service.ts:135), then of the replay read (policy-intent.helper.ts:58), removed, tenant only and school only; one mutant at a time",
+      "last_line": "sign update: Tests: 1 failed, 4 passed, 5 total (all three); replay read unscoped: 2 failed, 3 passed; tenant only or school only: 1 failed, 4 passed"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "wave-o.release-authority.spec.ts with (a) admitRestricted returning true, (b) the enabled_operations test removed from opensIngress, (c) the admission guard ignoring the authority gate; one mutant at a time",
+      "last_line": "(a) Tests: 10 failed, 5 passed, 15 total; (b) 5 failed, 10 passed; (c) 5 failed, 10 passed; unmutated: 15 passed, 15 total"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "scripts/ci-local-gates.sh",
+      "line": 2511,
+      "severity": "medium",
+      "what": "F1. Gate [71] still does not name deploy/selfhost/tests/seed-publication-policy.test.mjs, so ci-local-gates.sh fails on this branch and no gate runs the only AC3 test. The repair brief forbids the builder from editing scripts/**. The two changes in the repair report's owner_must_add were tried on a scratch copy and work ('gate71 naming fail=0', 'PASS (6/6, floor 6)'): after the publication-driver.test.mjs case arm (line 2499) add '    deploy/selfhost/tests/seed-publication-policy.test.mjs) ;; # PPS-2 two-person policy seed, floor below', and among the node_test_floor calls add \"node_test_floor 'seed drafts and signs the publication policy as two people (PPS-2, PPS-5)' deploy/selfhost/tests/seed-publication-policy.test.mjs 6\" followed by '[ $? -ne 0 ] && fail=1'."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 9,
+      "severity": "low",
+      "what": "F3. Still stale. Running the generator once and then restoring the original bytes showed a one-line difference: handlersWithResponseDto 849 tracked, 850 generated. Fix outside the repair lane: node scripts/check-wire-contract-roundtrip.mjs --write."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 0,
+      "severity": "medium",
+      "what": "Red at this head: 'Tests: 3 failed, 3 passed, 6 total'. Expected/received 3241/3242, 3070/3071, 3236/3237. Disclosed by the wave o builder as the base branch's new pending-draft GET; the repair changed no product file. The regression run is therefore not fully green, and the pins need an owner or joiner change."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 204916,
+      "severity": "medium",
+      "what": "Still stale: check-openapi-freshness FAIL (first difference at this line) and generate-operation-catalogue --check 'STALE: backend/operation-catalogue.json does not match source'. Disclosed; regenerate on the merge path with the generated clients."
+    },
+    {
+      "file": "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx",
+      "line": 111,
+      "severity": "medium",
+      "what": "Disclosed earlier and confirmed by reading: the draft lives only in page state (line 17) and Sign is offered only for it, while this backend refuses the drafter's own signature. The portal cannot complete a signature until it reads the pending draft."
+    },
+    {
+      "file": "backend/src/wiring/wave-o.release-authority.spec.ts",
+      "line": 139,
+      "severity": "low",
+      "what": "The spec covers stage one only: completeAdmission (after authentication) is not called and ControlPlanePrerequisiteAdmission, which release-authority.module.ts:86 provides, is not installed. The first part is disclosed by the repair."
+    }
+  ],
+  "regression": {
+    "method": "one file per process; jest with --maxWorkers=2; repo-contract files with -c jest.repo-contract.config.js; .mjs files with node --test",
+    "passed": [
+      "policy-signer.spec.ts 25",
+      "policy-scope.spec.ts 5",
+      "policy-refusal-codes.spec.ts 4",
+      "academic-publication-policy-signing.spec.ts 12",
+      "academic-publication-policy.controller.spec.ts 8",
+      "academic-publication-policy-current.spec.ts 4",
+      "academic-publication-policy.helper.cov.spec.ts 3",
+      "wave-o.wiring.module.spec.ts 2",
+      "wave-o.release-refusal.spec.ts 12",
+      "wave-o.release-authority.spec.ts 15",
+      "app.module.spec.ts 19",
+      "error-contract-v1-reachable.spec.ts 7",
+      "policy-signer-persistence.repo-contract.test.ts 5",
+      "wave-o.entries.repo-contract.test.ts 6",
+      "wave-o.criteria-map.repo-contract.test.ts 4",
+      "seed-publication-policy.test.mjs 6",
+      "publication-driver.test.mjs 17"
+    ],
+    "failed": ["release-operation-disabled.census.G5.5.spec.ts: 3 failed, 3 passed (see follow_ups)"],
+    "static": "backend tsc --noEmit --incremental false exit 0; eslint on the two new specs exit 0; no cast, suppression, skip, only or todo in added lines; no change under scripts/, .github/, .claude/ or to any baseline or floor file",
+    "sweep": "Also removed the scope from the draft latest-version read (1 failed) and the sign current-version read, including each half (2 failed); policy-scope.spec.ts catches all of them."
+  },
+  "next_round_section": "The repair brief has none.",
+  "not_done": [
+    "Docker, real PostgreSQL, staging, hosted services, a live seed run, browser and device checks",
+    "Full backend and repository-contract suites, the portal tests and the whole of scripts/ci-local-gates.sh, so other red gates cannot be ruled out"
+  ]
+}

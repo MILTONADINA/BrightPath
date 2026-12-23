@@ -1,6 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { UserRole } from '../auth/roles.decorator';
-import type { ActorRoleRow } from '../common/organization-scope.helper';
+import {
+  resolveActorRoleRows,
+  type ActorRoleRow,
+} from '../common/organization-scope.helper';
 import { USER_BLOCK_RECIPIENT_UNAVAILABLE } from '../communication/user-block-rules.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
@@ -15,6 +18,39 @@ import { filterParticipantsToTenant } from './participant-tenant-filter';
  */
 const unavailable = () =>
   new ForbiddenException(USER_BLOCK_RECIPIENT_UNAVAILABLE);
+
+/**
+ * A sender with no live, recognised role row in this tenant addresses nobody.
+ * A role ends by its row being removed. Asked before the recipients are read;
+ * the rows are returned so the audience is judged on the same read.
+ */
+export async function loadSenderRoleRows(
+  prisma: PrismaService,
+  tenantId: string,
+  senderId: string,
+): Promise<ActorRoleRow[]> {
+  const rows = await resolveActorRoleRows(prisma, tenantId, senderId);
+  if (canonicalAssignedRoles(rows.map((row) => row.role)).length === 0) {
+    throw unavailable();
+  }
+  return rows;
+}
+
+/** The role rows of everyone addressed, in this tenant. */
+export async function loadRecipientRoleRows(
+  prisma: PrismaService,
+  tenantId: string,
+  targets: string[],
+): Promise<ConversationRecipientRoleRow[]> {
+  if (!targets.length) return [];
+  return prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: the bounded active audience's complete
+    // role set is required; a cap could hide the relationship-bearing row.
+    where: { tenant_id: tenantId, user_id: { in: targets } },
+    select: { user_id: true, role: true },
+    distinct: ['user_id', 'role'],
+  });
+}
 
 /** Anything that is not an explicit group is a two-party conversation. */
 export async function isDirectConversation(

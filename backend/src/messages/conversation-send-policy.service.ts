@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import { resolveActorRoleRows } from '../common/organization-scope.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
@@ -23,6 +23,8 @@ import {
   admitConversationRecipients,
   assertNoThirdParty,
   assertRecipientsInTenant,
+  loadRecipientRoleRows,
+  loadSenderRoleRows,
 } from './conversation-audience.helper';
 
 @Injectable()
@@ -52,6 +54,11 @@ export class ConversationSendPolicyService {
       senderId,
       conversationId,
     );
+    const senderRows = await loadSenderRoleRows(
+      this.prisma,
+      tenantId,
+      senderId,
+    );
     const recipientIds = await loadConversationRecipientIds(
       this.prisma,
       conversationId,
@@ -66,6 +73,7 @@ export class ConversationSendPolicyService {
     );
     return this.assertCanAddressRecipients(
       recipientIds,
+      senderRows,
       senderId,
       tenantId,
       true,
@@ -78,8 +86,14 @@ export class ConversationSendPolicyService {
     tenantId: string,
   ): Promise<void> {
     await this.requireSendCapability(senderId, tenantId);
+    const senderRows = await loadSenderRoleRows(
+      this.prisma,
+      tenantId,
+      senderId,
+    );
     await this.assertCanAddressRecipients(
       recipientIds,
+      senderRows,
       senderId,
       tenantId,
       false,
@@ -88,6 +102,7 @@ export class ConversationSendPolicyService {
 
   private async assertCanAddressRecipients(
     recipientIds: readonly string[],
+    senderRows: readonly ActorRoleRow[],
     senderId: string,
     tenantId: string,
     claimDailySlot: boolean,
@@ -102,11 +117,6 @@ export class ConversationSendPolicyService {
       senderId,
       targets,
     );
-    const senderRows = await resolveActorRoleRows(
-      this.prisma,
-      tenantId,
-      senderId,
-    );
     const senderRoles = senderRows.map((row) => row.role);
     const verdict = await conversationMatrixVerdict(
       this.prisma,
@@ -115,15 +125,11 @@ export class ConversationSendPolicyService {
     );
     assertConversationMatrixAllows(verdict);
 
-    const recipientRows = targets.length
-      ? await this.prisma.user_roles.findMany({
-          // prisma-scan-allow-unbounded: the bounded active audience's complete
-          // role set is required; a cap could hide the relationship-bearing row.
-          where: { tenant_id: tenantId, user_id: { in: targets } },
-          select: { user_id: true, role: true },
-          distinct: ['user_id', 'role'],
-        })
-      : [];
+    const recipientRows = await loadRecipientRoleRows(
+      this.prisma,
+      tenantId,
+      targets,
+    );
     // FR-027: deny by default, before any settings or relationship read.
     const guardianTargets = admitConversationRecipients(
       senderRows,

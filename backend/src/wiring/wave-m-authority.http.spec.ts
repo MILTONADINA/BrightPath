@@ -222,6 +222,44 @@ describe.each(KINDS)('%s through the built wave m module', (kind) => {
     await refused(RECIPIENT, 403, 'APPROVER_NOT_NAMED');
   });
 
+  it("answers a sibling school's approver on this school's record as on none", async () => {
+    // Their own school id, so only the school predicate keeps the record away.
+    school(w, SIBLING_SCHOOL, TENANT, SIBLING_PERSON, kind);
+    w.db.seed('conduct_policy_versions', {
+      id: uid(61),
+      tenant_id: TENANT,
+      organization_id: SIBLING_SCHOOL,
+      effective_from: new Date(0),
+      effective_until: null,
+    });
+    const own = w.db
+      .rows('access_grants')
+      .find((row) => row.principal_id === SIBLING_PERSON);
+    const { path, body } = call(kind, RECIPIENT);
+    const sibling = {
+      ...body,
+      organization_id: SIBLING_SCHOOL,
+      authority_grant_id: String(own?.id),
+      policy_version_id: uid(61),
+    };
+    caller = { sub: SIBLING_PERSON, tenant_id: TENANT };
+    const before = effects();
+    const post = async (to: string) => {
+      const result = await request(app.getHttpServer()).post(to).send(sibling);
+      return { status: result.status, code: result.body.code };
+    };
+    const onRecord = await post(path);
+    const onNone = await post(path.replace(RESOURCE, uid(999)));
+    // A step that names no stored record has nothing to probe here.
+    if (path.includes(RESOURCE)) {
+      expect([403, 404]).toContain(onRecord.status);
+      expect(onRecord).toEqual(onNone);
+      expect(effects()).toEqual(before);
+    } else {
+      expect(onRecord).toEqual({ status: 404, code: undefined });
+    }
+  });
+
   it("refuses another tenant's named person", async () => {
     school(w, OTHER_SCHOOL, OTHER_TENANT, OUTSIDER, kind);
     caller = { sub: OUTSIDER, tenant_id: OTHER_TENANT };

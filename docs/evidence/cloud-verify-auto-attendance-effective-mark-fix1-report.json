@@ -1,0 +1,68 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the bulk entry write now reads the prior mark of exactly the requested (register, learner) pairs, so no requested entry's correction is left out at any number of registers and learners.",
+  "brief": "docs/evidence/cloud-tasks/lead-verify-auto-attendance-effective-mark-fix1.md",
+  "base_branch": "feature/cloud-attendance-effective-mark-fix1-20261222",
+  "head": "a57347f53775023ba2be5fae9a32f4d79a21402d",
+  "judged_diff": "ce107d32b12e04fcac83e304bde07c8bfdcac535...a57347f53775023ba2be5fae9a32f4d79a21402d (one product file: backend/src/attendance/attendance-entry-transaction.helper.ts)",
+  "criteria": [
+    {
+      "criterion": "The read returns a row for every requested entry that exists (feature 31, Correcting a mark, rules 11 and 13)",
+      "result": "PASS",
+      "basis": "reading",
+      "detail": "attendance-entry-transaction.helper.ts:49-63 filters on OR of the requested (attendance_record_id, student_id) pairs, ANDed with tenant_id and the register leaves, with take: data.length. The pair is unique (schema.prisma model attendance_entries; baseline migration unique index), so the matched rows never exceed data.length and nothing is cut. The included corrections have no take. No $extends or $use in backend/src/prisma caps the read."
+    },
+    {
+      "criterion": "The ids of the request match the ids of the rows read",
+      "result": "PASS",
+      "basis": "reading",
+      "detail": "The map is keyed on the returned ids, compared case-sensitively with the request ids, and the DTO accepts an uppercase UUID. Such an id does not reach the helper on POST /attendance/entries/bulk: checkEntryRefsInTenant (attendance-write-authz.helper.ts) compares returned ids with the requested strings and refuses the batch. The mark path refuses it in validateStudentEnrollmentsForClass."
+    },
+    {
+      "criterion": "Both callers of the helper are covered and the tenant and school predicates are kept",
+      "result": "PASS",
+      "basis": "reading",
+      "detail": "Callers are AttendanceBulkService.bulkUpsertEntries (capped at 500 by BulkAttendanceEntriesArrayPipe) and commitBulkAttendance (capped at 100, and it refuses any prior mark first). The read still carries tenant_id and organization_id."
+    },
+    {
+      "criterion": "The repair's spec test",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/BP-ATTENDANCE-CORRECT-001.prior-read.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 2 passed, 2 total"
+    },
+    {
+      "criterion": "The existing spec the repair changed (its fake learned OR; no assertion changed)",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/FR-016.legacy-attendance-leaf.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "criterion": "The backend compiles",
+      "result": "PASS",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0, no output"
+    },
+    {
+      "criterion": "unbounded-queries",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8284 backend files, 1696 findMany calls, zero unbounded"
+    },
+    {
+      "criterion": "god-files",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8233 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "attendance-read-contract.spec.ts (INV-TRUTH-004, not edited by the repair) has a fake that ignores OR, so it now returns the first 500 tenant rows whatever pairs were asked, and its comment still describes the cross-product read. By reading, its two assertions still hold. Not run (owner order).",
+    "The follow-ups of the earlier report on feature/cloud-verify-attendance-effective-mark-20261222 other than the capped read are outside this point and were not re-judged."
+  ],
+  "not_done": [
+    "The failing-before-the-fix run was not repeated; by reading, the old filter matches 676 rows in the new test and take 500 drops the corrected one, which is last.",
+    "The OR read was not run against a real PostgreSQL database; the tests use a fake client.",
+    "No other spec that reaches the helper was run (owner order: the spec tests only)."
+  ]
+}

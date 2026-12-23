@@ -459,6 +459,24 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: what counts as a future booki
     ).resolves.toEqual([bookingId(1)]);
   });
 
+  // Nairobi is UTC+3: local midnight on 1 March is 21:00 UTC on 28 February.
+  it('takes effect at local midnight of the timetable, not at UTC midnight', async () => {
+    const eve = {
+      n: 2,
+      from: '2027-02-28 23:00',
+      to: '2027-03-01 00:00',
+    };
+    const firstNight = booking(3, '2027-03-01', '00:30', '01:30');
+    const answer = await change(
+      world({ bookings: [kept, eve, firstNight] }),
+      { ...shrink, effective_from: '2027-03-01' },
+    );
+    expect(listed(answer).map(([id]) => id)).toEqual([
+      bookingId(3),
+      bookingId(1),
+    ]);
+  });
+
   it.each<[string, Booking]>([
     [
       'a resource claim on the linked facility',

@@ -1,0 +1,226 @@
+{
+  "out_of_lane": [
+    "OUT-OF-LANE: app.module.ts, students.module.ts, activities.module.ts must import LearnerRecordsModule, or the routes do not exist and the readers silently stay legacy",
+    "OUT-OF-LANE: backend/operation-catalogue.json and the release catalogue need the 5 new routes (3326 -> 3331)",
+    "OUT-OF-LANE: scripts/wire-contract-baseline.json and wire-contract-inventory.json (gate [93] is red on this branch)",
+    "OUT-OF-LANE: backend/src/common/errors/error-codes.ts, openapi.json and generated clients"
+  ],
+  "verdict": "PARTIAL: the three lifecycles are coded and pass, but gate [93] (wire contract) is red for three new date columns and needs typed content DTOs in this lane plus the OpenAPI export outside it; nothing is reachable until the module is registered",
+  "base": "6224309197",
+  "items": {
+    "J098": "FULLY CODED (student-achievement)",
+    "J099": "FULLY CODED (student-certificate); no existing capability drafts a certificate, so drafting refuses until one is bound",
+    "J095": "FULLY CODED forward lifecycle only (sports-team-membership); no existing roster row is mapped, imported or rewritten"
+  },
+  "scope_decision": "All three are school data (tenant plus the learner's leaf organization_id), not platform control-plane data. See features/feature-03-activities.md FR-011 to FR-017.",
+  "trace": {
+    "J098_student_achievements": {
+      "ddl": "supabase/migrations/20260117000000_baseline.sql:5528 (table), 9928-9946 (indexes), 13125-13137 (foreign keys); 20260404000002_close_rls_gaps.sql:2240-2257 (RLS); backend/prisma/schema.prisma:6434; backend/prisma/applied-ddl.sql:7649-7666; backend/prisma/migrations/0_baseline/migration.sql:5866",
+      "readers": "backend/src/students/students-profile-records.helper.ts:54 and :65",
+      "tests_and_tooling": "students-profile-records.helper.spec.ts:42; students-read-bounds.spec.ts:143; students.service.spec.ts:1913; common/graph-lms-analytics-recognition-acceptance.spec.ts:120,478,574; academic-delete-guard-term.spec.ts:21 (comment); scripts/wire-contract-*; generated portal types",
+      "production_writer": "none found in backend/src, supabase (migrations, functions), deploy, scripts, apps"
+    },
+    "J099_student_certificates": {
+      "ddl": "20260117000000_baseline.sql:5566, 9952-9967, 13146-13152; 20260404000002:2261-2278; schema.prisma:6472",
+      "readers": "students-profile-records.helper.ts:25 and :36",
+      "tests_and_tooling": "students-profile-records.helper.spec.ts:41; students-read-bounds.spec.ts:118; students.service.spec.ts:1901; scripts baselines",
+      "production_writer": "none found"
+    },
+    "J095_sports_team_members": {
+      "ddl": "20260117000000_baseline.sql:5270, 9805-9814, 13002-13008; 20260403000001_add_missing_updated_at.sql:78,361-363; 20260404000002:2114-2131; schema.prisma:6222",
+      "readers": "backend/src/activities/activities-sports.service.ts:15 and :30; apps/portal/src/lib/api/sports.ts:29; apps/portal/src/pages/support/sports/Dashboard.tsx:70 (counts only, 'Roster management coming soon')",
+      "tests_and_tooling": "activities-sports-facade.spec.ts:74,711; activities.service.spec.ts:118; SupportDashboardsDeadButtons.test.tsx:119",
+      "production_writer": "none found; no portal .from() write, edge function, seed or SQL function writes it"
+    },
+    "legacy_note": "All three legacy tables still carry tenant insert, update and delete RLS policies (20260404000002). No client code uses them; they were not changed here."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-03-activities.md, learner records section",
+      "test": "none: the trace above is the evidence",
+      "red": "not applicable (a trace, not a behaviour)",
+      "green": "not applicable",
+      "code": "docs/evidence/nb-students-activities-report.json"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-011, FR-013",
+      "test": "learner-record-achievement.spec.ts :: LR-AC-1 (draft/publish/supersede/revoke; drafter and unnamed person; stale, repeated, empty); learner-records-db.repo-contract.test.ts :: LR-AC-5",
+      "red": "mutant 'self-publish refusal': LR-AC-1: the drafter and an unnamed person cannot publish (1 failed, 9 passed); mutants 'unnamed refusal', 'stale publish refusal', 'stale base refusal', 'nothing to revoke', 'already published refusal', 'db self-publish', 'db stale publish', 'db append-only' all KILLED",
+      "green": "achievement spec: Tests: 11 passed, 11 total; database spec: Tests: 18 passed, 18 total",
+      "code": "learner-record-publication.service.ts, learner-records.service.ts, learner-record-next-version.helper.ts, supabase/migrations/202612230005*"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-014, FR-015",
+      "test": "learner-record-achievement.spec.ts :: LR-AC-1 and LR-AC-2; learner-record-certificate.spec.ts; learner-record-membership.spec.ts",
+      "red": "mutant 'reader takes drafts': LR-AC-1: draft, publish by a second person, supersede and revoke (1 failed); 'reader keeps a revocation', 'certificate issuer', 'certificate school day', 'paging cursor' KILLED",
+      "green": "achievement 11 passed; certificate 4 passed; membership 4 passed",
+      "code": "learner-record-in-force.helper.ts, learner-*-page.helper.ts, learner-record-memberships.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-012, FR-016",
+      "test": "achievement spec :: LR-AC-3 (three tests); membership spec :: FR-016 LR-AC-3",
+      "red": "mutants 'publish tenant predicate', 'draft learner school predicate', draft-replay, publication-replay, next-version, list and reader predicates, 'list approver check', 'membership school scope', 'moved learner' all KILLED; e.g. LR-AC-3: every read of the record tables names tenant and school (1 failed, 10 passed)",
+      "green": "achievement 11 passed; membership 4 passed",
+      "code": "students/learner-records/*"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-017",
+      "test": "learner-record.routes.spec.ts (7 tests); learner-record.edges.spec.ts (6 tests)",
+      "red": "mutant 'dto page cap': LR-AC-4 pages the list at 100 at most (1 failed, 6 passed); 'dto blank title', 'intent conflict' KILLED. dto-invariants failed on school_id in two DTOs before the fix (1 failed, 6 passed), 7 passed after. The release refusal is the existing global ReleaseAdmissionGuard and was not mutated",
+      "green": "routes: Tests: 7 passed, 7 total; edges included in the final run: Tests: 267 passed, 267 total",
+      "code": "learner-record.controller.ts, dto/*"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-011",
+      "test": "learner-records-db.repo-contract.test.ts (whole migration chain replayed on PGlite)",
+      "red": "first replay: syntax error at or near \"placing\"; mutant 'db client grant': LR-AC-5 refuses UPDATE, DELETE and TRUNCATE (1 failed, 17 passed); 'db version scope' KILLED",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "supabase/migrations/202612230005*"
+    }
+  ],
+  "test_first_deviation": "The shared core and J098 code was written before its first test run, so most red lines are mutation proofs (40 mutants in the driver; every one was killed in its last run after the gaps it showed were closed). J099 and J095 specs were written before their code but their pre-code failures came from the in-memory fake, not from missing product code, so mutation lines are quoted instead.",
+  "test_runs": "All five new spec files pass under the repository jest config (11, 4, 4, 7, 6) and the database test under jest.repo-contract.config.js (18), each run by itself with --maxWorkers=2. Iteration and mutants used a transpile-only config outside the checkout. The first run that hung for 40 minutes was an endless paging loop in this branch (fixed), not ts-jest. tsc --noEmit --incremental false exits 0 on the final head.",
+  "coverage": {
+    "command": "jest (local config) --coverage over students/learner-records, students-records.controller.ts and activities-sports.controller.ts",
+    "result": "All files: statements 99.64, branches 83.8, functions 100, lines 100 (Tests: 267 passed)",
+    "uncovered_changed_lines": "none by line; two statements and some branches partly covered",
+    "not_measured": "module coverage on the base commit",
+    "module_runs": 3
+  },
+  "gates": {
+    "pass": [
+      "check-tenancy-invariants (114 current / 114 recorded, debt unchanged)",
+      "check-migration-rls (0 violations, after adding service-only policies)",
+      "whole_chain_prisma_parity 3/3",
+      "preflight_g3_4 academic 59/59, finance 46/46, identity-platform 214/214",
+      "check-domain-persistence-contract",
+      "check-prisma-applied-native-types",
+      "check-vendored-baseline-freshness",
+      "check-backend-jest-mount-scope",
+      "semgrep-invariants-ratchet (0 findings)",
+      "security-inventories --check (current)",
+      "eslint on changed files",
+      "tsc --noEmit",
+      "dto-invariants, authority-field-declaration-truth, controller-response-schema-invariant, G3.6 route census, response-projection-route-wide, separation-of-duty census, release-operation-disabled census, activities.module, students-route-order"
+    ],
+    "red_caused_by_this_branch_needing_another_owner": [
+      "generate-operation-catalogue --check: STALE, 3326 committed against 3331 generated; the five new learner-records routes are the whole difference",
+      "check-wire-contract-roundtrip: inventoryFloor 484 < 487; unmapped learner_achievement_details.achievement_date, learner_certificate_details.valid_until, learner_team_membership_details.joined_date; committed inventory stale. The list answers content as a free object, so these will stay unmapped after OpenAPI export unless the list declares typed content DTOs"
+    ],
+    "not_run": [
+      "run-r124-finance-postgres-regression.sh (brief: no Docker)",
+      "canonical backend verification",
+      "jest.repo-contract.config.js whole run",
+      "preflight_g3_4 census (no catalogue entry added)"
+    ],
+    "ran_but_did_not_judge_this_change": [
+      "check-release-catalogue reads the committed operation catalogue, which lacks the 5 new routes",
+      "check-migration-order reported 0 added against its base",
+      "check-new-table reported no new tables against origin/dev"
+    ],
+    "inherited_red": [
+      "check-dto-column-bounds: the same 15 admissions and disciplinary lines on an export of 6224309197",
+      "check-applied-schema-deps: the same \"parsed only 10 PENDING_MIGRATION values\" on an export of 6224309197; so it did not judge the new models",
+      "check-new-table: stale checklist for scripts/masterpiece/test_graph_*.py, files this branch does not change (not re-run on the base: needs git history)"
+    ]
+  },
+  "commits": [
+    "8a14282553",
+    "17721f6e0d",
+    "9aad449a63",
+    "0bb77ec2ba",
+    "44d87b9945",
+    "8febb17683",
+    "f0888e259e",
+    "56420e8980",
+    "fcb5dc5d48",
+    "63aea59312",
+    "9b09a12564",
+    "and the commit carrying this file"
+  ],
+  "commit_shape": "J098, J099 and J095 share one core and are committed together by layer, not one commit per item.",
+  "migrations": [
+    "20261223000500_learner_records_core_achievements.sql",
+    "20261223000510_learner_records_certificates.sql",
+    "20261223000520_learner_records_team_memberships.sql"
+  ],
+  "ports": [
+    {
+      "port": "LearnerRecordAuthorityPort.isNamedApprover(schoolId, family, personId)",
+      "default": "false (DefaultLearnerRecordAuthority)",
+      "bound_by": "bld-approver-grants-1222, for student-achievement, student-certificate, sports-team-membership"
+    },
+    {
+      "port": "LearnerRecordAuthorityPort.draftingSchoolId(tenantId, actorId, family)",
+      "default": "null: achievements and memberships follow ACTIVITY_CAPABILITY_GRANTS (deny-all) with activity.result.record and activity.participation.record; certificates have no capability",
+      "bound_by": "the capability grant owner"
+    },
+    {
+      "port": "ACTIVITY_CAPABILITY_GRANTS inside LearnerRecordsModule",
+      "default": "DenyAllActivityCapabilityGrants, bound again in this module",
+      "bound_by": "the grant owner must bind it HERE too; binding it in ActivitiesModule alone leaves drafting refused"
+    }
+  ],
+  "picks_for_the_owner": [
+    "J098 question (which producer and lifecycle owns student_achievements): pick = a staff-drafted, school-approver-published learner register owned by feature 03, beside (not replacing) activity results.",
+    "J099 question (student_certificates): pick = the same lifecycle; a certificate is issued only by publication. Which capability may draft one is open: none exists today.",
+    "J095 question (sports_team_members): pick = the same lifecycle, forward only. RECONCILIATION IS YOURS: what happens to existing teams and rosters? Found: sports_teams has no school column, sports_team_members has no production writer, and activity participation is a separate roster identity. Built behaviour: an existing row for the same learner and team stays the identity and the governed record is not added a second time, so revoking the governed record does not remove an existing row.",
+    "A withdrawn (soft-deleted) learner keeps the records: governed entries stay readable and can be corrected or revoked, but no new record is started. So a leaving certificate cannot be issued after withdrawal. Legacy rows stay hidden as before, and the existing route guards decide who may still ask.",
+    "A learner who moves school no longer shows the former school's records.",
+    "Sports statistics add governed memberships only for callers whose school scope covers the learner's school; legacy counts are unchanged.",
+    "An existing roster row for the same learner and team suppresses the published membership even when that row is inactive. Part of the reconciliation question.",
+    "A person with drafting authority or approver naming sees all versions of that school; the teacher-student relationship rule of the student routes is not applied to this staff list."
+  ],
+  "catalogue_entries_needed": [
+    "POST /api/v1/learner-records/student-achievement/versions",
+    "POST /api/v1/learner-records/student-certificate/versions",
+    "POST /api/v1/learner-records/sports-team-membership/versions",
+    "POST /api/v1/learner-records/:family/versions/:versionId/publication",
+    "GET /api/v1/learner-records/:family/versions"
+  ],
+  "module_registration_needed": [
+    "Import LearnerRecordsModule in app.module.ts",
+    "Import LearnerRecordsModule in StudentsModule (binds LearnerRecordReader into StudentsRecordsController) and in ActivitiesModule (into ActivitiesSportsController). Without these the readers silently stay legacy.",
+    "Decide whether the membership routes join the activities family release gate"
+  ],
+  "error_codes_needed": {
+    "LEARNER_RECORD.AUTHORITY.NOT_GRANTED": 403,
+    "LEARNER_RECORD.APPROVER.NOT_NAMED": 403,
+    "LEARNER_RECORD.PUBLISH.SELF": 403,
+    "LEARNER_RECORD.VERSION.STALE": 409,
+    "LEARNER_RECORD.VERSION.ALREADY_PUBLISHED": 409,
+    "LEARNER_RECORD.VERSION.NOTHING_TO_REVOKE": 409,
+    "LEARNER_RECORD.INTENT.CONFLICT": 409
+  },
+  "pins_to_move": {
+    "operation-catalogue count": "3326 -> 3331",
+    "wire-contract inventoryFloor": "484 -> 487",
+    "openapi.json and generated clients": "regenerate after registration (5 routes; source_version and source_version_id on the two student record DTOs)"
+  },
+  "proposed_invariant_clause": "A learner record that states something about a child takes effect only through a publication by a second person the school named; its versions and publications are append-only at the database; readers use only the version in force; a new record never silently replaces an existing roster or legacy identity.",
+  "not_done": [
+    "Wire contract: declare typed content DTOs on the version list (achievement_date, valid_until, joined_date) and have the list read the detail models, then export OpenAPI and update the inventory",
+    "The data-subject export and erasure inventories were not checked or extended for the five new tables",
+    "No portal or native screen (outside the lanes)",
+    "OpenAPI and generated clients not exported",
+    "Module coverage on the base commit not measured"
+  ],
+  "worker_cap": "Every jest command from this job carried --maxWorkers=2, including the mutation driver. The coordinator stopped one run at 11:55 CST that showed 21 workers; its command carried the flag, and it was the looping run. I killed two processes of my own (that loop again under the local config, and one orphan worker).",
+  "commit_notes": "44d87b9945 updates docs/security/inventories/crypto-inventory.json with the canonical generator (two new entries from this branch); that path is outside the brief lane and rests on the standing pre-answer in the job rules.",
+  "api_shape": "No client sends a school. Publish takes intent_id only and derives the school from the version; an unknown version answers like an unnamed caller. The list covers the schools the caller drafts for or is named in. The student pages add optional source_version and source_version_id.",
+  "lessons": [
+    "endless paging loop | compare ids | comparator returned non-zero for the same row | bounded paging test | mutant killed",
+    "reserved word placing | renamed column | in-memory fake parses no SQL | whole-chain replay test | replay failed then 18 passed",
+    "client school_id in two DTOs | school derived on the server | route test built its own pipeline and missed the closed authority list | dto-invariants (existing) run for every new DTO | red then 7 passed",
+    "withdrawn learners hidden | no deleted_at filter on the governed path | I reused the live-learner predicate and wrote a test asserting the hiding | withdrawn-learner scenario | mutant killed",
+    "no RLS policy and unprojected routes | policies and ProjectedResponse | builder brief lists neither check | existing gates; add both to the brief | red then pass",
+    "backticks in python -c run by the shell, twice | edit scripts written with the file tool | COMMANDS rules do not mention it | none added | second script ran",
+    "PGlite socket drops on a database error | refusals caught in SQL | release-authority-pglite.server.mjs | refusal_of helper | guard tests pass"
+  ]
+}

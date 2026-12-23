@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { governedClassAssignmentsSql } from '../../hod/subject-assignments/subject-assignment.in-force.sql';
 import { recordDigest } from '../record-boundary-common.helper';
 import {
   MESSAGE_AUDIENCE_MAX_RECIPIENTS,
@@ -94,6 +95,13 @@ export async function isSenderAssignedToClass(
             WHERE assignment.class_id = school_class.id
               AND assignment.tenant_id = ${t}::uuid
               AND assigned.user_id = ${senderId}::uuid
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM (${governedClassAssignmentsSql(t)}) governed
+            WHERE governed.class_id = school_class.id
+              AND governed.organization_id = ${o}::uuid
+              AND governed.user_id = ${senderId}::uuid
           )
         )
     ) AS assigned

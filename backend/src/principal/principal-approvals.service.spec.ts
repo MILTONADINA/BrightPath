@@ -2,6 +2,7 @@ import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { WORK_LEAVE_GRANTS } from '../common/capabilities/work-and-leave.capabilities';
 
 describe('PrincipalApprovalsService', () => {
   let service: PrincipalApprovalsService;
@@ -11,14 +12,20 @@ describe('PrincipalApprovalsService', () => {
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     $queryRaw: jest.fn(),
     assessments: { count: jest.fn() },
-    staff_leave_requests: { count: jest.fn() },
+    leave_requests: { count: jest.fn() },
   };
+  const grants = { scopeFor: jest.fn() };
 
   beforeEach(async () => {
+    grants.scopeFor.mockResolvedValue({
+      tenantWide: false,
+      organizationIds: ['school-a-tag'],
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PrincipalApprovalsService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: WORK_LEAVE_GRANTS, useValue: grants },
       ],
     }).compile();
     service = module.get<PrincipalApprovalsService>(PrincipalApprovalsService);
@@ -91,14 +98,19 @@ describe('PrincipalApprovalsService', () => {
   describe('leaveRequestsCount', () => {
     it('returns 0 when tenant is empty', async () => {
       expect(await service.leaveRequestsCount('')).toEqual({ count: 0 });
-      expect(mockPrisma.staff_leave_requests.count).not.toHaveBeenCalled();
+      expect(mockPrisma.leave_requests.count).not.toHaveBeenCalled();
     });
 
     it('counts pending leave requests', async () => {
-      mockPrisma.staff_leave_requests.count.mockResolvedValue(2);
+      mockPrisma.leave_requests.count.mockResolvedValue(2);
       expect(await service.leaveRequestsCount('t-1')).toEqual({ count: 2 });
-      expect(mockPrisma.staff_leave_requests.count).toHaveBeenCalledWith({
-        where: { tenant_id: 't-1', status: 'pending' },
+      expect(mockPrisma.leave_requests.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't-1',
+          provenance: 'NATIVE',
+          policy_version_id: { not: null },
+          state: { in: ['REQUESTED', 'APPEALED'] },
+        },
       });
     });
   });
@@ -114,7 +126,7 @@ describe('PrincipalApprovalsService', () => {
 
     it('aggregates assessment, expense and leave counts', async () => {
       mockPrisma.assessments.count.mockResolvedValue(3);
-      mockPrisma.staff_leave_requests.count.mockResolvedValue(5);
+      mockPrisma.leave_requests.count.mockResolvedValue(5);
       mockPrisma.$queryRaw.mockResolvedValue([{ count: 2 }]);
       expect(await service.counts('t-1')).toEqual({
         assessments: 3,
@@ -125,6 +137,29 @@ describe('PrincipalApprovalsService', () => {
   });
 
   describe('caller-scoped counts', () => {
+    it('refuses a tenant change between role and leave-grant resolution before reading counts', async () => {
+      mockPrisma.profiles.findUnique
+        .mockReset()
+        .mockResolvedValueOnce({ tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce({ tenant_id: 'tenant-2' });
+      mockPrisma.user_roles.findFirst.mockResolvedValue({ id: 'role-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([]);
+      grants.scopeFor.mockResolvedValue({
+        tenantWide: true,
+        organizationIds: [],
+      });
+      mockPrisma.assessments.count.mockResolvedValue(1);
+      mockPrisma.leave_requests.count.mockResolvedValue(1);
+      mockPrisma.$queryRaw.mockResolvedValue([{ count: 1 }]);
+      await expect(service.countsForUser('caller-1')).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'WORK_LEAVE.CAPABILITY.NOT_GRANTED',
+        }),
+      });
+      expect(mockPrisma.assessments.count).not.toHaveBeenCalled();
+      expect(mockPrisma.leave_requests.count).not.toHaveBeenCalled();
+    });
+
     it('counts only the principal’s server-bound organization', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-two-school-tag',
@@ -136,7 +171,7 @@ describe('PrincipalApprovalsService', () => {
         { organization_id: 'school-a-tag' },
       ]);
       mockPrisma.assessments.count.mockResolvedValue(2);
-      mockPrisma.staff_leave_requests.count.mockResolvedValue(3);
+      mockPrisma.leave_requests.count.mockResolvedValue(3);
       mockPrisma.$queryRaw.mockResolvedValue([{ count: 1 }]);
 
       await expect(service.countsForUser('principal-a-tag')).resolves.toEqual({
@@ -154,17 +189,23 @@ describe('PrincipalApprovalsService', () => {
           status: { in: ['pending', 'submitted'] },
         },
       });
-      expect(mockPrisma.staff_leave_requests.count).toHaveBeenCalledWith({
+      expect(mockPrisma.leave_requests.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-two-school-tag',
-          status: 'pending',
-          staff: { is: { organization_id: { in: ['school-a-tag'] } } },
+          provenance: 'NATIVE',
+          policy_version_id: { not: null },
+          state: { in: ['REQUESTED', 'APPEALED'] },
+          organization_id: { in: ['school-a-tag'] },
         },
       });
       expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('preserves tenant-wide counts for a tenant owner', async () => {
+      grants.scopeFor.mockResolvedValue({
+        tenantWide: true,
+        organizationIds: [],
+      });
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-network-tag',
         organization_id: 'school-a-tag',
@@ -175,7 +216,7 @@ describe('PrincipalApprovalsService', () => {
         .mockResolvedValueOnce(null);
       mockPrisma.user_roles.findMany.mockResolvedValue([]);
       mockPrisma.assessments.count.mockResolvedValue(7);
-      mockPrisma.staff_leave_requests.count.mockResolvedValue(8);
+      mockPrisma.leave_requests.count.mockResolvedValue(8);
       mockPrisma.$queryRaw.mockResolvedValue([{ count: 6 }]);
 
       const result = await service.countsForUser('owner-tag');
@@ -185,8 +226,8 @@ describe('PrincipalApprovalsService', () => {
         mockPrisma.assessments.count.mock.calls[0][0].where,
       ).not.toHaveProperty('classes');
       expect(
-        mockPrisma.staff_leave_requests.count.mock.calls[0][0].where,
-      ).not.toHaveProperty('staff');
+        mockPrisma.leave_requests.count.mock.calls[0][0].where,
+      ).not.toHaveProperty('organization_id');
     });
 
     it('fails distinctly when no accepted approval scope exists', async () => {
@@ -204,6 +245,10 @@ describe('PrincipalApprovalsService', () => {
     });
 
     it('counts all schools from the caller’s qualifying leadership rows', async () => {
+      grants.scopeFor.mockResolvedValue({
+        tenantWide: false,
+        organizationIds: ['school-a-tag', 'school-b-tag'],
+      });
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-network-tag',
         organization_id: null,
@@ -214,7 +259,7 @@ describe('PrincipalApprovalsService', () => {
         { organization_id: 'school-b-tag' },
       ]);
       mockPrisma.assessments.count.mockResolvedValue(4);
-      mockPrisma.staff_leave_requests.count.mockResolvedValue(5);
+      mockPrisma.leave_requests.count.mockResolvedValue(5);
 
       await service.countsForUser('multi-school-principal-tag');
 
@@ -226,12 +271,8 @@ describe('PrincipalApprovalsService', () => {
         },
       });
       expect(
-        mockPrisma.staff_leave_requests.count.mock.calls[0][0].where.staff,
-      ).toEqual({
-        is: {
-          organization_id: { in: ['school-a-tag', 'school-b-tag'] },
-        },
-      });
+        mockPrisma.leave_requests.count.mock.calls[0][0].where.organization_id,
+      ).toEqual({ in: ['school-a-tag', 'school-b-tag'] });
     });
   });
 });

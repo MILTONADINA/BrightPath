@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 686,
+    "files": 685,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,11 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
+<<<<<<< HEAD
       "random": 507,
+=======
+      "random": 505,
+>>>>>>> origin/feature/cloud-wave-a1-r2-fix3-20261222
       "signature": 17,
       "webcrypto": 49
     },
@@ -906,6 +910,7 @@
       "key_sources": []
     },
     {
+<<<<<<< HEAD
       "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
       "surface": "backend",
       "uses": [
@@ -922,6 +927,8 @@
       "key_sources": []
     },
     {
+=======
+>>>>>>> origin/feature/cloud-wave-a1-r2-fix3-20261222
       "file": "backend/src/assessments/lms-quiz-journey-answer.service.ts",
       "surface": "backend",
       "uses": [

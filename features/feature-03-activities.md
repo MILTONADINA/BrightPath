@@ -91,6 +91,32 @@
 - **FR-009** (INV-CONC-002, INV-CONC-008, API-OP-AC-001): Every mutating operation MUST declare `ZERO_OR_ONE` effect cardinality, bind its `idempotency_key` to the `catalogue_operation_id`, actor/scope, `intent_id` and effect-defining digest, and reserve the marker before the effect it guards.
 - **FR-010** (INV-SEC-004, INV-SEC-005): No client-supplied role, scope, consent state or audience MUST be treated as authority, and logs, audit facts and error bodies MUST NOT carry learner names, images or consent free text.
 
+### Learner records: achievements, school certificates and sports team membership
+
+Three learner record families had readers and no product writer (audit items J098, J099, J095). All three are **school data** (exact `tenant_id` plus the learner's leaf `organization_id`, ADR-006); none is platform control-plane data. Families: `student-achievement`, `student-certificate`, `sports-team-membership`. They sit beside, and do not replace, the activity result of FR-004 (an activity result is evidence about one event; an achievement entry is the school's own register entry about one learner). Tertiary content-addressed certificates belong to Feature 84 FR-016 and are not this family. No entry publishes anything: the public and ranking flags of the legacy achievement table stay unused (Feature 63).
+
+- **FR-011** (record model): Each family MUST be stored as immutable versions of one record (`record_id`, `version`) with an actor, a reason for every correction or revocation, and an intent id. A correction or a revocation is a new version; no version or publication is updated or deleted, and the database MUST refuse UPDATE, DELETE and TRUNCATE. Client database roles get no access. Rows that already exist in the legacy tables are neither rewritten nor imported.
+- **FR-012** (who drafts): A version MUST be drafted only by a person who holds the drafting authority for that family in the learner's school: `activity.result.record` for achievements and `activity.participation.record` for team membership. No existing capability covers school certificates, so that family refuses every draft until an authority source names one. Role names and rank grant nothing. The learner MUST be a live learner of that school, and a referenced team, academic year or term MUST belong to the tenant.
+- **FR-013** (who publishes): A version takes effect only when published by a person the school named as approver for that family (`isNamedApprover(schoolId, family, personId)`, default refusing) who is not its drafter. An unnamed person gets `LEARNER_RECORD.APPROVER.NOT_NAMED`; the drafter gets `LEARNER_RECORD.PUBLISH.SELF`. Both refusals carry `next_step: INVITE_AND_NAME_APPROVER`, so a one-person school is stopped at publication only. The `LEARNER_RECORD.APPROVER.NOT_NAMED` message itself also tells the user to invite a person and name them as approver. A version not newer than the published one is refused as `LEARNER_RECORD.VERSION.STALE`.
+- **FR-014** (in force): The version in force of a record is the highest version whose publication is at or before the transaction time. A draft is never in force. A record whose version in force is a revocation is not shown as an achievement, certificate or membership; its versions stay readable to drafters and approvers. Readers MUST use only versions in force and MUST behave as before when a learner has none.
+- **FR-015** (certificates): A certificate is a statement of the school. Its issue date and issuer come from the publication, never from the draft, and the reader reports the version it was issued from. A revocation is a new published version that supersedes, never an edit. No certificate number, verification code, document or validity period is generated or defaulted.
+- **FR-016** (visibility and history): A record is visible only inside the learner's school and through the existing student read rules (roles, school scope and the parent/learner relationship of the student routes); no second visibility model is added. Soft-deleting a learner neither removes nor cascades to these records. Team membership in force counts in the sports statistics and team lists only for callers whose school scope covers the learner's school. Existing team rosters are not mapped, imported or replaced: an existing roster row for the same learner and team stays the identity those readers report, and the record in force is not added a second time. How existing teams and rosters are reconciled with these records is an owner decision.
+- **FR-017** (routes): Draft, publish and list operations MUST take validated DTOs, require an `intent_id` that applies a write once (same content replays the first answer, different content is `LEARNER_RECORD.INTENT.CONFLICT`), page lists at most 100 by id cursor, and be refused in a release runtime until the operation catalogue admits them.
+
+| Operation | Path | Body or query | Refusals |
+|---|---|---|---|
+| Draft | `POST /learner-records/{family}/versions` | `intent_id`, `student_id`, content; for a correction or revocation also `record_id`, `base_version`, `action`, `reason` | 403 `LEARNER_RECORD.AUTHORITY.NOT_GRANTED`, 404 scope, 409 `VERSION.STALE`, `INTENT.CONFLICT`, `NOTHING_TO_REVOKE` |
+| Publish | `POST /learner-records/{family}/versions/{versionId}/publication` | `intent_id`, `school_id` | 403 `APPROVER.NOT_NAMED`, `PUBLISH.SELF`, 404 scope, 409 `ALREADY_PUBLISHED`, `VERSION.STALE` |
+| List versions | `GET /learner-records/{family}/versions` | `school_id`, `student_id?`, `limit`, `cursor` | 403 `AUTHORITY.NOT_GRANTED` |
+
+Acceptance for this section (J098, J099, J095; anchors in `backend/src/students/learner-records/`):
+
+- **LR-AC-1**: Draft, publish and supersede work end to end; the drafter cannot publish; an unnamed person is refused with its stable code; the database refuses updating or deleting a version or publication.
+- **LR-AC-2**: Each reader returns the version in force, never a draft or merely the newest version, and behaves as before when none is in force.
+- **LR-AC-3**: A request scoped to another tenant or school reads nothing and writes nothing.
+- **LR-AC-4**: Each route refuses malformed input, pages at most 100, applies a replayed write once and is refused in a release runtime.
+- **LR-AC-5**: The migration chain applies on PostgreSQL with row security enabled, no client grant and the append-only guard.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -423,7 +449,7 @@ Anchor files (all new test names; an existing test is never reused as an anchor)
 
 **Naming and consistency.** Files are kebab-case with role suffixes (`*.controller.ts`, `*.service.ts`, `*-helper.ts`, `*.dto.ts`, `*.spec.ts`); DTO class names end in `Dto`; operation vocabulary is `catalogue_operation_id`, `intent_id`, `request_id`, `idempotency_key`, `effect_id` (never a bare `operation_id`); dates are school-calendar days resolved once from the tenant timezone; money (where present) is exact minor units. Web code uses MUI `sx`/`styled()` only (gate [49]); the portal uses `@brightpath/shared/api` and never calls Supabase for business data. Generated code (`backend/openapi.json`, `packages/*` generated files, `apps/portal/src/integrations/supabase/*`, `supabase/config.toml`) is never hand-edited.
 
-- House points, leaderboards and sports team code stay untouched by this feature (legacy behaviour).
+- House points, leaderboards and sports team code stay untouched by this feature (legacy behaviour), except that team membership has the learner-record lifecycle of FR-011 to FR-017.
 
 ---
 

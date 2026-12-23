@@ -36,17 +36,25 @@ function walk(node, fn) {
 
 /**
  * The generated client publishes `/api/v1/...` and the transport owns that
- * prefix, so screens strip it: `operation.path.replace(/^\/api\/v1/, '')`. The
- * census evaluator cannot follow that call and would report a published
- * operation as `UNPUBLISHED GET {*}`; this one reads it as the path it names.
+ * prefix, so screens strip it: `operation.path.replace(/^\/api\/v1/, '')`, and
+ * fill its parameters: `.replace('{tenantId}', id)`. The census evaluator cannot
+ * follow either call and would report a published operation as
+ * `UNPUBLISHED GET {*}`; this one reads any chain of them as the path it names.
  */
 class ScreenGraph extends SourceGraph {
   value(node, m, seen = new Set()) {
     const n = unwrap(node);
     if (n && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
-      && n.expression.name.text === 'replace' && n.arguments[0]?.getText() === '/^\\/api\\/v1/'
-      && n.arguments[1]?.text === '') {
-      return super.value(n.expression.expression, m, seen).map((path) => path.replace(/^\/api\/v1/, ''));
+      && n.expression.name.text === 'replace') {
+      const [from, to] = n.arguments;
+      // `this.value`, not `super.value`: the receiver may itself be a `replace` call.
+      if (from?.getText() === '/^\\/api\\/v1/' && to?.text === '') {
+        return this.value(n.expression.expression, m, seen).map((path) => path.replace(/^\/api\/v1/, ''));
+      }
+      // A filled path parameter is still that parameter.
+      if (from && ts.isStringLiteral(from) && /^\{\w+\}$/.test(from.text)) {
+        return this.value(n.expression.expression, m, seen).map((path) => path.replace(from.text, '{*}'));
+      }
     }
     return super.value(node, m, seen);
   }

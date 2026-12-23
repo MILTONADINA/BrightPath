@@ -122,7 +122,13 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     )
       return refuse('PLATFORM_PAYMENT_UNVERIFIED');
     const intent = object(object(event.data).object);
+    const { tenant_id: tenantId, subscription_payment_id: paymentId } = object(
+      intent.metadata ?? {},
+    );
     return {
+      ...(typeof tenantId === 'string' && typeof paymentId === 'string'
+        ? { signedFor: { tenantId, paymentId } }
+        : {}),
       providerRef: text(intent.id),
       merchantRequestId: '',
       evidence: 'signed_callback' as const,

@@ -59,6 +59,12 @@ export interface PlatformPaymentJournalPort {
     merchant: string,
     binding: PlatformPaymentBinding,
   ): Promise<PlatformPaymentScope>;
+  /** The scope of a released attempt, or null. */
+  locateReleased(
+    provider: string,
+    merchant: string,
+    signedFor: { tenantId: string; paymentId: string },
+  ): Promise<PlatformPaymentScope | null>;
 }
 
 /** Append-only ledger semantics; storage is required, never silently ephemeral. */
@@ -131,6 +137,19 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
     )
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
     return row;
+  }
+
+  async locateLost(
+    provider: string,
+    merchant: string,
+    hint: PlatformPaymentHint,
+  ) {
+    const scope =
+      hint.signedFor &&
+      (await this.journal.locateReleased(provider, merchant, hint.signedFor));
+    if (!scope) return null;
+    const row = await this.get(scope);
+    return row.binding ? null : row;
   }
 
   claim(scope: PlatformPaymentScope) {

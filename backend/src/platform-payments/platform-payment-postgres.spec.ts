@@ -208,6 +208,38 @@ describe('PostgreSQL journal transaction and scope transport', () => {
       }),
     ).rejects.toThrow(outcome);
   });
+  it('F6 finds a released attempt only under its own tenant, payment and account', async () => {
+    const sql = new SqlSimulator(),
+      journal = new PostgresPlatformPaymentJournal(sql);
+    const signedFor = {
+      tenantId: expected.tenantId,
+      paymentId: expected.paymentId,
+    };
+    await expect(
+      journal.locateReleased('stripe', 'acct_test1', signedFor),
+    ).resolves.toBeNull();
+    sql.located = [
+      {
+        tenant_id: expected.tenantId,
+        school_id: expected.schoolId,
+        payment_id: expected.paymentId,
+      },
+    ];
+    await expect(
+      journal.locateReleased('stripe', 'acct_test1', signedFor),
+    ).resolves.toEqual({
+      tenantId: expected.tenantId,
+      schoolId: expected.schoolId,
+      paymentId: expected.paymentId,
+    });
+    expect(sql.calls.at(-1)?.values).toEqual([
+      expected.tenantId,
+      expected.paymentId,
+      'stripe',
+      'acct_test1',
+    ]);
+    expect(sql.calls.at(-1)?.sql).toContain("entry->>'kind'='released'");
+  });
   it('locates only the exact authenticated provider, merchant and two references', async () => {
     const sql = new SqlSimulator(),
       journal = new PostgresPlatformPaymentJournal(sql);

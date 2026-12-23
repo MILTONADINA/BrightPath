@@ -38,6 +38,8 @@ export interface PlatformPaymentHint extends PlatformPaymentBinding {
   evidence: 'signed_callback' | 'query_only';
   eventId: string;
   fingerprint: string;
+  /** The payment a provider-signed event names, when it names one. */
+  signedFor?: { tenantId: string; paymentId: string };
 }
 
 export interface PlatformPaymentObservation {
@@ -123,6 +125,12 @@ export interface PlatformPaymentLedger {
     merchant: string,
     hint: PlatformPaymentHint,
   ): Promise<PlatformPaymentRecord>;
+  /** A given-up attempt that never bound, named by a provider-signed event. */
+  locateLost(
+    provider: string,
+    merchant: string,
+    hint: PlatformPaymentHint,
+  ): Promise<PlatformPaymentRecord | null>;
   claim(scope: PlatformPaymentScope): Promise<boolean>;
   /**
    * Gives up a claim only if nothing was ever dispatched, bound or observed,

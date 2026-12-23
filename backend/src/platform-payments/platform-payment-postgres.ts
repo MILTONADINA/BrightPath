@@ -158,6 +158,28 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
     }
   }
 
+  /** Named by a provider-signed event, so the reference need not be bound. */
+  async locateReleased(
+    provider: string,
+    merchant: string,
+    signedFor: { tenantId: string; paymentId: string },
+  ) {
+    const result = await this.pool.query(
+      `SELECT tenant_id, school_id, payment_id FROM public.platform_payment_journal
+       WHERE tenant_id=$1 AND payment_id=$2 AND provider=$3 AND merchant=$4
+         AND entry->>'kind'='released' LIMIT 1`,
+      [signedFor.tenantId, signedFor.paymentId, provider, merchant],
+    );
+    const row = result.rows[0];
+    return row
+      ? {
+          tenantId: String(row.tenant_id),
+          schoolId: String(row.school_id),
+          paymentId: String(row.payment_id),
+        }
+      : null;
+  }
+
   /** Callback adapter authenticates first; this is not a tenant-facing search. */
   async locate(
     provider: string,

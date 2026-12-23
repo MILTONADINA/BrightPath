@@ -18,7 +18,7 @@ import {
   retireUnanswered,
   type PlatformPaymentOperator,
 } from './platform-payment-operator';
-import { reconcileUnbound } from './platform-payment-recovery';
+import { holdLateSuccess, reconcileUnbound } from './platform-payment-recovery';
 import { assertRecord, assertScope } from './platform-payment-scope';
 
 /** Dormant practice coordinator; registering it alone enables no HTTP route. */
@@ -146,6 +146,9 @@ export class PlatformPaymentService {
       return this.mpesaCallbacks.receive(raw, signature, correlation);
     }
     const hint = provider.callback(raw, signature);
+    const merchant = provider.merchant;
+    const lost = await this.ledger.locateLost(provider.id, merchant, hint);
+    if (lost) return holdLateSuccess(this.ledger, provider, lost, hint);
     const row = await this.ledger.locate(provider.id, provider.merchant, hint);
     const scope = row.expected;
     assertRecord(scope, row, provider);

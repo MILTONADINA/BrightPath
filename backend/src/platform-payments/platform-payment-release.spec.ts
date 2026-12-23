@@ -25,6 +25,7 @@ import {
   mpesaInitiation,
   MpesaSimulator,
   runtime,
+  signed,
   stripeCustody,
   stripeInitiation,
   StripeSimulator,
@@ -564,5 +565,89 @@ describe('INV-MONEY-271 release and reservation SQL boundary', () => {
       }),
     ).rejects.toMatchObject({ code: 'PLATFORM_PAYMENT_REPLAY_CONFLICT' });
     expect(written).toEqual(['observed']);
+  });
+});
+
+describe('INV-MONEY-271 a success signed for a given-up attempt', () => {
+  const signedFor = {
+    tenantId: expected.tenantId,
+    paymentId: expected.paymentId,
+  };
+  const event = (metadata?: Record<string, unknown>) =>
+    Buffer.from(
+      JSON.stringify({
+        id: 'evt_late',
+        type: 'payment_intent.succeeded',
+        livemode: false,
+        data: { object: { id: 'pi_test1', metadata } },
+      }),
+    );
+  const givenUp = async () => {
+    const f = await reserved();
+    f.journal.events.push(dispatched);
+    await f.ledger.release(expected, 'operator_no_intent', {
+      actorId: 'operator-1',
+      evidence: 'provider shows none',
+    });
+    return f;
+  };
+  const deliver = (service: PlatformPaymentService, raw: Buffer) =>
+    service.callback('stripe', raw, signed(raw));
+
+  it('F6 holds it, once, however often it is delivered', async () => {
+    const { service, journal } = await givenUp();
+    const raw = event({
+      tenant_id: signedFor.tenantId,
+      subscription_payment_id: signedFor.paymentId,
+    });
+    for (let delivery = 0; delivery < 2; delivery += 1)
+      await expect(deliver(service, raw)).resolves.toMatchObject({
+        status: 'quarantined',
+        binding: null,
+      });
+    expect(journal.events.filter((e) => e.kind === 'observed')).toEqual([
+      expect.objectContaining({
+        observation: expect.objectContaining({
+          eventId: 'evt_late',
+          status: 'indeterminate',
+          reportedStatus: 'paid',
+        }) as object,
+      }),
+    ]);
+  });
+
+  it('F6 holds other money under the same intent and ignores none at all', async () => {
+    const other = await givenUp();
+    const simulator = jest.spyOn(other.provider, 'reconcile');
+    const raw = event({
+      tenant_id: signedFor.tenantId,
+      subscription_payment_id: signedFor.paymentId,
+    });
+    simulator.mockResolvedValueOnce({
+      status: 'pending',
+      eventId: 'q',
+      fingerprint: 'f',
+    });
+    await expect(deliver(other.service, raw)).resolves.toMatchObject({
+      status: 'failed',
+    });
+    expect(kinds(other.journal)).not.toContain('observed');
+    simulator.mockResolvedValueOnce({
+      status: 'indeterminate',
+      mismatch: 'amount_mismatch',
+      eventId: 'q',
+      fingerprint: 'f',
+    });
+    await deliver(other.service, raw);
+    expect(other.journal.events.at(-1)).toMatchObject({
+      observation: { mismatch: 'amount_mismatch', eventId: 'evt_late' },
+    });
+  });
+
+  it('F6 leaves an event that names no payment to the bound lookup', async () => {
+    const { service } = await givenUp();
+    await expect(deliver(service, event())).rejects.toThrow(
+      'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
+    );
   });
 });

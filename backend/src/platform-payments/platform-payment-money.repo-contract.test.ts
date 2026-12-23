@@ -41,6 +41,7 @@ const SECTIONS = [
   'recovery after a lost card reply sends nothing once less is due',
   'checkout serves no card secret once less is due',
   'an operator retire asks the provider first for a bound prompt',
+  'a card success after a lost reply was given up is quarantined',
   'F5 an operator retire is refused on each sign of money',
   'F5 the release guard refuses each unproven case',
   'F5 a released attempt is neither dispatched nor released again',

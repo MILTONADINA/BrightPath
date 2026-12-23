@@ -2,6 +2,7 @@
 // platform-payment-money.repo-contract.test.ts. Prints one JSON report of
 // section name to "ok" or the failure.
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import {
   harness,
   require,
@@ -1042,6 +1043,52 @@ try {
          'stripe','acct_test1',$4::jsonb`,
       [scope.tenantId, scope.schoolId, scope.paymentId, JSON.stringify(entry)],
     );
+  await section(
+    'a card success after a lost reply was given up is quarantined',
+    async () => {
+      h.clock.at = new Date('2026-12-22T12:00:00Z');
+      const scope = await seed();
+      const transport = h.stripeStub({ losePost: true });
+      const { service } = h.stripeService(transport);
+      await assert.rejects(
+        service.collect(scope, 'stripe'),
+        (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+      );
+      h.clock.at = LATER;
+      await service.retireStranded(scope, 'stripe', OPERATOR);
+      const intent = [...h.intents.values()].find(
+        (i) => i.metadata.subscription_payment_id === scope.paymentId,
+      );
+      Object.assign(intent, { status: 'succeeded', amount_received: 10000 });
+      const raw = Buffer.from(
+        JSON.stringify({
+          id: 'evt_late_card',
+          type: 'payment_intent.succeeded',
+          livemode: false,
+          data: { object: intent },
+        }),
+      );
+      const stamp = LATER.getTime() / 1000;
+      const digest = createHmac('sha256', stripeCustody.webhookSecret)
+        .update(`${stamp}.`)
+        .update(raw)
+        .digest('hex');
+      for (const delivery of [1, 2]) {
+        const held = await service.callback(
+          'stripe',
+          raw,
+          `t=${stamp},v1=${digest}`,
+        );
+        assert.equal(held.status, 'quarantined', `delivery ${delivery}`);
+      }
+      const late = (await entries(scope)).filter(
+        (e) => e.observation?.eventId === 'evt_late_card',
+      );
+      assert.equal(late.length, 1);
+      assert.equal(late[0].observation.reportedStatus, 'paid');
+      h.clock.at = new Date('2026-12-22T12:00:00Z');
+    },
+  );
   /** A bound, day-old M-Pesa prompt that only an operator could retire. */
   const strandedPrompt = async () => {
     const scope = await seed('KE');

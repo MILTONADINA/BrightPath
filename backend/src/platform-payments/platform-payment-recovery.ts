@@ -1,4 +1,5 @@
 import type {
+  PlatformPaymentHint,
   PlatformPaymentLedger,
   PlatformPaymentProvider,
   PlatformPaymentRecord,
@@ -24,4 +25,30 @@ export async function reconcileUnbound(
   if (!recovered) return row;
   await ledger.bind(scope, recovered, 'initiation');
   return ledger.get(scope);
+}
+
+/**
+ * A success signed for a given-up attempt that never bound is journalled and
+ * held for an operator: the money is at the provider, so it is never dropped.
+ */
+export async function holdLateSuccess(
+  ledger: PlatformPaymentLedger,
+  provider: PlatformPaymentProvider,
+  row: PlatformPaymentRecord,
+  hint: PlatformPaymentHint,
+) {
+  const observation = await provider.reconcile(row.expected, {
+    providerRef: hint.providerRef,
+    merchantRequestId: hint.merchantRequestId,
+  });
+  if (observation.status === 'paid' || observation.mismatch)
+    await ledger.append(row.expected, {
+      ...observation,
+      ...(observation.status === 'paid'
+        ? { status: 'indeterminate', reportedStatus: 'paid' }
+        : {}),
+      eventId: hint.eventId,
+      fingerprint: hint.fingerprint,
+    });
+  return ledger.get(row.expected);
 }

@@ -232,6 +232,23 @@ export class MemoryJournal implements PlatformPaymentJournalPort {
       return Promise.reject(new Error('PLATFORM_PAYMENT_NOT_FOUND'));
     return Promise.resolve(asJsonb(first.record.expected));
   }
+  locateReleased(
+    provider: string,
+    merchant: string,
+    signedFor: { tenantId: string; paymentId: string },
+  ) {
+    const first = this.events[0];
+    return Promise.resolve(
+      first?.kind === 'reserved' &&
+        first.record.provider === provider &&
+        first.record.merchant === merchant &&
+        first.record.expected.tenantId === signedFor.tenantId &&
+        first.record.expected.paymentId === signedFor.paymentId &&
+        this.events.some((entry) => entry.kind === 'released')
+        ? asJsonb(first.record.expected)
+        : null,
+    );
+  }
 }
 export function noJournal(): never {
   return refuse('PROVIDER_NOT_CONFIGURED');

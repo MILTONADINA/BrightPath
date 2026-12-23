@@ -38,6 +38,7 @@ describe('callback coordinator defence against a faulty ledger binding', () => {
         bind: jest.fn(),
         append: jest.fn(),
         locate: jest.fn().mockResolvedValue(row),
+        locateLost: jest.fn().mockResolvedValue(null),
       };
       const provider = new StripePlatformPaymentAdapter(
         runtime,

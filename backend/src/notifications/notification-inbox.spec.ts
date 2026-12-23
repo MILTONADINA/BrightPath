@@ -361,8 +361,15 @@ describe('phone notification inbox: cursor paging only (NI-3)', () => {
     });
   });
 
+  it('accepts the retired page number and changes nothing with it', async () => {
+    const { controller } = await inbox(scopedRows());
+    const query = await validate({ page: '3', limit: '2' });
+    expect(await controller.getNotifications(me, query)).toEqual(
+      await controller.getNotifications(me, { limit: 2 }),
+    );
+  });
+
   it.each([
-    ['a page number', { page: '2' }],
     ['a malformed sort', { sort: 'created_at; drop' }],
     ['more than 100 rows', { limit: '101' }],
     ['an oversized cursor', { after: 'a'.repeat(2049) }],
@@ -370,7 +377,7 @@ describe('phone notification inbox: cursor paging only (NI-3)', () => {
     await expect(validate(query)).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('accepts the published parameters, page number aside', async () => {
+  it('accepts the published cursor parameters', async () => {
     await expect(
       validate({
         limit: '100',

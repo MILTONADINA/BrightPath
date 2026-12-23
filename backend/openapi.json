@@ -18254,6 +18254,18 @@
             }
           },
           {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Deprecated page number: accepted and ignored. Use after for later pages.",
+            "deprecated": true,
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "integer"
+            }
+          },
+          {
             "name": "sort",
             "required": false,
             "in": "query",

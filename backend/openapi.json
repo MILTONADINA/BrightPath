@@ -23437,7 +23437,8 @@
                 "FINANCE_PURCHASE_ORDER",
                 "national_exam_result",
                 "evidence_hold",
-                "employment.assignments"
+                "employment.assignments",
+                "payroll.run_approval"
               ]
             }
           },
@@ -222186,24 +222187,6 @@
           "adjustments"
         ]
       },
-      "PayrollGrantDto": {
-        "type": "object",
-        "properties": {
-          "principalId": {
-            "type": "string"
-          },
-          "capabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "principalId",
-          "capabilities"
-        ]
-      },
       "PayrollRunCreateDto": {
         "type": "object",
         "properties": {
@@ -222238,12 +222221,6 @@
             "items": {
               "$ref": "#/components/schemas/PayrollMemberDto"
             }
-          },
-          "grants": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PayrollGrantDto"
-            }
           }
         },
         "required": [
@@ -222253,8 +222230,7 @@
           "periodStart",
           "periodEnd",
           "ruleSets",
-          "members",
-          "grants"
+          "members"
         ]
       },
       "StaffPayrollRunSummaryDto": {
@@ -228854,7 +228830,8 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "payroll.run_approval"
             ]
           },
           "person_id": {
@@ -228984,7 +228961,8 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "payroll.run_approval"
             ]
           },
           "reason": {

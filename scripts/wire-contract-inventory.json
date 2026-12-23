@@ -2319,21 +2319,21 @@
       "table": "payroll_calculations",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:145"
     },
     {
       "model": "payroll_calculations",
       "table": "payroll_calculations",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:145"
     },
     {
       "model": "payroll_cohort_inputs",
       "table": "payroll_cohort_inputs",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:146"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:128"
     },
     {
       "model": "payroll_corrections",
@@ -2368,7 +2368,7 @@
       "table": "payroll_lines",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:285"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:267"
     },
     {
       "model": "payroll_payee_accounts",
@@ -2403,14 +2403,14 @@
       "table": "payroll_rule_sets",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:330"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:311"
     },
     {
       "model": "payroll_rule_sets",
       "table": "payroll_rule_sets",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:330"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:311"
     },
     {
       "model": "payroll_runs",

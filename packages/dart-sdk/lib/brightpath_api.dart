@@ -3256,7 +3256,6 @@ export 'package:brightpath_api/src/model/payroll_documents_controller_list_mine2
 export 'package:brightpath_api/src/model/payroll_documents_controller_read200_response.dart';
 export 'package:brightpath_api/src/model/payroll_export_controller_generate201_response.dart';
 export 'package:brightpath_api/src/model/payroll_export_controller_retrieve200_response.dart';
-export 'package:brightpath_api/src/model/payroll_grant_dto.dart';
 export 'package:brightpath_api/src/model/payroll_initiation_dto.dart';
 export 'package:brightpath_api/src/model/payroll_member_dto.dart';
 export 'package:brightpath_api/src/model/payroll_payslip_controller_payslip200_response.dart';

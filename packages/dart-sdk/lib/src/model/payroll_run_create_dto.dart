@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/payroll_grant_dto.dart';
 import 'package:brightpath_api/src/model/payroll_member_dto.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
@@ -22,7 +21,6 @@ part 'payroll_run_create_dto.g.dart';
 /// * [periodEnd]
 /// * [ruleSets] - Candidate employer-country rule sets. The resolver refuses unapproved, expired, incomplete or unprovenanced sets.
 /// * [members]
-/// * [grants]
 @BuiltValue()
 abstract class PayrollRunCreateDto
     implements Built<PayrollRunCreateDto, PayrollRunCreateDtoBuilder> {
@@ -47,9 +45,6 @@ abstract class PayrollRunCreateDto
 
   @BuiltValueField(wireName: r'members')
   BuiltList<PayrollMemberDto> get members;
-
-  @BuiltValueField(wireName: r'grants')
-  BuiltList<PayrollGrantDto> get grants;
 
   PayrollRunCreateDto._();
 
@@ -114,11 +109,6 @@ class _$PayrollRunCreateDtoSerializer
     yield serializers.serialize(
       object.members,
       specifiedType: const FullType(BuiltList, [FullType(PayrollMemberDto)]),
-    );
-    yield r'grants';
-    yield serializers.serialize(
-      object.grants,
-      specifiedType: const FullType(BuiltList, [FullType(PayrollGrantDto)]),
     );
   }
 
@@ -194,14 +184,6 @@ class _$PayrollRunCreateDtoSerializer
                 const FullType(BuiltList, [FullType(PayrollMemberDto)]),
           ) as BuiltList<PayrollMemberDto>;
           result.members.replace(valueDes);
-          break;
-        case r'grants':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType:
-                const FullType(BuiltList, [FullType(PayrollGrantDto)]),
-          ) as BuiltList<PayrollGrantDto>;
-          result.grants.replace(valueDes);
           break;
         default:
           unhandled.add(key);

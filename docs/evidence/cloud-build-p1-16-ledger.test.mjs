@@ -261,6 +261,25 @@ test('NOT_PROVEN repair F7: a citation that shows nothing is refused', () => {
   assert.deepEqual(accepted, []);
 });
 
+test('NOT_PROVEN repair F11: each row without a proof records a command and its last line', () => {
+  const report = json('docs/evidence/cloud-build-p1-16-report.json');
+  const recorded = report.not_done.filter((entry) => typeof entry === 'object');
+  const unrecorded = map.items
+    .filter((item) => item.existing_titles.with_row_label_and_requirement_id.length === 0)
+    .map((item) => item.item.split('/')[1])
+    .filter((id) => {
+      const entry = recorded.find((candidate) => candidate.row === id);
+      return !(entry?.command?.trim() && entry.last_line?.trim() && entry.why?.trim());
+    });
+  assert.deepEqual(unrecorded, []);
+  // A recorded line that was read from a file must still be that line.
+  for (const entry of recorded) {
+    const [, line, file] = entry.command.match(/^sed -n (\d+)p (\S+)$/) ?? [];
+    if (file)
+      assert.equal(read(file).split('\n')[Number(line) - 1].trim(), entry.last_line, entry.row);
+  }
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

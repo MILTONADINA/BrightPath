@@ -179,6 +179,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
               <Badge key={`recipient-${recipient}-${index}`} variant="secondary">
                 Recipient {index + 1}
                 <Box component="button"
+                  aria-label={`Remove recipient ${index + 1}`}
                   sx={{ ml: 0.5 }}
                   onClick={() => setRecipients(recipients.filter((_, i) => i !== index))}
                 >

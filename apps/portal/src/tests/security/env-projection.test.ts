@@ -8,7 +8,7 @@ import {
   isPayrollReconcileEnabled,
 } from '@/pages/staff/payroll/payrollGate';
 
-vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), patch: vi.fn() } }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), patch: vi.fn(), request: vi.fn() } }));
 vi.mock('@/hooks/useFeatureFlag', () => ({ useFeatureFlag: vi.fn() }));
 
 const flagInputs: Array<[Parameters<typeof featureFlags.isEnabled>[0], string]> = [
@@ -44,10 +44,12 @@ describe('SEC-072 property-only environment projection preserves approved inputs
       await expect(featureFlags.isEnabled(flag)).resolves.toBe(value === 'true');
     }
     expect(backendApi.get).not.toHaveBeenCalled();
+    expect(backendApi.request).not.toHaveBeenCalled();
     vi.stubEnv(name, undefined);
-    vi.mocked(backendApi.get).mockResolvedValueOnce({ data: [] });
+    vi.mocked(backendApi.request).mockResolvedValueOnce({ data: [] });
     await expect(featureFlags.isEnabled(flag)).resolves.toBe(false);
-    expect(backendApi.get).toHaveBeenCalledWith('/feature-flags');
+    // The read goes out as the published operation.
+    expect(backendApi.request).toHaveBeenCalledWith({ method: 'GET', url: '/feature-flags' });
   });
 
   it('BFF mode still requires the exact true string and reads its default at call time', () => {

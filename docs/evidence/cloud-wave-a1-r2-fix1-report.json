@@ -42,7 +42,7 @@
       "test": "school-boundary.spec.ts and school-boundary.repo-contract.test.ts :: SR-005 an old membership row / assignment row / milestone definition of another school answers as an absent one",
       "failing_line": "'-     \"code\": \"SCHOOL_RECORD.NOT_FOUND\", +     \"code\": \"SCHOOL_RECORD.EXISTING_ROW_UNRECONCILED\",' (all three)",
       "passing_line": "'Tests: 5 passed, 5 total' (both files)",
-      "commit": "267bbb883 (test), e697ed61d (fix)",
+      "commit": "267bbb883 (test), e697ed61d (fix), 30898622e (tenant predicate kept literal for the tenancy gate)",
       "why_left": "",
       "note": "rules.check now runs before rules.existingRow. A plain reorder was not enough for milestones: their check() would answer NOT_FOUND for an old row of the drafter's own school, against SR-005 and the existing test. The old-row lookups are now school-or-null, and check() lets such a row through for existingRow to refuse. Mutants on each of those two predicates fail the milestone case."
     }
@@ -85,7 +85,9 @@
     "Governed assignment readers had the same missing holder tie as F3: fixed (subject-assignment.readers.ts), with its own SR-004 case. It was red before the fix.",
     "Governed branches of the recipient directory, one mutant each, all now fail a test: 193, 194, 299, 301, 302, 303, 419, 420, 422, 424, 425, 426. Lines 303, 419, 422 and 426 are the sibling ties the verifier listed as follow-ups.",
     "Read, not probed, older than this wave and left as it is: the teacher branch of the directory does not tie an enrolled learner's school to the class's school, so a teacher with a tenant-wide role is offered the guardians of a learner of another school enrolled in their class section. No constraint prevents that enrolment.",
-    "The SQL fragment's tenant, holder, DISTINCT ON and published_at predicates are still guarded by SQL-text assertions only, and its family predicate by none (verifier follow-ups, not findings)."
+    "The SQL fragment's tenant, holder, DISTINCT ON and published_at predicates are still guarded by SQL-text assertions only, and its family predicate by none (verifier follow-ups, not findings).",
+    "students/learner-records write paths, read, not mutation-swept: draft takes the school from the server grant and scopes replay, learner and version lookups by it; publish gives an unknown version the same refusal as an unnamed caller. Neither answers from a row before the school is established. Their other predicates were not mutated.",
+    "activities and students controllers of this wave, diff read: read routes only, passing tenant and school scope to the governed reader. No write or pre-check ordering there."
   ],
   "design_choices": [
     "F3 is fixed in the readers, not only at the delegate lookup: SR-004 now states that a governed record is held only by staff of its own school, as the SQL fragment already did. A transferred person therefore also leaves department member lists and counts, the department delete blocker, HOD announcement recipients and HOD staff courses for that school. No stored row changes.",
@@ -93,6 +95,7 @@
   ],
   "needs_decision": [],
   "changed_assertions": [
+    "Repair rule 4 forbids a moved count, and three inline query censuses did move. The reorder the verifier prescribed for F4 forces it: check() now runs before an old-row refusal (+1 reads) and existingRow() no longer runs for a foreign school (fewer reads). No pin, baseline or floor moved, no predicate field disappeared, and no other expectation changed. The +1 lines below are the own-school old-row cases now running check() first; the milestone series read +1 is the legacy-row case for the same reason.",
     {
       "file": "departments/school-records/department-membership.spec.ts (query census)",
       "why": "check() now runs before existingRow(); no predicate field removed",
@@ -125,19 +128,19 @@
   "tests": [
     {
       "command": "pnpm --filter backend exec jest src/departments src/hod src/institution src/students src/activities src/messages src/record-boundaries src/principal src/exams src/common/errors src/common/filters src/wiring src/release-catalogue/fragments --maxWorkers=2",
-      "last": "Test Suites: 426 passed, 426 total; Tests: 5127 passed, 5127 total"
+      "last": "Test Suites: 426 passed, 426 total; Tests: 5127 passed, 5127 total (rerun on the final code)"
     },
     {
       "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=2",
-      "last": "Test Suites: 1 failed, 97 passed, 98 total; Tests: 1 failed, 580 passed, 581 total (inherited, see inherited_reds)"
+      "last": "Test Suites: 1 failed, 97 passed, 98 total; Tests: 1 failed, 580 passed, 581 total (inherited, see inherited_reds); run before 30898622e, after which the milestone (10 passed) and school-boundary (5 passed) contract tests were rerun"
     },
     {
       "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
-      "last": "exit 0"
+      "last": "exit 0 (rerun on the final code)"
     },
     {
       "command": "pnpm --filter backend exec jest src/release-catalogue src/release-authority src/release-control src/release-artifact src/common/guards src/common/validation src/common/tenancy src/common/separation-of-duty.census.spec.ts src/common/feature-39 src/app.module.spec.ts --maxWorkers=2",
-      "last": "Test Suites: 10 failed, 221 passed, 231 total; Tests: 21 failed, 4438 passed, 4459 total (the builder report's figures and suites, its reds_left)"
+      "last": "Test Suites: 10 failed, 221 passed, 231 total; Tests: 21 failed, 4438 passed, 4459 total (the builder report's figures and suites, its reds_left); run before 30898622e"
     },
     {
       "command": "coverage of the four changed source files over src/departments/school-records, src/hod/subject-assignments, src/institution/services/milestone-definitions",
@@ -152,13 +155,22 @@
       "last": "pass 15, fail 0; PASS: 7110 backend jest specs read only inside backend/; PASS: 8244 source files scanned"
     },
     {
-      "command": "node scripts/check-release-catalogue.mjs; node --test preflight_g3_4_*; node scripts/security-inventories.mjs --check",
-      "last": "14 UNRECOGNIZED_BINDING (as the builder reported, stale inventory); preflight red at the same stale inventory (not re-run on the base); crypto-inventory.json is stale (not re-run on the base; no file is added to the stale set by this repair)"
+      "command": "node scripts/check-release-catalogue.mjs; node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs; node scripts/security-inventories.mjs --check",
+      "last": "14 UNRECOGNIZED_BINDING (as the builder reported); preflight 3 of 3 fail at censusSources (see inherited_reds); crypto-inventory.json is stale (not re-run on the base; regenerating it showed no file this repair adds to the stale set)"
+    },
+    {
+      "command": "node --test scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs (reads the edited feature spec)",
+      "last": "pass 63, fail 0"
+    },
+    {
+      "command": "the tenancy gate's own scanners over backend/src, called directly because the gate stops at the inherited triage row",
+      "last": "no finding in any source file this repair touches"
     }
   ],
   "inherited_reds": [
-    "release-authority/boot-baseline-v2.repo-contract.test.ts :: 'owner show produces exact baseline, school and WIDEN bytes without signing, and refuses duplicate keys and terminal resurrection': fails the same way on 91eab7a860; no file of it is in this diff.",
-    "check-tenancy-invariants: stale triage citation at principal/principal-approvals.service.ts:32, the same line on 91eab7a860."
+    "release-authority/boot-baseline-v2.repo-contract.test.ts :: 'owner show produces exact baseline, school and WIDEN bytes without signing, and refuses duplicate keys and terminal resurrection': fails the same way on 91eab7a860; no file of it is in this diff. Its line here and on the base: 'Expected: 0 / Received: 1'. The builder reported 97 of 97 contract suites passing, so this is red on the base in this container.",
+    "check-tenancy-invariants: stale triage citation at principal/principal-approvals.service.ts:32, the same line on 91eab7a860.",
+    "preflight_g3_4 (academic, finance, identity-platform): 3 of 3 fail here and on 91eab7a860 with 'actual: 0, expected: 1' at censusSources (scripts/lib/preflight-g3-4-census.mjs:25): a catalogued binding has no row in the committed backend/operation-catalogue.json, the generated file the joiner refreshes."
   ],
   "owner_must_add": [
     "backend/src/hod/hod-delegate-membership.helper.ts (outside the lane), second prisma.staff.findFirst in assertDelegateDepartmentMembership (lines 61-69): add organization_id to its where, after tenant_id. After the guard at the top of the function bind `const schoolId = department.organization_id;` and use `organization_id: schoolId`, so no cast is needed."
@@ -168,9 +180,11 @@
     "a64416861 test(wave-a1): guard the class, school and sender ties of the governed sender check",
     "156042990 test(wave-a1): guard the school and tenant ties of the governed recipient branches",
     "267bbb883 test(wave-a1): failing cases for the school boundary of governed records and old rows",
-    "e068fc1b9 fix(wave-a1): a governed membership or assignment is held only by staff of the record's school",
+    "e068fc1b9 fix(wave-a1): a governed membership or assignment is held only by staff of the record's school (the three F4 cases stay red at this commit by design)",
     "e697ed61d fix(wave-a1): an old row answers only after the request is proven inside the school",
-    "then this report"
+    "805438454 docs(evidence): repair report for wave-a1-r2 round 1",
+    "30898622e fix(wave-a1): keep the tenant predicate readable to the tenancy gate",
+    "then this report update"
   ],
   "not_done": [
     "The verifier's follow_ups that are not in its findings array, other than those named under sweep and the holder tie of department-membership.readers.ts.",

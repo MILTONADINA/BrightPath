@@ -112,6 +112,8 @@ export const RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS: readonly ReviewedClose
  * server-derived scope and grants, while no caller can pass the authority check; review again when a real
  * control-plane authority is bound. The intent table was refused at 1739dcc14c (it also held one tenant's
  * jurisdiction rows) and accepted at repair commit 358f7d1766, where a CHECK keeps it to the variant operations.
+ * Ledger BM-158; list review merge-receipts/verifier-wave-a2-list-entries.json;
+ * supervisor ruling 2026-12-23, owner confirms before main.
  */
 export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
   [

@@ -457,6 +457,9 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
     },
+  // Wiring wave a2, the participation definition school selector.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
   'analytics/dto/participation-definition.dto.ts::ParticipationDefinitionSchoolQueryDto.schoolId':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -620,6 +623,9 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'auth-ceremonies/capability-decision.helper.ts decideOperation (snapshot leaf must equal the requested leaf and application.submit must be granted there; grant source is empty) + CeremonyReleaseGuard (route disabled in release 1)',
     },
+  // Wiring wave a2, the subject catalogue school selector.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
   'billing/dto/subject-catalogue.dto.ts::SubjectCatalogueSchoolDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -827,6 +833,9 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'institution-model/institution-model-scope.helper.ts assertInstitutionScope (assertActorScopedToOrganization for the institution-model roles at exactly this leaf)',
     },
+  // Wiring wave a2, the academic programme school selector.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
   'institution-rules/dto/academic-programme.dto.ts::AcademicProgrammeSchoolDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -978,6 +987,9 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'locale-policy/locale-policy-request.ts assertSchoolInScope (leaf must be one LocalePolicyCapabilityGuard found the exact capability in; uniform not-found); subject/level-structure supersede, archive, get and locale-policy-erasure.service.ts read/approve/execute',
     },
+  // Wiring wave a2, the jurisdiction and legal hold selectors of unmounted DTOs.
+  // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
   'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyApproveJurisdictionDto.tenant_id':
     {
       declarationClass: 'PLATFORM_OPERATOR_TARGET',

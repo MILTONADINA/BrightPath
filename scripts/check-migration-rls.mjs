@@ -73,7 +73,7 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
 // 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
 export const ALLOWLIST_SIZE = 126;
-export const ALLOWLIST_SHA256 = '8dfb7a3a10fea9e0d1c88954828baa0ee0fc618ad2a25d5cb0a9a92e013fd43b';
+export const ALLOWLIST_SHA256 = '242522e95448d2beed6af67da70322a2db3db1128e7647638b2ebc1fa2991c94';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

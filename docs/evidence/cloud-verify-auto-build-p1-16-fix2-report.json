@@ -1,6 +1,5 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: F1, F2 and F3 are all still open. No new money, tenant or sign-in/permission finding.",
   "head": "938a1fcd82547c883754b551ed003e42eade0627",
   "pinned_head": "0831131bc8fa21bc38438e130bd6ed56b3ce27f2",
   "head_note": "The base branch moved 5 commits past the pinned head (ff279ed8, 98073332, 72386ed1, 39e1a936, 938a1fcd). They change no product code: a header comment in the portal receipt test, one new test in the ledger test file, the builder report and the fix2 report. I judged 938a1fcd under the rules file's moved-head answer. Two of those files are tests, not documents, so the supervisor may want to check that reading. F1, F2 and F3 are open at both heads.",
@@ -9,25 +8,7 @@
       "finding": "F1",
       "result": "FAIL",
       "command": "python3 -I -c \"import json,collections;d=json.load(open('docs/evidence/cloud-build-p1-16-criteria-map.json'))['items'];n=[i for i in d if not i['existing_titles']['with_row_label_and_requirement_id']];print('rows',len(d),'untitled',len(n),dict(collections.Counter(i['missing']['closer'] for i in n)))\"",
-      "last_line": "rows 58 untitled 52 {'OWNER': 24, 'DOCKER': 8, 'ENG': 12, 'REVIEW': 2, 'HOST': 5, 'BROWSER': 1}. AC1 stays open: 28 rows without a counting title do not wait on an owner. Only G2.5 and G5.2 gained titles in this repair."
-    },
-    {
-      "finding": "F1 (tests of the part that was repaired)",
-      "result": "PASS",
-      "command": "node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
-      "last_line": "# pass 74 # fail 0"
-    },
-    {
-      "finding": "F1 (tests of the part that was repaired)",
-      "result": "PASS",
-      "command": "pnpm --filter backend exec jest src/auth/public-surface-guard-paths.G25.spec.ts --maxWorkers=2",
-      "last_line": "Tests: 2 passed, 2 total"
-    },
-    {
-      "finding": "F1 (tests of the part that was repaired)",
-      "result": "PASS",
-      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/g52-role-dialog-receipt.test.tsx --no-coverage --maxWorkers=2",
-      "last_line": "Tests 14 passed (14)"
+      "last_line": "rows 58 untitled 52 {'OWNER': 24, 'DOCKER': 8, 'ENG': 12, 'REVIEW': 2, 'HOST': 5, 'BROWSER': 1}. AC1 stays open: 28 rows without a counting title do not wait on an owner. Only G2.5 and G5.2 gained titles in this repair. Tests of the repaired part pass: node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs -> # pass 74 # fail 0; pnpm --filter backend exec jest src/auth/public-surface-guard-paths.G25.spec.ts --maxWorkers=2 -> Tests: 2 passed, 2 total; pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/g52-role-dialog-receipt.test.tsx --no-coverage --maxWorkers=2 -> Tests 14 passed (14)."
     },
     {
       "finding": "F2",

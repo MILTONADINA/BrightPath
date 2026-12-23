@@ -1,0 +1,55 @@
+{
+  "verdict": "ACCEPT",
+  "head": "44f81e3f349cc4cb2e8942510d91f431e7daa82a",
+  "compared_with": "d3a378682f93495fe3a07b3ab8bf55bc7d53a4c8",
+  "point": "an in-place edit cannot be outrun by a correction, and a reopened register cannot be overwritten without a reason and the prior value",
+  "criteria": [
+    {
+      "check": "an in-place edit cannot be outrun by a correction",
+      "result": "PASS (tests, and read from the code)",
+      "proof": "The correction names base_version_no and base_status, and refuses if either is stale (attendance-register-correction.service.ts:107-108). The register bump carries the updated_at read before the mark (attendance-register-correction-write.helper.ts:109), and every in-place entry writer advances the register: single, bulk, mark and sync. An edit still in flight at the bump runs Serializable on each of those paths, so it aborts and retries, and the migration trigger then refuses a status change on a corrected mark. That last interleaving needs real PostgreSQL and was not run."
+    },
+    {
+      "check": "a reopened register cannot be overwritten without a reason and the prior value (marks)",
+      "result": "PASS (tests, and read from the code)",
+      "proof": "PATCH to draft matches only a draft, in the UPDATE itself (attendance-records.service.ts:121, attendance-register-update.helper.ts:59). Sync refuses the same move under Serializable (sync-upsert.runners.ts:257) and a changed committed mark (sync-upsert.runners.ts:254). Single and bulk entry writes require correction_reason and write the prior value to audit_logs. Bulk mark refuses any learner already marked. Discard and sync delete remove drafts only. The stored-mark lookup cap now covers records x students (attendance-entry-transaction.helper.ts:50). An upper-case id, which would miss the batch lookup key, is refused earlier by checkEntryRefsInTenant."
+    },
+    {
+      "check": "spec test",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-register-correction.http.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       45 passed, 45 total"
+    },
+    {
+      "check": "the surface compiles",
+      "result": "PASS",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0 (no diagnostics)"
+    },
+    {
+      "check": "unbounded queries",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8281 backend files, 1695 findMany calls, zero unbounded"
+    },
+    {
+      "check": "file sizes",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8233 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "New, read from the code and not run: PATCH /attendance/records/:id still changes the date or notes of a reopened (submitted) register with no reason, and the service writes no audit row for it (auditRegisterApproval records approvals only). A date move frees the original class day, where a new bulk mark could then record different marks. The old marks stay, under the new date. Submitted registers could already be patched this way; reopening extends it to formerly approved ones. It does not cross a tenant or school or bypass a permission, and feature 31 rule 10 speaks of marks, so it does not change the verdict. Decide before reopen is enabled.",
+    "The reasoned in-place edit of a submitted or completed register still overwrites the stored mark, with the prior value only in audit_logs. The builder raised this as an owner question and feature 31 rule 5 states it.",
+    "The stored-mark lookup cap is now records x students, up to 250,000 for a 500-row batch. Rows returned are bounded by stored marks; this is a load question, not a correctness one.",
+    "Join step, as the builder reported: backend/openapi.json and the projections must be regenerated, now including the required base_status. A phone client's 'keep mine' must send it."
+  ],
+  "not_done": [
+    "The failing-before-the-code lines were not reproduced; they are taken from the builder's report. No mutants or probes (owner order).",
+    "The builder's five other specs (register integrity, attendance-9 entry correction, read contract, bulk service, FR-016 legacy leaf) and all sync specs were not run.",
+    "Findings of the first verification other than its two high write-path items were not re-checked (they are ledger rows by the repair brief).",
+    "No Docker, real PostgreSQL, gate section, Flutter or Dart run."
+  ]
+}

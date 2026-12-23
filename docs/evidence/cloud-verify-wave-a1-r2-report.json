@@ -1,0 +1,147 @@
+{
+  "verdict": "FIX",
+  "head": "91eab7a860e1284192cd2edc0165b6fd45eda926",
+  "criteria": [
+    {
+      "point": "1 refusal prompt through the production error filter",
+      "result": "PASS",
+      "command": "remove the invite sentence from the school and the learner refusal message, then: pnpm --filter backend exec jest src/departments/school-records/school-record-refusal-wire.spec.ts (and src/students/learner-records/learner-record-refusal-wire.spec.ts) --maxWorkers=2",
+      "last_line": "untouched head: Tests: 1 passed, 1 total (each); mutant: Tests: 1 failed, 1 total (each)"
+    },
+    {
+      "point": "1 governed reader, shared SQL fragment: tenant, school, ended, effective-from",
+      "result": "PASS",
+      "command": "one predicate replaced in place, one mutant at a time, file restored and sha256-checked, then: pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/conversation-recipient-directory.repo-contract.test.ts --maxWorkers=2 | pnpm --filter backend exec jest -c jest.repo-contract.config.js src/record-boundaries/messages/message-class-audience.repo-contract.test.ts --maxWorkers=2 | pnpm --filter backend exec jest src/hod/subject-assignments/subject-assignment.in-force.sql.spec.ts --maxWorkers=2",
+      "last_line": "every listed predicate failed a test. effective_from, ended and the class school tie fail on rows; the four tenant predicates, the holder school tie, the per-school DISTINCT ON and published_at fail ONLY the SQL-text spec (both contract tests stay green). publication.organization_id = version.organization_id survives, but migration 20261223001500 lines 77-79 (composite foreign key) make it redundant"
+    },
+    {
+      "point": "1 governed reader, conversation recipients (guardian, teacher, head of department)",
+      "result": "FAIL",
+      "command": "one predicate replaced in place, one mutant at a time, file restored and sha256-checked, then: pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/conversation-recipient-directory.repo-contract.test.ts --maxWorkers=2 and every spec that touches the helper: FR-028.BP-MESSAGE-DIRECT-001, FR-028.revoked-history, fr-001-search-history-visibility, notification.service --maxWorkers=2",
+      "last_line": "SURVIVED, no test fails: guardian branch school tie (line 194); teacher branch section tenant (302); head of department subject tenant (420) and section tenant (425)"
+    },
+    {
+      "point": "1 governed reader, class audience (sender assigned to class)",
+      "result": "FAIL",
+      "command": "one predicate replaced in place, one mutant at a time, file restored and sha256-checked, then: pnpm --filter backend exec jest -c jest.repo-contract.config.js src/record-boundaries/messages/message-class-audience.repo-contract.test.ts --maxWorkers=2 and every spec that touches the helper: FR-025.BP-MESSAGE-CLASS-001, FR-025.class-audience, message-audience-helpers.cov, message-audience-revalidate.helper, record-boundaries-message-send.services --maxWorkers=2",
+      "last_line": "SURVIVED, no test fails: class tie (line 102), school tie (103), sender identity (104). The only contract test admits one sender and refuses nobody"
+    },
+    {
+      "point": "1 approver recheck inside the write (school record and learner record)",
+      "result": "PASS",
+      "command": "remove the in-transaction isNamedApprover block, then: pnpm --filter backend exec jest -c jest.repo-contract.config.js backend/src/departments/school-records/approver-recheck.repo-contract.test.ts --maxWorkers=2 (and the learner-records one)",
+      "last_line": "untouched head: Tests: 1 passed, 1 total (each); mutant: Tests: 1 failed, 1 total (each)"
+    },
+    {
+      "point": "1 spec_map AC3 no database function or view reads an old table",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/conversation-recipient-directory.repo-contract.test.ts --maxWorkers=2; git grep -l \"staff_departments\\|staff_subject_assignments\" -- supabase/migrations",
+      "last_line": "Tests: 4 passed, 4 total (includes the planted-reader control); no policy on another table reads either old table"
+    },
+    {
+      "point": "1 spec_map AC5 no cast or suppression added",
+      "result": "PASS",
+      "command": "git diff 7a0113f30a..91eab7a860 -- backend/src, added lines searched for as any, as unknown as, eslint-disable, ts-ignore, ts-expect-error, skip, only, todo",
+      "last_line": "no match"
+    },
+    {
+      "point": "1 spec_map W1 W2 W3 aggregate module, catalogue entries, both connected together",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/wiring/wave-a1.wiring.module.spec.ts --maxWorkers=2; pnpm --filter backend exec jest src/release-catalogue/fragments/wave-a1.entries.spec.ts --maxWorkers=2; then one mutant each",
+      "last_line": "untouched head: Tests: 4 passed and 2 passed; mutants: LearnerRecordsModule removed, 3 failed of 4; list entry removed from the fragment, 1 failed of 2; one entry dropped from the shared spread, 1 failed of 4"
+    },
+    {
+      "point": "2 the two caller-supplied school_id fields",
+      "result": "PASS",
+      "command": "read src/departments/school-records/school-record.lifecycle.ts lines 66-83, 152-172, 263-279; pnpm --filter backend exec jest src/departments/school-records/department-membership.spec.ts --maxWorkers=2",
+      "last_line": "declared selectors: publish asks the named approver at that school before any read (161-166); list requires a drafting-port school or the named approver (268-279) before the query, which is predicated on tenant, school and family (281-290)"
+    },
+    {
+      "point": "2 the ten writes, each scoped on the server",
+      "result": "PASS",
+      "command": "read write by write. 1-3 school drafts (department-membership.controller.ts:39-43, subject-assignment.controller.ts:42-46, milestone-definition.controller.ts:42-46): actor from the verified principal; school-record.lifecycle.ts:69-83 drafting port + active staff at tenant+school+user; 99-126 insert carries tenant+school. 4-6 school publishes (same controllers, 46-54 / 49-57 / 49-57): lifecycle.ts:161-166 named approver before any read; 229-244 find by id+tenant+school+family; 195-213 recheck in the transaction, insert carries tenant+school. 7-9 learner drafts (learner-record.controller.ts:77-97): learner-records.service.ts:48-55 school from the server grant; 64-76 student by tenant+school; learner-record-content.helper.ts references by tenant (those tables have no school column); 80 and learner-record-next-version.helper.ts by tenant+school+family+record+student; 84-99 insert carries tenant+school. 10 learner publish (learner-record.controller.ts:98-113): learner-record-publication.service.ts:39-42 by id+tenant+family; 48-57 named approver at the version school; 69-106 newer-version read, recheck and insert carry tenant+school",
+      "last_line": "all ten written rows take tenant and school from the server or from a proven selector. One pre-check read before two of the drafts is not school-scoped: see the existingRow finding"
+    },
+    {
+      "point": "3 no real profile or manifest admits any of the 14; release answers not admitted",
+      "result": "PASS",
+      "command": "git grep for the 14 operation ids over all tracked files; pnpm --filter backend exec jest <each of the three *.routes.spec.ts and learner-record-release.spec.ts> --maxWorkers=2; plus a temporary HTTP probe (not kept): NODE_ENV=production, real ReleaseAuthorityModule and both release guards, no boot policy, auth guard overridden to allow",
+      "last_line": "ids appear only in the catalogue fragment, the literal copy and docs/evidence/b86-wave-a1-owner-list.json. Route specs: Tests: 6, 3, 3 and 6 passed (catalogue RELEASE.OPERATION.DISABLED, request RELEASE_AUTHORITY_UNAVAILABLE). Probe: 14 of 14 answered 503 RELEASE_AUTHORITY_UNAVAILABLE, authority gate calls 14, domain calls 0"
+    },
+    {
+      "point": "4 nothing else is enabled",
+      "result": "PASS",
+      "command": "git diff --stat 7a0113f30a..91eab7a860 -- backend/src/release-authority backend/src/release-catalogue; read the diffs of app.module.ts, activities/departments/students modules and the new migrations",
+      "last_line": "catalogue: 458 insertions, 0 deletions, no release-authority file changed. app.module.ts adds the wiring import; Students and Activities modules import LearnerRecordsModule (its routes are refused above). New tables grant nothing to anon or authenticated; drafting ports refuse everyone and none of the wave families is in APPROVER_FAMILIES"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/record-boundaries/messages/message-class-audience.helper.ts",
+      "line": 104,
+      "severity": "medium",
+      "what": "Point 1. In isSenderAssignedToClass the governed EXISTS loses its sender identity (line 104), school (103) or class (102) predicate and every test stays green. Without line 104, any sender passes for a class that has any published assignment. The code on this head is correct; nothing guards it. Fix: in message-class-audience.repo-contract.test.ts add refusals for another staff member, another school and another class."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-recipient-directory.helper.ts",
+      "line": 194,
+      "severity": "medium",
+      "what": "Point 1. governed.organization_id = child.organization_id can be removed with no failing test, although the builder reports a school-tie mutant as red (that one is the tie inside the shared fragment). No database constraint ties an enrolment section to the student school, so the state it guards can exist. Same survival for the tenant predicates of the teacher and head of department branches (lines 302, 420, 425). Fix: seed those foreign rows and assert they are not offered."
+    },
+    {
+      "kind": "tenant",
+      "file": "backend/src/hod/hod-delegate-membership.helper.ts",
+      "line": 63,
+      "severity": "medium",
+      "what": "School boundary. The governed delegate lookup filters staff by tenant, user, deleted_at and the governed ids, but not organization_id = department.organization_id, unlike the legacy query above it (line 35); governedMemberships does not tie the holder to the record school either, and a staff transfer moves staff.organization_id without ending records. Temporary migrated-database probe (not kept): publish a membership at school A, admit both a legacy and a governed member, move the governed member staff row to school B. Legacy then answers NotFoundException; governed still ADMITS. A stored delegation confers the department permissions only if the person also holds a role row at school A. Latent today: no governed membership can yet be drafted or approved. Fix: add the organization_id predicate and a transferred-staff test."
+    },
+    {
+      "kind": "tenant",
+      "file": "backend/src/departments/school-records/school-record.lifecycle.ts",
+      "line": 90,
+      "severity": "low",
+      "what": "School boundary, one-bit read. draft() calls rules.existingRow (tenant predicate only) before the school-scoped rules.check, so a school A drafter who knows a school B staff id and department id learns whether school B holds that row. Temporary migrated-database probe (not kept): drafter of school A drafts staff_id and department_id of school B: SCHOOL_RECORD.NOT_FOUND; insert that staff_departments row; same request: SCHOOL_RECORD.EXISTING_ROW_UNRECONCILED. Same ordering for subject assignments (subject-assignment.service.ts, existingRow by tenant; read, not probed). SR-AC4 passes because it seeds no old row for the foreign pair. Latent today: drafting refuses everyone. Fix: run rules.check before rules.existingRow."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/departments/school-records/school-record.lifecycle.ts",
+      "line": 273,
+      "severity": "low",
+      "what": "list() admits a drafting-port holder with no active-staff check, unlike draft() (74-83). The school is still server-proven. Settle it when a grant source is bound."
+    },
+    {
+      "file": "backend/src/hod/subject-assignments/subject-assignment.in-force.sql.ts",
+      "line": 24,
+      "severity": "low",
+      "what": "Tenant predicates, holder school tie, per-school DISTINCT ON, holder deleted_at and published_at are guarded only by assertions on SQL text. Add row-level cases."
+    },
+    {
+      "file": "backend/src/hod/subject-assignments/subject-assignment.in-force.sql.ts",
+      "line": 28,
+      "severity": "low",
+      "what": "The family predicate can be removed with no failing test (not on the brief list)."
+    },
+    {
+      "file": "backend/src/messages/conversation-recipient-directory.helper.ts",
+      "line": 303,
+      "severity": "low",
+      "what": "is_active on the governed section joins (303, 426) and the head of department subject and department ties (419, 422) can be removed with no failing test. 422 is permission scope: add a second department."
+    },
+    {
+      "file": "docs/evidence/b86-wave-a1-r2-report.json",
+      "line": 1,
+      "severity": "info",
+      "what": "The builder report says the school tie, ends, effective_from and tenant mutants each admitted the case they guard. That holds only for some occurrences; see the two point 1 findings."
+    }
+  ],
+  "not_done": [
+    "Booted release authority with a signed profile that omits the 14: needs a signed boot policy for the whole application; the probe used an unbooted authority.",
+    "Real PostgreSQL regression and the merge path: needs Docker.",
+    "Lock-wait race between an approver revocation and a publish: PGlite has one connection.",
+    "W5 approver family census: censusFamilies is not in this branch and the builder temporary spec was not committed.",
+    "AC6 coverage run and the full backend suite: outside the fixed list (one covering file per command)."
+  ]
+}

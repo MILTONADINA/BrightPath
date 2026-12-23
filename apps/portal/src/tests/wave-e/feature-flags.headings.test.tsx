@@ -26,6 +26,6 @@ describe('FeatureFlagsManager heading order', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'All Feature Flags' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'About Feature Flags' })).toBeTruthy();
     const result = await axe(container);
-    expect(result.violations.filter((violation) => violation.id === 'heading-order')).toEqual([]);
+    expect(result.violations.filter((violation: { id: string }) => violation.id === 'heading-order')).toEqual([]);
   });
 });

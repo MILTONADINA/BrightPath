@@ -702,6 +702,18 @@ describe('FR-071a AS-R6-AC1 the invitation-path owner, with no role label', () =
 
   it('claims a slug and a domain', async () => {
     const who = await invited();
+    // Platform creation already holds the tenant's one slug: release it first.
+    const held = await prisma.tenant_slug_claims.findFirstOrThrow({
+      where: {
+        tenant_id: who.tenantId,
+        state: { in: ['reserved', 'confirmed'] },
+      },
+      select: { id: true },
+    });
+    await ok(
+      `/platform/tenants/${who.tenantId}/slug-claims/${held.id}/release`,
+      { intent_id: randomUUID() },
+    );
     expect((await claimSlug(who.tenantId)).status).toBe(201);
     await ok(`/platform/tenants/${who.tenantId}/domain-claims`, {
       domain: `school-${randomUUID().slice(0, 8)}.example`,
@@ -766,7 +778,13 @@ describe('FR-071a AS-R6-AC2 who the owner path refuses', () => {
         select: { archived_at: true },
       }),
     ).resolves.toEqual({ archived_at: null });
-    // The other tenant's path is refused outright.
-    expect((await claimSlug(theirs.tenantId)).status).toBe(403);
+    // Another tenant in the path answers like a tenant that does not exist.
+    const theirPath = await claimSlug(theirs.tenantId);
+    const unknownPath = await claimSlug(randomUUID());
+    expect([theirPath.status, theirPath.body.code]).toEqual([
+      unknownPath.status,
+      unknownPath.body.code,
+    ]);
+    expect(theirPath.status).toBe(404);
   });
 });

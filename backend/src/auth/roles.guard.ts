@@ -46,6 +46,7 @@ import {
   SnapshotUnavailableError,
 } from './request-authorization-snapshot.helper';
 import { ErrorCode } from '../common/errors/error-codes';
+import { admitRecordedTenantOwner } from './role-grants/recorded-owner-route.helper';
 
 /**
  * BP-ERROR-CONTRACT-001 (feature 25 FR-002/FR-004): a role refusal carries
@@ -207,6 +208,16 @@ export class RolesGuard implements CanActivate {
     // Derive the effective tenant STRICTLY from the JWT. Never fall back to a
     // client-supplied value.
     const tenantId = jwtTenantId;
+
+    // Feature 30 FR-071a: on a route that declares it, the live recorded owner
+    // of this tenant needs no role label. The checks above still apply.
+    const owner = await admitRecordedTenantOwner(
+      { reflector: this.reflector, prisma: this.prisma },
+      context,
+      request,
+      { userId, tenantId: tenantMismatch ? undefined : tenantId },
+    );
+    if (owner) return true;
 
     // INV-TENANCY-002: the snapshot keeps the SCHOOL each capability comes
     // from, not just the role (rows read with distinct role+organization_id in

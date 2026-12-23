@@ -206,17 +206,33 @@ export const foreignTenantSchool = {
   tenant_id: '00000000-0000-4000-8000-000000000901',
 };
 
-/** The caller's school and the foreign one, matched on id AND tenant. */
+/** A school of the caller's tenant that is no longer operational. */
+export const closedSchool = {
+  id: '00000000-0000-4000-8000-000000000904',
+  tenant_id: ctx.tenantId,
+  is_active: false,
+};
+
+/** The three schools a school proof can meet: matched on id, tenant, activity. */
 function schoolDirectory() {
   const rows = [
-    { id: ctx.organizationId, tenant_id: ctx.tenantId },
-    foreignTenantSchool,
+    { id: ctx.organizationId, tenant_id: ctx.tenantId, is_active: true },
+    { ...foreignTenantSchool, is_active: true },
+    closedSchool,
   ];
   return {
     findFirst: jest.fn(
-      async ({ where }: { where: { id?: string; tenant_id?: string } }) =>
+      async ({
+        where,
+      }: {
+        where: { id?: string; tenant_id?: string; is_active?: boolean };
+      }) =>
         rows.find(
-          (row) => row.id === where.id && row.tenant_id === where.tenant_id,
+          (row) =>
+            row.id === where.id &&
+            row.tenant_id === where.tenant_id &&
+            (where.is_active === undefined ||
+              row.is_active === where.is_active),
         ) ?? null,
     ),
   };

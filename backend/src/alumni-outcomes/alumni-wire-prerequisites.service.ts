@@ -39,6 +39,7 @@ export class AlumniWirePrerequisitesService {
 
   async publish(ctx: AlumniOutcomesContext, id: string) {
     await this.admit(ctx);
+    await this.proveSchool(ctx);
     return withHeldApprover(this.approvers, (approvers) =>
       serializableStep(this.prisma, (tx) =>
         publishWirePrerequisite(tx, ctx, id, approvers, this.clock()),
@@ -57,8 +58,9 @@ export class AlumniWirePrerequisitesService {
 
   /**
    * FR-018 school proof: a tenant-wide role scope passes any organization id,
-   * so the id is proven to be an operational school of the caller's tenant.
-   * Publish needs no second proof here: its approver check reads the school.
+   * so every path proves, before its first read, that the id is an operational
+   * school of the caller's tenant. The refusal is the missing-draft answer.
+   * The approver check of publish asks a different question: who may approve.
    */
   private async proveSchool(ctx: AlumniOutcomesContext): Promise<void> {
     const school = await operationalSchoolExists(

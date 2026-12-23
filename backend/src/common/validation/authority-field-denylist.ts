@@ -383,13 +383,13 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni-outcomes/alumni-wire-prerequisites.service.ts AlumniWirePrerequisitesService.proveSchool (after the RolesGuard scope check, draft requires operationalSchoolExists in the caller tenant before any read or write, else ALUMNI.EVIDENCE.UNAVAILABLE)',
+        'alumni-outcomes/alumni-wire-prerequisites.service.ts AlumniWirePrerequisitesService.proveSchool (after the RolesGuard scope check, operationalSchoolExists in the caller tenant comes first, before any read or write, else ALUMNI.EVIDENCE.UNAVAILABLE)',
     },
   'alumni-outcomes/dto/alumni-outcomes-wire-prerequisite.dto.ts::AlumniWirePrerequisitePublishDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni-outcomes/governed-evidence/wire-prerequisite-steps.ts publishWirePrerequisite (reads only a draft of this tenant and leaf, then assertNamedApprover: the school-named grant requires an active school of the caller tenant before any write)',
+        'alumni-outcomes/alumni-wire-prerequisites.service.ts AlumniWirePrerequisitesService.proveSchool (the operational-school proof comes first, before the draft is read; publishWirePrerequisite then asks separately who may approve)',
     },
   'alumni-outcomes/dto/alumni-outcomes-wire.dto.ts::AlumniOutcomesInitiateWireDto.organization_id':
     {

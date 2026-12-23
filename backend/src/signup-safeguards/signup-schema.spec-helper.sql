@@ -16,6 +16,7 @@
 --   signup_safeguard_continuations    PROVISIONING owner: self sign-up person ceremony
 --   signup_safeguard_trial_decisions  CONTROL_PLANE owner: platform operators
 --   signup_safeguard_audit            CONTROL_PLANE owner: platform sign-up audit
+--   signup_safeguard_sms_spends       PROVISIONING owner: self sign-up abuse controls
 BEGIN;
 
 CREATE TABLE public.signup_safeguard_policies (

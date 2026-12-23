@@ -1,0 +1,84 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the release fence holds (a to d pass), but the admitting case fakes the capability source, and in real wiring the only offer of the variant, GET /settings/locale-policy, answers 403 to a grant holder, so the school still cannot publish a level structure through the product.",
+  "head": "ddfdfb1173911f9e338bc462b39fe0373f94f494",
+  "base_compared": "c2d77b06ce (current dev head and merge base)",
+  "criteria": [
+    {
+      "id": "a",
+      "result": "PASS",
+      "detail": "Two code paths read institution_schema_variants and both are fenced. (1) admittedVariant, backend/src/locale-policy/locale-policy-level-structure.helper.ts:78-92, withholds at :83 before admitVariantForInstitution. Its four callers are level create and supersede (locale-policy-level-structure-effects.helper.ts:43, :97) and subject create and supersede (locale-policy-subject-effects.helper.ts:43, :93). (2) variantsForInstitution, backend/src/settings/locale-policy.helper.ts:72-80, filters at :80. A search of backend/src, supabase, deploy, scripts and apps/portal/src found no import path, raw query, edge function or other writer of level structures or subject versions. The marker is provisional-schema-variants.ts:25: NODE_ENV anything but development or test, or VERCEL=1, or VERCEL_ENV set, withholds. Subject archive (no new row, no variant read), reads of already adopted structures and a replay of a stored intent are not gated; none of them is a new adoption or an offer."
+    },
+    {
+      "id": "b",
+      "result": "PASS",
+      "detail": "The only change for an unlisted row is the predicate at provisional-schema-variants.ts:26-31 returning false: admittedVariant builds the same object, and the view maps the same rows with the same truncated value (locale-policy.helper.ts:92 is computed from the unfiltered rows). The list matches exactly on kind, code and version."
+    },
+    {
+      "id": "c",
+      "result": "PASS",
+      "detail": "git diff --name-only c2d77b06ce..HEAD -- docs/product is empty. Nine files change: five backend, three deploy/selfhost, one features file."
+    },
+    {
+      "id": "d",
+      "result": "PASS",
+      "detail": "deploy/selfhost/seed.sh:65-71 sets the flag only for an exact development or test answer from the backend container; unset, unknown or not running sends none (:93). The insert sits inside \\if :{?seed_provisional_variant} (deploy/selfhost/seed/synthetic-seed.sql:372-380) and no other seed row changes. The base and practice-release compose files run NODE_ENV=production, staging runs development. psql runs with -X, so no psqlrc can define the variable. Static check of the SQL against migration 20261110124451 lines 39-53: kind, status, decision and ON CONFLICT (kind, code, version) all satisfy the table; bp_uuid(22, 1) is unused elsewhere. Not run against a database."
+    },
+    {
+      "id": "mutants",
+      "result": "PASS",
+      "detail": "One run each of the VR-1 spec, file restored, tree clean after. List membership replaced by true: 9 failed, 21 passed. Strict marker replaced by NODE_ENV === 'production': 6 failed, 24 passed. View filter removed: 3 failed, 27 passed. Note: isReleaseRestrictedRuntime returns boolean, so '!== false' and '=== true' are equivalent and no test can tell them apart."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "HIGH",
+      "id": "F1",
+      "title": "The variant is offered only by a route that admits nobody, and the spec hides it with a faked capability source",
+      "evidence": [
+        "backend/src/locale-policy/locale-policy.VR-1.provisional-variant.route.spec.ts:71-72 replaces LocalePolicyCapabilityService with a fake returning [SCHOOL]. No test in this piece has a grant-only holder, which the binding admitting-case rule requires, and bar point 2 names a faked port as failing.",
+        "locale.policy.read is not role-held (locale-policy-capability.guard.ts:28), so locale-policy-capability.service.ts:40 calls schoolsHolding, which returns [] at school-capability-schools.helper.ts:31 because SCHOOL_CAPABILITIES is Object.freeze({}) (school-capability.catalogue.ts:9). The same holds for the level structure list (academic.level.read). Both are unchanged on feature/shared-capability-grant-reader-20261223.",
+        "One-off probe, not committed, every guard and the capability source real, grant-only school administrator plus a stored named grant for both ids, NODE_ENV=test: POST /academic/level-structures 201; GET /settings/locale-policy 403; GET /academic/level-structures 403.",
+        "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:184 renders the create form only when the list read succeeds, and takes variants only from the settings view (:77). Both are 403, so no first version can be created on the screen."
+      ],
+      "origin": "The 403s predate this piece and are not a leak (they admit nobody). The faked source in the new spec is this piece's.",
+      "required": "In the VR-1 spec, run the open-runtime cases with the real LocalePolicyCapabilityService over stored grant rows (the create passes that way today). Then either bind a holder for the settings view and the list, or report them as missing_bindings and owner_questions and do not claim the school can publish its structure. Who holds these two reads is an authorization decision, not one for this verifier."
+    }
+  ],
+  "six_points": {
+    "item": "A school of type school publishes a level structure with the neutral variant",
+    "1_real_route_or_screen": "PARTLY: real controllers over HTTP; no routed screen.",
+    "2_stored_holder_in_real_wiring": "NOT HELD: create admits a stored role grant (probe only); the offer and the list admit nobody; the piece's spec fakes the source.",
+    "3_screen_asks_an_emitted_BP_id": "NOT VERIFIED: no screen changes.",
+    "4_admitting_record_written_by_product_routes": "NOT VERIFIED for the role grant; no chain found for the two named reads.",
+    "5_way_in": "Entry exists (nav-bound-screens.ts:35, Class Levels), unchanged; the screen behind it cannot create (F1).",
+    "6_needed_record_producible_through_product": "NOT HELD: the variant row comes from seed SQL only, by ruling BM-092, and no working product read gives its id."
+  },
+  "spec_tests": [
+    { "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.provisional-variant.route.spec.ts --maxWorkers=2 --coverage=false", "last_line": "Tests:       30 passed, 30 total" },
+    { "command": "node --test deploy/selfhost/tests/synthetic-seed.test.mjs", "last_line": "# pass 34, # fail 0" },
+    { "command": "node --test deploy/selfhost/tests/seed-platform-grantee.test.mjs", "last_line": "# pass 4, # fail 0" }
+  ],
+  "checks": {
+    "backend_type_check": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8335 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "The brief's '38 of 38 seed tests' is two files: synthetic-seed.test.mjs (34) and seed-platform-grantee.test.mjs (4).",
+    "Nothing enforces 'the list is empty before main' (no script or workflow names it). Emptying the list while a database still holds the seeded row would offer it there; remove the row together with the entry, unless the owner admits it.",
+    "seed.sh asks the backend container but writes the db container; with a BP_DB_CONTAINER override they could belong to different stacks. Operator override only, and VR-1 still withholds in a restricted runtime.",
+    "LevelStructuresPage.tsx:195 shows 'No variant is available for this institution type yet.' when the settings view read fails (INV-TRUTH-001). Predates this piece; for the screens work."
+  ],
+  "not_done": [
+    "The seed SQL was not run against a database (BM-119).",
+    "The '9 red first' claim was not replayed from the earlier commit.",
+    "No VERCEL marker case was run; the shared isReleaseRestrictedRuntime was read only.",
+    "Six-point items 3 and 4 were not verified.",
+    "No sibling spec, gate section or Docker run."
+  ],
+  "method_notes": [
+    "The work was done in a separate git worktree because the repository's command guard refuses git checkout with a start point.",
+    "One probe beyond the spec tests was run to test F1 in real wiring, then deleted."
+  ]
+}

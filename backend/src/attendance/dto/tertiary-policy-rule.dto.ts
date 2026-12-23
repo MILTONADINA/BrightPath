@@ -16,6 +16,7 @@ import {
   TertiaryAttendanceDecisionPageQueryDto,
   TertiaryPageMetaDto,
 } from './tertiary-attendance-decisions.dto';
+import { IsRuleValues } from './tertiary-rule-values.validator';
 
 const WITH_OFFSET = /(Z|[+-]\d{2}:\d{2})$/;
 
@@ -41,6 +42,7 @@ export class TertiaryDraftRuleDto {
     description: 'The institution values, read by the parser of the kind',
   })
   @IsObject()
+  @IsRuleValues()
   rule!: Record<string, unknown>;
 }
 
@@ -94,4 +96,5 @@ export class TertiaryRuleViewDto {
 export class TertiaryRulePageDto {
   @ApiProperty({ type: [TertiaryRuleViewDto] }) data!: TertiaryRuleViewDto[];
   @ApiProperty({ type: TertiaryPageMetaDto }) meta!: TertiaryPageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

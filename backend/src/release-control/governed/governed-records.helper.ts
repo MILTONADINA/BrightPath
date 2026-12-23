@@ -17,6 +17,7 @@ export interface GovernedView {
 export interface GovernedPage {
   items: GovernedView[];
   nextCursor: string | null;
+  pagination: 'LIVE_KEYSET';
 }
 
 export interface DraftCommand {

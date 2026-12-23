@@ -33,4 +33,8 @@ export class GovernedPageDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   nextCursor!: string | null;
+
+  /** Cursor over the record id: rows drafted meanwhile may appear anywhere. */
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

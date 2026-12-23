@@ -116,7 +116,8 @@ export class TertiaryRuleLifecycleService {
         select: RULE_VIEW,
         ...tertiaryCursorArgs(limit, query.cursor),
       });
-      return tertiaryPage(rows.map(ruleView), limit);
+      const page = tertiaryPage(rows.map(ruleView), limit);
+      return { ...page, pagination: 'LIVE_KEYSET' };
     });
   }
 }

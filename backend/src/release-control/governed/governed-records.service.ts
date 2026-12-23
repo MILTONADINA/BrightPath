@@ -119,6 +119,7 @@ export class GovernedRecords {
     return {
       items,
       nextCursor: rows.length > limit ? items[items.length - 1].id : null,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

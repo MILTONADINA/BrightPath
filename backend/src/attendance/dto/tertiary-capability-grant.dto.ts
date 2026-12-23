@@ -75,4 +75,5 @@ export class TertiaryCapabilityGrantPageDto {
   @ApiProperty({ type: [TertiaryCapabilityGrantViewDto] })
   data!: TertiaryCapabilityGrantViewDto[];
   @ApiProperty({ type: TertiaryPageMetaDto }) meta!: TertiaryPageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

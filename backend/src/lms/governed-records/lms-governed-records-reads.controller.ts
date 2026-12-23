@@ -28,6 +28,7 @@ import {
 } from '../../common/validation/response-projection';
 import { LmsLifecycleScope } from '../lms-lifecycle-scope.service';
 import { LmsHistoryQueryDto, LmsSchoolQueryDto } from '../lms-lifecycle.dto';
+import { LmsChainIdPipe } from './lms-chain-id.pipe';
 import { LmsGovernedRecordsReads } from './lms-governed-records-reads.service';
 import {
   LMS_GOVERNED_FAMILIES,
@@ -36,6 +37,7 @@ import {
 import { LmsGovernedRecordViewDto } from './lms-governed-records.dto';
 
 const FAMILY = new ParseEnumPipe(LMS_GOVERNED_FAMILIES);
+const CHAIN = new LmsChainIdPipe();
 
 /** For the family's named approver; history pages hold at most 100 rows. */
 @ApiTags('LMS Governed Records')
@@ -72,7 +74,7 @@ export class LmsGovernedRecordsReadsController {
   async current(
     @Req() req: AuthenticatedRequest,
     @Param('family', FAMILY) family: GovernedFamily,
-    @Param('chainId') chainId: string,
+    @Param('chainId', CHAIN) chainId: string,
     @Query() query: LmsSchoolQueryDto,
   ): Promise<LmsGovernedRecordViewDto> {
     const actor = await this.scope.resolve(req, query.schoolId);
@@ -87,7 +89,7 @@ export class LmsGovernedRecordsReadsController {
   async history(
     @Req() req: AuthenticatedRequest,
     @Param('family', FAMILY) family: GovernedFamily,
-    @Param('chainId') chainId: string,
+    @Param('chainId', CHAIN) chainId: string,
     @Query() query: LmsHistoryQueryDto,
   ): Promise<LmsGovernedRecordViewDto[]> {
     const actor = await this.scope.resolve(req, query.schoolId);
@@ -101,7 +103,7 @@ export class LmsGovernedRecordsReadsController {
   async version(
     @Req() req: AuthenticatedRequest,
     @Param('family', FAMILY) family: GovernedFamily,
-    @Param('chainId') chainId: string,
+    @Param('chainId', CHAIN) chainId: string,
     @Param('version', ParseIntPipe) version: number,
     @Query() query: LmsSchoolQueryDto,
   ): Promise<LmsGovernedRecordViewDto> {

@@ -147,7 +147,8 @@ export class TertiaryGrantLifecycleService {
         select: GRANT_VIEW,
         ...tertiaryCursorArgs(limit, query.cursor),
       });
-      return tertiaryPage(rows.map(grantView), limit);
+      const page = tertiaryPage(rows.map(grantView), limit);
+      return { ...page, pagination: 'LIVE_KEYSET' };
     });
   }
 }

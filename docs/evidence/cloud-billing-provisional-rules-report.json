@@ -10,7 +10,7 @@
       "clause": "features/feature-93 PBR-1 (FR-008, FR-011)",
       "test": "billing-provisional-rules.spec.ts :: 'PBR-1: a term-billed trial that ends inside a term' (7); billing-provisional.repo-contract.test.ts :: 'PBR-1: replaces exactly the whole-term amount check', 'stores a pro-rata term period', 'the database refuses a pro-rata amount that does not follow'",
       "red": "BILLING_TERM_CALENDAR_UNPUBLISHED (all 7 unit tests; chain: Expected: \"resolved\" Received: \"BILLING_TERM_CALENDAR_UNPUBLISHED\")",
-      "green": "Tests: 215 passed, 215 total (unit); Tests: 26 passed, 26 total (migration chain)",
+      "green": "Tests: 214 passed, 214 total (unit); Tests: 26 passed, 26 total (migration chain)",
       "code": "billing-period-policy.helper.ts:57 (proRata); billing-term-price.helper.ts:70-78; billing-period.store.ts termContaining; supabase/migrations/20261223093000_platform_billing_provisional_rules.sql:14-40"
     },
     {
@@ -18,14 +18,14 @@
       "clause": "features/feature-93 PBR-2 (FR-008)",
       "test": "billing-provisional-rules.spec.ts :: 'PBR-2: an early payment locks count and price only when paid'; billing-canonical-handoff.spec.ts :: 'PBR-2: an early payment through canonical renewal and collection'; billing-provisional.repo-contract.test.ts :: 3 'PBR-2' tests",
       "red": "Expected length: 0 Received length: 1 (preparing stored a period); Expected substring: \"BILLING_EXCESS_CHARGE\" Received message: \"BILLING_PAYMENT_UNVERIFIED\"; amountMinor expected \"400000\" (2000 learners), the frozen 1-learner figure was charged",
-      "green": "Tests: 215 passed, 215 total (unit); Tests: 26 passed, 26 total (migration chain)",
+      "green": "Tests: 214 passed, 214 total (unit); Tests: 26 passed, 26 total (migration chain)",
       "code": "billing-quote.helper.ts:45 (quoteTrial), :78 (applyQuotePayment); billing-quote.store.ts; billing-period.service.ts:76, :134; migration :43-"
     },
     {
       "criterion": "PBR-3",
       "clause": "features/feature-93 PBR-3 (FR-007)",
       "test": "none committed: not built. Temporary probe, removed after the run: two tests, both failed.",
-      "red": "billing: Received promise rejected instead of resolved, [Error: BILLING_SCHOOL_SUBSCRIPTION_CONFLICT]; canonical renewal, second school same window: 409 SUBSCRIPTION.TRANSITION_REFUSED refusals [\"TERM_NOT_CONTIGUOUS\"]",
+      "red": "command: pnpm --filter backend exec jest src/platform-billing/zz-rule3-probe.spec.ts --maxWorkers=2; last line: Tests: 2 failed, 2 total. billing: Received promise rejected instead of resolved, [Error: BILLING_SCHOOL_SUBSCRIPTION_CONFLICT]; canonical renewal, second school same window: 409 SUBSCRIPTION.TRANSITION_REFUSED refusals [\"TERM_NOT_CONTIGUOUS\"]",
       "green": "none",
       "code": "unchanged: billing-period.store.ts:39; backend/src/subscriptions/lifecycle/saas-renewal.service.ts:106 (out of lane)"
     },
@@ -34,7 +34,7 @@
       "clause": "features/feature-93 PBR-4 (FR-008, FR-014)",
       "test": "saas-collection.paid-until.spec.ts :: 'moves forward in order and never back, still recording the older settlement'",
       "red": "expect(received).toEqual(expected): after settling the older term the period began \"2027-01-31T00:00:00.000Z\" and ended \"2027-02-28\" instead of ending \"2027-03-31\"",
-      "green": "Tests: 215 passed, 215 total",
+      "green": "Tests: 214 passed, 214 total",
       "code": "backend/src/subscriptions/lifecycle/saas-collection.service.ts:160"
     },
     {
@@ -42,7 +42,7 @@
       "clause": "features/feature-93 PBR-5 (FR-010)",
       "test": "billing-provisional-rules.spec.ts :: 'PBR-5: a lapsed trial school pays the current period' (3)",
       "red": "toMatchObject: - \"standing\": \"full\" (received read_only) after paying the current period",
-      "green": "Tests: 215 passed, 215 total",
+      "green": "Tests: 214 passed, 214 total",
       "code": "billing-payment.helper.ts:40 (endsTrialLapse), :95; billing-standing.helper.ts:33-41"
     }
   ],
@@ -94,7 +94,7 @@
   "migrations": [
     {
       "file": "supabase/migrations/20261223093000_platform_billing_provisional_rules.sql",
-      "what": "Replaces the period amount check; adds platform_billing_quotes and platform_billing_quote_charges (RLS, no browser grants, service_role SELECT/INSERT only, append-only). Not purely additive: it drops one check constraint. No stored row is changed."
+      "what": "Replaces the period amount check; adds platform_billing_quotes and platform_billing_quote_charges (RLS, no browser grants, service_role SELECT/INSERT only, append-only). Not purely additive: it drops one check constraint. No stored row is changed. The dropped name (platform_billing_periods_snapshot_check7) was confirmed on PGlite only; if a real database named it differently, the statement fails and the migration's own transaction applies nothing."
     }
   ],
   "changed_assertions": [
@@ -133,22 +133,66 @@
     "method": "One mutant at a time, original bytes restored after each.",
     "result": "21 of 21 killed. One database probe first survived (whole-term amount) and was made self-consistent, then killed it.",
     "list": [
-      "round down", "part day dropped", "pro rata for a start with no trial", "no pro rata", "charge not recorded",
-      "amount mismatch pays", "quote evidence unchecked", "every prepare a new quote", "quote reuse window dropped",
-      "no recovery", "old debts still block", "ended period counts", "paid-until moves back",
-      "db: formula", "db: billed days", "db: term days", "db: term amount", "db: monthly", "db: no trial",
-      "db: term start not earlier", "db: nulls pass"
+      "round down",
+      "part day dropped",
+      "pro rata for a start with no trial",
+      "no pro rata",
+      "charge not recorded",
+      "amount mismatch pays",
+      "quote evidence unchecked",
+      "every prepare a new quote",
+      "quote reuse window dropped",
+      "no recovery",
+      "old debts still block",
+      "ended period counts",
+      "paid-until moves back",
+      "db: formula",
+      "db: billed days",
+      "db: term days",
+      "db: term amount",
+      "db: monthly",
+      "db: no trial",
+      "db: term start not earlier",
+      "db: nulls pass"
     ]
   },
   "checks": [
-    { "command": "jest src/platform-billing src/subscriptions/lifecycle src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts", "last_line": "Tests: 215 passed, 215 total" },
-    { "command": "jest -c jest.repo-contract.config.js src/platform-billing src/subscriptions/lifecycle", "last_line": "Tests: 26 passed, 26 total" },
-    { "command": "pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit 0" },
-    { "command": "pnpm --filter backend exec eslint (changed TypeScript files)", "last_line": "no lint problem" },
-    { "command": "pnpm --filter backend exec eslint src/platform-billing/billing-provisional-runner.mjs", "last_line": "Parsing error: not found by the project service (the same on the base runner billing-repair-runner.mjs)" },
-    { "command": "node scripts/check-spec-traceability.mjs, security-inventories.mjs --check, check-role-reachability.mjs, check-tenancy-invariants.mjs", "last_line": "exit 0, as on the base" },
-    { "command": "node scripts/check-migration-order.mjs --base d366ff9a, check-migration-only-ddl.mjs", "last_line": "PASS" },
-    { "command": "node scripts/check-migration-rls.mjs, check-migration-review.mjs, check-domain-persistence-contract.mjs, check-restore-note-dependencies.mjs --check", "last_line": "exit 1 as on the base; none names the new migration or tables" }
+    {
+      "command": "jest src/platform-billing src/subscriptions/lifecycle src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts",
+      "last_line": "Tests: 214 passed, 214 total"
+    },
+    {
+      "command": "jest -c jest.repo-contract.config.js src/platform-billing src/subscriptions/lifecycle",
+      "last_line": "Tests: 26 passed, 26 total"
+    },
+    {
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint (changed TypeScript files)",
+      "last_line": "no lint problem"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/platform-billing/billing-provisional-runner.mjs",
+      "last_line": "Parsing error: not found by the project service (the same on the base runner billing-repair-runner.mjs)"
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs, security-inventories.mjs --check, check-role-reachability.mjs, check-tenancy-invariants.mjs",
+      "last_line": "exit 0, as on the base"
+    },
+    {
+      "command": "node scripts/check-migration-order.mjs --base d366ff9a, check-migration-only-ddl.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "command": "node scripts/check-migration-rls.mjs, check-migration-review.mjs, check-domain-persistence-contract.mjs, check-restore-note-dependencies.mjs --check",
+      "last_line": "exit 1 as on the base; none names the new migration or tables"
+    },
+    {
+      "command": "node scripts/check-new-table.mjs --base d366ff9a",
+      "last_line": "both new tables: S1-S4, S6, S7 PASS; S5 (Prisma model) FAIL, schema.prisma is out of lane; the other failures are whole-repo gates that already fail on the base"
+    }
   ],
   "commits": [
     "3b7211b2 Write the five provisional billing money rules into feature 93",
@@ -159,12 +203,13 @@
     "9b5e0135 Make the whole-term amount probe consistent so only its own check refuses it",
     "a6cf43d3 Keep the provisional billing migration static so the migration review can read it",
     "9d6e90fd State what PBR-2 does with a refused term and what PBR-4 does not cover",
-    "49c087fd Fold the in-order control into the paid-until test so it fails without the code"
+    "49c087fd Fold the in-order control into the paid-until test so it fails without the code",
+    "76c1595e Wire the paid-until test through the testing module instead of casts"
   ],
   "owner_must_add": [
     {
       "for": "PBR-3",
-      "change": "1) New migration: nullable school_id on subscription_terms. 2) saas-renewal.service.ts:90-106 and lifecycle/dto/saas-lifecycle.dto.ts: take school_id, judge contiguity (previousEnd) by that school's latest term while term_no stays per subscription; saas-renewal-replay.helper.ts findExistingTerm likewise. 3) Decide the subscription current_period dates for several schools. 4) Then in billing: drop the platform_billing_accounts primary key on subscription_id, key period uniqueness and the no-overlap exclusion by (tenant_id, school_id, subscription_id), read renewalFacts per school, pass school_id from the adapter. 5) Prisma models."
+      "change": "1) New migration: nullable school_id on subscription_terms. 2) saas-renewal.service.ts:90-106 and lifecycle/dto/saas-lifecycle.dto.ts: take school_id, judge contiguity (previousEnd) by that school's latest term while term_no stays per subscription; saas-renewal-replay.helper.ts findExistingTerm likewise. 3) Decide the subscription current_period dates for several schools. 4) Then in billing: drop the platform_billing_accounts primary key on subscription_id, key period uniqueness and the no-overlap exclusion by (tenant_id, school_id, subscription_id), read renewalFacts per school, pass school_id from the adapter. 5) Prisma models. 6) The contiguity input the policy judges is in backend/src/common/graph-workflow-account-release-recovery-policy-helper.ts:277-289 (previousEnd); the caller must pass the school's own previous end."
     },
     {
       "for": "PBR-2",
@@ -173,6 +218,10 @@
     {
       "for": "PBR-2",
       "change": "Wiring: a charge made against a quote must be bound to periodId = offer.id and effectId = offer.effectId; openForTrialPayment no longer returns a period. An operator surface must show platform_billing_quote_charges and platform_billing_excess_charges: a charge whose term canonical renewal refuses is recorded only there."
+    },
+    {
+      "for": "PBR-2",
+      "change": "Before a real provider is admitted: platform_billing_quote_charges is unique on provider_ref alone. Add merchant_account_id to that key, because two merchant accounts can issue the same reference."
     }
   ],
   "not_done": [
@@ -180,7 +229,9 @@
     "A quote made before a trial is extended stays payable; only canonical contiguity guards the old start.",
     "Docker canonical backend verification, /verify battery, whole backend suite and coverage, semgrep ratchet (not installed), the R124 PostgreSQL regression.",
     "No concurrency proof on real PostgreSQL for quote payments; migration-chain tests run on PGlite with stand-in canonical services (the real services are covered on the in-memory fixture).",
-    "Independent review: the advisor call timed out at the design stage.",
-    "No real payment provider, price list or calendar; no route or release admission."
-  ]
+    "No real payment provider, price list or calendar; no route or release admission.",
+    "Independent review by a separate person or session: not obtained. No design-stage review (the advisor call timed out); one advisor review of the finished work ran, and its findings were report corrections."
+  ],
+  "commits_note": "The commits that add and correct this report follow these.",
+  "tenant_predicates": "The quote and charge queries carry tenant and school predicates (the list query also subscription). Term-calendar lookups are by country: the calendar is a global reference table with no tenant column. A chain test checks that another tenant sees no quote and cannot use its charge."
 }

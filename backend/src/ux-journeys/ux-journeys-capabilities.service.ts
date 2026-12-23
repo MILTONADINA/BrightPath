@@ -53,11 +53,13 @@ export class UxJourneysCapabilitiesService {
     tenantId: string | null,
     userId: string,
     query: UxJourneysCapabilitiesQueryDto,
+    actingSchoolId: string | null = null,
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { releaseState, published, granted } = await this.admission(
       tenantId,
       userId,
       query.surface,
+      actingSchoolId,
     );
     const admitted = projectNavigation({
       releaseState,
@@ -103,6 +105,7 @@ export class UxJourneysCapabilitiesService {
     tenantId: string | null,
     userId: string,
     surface: DeliverySurface,
+    actingSchoolId: string | null,
   ): Promise<Admission> {
     if (tenantId === null) {
       const platform = await this.catalogue.currentPlatform();
@@ -132,7 +135,12 @@ export class UxJourneysCapabilitiesService {
       published: catalogue.published,
       granted:
         catalogue.releaseState === 'ADMITTED'
-          ? await this.grants.grantedOperations(tenantId, userId, surface)
+          ? await this.grants.grantedOperations(
+              tenantId,
+              userId,
+              surface,
+              actingSchoolId,
+            )
           : new Set<string>(),
     };
   }

@@ -297,6 +297,37 @@ export async function capabilitiesHeldAt(
   return held;
 }
 
+/**
+ * DISPLAY ONLY, never an admission decision: which catalogued capabilities a
+ * screen may show the person at this school, those needing a second factor
+ * included, because the screen appears first and the act demands the step-up
+ * (FR-072b). Every act is still decided by holdsCapability. Only the capability
+ * projection adapters may import this.
+ */
+export function capabilitiesVisibleAt(
+  tenantId: string,
+  organizationId: string,
+  principalId: string,
+  now: Date,
+  tx: CapabilityHoldingClient,
+): Promise<string[]> {
+  return capabilitiesHeldAt(
+    tenantId,
+    organizationId,
+    principalId,
+    now,
+    tx,
+    true,
+  );
+}
+
+/** The registered requirement a catalogue row is released under, if it names one. */
+export function releaseRequirementOf(capability: string): string | undefined {
+  if (!isSchoolCapability(capability)) return undefined;
+  const row = SCHOOL_CAPABILITIES[capability] as { requirement?: string };
+  return row.requirement;
+}
+
 type CapabilityRequest = Parameters<typeof requestGrantPrincipalId>[0] &
   Parameters<typeof requestTenantId>[0];
 

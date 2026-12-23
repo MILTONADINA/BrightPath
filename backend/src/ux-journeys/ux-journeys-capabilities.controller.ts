@@ -1,4 +1,15 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Logger,
+  Optional,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { requestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
+import { isImpersonatedRequest } from '../common/request-identity';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -23,7 +34,12 @@ import { UxJourneysCapabilitiesService } from './ux-journeys-capabilities.servic
 @Controller('me')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UxJourneysCapabilitiesController {
-  constructor(private readonly capabilities: UxJourneysCapabilitiesService) {}
+  private readonly logger = new Logger(UxJourneysCapabilitiesController.name);
+
+  constructor(
+    private readonly capabilities: UxJourneysCapabilitiesService,
+    @Optional() private readonly prisma?: PrismaService,
+  ) {}
 
   @Get('capabilities')
   // Every authenticated principal may read its OWN projection; the answer is
@@ -39,11 +55,33 @@ export class UxJourneysCapabilitiesController {
   @ApiOkResponse({ type: UxJourneysCapabilityProjectionDto })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 429, description: 'Too many requests' })
-  project(
+  async project(
     @Query() query: UxJourneysCapabilitiesQueryDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { tenantId, userId } = uxJourneysViewerOf(req);
-    return this.capabilities.project(tenantId, userId, query);
+    const school = await this.actingSchool(req);
+    return school
+      ? this.capabilities.project(tenantId, userId, query, school)
+      : this.capabilities.project(tenantId, userId, query);
+  }
+
+  /**
+   * FR-009a: the session's leaf school, from the request snapshot. None for an
+   * impersonated session or a tenant-less principal. A snapshot that cannot be
+   * taken answers none, so no named capability is shown.
+   */
+  private async actingSchool(
+    req: AuthenticatedRequest,
+  ): Promise<string | null> {
+    if (!this.prisma || !req.user?.tenant_id || isImpersonatedRequest(req))
+      return null;
+    try {
+      const snapshot = await requestAuthorizationSnapshot(this.prisma, req);
+      return snapshot?.leafSchoolId ?? null;
+    } catch {
+      this.logger.warn('projection_acting_school_unavailable_total');
+      return null;
+    }
   }
 }

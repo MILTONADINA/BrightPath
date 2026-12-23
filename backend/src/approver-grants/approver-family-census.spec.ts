@@ -70,14 +70,14 @@ describe('census of the families asked for (FR-029)', () => {
         declare function requireNamedApprover(port: Port, school: string, family: string): void;
         export function ask(port: Port, kind: 'workload' | 'browse', yes: boolean) {
           void port.isNamedApprover('s', yes ? 'quiz.policy' : 'quiz.rules', 'p');
-          requireSchoolNamedApprover({ family: \`tertiary.policy.\${kind}\` });
+          requireSchoolNamedApprover({ family: \`tertiary.rules.\${kind}\` });
           requireNamedApprover(port, 's', 'report_cards');
         }`,
       }).failures,
     ).toEqual([
       "module.ts:5 unlisted 'quiz.rules'",
-      "module.ts:6 unlisted 'tertiary.policy.browse'",
-      "module.ts:6 unlisted 'tertiary.policy.workload'",
+      "module.ts:6 unlisted 'tertiary.rules.browse'",
+      "module.ts:6 unlisted 'tertiary.rules.workload'",
       "module.ts:7 unlisted 'report_cards'",
     ]);
   });

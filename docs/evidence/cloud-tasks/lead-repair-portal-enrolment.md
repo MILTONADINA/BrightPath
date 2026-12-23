@@ -87,3 +87,10 @@ change). Report `verdict`, `red`, `green`, `gates_on_head`, `dev_reds`, `lane`, 
 
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it (OpenAPI with
 `pnpm --filter backend swagger:export` where a route or DTO changes), in their own commit.
+
+## Gate sections (CTO 12-23, binding; supersedes any list of single sections above)
+
+Run EVERY section of `scripts/ci-local-gates.sh` that the piece's changed files feed and that needs no Docker. Whenever the
+piece adds or changes a file under `backend/src`, that is at least the three ratchets [36] (every backend suite reaches
+product), [43] (every table is defined in a migration) and [44] (no source-only proof). List each section's last line in
+your report. A red the piece causes is a failure; add no baseline, allow or exception entry.

@@ -87,7 +87,7 @@ if the register no longer has the bytes it had when this text was drafted:
 | File | sha256 |
 | --- | --- |
 | `docs/evidence/owner-cells-packet-20261223/cells.patch` | `51ba3e3e489c6f99ebfa52baea3891d05b79f98cc3a1589093aeb918c14dfba4` |
-| `docs/evidence/owner-cells-packet-20261223/rebind.patch` | `c892c912a439175e8ff9e816e699b0f9a362eeca6990f35e44ad80cf4238586a` |
+| `docs/evidence/owner-cells-packet-20261223/rebind.patch` | `2e12962f3582b014db9f60c5f813143f0990b01694e2d170759d89cce8acfc75` |
 | `docs/evidence/owner-cells-packet-20261223/refresh-coverage-pin.py` | `446cda96aba2ede2c9ffc580f8e0e5f59fa3722cbcf71d922f7c201b60b03c1b` |
 | `docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py` | `68540346a3a1d8ede511b51b8e40edc98f7d03f52c6a4e7ed7fb3e9a5bee7e5e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (before cells.patch)` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |

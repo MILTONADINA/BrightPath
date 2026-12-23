@@ -225,3 +225,55 @@ index c78fbb8079..d117466e42 100644
    OUT_JSON,
    OUT_MD,
  ];
+diff --git a/scripts/owner-cells-packet.test.mjs b/scripts/owner-cells-packet.test.mjs
+index 46841b3803..087e1dabe6 100644
+--- a/scripts/owner-cells-packet.test.mjs
++++ b/scripts/owner-cells-packet.test.mjs
+@@ -10,7 +10,7 @@ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { execFileSync, spawnSync } from 'node:child_process';
+ import { createHash } from 'node:crypto';
+-import { chmodSync, cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
++import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+ import { dirname, join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+@@ -158,6 +158,25 @@ const REBOUND_SINCE_PACKET = [
+   'docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md',
+ ];
+ 
++// Register row 17 (OWNER-CELLS-ROW17) later changed these files; with its signed
++// receipt present, the fixture takes their bytes from the dev commit before it.
++const ROW17_RECEIPT = 'docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md';
++const ROW17_BASE = 'd01e226abb3c63be429a51431a91cff1d52d1ce9';
++const REBOUND_BY_ROW17 = [
++  REGISTER,
++  'backend/src/common/full-platform-coverage-register.ts',
++  'backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts',
++  'backend/src/locale-policy/locale-policy-operations.catalogue.ts',
++  'backend/src/locale-policy/locale-policy.FR-008.spec.ts',
++  'backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts',
++  'backend/src/release-authority/runtime-operation-admission.helper.spec.ts',
++  'docs/product/BLUEPRINT_RECONCILIATION_TASKS.json',
++  'docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json',
++  'docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md',
++  'docs/product/release-profiles/k14-tools/reconcile.py',
++  'features/feature-24-locale-policy.md',
++];
++
+ // The pre-patch, unsigned bytes of this working tree: if the packet is already
+ // applied here, the fixture reverses it and restores the draft Status line.
+ function fixture() {
+@@ -177,6 +196,12 @@ function fixture() {
+     mkdirSync(join(repo, dirname(file)), { recursive: true });
+     cpSync(join(root, file), join(repo, file));
+   }
++  if (existsSync(join(root, ROW17_RECEIPT))) {
++    for (const file of REBOUND_BY_ROW17) {
++      writeFileSync(join(repo, file),
++        execFileSync('git', ['show', `${ROW17_BASE}:${file}`], { cwd: root, env, maxBuffer: 2 ** 26 }));
++    }
++  }
+   const register = readFileSync(join(repo, REGISTER), 'utf8').split('\n');
+   if (registerHunk(PATCH).added.every((line) => register.includes(line))) {
+     // Backend Prettier wrapped three expressions after the owner bound the packet.

@@ -1,7 +1,6 @@
 import { Global, INestApplication, Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { Prisma } from '@prisma/client';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,6 +24,7 @@ import { ConversationsCrudService } from './conversations-crud.service';
 import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
 import { ConversationMessageVersionsService } from './conversation-message-versions.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { messageReplayView } from './message-replay-view.helper';
 
 jest.mock(
   '../common/capabilities/durable-process-release-comms.capabilities',
@@ -587,5 +587,64 @@ describe('restricted message: retained version history', () => {
     });
 
     expect(page.data[0].content).toBe('restricted text');
+  });
+});
+
+describe('restricted message: the replay view itself', () => {
+  const answer = {
+    id: SEEDED,
+    content: 'restricted text',
+    contentType: 'text',
+    attachmentUrl: SIGNED,
+  };
+
+  it('projects a cached body that carries no envelope', async () => {
+    const prisma = buildPrisma();
+    prisma.restricted.add(SEEDED);
+
+    const view = await messageReplayView(prisma as never, TENANT, answer);
+
+    expect(view).toEqual({
+      id: SEEDED,
+      content: '',
+      contentType: 'moderated',
+      attachmentUrl: null,
+    });
+  });
+
+  it('answers with the version an upheld appeal restored', async () => {
+    const prisma = buildPrisma();
+    prisma.comm_message_reports.findMany.mockResolvedValue([
+      { id: 'report-1', message_id: SEEDED },
+    ]);
+    Object.assign(prisma, {
+      comm_moderation_remedies: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            report_id: 'report-1',
+            target_ref: 'v-1',
+            checked_at: new Date('2026-11-12T00:00:00Z'),
+          },
+        ]),
+      },
+    });
+    prisma.conversation_message_versions.findMany.mockResolvedValue([
+      {
+        id: 'v-1',
+        message_id: SEEDED,
+        content_sanitized: 'restored text',
+        created_at: new Date('2026-11-11T00:00:00Z'),
+      },
+    ]);
+
+    const view = await messageReplayView(prisma as never, TENANT, answer);
+
+    expect(view).toEqual({ ...answer, content: 'restored text' });
+  });
+
+  it('refuses a replay without a tenant', async () => {
+    await expect(
+      messageReplayView(buildPrisma() as never, undefined, answer),
+    ).rejects.toThrow('Tenant context required');
   });
 });

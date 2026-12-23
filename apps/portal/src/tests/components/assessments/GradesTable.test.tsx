@@ -69,7 +69,7 @@ function refusal(status: number, code: string): AxiosError {
 type Answer = (params: Record<string, unknown>) => Promise<unknown>;
 
 /** Route the transport mock by path; each answer may be overridden per test. */
-function server(answers: { assessments?: Answer; published?: Answer; scale?: Answer } = {}) {
+function server(answers: { assessments?: Answer; published?: Answer } = {}) {
   get.mockImplementation((url: string, options?: { params?: Record<string, unknown> }) => {
     const params = options?.params ?? {};
     if (url === '/assessments') {
@@ -79,7 +79,7 @@ function server(answers: { assessments?: Answer; published?: Answer; scale?: Ans
       return answers.published?.(params) ?? Promise.resolve({ data: page([row(LEARNER_A)]) });
     }
     if (url === '/grading/scale/effective') {
-      return answers.scale?.(params) ?? Promise.resolve({ data: SCHOOL_BANDS });
+      return Promise.resolve({ data: SCHOOL_BANDS });
     }
     // The retired list read: were it still called, it would hand back rows the
     // published projection never offered.
@@ -203,24 +203,23 @@ describe('GradesTable — published grades (FR-019-AC-001)', () => {
     }
   });
 
-  // INV-CONTRACT-006: the badge is the school's band, or no band at all.
-  it("badges a mark with the tenant's own band label", async () => {
+  // The row carries no letter or percentage, so the list derives none. The
+  // server mock would hand the school's bands to a list that asked for them.
+  it('shows only projection fields: no derived letter or percentage, no scale read', async () => {
     server();
     wrap(<GradesTable searchQuery="" />);
     await choose('Midterm');
-    // 70/100 is MERIT on this school's ladder; the old private ladder said "B".
-    expect(await screen.findByText('MERIT')).toBeInTheDocument();
-    expect(screen.queryByText('B')).toBeNull();
-  });
+    await screen.findByText(LEARNER_A);
 
-  it('shows the percentage — never an invented letter — when no scale is available', async () => {
-    server({ scale: () => Promise.reject(refusal(503, 'DEPENDENCY.UNAVAILABLE')) });
-    wrap(<GradesTable searchQuery="" />);
-    await choose('Midterm');
-
-    expect(await screen.findByText('70%')).toBeInTheDocument();
-    expect(screen.queryByText('B')).toBeNull();
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Learner',
+      'Version',
+      'Score',
+    ]);
+    await waitFor(() => expect(screen.getAllByRole('cell')).toHaveLength(3));
     expect(screen.queryByText('MERIT')).toBeNull();
+    expect(screen.queryByText('70%')).toBeNull();
+    expect(get.mock.calls.map(([url]) => url)).not.toContain('/grading/scale/effective');
   });
 });
 

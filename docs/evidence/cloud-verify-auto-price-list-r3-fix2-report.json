@@ -40,7 +40,7 @@
       "finding": "F6",
       "result": "FAIL",
       "command": "grep -n PlatformPricingModule backend/src/app.module.ts; pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2",
-      "last_line": "no hit: the module is not registered, so no price list route exists in the running application. 'Tests: 1 failed, 2 passed, 3 total' (FR-008 publishes the schema of every @ProjectedResponse DTO; Received: undefined). The repair brief's 'Done means registered' rule is not met."
+      "last_line": "no hit: the module is not registered, so no price list route exists in the running application. 'Tests: 1 failed, 2 passed, 3 total' (FR-008 publishes the schema of every @ProjectedResponse DTO; Received: undefined). The operation catalogue check passes (see F1), but the AppModule import that the finding asks for is missing and the projected-response spec is red."
     }
   ],
   "findings": [
@@ -124,6 +124,7 @@
     { "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2", "last_line": "Tests: 6 passed, 6 total" },
     { "command": "pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2", "last_line": "Tests: 1 failed, 2 passed, 3 total (this piece, F6)" },
     { "command": "pnpm --filter backend exec jest src/auth/role-grants/role-grant-rebinding.spec.ts --maxWorkers=2", "last_line": "Tests: 2 failed, 11 passed, 13 total (one from this piece, see follow_ups)" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "# tests 15 # pass 15 # fail 0 # skipped 0" },
     { "command": "node --test scripts/check-migration-rls.test.mjs", "last_line": "# tests 71 # pass 70 # fail 1 (this piece, F1)" }
   ],
   "regression_result": "Not clean: the piece causes the three red files above. The piece's own proofs and src/platform-pricing specs pass.",
@@ -146,6 +147,7 @@
     "No staging or hosted service; no HTTP end to end through AppModule (module not registered)",
     "The F1 owner patch was not applied or re-tried",
     "The files, finance and deployment-cron specs that the repair report names only as gate-section evidence were not run",
+    "Also named in the repair report as gate or script evidence and not run here: backend-build-catalogue.test.mjs (needs a backend build), shrink-only-ratchet.test.mjs and feature-flags-overrides.SEC-116.http.spec.ts",
     "No MCP tool, connector or documentation lookup was called"
   ]
 }

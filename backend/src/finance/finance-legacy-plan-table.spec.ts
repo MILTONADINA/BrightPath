@@ -1,21 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import * as ts from 'typescript';
 import { upsertPlatformPlanAggregate } from '../platform/platform-plan-catalog-write.helper';
-
-/** A name in code or in a string; comments are not parsed into nodes. */
-function reachesLegacyTable(text: string): boolean {
-  const visit = (node: ts.Node): boolean =>
-    ((ts.isIdentifier(node) ||
-      ts.isStringLiteralLike(node) ||
-      ts.isTemplateHead(node) ||
-      ts.isTemplateMiddleOrTemplateTail(node)) &&
-      /\bsubscription_plans\b/i.test(node.text)) ||
-    (ts.forEachChild(node, visit) ?? false);
-  return visit(
-    ts.createSourceFile('source.ts', text, ts.ScriptTarget.Latest, true),
-  );
-}
+import { reachesLegacyTable } from './finance-legacy-plan-table.helper';
 
 /** Feature 19 FR-034: nothing reads or writes the legacy table. */
 function sources(dir: string): string[] {

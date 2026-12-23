@@ -2,7 +2,7 @@
   "verdict": "FIX",
   "verdict_line": "FIX wave-n-fix1 at 9b16a50fde: F5 and F6 are not fixed; F1, F2, F3, F4, F7, F8 hold. [36] PASS, [43] PASS, [44] PASS, own tests PASS (149 files, 1767 tests, 0 failed), [17] RED (restore notes, caused by the piece), so this head is not joinable.",
   "head": "9b16a50fdeb226dc942d32e48ef9cb8a84f0630f",
-  "gates_on_head": "red: [[17]: 1362/1364 migration tests, the 2 failures are restore-note dependency tests (caused by the piece, see follow_ups); the Docker-only PostgreSQL proofs did not run]; green: [[36], [43], [44]]",
+  "gates_on_head": "red: [[17]: 1362/1364 migration tests, the 2 failures are restore-note dependency tests; also red on 0d8a5ea14c (inferred: the repair changed no migration or note); caused by the piece, not by the repair; the Docker-only PostgreSQL proofs did not run]; green: [[36], [43], [44]]",
   "summary": "The repair closed the six findings it claimed closed, each shown to fail when its repair is removed. F5 and F6 are still red, as the repair report itself says. Both are gates [72] and [93], which the O83 merge bar does not list; they are still listed findings, so the brief's rule gives FIX. No new money, tenant or sign-in finding. Nothing was admitted, enabled or activated.",
   "criteria": [
     {
@@ -56,8 +56,8 @@
     {
       "finding": "regression",
       "result": "PASS",
-      "command": "one jest command per file, --maxWorkers=2: every learner-membership test file, wiring wave-n, app.module, the censuses the builder report names, and every backend spec that reads openapi.json or operation-catalogue.json; node docs/evidence/b86-wave-n-persistence.mjs; backend tsc --noEmit; eslint on the repair's changed files",
-      "last_line": "FILES=149 TESTS=1767 FAILED=0, no skipped or todo; persistence: 6 PASS lines over 738 migrations; tsc exit 0; eslint no errors. No suppression, cast, skip, baseline or floor change in the repair (the one it.skip( hit is text inside a parser fixture)."
+      "command": "one jest command per file, --maxWorkers=2: every learner-membership test file, wiring wave-n, app.module, the censuses the builder report names, and every backend spec that reads openapi.json or operation-catalogue.json; node docs/evidence/b86-wave-n-persistence.mjs; backend tsc --noEmit; eslint on the repair's changed files; node docs/evidence/module-progression-persistence.mjs",
+      "last_line": "FILES=149 TESTS=1767 FAILED=0, no skipped or todo; persistence: 6 PASS lines over 738 migrations; tsc exit 0; eslint no errors. No suppression, cast, skip, baseline or floor change in the repair (the one it.skip( hit is text inside a parser fixture). module-progression-persistence.mjs exit 0, last line: PASS J165 direct authenticated policy-intent access refused."
     },
     {
       "finding": "changed_assertions",
@@ -99,7 +99,7 @@
       "file": "scripts/migration-review-declarations.json",
       "line": 0,
       "severity": "medium",
-      "what": "Gate [17] red, blocks a join. Three R1 problems: the restore note of 20261110124426_30_principal_capabilities_grants.sql must revert first 20261222171000; that of 20261110124505_learner_membership_transitions.sql must revert first 20261222105000 and 20261223060700. The repair changed no migration or note, so it was red on 0d8a5ea14c too; the three migrations are not on 584e3b74ee or origin/dev."
+      "what": "Gate [17] red, blocks a join. Three R1 problems: the restore note of 20261110124426_30_principal_capabilities_grants.sql must revert first 20261222171000; that of 20261110124505_learner_membership_transitions.sql must revert first 20261222105000 and 20261223060700. The repair changed no migration or note, so it was red on 0d8a5ea14c too; the three migrations are not on 584e3b74ee or origin/dev. Who added them: 20261223060700 is the wave builder's own; 20261222105000 and 20261222171000 come from the piece's base commits (3e033fa22f, 4bc12fc84a)."
     },
     {
       "file": "backend/src/approver-grants",
@@ -111,7 +111,7 @@
       "file": "backend/src/learner-membership/progression-policy-author.helper.ts",
       "line": 19,
       "severity": "low",
-      "what": "Owner question. d91975722d widens draft, list and read to school-named approvers; the earlier report asked for an owner pick and the builder took it. It is bounded as probed, approval still needs a second named person, and the routes stay disabled. Default if the owner does not confirm: revert d91975722d."
+      "what": "Owner question. d91975722d widens draft, list and read to school-named approvers; the earlier report asked for an owner pick and the builder took it. It is bounded as probed, approval still needs a second named person, and the routes stay disabled. Left as built; reverting d91975722d undoes it."
     },
     {
       "file": "backend/src/learner-membership/progression-policy-publication.helper.ts",

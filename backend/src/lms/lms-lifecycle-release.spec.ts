@@ -75,6 +75,13 @@ it('release sentinel census: covers all 36 lifecycle routes', () => {
   expect(routes).toHaveLength(36);
 });
 
+/** Catalogued DISABLED (J184, J185, J187): feature 67 FR-013, feature 69 FR-002. */
+const catalogued = (path: string) => path.startsWith('/lms/governed/');
+
+it('release sentinel census: eight of them are catalogued', () => {
+  expect(routes.filter(({ path }) => catalogued(path))).toHaveLength(8);
+});
+
 it.each(routes)(
   'release sentinel $title is refused',
   async ({ controller, handler, path }) => {
@@ -90,6 +97,14 @@ it.each(routes)(
     const method =
       RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number];
     expect(catalogue.bindingOf(context)).toBe(`${method} /api/v1${path}`);
+    if (catalogued(path)) {
+      // The operation guard defers a compiled entry to manifest admission;
+      // no manifest admits it, so the catalogue gate still refuses it.
+      await expect(catalogue.evaluate(context)).resolves.toMatchObject({
+        verdict: { allow: false, code: 'RELEASE.OPERATION.DISABLED' },
+      });
+      return;
+    }
     await expect(guard.canActivate(context)).rejects.toMatchObject({
       response: { code: 'RELEASE.OPERATION.DISABLED' },
     });

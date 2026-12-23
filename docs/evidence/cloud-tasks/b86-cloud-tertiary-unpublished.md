@@ -1,9 +1,11 @@
 # b86 cloud: Portal tertiary registration, grading and transcript calls that no backend route serves
 
-Base branch: BASE_BRANCH
+HELD, DO NOT LAUNCH: a Mac lane has changed files in this lane today (portal bindings 1 and wiring wave E). Re-check against its branch once it has joined the batch.
+
+Base branch: chore/b85-cloud-base-20261222
 Deliver by pushing ONE new branch named feature/cloud-tertiary-unpublished-20261222 cut from the base branch; never push to dev, main or the base branch; open no pull request; merge nothing.
 
-Read docs/evidence/cloud-tasks/b86-cloud-RULES.md first.
+Read docs/evidence/cloud-tasks/b86-cloud-RULES.md first (on branch chore/b86-cloud-briefs-20261222).
 
 Earlier work: the course registration screen already refuses self-registration with a "Coming soon" note; the wrappers and hooks behind it remain.
 
@@ -68,7 +70,7 @@ Run one at a time; the type check once, at the end. If another existing test cov
 
 Commit `docs/evidence/cloud-tertiary-unpublished-report.json` on your branch: verdict (DONE or PARTIAL); spec_map with criterion, clause, test, red, green, code; changed_assertions; commits; owner_must_add (anything an owner of shared files must do); not_done.
 
-## RAG hits (repository references checked by hand at 584e3b74ee)
+## RAG hits (repository references, filled in by hand from the code at 584e3b74ee)
 
 - apps/portal/src/lib/api/tertiary.ts:200
 - apps/portal/src/pages/tertiary/CourseRegistration.tsx:239

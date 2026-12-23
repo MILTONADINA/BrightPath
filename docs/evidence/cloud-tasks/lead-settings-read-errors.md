@@ -1,16 +1,16 @@
 # b86 cloud: Settings screens: an outage looks like "not configured" (email, SSO, admission numbers, country preset, onboarding state)
 
-Base branch: BASE_BRANCH
+Base branch: chore/b85-cloud-base-20261222
 Deliver by pushing ONE new branch named feature/cloud-settings-read-errors-20261222 cut from the base branch; never push to dev, main or the base branch; open no pull request; merge nothing.
 
-Read docs/evidence/cloud-tasks/b86-cloud-RULES.md first.
+Read docs/evidence/cloud-tasks/b86-cloud-RULES.md first (on branch chore/b86-cloud-briefs-20261222).
 
 Earlier work: none found; new work.
 
 ## What exists today (at 584e3b74ee)
 
 - `apps/portal/src/lib/api/settings/integrations.ts:165-172` (email) and `:213-220` (SSO) return `null` on any failure; `apps/portal/src/lib/api/settings/extended.ts:86-94` (SMS), `:130-139` (admission numbers), `:165-172` (two-factor status) do the same.
-- `apps/portal/src/components/integrations/EmailConfigDialog.tsx:47-57`, `SSOConfigDialog.tsx:60-69` and `apps/portal/src/pages/settings/AdmissionNumberSettings.tsx:23-29` then show a blank form, and saving it can overwrite the stored settings.
+- `apps/portal/src/components/integrations/EmailConfigDialog.tsx:47-57`, `SSOConfigDialog.tsx:60-69` and `apps/portal/src/pages/settings/AdmissionNumberSettings.tsx:23-29` then show a blank or default form; saving the SSO or admission number form after such a failure can overwrite the stored settings (email saving is switched off by `EMAIL_INTEGRATION_AVAILABLE`, `integrations.ts:161`: leave that flag alone).
 - `apps/portal/src/lib/api/settings/country-and-signup.ts:65,82,123,151` do the same for country presets, signup intents and onboarding state. `apps/portal/src/components/auth/SetupWizard.tsx:115` then says the country configuration was "not found"; `apps/portal/src/pages/SetupRequired.tsx:121-136` diagnoses "no school" and offers setup recovery.
 
 ## Spec
@@ -75,7 +75,7 @@ Run one at a time; the type check once, at the end. If another existing test cov
 
 Commit `docs/evidence/cloud-settings-read-errors-report.json` on your branch: verdict (DONE or PARTIAL); spec_map with criterion, clause, test, red, green, code; changed_assertions; commits; owner_must_add (anything an owner of shared files must do); not_done.
 
-## RAG hits (repository references checked by hand at 584e3b74ee)
+## RAG hits (repository references, filled in by hand from the code at 584e3b74ee)
 
 - apps/portal/src/lib/api/settings/integrations.ts:165
 - apps/portal/src/lib/api/settings/extended.ts:86

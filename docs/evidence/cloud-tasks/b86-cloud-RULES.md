@@ -1,9 +1,13 @@
 # Rules for every b86 cloud builder
 
-Read `CLAUDE.md` in the repository first, then this file, then your brief. Where your brief is narrower, the brief wins.
+These rules apply to every brief in this folder (`lead-*.md` and `b86-cloud-*.md`). All cloud agents run on Sonnet 5.6 at high effort.
+
+Read `CLAUDE.md` in the repository first, then this file, then your brief. Where your brief is narrower, the brief wins. A brief marked HELD is not to be worked on.
+
+The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base branch. Read them with `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/<file>`; never merge that branch.
 
 ## Delivery
-- Start from the base branch your brief names. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`, or that the base branch contains that commit plus only files under `docs/evidence/cloud-tasks/`. If neither is true, stop and report.
+- Start from `chore/b85-cloud-base-20261222`. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`. If not, stop and report.
 - Cut ONE new branch with the name in your brief. Push only that branch.
 - Never push to dev, main or the base branch. Open no pull request. Merge nothing.
 - Commit small, with clear messages and no attribution lines. Never amend, rebase, reset, force-push or use `--no-verify`.
@@ -14,6 +18,9 @@ Read `CLAUDE.md` in the repository first, then this file, then your brief. Where
 3. Code: write the smallest change that makes it pass, then run it again and keep the passing line.
 - A test that passes before the code proves nothing: fix the test. A test that fails to load or compile is not a failing test.
 - An existing test that asserts the defect (for example "returns null on error", or one that calls a function you were told to remove) is updated to assert the correct behaviour, never deleted without a replacement. List each such change in your report with the old and new assertion.
+
+## Existing tests
+- An existing test file that imports a file you changed, and fails only because it asserted the old behaviour, may be updated even if your lane does not list it. Report it under `changed_assertions`. Never touch a test listed in another brief's lane, and never edit a test whose hash is pinned (a gate or the test's own header says so): report it instead. The backend brief forbids editing any existing spec.
 
 ## Commands
 - One plain command per step. No dense shell expansions, loops or chains.

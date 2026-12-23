@@ -1406,6 +1406,7 @@ export 'package:brightpath_api/src/model/commit_configured_session_dto.dart';
 export 'package:brightpath_api/src/model/commit_copy_loan_dto.dart';
 export 'package:brightpath_api/src/model/commit_mark_dto.dart';
 export 'package:brightpath_api/src/model/commit_tertiary_registration_dto.dart';
+export 'package:brightpath_api/src/model/committed_actor_dto.dart';
 export 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 export 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 export 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';

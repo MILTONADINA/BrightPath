@@ -8,6 +8,10 @@ import { assertLiveProgramEnrollment } from './research-project-enrollment-guard
 import { deleteResearchProject } from './research-project-delete.helper';
 import { academicCalendarDate } from './academic-calendar-day.helper';
 import {
+  assertNoSelfAppointment,
+  assertResearchProjectUpdate,
+} from './research-project-appointment.helper';
+import {
   assertResearchProjectOrganization,
   assertResearchStaffInOrganization,
   RESEARCH_PROJECT_READ_ROLES,
@@ -75,6 +79,10 @@ export class ResearchProjectsService {
         enrollment.organizationId,
       );
     }
+    await assertNoSelfAppointment(this.prisma, tenantId, userId, [
+      dto.supervisor_id,
+      dto.co_supervisor_id,
+    ]);
 
     return this.prisma.research_projects.create({
       data: {
@@ -107,6 +115,8 @@ export class ResearchProjectsService {
       select: {
         id: true,
         student_program_enrollment_id: true,
+        supervisor_id: true,
+        co_supervisor_id: true,
         student_program_enrollments: {
           select: { programs: { select: { organization_id: true } } },
         },
@@ -115,44 +125,12 @@ export class ResearchProjectsService {
     if (!existing) {
       throw new NotFoundException('Research project not found');
     }
-    let organizationId =
-      existing.student_program_enrollments.programs.organization_id;
-    assertResearchProjectOrganization(scope, organizationId);
-    // Same tenant-scope guard as create: validate any client-supplied staff FK
-    // before it reaches the DB (both are optional on update).
-    // The portal always resends student_program_enrollment_id on edit. Only
-    // re-anchor when it changes, and tenant-scope the target enrollment so a
-    // caller cannot move a project onto another tenant's enrollment. The live
-    // student predicate also blocks re-anchoring work to a withdrawn student.
-    if (
-      dto.student_program_enrollment_id &&
-      dto.student_program_enrollment_id !==
-        existing.student_program_enrollment_id
-    ) {
-      const enrollment = await assertLiveProgramEnrollment(
-        this.prisma,
-        tenantId,
-        dto.student_program_enrollment_id,
-      );
-      organizationId = enrollment.organizationId;
-      assertResearchProjectOrganization(scope, organizationId);
-    }
-    if (dto.supervisor_id) {
-      await assertResearchStaffInOrganization(
-        this.prisma,
-        tenantId,
-        dto.supervisor_id,
-        organizationId,
-      );
-    }
-    if (dto.co_supervisor_id) {
-      await assertResearchStaffInOrganization(
-        this.prisma,
-        tenantId,
-        dto.co_supervisor_id,
-        organizationId,
-      );
-    }
+    await assertResearchProjectUpdate(
+      this.prisma,
+      { tenantId, actorId: userId, scope },
+      existing,
+      dto,
+    );
     return this.prisma.research_projects.update({
       where: { id, tenant_id: tenantId },
       data: {

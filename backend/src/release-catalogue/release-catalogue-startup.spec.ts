@@ -292,6 +292,14 @@ describe('FR-003 startup check and excluded-family entries', () => {
       'admissible by requirement id',
       { requirement_id: LIST_A_OPERATION_IDS[0] },
     ],
+    [
+      'admissible as the release TCB requirement',
+      { requirement_id: 'BP-RELEASE-TCB-001' },
+    ],
+    [
+      'admissible as a staging identity row',
+      { requirement_id: 'BP-ACCOUNT-AGE-TRANSITION-001' },
+    ],
   ])(
     'FR-003 startup (ii): refuses an excluded-family entry that is %s',
     (_what, change) => {

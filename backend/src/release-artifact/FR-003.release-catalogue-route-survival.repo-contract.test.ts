@@ -1,23 +1,28 @@
 import 'reflect-metadata';
 import { join, resolve } from 'node:path';
+import { MetadataScanner, type DiscoveryService } from '@nestjs/core';
 import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
-import { IDENTITY_REQUIREMENT_IDS } from '../identity/identity-requirement-gate';
+import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
-import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
-import { ACTIVE_RELEASE_PROFILE } from '../subscriptions/release/release-operation-catalogue';
 import {
   catalogueSurvival,
+  familyRouteOwners,
+  reachableIds,
+  releaseLists,
   type ReleaseBuildView,
-  type ReleaseLists,
-} from './excluded-family-route.spec-helper';
+} from '../release-catalogue/release-catalogue-excluded-family.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import type { ReleaseApplicationNamespace } from './release-artifact.builder';
 import type * as ReleaseArtifactBuilder from './release-artifact.builder';
 import type * as ReleaseArtifactGraph from './release-artifact-graph';
 import type * as FamilyRelease from '../common/department-family-release.helper';
+import type * as CatalogueStartup from '../release-catalogue/release-catalogue-startup.service';
 
 type BuilderModule = typeof ReleaseArtifactBuilder;
 type GraphModule = typeof ReleaseArtifactGraph;
 type FamilyModule = typeof FamilyRelease;
+type StartupModule = typeof CatalogueStartup;
 
 /**
  * Independent verification of feature 13 FR-003 (BP-BLUEPRINT-0160-001),
@@ -39,7 +44,10 @@ const HTTP_BINDING = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|ALL) \//;
 interface Built {
   bindings: Map<string, string>;
   controllers: string[];
+  classes: { prototype: object; name: string }[];
   family: FamilyModule;
+  /** The startup check, loaded beside the family registry it reads. */
+  startup: StartupModule;
 }
 
 /**
@@ -57,6 +65,7 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
   let builder: BuilderModule | undefined;
   let application: ReleaseApplicationNamespace | undefined;
   let family: FamilyModule | undefined;
+  let startup: StartupModule | undefined;
   try {
     jest.isolateModules(() => {
       builder = jest.requireActual<BuilderModule>('./release-artifact.builder');
@@ -67,6 +76,9 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
         jest.requireActual<ReleaseApplicationNamespace>('../app.module');
       family = jest.requireActual<FamilyModule>(
         '../common/department-family-release.helper',
+      );
+      startup = jest.requireActual<StartupModule>(
+        '../release-catalogue/release-catalogue-startup.service',
       );
     });
   } finally {
@@ -90,7 +102,9 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
   return {
     bindings,
     controllers: artifact.controllers.map((c) => c.name),
+    classes: artifact.controllers,
     family: family!,
+    startup: startup!,
   };
 }
 
@@ -133,36 +147,51 @@ function hostedReleaseOperationIds(): string[] {
   return ids.filter((id) => id !== sentinel);
 }
 
-/**
- * Every release list and profile readable inside backend/. The practice and
- * staging generators under deploy/ add only auth, probe and operator ids to
- * these, and the staging loader drops any requirement id it does not know.
- */
-function releaseLists(): ReleaseLists {
-  return {
-    requirementIds: new Set<string>([
-      // Hosted and practice release roots.
-      ...LIST_A_OPERATION_IDS,
-      'BP-RELEASE-TCB-001',
-      // Signed staging manifest (its finance rows are a part of list A).
-      ...IDENTITY_REQUIREMENT_IDS,
-    ]),
-    operationIds: new Set([
-      ...hostedReleaseOperationIds(),
-      ...ACTIVE_RELEASE_PROFILE.enabled_operation_ids,
-    ]),
-  };
-}
+const registryOf = (built: Built) => ({
+  familyControllers: built.family.declaredFamilyControllers(),
+  familyHandlers: built.family.declaredFamilyHandlers(),
+});
 
 function view(release: Built, unrestricted: Built): ReleaseBuildView {
   return {
+    ...registryOf(release),
     unrestricted: unrestricted.bindings,
     release: release.bindings,
-    familyControllers: release.family.declaredFamilyControllers(),
-    familyHandlers: release.family.declaredFamilyHandlers(),
     familyInBuild: (id) =>
       release.family.familyInBuild(id, { NODE_ENV: 'production' }),
   };
+}
+
+/** The unrouted bindings the real startup service reports for `entries`. */
+function startupRefusals(
+  release: Built,
+  entries: readonly CatalogueEntry[],
+): string[] {
+  const discovery = {
+    getControllers: () =>
+      release.classes.map((metatype) => ({
+        metatype,
+        instance: Object.create(metatype.prototype) as object,
+      })),
+  } as unknown as DiscoveryService;
+  const service = new release.startup.ReleaseCatalogueStartupService(
+    discovery,
+    new MetadataScanner(),
+    entries,
+    ['backend'],
+  );
+  try {
+    service.check({ NODE_ENV: 'production' });
+  } catch (error) {
+    // Uncatalogued routes refuse this boot too (MISSING_MAPPING); only the
+    // unrouted entries are compared here.
+    expect(String(error)).toContain('RELEASE.CATALOGUE.REFUSED');
+  }
+  return service
+    .report()!
+    .findings.filter((f) => f.defect === 'UNRECOGNIZED_BINDING')
+    .map((f) => f.subject)
+    .sort();
 }
 
 /** The remaining routes a request for `binding`'s path would reach. */
@@ -195,7 +224,11 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
     );
     expect(catalogued.length).toBeGreaterThan(50);
     const lists = releaseLists();
-    expect(lists.operationIds.has('meta.health.liveness')).toBe(true);
+    // The shared lists reach every id the hosted release root would ship.
+    const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, lists);
+    const hosted = hostedReleaseOperationIds();
+    expect(hosted).toContain('meta.health.liveness');
+    expect(hosted.filter((id) => !reachable.has(id))).toEqual([]);
 
     // Without the BFF switch the only other bindings without a route are
     // the four BffWebSessionController routes and seven ceremony routes
@@ -291,25 +324,63 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
     expect(
       release.controllers.filter((name) => familyControllers.has(name)),
     ).toEqual([]);
-    // Positive control on the real builds: an admissible entry on a real
-    // family route is refused.
-    const familyRoutes = lost.filter(([, owner]) =>
-      familyControllers.has(owner.split('.')[0]),
+    // Drift guard: startup has only the release build. The family routes it
+    // finds must be the ones the two builds show as lost to a family.
+    const lostToFamilies = lost
+      .filter(
+        ([, owner]) =>
+          familyControllers.has(owner.split('.')[0]) ||
+          legacyHandlers.has(owner),
+      )
+      .map(([binding]) => binding);
+    const startupOwners = familyRouteOwners(
+      registryOf(release),
+      discoverReleaseControllers(release.classes),
     );
     expect(
-      catalogueSurvival(
-        [
-          {
-            catalogue_operation_id: 'planted.family.route',
-            binding: familyRoutes[0][0],
-            requirement_id: LIST_A_OPERATION_IDS[0],
-            dependencies: [],
-          },
-        ],
+      [...startupOwners.keys()].filter((b) => !release.bindings.has(b)).sort(),
+    ).toEqual([...lostToFamilies].sort());
+
+    // And the real startup service must refuse exactly what this check
+    // refuses, for planted entries on a real family route and elsewhere.
+    const catalogue = new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding));
+    const familyRoute = lostToFamilies.find((b) => !catalogue.has(b))!;
+    const health = RELEASE_CATALOGUE_ENTRIES.find(
+      (e) => e.binding === 'GET /api/v1/health',
+    )!;
+    const planted = (change: Partial<CatalogueEntry>): CatalogueEntry => ({
+      ...health,
+      catalogue_operation_id: 'planted.family.route',
+      binding: familyRoute,
+      requirement_id: 'BP-PLANTED-FAMILY-001',
+      boot_route_kind: undefined,
+      boot_rule: undefined,
+      dependencies: [],
+      ...change,
+    });
+    const nowhere = 'GET /api/v1/planted/nowhere';
+    const cases: [CatalogueEntry, string[]][] = [
+      [planted({}), []],
+      [planted({ boot_rule: 'TCB_ONLY' }), [familyRoute]],
+      [planted({ requirement_id: LIST_A_OPERATION_IDS[0] }), [familyRoute]],
+      [planted({ binding: nowhere }), [nowhere]],
+    ];
+    for (const [plantedEntry, refusedAtStartup] of cases) {
+      const entries = [...RELEASE_CATALOGUE_ENTRIES, plantedEntry];
+      const verdict = catalogueSurvival(
+        entries,
         view(release, unrestricted),
         lists,
-      ).refused,
-    ).toEqual(['planted.family.route EXCLUDED_FAMILY_ADMISSIBLE']);
+      );
+      const excused = new Set(verdict.exempt);
+      expect(startupRefusals(release, entries)).toEqual(
+        [
+          ...verdict.missing,
+          ...verdict.excluded.filter((b) => !excused.has(b)),
+        ].sort(),
+      );
+      expect(startupRefusals(release, entries)).toEqual(refusedAtStartup);
+    }
     // Every legacy handler is among the lost routes.
     const lostOwners = new Set(lost.map(([, owner]) => owner));
     expect([...legacyHandlers].filter((h) => !lostOwners.has(h))).toEqual([]);

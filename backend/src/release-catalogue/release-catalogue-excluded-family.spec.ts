@@ -4,11 +4,11 @@ import {
   type ReleaseBuildView,
   type ReleaseLists,
   type SurvivalEntry,
-} from './excluded-family-route.spec-helper';
+} from './release-catalogue-excluded-family.helper';
 
 /**
  * Feature 13 FR-003 (a) and (b) on planted builds and catalogue entries: what
- * the release catalogue contract refuses and what it lets through.
+ * the route contract and the startup check refuse and what they let through.
  */
 
 const FAMILY_ROUTE = 'POST /api/v1/planted/boarding/decisions';
@@ -124,7 +124,23 @@ describe('FR-003 release catalogue against the release build', () => {
       missing: [],
       excluded: [FAMILY_ROUTE, LEGACY_ROUTE],
       refused: [],
+      exempt: [FAMILY_ROUTE, LEGACY_ROUTE],
     });
+  });
+
+  it('FR-003: a binding is exempt only if every operation on it meets (b)', () => {
+    const result = catalogueSurvival(
+      [
+        family(),
+        entry('planted.family.alias', FAMILY_ROUTE, {
+          requirement_id: ADMISSIBLE,
+        }),
+        entry('planted.legacy.write', LEGACY_ROUTE),
+      ],
+      build(),
+      lists(),
+    );
+    expect(result.exempt).toEqual([LEGACY_ROUTE]);
   });
 
   it.each([

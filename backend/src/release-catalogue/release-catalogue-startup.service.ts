@@ -13,6 +13,7 @@ import {
   isRouteHandler,
   type DiscoveredController,
 } from './release-catalogue-binding.helper';
+import { exemptUnroutedBindings } from './release-catalogue-excluded-family.helper';
 import {
   evaluateCatalogueTotality,
   type CatalogueTotalityReport,
@@ -30,7 +31,8 @@ import {
 /**
  * Feature 39 FR-008 / SC-002: startup fails closed on a missing, duplicate,
  * unrecognized, cyclic, family-only or wrong-artifact mapping, and FR-012 on
- * a missing boot/meta route kind.
+ * a missing boot/meta route kind. The one unrouted entry it accepts is the
+ * excluded-family operation of feature 13 FR-003 (b).
  *
  * Totality is checked over the controller + handler bindings actually
  * compiled into this process (Nest DiscoveryService + MetadataScanner), not
@@ -69,20 +71,35 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
   check(
     env: Readonly<Record<string, string | undefined>>,
   ): CatalogueTotalityReport {
-    const compiled = compiledBindingsOf(
-      this.discoverControllers(),
-      BACKEND_ARTIFACT_MEMBER,
+    const controllers = this.discoverControllers();
+    const compiled = compiledBindingsOf(controllers, BACKEND_ARTIFACT_MEMBER);
+    const allowlist = parseReleaseBuildAllowlist(
+      env.RELEASE_BUILD_ALLOWLIST_JSON,
     );
-    const admitted = admittedReleaseEntries(
-      this.entries,
-      parseReleaseBuildAllowlist(env.RELEASE_BUILD_ALLOWLIST_JSON),
-    );
-    const report = evaluateCatalogueTotality(
-      admitted,
-      compiled,
-      this.artifactMembers,
-      this.entries,
-    );
+    // Feature 13 FR-003: with no allow-list, a disabled and unlisted operation
+    // of an excluded family may have no route. It counts as compiled for the
+    // totality verdict only; nothing mounts it.
+    const unrouted =
+      allowlist === null
+        ? exemptUnroutedBindings(this.entries, compiled, controllers, env)
+        : [];
+    const accepted = unrouted.map((binding) => ({
+      binding,
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+    }));
+    const report = {
+      ...evaluateCatalogueTotality(
+        admittedReleaseEntries(this.entries, allowlist),
+        [...compiled, ...accepted],
+        this.artifactMembers,
+        this.entries,
+      ),
+      compiled_count: compiled.length,
+    };
+    if (unrouted.length > 0)
+      this.logger.log(
+        `release catalogue: ${unrouted.length} excluded-family entries have no route by design`,
+      );
     this.lastReport = report;
     if (report.ok) {
       this.logger.log(

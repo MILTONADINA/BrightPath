@@ -1,4 +1,5 @@
 import type { StudentRecordPageQueryDto } from './dto/student-record-page-query.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 export const STUDENT_RECORD_PAGE_DEFAULT_LIMIT = 100;
 
@@ -10,8 +11,6 @@ export const STUDENT_RECORD_PAGE_DEFAULT_LIMIT = 100;
 export function studentRecordPageArgs(page: StudentRecordPageQueryDto = {}) {
   const limit = page.limit ?? STUDENT_RECORD_PAGE_DEFAULT_LIMIT;
   const take = limit + 1;
-  const cursorArgs: { cursor?: { id: string }; skip?: number } = page.cursor
-    ? { cursor: { id: page.cursor }, skip: 1 }
-    : {};
+  const cursorArgs = callerCursorArgs(page.cursor);
   return { limit, take, cursorArgs };
 }

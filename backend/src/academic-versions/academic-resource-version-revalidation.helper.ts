@@ -13,7 +13,8 @@ import type { RecordBoundaryResourcePublishDto } from './dto/record-boundary-res
 /**
  * The future bookings a superseding edit invalidates (FR-038). Nothing is stored
  * or rewritten: the list is read from the timetable versions, bounded by the
- * recorded instant of the change, so the same change always answers the same list.
+ * recorded instant of the change, so the same change answers the same list. A
+ * timetable write in flight at that instant is the exception the clause states.
  */
 export const REVALIDATION_LIMIT = 100;
 const READ_SIZE = 500;

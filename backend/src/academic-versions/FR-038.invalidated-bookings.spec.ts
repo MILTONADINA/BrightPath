@@ -616,6 +616,25 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: bound, replay and no rewrite'
     expect(w.create).toHaveBeenCalledTimes(1);
   });
 
+  // The stated exception (FR-038 Instant): these rows commit after the first
+  // answer but carry a time before the change. Nothing stored can prevent it.
+  it('a timetable write in flight at the change can alter a later replay', async () => {
+    const bookings = [booking(1)];
+    const w = world({ bookings });
+    const first = await change(w, shrink);
+    bookings[0] = booking(1, '2027-03-08', '08:00', '09:00', {
+      releasedAt: '2027-02-01T08:59:59Z',
+    });
+    bookings.push(
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        createdAt: '2027-02-01T08:59:59Z',
+      }),
+    );
+    const replay = await change(w, shrink);
+    expect(listed(first).map(([id]) => id)).toEqual([bookingId(1)]);
+    expect(listed(replay).map(([id]) => id)).toEqual([bookingId(2)]);
+  });
+
   it('writes no reservation, timetable version or slot and reads in a read-only transaction', async () => {
     const w = world({ bookings: [booking(1)] });
     const answer = await change(w, shrink);

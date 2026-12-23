@@ -1,0 +1,130 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-build-screens-finance-entry.md",
+  "base": "169511c74d (feature/cloud-screens-finance-20261222)",
+  "dev_merged": "bda45275 (merged twice: first db162397a7, then bda45275; no conflicts reported on the second)",
+  "branch": "feature/cloud-screens-finance-entry-20261222",
+  "code_head": "c04a24a081ce4ac9eae03653c4b6d1cb2ecf0c61 (this report is the one commit after it)",
+  "verdict": "PARTIAL",
+  "items": {
+    "J076": {
+      "bar": "Lacks point 6: nobody on the grant chain can produce a payments row, so this screen has no record a grant-only school can create through the product.",
+      "points_hold": "1, 2, 3, 4; 5 in a non-release build only (sidebar Finance records, learner, payment link)",
+      "can_it_be_produced_today": "Payment: NO (see missing_bindings). Invoice: yes by the code path under J080."
+    },
+    "J080": {
+      "bar": "Lacks release admission: in a release build the entry, the screens and the reads are not admitted (no release-catalogue row, not in enabled-screens).",
+      "points_hold": "1, 2, 3, 4; 5 in a non-release build only; 6 by reading the code, not run end to end",
+      "can_it_be_produced_today": "Invoice: yes on the grant chain: fee item, fee-policy draft (finance_preparer), publish (finance_approver), then POST /finance/obligation-batches (finance_preparer), which writes invoices at backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts:139. Those collection screens are in enabled-screens but no sidebar entry leads to them. Release activation of the chain was not checked."
+    }
+  },
+  "how_a_grant_only_person_gets_there": "Sidebar 'Finance records' (BP-STATEMENT-VIEW-001) to /finance/records (GET /finance/students/list-for-statements, keyset, school-scoped), then /finance/records/{studentId} (GET /finance/students/{id}/statement), whose rows link to the invoice report and the payment status.",
+  "spec_map": [
+    {
+      "criterion": "AC-SCREENS-ENTRY-1",
+      "clause": "features/feature-19-finance-collection.md, The way in to both screens",
+      "test": "backend/src/finance/finance-records-way-in.grants.postgres.integration.spec.ts, the two ENTRY-1 cases",
+      "red": "none for behaviour: the reused read already behaved. The one failing run was a wrong expectation in the new test (Expected: 403 / Received: 404 for a sibling school); the test and clause now state the documented opaque 404.",
+      "green": "Tests:       5 passed, 5 total",
+      "code": "no backend code change: backend/src/finance/finance-students.controller.ts:65"
+    },
+    {
+      "criterion": "AC-SCREENS-ENTRY-2",
+      "clause": "same",
+      "test": "backend/src/finance/finance-records-way-in.grants.postgres.integration.spec.ts, the two ENTRY-2 cases",
+      "red": "none: the reused read already behaved",
+      "green": "Tests:       5 passed, 5 total",
+      "code": "no backend code change: backend/src/finance/finance-students.controller.ts:100"
+    },
+    {
+      "criterion": "AC-SCREENS-ENTRY-3",
+      "clause": "same",
+      "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-ENTRY.finance-records.test.tsx, ENTRY-3 cases; backend ENTRY-3 case on GET /me/capabilities",
+      "red": "Unable to find role=\"link\" and name \"Finance records\" (backend case: none, the projection already emits a granted and published id)",
+      "green": "Tests  12 passed (12) (portal file)",
+      "code": "apps/portal/src/hooks/useRoleNavigation/nav-admin.ts:42, capability-projection/navOperationBindings.ts:150"
+    },
+    {
+      "criterion": "AC-SCREENS-ENTRY-4",
+      "clause": "same",
+      "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-ENTRY.finance-records.test.tsx, ENTRY-4 cases",
+      "red": "Tests 10 failed (10) before the screens; release refusal later: Unable to find role=\"alert\"",
+      "green": "Tests  12 passed (12)",
+      "code": "apps/portal/src/pages/finance/records/FinanceRecordsPage.tsx, pages/finance/RecordReadFailure.tsx, lib/api/financial/statement-students.ts:31, routes/finance.routes.tsx:70"
+    },
+    {
+      "criterion": "AC-SCREENS-ENTRY-5",
+      "clause": "same",
+      "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-ENTRY.finance-records.test.tsx, ENTRY-5 cases",
+      "red": "Tests 10 failed (10) before the screens; empty statement later: Unable to find an element with the text: No invoices for this learner.",
+      "green": "Tests  12 passed (12)",
+      "code": "apps/portal/src/pages/finance/records/LearnerFinanceRecordsPage.tsx, LearnerRecordTables.tsx, routes/finance.routes.tsx:71"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "test": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "old": "the reviewed NAV_OPERATION_BINDINGS snapshot ends at '/finance/invoices/:invoiceId/report'",
+      "new": "also '/finance/records': 'BP-STATEMENT-VIEW-001'"
+    }
+  ],
+  "checks": {
+    "spec_tests_after_the_last_dev_merge": "portal: Test Files 2 passed (2), Tests 19 passed (19) (the entry file and the bindings snapshot); backend: Tests: 5 passed, 5 total (Jest also warned that a worker was force exited)",
+    "other_tests_run": "AC-SCREENS-J076-4: 4 passed (4); AC-SCREENS-J080-3: 5 passed (5); run before the last dev merge because RecordReadFailure.tsx changed",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) / PASS",
+    "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (backend files are unchanged by the last dev merge)",
+    "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8289 source files scanned with four per-tree floors",
+    "not_run": "lint, other specs that import the changed navigation and route files (including dev's FR-010.boundScreenEntries), canonical backend verification, gate sections, browser and Docker sections"
+  },
+  "how_the_database_tests_run": "They need SCREENS_POSTGRES_URL (also set as DATABASE_URL) naming a loopback database bp_job_screens_*, built as in docs/evidence/cloud-screens-finance-report.json. Run here on a disposable local PostgreSQL 16 cluster. The release projection in the test stands for the signed staging manifest.",
+  "missing_bindings": [
+    {
+      "item": "J076",
+      "binding": "backend/src/finance/legacy-settlement-delegation.service.ts:69 (POST /finance/payments delegates to the ledger settlement)",
+      "why": "a manual cash or bank settlement writes ledger_settlements, not payments, so it shows in an invoice's Paid figure and never as a payment row"
+    },
+    {
+      "item": "J076",
+      "binding": "backend/src/finance/finance-gateway-payments.controller.ts:127 POST /finance/bank-transfer @Roles(...PAYMENT_ROUTE_ROLES)",
+      "why": "writes payments rows, admitted by role label; no grant path"
+    },
+    {
+      "item": "J076",
+      "binding": "backend/src/finance/payments-gateway.controller.ts:94 POST /payments/bank/initiate @Roles(...PAYMENT_ROUTE_ROLES)",
+      "why": "writes payments rows, admitted by role label; no grant path (provider pushes are disabled)"
+    }
+  ],
+  "owner_questions": [
+    "PROVISIONAL (in the spec file): the way in goes through the learner, because no published school-wide invoice or payment list admits a grant holder and openapi.json was not to change. Is that enough?",
+    "PROVISIONAL (in the spec file): should /finance/records, /finance/records/:studentId and the two record screens join the enabled screens?",
+    "Should a manual cash or bank settlement appear as a payment with a status? Default taken: nothing changed, no money moved; the learner page says Paid can include ledger settlements."
+  ],
+  "design_choices": [
+    "No new route: both reads already admit a stored grant, so openapi.json and the clients are unchanged.",
+    "The learner page uses the statement read, not the keyset GET /finance/statements/{studentId}: the statement answers 404 for a sibling or foreign learner. Its rows are therefore not keyset-paged; it is complete and server-bounded.",
+    "The sidebar entry sits in nav-admin.ts beside School access; dev's newer nav-bound-screens.ts is the other possible home.",
+    "Role labels whose route list holds '/finance' can still open /finance/records by its address, as with other finance pages; the sidebar entry stays hidden and both reads refuse a label-only person (tested: 403).",
+    "RecordReadFailure now says 'This is not available in your school's release.' for a release refusal; this also applies to the two earlier screens.",
+    "backend/src/finance/testing/staff-records.spec-helper.ts: seedPerson is now exported; nothing else in it changed."
+  ],
+  "owner_must_add": [
+    "For a release build: apps/portal/src/release/enabled-screens.ts needs /finance/records, /finance/records/:studentId, /finance/payments/:paymentId and /finance/invoices/:invoiceId/report; backend/src/release-catalogue/release-catalogue.entries.ts needs rows for list-for-statements, the learner statement, the payment read and the invoice pdf-data read. Its note at about line 5324 still calls the statement read role-label gated; the controller now uses the grant guard. Nothing was admitted here.",
+    "Still owed from the earlier piece: regenerate backend/operation-catalogue.json, and wire the *.grants.postgres.integration.spec.ts files (now three) into a runner that supplies SCREENS_POSTGRES_URL."
+  ],
+  "not_done": [
+    "No end-to-end run of the invoice chain.",
+    "No sidebar entry for the fee item, draft, publish and issue screens (outside this brief; dev's feature 41 FR-010.a lists unentried bound screens as open)."
+  ],
+  "commits": [
+    "058de983 merge origin/dev db162397a7",
+    "a8e66111 spec: the way in to the two record screens",
+    "4f4d1992 test: the grant holder's learner and statement reads through the real route",
+    "e5b7f912 test(portal): failing spec for the way in",
+    "28912cd4 spec: a release refusal says so",
+    "61493da9 spec: an empty statement says what Paid can include",
+    "8840aee4 feat(portal): sidebar entry, learner list and learner records screens",
+    "b0274951 test(portal): the bindings snapshot lists the new binding",
+    "c04a24a0 merge origin/dev bda45275",
+    "the last commit: this report"
+  ]
+}

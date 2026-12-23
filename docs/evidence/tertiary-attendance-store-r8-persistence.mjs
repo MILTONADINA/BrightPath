@@ -1,3 +1,6 @@
+// SUPERSEDED by tertiary-attendance-store-r9-persistence.mjs. Round 9 added the remark
+// intent constraint, the receipt key and the card revocation authority rule after this
+// proof was written, so five of its checks fail; each of the five passes in the r9 proof.
 // Host-only whole-chain proof for every port and extension method (real Prisma over PGlite).
 // TERTIARY_R8_MUTATION=<name> removes one behaviour in memory only; the named check must fail.
 import assert from 'node:assert/strict';

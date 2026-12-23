@@ -94,8 +94,8 @@ try {
     VALUES($1,$2,'card-1',$3)`, [tenant, school, learner]);
   await db.query(`INSERT INTO attendance_nfc_batches(tenant_id,organization_id,session_id,reader_id,intent_id,batch_data)
     VALUES($1,$2,$3,$4,'nfc-1','{}')`, [tenant, school, session, reader.id]);
-  await db.query(`INSERT INTO attendance_remarks(tenant_id,organization_id,record_id,version,purpose,audience,retention_days,author_id,text)
-    VALUES($1,$2,$3,1,'attendance','lecturer',7,$4,'Fixture remark')`, [tenant, school, record, actor]);
+  await db.query(`INSERT INTO attendance_remarks(tenant_id,organization_id,record_id,version,purpose,audience,retention_days,author_id,text,intent_id)
+    VALUES($1,$2,$3,1,'attendance','lecturer',7,$4,'Fixture remark','remark-1')`, [tenant, school, record, actor]);
   await db.query(`INSERT INTO course_attendance_receipts(tenant_id,organization_id,operation,resource_id,actor_id,intent_id,idempotency_key,payload_digest,result)
     VALUES($1,$2,'fixture',$3,$4,'receipt-1','idem-0002','fixture','{}')`, [tenant, school, record, actor]);
   console.log('PASS schema insert compatibility: every new table accepts a same-school row');

@@ -7,6 +7,7 @@ import {
   type RoleGrantClient,
 } from '../auth/role-grants/role-grant.resolver';
 import type { PublishedOperation } from '../common/graph-ux-journeys-policy-helper';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 
 /**
  * INV-AUTHZ-044 / INV-AUTHZ-046: the operations a live platform-operator grant
@@ -22,23 +23,72 @@ import type { PublishedOperation } from '../common/graph-ux-journeys-policy-help
  * grant the backend reads, never a role label; this only decides which of that
  * grant's operations the navigation may offer.
  */
-export async function platformOperatorOperations(
+export function platformOperatorOperations(
   client: RoleGrantClient,
-  input: {
-    principalId: string;
-    published: ReadonlySet<string>;
-    now?: Date;
-  },
+  input: PlatformGrantQuestion,
 ): Promise<ReadonlySet<RoleCapability>> {
-  const held = ROLE_CAPABILITIES.platform_operator.filter((id) =>
-    input.published.has(id),
-  );
+  return heldWithLiveGrant(client, input, ROLE_CAPABILITIES.platform_operator);
+}
+
+/**
+ * INV-AUTHZ-344: the tenant-less PLATFORM scope answers the role operations and
+ * the operator's own route operations. A tenant principal never asks this.
+ */
+export function platformScopeOperations(
+  client: RoleGrantClient,
+  input: PlatformGrantQuestion,
+): Promise<ReadonlySet<string>> {
+  return heldWithLiveGrant<string>(client, input, [
+    ...ROLE_CAPABILITIES.platform_operator,
+    ...PLATFORM_ROUTE_OPERATION_IDS,
+  ]);
+}
+
+interface PlatformGrantQuestion {
+  principalId: string;
+  published: ReadonlySet<string>;
+  now?: Date;
+}
+
+async function heldWithLiveGrant<Id extends string>(
+  client: RoleGrantClient,
+  input: PlatformGrantQuestion,
+  candidates: readonly Id[],
+): Promise<ReadonlySet<Id>> {
+  const held = candidates.filter((id) => input.published.has(id));
   if (held.length === 0) return new Set();
   const grants = await livePlatformRoleGrants(client, {
     principalId: input.principalId,
     now: input.now ?? new Date(),
   });
   return grants.length === 0 ? new Set() : new Set(held);
+}
+
+/**
+ * INV-AUTHZ-344: the operator's own route operations, which have no
+ * role-catalogue row. Projection vocabulary only and never a requirement id:
+ * each is published from the release's admission of its exact route.
+ */
+export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
+  'identity.platform_administrator.invitation_issue',
+]);
+
+/**
+ * The route operations the release opens, asked one exact execution binding at
+ * a time (the binding comes from the operation's release-catalogue entry).
+ */
+export async function openedRouteOperations(
+  opens: (executionId: string) => Promise<boolean>,
+): Promise<PublishedOperation[]> {
+  const opened: PublishedOperation[] = [];
+  for (const operationId of PLATFORM_ROUTE_OPERATION_IDS) {
+    const entry = RELEASE_CATALOGUE_ENTRIES.find(
+      (row) => row.catalogue_operation_id === operationId,
+    );
+    if (entry && (await opens(`backend:${entry.binding}`)))
+      opened.push({ operationId, surfaces: ['portal'] });
+  }
+  return opened;
 }
 
 /**

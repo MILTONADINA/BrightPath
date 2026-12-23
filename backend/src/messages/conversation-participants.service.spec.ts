@@ -15,6 +15,7 @@ describe('ConversationParticipantsService', () => {
     conversations: { findFirst: jest.Mock };
     profiles: { findMany: jest.Mock };
     $transaction: jest.Mock;
+    $executeRaw: jest.Mock;
   };
   let conversations: { verifyParticipant: jest.Mock };
   let sendPolicy: { assertCanStartConversation: jest.Mock };
@@ -37,6 +38,8 @@ describe('ConversationParticipantsService', () => {
       // Interactive transaction: hand the callback the same client so the
       // reactivate + insert writes are exercised (and asserted) as one unit.
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      // The removal's membership lock.
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     conversations = {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),
@@ -208,6 +211,33 @@ describe('ConversationParticipantsService', () => {
       }),
     );
     expect(res).toEqual({ success: true });
+  });
+
+  it('takes the exclusive membership lock first, inside the removal transaction (FR-029)', async () => {
+    const inTx: string[] = [];
+    prisma.$transaction.mockImplementationOnce(
+      async (cb: (tx: unknown) => unknown) =>
+        cb({
+          $executeRaw: jest.fn((query: { sql: string; values: unknown[] }) => {
+            expect(query.sql).toContain('pg_advisory_xact_lock(');
+            expect(query.sql).toContain('?::uuid, ?::uuid');
+            expect(query.values).toEqual(['t-1', 'c-1']);
+            inTx.push('lock');
+            return Promise.resolve(1);
+          }),
+          conversation_participants: {
+            updateMany: jest.fn(() => {
+              inTx.push('updateMany');
+              return Promise.resolve({ count: 1 });
+            }),
+          },
+        }),
+    );
+
+    await service.removeParticipant('c-1', 'u-2', 'u-1', 't-1');
+
+    expect(inTx).toEqual(['lock', 'updateMany']);
+    expect(prisma.conversation_participants.updateMany).not.toHaveBeenCalled();
   });
 
   it('refuses to add participants when the caller is a plain member', async () => {

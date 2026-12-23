@@ -29,7 +29,7 @@
    "file": [
     "backend/src/security-ops/security-incident-evidence.helper.ts:127"
    ],
-   "failing_scenario": "PGlite, real services: publish class-a 365 days; record an incident dated 10 days ago; evidence read allowed; publish class-a 1 day; the same read answers SECURITY.INCIDENT.ACCESS_ENDED. Standing answer A4 says what was evaluated under version N stays on version N. No delete path was found, so nothing is deleted sooner; access ends sooner. The reader is unchanged code that this branch makes reachable.",
+   "failing_scenario": "PGlite, real services: publish class-a 365 days; record an incident dated 10 days ago; evidence read allowed; publish class-a 1 day; the same read answers SECURITY.INCIDENT.ACCESS_ENDED. Standing answer A4 says what was evaluated under version N stays on version N. No delete path was found, so nothing is deleted sooner; access ends sooner. The reader is unchanged code; the scenario is reachable once the retention lifecycle is bound and registered, which it is not in this tree.",
    "smallest_repair": "Pin the policy version or period on the incident when it is recorded and read that, or refuse a shorter period for a class that has records until the owner decides."
   },
   {
@@ -162,16 +162,59 @@
    ],
    "failing_scenario": "School 1 publishes with intent p; school 2 publishes its own draft with intent p: SECURITY.VERSION.STALE, although the draft is not stale. FR-016 says a reused id with a different request is refused as such. It does refuse.",
    "smallest_repair": "In collided, answer IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST when the draft has no publication and no newer version exists."
+  },
+  {
+   "id": "F14",
+   "severity": "low",
+   "title": "The three older tables accept a row with no publication, so a plain service-role INSERT skips the two-person rule",
+   "file": [
+    "backend/src/security-ops/security-visitor-entries.helper.ts:46",
+    "backend/src/security-ops/security-incident-evidence.helper.ts:80",
+    "backend/src/common/session-custody/security-profile-version.service.ts:38"
+   ],
+   "failing_scenario": "PGlite (db1.mjs): INSERT into security_entry_procedures, security_retention_policies and security_profile_versions with no draft or publication is ACCEPTED, and these readers take the newest row. No product code inserts except publication; needs service-role DML.",
+   "smallest_repair": "In a forward migration add a deferred constraint trigger on each of the three tables that requires the matching publication row at commit, or have the readers join the publication table."
+  },
+  {
+   "id": "F15",
+   "severity": "low",
+   "title": "Guards held only by another layer have no failing test of their own",
+   "file": [
+    "backend/src/common/session-custody/security-profile-publish.helper.ts:125",
+    "backend/src/common/security-content/redirect-allowlist-publish.helper.ts:70",
+    "backend/src/common/security-content/governed-record.helper.ts:162",
+    "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql:87",
+    "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql:70",
+    "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql:72",
+    "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql:74"
+   ],
+   "failing_scenario": "M22 and M23 remove the stale-base check: the unique key on the version still refuses, but for profiles a stale draft that is also weaker then answers WEAKENING_UNACKNOWLEDGED instead of STALE. P03 removes the page cap in the helper: only the DTO cap remains. T02, T08, T14 and T20 drop the TRUNCATE trigger of a draft table: the foreign key refuses a plain TRUNCATE and the publication table trigger refuses CASCADE.",
+   "smallest_repair": "Add a stale-and-weaker publication case, a helper case asking for a page of 1000, and assert which trigger refuses TRUNCATE ... CASCADE on each draft table."
+  },
+  {
+   "id": "F16",
+   "severity": "low",
+   "title": "New specs cast through as never, the banned double cast in another spelling",
+   "file": [
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts:196",
+    "backend/src/common/session-custody/security-profile-lifecycle.service.spec.ts:322",
+    "backend/src/security-ops/security-entry-procedures.service.spec.ts:269",
+    "backend/src/security-ops/security-retention-policies.service.spec.ts:242",
+    "backend/src/security-ops/security-retention-policies.service.spec.ts:51",
+    "backend/src/common/security-content/governed-fake-db.spec-helper.ts:104"
+   ],
+   "failing_scenario": "The first four are db.client as never as {...}, which does what the rules ban as as unknown as (b86-cloud-RULES.md:47); the last two are single as never casts. Test code only; product code has none.",
+   "smallest_repair": "Type the fake client so spyOn takes $transaction without a cast."
   }
  ],
  "criteria": {
   "AC1": {
-   "result": "met in behaviour, gaps in tests",
+   "result": "met through the service; database bypass F14, test gaps F8",
    "evidence": [
     "M01-M03, M14-M19 killed: drafter and unnamed person refused, default port refuses",
     "PGlite, one seeded row in each of the 11 tables: UPDATE, DELETE, TRUNCATE and TRUNCATE CASCADE all refused. The 4 publication tables refuse with their own trigger; the 4 draft tables by a foreign key (plain) and their own trigger (CASCADE); security_entry_procedures, security_retention_policies and security_profile_versions by a foreign key (plain) or by the publication table trigger (CASCADE), and no test covers TRUNCATE of those three",
-    "Readers of the three older tables read the table itself: a direct service-role INSERT with no publication is accepted and would be in force. No product code writes them other than publication",
-    "F8, F10"
+    "Readers of the three older tables read the table itself: a direct service-role INSERT with no publication is accepted and would be in force (F14). No product code writes them other than publication",
+    "F8, F10, F14"
    ]
   },
   "AC2": {
@@ -185,6 +228,7 @@
   "AC3": {
    "result": "matcher sound; paths widened (F1)",
    "evidence": [
+    "Probe: tsx app1.ts over RedirectAllowlistService and admitPortalReturnTarget",
     "Through assertRedirectAllowed with one published origin: admitted only that origin after canonicalisation (mixed case, :443, percent or full-width host, empty userinfo); refused :444, trailing dot, http, userinfo, subdomain, suffix host, //host, backslash, encoded traversal",
     "An empty published version refuses everything, including what legacy rows admitted: it cannot open what was closed (R01 killed)",
     "A non-empty version opens every path of a named origin, including paths legacy rows closed (F1)"
@@ -193,6 +237,7 @@
   "AC4": {
    "result": "NOT met",
    "evidence": [
+    "Probe: tsx app2.ts, line \"X v2 ... PUBLISHED v2 weakened=[]\"",
     "F4 (unseen weakening), F5, F6",
     "Seen correctly: added or removed entry, widened set or range, removed provider feature, older evidence age, new profile id against a loadable binding (M28-M33b killed)"
    ]
@@ -200,17 +245,18 @@
   "AC5": {
    "result": "met; see F2 for behaviour after publication",
    "evidence": [
+    "Probe: tsx app2.ts, line \"record with no policy published: SECURITY.RETENTION.UNCONFIGURED\"",
     "The four migrations contain no INSERT and no default for period_days; no hold value",
     "With none published, incident recording answers SECURITY.RETENTION.UNCONFIGURED (PGlite probe)",
     "F2"
    ]
   },
   "AC6": {
-   "result": "met",
+   "result": "met for product code; test casts F16",
    "evidence": [
     "No file outside the builder lanes; only 4 existing files modified (schema.prisma, redirect-allowlist.service.ts, security-content.module.ts, feature-33 spec); no existing test changed; no pin, baseline or floor moved",
     "Product code: no as any, as unknown as, as never or suppression added. One narrowing cast draft.parameters as object (security-profile-publish.helper.ts:153)",
-    "Note: the new specs use db.client as never as {...} (a double cast, 4 places) and the spec helper returns as never",
+    "Test casts with file and line: F16",
     "eslint on every changed backend .ts file: exit 0"
    ],
    "files_in_diff": [
@@ -264,9 +310,10 @@
   "AC7": {
    "result": "NOT met",
    "evidence": [
-    "110 valid mutants: 76 killed, 34 survived, of which 7 change no observable behaviour",
-    "Guards with no failing test: F3, F5, F8, F9, F11, F12",
-    "Also: the helper page cap (P03) has no test of its own; the route DTO cap does (D3 killed)"
+    "133 valid mutants: 95 killed, 38 survived, of which 5 change no observable behaviour",
+    "Guards with no failing test: F3, F5, F8, F9, F11, F12, F15",
+    "Database: the immutable and TRUNCATE triggers and RLS switch of every new table were removed one at a time (S05, S06, S08, T01-T23)",
+    "SAMPLED, not exhaustive: DTO validators (D1-D3 and the four sign-in guards G1-G4 only); column CHECK constraints, unique keys and client-deny policies were not mutated"
    ]
   },
   "AC8": {
@@ -278,10 +325,10 @@
  },
  "refusal_mutants": {
   "totals": {
-   "valid": 110,
-   "killed": 76,
-   "survived": 34,
-   "survived_equivalent": 7
+   "valid": 133,
+   "killed": 95,
+   "survived": 38,
+   "survived_equivalent": 5
   },
   "note": "One mutant at a time on the tree, type-checked in memory; one that did not type-check (P02) is replaced by P02v. Files restored after each; see notes.",
   "mutants": [
@@ -436,15 +483,13 @@
     "id": "M22",
     "guard": "profile stale check off",
     "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
-    "result": "survived",
-    "note": "duplicated by the unique key (profile_id, version); the collision answers STALE (the code could differ if the stale draft is also weaker)"
+    "result": "survived"
    },
    {
     "id": "M23",
     "guard": "redirect stale check off",
     "file": "backend/src/common/security-content/redirect-allowlist-publish.helper.ts",
-    "result": "survived",
-    "note": "duplicated by the unique key (surface, version); the collision answers STALE"
+    "result": "survived"
    },
    {
     "id": "M24",
@@ -1027,6 +1072,163 @@
     "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
     "result": "killed",
     "failing_test": "feature 33 governed records on the whole migration chain \u203a refuses a publisher who is the drafter in the database too"
+   },
+   {
+    "id": "T01",
+    "guard": "immutable trigger on security_entry_procedure_drafts dropped",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_entry_procedure_drafts"
+   },
+   {
+    "id": "T02",
+    "guard": "no_truncate trigger on security_entry_procedure_drafts dropped",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "T03",
+    "guard": "immutable trigger on security_entry_procedure_publications dropped",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_entry_procedure_publications"
+   },
+   {
+    "id": "T04",
+    "guard": "no_truncate trigger on security_entry_procedure_publications dropped",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_entry_procedure_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T05",
+    "guard": "RLS off on security_entry_procedure_drafts",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_entry_procedure_drafts, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T06",
+    "guard": "RLS off on security_entry_procedure_publications",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_entry_procedure_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T07",
+    "guard": "immutable trigger on security_retention_policy_drafts dropped",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_retention_policy_drafts"
+   },
+   {
+    "id": "T08",
+    "guard": "no_truncate trigger on security_retention_policy_drafts dropped",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "T09",
+    "guard": "immutable trigger on security_retention_policy_publications dropped",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_retention_policy_publications"
+   },
+   {
+    "id": "T10",
+    "guard": "immutable trigger on security_retention_policies dropped",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_retention_policies"
+   },
+   {
+    "id": "T11",
+    "guard": "RLS off on security_retention_policy_drafts",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_retention_policy_drafts, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T12",
+    "guard": "RLS off on security_retention_policy_publications",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_retention_policy_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T13",
+    "guard": "immutable trigger on security_profile_version_drafts dropped",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_profile_version_drafts"
+   },
+   {
+    "id": "T14",
+    "guard": "no_truncate trigger on security_profile_version_drafts dropped",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "T15",
+    "guard": "immutable trigger on security_profile_version_publications dropped",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_profile_version_publications"
+   },
+   {
+    "id": "T16",
+    "guard": "no_truncate trigger on security_profile_version_publications dropped",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_profile_version_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T17",
+    "guard": "RLS off on security_profile_version_drafts",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_profile_version_drafts, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T18",
+    "guard": "RLS off on security_profile_version_publications",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_profile_version_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T19",
+    "guard": "immutable trigger on redirect_allowlist_version_drafts dropped",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes redirect_allowlist_version_drafts"
+   },
+   {
+    "id": "T20",
+    "guard": "no_truncate trigger on redirect_allowlist_version_drafts dropped",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "T21",
+    "guard": "immutable trigger on redirect_allowlist_version_publications dropped",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes redirect_allowlist_version_publications"
+   },
+   {
+    "id": "T22",
+    "guard": "no_truncate trigger on redirect_allowlist_version_publications dropped",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on redirect_allowlist_version_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "T23",
+    "guard": "RLS off on redirect_allowlist_version_drafts",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on redirect_allowlist_version_drafts, grants client roles nothing and refuses truncate"
    }
   ]
  },
@@ -1123,6 +1325,38 @@
   }
  ],
  "commands": [
+  {
+   "command": "cd backend && ../node_modules/.bin/tsx --tsconfig tsconfig.json <scratch>/app1.ts (AC3: redirect matcher)",
+   "last_line": "last result: \"https://com true\"; exit 0"
+  },
+  {
+   "command": "same, app2.ts (AC4, AC5: weakening and retention, on PGlite)",
+   "last_line": "last result: \"school-2 draft reusing school-1 draft intent id: IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST\"; then exit 1 on a PGlite socket desync after a refused statement (probe harness, not product)"
+  },
+  {
+   "command": "same, app3.ts (port answers, DELETE from a trigger)",
+   "last_line": "last result: \"retention rows before/after a DELETE issued by another trigger: 1 0 publications 0\"; exit 0 (connection-closed noise at stop)"
+  },
+  {
+   "command": "same, app4.ts (published list unreadable)",
+   "last_line": "refused with relation does not exist ; legacy reads: 0"
+  },
+  {
+   "command": "same, app5.ts (publication intent reused across schools)",
+   "last_line": "SECURITY.VERSION.STALE"
+  },
+  {
+   "command": "node <scratch>/db1.mjs (grants, direct insert, TRUNCATE, origin CHECK)",
+   "last_line": "last result: \"https://a.example.org/\" service= false db= false; exit 0"
+  },
+  {
+   "command": "node <scratch>/db2.mjs (default privileges)",
+   "last_line": "[ { anon: false, authed: false, svc: true } ]"
+  },
+  {
+   "command": "python3 -I <scratch>/mutate.py m1.json .. m7.json (AC7: one mutant at a time, specs run per mutant, file restored)",
+   "last_line": "done (each of the seven runs)"
+  },
   {
    "command": "node <scratch>/db3.mjs: UPDATE, DELETE, TRUNCATE, TRUNCATE CASCADE on 11 tables over the whole migration chain",
    "last_line": "files 739 failures 0; all 44 statements REFUSED"

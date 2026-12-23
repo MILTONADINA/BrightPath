@@ -5,6 +5,7 @@
 import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows } from './student-grade-pages';
 import { fetchStudentIdByProfile } from '../students/pages';
+import { refuseUnpublished } from './unpublished';
 
 // ============================================================================
 // TRANSCRIPTS
@@ -21,22 +22,12 @@ export interface TranscriptRequest {
   notes?: string;
 }
 
-// No /grades transcript-request resource exists (live one: /university/
-// registrar/transcripts); a 404 → [] so the page shows Coming-soon, not ErrorState.
-export async function fetchTranscriptRequests(
-  studentId?: string
+// PG-90-1/PG-90-3: no learner transcript-request operation is published. The
+// registrar's /university/registrar/transcripts read is a different authority.
+export function fetchTranscriptRequests(
+  _studentId?: string
 ): Promise<TranscriptRequest[]> {
-  try {
-    const { data } = await backendApi.get<TranscriptRequest[]>(
-      '/grades/transcripts/requests',
-      { params: studentId ? { studentId } : undefined }
-    );
-    return data;
-  } catch (err) {
-    if ((err as { response?: { status?: number } })?.response?.status === 404)
-      return [];
-    throw err;
-  }
+  return refuseUnpublished();
 }
 
 export interface CreateTranscriptRequestPayload {
@@ -49,27 +40,17 @@ export interface CreateTranscriptRequestPayload {
   copies_requested?: number;
 }
 
-// No live /grades transcript-request resource yet; the page guards create with a
-// Coming-soon notice. tenant_id is server-derived and never sent.
-export async function createTranscriptRequest(
-  request: CreateTranscriptRequestPayload
+export function createTranscriptRequest(
+  _request: CreateTranscriptRequestPayload
 ): Promise<TranscriptRequest> {
-  const { data } = await backendApi.post<TranscriptRequest>(
-    '/grades/transcripts/requests',
-    request
-  );
-  return data;
+  return refuseUnpublished();
 }
 
-export async function updateTranscriptStatus(
-  requestId: string,
-  update: { status?: TranscriptRequest['status']; fee_paid?: boolean }
+export function updateTranscriptStatus(
+  _requestId: string,
+  _update: { status?: TranscriptRequest['status']; fee_paid?: boolean }
 ): Promise<TranscriptRequest> {
-  const { data } = await backendApi.patch<TranscriptRequest>(
-    `/grades/transcripts/requests/${requestId}`,
-    update
-  );
-  return data;
+  return refuseUnpublished();
 }
 
 // ============================================================================
@@ -147,31 +128,19 @@ export interface AssessmentCoverage {
   coverage_rate: number;
 }
 
-export async function fetchMeanScores(
-  classId?: string,
-  termId?: string
+// PG-90-1: mean-score aggregation is not published.
+export function fetchMeanScores(
+  _classId?: string,
+  _termId?: string
 ): Promise<MeanScore[]> {
-  // Mean-score aggregation is a documented product deferral — no backend route
-  // yet. Degrade to an empty list so reports render an empty state, not an error.
-  try {
-    const { data } = await backendApi.get<MeanScore[]>('/grades/mean-scores', {
-      params: { classId, termId },
-    });
-    return data ?? [];
-  } catch {
-    return [];
-  }
+  return refuseUnpublished();
 }
 
-export async function computeMeanScoresRPC(
-  classId: string,
-  termId: string
+export function computeMeanScoresRPC(
+  _classId: string,
+  _termId: string
 ): Promise<MeanScore[]> {
-  const { data } = await backendApi.post<MeanScore[]>('/grades/mean-scores/compute', {
-    classId,
-    termId,
-  });
-  return data;
+  return refuseUnpublished();
 }
 
 export async function fetchAssessmentCoverage(
@@ -198,16 +167,12 @@ export type { GradeScaleItem } from './grade-scale';
 // GRADES LIST WITH RELATIONS (for table views)
 // ============================================================================
 
-export async function fetchGradesWithRelations(
-  searchQuery?: string
+// PG-90-1/PG-90-3: GET /grades/list is not published. The published GET /grades
+// has no search and returns no assessment, so it is not the same contract.
+export function fetchGradesWithRelations(
+  _searchQuery?: string
 ): Promise<Record<string, unknown>[]> {
-  const { data } = await backendApi.get<
-    Record<string, unknown>[] | { data?: Record<string, unknown>[] }
-  >('/grades/list', { params: searchQuery ? { search: searchQuery } : undefined });
-  // GET /grades/list returns a paginated { data, meta } envelope, not a bare
-  // array — returning it raw made GradesTable's .map() crash (object.map is not
-  // a function). Unwrap to the inner array (guard for either shape).
-  return Array.isArray(data) ? data : (data?.data ?? []);
+  return refuseUnpublished();
 }
 
 // ============================================================================

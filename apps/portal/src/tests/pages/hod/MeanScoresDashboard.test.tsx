@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import type { ComponentProps } from 'react';
 
 const analytics = vi.hoisted(() => ({
   useMeanScores: vi.fn(() => ({ data: [], isLoading: false })),
@@ -8,6 +9,15 @@ const analytics = vi.hoisted(() => ({
   useComputeMeanScores: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 }));
 vi.mock('@/hooks/useMeanScores', () => analytics);
+// The real PageHeader, wrapped so the page's use of it can be asserted.
+vi.mock('@/components/shared/PageHeader', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/components/shared/PageHeader')>();
+  return {
+    PageHeader: (props: ComponentProps<typeof real.PageHeader>) => (
+      <div data-testid="pageheader"><real.PageHeader {...props} /></div>
+    ),
+  };
+});
 
 import MeanScoresDashboard from '@/pages/hod/MeanScoresDashboard';
 
@@ -15,6 +25,11 @@ const mount = () => render(<MemoryRouter><MeanScoresDashboard /></MemoryRouter>)
 
 describe('MeanScoresDashboard', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('renders page header', () => {
+    mount();
+    expect(screen.getByTestId('pageheader')).toBeTruthy();
+  });
 
   it('renders the real page heading', () => {
     mount();
@@ -25,6 +40,15 @@ describe('MeanScoresDashboard', () => {
     mount();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  // PG-90-2: no promise of a later release and no disabled form.
+  it('says mean scores are not available and offers no input or action', () => {
+    mount();
+    expect(screen.getByRole('alert')).toHaveTextContent('Mean scores are not available');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
   it('replaces fabricated metric summary cards with an explicit unavailable answer', () => {

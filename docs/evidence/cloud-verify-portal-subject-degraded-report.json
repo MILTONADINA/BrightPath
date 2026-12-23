@@ -8,15 +8,15 @@
       "n": 1,
       "question": "Do the 12 cases cover what BP-GLOBAL-AC-005 asks of this screen?",
       "result": "NOT MET",
-      "file_line": "docs/product/PRODUCT_SPEC.md:800; apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:118-259",
+      "file_line": "docs/product/PRODUCT_SPEC.md:807; apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:131-260",
       "detail": "Covered: offline (3 cases), lost create and lost archive response (indeterminate), slow write (pending), 403, release refusal and 409 on create and on archive, and recovery after reconnect (under the test client only, see 2). Missing: no 5xx case at all; no read-side 403, release refusal, 5xx or slow read among the 12; no failed re-read after data has loaded. First-load read denial, disabled and 500 are covered elsewhere (LocalePolicy.FR-007.test.tsx:95,107; LocalePolicy.FR-007.every-screen.test.tsx:107,113). A failed re-read and a pending or failed in-force read are not covered by any file I read."
     },
     {
       "n": 2,
       "question": "Does any case pass by asserting less than the cell says?",
       "result": "NOT MET: yes",
-      "file_line": "BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:83, 194-210, 244-259; apps/portal/src/lib/queryClient.ts:16",
-      "detail": "The stale-list case (line 194) passes its 'then refreshed' claim only because the test QueryClient has the default staleTime 0; the application client has staleTime 300000 and would not re-read, so the assertion at line 208 does not describe production. It also asserts the in-force sentence (line 206) before the read count, and the count includes all three queries, not the in-force one. The three archive refusal cases do not assert that the refusal is announced as an error: the page shows it as severity info, role status (SubjectVersionsPage.tsx:192)."
+      "file_line": "BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:76, 194-211, 246-260; apps/portal/src/lib/queryClient.ts:16",
+      "detail": "The stale-list case (line 194) passes its 'then refreshed' claim only because the test QueryClient has the default staleTime 0; the application client has staleTime 300000 and would not re-read, so the assertion at line 209 does not describe production. It also asserts the in-force sentence (line 207) before the read count, and the count includes all three queries, not the in-force one. The three archive refusal cases do not assert that the refusal is announced as an error: the page shows it as severity info, role status (SubjectVersionsPage.tsx:192)."
     },
     {
       "n": 3,
@@ -36,8 +36,8 @@
       "n": 5,
       "question": "Is any private data cached beyond what the screen already held?",
       "result": "MET",
-      "file_line": "SubjectVersionsPage.tsx:75-87; BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:112-115; apps/portal/src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx:66",
-      "detail": "The diff adds message constants and render conditions only. No new query, key, cache time or browser storage. The spec (features/feature-24-locale-policy.md:259) classes subject definitions as not personal data."
+      "file_line": "SubjectVersionsPage.tsx:75-87; BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:124-125; apps/portal/src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx:66",
+      "detail": "The diff adds message constants and render conditions only. No new query, key, cache time or browser storage. The spec (features/feature-24-locale-policy.md:257) classes subject definitions as not personal data."
     }
   ],
   "findings": [
@@ -46,7 +46,7 @@
       "severity": "HIGH",
       "kind": "stale claim shown as current",
       "file_line": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:180, 185, 224; apps/portal/src/lib/queryClient.ts:16",
-      "what": "The claim and the stale label are gated on the browser online flag only, not on whether the data was re-read. (a) With the application client (staleTime 5 min), reconnecting within 5 minutes of the last read triggers no re-read: query-core queryObserver.ts shouldFetchOptionally (line 945) and shouldFetchOn (line 918) both require stale data. The stale label disappears and 'Subjects in force on <date>' and 'In force today: Yes' return from the pre-offline answer. (b) Past 5 minutes the same claim is shown before the re-read lands. (c) If any re-read fails (5xx, 403, release refusal, dropped connection), query-core keeps the old data (query.ts 'error' action) and the page still states it, unlabelled.",
+      "what": "The claim and the stale label are gated on the browser online flag only, not on whether the data was re-read. (a) With the application client (staleTime 5 min), reconnecting within 5 minutes of the last read triggers no re-read: query-core queryObserver.ts shouldFetchOptionally (line 945) and shouldFetchOn (line 918) both require stale data. The stale label disappears and 'Subjects in force on <date>' and 'In force today: Yes' return from the pre-offline answer. In this window the data is no older than it would be with no outage; the defect there is that the stale label goes and nothing was refreshed, although the test says so. No reconnect handler in the portal source refetches or invalidates these queries. (b) Past 5 minutes the same claim is shown before the re-read lands. (c) If any re-read fails (5xx, 403, release refusal, dropped connection), query-core keeps the old data (query.ts 'error' action) and the page still states it, unlabelled.",
       "fix": "Give the in-force and list queries a setting that forces a re-read on reconnect (staleTime: 0 on these queries), and state in-force only when that query is successful and not fetching; otherwise label the rows stale and show 'Unknown'. The page is at the 300-line cap, so this needs a small helper file. Add a case that builds the client with the application defaults, and one where the re-read fails."
     },
     {
@@ -76,7 +76,7 @@
   },
   "checks": {
     "subject_degraded_test": "Test Files  1 passed (1) / Tests  12 passed (12)",
-    "locale_screen_tests": "vitest run src/pages/settings/locale-policy/ src/tests/pages/settings/locale-policy/: Test Files  8 passed (8) / Tests  70 passed (70). With src/routes/LocalePolicyRoutes added: 10 files, 84 passed. The builder reported 59 of 59 without naming its files, so that count is not reconciled.",
+    "locale_screen_tests": "vitest run src/pages/settings/locale-policy/: Test Files  6 passed (6) / Tests  59 passed (59), which matches the builder's 59 of 59. With src/tests/pages/settings/locale-policy/ added: 8 files, 70 passed. With src/routes/LocalePolicyRoutes also added: 10 files, 84 passed.",
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
     "unbounded_queries": "PASS: 8333 backend files, 1718 findMany calls, zero unbounded",
     "god_files": "PASS: 8285 source files scanned with four per-tree floors"

@@ -77,6 +77,10 @@ const NAMED_GRANT_BOUND: Record<
   string,
   { adapter: string; modules: string[] }
 > = {
+  DEPARTMENT_CAPABILITY_GRANTS: {
+    adapter: 'StoredDepartmentCapabilityGrants',
+    modules: ['departments/departments.module.ts'],
+  },
   DenyAllCommCapabilityGrants: {
     adapter: 'StoredCommCapabilityGrants',
     modules: [

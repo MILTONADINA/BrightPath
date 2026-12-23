@@ -9,6 +9,8 @@ import {
   moduleOver,
   refusals,
   SCHOOL,
+  SIBLING,
+  TENANT,
   type GrantWorld,
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { DepartmentsModule } from './departments.module';
@@ -73,5 +75,150 @@ describe('FR-073 department grant binding', () => {
     world.named(CAPABILITY);
     await expect(create({ actorSub: 'someone-else' })).resolves.toBe(403);
     expect(world.rows('departments')).toEqual([]);
+  });
+});
+
+const DEPARTMENT = '40000000-0000-4000-8000-000000000001';
+const OWN_STAFF = '50000000-0000-4000-8000-000000000001';
+const SIBLING_STAFF = '50000000-0000-4000-8000-000000000002';
+
+/** AS-SC9: the binding opens these routes; nothing of a sibling school. */
+describe('FR-073 department routes stay inside the granted school', () => {
+  let app: INestApplication;
+  let world: GrantWorld;
+
+  const staff = (id: string, organization_id: string) => ({
+    id,
+    tenant_id: TENANT,
+    organization_id,
+    department: DEPARTMENT,
+    deleted_at: null,
+  });
+  const gradeAt = (organization_id: string, percentage: number) => ({
+    tenant_id: TENANT,
+    organization_id,
+    deleted_at: null,
+    verified_at: null,
+    marks_obtained: percentage,
+    max_marks: 100,
+    percentage,
+    subjects: { tenant_id: TENANT, department_id: DEPARTMENT },
+  });
+
+  beforeAll(() => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+  beforeEach(async () => {
+    const own = staff(OWN_STAFF, SCHOOL);
+    const sibling = staff(SIBLING_STAFF, SIBLING);
+    world = grantWorld({
+      departments: [
+        {
+          id: DEPARTMENT,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          name: 'Science',
+          head_of_department_id: null,
+        },
+      ],
+      staff: [own, sibling],
+      staff_departments: [own, sibling].map((person) => ({
+        tenant_id: TENANT,
+        department_id: DEPARTMENT,
+        left_at: null,
+        staff: person,
+      })),
+      grades: [gradeAt(SCHOOL, 80), gradeAt(SIBLING, 10)],
+      assessments: [SCHOOL, SIBLING].map((organization_id) => ({
+        tenant_id: TENANT,
+        organization_id,
+        is_published: true,
+        subjects: { tenant_id: TENANT, department_id: DEPARTMENT },
+      })),
+    });
+    world.named('department.manage');
+    world.named('department.read');
+    app = await moduleOver(world, [DepartmentsModule]);
+  });
+  afterEach(async () => app.close());
+  afterAll(() => jest.restoreAllMocks());
+
+  const http = () =>
+    request(app.getHttpServer() as Parameters<typeof request>[0]);
+  const headed = (head_of_department_id: string, name = 'Arts') => ({
+    name,
+    school_id: SCHOOL,
+    head_of_department_id,
+  });
+
+  it('a staff member of the school may head its new department', async () => {
+    await http().post('/departments').send(headed(OWN_STAFF)).expect(201);
+    expect(world.rows('departments')).toHaveLength(2);
+  });
+
+  it('a sibling-school head is refused on create', async () => {
+    await http().post('/departments').send(headed(SIBLING_STAFF)).expect(404);
+    expect(world.rows('departments')).toHaveLength(1);
+  });
+
+  it('one sibling-school head refuses the whole bulk create', async () => {
+    await http()
+      .post('/departments/bulk')
+      .send({
+        departments: [headed(OWN_STAFF), headed(SIBLING_STAFF, 'Music')],
+      })
+      .expect(404);
+    expect(world.rows('departments')).toHaveLength(1);
+  });
+
+  it('a staff member of the school may become head on update', async () => {
+    await http()
+      .patch(`/departments/${DEPARTMENT}`)
+      .send({ head_of_department_id: OWN_STAFF })
+      .expect(200);
+    expect(world.rows('departments')[0].head_of_department_id).toBe(OWN_STAFF);
+  });
+
+  it('a sibling-school head is refused on update', async () => {
+    await http()
+      .patch(`/departments/${DEPARTMENT}`)
+      .send({ head_of_department_id: SIBLING_STAFF })
+      .expect(404);
+    expect(world.rows('departments')[0].head_of_department_id).toBeNull();
+  });
+
+  it('statistics count the school only', async () => {
+    const response = await http()
+      .get(`/departments/${DEPARTMENT}/stats`)
+      .expect(200);
+    // One membership row and one legacy row for the school's one staff member.
+    expect(response.body).toMatchObject({
+      staffCount: 2,
+      activeAssessments: 1,
+      pendingGrades: 1,
+      passRate: 100,
+    });
+  });
+
+  it('the detail read asks for staff of the granted school only', async () => {
+    const read = jest.spyOn(
+      world.db.departments as { findFirst: (query: unknown) => unknown },
+      'findFirst',
+    );
+    await http().get(`/departments/${DEPARTMENT}`).expect(200);
+    expect(read).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: {
+          staff_departments: expect.objectContaining({
+            where: {
+              tenant_id: TENANT,
+              staff: {
+                is: { deleted_at: null, organization_id: { in: [SCHOOL] } },
+              },
+            },
+          }) as object,
+        },
+      }),
+    );
   });
 });

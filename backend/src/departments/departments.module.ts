@@ -2,7 +2,11 @@ import { Module } from '@nestjs/common';
 import { DepartmentsController } from './departments.controller';
 import { DepartmentsService } from './departments.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { DepartmentCapabilityGuard } from './department-capability.guard';
+import {
+  DEPARTMENT_CAPABILITY_GRANTS,
+  DepartmentCapabilityGuard,
+} from './department-capability.guard';
+import { StoredDepartmentCapabilityGrants } from './department-stored-grants';
 import { DepartmentReleaseProfileGuard } from './department-release-profile.guard';
 import { departmentsControllerRegistered } from './department-release-profile.helper';
 import { DepartmentFamilyOperationGuard } from '../common/guards/department-family-operation.guard';
@@ -23,13 +27,17 @@ export const DEPARTMENTS_CONTROLLERS = departmentsControllerRegistered(
 @Module({
   imports: [PrismaModule],
   controllers: [...DEPARTMENTS_CONTROLLERS],
-  // Deny-by-default (OWNER-GRANT-001): no DEPARTMENT_CAPABILITY_GRANTS source
-  // is bound until Feature 30 issues grants, so every route refuses.
+  // Deny-by-default (OWNER-GRANT-001): a route answers only a stored named
+  // school grant (Feature 30 FR-073).
   // FR-004: DepartmentFamilyOperationGuard is the admission check every
   // specialist-family handler, job, export or SDK method must pass; no family
   // operation exists, so nothing here uses it yet.
   providers: [
     DepartmentsService,
+    {
+      provide: DEPARTMENT_CAPABILITY_GRANTS,
+      useClass: StoredDepartmentCapabilityGrants,
+    },
     DepartmentCapabilityGuard,
     DepartmentReleaseProfileGuard,
     DepartmentFamilyOperationGuard,

@@ -72,15 +72,19 @@ export function requireWriteLeaf(
   return organizationId;
 }
 
-/** 404 unless the department exists inside the caller's tenant and leaves. */
+/**
+ * 404 unless the department exists inside the caller's tenant and leaves;
+ * answers the department's school.
+ */
 export async function assertDepartmentInScope(
   prisma: Pick<PrismaService, 'departments'>,
   id: string,
   scope: DepartmentLeafScope,
-): Promise<void> {
+): Promise<string | null> {
   const row = await prisma.departments.findFirst({
     where: { id, ...departmentScopeWhere(scope) },
-    select: { id: true },
+    select: { id: true, organization_id: true },
   });
   if (!row) throw new NotFoundException('Department not found');
+  return row.organization_id;
 }

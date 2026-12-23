@@ -1,17 +1,22 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { DepartmentLeafScope } from './department-scope.helper';
 
 export async function getDepartmentStats(
   prisma: PrismaService,
   departmentId: string,
-  tenantId: string,
+  scope: DepartmentLeafScope,
 ) {
+  const { tenantId } = scope;
+  // Subjects carry no school, so each school-bearing row is predicated itself.
+  const atSchool = { organization_id: { in: [...scope.organizationIds] } };
   // HOD-facing "courses" are the department-linked subjects used by
   // HodAnalyticsService. The standalone tertiary `courses` table has no
   // department FK and must never be substituted into this school-department
   // metric.
   const gradeScope: Prisma.gradesWhereInput = {
     tenant_id: tenantId,
+    ...atSchool,
     deleted_at: null,
     marks_obtained: { gte: 0 },
     max_marks: { gt: 0 },
@@ -36,6 +41,7 @@ export async function getDepartmentStats(
         department_id: departmentId,
         tenant_id: tenantId,
         left_at: null,
+        staff: { is: atSchool },
       },
     }),
     prisma.staff.count({
@@ -43,6 +49,7 @@ export async function getDepartmentStats(
         department: departmentId,
         tenant_id: tenantId,
         deleted_at: null,
+        ...atSchool,
       },
     }),
     prisma.hod_assignments.count({
@@ -66,6 +73,7 @@ export async function getDepartmentStats(
     prisma.assessments.count({
       where: {
         tenant_id: tenantId,
+        ...atSchool,
         is_published: true,
         subjects: {
           is: { tenant_id: tenantId, department_id: departmentId },
@@ -75,6 +83,7 @@ export async function getDepartmentStats(
     prisma.grades.count({
       where: {
         tenant_id: tenantId,
+        ...atSchool,
         deleted_at: null,
         verified_at: null,
         subjects: {

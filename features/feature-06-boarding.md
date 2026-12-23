@@ -171,6 +171,23 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### Dormitory duty assignments (FR-019, FR-020; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)
+
+- **FR-019** (BP-BOARDING-WELFARE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record who holds `WELFARE_READ` or `WELFARE_WRITE` for one dormitory as appended, effective-dated decisions (issue, correction, revocation) under `/boarding/schools/{schoolId}/welfare-assignments`, with reason, evidence reference and provenance. No decision is edited or removed.
+- **FR-020** (BP-BOARDING-PLACE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record who holds `BOARDING_PLACE` or `BOARDING_OCCUPANCY` for one dormitory in the same way under `/boarding/schools/{schoolId}/placement-assignments`.
+- **Who decides and reads (FR-019, FR-020; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: The caller MUST be a staff member of the school in the path (feature-30 FR-072, FR-073: a live school role grant), MUST hold that school's named-approver nomination for `boarding.welfare_assignments` or `boarding.placement_assignments` respectively (feature-30 FR-019, FR-022), and MUST hold no forbidden duty (feature-30 FR-037). The service checks the nomination; a nomination is never a catalogue capability. A role label or rank grants nothing.
+
+Acceptance, for each of the two lifecycles (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main):
+
+- **AS-BA-AC1**: A staff member who holds only a role grant can be named approver of the family by the school's issuer.
+- **AS-BA-AC2**: A person the school did not name is refused (403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` on a decision, 403 on the history) and nothing is written.
+- **AS-BA-AC3**: The named approver of one school gets at a sibling school, where they hold no grant, the same 404 as for a school that does not exist, on a decision and on the history, and nothing is written.
+- **AS-BA-AC4**: The named approver records a decision at their school and reads it in the history.
+- **AS-BA-AC5**: A revocation dated today brings forward an ending scheduled for later; after it, no later ending can be appended (409).
+- **AS-BA-AC6**: A revocation also cancels a replacement that is scheduled and has not started; a scheduled replacement can itself be revoked. The history says who ended it and when, and after its start date the person holds nothing.
+- **AS-BA-AC7**: An assignment and its scheduled replacement can be ended after their person is offboarded; creating or replacing needs a live staff member.
+- **AS-BA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409).
+
 ## Assumptions
 
 - FIRST_SCHOOL_PORTAL_V1 (draft) lists none of the nine boarding rows; the LB-04 planning default is a fee-charging day school with "no boarding, transport or clinic". The family is specified in full but ships disabled.

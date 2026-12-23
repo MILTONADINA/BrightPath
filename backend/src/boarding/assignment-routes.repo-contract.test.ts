@@ -300,15 +300,25 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     await expect(stored()).resolves.toEqual([]);
   });
 
-  // FR-073 AS-R7-AC2: not staff of that school is refused. The 403 is the role
-  // gate's own refusal, read from the admission code; it cannot be confirmed
-  // here until the routes opt in.
+  // feature-06 cross-scope rule: a grant holder gets the answer a label holder
+  // gets, the same as for a school that does not exist, never a 403 that says
+  // the school is there.
   it('refuses the named person at a sibling school they hold no grant at, and writes nothing', async () => {
     caller = named;
     // Control: a refusal of everybody would prove nothing about the sibling.
     expect((await read(school)).status).toBe(200);
-    expect((await decide(sibling)).status).toBe(403);
-    expect((await read(sibling)).status).toBe(403);
+    const unknown = ref(99);
+    for (const answer of [
+      await decide(sibling),
+      await read(sibling),
+      await decide(unknown),
+      await read(unknown),
+    ]) {
+      expect(answer.status).toBe(404);
+      expect(answer.body).toMatchObject({
+        error: { code: 'NOT_FOUND', message: 'School not found' },
+      });
+    }
     await expect(stored()).resolves.toEqual([]);
   });
 

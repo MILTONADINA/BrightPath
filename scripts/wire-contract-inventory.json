@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 484,
+    "fields": 485,
     "decimal": 199,
-    "date": 285,
-    "mappedFields": 34,
-    "mappings": 37,
-    "unmapped": 450,
-    "handlersWithResponseDto": 849
+    "date": 286,
+    "mappedFields": 36,
+    "mappings": 39,
+    "unmapped": 449,
+    "handlersWithResponseDto": 878
   },
   "mapped": [
     {
@@ -186,6 +186,26 @@
       "projected": false,
       "handler": "backend/src/grades/gpa-projection.controller.ts:66",
       "decimalScale": 2
+    },
+    {
+      "model": "hr_staff_assignments",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "AssignmentListItemDto",
+      "property": "effective_from",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/boarding/boarding-placement-assignments.controller.ts:85"
+    },
+    {
+      "model": "hr_staff_assignments",
+      "field": "effective_to",
+      "kind": "Date",
+      "dto": "AssignmentListItemDto",
+      "property": "effective_to",
+      "dtoFile": "backend/src/boarding/dto/assignment-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/boarding/boarding-placement-assignments.controller.ts:85"
     },
     {
       "model": "invoices",
@@ -695,21 +715,21 @@
       "table": "asset_categories",
       "field": "depreciation_rate",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_class_policy_versions",
@@ -1587,18 +1607,11 @@
       "serializer": "backend/src/staff/employment-relationships-linkage.service.ts:157"
     },
     {
-      "model": "hr_staff_assignments",
-      "table": "hr_staff_assignments",
-      "field": "effective_from",
+      "model": "hr_staff_assignment_endings",
+      "table": "hr_staff_assignment_endings",
+      "field": "effective_at",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-read.service.ts:52"
-    },
-    {
-      "model": "hr_staff_assignments",
-      "table": "hr_staff_assignments",
-      "field": "effective_to",
-      "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-read.service.ts:52"
+      "serializer": "backend/src/staff/hr-staff-assignments.service.ts:114"
     },
     {
       "model": "identifier_mappings",
@@ -3264,7 +3277,7 @@
       "table": "tertiary_browse_policies",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-offering-browse.service.ts:93"
+      "serializer": "backend/src/university/registration-policies/policy-projection.helper.ts:28"
     },
     {
       "model": "tertiary_delivery_providers",
@@ -3292,14 +3305,14 @@
       "table": "tertiary_programme_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:133"
+      "serializer": "backend/src/university/qualifications/qualification-authority.helper.ts:97"
     },
     {
       "model": "tertiary_programme_versions",
       "table": "tertiary_programme_versions",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:133"
+      "serializer": "backend/src/university/qualifications/qualification-authority.helper.ts:97"
     },
     {
       "model": "tertiary_registration_fee_obligations",
@@ -3313,28 +3326,28 @@
       "table": "tertiary_registration_policies",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-course-draft.helper.ts:134"
+      "serializer": "backend/src/university/registration-policies/policy-projection.helper.ts:119"
     },
     {
       "model": "tertiary_section_policies",
       "table": "tertiary_section_policies",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-registration-draft.service.ts:100"
+      "serializer": "backend/src/university/registration-policies/policy-projection.helper.ts:23"
     },
     {
       "model": "tertiary_waitlist_policies",
       "table": "tertiary_waitlist_policies",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-waitlist.helper.ts:45"
+      "serializer": "backend/src/university/registration-policies/policy-projection.helper.ts:109"
     },
     {
       "model": "tertiary_workload_rule_versions",
       "table": "tertiary_workload_rule_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-lecturer-assignment.helper.ts:19"
+      "serializer": "backend/src/university/registration-policies/policy-projection.helper.ts:18"
     },
     {
       "model": "thesis_submissions",

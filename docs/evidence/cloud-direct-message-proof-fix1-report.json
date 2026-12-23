@@ -10,8 +10,8 @@
       "severity": "high",
       "status": "left",
       "test": "owner test (text in owner_must_add, not committed): F1a a direct conversation takes no third member; F1b a direct conversation holding three members sends nothing",
-      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
-      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "failing_line": "owner test file at 5657c8c0: Tests:       12 failed, 12 total (this test among the 12)",
+      "passing_line": "Not committed. With the owner_must_add patch in the working tree, owner tests plus the piece suite: Tests:       134 passed, 134 total",
       "commit": "",
       "why_left": "The fix is in conversation-participants.service.ts and conversation-send-policy.service.ts, both outside the lane (the first is held by another cloud agent)."
     },
@@ -20,8 +20,8 @@
       "severity": "high",
       "status": "left",
       "test": "owner test (text in owner_must_add, not committed): F2a parent to an unrelated parent is refused; F2b (4 pairs with an unrelated student)",
-      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
-      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "failing_line": "owner test file at 5657c8c0: Tests:       12 failed, 12 total (this test among the 12)",
+      "passing_line": "Not committed. With the owner_must_add patch in the working tree, owner tests plus the piece suite: Tests:       134 passed, 134 total",
       "commit": "",
       "why_left": "The fix is in conversation-send-policy.helper.ts and .service.ts, outside the lane. Which relationship-bound pairs may message also needs a decision (needs_decision)."
     },
@@ -30,8 +30,8 @@
       "severity": "high",
       "status": "left",
       "test": "owner test (text in owner_must_add, not committed): F3 a recipient with every role revoked is refused",
-      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
-      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "failing_line": "owner test file at 5657c8c0: Tests:       12 failed, 12 total (this test among the 12)",
+      "passing_line": "Not committed. With the owner_must_add patch in the working tree, owner tests plus the piece suite: Tests:       134 passed, 134 total",
       "commit": "",
       "why_left": "The fix is in conversation-send-policy.service.ts, outside the lane."
     },
@@ -40,8 +40,8 @@
       "severity": "high",
       "status": "left",
       "test": "owner test (text in owner_must_add, not committed): F4a no role here; F4b a role row here",
-      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
-      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "failing_line": "owner test file at 5657c8c0: Tests:       12 failed, 12 total (this test among the 12)",
+      "passing_line": "Not committed. With the owner_must_add patch in the working tree, owner tests plus the piece suite: Tests:       134 passed, 134 total",
       "commit": "",
       "why_left": "The fix is in conversation-send-policy.service.ts, outside the lane."
     },
@@ -50,8 +50,8 @@
       "severity": "medium",
       "status": "left",
       "test": "owner test (text in owner_must_add, not committed): F5 a direct send with no remaining counterpart is refused",
-      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
-      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "failing_line": "owner test file at 5657c8c0: Tests:       12 failed, 12 total (this test among the 12)",
+      "passing_line": "Not committed. With the owner_must_add patch in the working tree, owner tests plus the piece suite: Tests:       134 passed, 134 total",
       "commit": "",
       "why_left": "The fix is in conversation-send-policy.service.ts, outside the lane."
     },
@@ -60,8 +60,8 @@
       "severity": "medium",
       "status": "left",
       "test": "owner test (text in owner_must_add, not committed): F6 an admin of one school cannot message a parent of another",
-      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
-      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "failing_line": "owner test file at 5657c8c0: Tests:       12 failed, 12 total (this test among the 12)",
+      "passing_line": "Not committed. With the owner_must_add patch in the working tree, owner tests plus the piece suite: Tests:       134 passed, 134 total",
       "commit": "",
       "why_left": "The fix is in the send policy, outside the lane, and staff cross-school reach is a product decision (needs_decision)."
     },
@@ -317,8 +317,8 @@
       "subject": "docs(evidence): FR-027 report states the send-policy gaps are latent behind the deny-all grant"
     },
     {
-      "sha": "(this commit)",
-      "subject": "the fix1 report"
+      "sha": "023bc5be",
+      "subject": "docs(evidence): FR-027 repair round 1 report (a later commit updates its recorded lines)"
     }
   ],
   "gates": {

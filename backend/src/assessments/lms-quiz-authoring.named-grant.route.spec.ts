@@ -11,16 +11,18 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ErrorCode } from '../common/errors/error-codes';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import {
   grantTables,
   namedGrant,
+  REFUSED_AT_THE_ROLE_GATE,
   refusals,
+  ROLE_REFUSED,
   type Signed,
   staffGrant,
+  withPrincipalReads,
 } from '../lms/lms-named-grant.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssessmentsModule } from './assessments.module';
@@ -84,11 +86,9 @@ async function boot(prisma: object, signed: Partial<Signed> = {}) {
     imports: [AssessmentsModule],
   })
     .overrideProvider(PrismaService)
-    .useValue(prisma)
+    .useValue(withPrincipalReads(prisma, [], { tenant: T, school: X }))
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useGlobalPipes(new BrightPathValidationPipe());
@@ -130,7 +130,9 @@ describe('LMS quiz drafting by named school grant (FR-003)', () => {
       const res = await create();
       expect([res.status, res.body.code]).toEqual([
         403,
-        ErrorCode.QUIZ_AUTHORITY_DENIED,
+        REFUSED_AT_THE_ROLE_GATE.has(_name)
+          ? ROLE_REFUSED
+          : ErrorCode.QUIZ_AUTHORITY_DENIED,
       ]);
       expect(w.quiz.tables.lms_quizzes).toHaveLength(0);
     },

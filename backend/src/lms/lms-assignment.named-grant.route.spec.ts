@@ -13,7 +13,9 @@ import {
   intent,
   lmsWorld,
   namedGrant,
+  REFUSED_AT_THE_ROLE_GATE,
   refusals,
+  ROLE_REFUSED,
   SIBLING,
   staffGrant,
   TEACHER,
@@ -74,7 +76,9 @@ describe('LMS assignment capabilities by named school grant (FR-008)', () => {
       const res = await extend();
       expect([res.status, res.body.code]).toEqual([
         403,
-        ErrorCode.LMS_CAPABILITY_DENIED,
+        REFUSED_AT_THE_ROLE_GATE.has(_name)
+          ? ROLE_REFUSED
+          : ErrorCode.LMS_CAPABILITY_DENIED,
       ]);
       expect(world.tables.lms_assignment_policy_versions.rows).toHaveLength(
         before,
@@ -87,10 +91,7 @@ describe('LMS assignment capabilities by named school grant (FR-008)', () => {
     world.tables.lms_assignments.rows[0].organization_id = SIBLING;
     app = await bootLmsRoutes(world.prisma, { sub: TEACHER });
     const res = await extend();
-    expect([res.status, res.body.code]).toEqual([
-      403,
-      ErrorCode.LMS_CAPABILITY_DENIED,
-    ]);
+    expect([res.status, res.body.code]).toEqual([403, ROLE_REFUSED]);
   });
 
   it('OWNER-GRANT-001 FR-008: the lateness read is admitted by its own named grant', async () => {

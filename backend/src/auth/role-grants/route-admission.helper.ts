@@ -1,19 +1,26 @@
 import type { ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
+import { isImpersonatedRequest } from '../../common/request-identity';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { RoleScopedRequest } from '../roles.guard';
 import { admitRecordedTenantOwner } from './recorded-owner-route.helper';
+import { admitStaffByGrant } from './staff-grant-route';
 
 /**
  * The one place RolesGuard asks, at a role refusal, whether the route declares
  * another way in. A route that declares none is refused exactly as before; a
- * caller whose label authorises the route never reaches this.
+ * caller whose label authorises the route never reaches this. An impersonated
+ * session is never admitted here (BM-100).
  */
-export function admitOnRoleRefusal(
+export async function admitOnRoleRefusal(
   deps: { reflector: Reflector; prisma: PrismaService },
   context: ExecutionContext,
   request: RoleScopedRequest,
   principal: { userId: string; tenantId: string | undefined },
 ): Promise<boolean> {
-  return admitRecordedTenantOwner(deps, context, request, principal);
+  if (isImpersonatedRequest(request)) return false;
+  return (
+    (await admitRecordedTenantOwner(deps, context, request, principal)) ||
+    (await admitStaffByGrant(deps, context, request, principal))
+  );
 }

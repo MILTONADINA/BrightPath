@@ -11,16 +11,17 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import {
   grantTables,
   intent,
   namedGrant,
+  REFUSED_AT_THE_ROLE_GATE,
   refusals,
   type Signed,
   staffGrant,
+  withPrincipalReads,
 } from '../lms/lms-named-grant.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { LmsQuizJourneyModule } from './lms-quiz-journey.module';
@@ -73,10 +74,6 @@ async function boot(prisma: object, signed: Partial<Signed> = {}) {
       const req = context.switchToHttp().getRequest<Record<string, unknown>>();
       req.user = { sub: TEACHER, tenant_id: TENANT, ...signed };
       // Both schools are in the person's role scope: only the grant decides.
-      req.organizationScope = {
-        tenantWide: false,
-        organizationIds: [SCHOOL, OTHER_SCHOOL],
-      };
       return true;
     },
   };
@@ -84,11 +81,11 @@ async function boot(prisma: object, signed: Partial<Signed> = {}) {
     imports: [LmsQuizJourneyModule],
   })
     .overrideProvider(PrismaService)
-    .useValue(prisma)
+    .useValue(
+      withPrincipalReads(prisma, [], { tenant: TENANT, school: SCHOOL }),
+    )
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useGlobalPipes(new BrightPathValidationPipe());
@@ -136,7 +133,8 @@ describe('LMS quiz staff capabilities by named school grant (FR-003)', () => {
       const w = world(grants, revocations);
       app = await boot(w.prisma, signed);
       const res = await extend();
-      expect(res.status).toBe(404);
+      // A caller who is no member of the school never gets past the role gate.
+      expect(res.status).toBe(REFUSED_AT_THE_ROLE_GATE.has(_name) ? 403 : 404);
       expect(w.tx.lms_attempt_extensions.create).not.toHaveBeenCalled();
     },
   );

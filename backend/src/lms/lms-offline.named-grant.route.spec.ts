@@ -15,7 +15,6 @@ import {
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,6 +28,7 @@ import {
   staffGrant,
   TEACHER,
   TENANT,
+  withPrincipalReads,
 } from './lms-named-grant.spec-helper';
 import { LmsOfflineExperienceModule } from './lms-offline-experience.module';
 import { LMS_OFFLINE_PROFILE } from './lms-offline-profile';
@@ -87,13 +87,11 @@ async function boot(prisma: object, signed: Partial<Signed> = {}) {
     imports: [AuditStubModule, LmsOfflineExperienceModule],
   })
     .overrideProvider(PrismaService)
-    .useValue(prisma)
+    .useValue(withPrincipalReads(prisma))
     .overrideProvider(LMS_OFFLINE_PROFILE)
     .useValue({ enabledOperations: new Set([REVOKE]) })
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useGlobalPipes(new BrightPathValidationPipe());

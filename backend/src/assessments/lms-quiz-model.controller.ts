@@ -37,6 +37,8 @@ import {
   LmsQuizReorderResultDto,
   LmsQuizViewDto,
 } from './dto/lms-quiz-model-response.dto';
+import { AdmitsStaffByGrant } from '../auth/role-grants/staff-grant-route';
+import { quizAnchorSchool, quizSchool } from '../lms/lms-staff-route-schools';
 
 /** Provisional authoring limit (spec: 60/min per principal, LB-34 recalibrates). */
 const AUTHORING_LIMIT = { long: { limit: 60, ttl: 60000 } };
@@ -59,6 +61,7 @@ export class LmsQuizModelController {
     private readonly questions: LmsQuizQuestionsService,
   ) {}
 
+  @AdmitsStaffByGrant(quizAnchorSchool)
   @Post()
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Create a draft quiz on exactly one anchor' })
@@ -72,6 +75,7 @@ export class LmsQuizModelController {
     return this.authoring.create(req.user.sub, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool)
   @Patch(':id')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Edit a draft quiz (compare-and-set)' })
@@ -89,6 +93,7 @@ export class LmsQuizModelController {
     return this.authoring.update(req.user.sub, id, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool)
   @Put(':id/policies')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Bind an immutable policy version' })
@@ -111,6 +116,7 @@ export class LmsQuizModelController {
     return this.authoring.bindPolicy(req.user.sub, id, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool)
   @Post(':id/questions')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Add a typed question with exact points' })
@@ -132,6 +138,7 @@ export class LmsQuizModelController {
     return this.questions.addQuestion(req.user.sub, id, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool)
   @Put(':id/questions/order')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({

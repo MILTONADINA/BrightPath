@@ -73,7 +73,10 @@ const table = (rows: Row[]) => {
   };
 };
 
-const at = (days: number) => new Date(Date.now() + days * 86_400_000);
+// Fixed instants: a suite may freeze the clock, and a grant built when the file
+// loads must be in force at whatever instant the case then runs.
+const STARTED = new Date('2026-01-01T00:00:00Z');
+const ENDED = new Date('2026-02-01T00:00:00Z');
 
 /** A live named grant of one capability; a test changes one fact of it. */
 export const namedGrant = (capability: string, overrides: Row = {}): Row => ({
@@ -88,7 +91,7 @@ export const namedGrant = (capability: string, overrides: Row = {}): Row => ({
   delegable: false,
   mfa_condition: 'NONE',
   status: 'ACTIVE',
-  effective_from: at(-30),
+  effective_from: STARTED,
   effective_to: null,
   ...overrides,
 });
@@ -135,6 +138,16 @@ export function grantTables(
 }
 
 /**
+ * The refusals where the caller is no member of the school (or is support): the
+ * role gate answers them, before any capability check is reached.
+ */
+export const REFUSED_AT_THE_ROLE_GATE: ReadonlySet<string> = new Set([
+  'a named grant to a person who is not school staff',
+  'an impersonated request',
+]);
+export const ROLE_REFUSED = 'OPERATION.NOT_PERMITTED';
+
+/**
  * The refusals every binding shows, each one fact away from the admitting set
  * of a staff role grant and a named grant of `capability`.
  */
@@ -165,7 +178,7 @@ export function refusals(
     ],
     ['a grant at the sibling school', one({ organization_id: SIBLING })],
     ['a grant of another tenant', one({ tenant_id: 'tenant-2' })],
-    ['an ended grant', one({ effective_to: at(-1) })],
+    ['an ended grant', one({ effective_to: ENDED })],
     [
       'a revoked grant',
       {
@@ -243,10 +256,14 @@ export interface Signed {
  * What RolesGuard's principal snapshot reads. No user_roles row unless a test
  * supplies one: an invited staff member holds access_grants rows only.
  */
-export function withPrincipalReads(prisma: object, labels: Row[] = []): object {
+export function withPrincipalReads(
+  prisma: object,
+  labels: Row[] = [],
+  at: { tenant: string; school: string } = { tenant: TENANT, school: SCHOOL },
+): object {
   const reads = requestSnapshotReads({
-    tenantId: TENANT,
-    organizationId: SCHOOL,
+    tenantId: at.tenant,
+    organizationId: at.school,
     roles: labels as never,
   });
   const client = prisma as Record<string, unknown>;
@@ -258,8 +275,8 @@ export function withPrincipalReads(prisma: object, labels: Row[] = []): object {
   };
   client.profiles = Object.assign(Object.create(stored ?? {}), {
     findUnique: async (query: unknown) => ({
-      tenant_id: TENANT,
-      organization_id: SCHOOL,
+      tenant_id: at.tenant,
+      organization_id: at.school,
       status: 'active',
       updated_at: new Date('2026-01-01T00:00:00Z'),
       must_change_password: false,

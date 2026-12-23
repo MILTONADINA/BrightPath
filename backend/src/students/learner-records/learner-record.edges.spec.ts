@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { DenyAllActivityCapabilityGrants } from '../../activities/activities-capability-grants.port';
+import { DefaultLearnerRecordAuthority } from './learner-record-authority.port';
 import { versionsInForce } from './learner-record-in-force.helper';
 import { memoryPrisma } from './learner-record-memory.spec-helper';
 import { learnerRecordKit, newWorld } from './learner-record-world.spec-helper';
@@ -28,6 +30,22 @@ function setup(kind: 'student-achievement' | 'student-certificate' = family) {
 }
 
 describe('learner record edges', () => {
+  it('FR-013: the drafting authority on its own names nobody as approver', async () => {
+    const authority = new DefaultLearnerRecordAuthority(
+      new DenyAllActivityCapabilityGrants(),
+    );
+    await expect(authority.isNamedApprover()).resolves.toBe(false);
+  });
+
+  it('LR-AC-4: a failure other than a duplicate is not reported as a conflict', async () => {
+    const t = setup();
+    t.tables.audit_logs.create = () =>
+      Promise.reject(new Error('audit store down'));
+    await expect(
+      t.records.draft(t.world.tenant, t.drafter, family, t.input()),
+    ).rejects.toThrow('audit store down');
+  });
+
   it('LR-AC-4: two writes of one intent at once apply once', async () => {
     const t = setup();
     const input = t.input();

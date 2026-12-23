@@ -29689,7 +29689,7 @@ model school_signup_commits {
 
 /// Practice candidate only; tenant_trials owns the canonical trial window.
 model school_trial_lifecycle {
-  tenant_id    String @id @db.Uuid
+  tenant_id    String @db.Uuid
   school_id    String @unique @db.Uuid
   trial_id     String @unique @db.Uuid
   owner_id     String @db.Uuid
@@ -29697,7 +29697,7 @@ model school_trial_lifecycle {
   policy       Json
   sms_used     Int @default(0)
 
-  @@unique([tenant_id, school_id], map: "school_trial_lifecycle_tenant_id_school_id_key")
+  @@id([tenant_id, school_id], map: "school_trial_lifecycle_pkey")
   @@schema("public")
 }
 

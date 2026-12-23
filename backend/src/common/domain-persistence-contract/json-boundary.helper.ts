@@ -123,7 +123,7 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
     ],
     queriedKeys: [],
     validator: 'backend/src/tenancy-lifecycle/trial-lifecycle-state.helper.ts',
-    indexName: 'school_trial_lifecycle_tenant_id_school_id_key',
+    indexName: 'school_trial_lifecycle_pkey',
     migrationCases: SIGNUP_JSON_CASES,
   },
   {

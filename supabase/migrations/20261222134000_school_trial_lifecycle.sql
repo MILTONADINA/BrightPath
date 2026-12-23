@@ -9,8 +9,10 @@
 BEGIN;
 CREATE UNIQUE INDEX schools_trial_scope_key ON public.schools (tenant_id, id);
 CREATE UNIQUE INDEX tenant_trials_scope_key ON public.tenant_trials (tenant_id, id);
+-- One row per school, keyed by tenant and school. A tenant still holds one:
+-- tenant_trials_tenant_key allows one trial per tenant and trial_id is unique.
 CREATE TABLE public.school_trial_lifecycle (
-  tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
   school_id uuid NOT NULL UNIQUE,
   trial_id uuid NOT NULL UNIQUE,
   owner_id uuid NOT NULL,
@@ -19,7 +21,7 @@ CREATE TABLE public.school_trial_lifecycle (
   sms_used integer NOT NULL DEFAULT 0 CHECK (sms_used >= 0),
   FOREIGN KEY (tenant_id, school_id) REFERENCES public.schools(tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, trial_id) REFERENCES public.tenant_trials(tenant_id, id) ON DELETE RESTRICT,
-  UNIQUE (tenant_id, school_id),
+  PRIMARY KEY (tenant_id, school_id),
   CHECK (jsonb_typeof(policy) = 'object'),
   CHECK (sms_used <= (policy->>'smsAllowance')::integer)
 );

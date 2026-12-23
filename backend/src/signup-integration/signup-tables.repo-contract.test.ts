@@ -24,6 +24,7 @@ it('INV-TENANCY-030 the sign-up tables are closed to browser roles and one provi
     'PASS one payment one school: second school refused with nothing written; another merchant account accepted',
     'PASS payment history: no update, delete or truncate',
     'PASS tenant rows: two tenants stored, a browser role reads none',
+    'PASS one trial per tenant: the row is keyed per school and a second trial is refused',
   ])
     expect(output).toContain(line);
   process.stdout.write(output);

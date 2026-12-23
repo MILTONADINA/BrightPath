@@ -341,6 +341,60 @@ async function onePaymentOneSchool(db) {
   console.log('PASS payment history: no update, delete or truncate');
 }
 
+/** A trial row is one school's (keyed by tenant and school), and the canonical
+ * trial table still allows one trial, so one row, per tenant. */
+async function oneTrialPerTenant(db) {
+  const key = await db.query(
+    `SELECT string_agg(a.attname, ',' ORDER BY k.ordinality) AS columns
+       FROM pg_index i
+       CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ordinality)
+       JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+      WHERE i.indrelid = 'public.school_trial_lifecycle'::regclass AND i.indisprimary`,
+  );
+  assert.deepEqual(key.rows, [{ columns: 'tenant_id,school_id' }]);
+  const { rows } = await db.query(
+    'SELECT tenant_id, trial_id, owner_id, policy FROM public.school_trial_lifecycle LIMIT 1',
+  );
+  const [organizationId, schoolId] = [randomUUID(), randomUUID()];
+  await db.exec('BEGIN');
+  try {
+    await db.query(
+      `INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'Second school','school')`,
+      [organizationId, rows[0].tenant_id],
+    );
+    await db.query(
+      `INSERT INTO public.schools(id,tenant_id,organization_id,name) VALUES ($1,$2,$3,'Second school')`,
+      [schoolId, rows[0].tenant_id, organizationId],
+    );
+    await assert.rejects(
+      db.query(
+        `INSERT INTO public.school_trial_lifecycle(tenant_id,school_id,trial_id,owner_id,owner_digest,policy)
+         VALUES ($1,$2,$3,$4,'second-digest',$5)`,
+        [
+          rows[0].tenant_id,
+          schoolId,
+          rows[0].trial_id,
+          rows[0].owner_id,
+          rows[0].policy,
+        ],
+      ),
+      /school_trial_lifecycle_trial_id_key/,
+    );
+  } finally {
+    await db.exec('ROLLBACK');
+  }
+  await assert.rejects(
+    db.query(
+      `INSERT INTO public.tenant_trials
+         SELECT (jsonb_populate_record(t, jsonb_build_object('id', gen_random_uuid(), 'intent_id', 'second-trial'))).*
+         FROM public.tenant_trials t WHERE t.tenant_id = $1`,
+      [rows[0].tenant_id],
+    ),
+    /tenant_trials_tenant_key/,
+  );
+  console.log('PASS one trial per tenant: the row is keyed per school and a second trial is refused');
+}
+
 /** Even a browser role that was granted SELECT again reads no tenant's row. */
 async function tenantRowsStayClosed(db) {
   for (const table of TENANT_TABLES) {
@@ -401,6 +455,7 @@ async function main() {
     await browserRefusals(db);
     await servicePath(db);
     await onePaymentOneSchool(db);
+    await oneTrialPerTenant(db);
     await tenantRowsStayClosed(db);
   } finally {
     await db.close();

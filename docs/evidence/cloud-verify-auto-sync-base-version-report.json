@@ -1,8 +1,8 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: the absent-base refusal is real and test-proven for all three record kinds, but a non-version base still overwrites a grade, a tombstoned grade still answers success for dropped content, conflict resolution has one new dead end and one older silent overwrite, and batch items return no server version. Gates [6], [41] and [98] are red on this head and were red in the same way on the base.",
+  "verdict_line": "FIX: the absent-base refusal is real and test-proven for all three record kinds, but a non-version base still overwrites a grade, a tombstoned grade still answers success for dropped content, natural-key grade conflicts with overwrite intent can no longer be applied, and batch items return no server version. Gates [6], [41] and [98] are red on this head and were red in the same way on the base.",
   "head": "fd25abc8d65159ec77e983d8b28556cfece6eff2",
-  "gates_on_head": "red: [6] (on base too: hosted-operator concurrency test cannot spawn initdb), [41] (on base too: the same 4 test_detector_contract tests), [98] (on base too: SEC-087 real-provider limiter test). Green: [1][2][5][5a][8][10][11][14][15a][26][34b][35][36][37][42][43][44][46][47][51][52][54][57][64][67][68][83][84][85][87][89][90][91][92][93][94][96][97][99]",
+  "gates_on_head": "red: [6] (on base too: spawnSync initdb ENOENT in the hosted-operator concurrency test, a limit of this container and not a product red), [41] (on base too: the same 4 test_detector_contract tests), [98] (on base too: SEC-087 real-provider limiter test). Green: [1][2][5][5a][8][10][11][14][15a][26][34b][35][36][37][42][43][44][46][47][51][52][54][57][64][67][68][83][84][85][87][89][90][91][92][93][94][96][97][99]",
   "findings": [
     {
       "file": "backend/src/sync/sync-upsert.runners.ts",
@@ -11,7 +11,7 @@
       "severity": "medium",
       "command": "temporary spec backend/src/sync/zz-verify-probe.spec.ts (FR-030 spec harness, removed after): pnpm --filter backend exec jest src/sync/zz-verify-probe.spec.ts --maxWorkers=2 --silent=false",
       "last_line": "PROBE grade base=week-date: {\"r\":{\"ok\":{\"success\":true,...,\"created\":false}},\"stored\":93}",
-      "what": "A string that is not a version still overwrites a stored grade (50 to 93). _base_updated_at '2026-W01' or '2026-W01-1T00:00:00Z' passes @IsISO8601, is truthy for the new guard, and parses to Invalid Date, so 'server > base' is false (sync-upsert.helpers.ts:61). A future instant '2999-01-01T00:00:00.000Z' also writes. Same through POST /sync/intents with base_version (sync-operation-base.helper.ts:85). Same on the base commit, so not a regression, but it is the hole FR-030 is meant to close. Attendance is not affected (exact-version predicate refused '2026-W01'). No shipped Flutter path was seen to send such a value. Fix: require a parseable base that equals the stored version for grades, as attendance does, and test both inputs."
+      "what": "A string that is not a version still overwrites a stored grade (50 to 93). _base_updated_at '2026-W01' or '2026-W01-1T00:00:00Z' passes @IsISO8601, is truthy for the new guard, and parses to Invalid Date, so 'server > base' is false (sync-upsert.helpers.ts:61). A future instant '2999-01-01T00:00:00.000Z' also writes. Same through the intents service with base_version (sync-operation-base.helper.ts:85); class-validator isISO8601 with strict: true, as base_version declares, was checked separately and accepts all of these strings, so the DTO would not stop them. Same on the base commit, so not a regression, but it is the hole FR-030 is meant to close. Attendance is not affected (exact-version predicate refused '2026-W01'). No shipped Flutter path was seen to send such a value. Fix: require a parseable base that equals the stored version for grades, as attendance does, and test both inputs."
     },
     {
       "file": "backend/src/sync/sync-upsert.runners.ts",
@@ -28,8 +28,8 @@
       "clause": "feature 57 FR-021",
       "severity": "medium",
       "command": "same probe spec, -t natural-key, run on head and on a worktree of 44978dfb4c",
-      "last_line": "head: PROBE apply natural-key overwrite intent: {\"r\":{\"refused\":\"SYNC.CONFLICT\"},\"stored\":50} / base: {\"r\":{},\"stored\":93}",
-      "what": "New dead end. A grade conflict reached by natural key is stored under the client's new record_id. APPLY_AUTHORED reads the current version by that id, finds none, sends no base, and the new guard now refuses it every time, even with overwrite intent; on the base it applied. Only the resolution that does not apply the authored content remains. Not tested and not reported by the builder. Fix: resolve the target by the conflict's retained server id (or natural key) before reading the version."
+      "last_line": "head: apply natural-key overwrite intent refused SYNC.CONFLICT, stored 50; no intent refused SYNC.CONFLICT, stored 50 / base: overwrite intent applied, stored 93; no intent refused SYNC.CONFLICT, stored 50",
+      "what": "The change widens a dead end. A grade conflict reached by natural key is stored under the client's new record_id. APPLY_AUTHORED reads the current version by that id, finds none and sends no base. On the base commit this was already refused without overwrite intent (by the replay rule that includes the phone's create intent, not probed). With overwrite intent it applied on the base and is now refused every time. Only the resolution that does not apply the authored content remains. Not tested and not reported by the builder. Fix: resolve the target by the conflict's retained server id (or natural key) before reading the version."
     },
     {
       "file": "backend/src/sync/sync-conflict-apply.helper.ts",
@@ -38,7 +38,7 @@
       "severity": "medium",
       "command": "same probe spec, -t 'moved on'",
       "last_line": "PROBE apply after newer server write: {\"r\":{},\"stored\":93}",
-      "what": "POST /sync/conflicts/:conflictId/resolution carries no record version. applyAuthoredVersion reads the current one and passes it as the base, so a change made after the conflict was retained (50 corrected to 77) is overwritten with 93. The resolver was shown 50, and the resolution row stores the old server_version, so 77 is not in it. Predates this change (same on base) and is not in the builder's not_done. Fix: apply against the version the resolver saw (conflict.server_updated_at) and conflict again if the record moved."
+      "what": "OWNER DECISION, not a builder defect: the helper's comment says applying on the current version is intended. POST /sync/conflicts/:conflictId/resolution carries no record version. applyAuthoredVersion reads the current one and passes it as the base, so a change made after the conflict was retained (50 corrected to 77) is overwritten with 93. The resolver was shown 50, and the resolution row stores the old server_version, so 77 is not in it. Predates this change (same on base) and is not in the builder's not_done. If FR-030 is meant to cover it: apply against the version the resolver saw (conflict.server_updated_at) and conflict again if the record moved."
     },
     {
       "file": "backend/src/sync/sync-operation-batch.classify.ts",
@@ -62,10 +62,10 @@
       "file": "backend/src/sync/sync-security-round.runner.ts",
       "line": 87,
       "clause": "CLAUDE.md tenant isolation; verifier check 2",
-      "severity": "low",
+      "severity": "medium",
       "command": "remove one tenant_id predicate at a time, pnpm --filter backend exec jest src/sync --maxWorkers=2",
       "last_line": "Tests:       1000 passed, 1000 total",
-      "what": "All 1000 sync tests still pass with tenant_id removed from any one of: this round lookup, the grade lookup by id (sync-upsert.runners.ts:429), the grade natural-key lookup, the attendance lookup by id. The predicates are present and predate this change, but the round lookup now supplies server_record in a 409."
+      "what": "All 1000 sync tests still pass with tenant_id removed from any one of: this round lookup, the grade lookup by id (sync-upsert.runners.ts:429), the grade natural-key lookup, the attendance lookup by id. The predicates are present and predate this change, but the round lookup now supplies server_record in a 409. The grade lookups also now supply server_record through the strict-replay refusal, which returned only id and version before. Four of eight predicate mutants survived, so a later loss of one of these predicates would not be caught by the sync tests."
     },
     {
       "file": "backend/src/common/errors/error-contract.registry.ts",
@@ -96,26 +96,111 @@
     }
   ],
   "criteria": [
-    { "criterion": "Spec: its own clause, other lines untouched", "result": "PASS", "proof": "diff adds one line, FR-030 at feature-57-api-sync.md:122. See the FR-012 sentence finding." },
-    { "criterion": "Tests fail without the change (builder spec on a worktree of 44978dfb4c)", "result": "PASS", "proof": "base: Tests: 7 failed, 11 passed, 18 total; head: Tests: 18 passed, 18 total" },
-    { "criterion": "attendance: no base on existing is refused, unchanged, version returned", "result": "PASS", "proof": "record-id test red on base; guard removed: 1 failed. The 'unchanged' half already held on base." },
-    { "criterion": "grades: no base on existing is refused, unchanged, version returned", "result": "FAIL", "proof": "absent base PASS (guard removed: 2 failed; replay throw removed: 1 failed). Non-version base and tombstone replay findings." },
-    { "criterion": "security rounds: no base on existing is refused, unchanged, version returned", "result": "PASS", "proof": "content check removed: 1 failed; details removed: 3 failed" },
-    { "criterion": "new record without a base still writes", "result": "PASS", "proof": "mutant refusing every base-less write: the new register and new grade tests fail (12 failed, 6 passed)" },
-    { "criterion": "correct base still writes", "result": "PASS", "proof": "> changed to >=: 2 failed. Security rounds have no edit route, so this cannot apply to them." },
-    { "criterion": "stale base still conflicts", "result": "PASS", "proof": "record-path stale check removed: 2 failed, 998 passed" },
-    { "criterion": "current version returned on every refusal", "result": "FAIL", "proof": "batch item result has no version" },
-    { "criterion": "check 2: tenant and school predicates", "result": "PASS with low finding", "proof": "no predicate changed in the diff; removing tenant_id from the attendance update (6 failed), the grade update (1 failed) or readRecordUpdatedAt (9 failed), or organization_id from the attendance update (5 failed), is caught" },
-    { "criterion": "check 3: a role name grants nothing", "result": "PASS", "proof": "no role or capability logic in the product diff" },
-    { "criterion": "check 4: unbound or erroring source refuses", "result": "PASS", "proof": "no read or binding changed. The tombstone success answer is filed under FR-030." },
-    { "criterion": "check 5: nobody acts on themselves", "result": "PASS", "proof": "not applicable; round ownership still compares the stored officer_id with the token subject" },
-    { "criterion": "check 6: stable codes, no protected identifier", "result": "PASS", "proof": "SYNC.CONFLICT and SYNC.BASE_VERSION.REQUIRED; server_record omits tenant_id and is built after authorization" },
-    { "criterion": "check 7: no cast, suppression or weakened test", "result": "PASS with low finding", "proof": "the five changed assertions follow FR-030 and none is weakened" },
-    { "criterion": "check 8: nothing admitted or enabled", "result": "PASS", "proof": "no catalogue, profile, capability, role or flag file in the diff" },
-    { "criterion": "check 9: migrations", "result": "PASS", "proof": "none" },
-    { "criterion": "check 10: inside the builder's lane", "result": "PASS", "proof": "11 files: backend/src/sync/**, features/feature-57-api-sync.md and the report" },
-    { "criterion": "stands alone against origin/dev; module registered", "result": "PASS", "proof": "8 commits, 11 files; git merge-tree against origin/dev 5e4c37e8 exit 0 (dev is 6 commits ahead, test files only); SyncModule at backend/src/app.module.ts:353" },
-    { "criterion": "changed specs and type check on head", "result": "PASS", "proof": "upsert.service 74/74, round race 2/2, FR-007 24/24, FR-030 18/18; tsc --noEmit exit 0; backend lint:ci green in [15a]" }
+    {
+      "criterion": "Spec: its own clause, other lines untouched",
+      "result": "PASS",
+      "proof": "diff adds one line, FR-030 at feature-57-api-sync.md:122. See the FR-012 sentence finding."
+    },
+    {
+      "criterion": "record kinds: every kind the sync endpoint accepts is covered",
+      "result": "PASS",
+      "proof": "sync-operation-catalogue.ts has three upsert kinds; /sync/record uses the same SyncUpsertService; a search for .register( found no typed-intake handler; upsertClinicVisit has no caller"
+    },
+    {
+      "criterion": "Tests fail without the change (builder spec on a worktree of 44978dfb4c)",
+      "result": "PASS",
+      "proof": "base: Tests: 7 failed, 11 passed, 18 total; head: Tests: 18 passed, 18 total"
+    },
+    {
+      "criterion": "attendance: no base on existing is refused, unchanged, version returned",
+      "result": "PASS",
+      "proof": "record-id test red on base; guard removed: 1 failed. The 'unchanged' half already held on base."
+    },
+    {
+      "criterion": "grades: no base on existing is refused, unchanged, version returned",
+      "result": "FAIL",
+      "proof": "absent base PASS (guard removed: 2 failed; replay throw removed: 1 failed). Non-version base and tombstone replay findings."
+    },
+    {
+      "criterion": "security rounds: no base on existing is refused, unchanged, version returned",
+      "result": "PASS",
+      "proof": "content check removed: 1 failed; details removed: 3 failed"
+    },
+    {
+      "criterion": "new record without a base still writes",
+      "result": "PASS",
+      "proof": "mutant refusing every base-less write: the new register and new grade tests fail (12 failed, 6 passed)"
+    },
+    {
+      "criterion": "correct base still writes",
+      "result": "PASS",
+      "proof": "> changed to >=: 2 failed. Security rounds have no edit route, so this cannot apply to them."
+    },
+    {
+      "criterion": "stale base still conflicts",
+      "result": "PASS",
+      "proof": "record-path stale check removed: 2 failed, 998 passed"
+    },
+    {
+      "criterion": "current version returned on every refusal",
+      "result": "FAIL",
+      "proof": "batch item result has no version"
+    },
+    {
+      "criterion": "check 2: tenant and school predicates",
+      "result": "PASS",
+      "proof": "every query has its predicate and a removed one is caught for the attendance update, grade update and readRecordUpdatedAt (school predicate on the attendance update too). Not caught for the other four lookups: see the medium coverage finding."
+    },
+    {
+      "criterion": "check 3: a role name grants nothing",
+      "result": "PASS",
+      "proof": "no role or capability logic in the product diff"
+    },
+    {
+      "criterion": "check 4: unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "no read or binding changed. The tombstone success answer is filed under FR-030."
+    },
+    {
+      "criterion": "check 5: nobody acts on themselves",
+      "result": "PASS",
+      "proof": "not applicable; round ownership still compares the stored officer_id with the token subject"
+    },
+    {
+      "criterion": "check 6: stable codes, no protected identifier",
+      "result": "PASS",
+      "proof": "SYNC.CONFLICT and SYNC.BASE_VERSION.REQUIRED; server_record omits tenant_id and is built after authorization"
+    },
+    {
+      "criterion": "check 7: no cast, suppression or weakened test",
+      "result": "PASS with low finding",
+      "proof": "the five changed assertions follow FR-030 and none is weakened"
+    },
+    {
+      "criterion": "check 8: nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "no catalogue, profile, capability, role or flag file in the diff"
+    },
+    {
+      "criterion": "check 9: migrations",
+      "result": "PASS",
+      "proof": "none"
+    },
+    {
+      "criterion": "check 10: inside the builder's lane",
+      "result": "PASS",
+      "proof": "11 files: backend/src/sync/**, features/feature-57-api-sync.md and the report"
+    },
+    {
+      "criterion": "stands alone against origin/dev; module registered",
+      "result": "PASS",
+      "proof": "8 commits, 11 files; git merge-tree against origin/dev 5e4c37e8 exit 0 (dev is 6 commits ahead, test files only); SyncModule at backend/src/app.module.ts:353"
+    },
+    {
+      "criterion": "changed specs and type check on head",
+      "result": "PASS",
+      "proof": "upsert.service 74/74, round race 2/2, FR-007 24/24, FR-030 18/18; tsc --noEmit exit 0; backend lint:ci green in [15a]"
+    }
   ],
   "gate_last_lines": {
     "1": "PASS (1329 files)",
@@ -164,8 +249,9 @@
   "method_notes": [
     "Sections were run one at a time from the unmodified text of scripts/ci-local-gates.sh with its helper functions, not as one whole-script run.",
     "The container had a shallow clone, no ssh-keygen and no semgrep: history was fetched, openssh-client installed and semgrep 1.172.0 installed in a scratch venv.",
-    "Base proofs ran in a separate git worktree because a repository hook refuses git checkout over tracked files. Mutants were applied one at a time and the original bytes written back; git status was clean apart from the temporary probe spec, which was deleted.",
-    "Deviations: predicate mutants and the stale mutant ran the whole src/sync directory in one command; several steps chained commands."
+    "Base proofs ran in a separate git worktree of 44978dfb4c holding two untracked copies (the builder's FR-030 spec and the probe spec) because a repository hook refuses git checkout over tracked files. Mutants were applied one at a time and the original bytes written back; git status was clean apart from the temporary probe spec, which was deleted.",
+    "Deviations: predicate mutants and the stale mutant ran the whole src/sync directory in one command; several steps chained commands.",
+    "The head and base comparison of [6] and [41] compared the lines starting with FAIL."
   ],
   "not_done": [
     "No Docker, PostgreSQL or hosted service: the predicates and serializable behaviour are proven on in-memory doubles only. Two concurrent grade writes against a real database were not tried (the grade update has no version predicate and relies on the serializable transaction).",

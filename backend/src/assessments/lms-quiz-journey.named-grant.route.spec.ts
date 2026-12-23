@@ -191,3 +191,36 @@ describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => 
     expect((await send([member]))[0]).toBe(404);
   });
 });
+
+describe('LMS quiz publish asks the capability before anything else (FR-003)', () => {
+  // A replay and a first call: without the grant both answer "no such quiz",
+  // and no publication, receipt or draft reason is read or shown.
+  it.each([
+    ['a first call', null],
+    ['a replay of a stored publication', publicationRow()],
+  ])(
+    'FR-003: %s without the named grant is answered not found',
+    async (_c, stored) => {
+      const w = world([member]);
+      w.tx.lms_quiz_publications.findFirst.mockResolvedValue(stored);
+      const app = await boot(w.prisma);
+      const res = await request(app.getHttpServer())
+        .post(`/lms/quizzes/${QUIZ}/publish`)
+        .set('Idempotency-Key', intent(7))
+        .send({
+          organization_id: SCHOOL,
+          intent_id: intent(7),
+          base_version: 1,
+          window_opens_local: '2026-11-20T08:00',
+          window_closes_local: '2026-11-20T17:00',
+          timezone: 'Africa/Nairobi',
+          calendar_version_id: intent(8),
+        });
+      await app.close();
+      expect(res.status).toBe(404);
+      expect(res.body.reasons ?? res.body.details).toBeUndefined();
+      expect(w.tx.lms_quiz_publications.findFirst).not.toHaveBeenCalled();
+      expect(w.tx.lms_quiz_publications.create).not.toHaveBeenCalled();
+    },
+  );
+});

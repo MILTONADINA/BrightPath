@@ -18,6 +18,7 @@ import {
 } from './staff-offboarding.helper';
 import { authorizeStaffExit } from './staff-offboarding-authorization.helper';
 import { notSchedulable } from './employment-relationships-exit.helper';
+import { assertAdministratorRemovable } from '../auth/principal-exit-role-grants.helper';
 
 export interface ExitFenceFromTransition {
   tenantId: string;
@@ -125,7 +126,8 @@ export function exitInstantFor(
 /**
  * FR-008 preflight, run inside the recording transaction after the transition
  * rules pass and before any write. A lasting fence refusal (the actor's rank
- * ceiling, no active employment, another scheduled exit) refuses the request,
+ * ceiling, no active employment, another scheduled exit, the school's last
+ * current administrator) refuses the request,
  * so no exit fact is committed that the fence would refuse on every retry. A
  * change committed concurrently between the two can still make the fence
  * refuse after the fact is recorded: that request surfaces the error and a
@@ -150,6 +152,13 @@ export async function assertExitFenceable(
     staff.user_id,
     staff,
   );
+  await assertAdministratorRemovable(tx, {
+    tenantId,
+    organizationId: staff.organization_id,
+    principalId: staff.user_id,
+    actorId: input.actorUserId,
+    now: new Date(),
+  });
   const employmentId = await resolveExitEmployment(
     tx,
     tenantId,

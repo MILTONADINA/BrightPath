@@ -14,10 +14,10 @@
   "catalogue_entry_count": 179,
   "counts": {
     "OK": 89,
-    "UNCATALOGUED": 4437,
+    "UNCATALOGUED": 4440,
     "NOT-ENABLED": 621
   },
-  "failures": 5058,
+  "failures": 5061,
   "screens": [
     {
       "route": "/teacher/home",
@@ -843,7 +843,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 30
+      "call_sites": 33
     },
     {
       "route": "/grades/assessment/:id",
@@ -5749,7 +5749,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -5773,7 +5773,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -5797,7 +5797,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -7252,7 +7252,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
@@ -7384,7 +7384,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
@@ -7408,7 +7408,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
@@ -7432,7 +7432,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
@@ -7456,7 +7456,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
@@ -7480,7 +7480,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
@@ -8725,7 +8725,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
@@ -8749,7 +8749,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
@@ -8774,7 +8774,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:50",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
@@ -67134,6 +67134,72 @@
     {
       "screen": "GradesManager",
       "route": "/grades/manager",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:76",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradesManager",
+      "route": "/grades/manager",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:76",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradesManager",
+      "route": "/grades/manager",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:76",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradesManager",
+      "route": "/grades/manager",
       "operation": "AcademicPublicationAppealsController_resolve",
       "binding": "POST /api/v1/academic-publication/grades/appeals/:appealId/resolution",
       "catalogue_id": null,
@@ -67146,8 +67212,8 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/ResolveAppealForm.tsx:48",
@@ -67170,8 +67236,8 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/FileAppealForm.tsx:63",
@@ -67194,8 +67260,8 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
         "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:32",
@@ -67218,8 +67284,8 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
         "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:43",
@@ -67242,8 +67308,8 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
         "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:42",
@@ -67266,8 +67332,8 @@
       "expression": "backendApi.get<PublishedGradePage>(`${BASE}/published`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/PublishedGradesTable.tsx:36",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:176"
@@ -67289,8 +67355,8 @@
       "expression": "backendApi.get<GradeHistoryPage>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:196"
@@ -67366,8 +67432,8 @@
       "expression": "backendApi.get('/assessments', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
-        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
+        "apps/portal/src/pages/grades/GradesManager.tsx:76",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:22",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:14",
         "apps/portal/src/lib/api/grades/assessments.ts:25"
@@ -67389,7 +67455,7 @@
       "expression": "backendApi.get<GradingScaleVersion>('/grades/scale-versions/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
         "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:37",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:118"
@@ -67411,7 +67477,7 @@
       "expression": "backendApi.post<GradingScaleVersion>('/grades/scale-versions', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
         "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:46",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:123"
@@ -67433,7 +67499,7 @@
       "expression": "backendApi.get<GpaRuleVersion>('/grades/gpa-rules/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
         "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:57",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:133"
@@ -67455,7 +67521,7 @@
       "expression": "backendApi.post<GpaRuleVersion>('/grades/gpa-rules', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
         "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:65",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:138"
@@ -67477,7 +67543,7 @@
       "expression": "backendApi.get<GpaProjection>(`/grades/gpa-projections/students/${encodeURIComponent(studentId)}/current`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:76",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:143"
@@ -67499,7 +67565,7 @@
       "expression": "backendApi.post<GpaProjection>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:85",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:148"
@@ -67521,7 +67587,7 @@
       "expression": "backendApi.get<TranscriptReadiness>(`/grades/transcript-readiness/${operation}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:44",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:98",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:157"
@@ -83509,7 +83575,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -83533,7 +83599,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -83557,7 +83623,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -83581,7 +83647,7 @@
       "expression": "window.fetch('/api/v1/health')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/pwa/OfflineIndicator.tsx:12",
         "apps/portal/src/hooks/queries/useBackendHealth.ts:23"
@@ -83603,7 +83669,7 @@
       "expression": "backendApi.get<ClassSectionWithProgram[]>(\"/classes\", {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -83628,7 +83694,7 @@
       "expression": "backendApi.get<{",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83651,7 +83717,7 @@
       "expression": "backendApi.get('/analytics/charts/student-performance', { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83674,7 +83740,7 @@
       "expression": "backendApi.get<unknown>('/analytics/finance/trends')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83697,7 +83763,7 @@
       "expression": "backendApi.get('/analytics/charts/enrollment')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83720,7 +83786,7 @@
       "expression": "backendApi.get<unknown>('/analytics/advanced/overview')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83743,7 +83809,7 @@
       "expression": "backendApi.get<Record<string, unknown>>('/analytics/dashboard/stats')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83766,7 +83832,7 @@
       "expression": "backendApi.get<AlertItem[]>('/analytics/alerts/recent', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83789,7 +83855,7 @@
       "expression": "backendApi.get<PolicyTemplate[]>('/analytics/policy-templates', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83812,7 +83878,7 @@
       "expression": "backendApi.get('/analytics/charts/grade-distribution', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83835,7 +83901,7 @@
       "expression": "backendApi.get('/analytics/charts/course-performance', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83858,7 +83924,7 @@
       "expression": "backendApi.get('/analytics/charts/attendance-breakdown')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83881,7 +83947,7 @@
       "expression": "backendApi.get<Record<string, string>>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83904,7 +83970,7 @@
       "expression": "backendApi.get<AcademicPerformance[]>('/analytics/academic/performance', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83927,7 +83993,7 @@
       "expression": "backendApi.get('/analytics/academic/top-performers', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83950,7 +84016,7 @@
       "expression": "backendApi.get<OnboardingFunnelData>('/analytics/onboarding/funnel', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83973,7 +84039,7 @@
       "expression": "backendApi.post('/analytics/onboarding/events', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -83996,7 +84062,7 @@
       "expression": "backendApi.get<EngagementSummary>('/analytics/engagement/metrics')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84019,7 +84085,7 @@
       "expression": "backendApi.get<SchoolStats>('/analytics/school/stats')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84042,7 +84108,7 @@
       "expression": "backendApi.get('/analytics/student/enrollment-stats')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84065,7 +84131,7 @@
       "expression": "backendApi.get<OnboardingStatsResult>('/analytics/onboarding/stats')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84088,7 +84154,7 @@
       "expression": "backendApi.get('/organization/onboarding-state')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84111,7 +84177,7 @@
       "expression": "backendApi.get('/analytics/signups/recent', { params: { days } })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84134,7 +84200,7 @@
       "expression": "backendApi.get<unknown>('/analytics/dashboard/stats')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84157,7 +84223,7 @@
       "expression": "backendApi.get<AttendanceTrend[]>('/analytics/attendance/trends', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84180,7 +84246,7 @@
       "expression": "backendApi.get('/analytics/attendance/by-class', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84203,7 +84269,7 @@
       "expression": "backendApi.get<unknown>('/analytics/finance/trends', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84226,7 +84292,7 @@
       "expression": "backendApi.get<ParticipationIndicatorPage>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84249,7 +84315,7 @@
       "expression": "backendApi.post<{ contestId: string }>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84272,7 +84338,7 @@
       "expression": "backendApi.get<ReviewCueRow[]>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84295,7 +84361,7 @@
       "expression": "backendApi.get<RiskAlertPageBody>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84318,7 +84384,7 @@
       "expression": "backendApi.post(`/analytics/risk/alerts/${alertId}/acknowledge`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84341,7 +84407,7 @@
       "expression": "backendApi.post(`/analytics/risk/alerts/${alertId}/resolve`, { resolution })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84364,7 +84430,7 @@
       "expression": "backendApi.post(`/analytics/risk/alerts/${alertId}/dismiss`, { reason })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84387,7 +84453,7 @@
       "expression": "backendApi.get<GradeTrend[]>(`/analytics/grades/trends/${studentId}`, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84410,7 +84476,7 @@
       "expression": "backendApi.get<AttendancePattern>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84433,7 +84499,7 @@
       "expression": "backendApi.post<AttendancePattern>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84456,7 +84522,7 @@
       "expression": "backendApi.post<StudentRiskScore>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84479,7 +84545,7 @@
       "expression": "backendApi.post<StudentRiskScore[]>('/analytics/risk/calculate-bulk', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84502,7 +84568,7 @@
       "expression": "backendApi.get<SupportCueQueuePage>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84525,7 +84591,7 @@
       "expression": "backendApi.post(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84548,7 +84614,7 @@
       "expression": "backendApi.patch('/organization/onboarding-state', body)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84571,7 +84637,7 @@
       "expression": "backendApi.post('/organization/onboarding-complete')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84594,7 +84660,7 @@
       "expression": "backendApi.get('/analytics/system/health', { params: { tenantId } })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84617,7 +84683,7 @@
       "expression": "backendApi.get<ValidationRules>('/analytics/validation-rules')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84640,7 +84706,7 @@
       "expression": "backendApi.put<ValidationRules>('/analytics/validation-rules', rules)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84663,7 +84729,7 @@
       "expression": "backendApi.get('/analytics/performance/metrics', { params: { tenantId } })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84686,7 +84752,7 @@
       "expression": "backendApi.get<unknown>('/analytics/network/analytics', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84709,7 +84775,7 @@
       "expression": "backendApi.get('/analytics/onboarding/incomplete')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84732,7 +84798,7 @@
       "expression": "backendApi.get<OnboardingState>('/organization/onboarding-state')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84755,7 +84821,7 @@
       "expression": "backendApi.get<AccessibilityPreferences>('/users/accessibility')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84778,7 +84844,7 @@
       "expression": "backendApi.post<AccessibilityPreferences>('/users/accessibility', prefs)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84801,7 +84867,7 @@
       "expression": "backendApi.get<UsageData>('/analytics/usage/realtime')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84824,7 +84890,7 @@
       "expression": "backendApi.get<{ data: OnboardingState[] }>('/onboarding/state')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84847,7 +84913,7 @@
       "expression": "backendApi.post<OnboardingState>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -84924,7 +84990,7 @@
       "expression": "backendApi.post<CommunicationWithDetails>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -84949,7 +85015,7 @@
       "expression": "backendApi.get<Record<string, unknown>[]>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -84974,7 +85040,7 @@
       "expression": "backendApi.get<Record<string, unknown>[]>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -84999,7 +85065,7 @@
       "expression": "backendApi.get<Record<string, unknown>[]>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -85024,7 +85090,7 @@
       "expression": "backendApi.post('/communications/recipients', payload)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -85049,7 +85115,7 @@
       "expression": "backendApi.post<{ id: string }>(`/communications/${id}/send`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -85074,7 +85140,7 @@
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -85097,7 +85163,7 @@
       "expression": "backendApi.get(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/lib/api/notifications.ts:110"
@@ -85119,7 +85185,7 @@
       "expression": "backendApi.get<{ count: number }>('/notifications/unread-count')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/lib/api/notifications.ts:128"
       ],
@@ -85140,7 +85206,7 @@
       "expression": "backendApi.get<T[] | { data: T[]; meta?: PageMeta }>(url, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -85164,7 +85230,7 @@
       "expression": "backendApi.get<T[] | { data: T[]; meta?: PageMeta }>(url, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -85188,7 +85254,7 @@
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -85212,7 +85278,7 @@
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -85236,7 +85302,7 @@
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -85260,7 +85326,7 @@
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -85284,7 +85350,7 @@
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -85308,8 +85374,8 @@
       "expression": "backendApi.post<ProvisionResultView>('/platform/tenants/provision', body, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:132"
       ],
       "allowlist_reason": null
@@ -85329,8 +85395,8 @@
       "expression": "backendApi.get<ProvisionResultView>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85350,8 +85416,8 @@
       "expression": "backendApi.get<ProvisionResultView>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85371,8 +85437,8 @@
       "expression": "backendApi.get<ProvisionResultView>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85392,8 +85458,8 @@
       "expression": "backendApi.get<ProvisionResultView>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85413,8 +85479,8 @@
       "expression": "backendApi.get<ProvisionResultView>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85434,8 +85500,8 @@
       "expression": "backendApi.get<ProvisionResultView>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85455,7 +85521,7 @@
       "expression": "backendApi.get<DepartmentPageWire>('/departments', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/NotificationsPanel.tsx:32",
         "apps/portal/src/components/communication/CommunicationDialog.tsx:33",
@@ -85480,7 +85546,7 @@
       "expression": "backendApi.delete(`/organization/billing/payment-methods/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85503,7 +85569,7 @@
       "expression": "backendApi.post(`/organization/billing/payment-methods/${id}/set-default`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85526,7 +85592,7 @@
       "expression": "backendApi.post('/organization/plan/upgrade', { planId: newPlanId, billingCycle })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85549,7 +85615,7 @@
       "expression": "backendApi.post('/organization/plan/downgrade', { planId: newPlanId })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85572,7 +85638,7 @@
       "expression": "backendApi.post('/organization/plan/cancel', { reason })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85595,7 +85661,7 @@
       "expression": "backendApi.get<{ country_preset_id: string | null }>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85618,7 +85684,7 @@
       "expression": "backendApi.get<CountryPresetInfo[]>('/organization/country-presets')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85642,7 +85708,7 @@
       "expression": "backendApi.get<Translation[]>('/organization/translations', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85665,7 +85731,7 @@
       "expression": "backendApi.post<Translation>('/organization/translations', translation)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85688,7 +85754,7 @@
       "expression": "backendApi.patch<Translation>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85711,7 +85777,7 @@
       "expression": "backendApi.get<TenantUsage[]>('/organization/usage', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85734,7 +85800,7 @@
       "expression": "backendApi.get<TenantUsage | null>('/organization/usage/current')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85757,7 +85823,7 @@
       "expression": "backendApi.get<Invoice[]>('/organization/billing/invoices')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85780,7 +85846,7 @@
       "expression": "backendApi.get<{ url: string }>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85803,7 +85869,7 @@
       "expression": "backendApi.get<PaymentMethod[]>('/organization/billing/payment-methods')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85826,7 +85892,7 @@
       "expression": "backendApi.post<PaymentMethod>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85849,7 +85915,7 @@
       "expression": "backendApi.get<DunningSettings>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85872,7 +85938,7 @@
       "expression": "backendApi.put<DunningSettings>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85895,7 +85961,7 @@
       "expression": "backendApi.get<SupportedLocale[]>('/organization/locales')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85918,7 +85984,7 @@
       "expression": "backendApi.get<BackendLocalePreference | null>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85941,7 +86007,7 @@
       "expression": "backendApi.patch(`/users/${userId}/locale-preference`, body)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85964,7 +86030,7 @@
       "expression": "backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -85987,7 +86053,7 @@
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86010,7 +86076,7 @@
       "expression": "backendApi.patch(`/organization/feature-flags/${featureKey}`, { isEnabled })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86033,7 +86099,7 @@
       "expression": "backendApi.get<BackendFeatureFlagRow[]>('/feature-flags')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86056,7 +86122,7 @@
       "expression": "backendApi.patch(`/organization/feature-flags/${key}`, { isEnabled })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86079,7 +86145,7 @@
       "expression": "backendApi.post<TenantFeatureFlag>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86102,7 +86168,7 @@
       "expression": "backendApi.get<{ tenantId: string | null }>('/auth/context')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86125,7 +86191,7 @@
       "expression": "backendApi.get('/organization/config/detailed')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86148,7 +86214,7 @@
       "expression": "backendApi.get('/platform/plans')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86171,7 +86237,7 @@
       "expression": "backendApi.get<{ tier: string | null }>('/organization/tier')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86194,7 +86260,7 @@
       "expression": "backendApi.get('/organization/tier/details')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86217,7 +86283,7 @@
       "expression": "backendApi.get<SubscriptionResponse | null>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86240,7 +86306,7 @@
       "expression": "backendApi.get<PlanEntitlement[]>('/entitlements')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86263,7 +86329,7 @@
       "expression": "backendApi.get<PlanCatalogResponse[]>('/entitlements/plans')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86286,7 +86352,7 @@
       "expression": "backendApi.get<TenantConfig | null>('/organization/config')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86309,7 +86375,7 @@
       "expression": "backendApi.get('/platform/transfer-requests')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86332,7 +86398,7 @@
       "expression": "backendApi.get<TransferRequest[]>('/owner/principal-transfer-requests')",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86355,7 +86421,7 @@
       "expression": "backendApi.post('/owner/principal-transfer-requests', params)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86378,7 +86444,7 @@
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/cancel`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86401,7 +86467,7 @@
       "expression": "backendApi.post(`/organization/transfer-requests/${requestId}/decide`, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86424,7 +86490,7 @@
       "expression": "backendApi.post(\"/security/events\", {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86447,7 +86513,7 @@
       "expression": "fetch(`${apiBase}/auth/roles`, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/accessibility/AccessibilityMenu.tsx:24",
         "apps/portal/src/hooks/useAccessibility.ts:39",
@@ -86472,7 +86538,7 @@
       "expression": "backendApi.post<PermissionCheck>('/auth/permissions/check', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/localization/LanguageSelector.tsx:19",
         "apps/portal/src/hooks/useLocale.ts:25",
@@ -86721,7 +86787,7 @@
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -86745,7 +86811,7 @@
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -86770,7 +86836,7 @@
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:81",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
@@ -94678,14 +94744,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/tenant-isolation-reports.ts:107",
+      "location": "apps/portal/src/lib/api/tenant-isolation-reports.ts:116",
       "column": 28,
       "source_path": "/reports/{*}",
       "expression": "backendApi.get<ReportProjectionResponse>(",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:20",
-        "apps/portal/src/pages/principal/ReportProjectionView.tsx:38",
-        "apps/portal/src/lib/api/tenant-isolation-reports.ts:96"
+        "apps/portal/src/pages/principal/ReportProjectionView.tsx:44",
+        "apps/portal/src/lib/api/tenant-isolation-reports.ts:105"
       ],
       "allowlist_reason": null
     },
@@ -94698,14 +94764,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/tenant-isolation-reports.ts:107",
+      "location": "apps/portal/src/lib/api/tenant-isolation-reports.ts:116",
       "column": 28,
       "source_path": "/reports/{*}",
       "expression": "backendApi.get<ReportProjectionResponse>(",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:20",
-        "apps/portal/src/pages/principal/ReportProjectionView.tsx:38",
-        "apps/portal/src/lib/api/tenant-isolation-reports.ts:96"
+        "apps/portal/src/pages/principal/ReportProjectionView.tsx:44",
+        "apps/portal/src/lib/api/tenant-isolation-reports.ts:105"
       ],
       "allowlist_reason": null
     },

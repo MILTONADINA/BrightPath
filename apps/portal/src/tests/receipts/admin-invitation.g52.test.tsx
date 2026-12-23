@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { URL as NodeURL } from 'node:url';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ backendApi: { post: vi.fn() } }));
 const session = vi.hoisted(() => ({ projection: { status: 'loading' } as unknown }));
@@ -31,9 +32,12 @@ const post = api.backendApi.post;
 const answered = (status: number, data: unknown = {}) => ({ response: { status, data } });
 const digest = (value: unknown) => `sha256:${createHash('sha256').update(JSON.stringify(value)).digest('hex')}`;
 function fill() {
-  render(<AdministratorInvitationPage />);
-  fireEvent.change(screen.getByLabelText(/Tenant ID/), { target: { value: TENANT } });
-  fireEvent.change(screen.getByLabelText(/Leaf school ID/), { target: { value: SCHOOL } });
+  // Feature 41 FR-010.b: the tenant and school arrive as navigation state; neither is typed.
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/platform-admin/administrator-invitations', state: { tenantId: TENANT, schoolId: SCHOOL } }]}>
+      <AdministratorInvitationPage />
+    </MemoryRouter>,
+  );
   fireEvent.change(screen.getByLabelText(/Administrator email/), { target: { value: 'admin@example.org' } });
 }
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Invite administrator' }));
@@ -118,9 +122,9 @@ describe('operator administrator invitation receipt', () => {
   });
   it('blocks offline and invalid inputs without queueing', async () => {
     fill();
-    fireEvent.change(screen.getByLabelText(/Tenant ID/), { target: { value: 'invalid' } });
+    fireEvent.change(screen.getByLabelText(/Administrator email/), { target: { value: 'invalid' } });
     expect(screen.getByRole('button', { name: 'Invite administrator' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/Tenant ID/), { target: { value: TENANT } });
+    fireEvent.change(screen.getByLabelText(/Administrator email/), { target: { value: 'admin@example.org' } });
     await act(async () => {
       Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
       window.dispatchEvent(new Event('offline'));

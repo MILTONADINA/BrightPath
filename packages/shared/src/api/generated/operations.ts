@@ -5170,6 +5170,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/export/students/{format}',
     tags: ['Export'],
   },
+  FacilitySafetyDecisionsController_listSafety: {
+    method: 'GET',
+    path: '/api/v1/security-ops/work-orders/{id}/safety-decisions',
+    tags: ['SecurityOps'],
+  },
+  FacilitySafetyDecisionsController_recordSafety: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-orders/{id}/safety-decisions',
+    tags: ['SecurityOps'],
+  },
   FacilityWorkOrdersController_assign: {
     method: 'POST',
     path: '/api/v1/security-ops/work-orders/{id}/assign',
@@ -9940,6 +9950,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/offline/boundaries/{surface}',
     tags: ['Offline'],
   },
+  OfflineBoundariesController_publish: {
+    method: 'POST',
+    path: '/api/v1/offline/boundaries',
+    tags: ['Offline'],
+  },
   OfflineController_create: {
     method: 'POST',
     path: '/api/v1/lms/offline/packs',
@@ -10024,6 +10039,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperationEvidencePublicationsController_list: {
+    method: 'GET',
+    path: '/api/v1/audit/operation-evidence/publications',
+    tags: ['Operations evidence'],
+  },
+  OperationEvidencePublicationsController_publish: {
+    method: 'POST',
+    path: '/api/v1/audit/operation-evidence/publications',
+    tags: ['Operations evidence'],
   },
   OpsSignalsController_approve: {
     method: 'POST',
@@ -12052,6 +12077,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/release/operations',
     tags: ['Platform Release'],
   },
+  ReportCardDeliveryDraftController_drafts: {
+    method: 'GET',
+    path: '/api/v1/report-cards/deliveries/policy-drafts',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryDraftController_prepare: {
+    method: 'POST',
+    path: '/api/v1/report-cards/deliveries/policy-drafts',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryObservationController_observations: {
+    method: 'GET',
+    path: '/api/v1/report-cards/deliveries/observations',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryObservationController_observe: {
+    method: 'POST',
+    path: '/api/v1/report-cards/deliveries/observations',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/report-cards/deliveries/policy-versions',
+    tags: ['Report card deliveries'],
+  },
+  ReportCardDeliveryPolicyController_versions: {
+    method: 'GET',
+    path: '/api/v1/report-cards/deliveries/policy-versions',
+    tags: ['Report card deliveries'],
+  },
   ReportCardEmailController_send: {
     method: 'POST',
     path: '/api/v1/notifications/send-report-card',
@@ -12527,6 +12582,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/security/devices/{userId}/trusted',
     tags: ['Security'],
   },
+  SecurityEntryProceduresController_draft: {
+    method: 'POST',
+    path: '/api/v1/security-ops/entry-procedures/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_drafts: {
+    method: 'GET',
+    path: '/api/v1/security-ops/entry-procedures/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_inForce: {
+    method: 'GET',
+    path: '/api/v1/security-ops/entry-procedures/in-force',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_publish: {
+    method: 'POST',
+    path: '/api/v1/security-ops/entry-procedures/drafts/{draftId}/publish',
+    tags: ['SecurityOps'],
+  },
+  SecurityEntryProceduresController_versions: {
+    method: 'GET',
+    path: '/api/v1/security-ops/entry-procedures/versions',
+    tags: ['SecurityOps'],
+  },
   SecurityEventsController_getAuditLogs: {
     method: 'GET',
     path: '/api/v1/security/audit-logs',
@@ -12541,6 +12621,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/security/events',
     tags: ['Security'],
+  },
+  SecurityGovernedController_listTypes: {
+    method: 'GET',
+    path: '/api/v1/security-ops/work-order-types',
+    tags: ['SecurityOps'],
+  },
+  SecurityGovernedController_publishType: {
+    method: 'POST',
+    path: '/api/v1/security-ops/work-order-types',
+    tags: ['SecurityOps'],
   },
   SecurityIncidentRecordsController_append: {
     method: 'POST',
@@ -12776,6 +12866,51 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/security/user-preferences',
     tags: ['Security'],
+  },
+  SecurityRetentionPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/security-ops/retention-policies/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_drafts: {
+    method: 'GET',
+    path: '/api/v1/security-ops/retention-policies/drafts',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_inForce: {
+    method: 'GET',
+    path: '/api/v1/security-ops/retention-policies/in-force',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/security-ops/retention-policies/drafts/{draftId}/publish',
+    tags: ['SecurityOps'],
+  },
+  SecurityRetentionPoliciesController_versions: {
+    method: 'GET',
+    path: '/api/v1/security-ops/retention-policies/versions',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_issue: {
+    method: 'POST',
+    path: '/api/v1/security-ops/round-appointments',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/security-ops/round-appointments',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_reassign: {
+    method: 'POST',
+    path: '/api/v1/security-ops/round-appointments/{id}/reassign',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundAssignmentsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/security-ops/round-appointments/{id}/revoke',
+    tags: ['SecurityOps'],
   },
   SecurityRoundObservationsController_get: {
     method: 'GET',
@@ -13479,6 +13614,11 @@ export const API_OPERATIONS = {
   SyncRepairAdvisoryController_acknowledge: {
     method: 'POST',
     path: '/api/v1/sync/repair-advisories',
+    tags: ['Sync'],
+  },
+  SyncRetainedReportController_create: {
+    method: 'POST',
+    path: '/api/v1/sync/retained-reports',
     tags: ['Sync'],
   },
   SyncRetainedReportController_read: {

@@ -9,7 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/offline_boundaries_controller_manifest200_response.dart';
+import 'package:brightpath_api/src/model/offline_boundaries_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/offline_preload_dataset_controller_describe_dataset200_response.dart';
 import 'package:brightpath_api/src/model/offline_recovery_controller_admissions200_response.dart';
 import 'package:brightpath_api/src/model/offline_recovery_controller_boundary200_response.dart';
@@ -33,9 +33,9 @@ class OfflineApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [OfflineBoundariesControllerManifest200Response] as data
+  /// Returns a [Future] containing a [Response] with a [OfflineBoundariesControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<OfflineBoundariesControllerManifest200Response>>
+  Future<Response<OfflineBoundariesControllerPublish201Response>>
       offlineBoundariesControllerManifest({
     required String surface,
     CancelToken? cancelToken,
@@ -75,7 +75,7 @@ class OfflineApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    OfflineBoundariesControllerManifest200Response? _responseData;
+    OfflineBoundariesControllerPublish201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -83,9 +83,9 @@ class OfflineApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                  OfflineBoundariesControllerManifest200Response),
-            ) as OfflineBoundariesControllerManifest200Response;
+              specifiedType:
+                  const FullType(OfflineBoundariesControllerPublish201Response),
+            ) as OfflineBoundariesControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -96,7 +96,89 @@ class OfflineApi {
       );
     }
 
-    return Response<OfflineBoundariesControllerManifest200Response>(
+    return Response<OfflineBoundariesControllerPublish201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish a surface boundary (not available)
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [OfflineBoundariesControllerPublish201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<OfflineBoundariesControllerPublish201Response>>
+      offlineBoundariesControllerPublish({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/offline/boundaries';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    OfflineBoundariesControllerPublish201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(OfflineBoundariesControllerPublish201Response),
+            ) as OfflineBoundariesControllerPublish201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OfflineBoundariesControllerPublish201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

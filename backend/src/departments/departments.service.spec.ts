@@ -642,7 +642,10 @@ describe('DepartmentsService', () => {
       expect(mockPrismaService.assessments.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
-          OR: [{ organization_id: IN_SCOPE }, { organization_id: null }],
+          OR: [
+            { organization_id: IN_SCOPE },
+            { organization_id: null, classes: { organization_id: IN_SCOPE } },
+          ],
           is_published: true,
           subjects: {
             is: { tenant_id: 'tenant-1', department_id: 'dept-1' },
@@ -652,7 +655,20 @@ describe('DepartmentsService', () => {
       expect(mockPrismaService.grades.count).toHaveBeenNthCalledWith(1, {
         where: {
           tenant_id: 'tenant-1',
-          OR: [{ organization_id: IN_SCOPE }, { organization_id: null }],
+          OR: [
+            { organization_id: IN_SCOPE },
+            {
+              organization_id: null,
+              class_sections: {
+                is: {
+                  OR: [
+                    { classes: { organization_id: IN_SCOPE } },
+                    { programs: { organization_id: IN_SCOPE } },
+                  ],
+                },
+              },
+            },
+          ],
           deleted_at: null,
           verified_at: null,
           subjects: {

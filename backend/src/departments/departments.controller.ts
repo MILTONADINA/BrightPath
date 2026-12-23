@@ -36,7 +36,10 @@ import {
   DepartmentReleaseProfileGuard,
   DepartmentRoute,
 } from './department-release-profile.guard';
-import { requireDepartmentScope } from './department-scope.helper';
+import {
+  DEPARTMENT_ID_FORM,
+  requireDepartmentScope,
+} from './department-scope.helper';
 
 /**
  * Feature 13 FR-002: authorized by an explicit `department.*` capability at the
@@ -105,7 +108,7 @@ export class DepartmentsController {
   @ApiOperation({ summary: 'Get a department by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findOne(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
     @Req() req: DepartmentScopedRequest,
   ) {
     return this.departmentsService.findOne(id, requireDepartmentScope(req));
@@ -116,7 +119,7 @@ export class DepartmentsController {
   @ApiOperation({ summary: 'Update a department' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
     @Body() dto: DepartmentsUpdateDepartmentDto,
     @Req() req: DepartmentScopedRequest,
   ) {
@@ -130,7 +133,7 @@ export class DepartmentsController {
   @ApiResponse({ status: 409, description: 'Department has dependents' })
   @ApiResponse({ status: 200, description: 'OK' })
   remove(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
     @Req() req: DepartmentScopedRequest,
   ) {
     return this.departmentsService.remove(id, requireDepartmentScope(req));
@@ -142,7 +145,7 @@ export class DepartmentsController {
   @ApiOperation({ summary: 'Get department statistics' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getStats(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
     @Req() req: DepartmentScopedRequest,
   ) {
     return this.departmentsService.getStats(id, requireDepartmentScope(req));

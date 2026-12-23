@@ -171,6 +171,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
       ASSESSMENTS.map(([id, tenant, org]) => ({
         id,
         tenant_id: tenant,
+        organization_id: org,
         subjects: subject(tenant, org),
       })),
     ),
@@ -186,6 +187,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
         max_marks: 100,
         letter_grade: 'C',
         remarks: null,
+        organization_id: org,
         subjects: subject(tenant, org),
         class_sections: {
           classes: { organization_id: org },

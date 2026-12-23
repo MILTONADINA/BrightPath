@@ -10,6 +10,11 @@ import {
   requireGradeReviewSchools,
   reviewableSubjectWhere,
 } from './hod-grade-verify-capability.helper';
+import {
+  assessmentAtSchools,
+  gradeAtSchools,
+  schoolOfGrade,
+} from './grade-row-school.helper';
 
 /**
  * The target half of the grade review authorization path (the capability half
@@ -57,6 +62,8 @@ export async function assertGradesReviewable(
     notFound?: () => Error;
     /** Authoring acts (BP-GRADE-DRAFT-001): the author IS the actor. */
     allowAuthor?: boolean;
+    /** Told each grade's department and own school, for role narrowing. */
+    onGrade?: (departmentId: string, school: string | undefined) => void;
   } = {},
 ): Promise<string[]> {
   const ids = [...new Set(gradeIds)];
@@ -71,12 +78,20 @@ export async function assertGradesReviewable(
       deleted_at: null,
       id: { in: ids },
       tenant_id: tenantId,
-      subjects: { is: reviewableSubjectWhere(tenantId, schools) },
+      subjects: { is: reviewableSubjectWhere(tenantId) },
+      AND: [gradeAtSchools(schools)],
     },
     select: {
       id: true,
       entered_by: true,
+      organization_id: true,
       subjects: { select: { department_id: true } },
+      class_sections: {
+        select: {
+          classes: { select: { organization_id: true } },
+          programs: { select: { organization_id: true } },
+        },
+      },
     },
     take: ids.length,
   });
@@ -92,6 +107,12 @@ export async function assertGradesReviewable(
     grades.some((g) => g.entered_by === reviewer.userId)
   ) {
     throw gradeReviewRefusal('self_review');
+  }
+  for (const grade of grades) {
+    options.onGrade?.(
+      grade.subjects.department_id as string,
+      schoolOfGrade(grade),
+    );
   }
   return [
     ...new Set(
@@ -160,7 +181,8 @@ export async function assertAssessmentsReviewable(
     where: {
       id: { in: ids },
       tenant_id: tenantId,
-      subjects: { is: reviewableSubjectWhere(tenantId, schools) },
+      subjects: { is: reviewableSubjectWhere(tenantId) },
+      AND: [assessmentAtSchools(schools)],
     },
     select: { id: true },
     take: ids.length,

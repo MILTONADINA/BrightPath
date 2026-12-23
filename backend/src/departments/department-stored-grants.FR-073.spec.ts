@@ -80,7 +80,7 @@ describe('FR-073 department grant binding', () => {
   });
 });
 
-const DEPARTMENT = '40000000-0000-4000-8000-000000000001';
+const DEPARTMENT = '4abcdef0-0000-4000-8000-00000000000a';
 const OWN_STAFF = '50000000-0000-4000-8000-000000000001';
 const SIBLING_STAFF = '50000000-0000-4000-8000-000000000002';
 
@@ -96,7 +96,12 @@ describe('FR-073 department routes stay inside the granted school', () => {
     department: DEPARTMENT,
     deleted_at: null,
   });
-  const gradeAt = (organization_id: string | null, percentage: number) => ({
+  const gradeAt = (
+    organization_id: string | null,
+    percentage: number,
+    classAt = organization_id ?? SCHOOL,
+  ) => ({
+    class_sections: { classes: { organization_id: classAt }, programs: null },
     tenant_id: TENANT,
     organization_id,
     deleted_at: null,
@@ -202,8 +207,10 @@ describe('FR-073 department routes stay inside the granted school', () => {
       world.rows('grades').length = 0;
       world.rows('assessments').length = 0;
     });
-    const move = () =>
-      http().patch(`/departments/${DEPARTMENT}`).send({ school_id: SIBLING });
+    const move = (id = DEPARTMENT) =>
+      http().patch(`/departments/${id}`).send({ school_id: SIBLING });
+    /** The path as a client may write it: an id is one id in either case. */
+    const forms = [DEPARTMENT, DEPARTMENT.toUpperCase()];
     const stays = () =>
       expect(world.rows('departments')[0].organization_id).toBe(SCHOOL);
 
@@ -222,7 +229,7 @@ describe('FR-073 department routes stay inside the granted school', () => {
       ['an assessment written with no school', 'assessments', null],
     ])('is refused while %s hangs under it', async (_what, table, school) => {
       world.rows(table).push(marked(school));
-      await move().expect(409);
+      for (const id of forms) await move(id).expect(409);
       stays();
     });
 
@@ -235,7 +242,11 @@ describe('FR-073 department routes stay inside the granted school', () => {
 
     it('is refused while a staff record names it by name', async () => {
       world.rows('staff')[0].department = 'Science';
-      await move().send({ school_id: SIBLING, name: 'Physics' }).expect(409);
+      for (const id of forms) {
+        await move(id)
+          .send({ school_id: SIBLING, name: 'Physics' })
+          .expect(409);
+      }
       stays();
     });
 
@@ -263,6 +274,10 @@ describe('FR-073 department routes stay inside the granted school', () => {
           }),
       ],
       [
+        'a staff record naming it in capitals',
+        () => (world.rows('staff')[0].department = DEPARTMENT.toUpperCase()),
+      ],
+      [
         'a staff record naming it',
         () => (world.rows('staff')[0].department = DEPARTMENT),
       ],
@@ -287,7 +302,7 @@ describe('FR-073 department routes stay inside the granted school', () => {
       ],
     ])('is refused while %s is of the old school', async (_what, attach) => {
       attach();
-      await move().expect(409);
+      for (const id of forms) await move(id).expect(409);
       stays();
     });
   });
@@ -306,7 +321,8 @@ describe('FR-073 department routes stay inside the granted school', () => {
   });
 
   it('statistics still count rows written with no school', async () => {
-    world.rows('grades').push(gradeAt(null, 80));
+    // A mark with no school counts by the school of its class, and only there.
+    world.rows('grades').push(gradeAt(null, 80), gradeAt(null, 80, SIBLING));
     const response = await http()
       .get(`/departments/${DEPARTMENT}/stats`)
       .expect(200);

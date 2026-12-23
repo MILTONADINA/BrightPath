@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import {
   departmentScopeWhere,
   type DepartmentLeafScope,
@@ -55,9 +56,10 @@ export async function assertDepartmentMovable(
       tx.staff.count({
         where: {
           tenant_id: tenantId,
-          department: {
-            in: currentName ? [departmentId, currentName] : [departmentId],
-          },
+          // Free text: by id or by name, in either case.
+          OR: [departmentId, currentName]
+            .filter((key): key is string => Boolean(key))
+            .map((key) => ({ department: exactInsensitive(key) })),
           deleted_at: null,
           organization_id: elsewhere,
         },

@@ -88,3 +88,11 @@ export async function assertDepartmentInScope(
   if (!row) throw new NotFoundException('Department not found');
   return row.organization_id;
 }
+
+/**
+ * The one form of a department id past the edge (after ParseUUIDPipe): the
+ * column that names a department in text is compared as written.
+ */
+export const DEPARTMENT_ID_FORM = {
+  transform: (id: string): string => id.toLowerCase(),
+};

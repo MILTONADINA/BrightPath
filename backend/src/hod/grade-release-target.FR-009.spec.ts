@@ -155,6 +155,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
       status: 'verified',
       subject_id: `subject-${org ?? 'none'}`,
       class_section_id: null,
+      organization_id: org,
       subjects: subject(tenant, org),
     })),
   );
@@ -185,6 +186,7 @@ function world(input: { grants?: Row[]; revoked?: string[] } = {}) {
         deleted_at: null,
         verified_at: null,
         entered_by: author,
+        organization_id: org,
         subjects: subject(tenant, org),
       })),
     ),

@@ -11,6 +11,7 @@ import type {
 } from './hod-analytics.types';
 import { requireHodAppliedSchema } from './hod-applied-schema.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
+import { assessmentAtSchools } from './grade-row-school.helper';
 
 /**
  * HOD department analytics: courses (detailed + minimal) and assessment
@@ -100,6 +101,10 @@ export class HodAnalyticsService {
       roleRows,
     );
     if (!d) return [];
+    // Feature 30 FR-073: assessments of the department's school only.
+    const atSchool = assessmentAtSchools(
+      d.organizationId ? [d.organizationId] : [],
+    );
     const subs = await requireHodAppliedSchema('HOD assessment coverage', () =>
       this.prisma.subjects.findMany({
         // INV-TRUTH-004: qualify subjects before take:CAP.
@@ -107,7 +112,9 @@ export class HodAnalyticsService {
           tenant_id: d.tenantId,
           department_id: departmentId,
           // INV-CONTRACT-031: a relation filter bypasses the assessments proxy.
-          assessments: { some: { tenant_id: d.tenantId, deleted_at: null } },
+          assessments: {
+            some: { tenant_id: d.tenantId, deleted_at: null, ...atSchool },
+          },
         },
         select: { id: true, code: true },
         take: CAP,
@@ -115,7 +122,11 @@ export class HodAnalyticsService {
     );
     if (!subs.length) return [];
     const subIds = subs.map((s) => s.id);
-    const base = { tenant_id: d.tenantId, subject_id: { in: subIds } };
+    const base = {
+      tenant_id: d.tenantId,
+      subject_id: { in: subIds },
+      ...atSchool,
+    };
     const [planned, completed, term] = await Promise.all([
       this.prisma.assessments.groupBy({
         by: ['subject_id'],

@@ -90,6 +90,7 @@ function world(grants: Row[] = [], revoked: string[] = []) {
   const assessment = (id: string, tenant: string, org: string | null) => ({
     id,
     tenant_id: tenant,
+    organization_id: org,
     subjects: {
       tenant_id: tenant,
       departments: org ? { tenant_id: tenant, organization_id: org } : null,

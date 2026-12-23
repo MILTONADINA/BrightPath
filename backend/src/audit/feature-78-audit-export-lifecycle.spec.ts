@@ -3,7 +3,10 @@ import { HttpException } from '@nestjs/common';
 import { AuditExportService } from './audit-export.service';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
 import type { AuditExportActor } from './audit-export.helper';
-import { AUDIT_EXPORT_LIMITS } from '../common/graph-security-audit-policy-helper';
+import {
+  AUDIT_EXPORT_LIMITS,
+  buildAuditExportManifest,
+} from '../common/graph-security-audit-policy-helper';
 import {
   TEST_TENANT,
   buildTestChain,
@@ -63,17 +66,32 @@ function chainRows() {
 
 function snapshotRow(over: Record<string, unknown> = {}) {
   const chain = buildTestChain(5);
-  const manifest = {
-    digest: 'd'.repeat(64),
-    purpose: 'LEGAL_HOLD',
-    completeness: 'COMPLETE',
-    fact_count: 5,
-    first_sequence: 1,
-    last_sequence: 5,
-    first_prev_hash: chain[0].prev_hash,
-    head_hash: chain[4].event_hash,
-    checkpoint: { id: 'cp-1' },
-  };
+  const manifest = buildAuditExportManifest(
+    {
+      snapshot_id: 'snap-1',
+      chain_scope: TEST_TENANT,
+      tenant_id: TEST_TENANT,
+      organization_id: null,
+      purpose: 'LEGAL_HOLD',
+      window_start: '2026-10-31T00:00:00.000Z',
+      window_end: '2026-11-03T00:00:00.000Z',
+      upper_sequence: 5,
+      policy_version: 'p1',
+      first_sequence: 1,
+      last_sequence: 5,
+      first_prev_hash: chain[0].prev_hash,
+      head_hash: chain[4].event_hash,
+      fact_count: 5,
+      declared_total: 5,
+      checkpoint: {
+        id: 'cp-1',
+        through_sequence: 5,
+        head_hash: chain[4].event_hash,
+      },
+      created_at: '2026-11-03T00:00:00.000Z',
+    },
+    testSign,
+  );
   return {
     id: 'snap-1',
     tenant_id: TEST_TENANT,

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { canonicalPersonId, canonicalTenantId } from './canonical-ids.helper';
 
 /**
  * The one lock per tenant and person that every grant writer takes inside its
@@ -16,7 +17,7 @@ export async function lockPersonDuties(
   tenantId: string,
   personId: string,
 ): Promise<void> {
-  const key = `access-duty:${tenantId}:${personId}`.toLowerCase();
+  const key = `access-duty:${canonicalTenantId(tenantId)}:${canonicalPersonId(personId)}`;
   await tx.$executeRaw(
     Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
   );

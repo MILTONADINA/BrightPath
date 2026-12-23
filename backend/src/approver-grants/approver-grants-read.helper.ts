@@ -1,5 +1,10 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import {
+  canonicalPersonId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../auth/canonical-ids.helper';
 import type { GrantRecord } from '../auth/principal-grant.store';
 import { approverOperation } from './approver-families';
 import { allPresent, requirePresent } from './approver-grants-ids.helper';
@@ -61,6 +66,8 @@ function tenantGrant(row: DatabaseGrant): GrantRecord {
 }
 
 const PAGE = 200;
+/** The most unended rows one lookup answers from (INV-TRUTH-006). */
+const LOOKUP_CEILING = 200;
 
 /**
  * The matching rows that no revocation fact has ended, whatever its revoked_at
@@ -93,7 +100,7 @@ async function unrevoked(
     });
     const excluded = new Set(revoked.map((row) => row.grant_id));
     live.push(...rows.filter((row) => !excluded.has(row.id)));
-    if (live.length > PAGE)
+    if (live.length > LOOKUP_CEILING)
       throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
     if (rows.length < PAGE) return live;
     after = rows[rows.length - 1].id;
@@ -116,8 +123,8 @@ export async function nominations(
   },
 ): Promise<GrantRecord[]> {
   const where = {
-    tenant_id: requirePresent(input.tenantId),
-    organization_id: requirePresent(input.organizationId),
+    tenant_id: requirePresent(input.tenantId, canonicalTenantId),
+    organization_id: requirePresent(input.organizationId, canonicalSchoolId),
     scope_kind: 'SCHOOL',
     status: 'ACTIVE',
     ...(input.family
@@ -129,7 +136,9 @@ export async function nominations(
       : {}),
     ...(input.personId === undefined
       ? {}
-      : { principal_id: requirePresent(input.personId) }),
+      : {
+          principal_id: requirePresent(input.personId, canonicalPersonId),
+        }),
     ...(input.includeScheduled ? {} : { effective_from: { lte: input.at } }),
     OR: [{ effective_to: null }, { effective_to: { gt: input.at } }],
   };
@@ -149,10 +158,10 @@ export async function tenantDuties(
   at: Date,
 ): Promise<GrantRecord[]> {
   const rows = await unrevoked(client, {
-    tenant_id: requirePresent(tenantId),
+    tenant_id: requirePresent(tenantId, canonicalTenantId),
     organization_id: null,
     scope_kind: 'TENANT',
-    principal_id: requirePresent(personId),
+    principal_id: requirePresent(personId, canonicalPersonId),
     status: 'ACTIVE',
     OR: [{ effective_to: null }, { effective_to: { gt: at } }],
   });

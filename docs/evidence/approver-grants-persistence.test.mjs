@@ -305,7 +305,29 @@ test('the exit adapter ends live and scheduled nominations by appending, and a l
   console.log('PASS exit: the real adapter appends both endings, updates no nomination row, and a later run succeeds');
 });
 
-test('the exit ends more grants on each run behind 200 withdrawn nominations, on the real schema', async () => {
+test('the exit ends grants scheduled for later, within the window constraint of the real table', async () => {
+  const { db } = await replay; const f = await fixture(db);
+  const start = new Date((await databaseTime(db)).getTime() + 86_400_000);
+  const insert = async (operations, key) => (await db.query(`INSERT INTO public.access_grants
+    (tenant_id,organization_id,scope_kind,principal_id,operations,effective_from,status,granted_by,intent_id,request_digest,grant_key)
+    VALUES ($1,$2,'SCHOOL',$3,$4,$5,'ACTIVE',$6,gen_random_uuid(),'fixture-digest',$7) RETURNING id`,
+    [f.tenant, f.school, f.person, operations, start, f.admin, `${key}-${f.tenant}`])).rows[0].id;
+  const plain = await insert(['BP-GRANT-ISSUE-001'], 'later');
+  const mixed = await insert(['access.grant.read', 'payroll.recovery'], 'later-mixed');
+  const fence = { id: randomUUID(), tenant_id: f.tenant, organization_id: f.school, principal_id: f.person,
+    created_by: f.admin, effective_at: new Date((await databaseTime(db)).getTime() - 1_000) };
+  await fill(db, 'access_exit_fences', { ...fence, status: 'SCHEDULED', intent_id: randomUUID(), request_digest: 'exit-later' });
+  await fill(db, 'access_exit_work_items', { tenant_id: f.tenant, organization_id: f.school, fence_id: fence.id, kind: 'GRANTS', state: 'PENDING' });
+  assert.equal((await runExitFence(f.client, fence, await databaseTime(db))).items.GRANTS, 'DONE');
+  const status = async (id) => (await db.query('SELECT status FROM public.access_grants WHERE id=$1', [id])).rows[0].status;
+  assert.deepEqual([await status(plain), await status(mixed)], ['REVOKED', 'SUPERSEDED']);
+  const kept = (await db.query(`SELECT operations, effective_from FROM public.access_grants
+    WHERE parent_grant_id=$1 AND status='ACTIVE'`, [mixed])).rows;
+  assert.deepEqual(kept, [{ operations: ['payroll.recovery'], effective_from: start }]);
+  console.log('PASS scheduled: both ended before they started; the preserved part keeps its start');
+});
+
+test('one exit run ends 201 grants behind 200 withdrawn nominations, on the real schema', async () => {
   const { db } = await replay; const f = await fixture(db);
   for (let index = 0; index < 200; index++) {
     const grant = await f.service.issue(f.actor, { ...f.body, effectiveFrom: undefined, intentId: randomUUID() });
@@ -326,11 +348,9 @@ test('the exit ends more grants on each run behind 200 withdrawn nominations, on
   const left = async () => (await db.query(`SELECT count(*)::int n FROM public.access_grants
     WHERE tenant_id=$1 AND status='ACTIVE' AND id::text LIKE 'ffffffff-%'`, [f.tenant])).rows[0].n;
   const run = async () => runExitFence(f.client, fence, await databaseTime(db));
+  // Three pages of grant rows, each written to before the next is read.
   await run();
-  assert.deepEqual(await item(), { state: 'FAILED', detail: 'INCOMPLETE_READ' });
-  assert.equal(await left(), 1);
-  await run();
-  assert.deepEqual(await item(), { state: 'DONE', detail: 'FENCED_1' });
+  assert.deepEqual(await item(), { state: 'DONE', detail: 'FENCED_201' });
   assert.equal(await left(), 0);
-  console.log('PASS long history: 200 grants ended on the first run, the last on the second');
+  console.log('PASS long history: all 201 grants ended in one run');
 });

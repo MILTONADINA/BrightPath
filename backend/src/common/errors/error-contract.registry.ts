@@ -25,6 +25,7 @@
  * live in error-contract-v1-rows.ts and join this one registry below.
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
+import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
@@ -335,6 +336,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
     ...WAVE_C1_LEGACY_ALIASES,
+    ...APPROVER_LEGACY_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

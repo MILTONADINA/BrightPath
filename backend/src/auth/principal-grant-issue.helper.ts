@@ -1,6 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
+  canonicalActor,
+  canonicalPersonId,
+  canonicalSchoolId,
+} from './canonical-ids.helper';
+import {
   assertNoDutyConflict,
   assertWithinCeiling,
   grantKey,
@@ -56,12 +61,23 @@ export async function assertNoHeldDutyConflict(
 export async function issueGrantIn(
   deps: GrantIssueDeps,
   s: GrantStore,
-  actor: PrincipalActor,
-  dto: PrincipalCapabilitiesIssueGrantDto,
-  shape: GrantShape,
+  caller: PrincipalActor,
+  body: PrincipalCapabilitiesIssueGrantDto,
+  given: GrantShape,
   digest: string,
   now: Date,
 ): Promise<{ grant: GrantRecord; replayed: boolean }> {
+  // One spelling before any comparison, lock key or query (FR-034).
+  const actor = canonicalActor(caller);
+  const dto = {
+    ...body,
+    principal_id: canonicalPersonId(body.principal_id),
+  };
+  const shape: GrantShape = {
+    ...given,
+    organization_id:
+      given.organization_id && canonicalSchoolId(given.organization_id),
+  };
   const prior = await s.findGrantByIntent(actor.tenantId, dto.intent_id);
   if (prior) {
     if (prior.request_digest !== digest) {

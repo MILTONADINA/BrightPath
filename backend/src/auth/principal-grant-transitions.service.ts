@@ -21,6 +21,7 @@ import {
   authorizeOnGrantFor,
   transitionInput,
 } from './principal-grant-authorize.helper';
+import { canonicalActor } from './canonical-ids.helper';
 import { assertReinstatementDuties } from './principal-grant-transitions.service-duty.helper';
 import { refusingNominations } from './principal-grant-transitions.service-nomination.helper';
 
@@ -95,10 +96,11 @@ export class PrincipalGrantTransitionsService {
   }
 
   async reinstate(
-    actor: PrincipalActor,
+    caller: PrincipalActor,
     grantId: string,
     dto: PrincipalCapabilitiesReinstateGrantDto,
   ) {
+    const actor = canonicalActor(caller);
     if (actor.impersonated)
       refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
     const digest = requestDigest({ grantId, ...dto, action: 'reinstate' });
@@ -148,10 +150,11 @@ export class PrincipalGrantTransitionsService {
   }
 
   async narrow(
-    actor: PrincipalActor,
+    caller: PrincipalActor,
     grantId: string,
     dto: PrincipalCapabilitiesNarrowGrantDto,
   ) {
+    const actor = canonicalActor(caller);
     const digest = requestDigest({ grantId, ...dto, action: 'narrow' });
     return this.grants.store().transaction(async (s) => {
       const replay = await replayTransition(

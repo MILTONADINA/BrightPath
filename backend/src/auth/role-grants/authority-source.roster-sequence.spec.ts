@@ -127,6 +127,36 @@ describe('AS-R2-AC5 roster sequence', () => {
   });
 });
 
+describe('AS-R4-AC5 a roster that does not verify never moves the mark', () => {
+  it.each([
+    ['signed by a key outside the anchors', { foreignSigner: true }],
+    ['not signed', { unsigned: true }],
+  ])(
+    'refuses a higher roster %s and still admits the earlier one',
+    async (_name, forgery) => {
+      const marks = memoryRosterMark();
+      const earlier = roster(1);
+      const forged = rosterFixture({
+        ...forgery,
+        sequence: 9,
+        capabilities: [WRITE, READ],
+      }).current();
+      await expect(instance(() => earlier, marks)()).resolves.toEqual({
+        granted: true,
+      });
+      await expect(instance(() => forged, marks)()).resolves.toEqual(
+        refused('OPERATOR_ROSTER_UNVERIFIED'),
+      );
+      await expect(instance(() => earlier, marks)()).resolves.toEqual({
+        granted: true,
+      });
+      await expect(marks.read({} as never)).resolves.toMatchObject({
+        sequence: 1,
+      });
+    },
+  );
+});
+
 describe('AS-R3-AC2 a read path never records the order', () => {
   it('admits only the recorded roster and never calls raise', async () => {
     const marks = memoryRosterMark();

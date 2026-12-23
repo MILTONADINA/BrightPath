@@ -201,6 +201,22 @@ describe('AS-AC3 / FR-045 tenant owner through the grant port', () => {
     },
   );
 
+  it('AS-R4-AC5 does not take the caller tenant for tenant.cancel', async () => {
+    const world = authorityWorld();
+    world.grant('tenant.cancel');
+    const request = world.request('t1');
+    await expect(
+      world.resolver.holdsForCaller(HOLDER, 'tenant.cancel', { request }),
+    ).resolves.toBe(false);
+    // Not vacuous: the same owner holds it once the route names the tenant.
+    await expect(
+      world.resolver.holdsForCaller(HOLDER, 'tenant.cancel', {
+        request,
+        tenantId: 't1',
+      }),
+    ).resolves.toBe(true);
+  });
+
   it('refuses a caller whose profile is no longer live', async () => {
     const world = authorityWorld();
     world.grant('school.create');

@@ -37,6 +37,14 @@
         "name": "answers not named yet, then not named, and grants nothing to the drafting grant"
       },
       {
+        "file": "backend/src/learner-membership/progression-policies.repo-contract.test.ts",
+        "name": "drafts, refuses the drafter and an unnamed person, and is approved by a second named person on PostgreSQL"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policy-actor.helper.spec.ts",
+        "name": "is refused with %s, releasing the key"
+      },
+      {
         "file": "backend/src/learner-membership/progression-policies.release-gate.spec.ts",
         "name": "release guard refuses %s with the compiled catalogue, and would admit a planted entry"
       },

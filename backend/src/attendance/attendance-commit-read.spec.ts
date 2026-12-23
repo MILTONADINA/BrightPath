@@ -44,14 +44,17 @@ const COMMITTER = '70000000-0000-4000-8000-000000000001';
 
 type Row = Record<string, unknown>;
 
-/** Minimal where-matcher: equality, { in }, { gt }. */
+/** Minimal where-matcher: equality, { in }, { gt }, { lte }, OR. */
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as Row[]).some((or) => matches(row, or));
     const value = row[key];
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
-      const c = cond as { in?: unknown[]; gt?: string };
+      const c = cond as { in?: unknown[]; gt?: string | Date; lte?: Date };
       if (c.in) return c.in.includes(value);
+      if (c.gt instanceof Date) return value instanceof Date && value > c.gt;
       if (c.gt !== undefined) return String(value) > c.gt;
+      if (c.lte) return value instanceof Date && value <= c.lte;
     }
     return value === cond;
   });
@@ -78,8 +81,26 @@ function table(rows: Row[]) {
 
 const committedAt = new Date('2026-11-10T08:00:00.000Z');
 
+/** A current grant of the committer in tenant A; override to make it not count. */
+function grant(over: Row = {}): Row {
+  return {
+    id: 'g1',
+    principal_id: COMMITTER,
+    tenant_id: TENANT_A,
+    status: 'ACTIVE',
+    effective_from: new Date('2020-01-01T00:00:00.000Z'),
+    effective_to: null,
+    ...over,
+  };
+}
+
 function fixture() {
   return {
+    user_roles: table([
+      { id: 'r1', user_id: COMMITTER, tenant_id: TENANT_A },
+    ]),
+    access_grants: table([]),
+    access_grant_revocations: table([]),
     classes: table([
       {
         id: COHORT,
@@ -459,7 +480,7 @@ describe('committed register read: who committed (J045)', () => {
       [
         {
           where: { id: COMMITTER, tenant_id: TENANT_A },
-          select: { full_name: true },
+          select: { full_name: true, status: true },
         },
       ],
     ]);
@@ -533,6 +554,70 @@ describe('committed register read: who committed (J045)', () => {
       });
     },
   );
+
+  const committedBy = async (over: Partial<ReturnType<typeof fixture>>) =>
+    (await read({ ...fixture(), ...over })).committed_by.display_name;
+
+  it('keeps the name of a grant-only member who has no role row', async () => {
+    await expect(
+      committedBy({
+        user_roles: table([]),
+        access_grants: table([grant()]),
+      }),
+    ).resolves.toBe('Amina Otieno');
+  });
+
+  it.each([
+    ['no role row and no grant', []],
+    ['a grant in another tenant only', [grant({ tenant_id: TENANT_B })]],
+    ['a grant of another person', [grant({ principal_id: ACTOR })]],
+    ['a revoked-status grant', [grant({ status: 'REVOKED' })]],
+    [
+      'an expired grant',
+      [grant({ effective_to: new Date('2021-01-01T00:00:00.000Z') })],
+    ],
+    [
+      'a grant not yet in effect',
+      [grant({ effective_from: new Date('2999-01-01T00:00:00.000Z') })],
+    ],
+  ])('shows no name when the committer holds %s', async (_, grants) => {
+    await expect(
+      committedBy({
+        user_roles: table([
+          { id: 'r2', user_id: COMMITTER, tenant_id: TENANT_B },
+          { id: 'r3', user_id: ACTOR, tenant_id: TENANT_A },
+        ]),
+        access_grants: table(grants),
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it('shows no name when the only grant has a revocation fact', async () => {
+    await expect(
+      committedBy({
+        user_roles: table([]),
+        access_grants: table([grant()]),
+        access_grant_revocations: table([
+          { grant_id: 'g1', tenant_id: TENANT_A },
+        ]),
+      }),
+    ).resolves.toBeNull();
+  });
+
+  it('shows no name for a disabled account that still has a role row', async () => {
+    await expect(
+      committedBy({
+        profiles: table([
+          {
+            id: COMMITTER,
+            tenant_id: TENANT_A,
+            full_name: 'Amina Otieno',
+            status: 'archived',
+          },
+        ]),
+      }),
+    ).resolves.toBeNull();
+  });
 
   it('shows a blank stored name as no name', async () => {
     const prisma = fixture();

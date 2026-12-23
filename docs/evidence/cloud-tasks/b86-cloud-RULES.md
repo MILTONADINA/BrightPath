@@ -47,6 +47,11 @@ The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base
 - No `as any`, `as unknown as`, `eslint-disable`, `@ts-ignore`, `skip`, `only` or `todo`.
 - No file outside your lane. If the change needs one, do not edit it: name the file, line and exact change in the report.
 
+## No MCP tools or connectors (binding for every session, CTO 2026-12-23)
+- Call no MCP tool and no connector, documentation lookups included. Nobody answers an approval prompt in a cloud session, so one such call stops the session for good.
+- Read documentation only from the repository and from `node_modules`.
+- If you need something you cannot get that way, write it in your report and stop.
+
 ## Design choices
 When your brief leaves a design choice open, take the option the spec supports, record the choice and its reason in your report (`design_choices`) and go on. Stop only for a choice that changes stored rows (moves, rewrites, backfills or deletes existing data) or changes a money rule. An additive migration with no change to existing rows is not a reason to stop: write it in your own timestamp block and list it.
 

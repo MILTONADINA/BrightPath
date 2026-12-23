@@ -144,7 +144,7 @@ export default function ConfiguredSessionMark() {
               onReload={() => void reload()}
             />
             {(state.phase === 'committed' || state.phase === 'closed') && (
-              <CommittedRegister key={state.session.id} sessionId={state.session.id} />
+              <CommittedRegister key={state.session.id} sessionId={state.session.id} learners={state.learners} />
             )}
           </CardContent>
         </Card>

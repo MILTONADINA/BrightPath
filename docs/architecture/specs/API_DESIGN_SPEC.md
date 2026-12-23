@@ -178,9 +178,13 @@ is never answered with an empty page, which would present a cut list as complete
 not caller-supplied. PROVISIONAL (owner question): `status` and `is_active`
 inside a relation filter are read as the caller's scope, not as row state; and a
 row hidden by a dropped state filter can still position a page for a caller who
-already holds its id. Not yet met: the lists that look their cursor row up inside
-a raw SQL statement (households, moderation cases, support tickets, security
-audit events, warden allocations) still answer an empty page for such a row.
+already holds its id. PROVISIONAL (owner question): dropping the workflow-state
+column a list names; refusing on the boarding reconciliation and impersonation
+log lists, whose caller starts again; and refusing, not answering empty, on the
+lists that page on a bare row id. Not yet met everywhere: some lists look their
+cursor row up inside a raw SQL statement and still answer an empty page for such
+a row (for example households, moderation cases, support tickets, security audit
+events and warden allocations).
 
 ### Exception: Offset Pagination
 

@@ -3,7 +3,7 @@
   "item": "BM-062 / API-PAGE-AC-002: join of the two accepted cursor pieces onto dev",
   "base": "dev c2d77b06cecd141c73ccb6687c96f869c91f3ddf",
   "branch": "feature/cursor-scope-joined-20261223",
-  "code_head": "a75231b960e5fa0bd44adbfa0ea9c3a1ffccaa98 (the report commit sits on top of it)",
+  "code_head": "a75231b960e5fa0bd44adbfa0ea9c3a1ffccaa98 (only documents change on top of it)",
   "merged": [
     "origin/fix/keyset-cursor-scope-r2-20261223 696b2e24df (merge commit 8d2013c4)",
     "origin/fix/keyset-cursor-bypass-r2-20261223 a453faa832 (merge commit 49ec72f1)"
@@ -16,7 +16,7 @@
     },
     {
       "file": "docs/architecture/specs/API_DESIGN_SPEC.md",
-      "how": "Conflict, resolved by hand into one API-PAGE-AC-002 paragraph: scope's general rule, bypass's named-column sentences, and one 'Not yet met' sentence for the raw SQL lists."
+      "how": "Conflict, resolved by hand into one API-PAGE-AC-002 paragraph: scope's general rule, bypass's named-column sentences, the PROVISIONAL marks for the open questions, and one 'Not yet met everywhere' sentence for raw SQL lists."
     },
     {
       "file": "backend/src/common/keyset-pagination.helper.ts",
@@ -112,7 +112,7 @@
       "default_taken": "PROVISIONAL yes. It admits nobody and can be changed later."
     },
     {
-      "question": "A health record restricted between two pages, a received disclosure that stops being APPROVED, or a learner who leaves the caller's dormitory now gives 400 on the next page (the bypass report said an empty page). Keep?",
+      "question": "A health record restricted between two pages, or a received disclosure that stops being APPROVED, now gives 400 on the next page (the bypass report said an empty page). Keep?",
       "default_taken": "PROVISIONAL yes: the caller starts again from the first page."
     },
     {
@@ -126,14 +126,16 @@
     "8d2013c4 merge scope r2",
     "49ec72f1 merge bypass r2",
     "a75231b9 test(pagination): assert the joined refusal where a list answered an empty page",
-    "this report commit"
+    "71e0a5f8 docs(evidence): joined cursor scope report",
+    "docs: PROVISIONAL marks and report touch-ups (branch head)"
   ],
   "owner_must_add": [
     "Join step: a PLATFORM_INVARIANTS_SPEC clause for API-PAGE-AC-002.",
     "Join step, if wanted: a ratchet refusing a new direct Prisma cursor from route input."
   ],
   "not_done": [
-    "The raw SQL cursor lookups (households, moderation cases, support tickets, security audit events, warden allocations) still answer an empty page for a row they cannot find. API-PAGE-AC-002 now says so.",
+    "Some raw SQL cursor lookups still answer an empty page for a row they cannot find (for example households, moderation cases, support tickets, security audit events, warden allocations; taken from the bypass report's list, not a review of every raw SQL cursor). API-PAGE-AC-002 now says so.",
+    "Seen, not changed: GET /onboarding/state and /onboarding/status scope by user_id alone (backend/src/onboarding/onboarding-state-page.helper.ts) although onboarding_state has a nullable tenant_id, so a user's rows from another tenant are listed.",
     "Dead code left in place: whenAbsent no longer changes anything. To remove: WhenAbsent, the field, the parameter, its comments and callerRefusesAbsent in backend/src/common/keyset-pagination.helper.ts (lines 18-65), and the 'refuse' argument at backend/src/boarding/boarding-reconciliation-items.helper.ts:225.",
     "Portal handling of a refused next page was not checked or changed (ReconciliationPage Retry repeats the same cursor; fetchImpersonationLogs fails the whole walk).",
     "Server loops that decode their own nextCursor now get a 400, not an early end, if a row leaves by a marker the lookup does not drop.",

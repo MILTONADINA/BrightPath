@@ -11,6 +11,7 @@ import '../../../core/offline/pull/pull_partition.dart';
 import '../../../core/offline/pull/pull_stores.dart';
 import '../../../core/offline/pull/rate_limit_deferral.dart';
 import '../../../core/offline/pull/sync_api_error.dart';
+import 'preload_page_commit.dart';
 
 /// Hard ceiling on pages fetched in one preload run, whatever the descriptor
 /// says (pages are at most 100 rows per collection on the server).
@@ -156,15 +157,17 @@ class OfflinePreloadRepository {
         await descriptors.lock(partition, overCapacity);
         return overCapacity;
       }
-      final committed = await transactions.run(() async {
-        if (!fence.isActive(partition, atGeneration: generation)) return false;
-        if (page == 1) await sink.purgePartition(partition.key);
-        for (final entry in pages.entries) {
-          await sink.upsert(partition.key, entry.key, entry.value);
-        }
-        return true;
-      });
-      if (!committed) return reasonPartitionFenced;
+      final unwritten = await commitPreloadPage(
+        transactions: transactions,
+        descriptors: descriptors,
+        sink: sink,
+        fence: fence,
+        partition: partition,
+        generation: generation,
+        first: page == 1,
+        pages: pages,
+      );
+      if (unwritten != null) return unwritten;
       await leases.observe(partition, d);
       final next = body?['next_cursor'];
       if (next is! String) return null;

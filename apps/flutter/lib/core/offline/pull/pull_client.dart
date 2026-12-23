@@ -1,12 +1,14 @@
 import 'package:dio/dio.dart';
 
-import 'dataset_descriptor.dart';
 import 'journey_descriptor.dart';
+import 'partition_switch.dart';
 import 'pull_page.dart';
 import 'pull_partition.dart';
 import 'pull_stores.dart';
 import 'rate_limit_deferral.dart';
 import 'sync_api_error.dart';
+
+export 'partition_switch.dart' show switchActivePartition;
 
 enum PullOutcome {
   /// Profile disabled or journey not admitted: nothing sent.
@@ -27,7 +29,7 @@ enum PullOutcome {
   /// Authenticated observation of lost authority; partition locked.
   locked,
 
-  /// Partial or over-bound or malformed answer; checkpoint unchanged.
+  /// Partial, over-bound or malformed answer; rows and checkpoint unchanged.
   incomplete,
 
   /// No server answer; checkpoint unchanged.
@@ -40,9 +42,9 @@ enum PullOutcome {
 /// Cursor pull over POST /sync/offline-pack (FR-016, FR-017, US-57.4).
 ///
 /// The checkpoint advances only inside the same local transaction that
-/// applied the page, after the fence is rechecked, so a crash mid-page rolls
-/// back to the old durable cursor and a principal/school switch mid-pull
-/// cannot commit into or out of the old partition.
+/// applied the page, with the fence checked before the first write and again
+/// before commit, so a crash mid-page rolls back to the old durable cursor and
+/// a principal/school switch mid-pull cannot commit into the old partition.
 class OfflinePullClient {
   OfflinePullClient({
     required this.post,
@@ -123,10 +125,7 @@ class OfflinePullClient {
     // A full pull carries no tombstones; incremental tombstones must belong
     // to a requested table (withinBounds) and are applied partition-keyed.
     try {
-      await transactions.run(() async {
-        if (!fence.isActive(partition, atGeneration: generation)) {
-          throw const _FencedMidPull();
-        }
+      final committed = await _whileActive(partition, generation, () async {
         if (full) await sink.purgePartition(partition.key);
         for (final entry in page.upserts.entries) {
           await sink.upsert(partition.key, entry.key, entry.value);
@@ -134,15 +133,31 @@ class OfflinePullClient {
         for (final entry in page.tombstones.entries) {
           await sink.tombstone(partition.key, entry.key, entry.value);
         }
-        // Last statement of the transaction: it commits with the page or not
-        // at all.
+        await sink.enforceBounds(partition.key);
+        // Last write: the cursor commits with the page or not at all.
         await checkpoints.advance(partition, page.cursor!);
       });
-    } on _FencedMidPull {
-      return PullOutcome.fenced;
+      return committed ? PullOutcome.applied : PullOutcome.fenced;
+    } on PullProjectionRefusal catch (refusal) {
+      // Capacity pressure (FR-001): the copy on the device is no longer shown
+      // as complete or current.
+      await descriptors.lock(partition, refusal.reason);
+      return PullOutcome.incomplete;
     }
-    return PullOutcome.applied;
   }
+
+  Future<bool> _whileActive(
+    PullPartition partition,
+    int generation,
+    Future<void> Function() body,
+  ) =>
+      runWhileActive(
+        transactions: transactions,
+        fence: fence,
+        partition: partition,
+        generation: generation,
+        body: body,
+      );
 
   Future<PullOutcome> _onError(
     PullPartition partition,
@@ -155,8 +170,13 @@ class OfflinePullClient {
       return PullOutcome.fenced;
     }
     if (error.demandsFullResync) {
-      await checkpoints.requireResync(partition);
-      return PullOutcome.fullResyncRequired;
+      // Rows behind a refused cursor may miss tombstones: purge this partition
+      // and record the resync together.
+      final committed = await _whileActive(partition, generation, () async {
+        await sink.purgePartition(partition.key);
+        await checkpoints.requireResync(partition);
+      });
+      return committed ? PullOutcome.fullResyncRequired : PullOutcome.fenced;
     }
     if (error.locks) {
       await descriptors.lock(partition, error.code ?? 'ACCESS_REVOKED');
@@ -164,36 +184,4 @@ class OfflinePullClient {
     }
     return PullOutcome.incomplete;
   }
-}
-
-class _FencedMidPull implements Exception {
-  const _FencedMidPull();
-}
-
-/// Switches the active partition (FR-003, FR-017). A different principal or
-/// tenant purges every other owner's checkpoints, descriptors and rows under
-/// the reset behaviour; a school or profile switch locks the old partitions.
-Future<void> switchActivePartition({
-  required PartitionFence fence,
-  required PullPartition? next,
-  required PullCheckpointStore checkpoints,
-  required DatasetDescriptorStore descriptors,
-  required PullPageSink sink,
-  required LocalTransactionRunner transactions,
-}) async {
-  final previous = fence.activate(next);
-  if (previous == null) return;
-  await transactions.run(() async {
-    if (next == null || !previous.sameOwner(next)) {
-      await sink.purgePartition(previous.key);
-    }
-    if (next == null) {
-      await checkpoints.requireResync(previous);
-      await descriptors.lock(previous, reasonPartitionFenced);
-      return;
-    }
-    await checkpoints.purgeOtherOwners(next);
-    await descriptors.purgeOtherOwners(next);
-    await descriptors.lockAllExcept(next, reasonPartitionFenced);
-  });
 }

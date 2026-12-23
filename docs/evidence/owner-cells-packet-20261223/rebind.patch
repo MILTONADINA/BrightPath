@@ -1,8 +1,8 @@
 diff --git a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
-index eaeb1ecb80..278cce4f72 100644
+index eaeb1ecb80..49069f02f4 100644
 --- a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
 +++ b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
-@@ -35,12 +35,13 @@ describe('feature 24 FR-008 applicability and projections', () => {
+@@ -35,12 +35,15 @@ describe('feature 24 FR-008 applicability and projections', () => {
        LOCALE_POLICY_APPLICABILITY,
      )) {
        expect(Object.keys(cells).sort()).toEqual(criteria);
@@ -15,12 +15,14 @@ index eaeb1ecb80..278cce4f72 100644
        expect({ requirement, pending }).toEqual({
          requirement,
 -        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
-+        pending: !['BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'].includes(requirement),
++        pending: !['BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'].includes(
++          requirement,
++        ),
        });
        expect(requirementActivatable(requirement)).toBe(!pending);
      }
 diff --git a/backend/src/locale-policy/locale-policy.FR-008.spec.ts b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
-index 68b0d74273..e736a86520 100644
+index 68b0d74273..c526cf93cd 100644
 --- a/backend/src/locale-policy/locale-policy.FR-008.spec.ts
 +++ b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
 @@ -30,15 +30,20 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
@@ -48,12 +50,14 @@ index 68b0d74273..e736a86520 100644
      const control =
        LOCALE_POLICY_APPLICABILITY['BP-SAFEGUARDING-DOMAIN-BOUNDARY-001'];
      expect(
-@@ -55,7 +60,7 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
+@@ -55,7 +60,9 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
        ).includes('PENDING');
        expect({ requirement, pending }).toEqual({
          requirement,
 -        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
-+        pending: !['BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'].includes(requirement),
++        pending: !['BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'].includes(
++          requirement,
++        ),
        });
        expect(requirementActivatable(requirement)).toBe(!pending);
      }

@@ -32,11 +32,7 @@ export function useCapabilities() {
   // a role label (INV-AUTHZ-343), so its projection is read too. Other role
   // holders read the shared store without fetching.
   // Tenant-less is read as the root guard reads it: absent, empty or null.
-  // FR-009c: the recorded tenant owner accepts an administrator invitation, and
-  // ownership is told only by the projection. The label decides whether to ask,
-  // never what is admitted.
-  const readsProjection = roles.length === 0 || (!!profile && !profile.tenant_id)
-    || roles.some((role) => role.role === "school_administrator");
+  const readsProjection = roles.length === 0 || (!!profile && !profile.tenant_id);
   const projection = useCapabilityProjection(readsProjection);
 
   const capabilities = useMemo(() => {

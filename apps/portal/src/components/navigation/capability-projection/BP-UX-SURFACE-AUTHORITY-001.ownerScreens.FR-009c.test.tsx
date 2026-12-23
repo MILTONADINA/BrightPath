@@ -1,6 +1,6 @@
 /**
- * Feature 41 FR-009c / AS-UX9c-1: the recorded tenant owner, who holds no owner
- * role label, follows the sidebar entry, confirms the step-up and renames or
+ * Feature 41 FR-009c / AS-UX9c-1: the recorded tenant owner, who holds no role
+ * label, follows the sidebar entry, confirms the step-up and renames or
  * archives a school. The real sidebar, route guard, capability hook, projection
  * store and screen; only the signed-in user, the step-up ceremony and the
  * transport are stubbed. The backend double answers "not granted" until the
@@ -21,9 +21,10 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'person-1' },
     profile: { id: 'person-1', tenant_id: 'tenant-1' },
-    roles: [{ role: 'school_administrator' }],
+    // An invitation-path owner holds grants only: no role label at all.
+    roles: [],
     isLoading: false,
-    hasRole: (role: string) => role === 'school_administrator',
+    hasRole: () => false,
     hasAnyRole: () => false,
     signOut: vi.fn(),
   }),

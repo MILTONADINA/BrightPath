@@ -71,6 +71,10 @@ function SchoolTopologySettings() {
     retry: false,
   });
 
+  const confirmAgain = async () => {
+    if (await requestStepUp('TENANT_LIFECYCLE')) await topology.refetch();
+  };
+
   const nodes = topology.data?.pages.flatMap((page) => page.items) ?? [];
   const groups = nodes.filter(isGroupRoot);
   // A provisioned tenant's one school has no parent group and is still a school.
@@ -116,7 +120,7 @@ function SchoolTopologySettings() {
               <Button
                 color="inherit"
                 size="small"
-                onClick={() => void requestStepUp('TENANT_LIFECYCLE').then((ok) => ok && topology.refetch())}
+                onClick={() => void confirmAgain()}
               >
                 Confirm identity
               </Button>

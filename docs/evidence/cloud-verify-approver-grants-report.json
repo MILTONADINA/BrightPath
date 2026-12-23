@@ -1,0 +1,935 @@
+{
+ "verdict": "FIX",
+ "commit": "97bfc5531437f353797a8cf68df059e259dc013b",
+ "scope": "6260fbb9dd..97bfc55314",
+ "findings": [
+  {
+   "id": "F1",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "line": 76,
+   "clause": "FR-026; brief AC2, AC4",
+   "severity": "critical",
+   "scenario": "Without a transaction, decision(undefined, family, person) answers NAMED_APPROVER for a person named at ANY school of the tenant: Prisma drops an undefined id or organization_id filter. isNamedApprover returns true and requireNamedApproverForWork admits. The port types the id as string, so it takes a consumer bug or an unset field to reach it. The jest fake and the builder probes do not show Prisma's behaviour.",
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 2 - V1 an undefined school never admits (FR-026): expected false, actual true",
+   "repair": "At the top of decision() (and of issue, revoke, endNominations) refuse unless the school and person ids are UUID strings; lower-case them once there. Add a collected test with a double that omits undefined filters, or a real-client test."
+  },
+  {
+   "id": "F2",
+   "file": "backend/src/auth/principal-exit-fence.helper.ts",
+   "line": 75,
+   "clause": "FR-025; BP-GRANT-REVOKE-001 (FR-017); r3 brief AC2",
+   "severity": "critical (activation blocker)",
+   "scenario": "runExitFence for a person with a started nomination, live OR ALREADY WITHDRAWN: the live read returns the nomination (status stays ACTIVE), applyRevocation updates it, the new trigger raises, the whole GRANTS transaction rolls back. GRANTS stays FAILED on every retry, SESSIONS stays PENDING, and the person's teacher grant is still live after the exit. The builder reports the in-place update as out of lane; it is not fixed at this commit, and FR-025 states it as done behaviour.",
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 3 - V2: actual { GRANTS: FAILED, SESSIONS: PENDING, roleGrantStillLive: true }",
+   "repair": "In the GRANTS transaction call endNominations(tx, {organizationId: fence school, ...}) first, and remove every nomination row (isApproverNomination), withdrawn ones included, from the set fenceGrants transitions. Ship it with the migration, not after."
+  },
+  {
+   "id": "F3",
+   "file": "backend/src/gdpr/gdpr-canonical-membership.helper.ts",
+   "line": 55,
+   "clause": "FR-025; r3 brief AC2",
+   "severity": "critical (activation blocker)",
+   "scenario": "endErasedTenantGrants for a person with an unwithdrawn nomination (live, scheduled or expired) throws \"school approver nominations are append-only\", so the erasure transaction rolls back and cannot complete.",
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 4 - V3: Database error. Code: `23514`. Message: `school approver nominations are append-only`",
+   "repair": "Call endNominations(tx, {reason: \"gdpr_erasure\", no organizationId}) before the loop in the same transaction."
+  },
+  {
+   "id": "F4",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "line": 109,
+   "clause": "FR-024, FR-021",
+   "severity": "high",
+   "scenario": "personId in upper case: the duplicate check compares strings, so a second nomination of the same person, family and school is written. Withdrawing the first leaves the person an approver. The same strict comparisons at lines 89 and 178 and store.helper.ts:174: own upper-case id is stopped only by the database, as a raw 23514 error instead of APPROVER_SELF_NAMING.",
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 5 - V4: expected false, actual true (withdrawn, yet still an approver through the second nomination)",
+   "repair": "Normalise every incoming id to lower case before any comparison, digest or write (same place as F1)."
+  },
+  {
+   "id": "F5",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "line": 104,
+   "clause": "FR-024",
+   "severity": "high",
+   "scenario": "The nomination store replaces findLiveGrantSet with a read of SCHOOL-scope rows only, so a duty the nominee holds at TENANT scope is not compared. With a published duty conflict against it the nomination is still written; the same conflict at school scope is refused.",
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 6 - V5: 'Missing expected rejection.'",
+   "repair": "Read TENANT-scope live grants (organization_id null) as well, as createPrismaGrantStore.findLiveGrantSet does, then exclude revoked rows."
+  },
+  {
+   "id": "F6",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "line": 152,
+   "clause": "FR-025",
+   "severity": "medium",
+   "scenario": "revoke() with grantId undefined withdraws whichever nomination of that family at that school the query returns first (Prisma drops id: undefined). Needs the school administrator and a caller that lost the id; no HTTP route exists yet.",
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 7 - V6: 'Missing expected rejection.'",
+   "repair": "Refuse a missing or non-UUID grantId (same guard as F1)."
+  },
+  {
+   "id": "F7",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "line": 78,
+   "clause": "FR-027, FR-026",
+   "severity": "medium (fails closed)",
+   "scenario": "The 200-row cap is applied before revoked rows are removed, and a withdrawn nomination stays status ACTIVE until effective_to. After 201 withdrawals or corrections in one family of one school, every check of that family throws APPROVER_LOOKUP_INCOMPLETE until the windows expire; no one can correct it because history is append-only.",
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 8 - V7: 'Conflict Exception'",
+   "repair": "Exclude revoked rows in the query (anti-join), or page as unended() does, then apply the cap to what remains."
+  },
+  {
+   "id": "F8",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "line": 37,
+   "clause": "brief AC2, AC7; FR-020, FR-022, FR-024, FR-027",
+   "severity": "medium",
+   "scenario": "Real guards with no failing test. Removed one at a time, all 108 specs stay green: assertLeafSchool (store.helper.ts:37; verified on real PostgreSQL that without it a nomination at an archived school is written); activePerson archived_at (read.helper.ts:158); the tenant-wide duty rule arm (store.helper.ts:118); anyUsableNominee archived_at (read.helper.ts:129). Redundant-defence predicates that also survive: read.helper.ts:127, store.helper.ts:156, 173, ending.helper.ts:113, 114, 126, lifecycle.helper.ts:188 (grant id half).",
+   "command": "pnpm --filter backend exec jest src/approver-grants --maxWorkers=2 (one mutant at a time)",
+   "last_line": "SURVIVED approver-grants-store.helper.ts:37 issuer: leaf school",
+   "repair": "Add one spec each: naming at an inactive, archived and group organization; an archived person; a tenant-wide duty rule; an archived sole nominee giving APPROVER_NOT_NAMED_YET; tenant predicates on the ending revocation read."
+  },
+  {
+   "id": "F9",
+   "file": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "line": 17,
+   "clause": "brief AC7; FR-025",
+   "severity": "medium",
+   "scenario": "No collected test covers the migration: jest runs no SQL, and neither docs/evidence probe is named by a gate, workflow or package script. Even the hand-run probe lets 17 of 23 SQL guard mutants survive, among them self-withdrawal (actor distinct), revocation reason, scope mismatch, and event actor/time/intent. The guards themselves do refuse on real PostgreSQL.",
+   "command": "node --test docs/evidence/approver-grants-persistence.test.mjs (one SQL mutant at a time)",
+   "last_line": "SURVIVED history: actor distinct",
+   "repair": "Move the database proof into a collected, gated test with one refusal case per clause of the three trigger functions."
+  },
+  {
+   "id": "F10",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "line": 66,
+   "clause": "FR-024",
+   "severity": "low",
+   "scenario": "A retried intent after the nominee left the school is refused (APPROVER_PERSON_NOT_IN_SCHOOL) instead of returning the first result: assertNominee runs before the intent lookup.",
+   "command": "node probe (real PostgreSQL, real PrismaService)",
+   "last_line": "same intent retried after the nominee left -> THROWS APPROVER_PERSON_NOT_IN_SCHOOL",
+   "repair": "Look up the intent before assertNominee."
+  },
+  {
+   "id": "F11",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "line": 92,
+   "clause": "FR-024",
+   "severity": "low",
+   "scenario": "The same intent id used at a second school of the tenant surfaces the raw unique violation on access_grants_tenant_intent_key instead of APPROVER_INTENT_CONFLICT: the lookup is per school, the index per tenant.",
+   "command": "node probe (real PostgreSQL, real PrismaService)",
+   "last_line": "Unique constraint failed on the constraint: `access_grants_tenant_intent_key`",
+   "repair": "Map the unique violation to APPROVER_INTENT_CONFLICT."
+  }
+ ],
+ "criteria": [
+  {
+   "criterion": "AC1",
+   "result": "PASS (with limits)",
+   "evidence": "Direct self-naming and self-withdrawal refused by service (mutants store.helper.ts:174, lifecycle.helper.ts:178 killed) and by the database (service_role probe: \"approver history requires distinct actor\"; access_grants_not_self_granted). Own upper-case id: refused by the database only (F4). Re-naming after withdrawal: the self check is unconditional. Delegate: generic issuer answers ACCESS.OPERATION.UNKNOWN for school.named_approver.*; nominations are not delegable. Second account: the model has no person identity across accounts, so one human holding two accounts is not prevented (see doubts)."
+  },
+  {
+   "criterion": "AC2",
+   "result": "FAIL",
+   "evidence": "F1: a nomination at school B admits when the school id is undefined. Removing predicates: most killed; survivors are ending.helper.ts:126 (tenant), read.helper.ts:127 (tenant), store.helper.ts:173 (tenant) (F8)."
+  },
+  {
+   "criterion": "AC3",
+   "result": "FAIL",
+   "evidence": "UPDATE, DELETE, TRUNCATE of grants, revocations and events refused for service_role, anon, authenticated and the owner (real PostgreSQL). Expired, future and withdrawn grants do not admit (mutants read.helper.ts:72, 73, 91 killed). But exit and erasure do not append at this commit: F2, F3."
+  },
+  {
+   "criterion": "AC4",
+   "result": "FAIL",
+   "evidence": "F1 (undefined school). Passing: unknown family, empty result, absent tenant, actorSub, impersonation (mutants killed); a store error propagates. Default binding: no consumer port exists in this tree, so it is not proven here. Timeout: no statement or lock timeout of its own; a blocked check waits, it does not admit."
+  },
+  {
+   "criterion": "AC5",
+   "result": "PASS",
+   "evidence": "docs/evidence/approver-grants-lock-race.test.mjs: 5/5 on PostgreSQL 16; lock mutant named-approver.service.ts:70 and isolation mutant clock.helper.ts:36 killed; no method takes a time. Still races without a transaction: a revocation or window end after the read. Still races WITH one: membership removal and profile suspension do not take the school lock and commit while it is held (probe: first NAMED_APPROVER, removal committed, second APPROVER_NOT_NAMED)."
+  },
+  {
+   "criterion": "AC6",
+   "result": "PASS",
+   "evidence": "Only a live school_administrator grant at that school, active, MFA, not impersonated (mutants store.helper.ts:46-49 killed). No role or operator label enters the check. mfaVerified and impersonated are caller-supplied; there is no HTTP boundary yet to verify."
+  },
+  {
+   "criterion": "AC7",
+   "result": "FAIL",
+   "evidence": "TypeScript: 92 mutants, 81 killed by a collected spec, 11 survived. SQL: 23 mutants, 6 killed by the hand-run probe, 17 survived; none has a collected test (F8, F9)."
+  },
+  {
+   "criterion": "AC8",
+   "result": "PASS",
+   "evidence": "git diff --stat 6260fbb9dd..97bfc55314: 24 files (16 under backend/src/approver-grants, the migration, 5 under docs/evidence, feature-30, crypto-inventory). feature-30 is required by r2/r3; the inventory is generator output (security-inventories --check: current). No cast, suppression or skip in added lines; no pin, baseline or floor moved. Assertions removed after 4bc12fc8 follow the API change (time argument removed; revoked_at filter dropped, FR-026). No file over its size cap."
+  },
+  {
+   "criterion": "AC9",
+   "result": "PASS",
+   "evidence": "Probed on real PostgreSQL: undefined/null/empty ids (F1); upper-case ids (F4); tenant-scope duty (F5); missing grant id (F6); 201 withdrawals (F7); exit and erasure (F2, F3); concurrent issue x2 -> one ok, one APPROVER_ALREADY_NAMED; concurrent withdraw x2 -> one ok, one APPROVER_ALREADY_REVOKED; departure during a held lock; replay after departure (F10); intent reuse across schools (F11); ordinary role grant insert and revoke still work as service_role with the new triggers."
+  }
+ ],
+ "refusal_mutants": [
+  {
+   "guard": "unknown family refusal",
+   "at": "backend/src/approver-grants/approver-families.ts:57",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values"
+  },
+  {
+   "guard": "lock id lower-casing",
+   "at": "backend/src/approver-grants/approver-grants-clock.helper.ts:13",
+   "result": "killed",
+   "test": "the database clock decides, after the school lock (FR-026) \u203a takes the writers lock key even when the caller spells the school id in upper case"
+  },
+  {
+   "guard": "isolation refusal",
+   "at": "backend/src/approver-grants/approver-grants-clock.helper.ts:36",
+   "result": "killed",
+   "test": "the database clock decides, after the school lock (FR-026) \u203a refuses a repeatable read transaction, whose snapshot predates the lock wait"
+  },
+  {
+   "guard": "non-finite clock",
+   "at": "backend/src/approver-grants/approver-grants-clock.helper.ts:35",
+   "result": "killed",
+   "test": "the database clock decides, after the school lock (FR-026) \u203a refuses when the database gives no usable clock, before any grant read"
+  },
+  {
+   "guard": "root client refusal",
+   "at": "backend/src/approver-grants/approver-grants-clock.helper.ts:48",
+   "result": "killed",
+   "test": "a consumer cannot supply an evaluation time (FR-026) \u203a refuses a root database client passed as the transaction, which could not hold the lock"
+  },
+  {
+   "guard": "non-tx value refusal",
+   "at": "backend/src/approver-grants/approver-grants-clock.helper.ts:46",
+   "result": "killed",
+   "test": "a consumer cannot supply an evaluation time (FR-026) \u203a isNamedApprover in a release runtime refuses a supplied time before any read and answers from the database clock"
+  },
+  {
+   "guard": "ending: self",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:173",
+   "result": "killed",
+   "test": "the exit adapter ending (FR-025) \u203a refuses when the actor is the nominee, and writes nothing"
+  },
+  {
+   "guard": "ending: unlocked school",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:169",
+   "result": "killed",
+   "test": "the data-erasure adapter ending (FR-025) \u203a fails for a retry when a school appears after the locks were taken"
+  },
+  {
+   "guard": "ending: lock",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:165",
+   "result": "killed",
+   "test": "the exit adapter ending (FR-025) \u203a appends revocation, event and audit for this school, scheduled nominations included, and changes no row"
+  },
+  {
+   "guard": "ending: revoked filter",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:137",
+   "result": "killed",
+   "test": "the exit adapter ending (FR-025) \u203a does nothing for a nomination that already ended, so a resumed run succeeds"
+  },
+  {
+   "guard": "ending: grants tenant",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:107",
+   "result": "killed",
+   "test": "the data-erasure adapter ending (FR-025) \u203a ends the person nominations of every school of this tenant only, locking schools in ascending order"
+  },
+  {
+   "guard": "ending: grants person",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:108",
+   "result": "killed",
+   "test": "the data-erasure adapter ending (FR-025) \u203a ends the person nominations of every school of this tenant only, locking schools in ascending order"
+  },
+  {
+   "guard": "ending: grants school",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:110",
+   "result": "killed",
+   "test": "the exit adapter ending (FR-025) \u203a appends revocation, event and audit for this school, scheduled nominations included, and changes no row"
+  },
+  {
+   "guard": "ending: role null",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:113",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "ending: status",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:114",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "ending: revocation tenant",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:126",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "issue: reason",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:43",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope"
+  },
+  {
+   "guard": "revoke: reason",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:156",
+   "result": "killed",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) \u203a refuses a blank reason on issue and revoke"
+  },
+  {
+   "guard": "window: from finite",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:45",
+   "result": "killed",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) \u203a refuses a window that has no real start with its own code"
+  },
+  {
+   "guard": "window: to finite",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:46",
+   "result": "killed",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) \u203a refuses a window that has no real end with its own code"
+  },
+  {
+   "guard": "window: to<=from",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:47",
+   "result": "killed",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) \u203a refuses a window that ends at its start with its own code"
+  },
+  {
+   "guard": "issue: intent conflict",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:75",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing"
+  },
+  {
+   "guard": "issue: backdate",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:79",
+   "result": "killed",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) \u203a refuses a backdated start with its own code"
+  },
+  {
+   "guard": "correction subject",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:89",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history"
+  },
+  {
+   "guard": "already named",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:109",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a refuses conflicting duties across families and duplicate/scheduled nominations"
+  },
+  {
+   "guard": "scheduled counted as duplicate",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:107",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a refuses conflicting duties across families and duplicate/scheduled nominations"
+  },
+  {
+   "guard": "revoke: self",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:178",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a refuses another school/family grant and self-revocation"
+  },
+  {
+   "guard": "revoke: intent digest",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:188",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a appends revoke, replays by actor-bound intent, and never edits the original grant"
+  },
+  {
+   "guard": "revoke: intent grant",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:188",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "revoke: intent tenant",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:182",
+   "result": "killed",
+   "test": "rows of another tenant are neither read nor written \u203a revocation intent lookup"
+  },
+  {
+   "guard": "revoke: intent school",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:183",
+   "result": "killed",
+   "test": "rows of another school of the same tenant are neither read nor written \u203a revocation intent lookup"
+  },
+  {
+   "guard": "already revoked",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:221",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a appends revoke, replays by actor-bound intent, and never edits the original grant"
+  },
+  {
+   "guard": "already revoked: tenant",
+   "at": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:216",
+   "result": "killed",
+   "test": "rows of another tenant are neither read nor written \u203a already-revoked lookup"
+  },
+  {
+   "guard": "issuer: lock",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:33",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a revalidates issuer authority under the same school lock as revocation"
+  },
+  {
+   "guard": "issuer: leaf school",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:37",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "issuer: mfa",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:46",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a only the current exact-school administrator may nominate: no step-up"
+  },
+  {
+   "guard": "issuer: impersonated",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:47",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a only the current exact-school administrator may nominate: impersonated"
+  },
+  {
+   "guard": "issuer: admin role",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:48",
+   "result": "killed",
+   "test": "naming and withdrawing take their time after the lock (FR-026) \u203a refuses a nomination when the administrator grant ends while waiting for the lock"
+  },
+  {
+   "guard": "nominee: grantee tenant",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:173",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "nominee: self",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:174",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a a school with exactly one person cannot bootstrap by self naming"
+  },
+  {
+   "guard": "nominee: active",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:178",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope"
+  },
+  {
+   "guard": "nominee: member",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:182",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope"
+  },
+  {
+   "guard": "intent lookup tenant",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:96",
+   "result": "killed",
+   "test": "rows of another tenant are neither read nor written \u203a issue intent lookup"
+  },
+  {
+   "guard": "intent lookup school",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:97",
+   "result": "killed",
+   "test": "rows of another school of the same tenant are neither read nor written \u203a issue intent lookup"
+  },
+  {
+   "guard": "duty cap",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:123",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a store defaults preserve canonical parent and explicit school-scoped intent lookup"
+  },
+  {
+   "guard": "duty tenant",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:117",
+   "result": "killed",
+   "test": "rows of another tenant are neither read nor written \u203a duty conflict lookup"
+  },
+  {
+   "guard": "duty tenant-wide rows",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:118",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "target tenant",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:152",
+   "result": "killed",
+   "test": "rows of another tenant are neither read nor written \u203a revocation target"
+  },
+  {
+   "guard": "target school",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:153",
+   "result": "killed",
+   "test": "rows of another school of the same tenant are neither read nor written \u203a revocation target"
+  },
+  {
+   "guard": "target family",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:157",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a refuses another school/family grant and self-revocation"
+  },
+  {
+   "guard": "target role null",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:156",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "row: tenant null",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:22",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a rejects malformed database authority rather than casting it into a school grant"
+  },
+  {
+   "guard": "row: scope",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:24",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a rejects malformed database authority rather than casting it into a school grant"
+  },
+  {
+   "guard": "rows tenant",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:60",
+   "result": "killed",
+   "test": "rows of another tenant are neither read nor written \u203a nomination lookup"
+  },
+  {
+   "guard": "rows school",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:61",
+   "result": "killed",
+   "test": "rows of another school of the same tenant are neither read nor written \u203a nomination lookup"
+  },
+  {
+   "guard": "rows scope",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:62",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a admits exactly the nominated person, family, tenant and school, and no sibling or role substitute"
+  },
+  {
+   "guard": "rows status",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:63",
+   "result": "killed",
+   "test": "only a nomination row counts as a nomination (FR-026) \u203a ignores a superseded grant that lists the family operation"
+  },
+  {
+   "guard": "rows role null",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:66",
+   "result": "killed",
+   "test": "only a nomination row counts as a nomination (FR-026) \u203a ignores a role-bearing grant that lists the family operation"
+  },
+  {
+   "guard": "rows delegable",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:67",
+   "result": "killed",
+   "test": "only a nomination row counts as a nomination (FR-026) \u203a ignores a delegable grant that lists the family operation"
+  },
+  {
+   "guard": "rows family",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:68",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a admits exactly the nominated person, family, tenant and school, and no sibling or role substitute"
+  },
+  {
+   "guard": "rows effective_from",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:72",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a uses half-open effective windows: before start"
+  },
+  {
+   "guard": "rows effective_to",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:73",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a uses half-open effective windows: at end"
+  },
+  {
+   "guard": "rows cap",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:78",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a does not turn a capped lookup into no approver or an allow"
+  },
+  {
+   "guard": "revocation tenant",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:83",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a sees append-only revocation immediately and applies its exact tenant/school"
+  },
+  {
+   "guard": "revocation school",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:84",
+   "result": "killed",
+   "test": "rows of another school of the same tenant are neither read nor written \u203a revocation lookup of the check"
+  },
+  {
+   "guard": "revocation exclusion",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:91",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a sees append-only revocation immediately and applies its exact tenant/school"
+  },
+  {
+   "guard": "member tenant",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:106",
+   "result": "killed",
+   "test": "rows of another tenant are neither read nor written \u203a nominee membership lookup"
+  },
+  {
+   "guard": "member school",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:107",
+   "result": "killed",
+   "test": "rows of another school of the same tenant are neither read nor written \u203a nominee membership lookup"
+  },
+  {
+   "guard": "usable: tenant",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:127",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "usable: archived",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:129",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "usable: member school",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:140",
+   "result": "killed",
+   "test": "a departed nominee leaves the school with nobody named (FR-027) \u203a looks for usable nominees under the exact tenant and school"
+  },
+  {
+   "guard": "usable: member tenant",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:139",
+   "result": "killed",
+   "test": "a departed nominee leaves the school with nobody named (FR-027) \u203a looks for usable nominees under the exact tenant and school"
+  },
+  {
+   "guard": "active: tenant",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:156",
+   "result": "killed",
+   "test": "another tenant \u203a a person profile of another tenant cannot be nominated or checked"
+  },
+  {
+   "guard": "active: archived",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:157",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "active: status",
+   "at": "backend/src/approver-grants/approver-grants-read.helper.ts:158",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a refuses suspended people and archived schools; store failure never grants"
+  },
+  {
+   "guard": "check: tx validation",
+   "at": "backend/src/approver-grants/named-approver.service.ts:64",
+   "result": "killed",
+   "test": "a consumer cannot supply an evaluation time (FR-026) \u203a isNamedApprover in a release runtime refuses a supplied time before any read and answers from the database clock"
+  },
+  {
+   "guard": "check: no tenant",
+   "at": "backend/src/approver-grants/named-approver.service.ts:67",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a fails closed without an unimpersonated authenticated tenant: {}"
+  },
+  {
+   "guard": "check: actorSub",
+   "at": "backend/src/approver-grants/named-approver.service.ts:67",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a fails closed without an unimpersonated authenticated tenant: {\"user\":{\"tenant_id\":\"10000000-0000-4000-8000-000000000001\",\"actorSub\":\"30000000-0000-4000-8000-000000000003\"}}"
+  },
+  {
+   "guard": "check: impersonation",
+   "at": "backend/src/approver-grants/named-approver.service.ts:67",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a fails closed without an unimpersonated authenticated tenant: {\"user\":{\"tenant_id\":\"10000000-0000-4000-8000-000000000001\",\"impersonationSessionId\":\"session-1\"}}"
+  },
+  {
+   "guard": "check: lock",
+   "at": "backend/src/approver-grants/named-approver.service.ts:70",
+   "result": "killed",
+   "test": "the database clock decides, after the school lock (FR-026) \u203a locks, then reads the clock, then reads the grants, all on the supplied transaction"
+  },
+  {
+   "guard": "check: school tenant",
+   "at": "backend/src/approver-grants/named-approver.service.ts:77",
+   "result": "killed",
+   "test": "another tenant \u203a a school record of another tenant cannot be checked"
+  },
+  {
+   "guard": "check: school type",
+   "at": "backend/src/approver-grants/named-approver.service.ts:78",
+   "result": "killed",
+   "test": "only a nomination row counts as a nomination (FR-026) \u203a refuses a check against an inactive school or a non-school organization"
+  },
+  {
+   "guard": "check: school active",
+   "at": "backend/src/approver-grants/named-approver.service.ts:79",
+   "result": "killed",
+   "test": "only a nomination row counts as a nomination (FR-026) \u203a refuses a check against an inactive school or a non-school organization"
+  },
+  {
+   "guard": "check: school archived",
+   "at": "backend/src/approver-grants/named-approver.service.ts:80",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a refuses suspended people and archived schools; store failure never grants"
+  },
+  {
+   "guard": "check: person active",
+   "at": "backend/src/approver-grants/named-approver.service.ts:84",
+   "result": "killed",
+   "test": "school-named approver authorization \u203a refuses suspended people and archived schools; store failure never grants"
+  },
+  {
+   "guard": "check: membership",
+   "at": "backend/src/approver-grants/named-approver.service.ts:99",
+   "result": "killed",
+   "test": "a nomination confers nothing once the person leaves the school (FR-022) \u203a refuses a named person with no membership"
+  },
+  {
+   "guard": "work: empty authors",
+   "at": "backend/src/approver-grants/named-approver.service.ts:135",
+   "result": "killed",
+   "test": "nobody approves their own work (FR-028) \u203a refuses work whose author is unknown"
+  },
+  {
+   "guard": "work: blank author",
+   "at": "backend/src/approver-grants/named-approver.service.ts:135",
+   "result": "killed",
+   "test": "nobody approves their own work (FR-028) \u203a refuses work whose author is unknown"
+  },
+  {
+   "guard": "work: own",
+   "at": "backend/src/approver-grants/named-approver.service.ts:138",
+   "result": "killed",
+   "test": "nobody approves their own work (FR-028) \u203a refuses a named approver on work they authored, alone or with others"
+  },
+  {
+   "guard": "work: then named",
+   "at": "backend/src/approver-grants/named-approver.service.ts:140",
+   "result": "killed",
+   "test": "nobody approves their own work (FR-028) \u203a allows a named approver on another person's work and still refuses the unnamed"
+  },
+  {
+   "guard": "require: throws",
+   "at": "backend/src/approver-grants/named-approver.service.ts:166",
+   "result": "killed",
+   "test": "nobody approves their own work (FR-028) \u203a allows a named approver on another person's work and still refuses the unnamed"
+  },
+  {
+   "guard": "issuer: active",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:49",
+   "result": "killed",
+   "test": "canonical grant lifecycle specialization \u203a only the current exact-school administrator may nominate: suspended"
+  },
+  {
+   "guard": "SQL: no update/delete refusal",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "killed",
+   "test": "production issue, correction, revoke, replay and refusal persist throu | the erasure adapter ends a nomination only through the appending path | the exit adapter ends a nomination only through the appending path (hand-run probe, not collected)"
+  },
+  {
+   "guard": "SQL: no update-into-nomination refusal",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: scope_kind",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: tenant/org null",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: role",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: delegable",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "killed",
+   "test": "database rejects missing history, invalid shape, self naming and an un (hand-run probe, not collected)"
+  },
+  {
+   "guard": "SQL: shape: single op",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: mfa",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: status",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: self",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "killed",
+   "test": "database rejects missing history, invalid shape, self naming and an un (hand-run probe, not collected)"
+  },
+  {
+   "guard": "SQL: shape: finite window",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: ordered window",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: shape: purposes",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: parent: whole check",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "killed",
+   "test": "database rejects missing history, invalid shape, self naming and an un (hand-run probe, not collected)"
+  },
+  {
+   "guard": "SQL: parent: same person",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: history: scope mismatch",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: history: revocation reason",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: history: actor distinct",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: history: event actor",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: history: event time",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: history: event intent/digest",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "SURVIVED",
+   "test": ""
+  },
+  {
+   "guard": "SQL: history: event reason",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "killed",
+   "test": "database rejects missing history, invalid shape, self naming and an un (hand-run probe, not collected)"
+  },
+  {
+   "guard": "SQL: revoke-history trigger dropped",
+   "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "result": "killed",
+   "test": "database rejects missing history, invalid shape, self naming and an un (hand-run probe, not collected)"
+  }
+ ],
+ "doubts": [
+  "One human with two accounts: an administrator account can name the second one, which may then approve the first one's work. The schema links no accounts to a person; owner decision.",
+  "Two administrators can name each other. Allowed by the decision as written.",
+  "By reading only, not probed: generic grant revoke, narrow or reinstate against a nomination id would surface the trigger error as a 500; generic duty-conflict and grant listings treat a withdrawn nomination as ACTIVE.",
+  "endNominations has no caller in the tree; ApproverGrantsModule is imported by nothing. Merge alone creates no nomination (no route, and the generic issuer refuses the operation), so F2 and F3 bite at activation, not at merge. Nothing in the code or a gate stops a later module from binding the issuer before they are fixed.",
+  "NAMED_APPROVER is request-scoped, so every consumer becomes request-scoped; a scheduled or queued consumer has no request user and was not tested.",
+  "endNominations and the issuer also pass tenantId straight to Prisma filters; an undefined tenant failed closed only because a later write requires it (read, not probed)."
+ ],
+ "commands": [
+  {
+   "command": "CI=true pnpm install --frozen-lockfile --prefer-offline",
+   "last_line": "Done in 1m 14.2s"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/approver-grants --maxWorkers=2 (with module coverage)",
+   "last_line": "Tests: 108 passed, 108 total; statements 100, branches 98.68, functions 100, lines 100"
+  },
+  {
+   "command": "node --test docs/evidence/approver-grants-persistence.test.mjs",
+   "last_line": "# pass 6, # fail 0"
+  },
+  {
+   "command": "node --test docs/evidence/approver-grants-lock-race.test.mjs (PostgreSQL 16, initdb and pg_ctl run as the postgres user through PATH wrappers)",
+   "last_line": "# pass 5, # fail 0"
+  },
+  {
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "# tests 8, # pass 1 (control), # fail 7"
+  },
+  {
+   "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+   "last_line": "exit 0"
+  },
+  {
+   "command": "pnpm --filter backend exec eslint src/approver-grants",
+   "last_line": "exit 0 (a synckit warning only)"
+  },
+  {
+   "command": "node scripts/security-inventories.mjs --check",
+   "last_line": "security inventories: current"
+  },
+  {
+   "command": "node scripts/check-tenancy-invariants.mjs",
+   "last_line": "114 current / 114 recorded identities"
+  },
+  {
+   "command": "node scripts/check-spec-traceability.mjs",
+   "last_line": "PASS"
+  },
+  {
+   "command": "python3 scripts/check-declared-paths-exist.py",
+   "last_line": "PASS: 126950 declared read paths exist at HEAD"
+  },
+  {
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js",
+   "last_line": "Tests: 2 failed, 514 passed; INHERITED: the same two fail at 6260fbb9dd (surface-repo-conformance FR-011 openapi digest; owner show produces exact baseline)"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/separation-of-duty src/common/validation",
+   "last_line": "Tests: 1 failed, 357 passed; INHERITED: the same at 6260fbb9dd (G3.6 release catalogue route census NOT_PROVEN)"
+  }
+ ],
+ "could_not_check": [
+  "scripts/run-r124-finance-postgres-regression.sh and the canonical backend verification (Docker).",
+  "Real Supabase role grants and RLS: probes use the repository's PGlite substrate stub, on PGlite and on a local PostgreSQL 16.",
+  "Staging or any hosted proof; whole-backend coverage and the full gate script.",
+  "Two interleaved sessions for every writer pair; only the cases listed in AC9."
+ ]
+}

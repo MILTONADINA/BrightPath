@@ -63,6 +63,14 @@ interface Block {
   blocker_id: string;
   blockee_id: string;
 }
+type Side = string | { in: string[] } | undefined;
+interface BlockWhere {
+  OR: Array<{ blocker_id: Side; blockee_id: Side }>;
+}
+
+const sideMatches = (id: string, side: Side) =>
+  side === undefined ||
+  (typeof side === 'string' ? id === side : side.in.includes(id));
 
 const CONVERSATION = 'g1';
 const TENANT = 't1';
@@ -120,7 +128,14 @@ async function buildWorld(initialBlocks: Block[] = []) {
     participants.find((row) => matches(row, where)) ?? null;
   const findParticipants = async ({ where }: { where: ParticipantWhere }) =>
     participants.filter((row) => matches(row, where));
-  const findBlocks = async () => blocks;
+  const findBlocks = async ({ where }: { where: BlockWhere }) =>
+    blocks.filter((block) =>
+      where.OR.some(
+        (pair) =>
+          sideMatches(block.blocker_id, pair.blocker_id) &&
+          sideMatches(block.blockee_id, pair.blockee_id),
+      ),
+    );
   const findRestrictions = async ({
     where,
   }: {
@@ -171,9 +186,9 @@ async function buildWorld(initialBlocks: Block[] = []) {
         },
       },
       comm_user_blocks: {
-        findMany: async () => {
+        findMany: async (args: { where: BlockWhere }) => {
           await statement();
-          return findBlocks();
+          return findBlocks(args);
         },
       },
       comm_moderation_restrictions: {

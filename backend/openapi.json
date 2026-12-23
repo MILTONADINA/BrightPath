@@ -210270,6 +210270,514 @@
         ]
       }
     },
+    "/api/v1/schools/{organizationId}/evidence-holds": {
+      "get": {
+        "operationId": "EvidenceHoldsController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EvidenceHoldPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List evidence hold versions of a school",
+        "tags": [
+          "Evidence Holds"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/evidence-holds/drafts": {
+      "post": {
+        "operationId": "EvidenceHoldsController_draft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftEvidenceHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EvidenceHoldViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a hold or a release",
+        "tags": [
+          "Evidence Holds"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/evidence-holds/drafts/{draftId}/publication": {
+      "post": {
+        "operationId": "EvidenceHoldsController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EvidenceHoldPublicationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a drafted hold or release",
+        "tags": [
+          "Evidence Holds"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/kcse-results": {
+      "get": {
+        "operationId": "KcseResultsController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExamResultPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List exam result versions of a school",
+        "tags": [
+          "National Exam Results"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/kcse-results/drafts": {
+      "post": {
+        "operationId": "KcseResultsController_draft",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftKcseResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExamResultViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft an exam result version",
+        "tags": [
+          "National Exam Results"
+        ]
+      }
+    },
+    "/api/v1/schools/{organizationId}/kcse-results/drafts/{draftId}/publication": {
+      "post": {
+        "operationId": "KcseResultsController_publish",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExamResultViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a drafted exam result version",
+        "tags": [
+          "National Exam Results"
+        ]
+      }
+    },
     "/api/v1/admin/test-data/cleanup": {
       "delete": {
         "operationId": "AdminController_cleanupTestData",
@@ -356282,6 +356790,391 @@
           "missingFields",
           "health",
           "slo"
+        ]
+      },
+      "EvidenceHoldContentDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "PLACE",
+              "RELEASE"
+            ]
+          },
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "file_object",
+              "file_record",
+              "conversation_message"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holdRef": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "legalHold": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "targetType",
+          "targetId",
+          "holdRef",
+          "purpose",
+          "legalHold",
+          "expiresAt"
+        ]
+      },
+      "EvidenceHoldViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordKey": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "draftedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "content": {
+            "$ref": "#/components/schemas/EvidenceHoldContentDto"
+          }
+        },
+        "required": [
+          "id",
+          "recordKey",
+          "version",
+          "draftedBy",
+          "draftedAt",
+          "publishedBy",
+          "publishedAt",
+          "content"
+        ]
+      },
+      "EvidenceHoldPageDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceHoldViewDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "pagination",
+          "items"
+        ]
+      },
+      "DraftEvidenceHoldDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "PLACE",
+              "RELEASE"
+            ]
+          },
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "file_object",
+              "file_record",
+              "conversation_message"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holdRef": {
+            "type": "string",
+            "description": "Name of this hold on the target"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "legalHold": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "action",
+          "targetType",
+          "targetId",
+          "holdRef",
+          "purpose",
+          "legalHold"
+        ]
+      },
+      "EvidenceHoldPublicationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordKey": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "draftedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "content": {
+            "$ref": "#/components/schemas/EvidenceHoldContentDto"
+          },
+          "bytesUnverified": {
+            "type": "boolean",
+            "description": "Present and true when the hold stands on bytes nothing confirmed"
+          }
+        },
+        "required": [
+          "id",
+          "recordKey",
+          "version",
+          "draftedBy",
+          "draftedAt",
+          "publishedBy",
+          "publishedAt",
+          "content"
+        ]
+      },
+      "ExamResultContentDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "RECORD",
+              "WITHDRAW"
+            ]
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "number"
+          },
+          "meanScore": {
+            "type": "number",
+            "nullable": true
+          },
+          "grade": {
+            "type": "string",
+            "nullable": true
+          },
+          "points": {
+            "type": "number",
+            "nullable": true
+          },
+          "stream": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "studentId",
+          "subjectId",
+          "year",
+          "meanScore",
+          "grade",
+          "points",
+          "stream"
+        ]
+      },
+      "ExamResultViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordKey": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "draftedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "content": {
+            "$ref": "#/components/schemas/ExamResultContentDto"
+          }
+        },
+        "required": [
+          "id",
+          "recordKey",
+          "version",
+          "draftedBy",
+          "draftedAt",
+          "publishedBy",
+          "publishedAt",
+          "content"
+        ]
+      },
+      "ExamResultPageDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamResultViewDto"
+            }
+          }
+        },
+        "required": [
+          "nextCursor",
+          "pagination",
+          "items"
+        ]
+      },
+      "DraftKcseResultDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "RECORD",
+              "WITHDRAW"
+            ]
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "type": "number"
+          },
+          "meanScore": {
+            "type": "number"
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0
+          },
+          "stream": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "action",
+          "studentId",
+          "subjectId",
+          "year"
         ]
       },
       "BrightPathResponseMeta": {

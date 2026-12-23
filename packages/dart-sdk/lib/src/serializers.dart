@@ -1657,6 +1657,8 @@ import 'package:brightpath_api/src/model/domain_persistence_restore_tenant_dto.d
 import 'package:brightpath_api/src/model/domain_persistence_school_calendar_version_view.dart';
 import 'package:brightpath_api/src/model/domain_persistence_tenant_config_version_view.dart';
 import 'package:brightpath_api/src/model/domain_persistence_tenant_lifecycle_view.dart';
+import 'package:brightpath_api/src/model/draft_evidence_hold_dto.dart';
+import 'package:brightpath_api/src/model/draft_kcse_result_dto.dart';
 import 'package:brightpath_api/src/model/draft_scan_result_dto.dart';
 import 'package:brightpath_api/src/model/draft_selection_dto.dart';
 import 'package:brightpath_api/src/model/dunning_settings_dto.dart';
@@ -1875,11 +1877,21 @@ import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_response_dto.dart';
 import 'package:brightpath_api/src/model/events_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/evidence_hold_content_dto.dart';
 import 'package:brightpath_api/src/model/evidence_hold_controller_place200_response.dart';
 import 'package:brightpath_api/src/model/evidence_hold_controller_read_snapshot200_response.dart';
+import 'package:brightpath_api/src/model/evidence_hold_page_dto.dart';
+import 'package:brightpath_api/src/model/evidence_hold_publication_dto.dart';
 import 'package:brightpath_api/src/model/evidence_hold_response_dto.dart';
+import 'package:brightpath_api/src/model/evidence_hold_view_dto.dart';
+import 'package:brightpath_api/src/model/evidence_holds_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/evidence_holds_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/evidence_holds_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/evidence_snapshot_response_dto.dart';
 import 'package:brightpath_api/src/model/exam_clock_provenance_dto.dart';
+import 'package:brightpath_api/src/model/exam_result_content_dto.dart';
+import 'package:brightpath_api/src/model/exam_result_page_dto.dart';
+import 'package:brightpath_api/src/model/exam_result_view_dto.dart';
 import 'package:brightpath_api/src/model/exeat_reason_dto.dart';
 import 'package:brightpath_api/src/model/execute_retention_plan_dto.dart';
 import 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
@@ -2419,6 +2431,8 @@ import 'package:brightpath_api/src/model/it_support_controller_get_ticket200_res
 import 'package:brightpath_api/src/model/it_support_controller_list_tickets200_response.dart';
 import 'package:brightpath_api/src/model/join_club_dto.dart';
 import 'package:brightpath_api/src/model/join_waitlist_dto.dart';
+import 'package:brightpath_api/src/model/kcse_results_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/kcse_results_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_complete_maintenance201_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_create_maintenance201_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_find_all_maintenance200_response.dart';
@@ -6889,6 +6903,8 @@ part 'serializers.g.dart';
   DomainPersistenceSchoolCalendarVersionView,
   DomainPersistenceTenantConfigVersionView,
   DomainPersistenceTenantLifecycleView,
+  DraftEvidenceHoldDto,
+  DraftKcseResultDto,
   DraftScanResultDto,
   DraftSelectionDto,
   DunningSettingsDto,
@@ -7107,11 +7123,21 @@ part 'serializers.g.dart';
   EventFeedItemDto,
   EventFeedResponseDto,
   EventsControllerList200Response,
+  EvidenceHoldContentDto,
   EvidenceHoldControllerPlace200Response,
   EvidenceHoldControllerReadSnapshot200Response,
+  EvidenceHoldPageDto,
+  EvidenceHoldPublicationDto,
   EvidenceHoldResponseDto,
+  EvidenceHoldViewDto,
+  EvidenceHoldsControllerDraft201Response,
+  EvidenceHoldsControllerList200Response,
+  EvidenceHoldsControllerPublish201Response,
   EvidenceSnapshotResponseDto,
   ExamClockProvenanceDto,
+  ExamResultContentDto,
+  ExamResultPageDto,
+  ExamResultViewDto,
   ExeatReasonDto,
   ExecuteRetentionPlanDto,
   ExitEnrollmentDto,
@@ -7651,6 +7677,8 @@ part 'serializers.g.dart';
   ItSupportControllerListTickets200Response,
   JoinClubDto,
   JoinWaitlistDto,
+  KcseResultsControllerDraft201Response,
+  KcseResultsControllerList200Response,
   LabInventoryControllerCompleteMaintenance201Response,
   LabInventoryControllerCreateMaintenance201Response,
   LabInventoryControllerFindAllMaintenance200Response,

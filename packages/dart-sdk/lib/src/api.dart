@@ -79,6 +79,7 @@ import 'package:brightpath_api/src/api/enrolment_api.dart';
 import 'package:brightpath_api/src/api/enrolment_batches_api.dart';
 import 'package:brightpath_api/src/api/entitlements_api.dart';
 import 'package:brightpath_api/src/api/events_api.dart';
+import 'package:brightpath_api/src/api/evidence_holds_api.dart';
 import 'package:brightpath_api/src/api/exams_api.dart';
 import 'package:brightpath_api/src/api/export_api.dart';
 import 'package:brightpath_api/src/api/feature_flags_api.dart';
@@ -128,6 +129,7 @@ import 'package:brightpath_api/src/api/maintenance_api.dart';
 import 'package:brightpath_api/src/api/medical_records_api.dart';
 import 'package:brightpath_api/src/api/message_preferences_api.dart';
 import 'package:brightpath_api/src/api/messages_api.dart';
+import 'package:brightpath_api/src/api/national_exam_results_api.dart';
 import 'package:brightpath_api/src/api/notifications_api.dart';
 import 'package:brightpath_api/src/api/offline_api.dart';
 import 'package:brightpath_api/src/api/onboarding_api.dart';
@@ -687,6 +689,12 @@ class BrightpathApi {
     return EventsApi(dio, serializers);
   }
 
+  /// Get EvidenceHoldsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  EvidenceHoldsApi getEvidenceHoldsApi() {
+    return EvidenceHoldsApi(dio, serializers);
+  }
+
   /// Get ExamsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   ExamsApi getExamsApi() {
@@ -979,6 +987,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   MessagesApi getMessagesApi() {
     return MessagesApi(dio, serializers);
+  }
+
+  /// Get NationalExamResultsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  NationalExamResultsApi getNationalExamResultsApi() {
+    return NationalExamResultsApi(dio, serializers);
   }
 
   /// Get NotificationsApi instance, base route and serializer can be overridden by a given but be careful,

@@ -5015,6 +5015,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/evidence-holds/{id}/snapshot',
     tags: ['Communication'],
   },
+  EvidenceHoldsController_draft: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/evidence-holds/drafts',
+    tags: ['Evidence Holds'],
+  },
+  EvidenceHoldsController_list: {
+    method: 'GET',
+    path: '/api/v1/schools/{organizationId}/evidence-holds',
+    tags: ['Evidence Holds'],
+  },
+  EvidenceHoldsController_publish: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/evidence-holds/drafts/{draftId}/publication',
+    tags: ['Evidence Holds'],
+  },
   ExamTimetableSlotsController_createSlot: {
     method: 'POST',
     path: '/api/v1/exams/timetable/slots',
@@ -7854,6 +7869,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/analytics/kcse/{year}',
     tags: ['Analytics'],
+  },
+  KcseResultsController_draft: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/kcse-results/drafts',
+    tags: ['National Exam Results'],
+  },
+  KcseResultsController_list: {
+    method: 'GET',
+    path: '/api/v1/schools/{organizationId}/kcse-results',
+    tags: ['National Exam Results'],
+  },
+  KcseResultsController_publish: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/kcse-results/drafts/{draftId}/publication',
+    tags: ['National Exam Results'],
   },
   LabController_createEquipment: {
     method: 'POST',

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:6d4b4289699c4785534699985da9da4b67cef615caf361b359e18dd31fc47858",
+  "count": 3332,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16792,6 +16792,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/schools/:organizationId/evidence-holds",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/schools/:organizationId/evidence-holds",
+      "owning_module": "files",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/files/usage/governed-evidence-holds.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/schools/:organizationId/kcse-results",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/schools/:organizationId/kcse-results",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/governed-kcse-results.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/search",
@@ -39586,6 +39614,62 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/evidence-holds/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/evidence-holds/drafts",
+      "owning_module": "files",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/files/usage/governed-evidence-holds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/evidence-holds/drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/evidence-holds/drafts/:draftId/publication",
+      "owning_module": "files",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/files/usage/governed-evidence-holds.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/kcse-results/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/kcse-results/drafts",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/governed-kcse-results.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/kcse-results/drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/kcse-results/drafts/:draftId/publication",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/governed-kcse-results.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/schools/:organizationId/learner-onboarding",

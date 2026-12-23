@@ -6,7 +6,7 @@
     "mappedFields": 34,
     "mappings": 37,
     "unmapped": 450,
-    "handlersWithResponseDto": 849
+    "handlersWithResponseDto": 855
   },
   "mapped": [
     {
@@ -1073,14 +1073,14 @@
       "table": "course_enrollments",
       "field": "attendance_percentage",
       "kind": "Decimal",
-      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:11"
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:18"
     },
     {
       "model": "course_enrollments",
       "table": "course_enrollments",
       "field": "grade_points",
       "kind": "Decimal",
-      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:11"
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:18"
     },
     {
       "model": "credit_note_applications",
@@ -1577,14 +1577,14 @@
       "table": "hr_employments",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-linkage.service.ts:157"
+      "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
     },
     {
       "model": "hr_employments",
       "table": "hr_employments",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/employment-relationships-linkage.service.ts:157"
+      "serializer": "backend/src/attendance/attendance-commit-actor/staff-exit-instant.helper.ts:25"
     },
     {
       "model": "hr_staff_assignments",
@@ -1808,7 +1808,7 @@
       "table": "kcse_results",
       "field": "mean_score",
       "kind": "Decimal",
-      "serializer": "backend/src/analytics/kcse-analytics-scope.helper.ts:23"
+      "serializer": "backend/src/analytics/kcse-analytics-scope.helper.ts:29"
     },
     {
       "model": "lab_chemicals",

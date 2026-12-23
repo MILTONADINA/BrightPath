@@ -6,7 +6,6 @@ import {
   toCursorPage,
 } from './keyset-pagination.helper';
 import { RecognitionAudiencePrismaStore } from '../analytics/recognition-audience-prisma.store';
-import type { PrismaService } from '../prisma/prisma.service';
 import {
   cursorNaming,
   type FakeRow,
@@ -175,12 +174,39 @@ describe('API-PAGE-AC-002: a caller cursor is resolved in the caller scope', () 
       },
       recognition_definitions: fakeTable([]),
     });
-    const store = new RecognitionAudiencePrismaStore(
-      client as unknown as PrismaService,
-    );
+    const store = new RecognitionAudiencePrismaStore(client as never);
     const scope = { tenantId: 'tenant-a', organizationId: 'school-1' };
     expect(
       await store.listVisibleAwards(scope as never, 'learner', 5, 'b1'),
     ).toEqual([]);
+  });
+});
+
+describe('API-PAGE-AC-002: everything else reaches Prisma untouched', () => {
+  it('returns the delegate promise itself for a call with no caller cursor', () => {
+    const own = Promise.resolve([]);
+    const client = applyCallerCursorScope({
+      items: { findMany: jest.fn(() => own), findFirst: jest.fn() },
+    });
+    expect(client.items.findMany()).toBe(own);
+    expect(client.items.findMany(createdAtCursorArgs({ id: 'a1' }))).toBe(own);
+    expect(client.items.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('hands the array form of $transaction its argument unchanged', async () => {
+    const run = jest.fn(async (batch: unknown) => batch);
+    const client = applyCallerCursorScope({ $transaction: run });
+    const batch = [Promise.resolve(1)];
+    await client.$transaction(batch);
+    expect(run.mock.calls[0][0]).toBe(batch);
+  });
+
+  it('refuses a caller cursor on a delegate that cannot look the row up', async () => {
+    const client = applyCallerCursorScope({
+      items: { findMany: jest.fn(async (_args: object) => []) },
+    });
+    await expect(
+      client.items.findMany(createdAtCursorArgs(callerCursor('a1'))),
+    ).rejects.toThrow(TypeError);
   });
 });

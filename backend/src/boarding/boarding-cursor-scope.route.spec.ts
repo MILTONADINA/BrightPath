@@ -54,7 +54,7 @@ describe('API-PAGE-AC-002 GET /boarding/dormitories', () => {
           provide: BoardingService,
           useFactory: () =>
             new BoardingService(
-              new BoardingRoomsService(prisma as unknown as PrismaService),
+              new BoardingRoomsService(prisma as never),
               {} as never,
               {} as never,
               {} as never,

@@ -53,7 +53,7 @@ export function fakeTable(rows: FakeRow[]) {
   };
 }
 
-/** A version 2 page cursor naming `id`, as any caller can write one. */
+/** A version 2 page cursor naming `id`: every caller can write one. */
 export function cursorNaming(id: string): string {
   return Buffer.from(JSON.stringify({ version: 2, id })).toString('base64url');
 }

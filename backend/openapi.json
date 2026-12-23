@@ -182577,6 +182577,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "_base_updated_at",
+            "required": false,
+            "in": "query",
+            "description": "Server updated_at the delete was authored against (FR-030). Required to delete an existing record.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -182594,6 +182604,9 @@
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED: operation not admitted by the release profile\n\nRELEASE.OPERATION.DISABLED: operation not admitted by the release profile; or RELEASE.OPERATION.DISABLED: the operation is not admitted for the school profile"
+          },
+          "409": {
+            "description": "SYNC.CONFLICT: _base_updated_at is missing or older than the record"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

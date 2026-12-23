@@ -22,7 +22,8 @@ const { prismaSchoolSignupStore, providerSignupIdentity } = load('domain-persist
 const { TrialLifecycleService } = load('tenancy-lifecycle/trial-lifecycle.service.ts');
 const { TrialLifecycleAccess } = load('tenancy-lifecycle/trial-lifecycle-access.helper.ts');
 const { UnconfiguredSchoolPayment } = load('tenancy-lifecycle/trial-lifecycle.port.ts');
-const { SelfSignupModule } = load('auth/self-signup/signup.module.ts');
+const { createSignupPersonBffRuntime } = load('signup-integration/signup-person-bff.runtime.ts');
+const { bootFixture } = load('signup-integration/signup-integration.spec-helper.ts');
 const { PolicySignupFounderIssuer } = load('school-signup/school-signup-policy-issuer.helper.ts');
 const { BffSessionCrypto } = load('auth/bff-session-crypto.helper.ts');
 const { BffHttpPolicy } = load('auth/bff-http-policy.helper.ts');
@@ -39,7 +40,11 @@ const { HttpExceptionFilter } = load('common/filters/http-exception.filter.ts');
 const request = require('supertest');
 
 test('release runtime refuses both person registration composition and the joined trial before effects', async () => {
-  assert.throws(() => SelfSignupModule.forPractice({ environment: () => ({ NODE_ENV: 'production' }) }), /RELEASE.OPERATION.DISABLED/);
+  let read = false;
+  const db = { $queryRaw: async () => { read = true; return []; }, $transaction: async () => { read = true; } };
+  assert.equal(createSignupPersonBffRuntime(db, bootFixture(), { policy: {} },
+    () => ({ SELF_SIGNUP_ENABLED: 'true', NODE_ENV: 'production' })), null);
+  assert.equal(read, false);
   let lookedUp = false;
   const runtime = new SchoolSignupPracticeGuard(() => ({ kind: 'RELEASE', candidateEnabled: true }));
   const port = schoolSignupTrial(() => { lookedUp = true; throw new Error('UNREACHABLE'); }, runtime, { now: () => new Date() });

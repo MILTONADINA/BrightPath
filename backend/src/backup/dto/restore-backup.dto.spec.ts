@@ -76,6 +76,34 @@ describe('RestoreBackupDto', () => {
     ).resolves.toMatchObject({ tenantId });
   });
 
+  it('names an empty tenant id as empty over HTTP, not only as a non-UUID', async () => {
+    const body = {
+      exportedAt: '2026-01-01T00:00:00Z',
+      tenantId: '',
+      tables: { departments: [] },
+      metadata: { version: '1.0', tableCount: 1, totalRecords: 0 },
+      confirmation: 'RESTORE_TENANT_DATA',
+    };
+
+    await expect(
+      new BrightPathValidationPipe().transform(body, {
+        type: 'body',
+        metatype: RestoreBackupDto,
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        details: {
+          fields: expect.arrayContaining([
+            expect.objectContaining({
+              path: 'tenantId',
+              constraint: 'isNotEmpty',
+            }),
+          ]),
+        },
+      },
+    });
+  });
+
   describe('IsTableDataMapConstraint', () => {
     const c = new IsTableDataMapConstraint();
     it('accepts a valid map of arrays of objects', () => {

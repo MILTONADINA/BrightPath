@@ -4,6 +4,10 @@
  * and the colleague issues, renews and withdraws a purpose grant through the
  * real routes and guards.
  */
+import { ExecutionContext, Logger } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { ConductAuthorityDeskController } from '../disciplinary/conduct/conduct-authority-desk.controller';
 import { uid } from '../disciplinary/conduct/conduct-authority-db.spec-helper';
 import {
   ADMIN,
@@ -165,4 +169,21 @@ describe('J141 name, then act: conduct purpose grants', () => {
       code: 'APPROVER_PERSON_NOT_IN_SCHOOL',
     });
   });
+});
+
+it('keeps the desk read behind the release fence of its ceremonies (FR-023)', () => {
+  jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  const handler: unknown = Reflect.get(
+    ConductAuthorityDeskController.prototype,
+    'read',
+  );
+  const context = Object.assign(Object.create(null) as ExecutionContext, {
+    getHandler: () => handler,
+    getClass: () => ConductAuthorityDeskController,
+    switchToHttp: () => ({
+      getRequest: () => ({ method: 'GET', headers: {} }),
+    }),
+  });
+  const guard = new ReleaseAdmissionGuard(new Reflector());
+  expect(() => guard.canActivate(context)).toThrow();
 });

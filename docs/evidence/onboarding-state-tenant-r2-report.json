@@ -3,8 +3,8 @@
   "piece": "lead-repair-onboarding-state-tenant-r2 (BM-154)",
   "branch": "fix/onboarding-state-tenant-20261223",
   "base": "30953181a0 (the branch had not moved)",
-  "dev_merged": "c89824852559dc8d1875b50ee18dbb360b70e7fa (dev moved from the e686d7eb19 the brief names; merged with no conflict)",
-  "verified_head": "7fedf4424693fb79a3f4c5bf2711b46325ec3c46 (every run below; the only later commit is this report)",
+  "dev_merged": "b1381a03716ba22b17d355aa4f03a84c2f334825 (dev moved from the e686d7eb19 the brief names: c89824852559 merged first, then this; no conflict either time, and every run below was repeated after the second)",
+  "verified_head": "29463efe9cdc8e348bc71faf6c7bd296a9bd596e (every run below; later commits change only this report)",
   "clause": "features/feature-37-tenant-isolation.md FR-004.a (PROVISIONAL), under INV-TENANCY-001",
   "reproduction": {
     "how": "A temporary spec (not committed) over the real routes and the store of onboarding-state-adoption.spec-helper.ts: PATCH /organization/onboarding-state with no tenant, then POST /organization/initialize, then each read and write. Run on e686d7eb19 and on the sources of 30953181a0.",
@@ -86,7 +86,7 @@
     "gate [43]": "PASS",
     "gate [44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
     "unbounded-queries": "PASS: 8352 backend files, 1719 findMany calls, zero unbounded",
-    "god-files": "PASS: 8289 source files scanned with four per-tree floors"
+    "god-files": "PASS: 8292 source files scanned with four per-tree floors"
   },
   "design_choices": [
     "Reads return the NULL-tenant row and write nothing; the first write stamps the tenant in the same update statement (PATCH, initialize, complete) or the same transaction (analytics upsert).",
@@ -125,7 +125,9 @@
     "8044e4dd7db4d9246ceb83e27f989943adcc41b7 fix",
     "6a14936bf2a46edf0e5ee9ce5455637b2d23dc26 test (old assertions)",
     "7fedf4424693fb79a3f4c5bf2711b46325ec3c46 merge of origin/dev",
-    "one commit of this report (the branch head)"
+    "d143ff03aedab92d046cf1da3ebd86ba2a28488f docs(evidence) report",
+    "29463efe9cdc8e348bc71faf6c7bd296a9bd596e merge of origin/dev",
+    "one commit updating this report (the branch head)"
   ],
   "owner_must_add": [
     "Join step, carried from the first report: remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' from scripts/tenancy-invariants-baseline.json. Gate [91] was not run here."

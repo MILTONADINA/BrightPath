@@ -11,9 +11,11 @@ describe('ConversationParticipantsService', () => {
       createMany: jest.Mock;
       updateMany: jest.Mock;
       findFirst: jest.Mock;
+      findMany: jest.Mock;
     };
-    conversations: { findFirst: jest.Mock };
-    profiles: { findMany: jest.Mock };
+    conversations: { findFirst: jest.Mock; updateMany: jest.Mock };
+    profiles: { findMany: jest.Mock; findFirst: jest.Mock };
+    audit_logs: { createMany: jest.Mock };
     $transaction: jest.Mock;
   };
   let conversations: { verifyParticipant: jest.Mock };
@@ -24,17 +26,22 @@ describe('ConversationParticipantsService', () => {
       conversation_participants: {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        // By default the caller holds the conversation-admin role.
         findFirst: jest.fn().mockResolvedValue({ role: 'admin' }),
+        // Nobody requested is an active member yet.
+        findMany: jest.fn().mockResolvedValue([]),
       },
+      // By default the caller `u-1` created the group (FR-029 rule 1).
       conversations: {
         findFirst: jest
           .fn()
-          .mockResolvedValue({ created_by: 'creator', type: 'group' }),
+          .mockResolvedValue({ created_by: 'u-1', type: 'group' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      audit_logs: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
       // By default every requested id resolves to an in-tenant profile.
       profiles: {
         findMany: jest.fn().mockResolvedValue([{ id: 'u-2' }, { id: 'u-3' }]),
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
       },
       // Interactive transaction: hand the callback the same client so the
       // reactivate + insert writes are exercised (and asserted) as one unit.
@@ -104,7 +111,7 @@ describe('ConversationParticipantsService', () => {
           user_id: { in: ['u-2', 'u-3'] },
           left_at: { not: null },
         }),
-        data: { left_at: null, role: 'member' },
+        data: { left_at: null, role: 'member', joined_at: expect.any(Date) },
       }),
     );
   });
@@ -116,7 +123,10 @@ describe('ConversationParticipantsService', () => {
     prisma.$transaction.mockImplementationOnce(
       async (cb: (tx: unknown) => unknown) => {
         const tx = {
+          conversations: prisma.conversations,
+          audit_logs: prisma.audit_logs,
           conversation_participants: {
+            findMany: jest.fn().mockResolvedValue([]),
             updateMany: jest.fn().mockImplementation(() => {
               inTx.push('updateMany');
               return Promise.resolve({ count: 1 });
@@ -220,10 +230,13 @@ describe('ConversationParticipantsService', () => {
     });
     prisma.conversations.findFirst.mockResolvedValueOnce({
       created_by: 'teacher-1',
+      type: 'group',
     });
     await expect(
       service.addParticipants('c-1', ['u-3'], 'parent-1', 't-1'),
-    ).rejects.toThrow('Only a conversation admin can change its membership');
+    ).rejects.toThrow(
+      'Only the creator or a group manager can change this membership',
+    );
     expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
     expect(prisma.profiles.findMany).not.toHaveBeenCalled();
   });
@@ -234,10 +247,13 @@ describe('ConversationParticipantsService', () => {
     });
     prisma.conversations.findFirst.mockResolvedValueOnce({
       created_by: 'teacher-1',
+      type: 'group',
     });
     await expect(
       service.removeParticipant('c-1', 'teacher-1', 'parent-1', 't-1'),
-    ).rejects.toThrow('Only a conversation admin can change its membership');
+    ).rejects.toThrow(
+      'Only the creator or a group manager can change this membership',
+    );
     expect(prisma.conversation_participants.updateMany).not.toHaveBeenCalled();
   });
 
@@ -262,16 +278,22 @@ describe('ConversationParticipantsService', () => {
     });
     prisma.conversations.findFirst.mockResolvedValueOnce({
       created_by: 'u-1',
+      type: 'group',
     });
     const res = await service.addParticipants('c-1', ['u-2'], 'u-1', 't-1');
     expect(res).toEqual({ success: true, added: 2 });
     expect(prisma.conversations.findFirst).toHaveBeenCalledWith({
       where: { id: 'c-1', tenant_id: 't-1' },
-      select: { created_by: true },
+      select: { created_by: true, type: true },
     });
   });
 
   it('refuses to mutate when the caller is not a participant', async () => {
+    // Even the group's creator, once no longer a participant.
+    prisma.conversations.findFirst.mockResolvedValueOnce({
+      created_by: 'intruder',
+      type: 'group',
+    });
     conversations.verifyParticipant.mockRejectedValueOnce(
       new Error('not a participant'),
     );

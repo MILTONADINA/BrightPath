@@ -37,7 +37,8 @@ describe('ConversationsCrudService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    profiles: { findMany: jest.Mock };
+    profiles: { findMany: jest.Mock; findFirst: jest.Mock };
+    audit_logs: { createMany: jest.Mock };
   };
   let conversations: {
     verifyParticipant: jest.Mock;
@@ -90,7 +91,10 @@ describe('ConversationsCrudService', () => {
       // By default every requested participant resolves to an in-tenant profile.
       profiles: {
         findMany: jest.fn().mockResolvedValue([{ id: 'u-2' }]),
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 's-1' }),
       },
+      // FR-029 rule 4: a new group records each initial member.
+      audit_logs: { createMany: jest.fn().mockResolvedValue({ count: 2 }) },
     };
     conversations = {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),

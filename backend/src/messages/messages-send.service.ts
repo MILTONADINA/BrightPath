@@ -165,6 +165,7 @@ export class MessagesSendService {
       tenantId,
       content,
       suppressed,
+      message.created_at,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );
@@ -182,11 +183,12 @@ export class MessagesSendService {
     tenantId: string,
     content: string,
     suppressedRecipientIds: ReadonlySet<string> = new Set(),
+    sentAt?: Date | null,
   ) {
     await notifyConversationRecipients(
       this.prisma,
       this.notificationService,
-      { conversationId, senderId, tenantId, content },
+      { conversationId, senderId, tenantId, content, sentAt },
       suppressedRecipientIds,
     );
   }

@@ -7,6 +7,7 @@ import {
   CONVERSATION_MESSAGE_SANITIZER_VERSION,
   sanitizeMessageForHistory,
 } from './conversation-message-sanitizer.helper';
+import { mayAccessGroupMessage } from './conversation-group-window.helper';
 
 export type ConversationMessageVersionKind = 'edited' | 'retracted';
 
@@ -79,6 +80,15 @@ export async function updateOwnMessageWithHistory(
   );
   return prisma.$transaction(async (tx) => {
     await appendMessageVersion(tx, messageId, tenantId, kind, userId);
+    // FR-029 rule 3, at effect time: a removed member changes nothing, so what
+    // they sent stays for the remaining members. A refusal rolls the version back.
+    if (!(await mayAccessGroupMessage(tx, tenantId, userId, messageId))) {
+      throw new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'You are not a participant of this conversation',
+        { messageId },
+      );
+    }
     return tx.conversation_messages.update({
       where: { id: messageId, tenant_id: tenantId },
       data: buildData(msg),

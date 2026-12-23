@@ -14,6 +14,7 @@ import {
   type MessageEditResult,
 } from './message-edit.helper';
 import { retractMessage } from './message-retract.helper';
+import { mayAccessGroupMessage } from '../conversation-group-window.helper';
 import { resolveMessageOrganization } from './message-version-snapshot.helper';
 import { toMessageVersionDto } from './message-version-dto.helper';
 export { toMessageVersionDto } from './message-version-dto.helper';
@@ -125,7 +126,18 @@ export class MessageVersionsService {
           select: { id: true },
         })
       : null;
-    if (!message || !participant) {
+    // FR-029: the version audience was snapshotted later than the send, so a
+    // group member who joined in between is excluded here.
+    if (
+      !message ||
+      !participant ||
+      !(await mayAccessGroupMessage(
+        this.prisma,
+        actor.tenantId,
+        actor.id,
+        messageId,
+      ))
+    ) {
       throw new DomainException(
         ErrorCode.RESOURCE_NOT_FOUND,
         'Message not found',

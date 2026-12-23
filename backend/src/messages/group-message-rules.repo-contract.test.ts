@@ -186,16 +186,13 @@ async function send(
 }
 
 /** `grants` stands in for the group-manage source; omit it for the product's. */
-function participants(grants?: {
-  isGranted: jest.Mock;
-}): ConversationParticipantsService {
-  return Reflect.construct(ConversationParticipantsService, [
+const participants = (grants?: { isGranted: jest.Mock }) =>
+  new ConversationParticipantsService(
     db.prisma,
     path.conversations,
     path.policy,
-    ...(grants ? [grants] : []),
-  ]) as ConversationParticipantsService;
-}
+    grants,
+  );
 
 const add = (conversation: string, who: PersonKey, by: PersonKey = 'teacher') =>
   participants().addParticipants(conversation, [id(who)], id(by), T1);
@@ -221,12 +218,7 @@ async function history(conversation: string, viewer: PersonKey) {
     id(viewer),
     T1,
   );
-  const threaded = await crud().listMessages(
-    conversation,
-    id(viewer),
-    T1,
-    100,
-  );
+  const threaded = await crud().listMessages(conversation, id(viewer), T1, 100);
   expect(paged.data.map((m) => m.id).reverse()).toEqual(
     threaded.map((m) => m.id),
   );
@@ -279,9 +271,9 @@ describe(`${TITLE} rule 1: who manages a group`, () => {
     await expect(
       add(conversation, 'branchTeacher', 'hod'),
     ).rejects.toMatchObject(REFUSED);
-    await expect(remove(conversation, 'unrelated', 'hod')).rejects.toMatchObject(
-      REFUSED,
-    );
+    await expect(
+      remove(conversation, 'unrelated', 'hod'),
+    ).rejects.toMatchObject(REFUSED);
     expect(await members(conversation)).toEqual(
       ids('teacher', 'hod', 'unrelated'),
     );
@@ -445,7 +437,9 @@ describe(`${TITLE} rule 3: removal ends access, the sent messages stay`, () => {
     await expect(history(conversation, 'unrelated')).rejects.toMatchObject(
       REFUSED,
     );
-    await expect(send('unrelated', conversation)).rejects.toMatchObject(REFUSED);
+    await expect(send('unrelated', conversation)).rejects.toMatchObject(
+      REFUSED,
+    );
     await expect(
       crud().editMessage(own.id, { content: 'Changed' }, viewer, T1),
     ).rejects.toMatchObject(REFUSED);

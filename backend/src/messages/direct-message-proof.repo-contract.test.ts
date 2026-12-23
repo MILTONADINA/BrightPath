@@ -947,9 +947,9 @@ const memberIds = async (conversationId: string) =>
 describe(`${TITLE} the two-party and tenant boundaries of the audience`, () => {
   it(`${TITLE} third party: a direct conversation takes no third member`, async () => {
     const conversation = await pair('teacher', 'parent');
+    // FR-029 rule 1: the creator manages the membership; a role label does not.
     await run(
-      `UPDATE conversation_participants SET role = 'admin'
-       WHERE conversation_id = $1::uuid AND user_id = $2::uuid`,
+      `UPDATE conversations SET created_by = $2::uuid WHERE id = $1::uuid`,
       conversation,
       PEOPLE.teacher.id,
     );

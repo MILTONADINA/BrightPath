@@ -233969,6 +233969,17 @@
               "type": "object"
             }
           },
+          "preview_incomplete": {
+            "type": "boolean",
+            "description": "Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused."
+          },
+          "missing_fees": {
+            "description": "Draft reads only: names of the fees that cannot be resolved.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "created_by": {
             "type": "string",
             "format": "uuid"
@@ -239300,6 +239311,13 @@
             ],
             "nullable": true
           },
+          "already_billed_lines": {
+            "description": "Names of year-wide fees not billed here because this learner was already billed for them",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "invoice_id": {
             "type": "string",
             "format": "uuid",
@@ -239323,6 +239341,7 @@
           "student_id",
           "outcome",
           "refusal_reason",
+          "already_billed_lines",
           "invoice_id",
           "amount",
           "currency"

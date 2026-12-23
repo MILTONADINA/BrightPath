@@ -136,6 +136,10 @@ const labelBursar = randomUUID();
 const thirdPreparer = randomUUID();
 /** Enrolled in grade 1 only after the first run has billed the others. */
 const lateLearner = randomUUID();
+/** An issuer for each year-wide case, for the same batch limit. */
+const yearIssuers = [randomUUID(), randomUUID(), randomUUID()];
+/** Enrolled in grade 3 by the two-term case, for term 1 and then term 2. */
+const termLearner = randomUUID();
 /** One structure per policy of the legacy bulk cases. */
 const [mixedLater, droppedLater, keptLater, untouched] = [
   randomUUID(),
@@ -218,7 +222,14 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
         VALUES (${tenant}::uuid, ${id}::uuid, ${name}, 'k12', 'primary')`;
     });
   }
-  const staff = [preparer, approver, secondPreparer, thirdPreparer, labelBursar];
+  const staff = [
+    preparer,
+    approver,
+    secondPreparer,
+    thirdPreparer,
+    labelBursar,
+    ...yearIssuers,
+  ];
   for (const id of staff) {
     await sql.$executeRaw`INSERT INTO auth.users (id) VALUES (${id}::uuid)`;
     await sql.$executeRaw`INSERT INTO public.users
@@ -237,6 +248,7 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     [approver, 'finance_approver'],
     [secondPreparer, 'finance_preparer'],
     [thirdPreparer, 'finance_preparer'],
+    ...yearIssuers.map((id) => [id, 'finance_preparer'] as const),
   ] as const) {
     await sql.access_grants.create({
       data: {
@@ -845,9 +857,13 @@ it('FR-019.a BP-INVOICE-ISSUE-001 after a republish a learner already billed fro
     before,
   );
 
-  // Another term of the same policy, and another policy, are unaffected.
-  await issue(latest, term1, thirdPreparer).expect(201);
-  expect(await chargedByPolicy(learner1, first.policy_id)).toBe(2);
+  // A term batch of the same policy does not bill the year-wide fee again
+  // (BM-142); another policy is unaffected.
+  const termRun = await issue(latest, term1, thirdPreparer);
+  expect(await batchItems(data<{ id: string }>(termRun).id)).toMatchObject({
+    [learner1]: { outcome: 'refused', reason: 'existing_obligation' },
+  });
+  expect(await chargedByPolicy(learner1, first.policy_id)).toBe(1);
   const other = await item('Trip G1 other', '4.00', { name: 'Trip G1 other' });
   const another = await policyOfItems([other]);
   await issue(another.first, undefined, thirdPreparer).expect(201);
@@ -898,3 +914,288 @@ async function policyOfItems(items: string[]) {
   expect([response.status, response.body]).toMatchObject([201, {}]);
   return { working, first: data<Version & { policy_id: string }>(response) };
 }
+
+/** A grade 3 item, and a grade 3 policy of the given items. */
+const gradeThreeItem = (name: string, amount: string, term?: string) =>
+  item(name, amount, {
+    cohort_grade_level_id: grade3,
+    name,
+    ...(term ? { term_id: term } : {}),
+  });
+
+async function gradeThreePolicy(items: string[]) {
+  const working = await draft({
+    fee_item_ids: items,
+    cohort_all_grades: false,
+    cohort_grade_level_id: grade3,
+  });
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  return { working, first: data<Version & { policy_id: string }>(response) };
+}
+
+/** What one batch did for one learner: outcome, billed lines and lines already billed. */
+async function result(run: request.Response, student: string) {
+  const row = await store.finance_obligation_batch_items.findFirstOrThrow({
+    where: {
+      tenant_id: tenant,
+      batch_id: data<{ id: string }>(run).id,
+      student_id: student,
+    },
+  });
+  const lines = row.invoice_id
+    ? await store.invoice_items.findMany({
+        where: { tenant_id: tenant, invoice_id: row.invoice_id },
+        select: { description: true },
+      })
+    : [];
+  return {
+    outcome: row.outcome,
+    reason: row.refusal_reason,
+    billed: lines.map((line) => line.description).sort(),
+    already: row.already_billed_lines,
+  };
+}
+
+const chargedLines = (student: string, itemId: string) =>
+  store.invoice_items.count({
+    where: {
+      tenant_id: tenant,
+      source_fee_item_id: itemId,
+      invoices: { is: { student_id: student } },
+    },
+  });
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a year-wide line billed by a year batch is not billed again by a term batch, which bills only its own term line', async () => {
+  const issuer = yearIssuers[0];
+  const yearly = await gradeThreeItem('Yearly A', '30.00');
+  const { working, first } = await gradeThreePolicy([yearly]);
+  await issue(first, undefined, issuer).expect(201);
+  expect(await chargedLines(learner3, yearly)).toBe(1);
+
+  const termly = await gradeThreeItem('Term one A', '7.00', term1);
+  const latest = await republish(working, {
+    fee_item_ids: [yearly, termly],
+  });
+  const run = await issue(latest, term1, issuer);
+  expect(run.status).toBe(201);
+  expect(await result(run, learner3)).toEqual({
+    outcome: 'issued',
+    reason: null,
+    billed: ['Term one A'],
+    already: ['Yearly A'],
+  });
+  expect(await chargedLines(learner3, yearly)).toBe(1);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a year-wide line billed by a term batch is not billed again by a year batch, and a replay writes nothing', async () => {
+  const issuer = yearIssuers[1];
+  const yearly = await gradeThreeItem('Yearly B', '31.00');
+  const { first } = await gradeThreePolicy([yearly]);
+  const intent = randomUUID();
+  await issue(first, term1, issuer, intent).expect(201);
+  const count = () =>
+    store.invoices.count({ where: { tenant_id: tenant } });
+  const before = await count();
+  await issue(first, term1, issuer, intent).expect(201);
+  expect(await count()).toBe(before);
+
+  const run = await issue(first, undefined, issuer);
+  expect(run.status).toBe(201);
+  expect(await result(run, learner3)).toEqual({
+    outcome: 'refused',
+    reason: 'existing_obligation',
+    billed: [],
+    already: ['Yearly B'],
+  });
+  expect(await chargedLines(learner3, yearly)).toBe(1);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 two term batches bill each term line once and the year-wide line once in total; another policy is unaffected', async () => {
+  const issuer = yearIssuers[2];
+  const section = await store.class_sections.findFirstOrThrow({
+    where: { tenant_id: tenant, grade_level_id: grade3 },
+    select: { id: true },
+  });
+  await store.students.create({
+    data: {
+      id: termLearner,
+      tenant_id: tenant,
+      organization_id: school,
+      admission_number: 'FI-TERM',
+      first_name: 'Synthetic',
+      last_name: 'Term learner',
+    },
+  });
+  // One active enrolment a year: the school moves its term as the year goes.
+  const enrolment = await store.student_enrollments.create({
+    data: {
+      tenant_id: tenant,
+      student_id: termLearner,
+      academic_year_id: year,
+      term_id: term1,
+      grade_level_id: grade3,
+      class_section_id: section.id,
+      status: 'enrolled',
+      enrollment_date: new Date('2026-01-12'),
+    },
+  });
+  const yearly = await gradeThreeItem('Yearly C', '32.00');
+  const one = await gradeThreeItem('Term one C', '8.00', term1);
+  const { working, first } = await gradeThreePolicy([yearly, one]);
+  const firstRun = await issue(first, term1, issuer);
+  expect(await result(firstRun, termLearner)).toEqual({
+    outcome: 'issued',
+    reason: null,
+    billed: ['Term one C', 'Yearly C'],
+    already: [],
+  });
+
+  const two = await gradeThreeItem('Term two C', '9.00', term2);
+  const latest = await republish(working, { fee_item_ids: [yearly, two] });
+  await store.student_enrollments.update({
+    where: { id: enrolment.id },
+    data: { term_id: term2 },
+  });
+  const secondRun = await issue(latest, term2, issuer);
+  expect(await result(secondRun, termLearner)).toEqual({
+    outcome: 'issued',
+    reason: null,
+    billed: ['Term two C'],
+    already: ['Yearly C'],
+  });
+  expect([
+    await chargedLines(termLearner, yearly),
+    await chargedLines(termLearner, one),
+    await chargedLines(termLearner, two),
+  ]).toEqual([1, 1, 1]);
+
+  const other = await gradeThreeItem('Yearly other', '2.00');
+  const another = await gradeThreePolicy([other]);
+  const otherRun = await issue(another.first, term2, issuer);
+  expect(await result(otherRun, termLearner)).toMatchObject({
+    outcome: 'issued',
+    billed: ['Yearly other'],
+    already: [],
+  });
+});
+
+type Preview = Version & {
+  preview_incomplete?: boolean;
+  missing_fees?: string[];
+};
+
+/** The approver's read of one draft, and its entry in the draft list. */
+async function preview(draftId: string) {
+  const get = (path: string) =>
+    request(server())
+      .get(`/api/v1/finance/${path}`)
+      .set('Authorization', bearer(approver));
+  const one = await get(`fee-policy-drafts/${draftId}`);
+  expect([one.status, one.status === 200 ? null : one.body]).toEqual([200, null]);
+  const list = await get(
+    `fee-policy-drafts?academic_year_id=${year}&status=draft&limit=100`,
+  );
+  expect([list.status, list.status === 200 ? null : list.body]).toEqual([
+    200,
+    null,
+  ]);
+  const listed = data<{ data: Preview[] }>(list).data.find(
+    (row) => row.id === draftId,
+  );
+  const single = data<Preview>(one);
+  const shown = (row?: Preview) => [
+    row?.lines,
+    row?.preview_incomplete,
+    row?.missing_fees,
+  ];
+  expect(shown(listed)).toEqual(shown(single));
+  return single;
+}
+
+it('FR-015.b BP-FEE-POLICY-DRAFT-001 BP-FEE-POLICY-PUBLISH-001 the preview of a draft of structures and items is line for line what publication freezes', async () => {
+  const id = await item('Preview item', '42.05', { name: 'Preview item' });
+  const working = await draft({
+    fee_structure_ids: [levyStructure, structure],
+    fee_item_ids: [id],
+  });
+  const shown = await preview(working.id);
+  expect([shown.preview_incomplete, shown.missing_fees]).toEqual([false, []]);
+  expect(shown.lines.map((line) => line.amount).sort()).toEqual([
+    '40.00',
+    '42.05',
+    '50.00',
+  ]);
+
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  expect(data<Version>(response).lines).toEqual(shown.lines);
+});
+
+it('FR-015.b BP-FEE-POLICY-DRAFT-001 a draft of structures only is previewed', async () => {
+  const working = await draft({ fee_structure_ids: [structure] });
+  const shown = await preview(working.id);
+  expect([shown.lines, shown.preview_incomplete]).toEqual([
+    [
+      {
+        fee_structure_id: structure,
+        name: 'Activity levy',
+        category: 'levy',
+        amount: '50.00',
+      },
+    ],
+    false,
+  ]);
+});
+
+it('FR-015.b BP-FEE-POLICY-DRAFT-001 BP-FEE-POLICY-PUBLISH-001 a fee that cannot be resolved marks the preview incomplete and refuses publication, naming the same fees', async () => {
+  const gone = randomUUID();
+  await store.fee_structures.create({
+    data: {
+      id: gone,
+      tenant_id: tenant,
+      organization_id: school,
+      academic_year_id: year,
+      name: 'Withdrawn levy',
+      category: 'levy',
+      amount: '15.00',
+      billing_frequency: 'annual',
+      is_active: true,
+    },
+  });
+  const id = await item('Replaced item', '3.00', { name: 'Replaced item' });
+  const working = await draft({
+    fee_structure_ids: [structure, gone],
+    fee_item_ids: [id],
+  });
+  await store.fee_structures.update({
+    where: { id: gone },
+    data: { is_active: false },
+  });
+  await post(preparer, `fee-items/${id}/supersede`, {
+    intent_id: randomUUID(),
+    expected_version: 1,
+    organization_id: school,
+    cohort_grade_level_id: grade1,
+    currency: 'KES',
+    name: 'Replaced item',
+    category: 'tuition',
+    amount: '4.00',
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+  }).expect(201);
+
+  const shown = await preview(working.id);
+  expect([shown.preview_incomplete, shown.missing_fees?.sort()]).toEqual([
+    true,
+    ['Replaced item', 'Withdrawn levy'],
+  ]);
+  expect(shown.lines.map((line) => line.name)).toEqual(['Activity levy']);
+
+  const before = await publishedCount();
+  const response = await publish(working);
+  expect(response.status).toBe(400);
+  expect(JSON.stringify(response.body)).toContain('Withdrawn levy');
+  expect(JSON.stringify(response.body)).toContain('Replaced item');
+  expect(await publishedCount()).toBe(before);
+});

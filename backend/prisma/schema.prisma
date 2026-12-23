@@ -20256,6 +20256,7 @@ model finance_obligation_batch_items {
   enrollment_id       String?   @db.Uuid
   payer_ref           String?   @db.VarChar(120)
   source_fee_item_ids String[]  @default([]) @db.Uuid
+  already_billed_lines String[] @default([])
   outcome             String    @default("pending") @db.VarChar(20)
   refusal_reason      String?   @db.VarChar(40)
   invoice_id          String?   @unique(map: "uq_finance_obligation_batch_items_invoice") @db.Uuid

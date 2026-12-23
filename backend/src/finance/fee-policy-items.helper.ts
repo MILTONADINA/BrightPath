@@ -21,11 +21,32 @@ function refuse(): never {
 }
 
 /**
- * features/feature-19 FR-015.a: every chosen item is a current item of the
- * draft's own school, academic year and currency, within the draft's cohort,
- * and a term-bound item's term belongs to that year. One failing item refuses
- * the whole draft; a draft that has no school, currency or cohort yet can hold
- * no item. Returns the matched rows.
+ * features/feature-19 FR-015.a: a usable item is a current item of the draft's
+ * own school, academic year and currency, within the draft's cohort. A draft
+ * that has no school, currency or cohort yet can hold no item (null).
+ */
+export function usableFeeItemsWhere(
+  tenantId: string,
+  scope: FeeItemJoinScope,
+  draft: FeePolicyDraftShape,
+): Prisma.finance_fee_itemsWhereInput | null {
+  const hasCohort = draft.cohort_all_grades || !!draft.cohort_grade_level_id;
+  if (!scope.organization_id || !draft.currency || !hasCohort) return null;
+  return {
+    id: { in: draft.fee_item_ids },
+    tenant_id: tenantId,
+    organization_id: scope.organization_id,
+    academic_year_id: scope.academic_year_id,
+    currency: draft.currency,
+    status: 'current',
+    ...(draft.cohort_all_grades
+      ? {}
+      : { cohort_grade_level_id: draft.cohort_grade_level_id as string }),
+  };
+}
+
+/**
+ * The draft write: one failing item, or a term mix, refuses the whole draft.
  */
 export async function loadUsableFeeItems(
   db: FeeItemReader,
@@ -35,28 +56,12 @@ export async function loadUsableFeeItems(
 ) {
   const ids = draft.fee_item_ids;
   if (ids.length === 0) return [];
-  const hasCohort = draft.cohort_all_grades || !!draft.cohort_grade_level_id;
-  if (!scope.organization_id || !draft.currency || !hasCohort) refuse();
+  const where = usableFeeItemsWhere(tenantId, scope, draft);
+  if (!where) refuse();
   const distinct = new Set(ids).size;
   const items = await db.finance_fee_items.findMany({
-    where: {
-      id: { in: ids },
-      tenant_id: tenantId,
-      organization_id: scope.organization_id,
-      academic_year_id: scope.academic_year_id,
-      currency: draft.currency,
-      status: 'current',
-      ...(draft.cohort_all_grades
-        ? {}
-        : { cohort_grade_level_id: draft.cohort_grade_level_id as string }),
-    },
-    select: {
-      id: true,
-      name: true,
-      category: true,
-      amount: true,
-      term_id: true,
-    },
+    where,
+    select: { id: true, term_id: true },
     orderBy: { id: 'asc' },
     take: distinct,
   });
@@ -69,7 +74,7 @@ export async function loadUsableFeeItems(
  * The items' terms belong to the draft's year, and there is at most one of
  * them: a version of two terms could be charged by no batch at all.
  */
-async function assertOneTerm(
+export async function assertOneTerm(
   db: FeeItemReader,
   tenantId: string,
   academicYearId: string,
@@ -98,21 +103,19 @@ async function assertOneTerm(
 }
 
 /**
- * The publishing read: the item rows are share-locked first, so a supersede
- * committing beside the publication either waits or fails one of the two.
+ * Share-locks the draft's item rows before publication reads them, so a
+ * supersede committing beside it either waits or fails one of the two.
  */
-export async function lockUsableFeeItems(
+export async function lockFeeItems(
   tx: Prisma.TransactionClient,
   tenantId: string,
-  scope: FeeItemJoinScope,
-  draft: FeePolicyDraftShape,
-) {
-  if (draft.fee_item_ids.length > 0 && scope.organization_id) {
-    await tx.$queryRaw`SELECT id FROM public.finance_fee_items
-      WHERE tenant_id = ${tenantId}::uuid
-        AND organization_id = ${scope.organization_id}::uuid
-        AND id = ANY(${draft.fee_item_ids}::uuid[])
-      FOR SHARE`;
-  }
-  return loadUsableFeeItems(tx, tenantId, scope, draft);
+  organizationId: string | null,
+  ids: readonly string[],
+): Promise<void> {
+  if (ids.length === 0 || !organizationId) return;
+  await tx.$queryRaw`SELECT id FROM public.finance_fee_items
+    WHERE tenant_id = ${tenantId}::uuid
+      AND organization_id = ${organizationId}::uuid
+      AND id = ANY(${[...ids]}::uuid[])
+    FOR SHARE`;
 }

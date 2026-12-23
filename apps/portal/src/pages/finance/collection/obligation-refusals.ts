@@ -17,7 +17,7 @@ const REFUSALS: Record<string, string> = {
   no_applicable_fee: 'Not issued: no fee in this version applies to this learner.',
 };
 
-export function obligationItemText(item: ObligationBatchItem): string {
+function outcomeText(item: ObligationBatchItem): string {
   switch (item.outcome) {
     case 'issued':
       return 'Issued';
@@ -28,6 +28,13 @@ export function obligationItemText(item: ObligationBatchItem): string {
     default:
       return 'Status unavailable';
   }
+}
+
+export function obligationItemText(item: ObligationBatchItem): string {
+  const text = outcomeText(item);
+  const billed = item.already_billed_lines ?? [];
+  if (billed.length === 0) return text;
+  return `${text.replace(/\.$/, '')}. Already billed, not charged again: ${billed.join(', ')}.`;
 }
 
 export function batchStatusText(status: string): string {

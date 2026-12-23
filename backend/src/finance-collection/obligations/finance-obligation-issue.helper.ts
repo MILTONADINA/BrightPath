@@ -7,8 +7,10 @@ import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-au
 import {
   applicableLines,
   linesTotal,
+  type FrozenFeeLine,
   type PublishedVersion,
 } from './finance-obligation-capture.helper';
+import { splitAlreadyBilled } from './finance-obligation-billed.helper';
 import type { FinanceObligationRefusalReason } from './finance-obligation-batch.dto';
 
 type Tx = Prisma.TransactionClient;
@@ -88,12 +90,30 @@ async function refusalFor(
     },
     select: { id: true },
   });
-  if (existing) return 'existing_obligation';
-  // Never a zero invoice: a learner no line applies to is visibly refused.
-  return applicableLines(ctx.version.lines, item.source_fee_item_ids).length ===
-    0
-    ? 'no_applicable_fee'
-    : null;
+  return existing ? 'existing_obligation' : null;
+}
+
+/**
+ * What this learner is charged now: the lines that apply, less the year-wide
+ * ones an earlier batch already billed. Never a zero invoice: a learner no line
+ * applies to, or with nothing left to bill, is visibly refused.
+ */
+async function chargeFor(tx: Tx, ctx: IssueContext, item: PendingItem) {
+  const lines = applicableLines(ctx.version.lines, item.source_fee_item_ids);
+  const { due, billed } = await splitAlreadyBilled(
+    tx,
+    {
+      tenantId: ctx.tenantId,
+      studentId: item.student_id,
+      policyId: ctx.version.policyId,
+      academicYearId: ctx.batch.academic_year_id,
+    },
+    lines,
+  );
+  let refusal: FinanceObligationRefusalReason | null = null;
+  if (lines.length === 0) refusal = 'no_applicable_fee';
+  else if (due.length === 0) refusal = 'existing_obligation';
+  return { due, billed: billed.map((line) => line.name), refusal };
 }
 
 /**
@@ -133,18 +153,21 @@ export async function decideBatchItem(
     organization_id: ctx.batch.organization_id,
     outcome: 'pending',
   };
-  const refusal = await refusalFor(tx, ctx, item);
-  if (refusal) {
+  const blocked = await refusalFor(tx, ctx, item);
+  const charge = blocked ? null : await chargeFor(tx, ctx, item);
+  const refusal = blocked ?? charge?.refusal;
+  if (!charge || refusal) {
     await claim(tx, scopeWhere, {
       outcome: 'refused',
       refusal_reason: refusal,
+      already_billed_lines: charge?.billed ?? [],
       decided_at: decidedAt,
     });
     await audit(tx, ctx, item.id, 'finance.obligation.item.refused');
     return 'refused';
   }
   const currency = ctx.batch.currency as string;
-  const lines = applicableLines(ctx.version.lines, item.source_fee_item_ids);
+  const lines: FrozenFeeLine[] = charge.due;
   const total = linesTotal(lines);
   const invoice = await tx.invoices.create({
     data: {
@@ -184,6 +207,7 @@ export async function decideBatchItem(
   await claim(tx, scopeWhere, {
     outcome: 'issued',
     invoice_id: invoice.id,
+    already_billed_lines: charge.billed,
     amount: total,
     currency,
     decided_at: decidedAt,

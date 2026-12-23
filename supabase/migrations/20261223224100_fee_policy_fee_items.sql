@@ -1,13 +1,13 @@
 -- BP-FEE-POLICY-PUBLISH-001 / BP-INVOICE-ISSUE-001 (features/feature-19 FR-015.a and
 -- FR-019.a; CTO money ruling 2026-12-23, ledger BM-083): a fee-policy version may be made of
--- fee items. Additive: two new columns and two CHECK constraints widened. No stored row is
+-- fee items. Additive: three new columns and two CHECK constraints widened. No stored row is
 -- rewritten; every existing published version still holds at least one fee structure.
 --
 -- Restore path: revert the code first. While no published version has zero fee structures,
 -- no invoice line names a fee item and no batch item was refused for no_applicable_fee,
 -- re-create fee_policy_published_complete and
--- finance_obligation_batch_items_refusal_reason_check in their former shape and drop the two
--- columns. Once an item-only version is published or issued, do not drop: published versions
+-- finance_obligation_batch_items_refusal_reason_check in their former shape and drop the
+-- three columns. Once an item-only version is published or issued, do not drop: published versions
 -- and invoice lines are immutable records.
 BEGIN;
 
@@ -35,6 +35,10 @@ ALTER TABLE public.fee_policy_versions
 
 ALTER TABLE public.invoice_items
   ADD COLUMN IF NOT EXISTS source_fee_item_id uuid;
+
+-- FR-019.a (ledger BM-142): the year-wide fees a learner's item did not bill again.
+ALTER TABLE public.finance_obligation_batch_items
+  ADD COLUMN IF NOT EXISTS already_billed_lines text[] NOT NULL DEFAULT '{}';
 
 ALTER TABLE public.finance_obligation_batch_items
   DROP CONSTRAINT IF EXISTS finance_obligation_batch_items_refusal_reason_check;

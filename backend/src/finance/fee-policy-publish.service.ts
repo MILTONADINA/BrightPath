@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -7,8 +11,6 @@ import {
   assertSeparationOfDuties,
   feePolicyRevisionConflict,
   publishedVersionData,
-  snapshotFeeLines,
-  snapshotItemLines,
   writeFeePolicyAudit,
 } from './fee-policy-publish.helper';
 import {
@@ -18,9 +20,9 @@ import {
 import {
   feePolicyWriteScopeSql,
   feePolicyWriteScopeWhere,
-  loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
-import { lockUsableFeeItems } from './fee-policy-items.helper';
+import { assertOneTerm, lockFeeItems } from './fee-policy-items.helper';
+import { resolveDraftLines } from './fee-policy-lines.helper';
 
 /**
  * BP-FEE-POLICY-PUBLISH-001: publishes one immutable version of a draft
@@ -136,13 +138,24 @@ export class FeePolicyPublishService {
     if (already) return already;
 
     assertFeePolicyPublishable(draft satisfies FeePolicyDraftShape);
-    const fees = await loadUsableFeeStructures(tx, tenantId, {
-      academic_year_id: draft.academic_year_id,
-      organization_id: draft.organization_id,
-      fee_structure_ids: draft.fee_structure_ids,
-    });
-    // FR-015.a: the item rule again, on the publishing transaction's own rows.
-    const items = await lockUsableFeeItems(tx, tenantId, draft, draft);
+    await lockFeeItems(
+      tx,
+      tenantId,
+      draft.organization_id,
+      draft.fee_item_ids,
+    );
+    // FR-015.b: the same builder the approver's preview read, on this
+    // transaction's rows; a fee it cannot resolve refuses the publication.
+    const resolved = (await resolveDraftLines(tx, tenantId, [draft])).get(
+      draft.id,
+    );
+    if (!resolved) throw new NotFoundException('Fee policy draft not found');
+    if (resolved.missing.length > 0) {
+      throw new BadRequestException(
+        `These fees are not available to this fee policy: ${resolved.missing.join(', ')}`,
+      );
+    }
+    await assertOneTerm(tx, tenantId, draft.academic_year_id, resolved.items);
     const latest = await tx.fee_policy_versions.aggregate({
       where: {
         tenant_id: tenantId,
@@ -158,7 +171,7 @@ export class FeePolicyPublishService {
         draft,
         userId,
         (latest._max.version_no ?? 0) + 1,
-        [...snapshotFeeLines(fees), ...snapshotItemLines(items)],
+        resolved.lines,
       ),
     });
     await writeFeePolicyAudit(tx, {

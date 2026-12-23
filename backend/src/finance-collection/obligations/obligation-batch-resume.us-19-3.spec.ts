@@ -106,6 +106,7 @@ function harness(
       findFirst: jest.fn().mockResolvedValue({ id: 'enr' }),
     },
     students: { findFirst: jest.fn().mockResolvedValue({ id: 's' }) },
+    invoice_items: { findMany: jest.fn().mockResolvedValue([]) },
     invoices: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(({ data }) => Promise.resolve({ id: data.id })),

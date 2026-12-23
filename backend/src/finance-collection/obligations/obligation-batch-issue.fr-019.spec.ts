@@ -93,6 +93,7 @@ function harness(
         .fn()
         .mockResolvedValue(opts.enrolled === false ? null : { id: 'enr-1' }),
     },
+    invoice_items: { findMany: jest.fn().mockResolvedValue([]) },
     invoices: {
       findFirst: jest
         .fn()

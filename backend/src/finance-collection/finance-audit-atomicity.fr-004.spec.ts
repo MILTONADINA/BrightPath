@@ -942,6 +942,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
         student_enrollments: {
           findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }),
         },
+        invoice_items: { findMany: jest.fn().mockResolvedValue([]) },
         invoices: {
           findFirst: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({ id: itemIntent }),

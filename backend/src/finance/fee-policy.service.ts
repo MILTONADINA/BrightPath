@@ -23,6 +23,7 @@ import {
   loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
 import { loadUsableFeeItems } from './fee-policy-items.helper';
+import { withDraftPreview } from './fee-policy-lines.helper';
 import {
   feePolicyRevisionConflict,
   writeFeePolicyAudit,
@@ -121,7 +122,8 @@ export class FeePolicyService {
       where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
     });
     if (!row) throw new NotFoundException('Fee policy not found');
-    return row;
+    const [shown] = await withDraftPreview(this.prisma, tenantId, [row]);
+    return shown;
   }
 
   /** Edits the working draft only; prior published interpretation is preserved. */

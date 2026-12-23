@@ -18,6 +18,7 @@ part 'finance_obligation_item_response_dto.g.dart';
 /// * [studentId]
 /// * [outcome]
 /// * [refusalReason]
+/// * [alreadyBilledLines] - Names of year-wide fees not billed here because this learner was already billed for them
 /// * [invoiceId]
 /// * [amount]
 /// * [currency]
@@ -45,6 +46,10 @@ abstract class FinanceObligationItemResponseDto
   @BuiltValueField(wireName: r'refusal_reason')
   FinanceObligationItemResponseDtoRefusalReasonEnum? get refusalReason;
   // enum refusalReasonEnum {  missing_currency,  duplicate_payer_linkage,  no_payer_linkage,  stale_enrollment,  student_out_of_scope,  existing_obligation,  no_applicable_fee,  };
+
+  /// Names of year-wide fees not billed here because this learner was already billed for them
+  @BuiltValueField(wireName: r'already_billed_lines')
+  BuiltList<String> get alreadyBilledLines;
 
   @BuiltValueField(wireName: r'invoice_id')
   String? get invoiceId;
@@ -119,6 +124,11 @@ class _$FinanceObligationItemResponseDtoSerializer
             specifiedType: const FullType.nullable(
                 FinanceObligationItemResponseDtoRefusalReasonEnum),
           );
+    yield r'already_billed_lines';
+    yield serializers.serialize(
+      object.alreadyBilledLines,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
     yield r'invoice_id';
     yield object.invoiceId == null
         ? null
@@ -209,6 +219,13 @@ class _$FinanceObligationItemResponseDtoSerializer
           ) as FinanceObligationItemResponseDtoRefusalReasonEnum?;
           if (valueDes == null) continue;
           result.refusalReason = valueDes;
+          break;
+        case r'already_billed_lines':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.alreadyBilledLines.replace(valueDes);
           break;
         case r'invoice_id':
           final valueDes = serializers.deserialize(

@@ -127,6 +127,7 @@ export interface ObligationBatchItem {
   student_id: string;
   outcome: ObligationItemOutcome;
   refusal_reason: ObligationRefusalReason | null;
+  already_billed_lines?: string[];
   invoice_id: string | null;
   amount: string | null;
   currency: string | null;

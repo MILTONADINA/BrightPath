@@ -459,5 +459,9 @@ test('a charge may be refused for having no applicable fee, and for no unlisted 
   await refuse('no_applicable_fee');
   await refuse('stale_enrollment');
   await expectReject(refuse('anything_else'), /refusal_reason_check/);
+  const { rows } = await db.query(
+    `SELECT DISTINCT already_billed_lines FROM public.finance_obligation_batch_items`,
+  );
+  assert.deepEqual(rows, [{ already_billed_lines: [] }]);
   await db.close();
 });

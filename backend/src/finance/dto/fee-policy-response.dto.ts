@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** One fee policy version as returned by every fee-policy operation (a full row). */
 export class FeePolicyVersionResponseDto {
@@ -42,6 +42,16 @@ export class FeePolicyVersionResponseDto {
   fee_item_ids!: string[];
   @ApiProperty({ type: 'array', items: { type: 'object' } })
   lines!: Record<string, unknown>[];
+  @ApiPropertyOptional({
+    description:
+      'Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused.',
+  })
+  preview_incomplete?: boolean;
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Draft reads only: names of the fees that cannot be resolved.',
+  })
+  missing_fees?: string[];
   @ApiProperty({ format: 'uuid' }) created_by!: string;
   @ApiProperty({ format: 'uuid' }) updated_by!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })

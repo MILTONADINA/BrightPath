@@ -14,6 +14,11 @@ import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
+import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
+import {
+  endExitGrants,
+  survivingTenantGrant,
+} from '../staff/staff-exit-grants.helper';
 
 const logger = new Logger('UsersDeprovision');
 
@@ -127,7 +132,8 @@ function profileContextAfterRemoval(
  * keeps authenticating with their surviving role rows.
  *
  * Instead, in one transaction: drop the user's role grants in this tenant (and,
- * for a school-scoped actor, only in their schools), then decide the GLOBAL
+ * for a school-scoped actor, only in their schools), end their access grants
+ * at the same schools (FR-019), then decide the GLOBAL
  * identity lifecycle. Identity lifecycle is legitimately global: leaving a
  * login live after its last grant anywhere was removed is the orphaned-session
  * bug this route exists to prevent. So the route counts every remaining grant
@@ -178,6 +184,15 @@ export async function deprovisionProfile(
             : { organization_id: { in: scope.organizationIds } }),
         },
       });
+      await endExitGrants(tx, {
+        tenantId,
+        principalId: id,
+        actorId: actorUserId,
+        schools: scope.tenantWide ? 'ALL' : scope.organizationIds,
+        includeTenantScope: scope.tenantWide,
+        flowRef: 'deprovision',
+        now,
+      });
       // FR-003: deprovisioned roles must stop authorizing at the next request.
       await bumpPrincipalAuthority(tx, {
         tenantId,
@@ -215,7 +230,12 @@ export async function deprovisionProfile(
       const remainingRoleCount = await tx.user_roles.count({
         where: { user_id: id },
       });
-      const globallyDisabled = remainingRoleCount === 0;
+      // A current grant-store grant anywhere keeps the identity too.
+      const grantSurvivor =
+        remainingRoleCount === 0
+          ? await canonicalErasureSurvivor(tx, id)
+          : null;
+      const globallyDisabled = remainingRoleCount === 0 && !grantSurvivor;
 
       const profileInTenant = await tx.profiles.findFirst({
         where: { id, tenant_id: tenantId },
@@ -225,11 +245,16 @@ export async function deprovisionProfile(
       // older foreign role could try to depart a tenant that still authorizes.
       const sameTenantSurvivor = globallyDisabled
         ? null
-        : await tx.user_roles.findFirst({
+        : ((await tx.user_roles.findFirst({
             where: { user_id: id, tenant_id: tenantId },
             select: { tenant_id: true, organization_id: true },
             orderBy: { id: 'asc' },
-          });
+          })) ??
+          (await survivingTenantGrant(tx, {
+            tenantId,
+            principalId: id,
+            now,
+          })));
       const survivingMembership = globallyDisabled
         ? null
         : (sameTenantSurvivor ??
@@ -239,7 +264,8 @@ export async function deprovisionProfile(
             // A shared identity has one active profile context. Pick a stable
             // surviving membership so every request resolves the same tenant.
             orderBy: { id: 'asc' },
-          })));
+          })) ??
+          grantSurvivor);
       const profileWrite: Prisma.profilesUncheckedUpdateInput = {
         // A foreign active context is not being removed by this operation.
         ...(profileInTenant || globallyDisabled

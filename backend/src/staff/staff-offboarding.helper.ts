@@ -36,6 +36,8 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { staffMutationIntent } from './staff-mutation-contract.helper';
+import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
+import { endExitGrants } from './staff-exit-grants.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -59,6 +61,8 @@ const DUE_EXIT_BATCH_MAX = 100;
  *  - re-checks the scheduling actor's authority and the owner-continuity rule;
  *  - fences only THIS tenant's grants (and only the actor's schools for a
  *    school-scoped actor) — other tenants' grants are never touched;
+ *  - ends the access grants at the school of this staff record (FR-019), by
+ *    appended facts; the last current school administrator is refused;
  *  - ends this tenant's sessions (all sessions only when no grant remains in
  *    any tenant, which also archives the profile and later bans the identity;
  *    the tenant-visible outcome is the same either way — INV-TENANCY-001,
@@ -306,13 +310,24 @@ export async function fenceStaffExit(
       const fenced = await tx.user_roles.deleteMany({
         where: fencedGrantWhere(tenantId, userId, scope),
       });
-      grantsFenced = fenced.count;
+      const ended = await endExitGrants(tx, {
+        tenantId,
+        principalId: userId,
+        actorId: transition.actor_id,
+        schools: [organizationId],
+        includeTenantScope: scope.tenantWide,
+        flowRef: transition.id,
+        now,
+      });
+      grantsFenced = fenced.count + ended;
       // Deliberately cross-tenant READ: global identity state may be disabled
       // only after proving no legitimate grant remains in any tenant.
       const remaining = await tx.user_roles.count({
         where: { user_id: userId },
       });
-      const globallyDisabled = remaining === 0;
+      const globallyDisabled =
+        remaining === 0 &&
+        (await canonicalErasureSurvivor(tx, userId)) === null;
       if (globallyDisabled) {
         await tx.profiles.updateMany({
           where: { id: userId },

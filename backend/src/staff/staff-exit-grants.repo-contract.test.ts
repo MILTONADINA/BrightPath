@@ -303,6 +303,34 @@ const profile = (id: string) =>
 const fence = (tenantId: string, transitionId: string) =>
   fenceStaffExit(db.prisma, supabase, tenantId, transitionId);
 
+/**
+ * The real client and the real transaction, with the revocation-fact insert
+ * failing: everything already written must roll back. The fault is raised at
+ * the delegate because the PGlite socket server cannot recover its protocol
+ * stream after a statement error inside a transaction.
+ */
+function refusingRevocations(): typeof db.prisma {
+  const refusing = (tx: object) =>
+    new Proxy(tx, {
+      get(target, property) {
+        const value = Reflect.get(target, property) as object;
+        if (property !== 'access_grant_revocations') return value;
+        return new Proxy(value, {
+          get(delegate, method) {
+            if (method === 'createMany') {
+              return () => Promise.reject(new Error('fr019 injected'));
+            }
+            return Reflect.get(delegate, method) as unknown;
+          },
+        });
+      },
+    });
+  return {
+    $transaction: (work: (tx: object) => Promise<unknown>, options: object) =>
+      db.prisma.$transaction((tx) => work(refusing(tx)), options),
+  } as never;
+}
+
 /** A leaver with roles and grants at school A, school B and another tenant. */
 async function leaver() {
   const t1 = await tenant();
@@ -415,19 +443,9 @@ describe('FR-019 a staff exit ends the grants at the school left', () => {
     const x = await leaver();
     const actor = await admin(x.t1, x.a.id);
     const { transitionId } = await dueExit(x.user, x.a, actor);
-    await db.prisma.$executeRawUnsafe(`
-      CREATE OR REPLACE FUNCTION public.fr019_refuse() RETURNS trigger
-      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fr019 injected'; END $$`);
-    await db.prisma.$executeRawUnsafe(`
-      CREATE TRIGGER fr019_refuse BEFORE INSERT ON public.access_grant_revocations
-      FOR EACH ROW EXECUTE FUNCTION public.fr019_refuse()`);
-    try {
-      await expect(fence(x.t1, transitionId)).rejects.toThrow(/fr019 injected/);
-    } finally {
-      await db.prisma.$executeRawUnsafe(
-        'DROP TRIGGER fr019_refuse ON public.access_grant_revocations',
-      );
-    }
+    await expect(
+      fenceStaffExit(refusingRevocations(), supabase, x.t1, transitionId),
+    ).rejects.toThrow(/fr019 injected/);
 
     const transition = await db.prisma.hr_exit_transitions.findFirstOrThrow({
       where: { id: transitionId },

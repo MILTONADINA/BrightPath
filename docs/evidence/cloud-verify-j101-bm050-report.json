@@ -33,7 +33,9 @@
       "evidence": [
         "university-dvc-pending.helper.spec.ts:96-132. The assertion is still an exact toEqual. The learner-school predicate is replaced by a programme-school predicate with its own tenant_id; no predicate is left open.",
         "FR-022 says 'never by the learner's school alone', so the new value is the spec's meaning.",
-        "The thesis case in the same block changed its name only."
+        "The thesis case in the same block changed its name only.",
+        "git grep over docs, features and scripts finds no register or invariant text defining SEC-F8-SIB-6 (only the earlier J101 evidence report, under the old test name).",
+        "Other expectations of these reads, read and not run, agree with the new shape: university.service.spec.ts:1325-1336 (tenant-wide) and university-thesis-read.helper.spec.ts:138-147."
       ]
     },
     {
@@ -71,7 +73,7 @@
     }
   ],
   "follow_ups": [
-    "LOW, pre-existing: for a tenant-wide caller the research queue filters on research_projects.tenant_id only (university-dvc-pending.helper.ts:24-25), while the counts and GET /university/research also require the enrolment and learner to be in the tenant. Totals differ only for a row whose enrolment points at another tenant.",
+    "LOW, pre-existing: for a tenant-wide caller the research queue filters on research_projects.tenant_id only (university-dvc-pending.helper.ts:24-25), while the counts and GET /university/research also require the enrolment and learner to be in the tenant. Totals differ only for a row whose enrolment points at another tenant. Also, for a tenant-wide caller researchEnrolmentInScope has no programme-tenant predicate while loadResearchProjectInScope does, so a project on another tenant's programme is listed and counted but answers 404 on open.",
     "Six-point bar (read scoping and version dating). 1: not held, the new tests call the helpers, not the HTTP routes. 2: not held by test, the caller context in these tests is hand-built. 3 and 5: not applicable, no screen changed. 4 and 6: not shown. The university family is also refused by the release gate (LATER_TRANCHE). The verdict accepts the scope fix, not the item as finished.",
     "d787a6c71f moves GUARDED_HISTORY_JEST_TEST_FLOOR from 270 to 274 in scripts/run-r124-finance-postgres-regression.sh. It only tightens and matches four added tests, but the cloud rules bar builders from floor changes; the lead should confirm it at the join. The other eight files of that floor were not run.",
     "Join: dev head 8dfddb4aa0 is ahead of the stack (merge base 4e2a458998). git log shows no dev change since then in backend/src/university, the feature-77 spec, the runner script or the academic research-project files."

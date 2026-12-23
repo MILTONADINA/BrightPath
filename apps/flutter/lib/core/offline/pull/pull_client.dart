@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'journey_descriptor.dart';
 import 'partition_switch.dart';
+import 'pull_currency.dart';
 import 'pull_page.dart';
 import 'pull_partition.dart';
 import 'pull_stores.dart';
@@ -29,7 +30,7 @@ enum PullOutcome {
   /// Authenticated observation of lost authority; partition locked.
   locked,
 
-  /// Partial, over-bound or malformed answer; rows and checkpoint unchanged.
+  /// Partial, over-bound, malformed or overtaken answer; nothing changed.
   incomplete,
 
   /// No server answer; checkpoint unchanged.
@@ -95,10 +96,7 @@ class OfflinePullClient {
       return PullOutcome.deferred;
     }
 
-    final checkpoint = await checkpoints.read(partition);
-    final cursor = checkpoint == null || checkpoint.resyncRequired
-        ? null
-        : checkpoint.cursor;
+    final cursor = resumeCursor(await checkpoints.read(partition));
     final full = cursor == null;
 
     final Response<dynamic> response;
@@ -126,6 +124,12 @@ class OfflinePullClient {
     // to a requested table (withinBounds) and are applied partition-keyed.
     try {
       final committed = await _whileActive(partition, generation, () async {
+        await requireUnchanged(
+          checkpoints: checkpoints,
+          descriptors: descriptors,
+          partition: partition,
+          sentCursor: cursor,
+        );
         if (full) await sink.purgePartition(partition.key);
         for (final entry in page.upserts.entries) {
           await sink.upsert(partition.key, entry.key, entry.value);
@@ -138,6 +142,8 @@ class OfflinePullClient {
         await checkpoints.advance(partition, page.cursor!);
       });
       return committed ? PullOutcome.applied : PullOutcome.fenced;
+    } on PullOvertaken catch (overtaken) {
+      return overtaken.locked ? PullOutcome.locked : PullOutcome.incomplete;
     } on PullProjectionRefusal catch (refusal) {
       // Capacity pressure (FR-001): the copy on the device is no longer shown
       // as complete or current.

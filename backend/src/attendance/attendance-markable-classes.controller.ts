@@ -36,7 +36,7 @@ export class AttendanceMarkableClassesController {
   @Get('markable-classes')
   @SchoolCapability('BP-ATTENDANCE-COMMIT-001')
   @ApiOperation({
-    summary: 'List class IDs the authenticated caller may mark for attendance',
+    summary: 'List the classes the authenticated caller may mark for attendance',
   })
   @ApiOkResponse({ type: MarkableAttendanceClassesResponseDto })
   async findMarkableClasses(

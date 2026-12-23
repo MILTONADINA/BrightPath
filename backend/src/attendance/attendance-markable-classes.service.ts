@@ -4,7 +4,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { grantedCohortWhere } from './attendance-grant-cohort.helper';
 
 interface MarkableClassesPage {
-  data: Array<{ id: string }>;
+  data: Array<{
+    id: string;
+    name: string;
+    code: string | null;
+    capacity: number | null;
+  }>;
   meta: {
     page: number;
     limit: number;
@@ -14,10 +19,12 @@ interface MarkableClassesPage {
 }
 
 /**
- * Feature 31 FR-039: the class ids the caller may mark, which are the cohorts a
+ * Feature 31 FR-039: the classes the caller may mark, which are the cohorts a
  * configured commit would admit. Tenant and school come from the grants the
  * route guard read from the grant store; no role label row is read. The answer
- * is a keyset (class id) page of the current academic year, at most `limit` ids.
+ * is a keyset (class id) page of the current academic year, at most `limit`
+ * classes. FR-040: each carries what shows it (name, code, capacity) and no
+ * person.
  */
 @Injectable()
 export class AttendanceMarkableClassesService {
@@ -44,7 +51,7 @@ export class AttendanceMarkableClassesService {
         academic_years: { tenant_id: tenantId, is_current: true },
         ...(cursor ? { id: { gt: cursor } } : {}),
       },
-      select: { id: true },
+      select: { id: true, name: true, code: true, capacity: true },
       orderBy: { id: 'asc' },
       // A cursor names where the page starts; `page` only offsets without one.
       skip: cursor ? 0 : Math.max(0, page - 1) * size,

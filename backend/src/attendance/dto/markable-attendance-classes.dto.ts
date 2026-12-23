@@ -34,6 +34,15 @@ export class MarkableAttendanceClassesQueryDto {
 export class MarkableAttendanceClassDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  code!: string | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  capacity!: number | null;
 }
 
 export class MarkableAttendanceClassesMetaDto {

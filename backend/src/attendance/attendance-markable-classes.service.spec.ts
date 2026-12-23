@@ -52,7 +52,7 @@ describe('AttendanceMarkableClassesService', () => {
         ],
         academic_years: { tenant_id: 'tenant-a', is_current: true },
       },
-      select: { id: true },
+      select: { id: true, name: true, code: true, capacity: true },
       orderBy: { id: 'asc' },
       skip: 0,
       take: 101,

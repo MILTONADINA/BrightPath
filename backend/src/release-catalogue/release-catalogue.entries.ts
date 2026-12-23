@@ -4839,7 +4839,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resource_scope:
       'classes of the current year inside the caller tenant, in the schools of the caller marking grants, narrowed to assigned classes for a teacher grant',
     duty_separation: 'read-only; marking is a separate operation',
-    projection: 'class ids and a cursor only',
+    projection: 'class id, name, code, capacity and a cursor; no person',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:attendance.class.markable_list',
   },

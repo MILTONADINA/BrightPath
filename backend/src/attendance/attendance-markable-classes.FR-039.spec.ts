@@ -3,15 +3,22 @@
  * stored grant and the staff assignment, through the guards the route declares.
  * The doubles apply the where the backend sends (service_role bypasses RLS).
  */
-import { ForbiddenException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
+import {
+  type ExecutionContext,
+  ForbiddenException,
+  ValidationPipe,
+} from '@nestjs/common';
+import { APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import request = require('supertest');
 import { matches, table } from '../auth/role-grants/role-grants.spec-helper';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+import { MarkableAttendanceClassDto } from './dto/markable-attendance-classes.dto';
 
 type Row = Record<string, unknown>;
 
@@ -46,6 +53,9 @@ const klass = (id: string, over: Row = {}): Row => ({
   id,
   tenant_id: TENANT,
   organization_id: SCHOOL,
+  name: `Form ${id.slice(-1)}`,
+  code: `F${id.slice(-1)}`,
+  capacity: 40,
   class_teacher_id: null,
   academic_years: { tenant_id: TENANT, is_current: true },
   ...over,
@@ -54,7 +64,7 @@ const klass = (id: string, over: Row = {}): Row => ({
 function world(grants: Row[] = [grant()], revocations: Row[] = []) {
   const classes = [
     klass(HOMEROOM, { class_teacher_id: STAFF }),
-    klass(SECTION),
+    klass(SECTION, { code: null, capacity: null }),
     klass(SUBJECT),
     klass(OTHERS, { class_teacher_id: OTHER_STAFF }),
     klass(SIBLING_CLASS, { organization_id: SIBLING, class_teacher_id: STAFF }),
@@ -122,12 +132,21 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
     timetable_entries: { findMany: jest.fn(async () => []) },
     classes: {
       findMany: jest.fn(
-        async (args: { where: Row; take: number; skip?: number }) =>
+        async (args: {
+          where: Row;
+          select: Row;
+          take: number;
+          skip?: number;
+        }) =>
           classes
             .filter((row) => relationAware(row, args.where))
             .sort((a, b) => String(a.id).localeCompare(String(b.id)))
             .slice(args.skip ?? 0, (args.skip ?? 0) + args.take)
-            .map((row) => ({ id: row.id })),
+            .map((row) =>
+              Object.fromEntries(
+                Object.keys(args.select).map((key) => [key, row[key]]),
+              ),
+            ),
       ),
     },
   };
@@ -217,5 +236,58 @@ describe('FR-039 markable classes follow the stored grant', () => {
     await expect(
       list(world(), { sub: TEACHER, tenant_id: TENANT, impersonationSessionId: 'imp-1' }),
     ).rejects.toThrow(ForbiddenException);
+  });
+});
+
+describe('FR-040 the list carries what shows a class', () => {
+  /** The mounted route: real capability guard, validation and interceptor. */
+  async function serve() {
+    const module = await Test.createTestingModule({
+      controllers: [AttendanceMarkableClassesController],
+      providers: [
+        AttendanceMarkableClassesService,
+        { provide: PrismaService, useValue: world() },
+        { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (ctx: ExecutionContext) => {
+          ctx.switchToHttp().getRequest<Row>().user = {
+            sub: TEACHER,
+            tenant_id: TENANT,
+          };
+          return true;
+        },
+      })
+      .compile();
+    const app = module.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+    await app.init();
+    return app;
+  }
+
+  it('BP-ATTENDANCE-COMMIT-001 FR-040: answers name, code and capacity per class, and no person', async () => {
+    const app = await serve();
+    try {
+      const { body } = await request(app.getHttpServer())
+        .get('/attendance/markable-classes')
+        .expect(200);
+      expect(body.data).toStrictEqual([
+        { id: HOMEROOM, name: 'Form 1', code: 'F1', capacity: 40 },
+        { id: SECTION, name: 'Form 2', code: null, capacity: null },
+        { id: SUBJECT, name: 'Form 3', code: 'F3', capacity: 40 },
+      ]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('BP-ATTENDANCE-COMMIT-001 FR-040: declares those fields, and only those, in the response contract', () => {
+    const fields = Reflect.getMetadata(
+      'swagger/apiModelPropertiesArray',
+      MarkableAttendanceClassDto.prototype,
+    ) as string[];
+    expect(fields).toEqual([':id', ':name', ':code', ':capacity']);
   });
 });

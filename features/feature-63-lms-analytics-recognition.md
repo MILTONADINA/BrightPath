@@ -262,6 +262,7 @@ Existing: `risk_alerts` (no school column, boolean flags `is_acknowledged`/`is_r
 3. Is recognition wanted in release 2 at all? - owner decision (OWNER-OUTCOME-001 asks whether any efficacy claim is made).
 4. OPEN: who reviews cues in a school with no pastoral lead? - school policy (LB-07); due before cues are enabled. Recommended default: the class teacher holding the review capability for that leaf; never the same person as the sole source of a high-impact decision.
 5. OPEN: cue review window before the stale-cue alert - school policy (LB-07) with alert owner OWNER-OPS-001; due before cues are enabled. Recommended default: 5 school days.
+6. OPEN (PROVISIONAL, default taken 2026-12-23): what do delivery journeys J061 (risk scores list) and J062 (one risk score) present, given FR-002, FR-007 and O-63-1? - owner. Default: no score, level or rank is listed or shown and no score route is added; review-required cues stay the only presentation. A cue screen is not connected until a stored holder exists for the route that serves it.
 
 ### Decisions applied 2026-10-09
 

@@ -1795,13 +1795,19 @@ describe('SyncUpsertService', () => {
     };
     prisma.security_rounds.update.mockClear();
 
-    const replay = await roundService().upsert(
-      'security_rounds' as any,
-      createPayload,
-      USER,
-      TENANT,
-      SECURITY,
-    );
+    // FR-030: the replay no longer equals the stored round and has no base.
+    await expect(
+      roundService().upsert(
+        'security_rounds' as any,
+        createPayload,
+        USER,
+        TENANT,
+        SECURITY,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: correctedAt.toISOString() },
+    });
 
     expect(stored).toMatchObject({
       checkpoint: 'Gate A — north pedestrian entrance',
@@ -1811,12 +1817,6 @@ describe('SyncUpsertService', () => {
     });
     expect(stored?.updated_at).toBe(correctedAt);
     expect(prisma.security_rounds.update).not.toHaveBeenCalled();
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: correctedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('persists the on-device patrol time (not sync-time now())', async () => {

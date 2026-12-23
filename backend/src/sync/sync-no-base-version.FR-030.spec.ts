@@ -492,19 +492,34 @@ describe('FR-030 security_rounds.upsert', () => {
     expect(w.db.security_rounds.rows).toEqual(before);
   });
 
-  it('no base on the record path: the create-shaped replay changes nothing and answers the stored version', async () => {
+  const push = (w: ReturnType<typeof world>, checkpoint: string) =>
+    w.upsert.upsert(
+      'security_rounds',
+      { id: ID.record, checkpoint },
+      USER,
+      TENANT,
+      ['security'],
+    );
+
+  it('no base on the record path with different content: conflict with the server version, unchanged', async () => {
     const w = world();
     const before = snapshot(w.db.security_rounds.rows);
 
-    await expect(
-      w.upsert.upsert(
-        'security_rounds',
-        { id: ID.record, ...patrol },
-        USER,
-        TENANT,
-        ['security'],
-      ),
-    ).resolves.toMatchObject({ created: false, server_updated_at: CURRENT });
+    await expect(push(w, patrol.checkpoint)).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_id: ID.record, server_updated_at: CURRENT },
+    });
+    expect(w.db.security_rounds.rows).toEqual(before);
+  });
+
+  it('an identical create replay on the record path changes nothing and answers the stored version', async () => {
+    const w = world();
+    const before = snapshot(w.db.security_rounds.rows);
+
+    await expect(push(w, 'SERVER')).resolves.toMatchObject({
+      created: false,
+      server_updated_at: CURRENT,
+    });
     expect(w.db.security_rounds.rows).toEqual(before);
   });
 

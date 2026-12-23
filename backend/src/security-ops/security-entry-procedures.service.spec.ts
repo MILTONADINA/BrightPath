@@ -58,6 +58,24 @@ function build(named: string[] = ['approver', 'drafter']) {
 }
 
 describe('feature 33 FR-016/FR-017 visitor entry procedure lifecycle', () => {
+  it('AC5 refuses a publication intent another school of the tenant used (F13)', async () => {
+    const { db, service, publish } = build();
+    await publish(1);
+    const theirs = await service.draft(
+      actorOf('drafter', SCHOOL_B),
+      content(2),
+    );
+    expect(
+      await refusalOf(
+        service.publish(actorOf('approver', SCHOOL_B), theirs.id, {
+          intent_id: intent(501),
+          reason: 'approved',
+        }),
+      ),
+    ).toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+    expect(db.rows('security_entry_procedures')).toHaveLength(1);
+  });
+
   it('AC4 a page cursor from another school is unknown (F9)', async () => {
     const { db, service, publish } = build();
     await publish(1);

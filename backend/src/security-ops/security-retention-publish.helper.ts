@@ -9,6 +9,7 @@ import {
   securityRecordNotFound,
   type SecurityActor,
 } from './security-operations.helper';
+import { securityIntentConflict } from './security-governance-conflict.helper';
 import { auditGovernedRecord, schoolScope } from './security-governance.helper';
 
 const FAMILY = 'security.retention_policy';
@@ -79,7 +80,15 @@ export function publishRetentionPolicy(
         await prisma.security_retention_policy_publications.findFirst({
           where: { ...scope, draft_id: draftId },
         });
-      throw prior ? alreadyPublished() : stale();
+      if (prior) throw alreadyPublished();
+      // The intent key is per tenant: another school of it may hold this one.
+      const taken =
+        await prisma.security_retention_policy_publications.findFirst({
+          where: { tenant_id: scope.tenant_id, intent_id: body.intent_id },
+          select: { id: true },
+        });
+      if (taken) return securityIntentConflict();
+      throw stale();
     },
     effect: () =>
       prisma.$transaction(async (tx) => {

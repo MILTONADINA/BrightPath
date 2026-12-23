@@ -285,6 +285,24 @@ describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
     ).resolves.toMatchObject({ tenant_id: OTHER_TENANT, version: 1 });
   });
 
+  it('AC5 refuses a publication intent another school of the tenant used (F13)', async () => {
+    const { db, service, publish } = build();
+    await publish(1);
+    const theirs = await service.draft(
+      actorOf('drafter', SCHOOL_B),
+      content(2),
+    );
+    expect(
+      await refusalOf(
+        service.publish(actorOf('approver', SCHOOL_B), theirs.id, {
+          intent_id: intent(501),
+          reason: 'approved',
+        }),
+      ),
+    ).toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+    expect(db.rows('security_retention_policies')).toHaveLength(1);
+  });
+
   it('paginates drafts and versions', async () => {
     const { service, publish } = build();
     for (const n of [1, 2, 3]) await publish(n);

@@ -2,7 +2,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
 /**
- * A draft lost a unique race and no row of this school carries the intent: the
+ * A write met a unique key and no row of this school carries the intent: the
  * intent id belongs to another request of the tenant.
  */
 export function securityIntentConflict(): Promise<never> {

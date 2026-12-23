@@ -9,6 +9,7 @@ import {
   securityRecordNotFound,
   type SecurityActor,
 } from './security-operations.helper';
+import { securityIntentConflict } from './security-governance-conflict.helper';
 import { auditGovernedRecord, schoolScope } from './security-governance.helper';
 
 const FAMILY = 'security.entry_procedure';
@@ -69,9 +70,15 @@ export function publishEntryProcedure(
         where: { ...scope, intent_id: body.intent_id },
       }),
     collided: async () => {
-      throw (await publicationOfDraft())
-        ? alreadyPublished()
-        : entryProcedureStale();
+      if (await publicationOfDraft()) throw alreadyPublished();
+      // The intent key is per tenant: another school of it may hold this one.
+      const taken =
+        await prisma.security_entry_procedure_publications.findFirst({
+          where: { tenant_id: scope.tenant_id, intent_id: body.intent_id },
+          select: { id: true },
+        });
+      if (taken) return securityIntentConflict();
+      throw entryProcedureStale();
     },
     effect: () =>
       prisma.$transaction(async (tx) => {

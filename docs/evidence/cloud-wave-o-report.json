@@ -1,0 +1,103 @@
+{
+  "verdict": "PARTIAL",
+  "items": {
+    "J004": "NOT CONNECTED. On the branch: backend, aggregate module, two error codes, two-person seed. Missing: apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:17 keeps the draft only in page state and never reads the pending draft; :111 offers Sign only to the drafter, who is now refused 403; apps/portal/src/lib/api/academic-publication/policy.ts:65 has no message for the two new refusals. No two-person journey was run on real PostgreSQL or in a browser.",
+    "P1#58": "NOT CONNECTED. Template, pending, draft and sign are listed in backend/src/release-catalogue/fragments/wave-o.entries.ts:22, which nothing loads (the compiled catalogue has only policy/current, release-catalogue.entries.ts:3558), so a restricted runtime refuses them. The portal screen cannot complete a signature (PublicationPolicySection.tsx:111). No approver port: the second signer holds the same school capability. Routes with no register row: none."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 the module code is on the branch and every test file it brings passes",
+      "clause": "PPS-1, PPS-2, PPS-4, PPS-5, PPS-6",
+      "test": "policy-signer.spec.ts (25); academic-publication-policy-signing.spec.ts (12); academic-publication-policy.controller.spec.ts (8); policy-signer-persistence.repo-contract.test.ts (5, run with jest -c jest.repo-contract.config.js)",
+      "red": "mutated self-sign check: 'Tests: 2 failed, 23 passed, 25 total'. Persistence proof on the untouched base: 'Tests: 1 failed, 4 passed, 5 total' (PGlite drops the connection after the CHECK violation; that test now runs last)",
+      "green": "25 passed; 12 passed; 8 passed; 5 passed",
+      "code": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts:24"
+    },
+    {
+      "criterion": "Work step 3: both second-signer refusals are registered error codes",
+      "clause": "PPS-2, PPS-3",
+      "test": "policy-signer/policy-refusal-codes.spec.ts; common/errors/error-contract-v1-reachable.spec.ts",
+      "red": "'Tests: 4 failed, 4 total'; 'Tests: 3 failed, 4 passed, 7 total'",
+      "green": "'Tests: 4 passed, 4 total'; 'Tests: 7 passed, 7 total'",
+      "code": "backend/src/common/errors/error-codes.ts:457"
+    },
+    {
+      "criterion": "AC2 the aggregate module compiles with real providers and AppModule imports it",
+      "clause": "PPS-6",
+      "test": "backend/src/wiring/wave-o.wiring.module.spec.ts",
+      "red": "empty stub module: 'Tests: 2 failed, 2 total'; before the connecting commit: 'Tests: 1 failed, 1 passed, 2 total'",
+      "green": "'Tests: 2 passed, 2 total'; app.module.spec.ts 19 passed",
+      "code": "backend/src/wiring/wave-o.wiring.module.ts:14; backend/src/app.module.ts:398"
+    },
+    {
+      "criterion": "AC3 the seed drafts and signs as two principals; one principal doing both is refused",
+      "clause": "PPS-2, PPS-5",
+      "test": "deploy/selfhost/tests/seed-publication-policy.test.mjs (node --test, transport and database stubbed)",
+      "red": "'# tests 6 / pass 0 / fail 6'",
+      "green": "'tests 6, pass 6'",
+      "code": "deploy/selfhost/seed/e2e-principals.mjs:885 and :924"
+    },
+    {
+      "criterion": "AC4 every policy route is refused in a release-restricted runtime, before and after the fragment exists",
+      "clause": "PPS-6",
+      "test": "backend/src/wiring/wave-o.release-refusal.spec.ts",
+      "red": "sign planted in the admitted set: 'Tests: 1 failed, 11 passed, 12 total'",
+      "green": "'Tests: 12 passed, 12 total' with the fragment empty and filled",
+      "code": "backend/src/wiring/wave-o.release-refusal.spec.ts:103 (no production code changed)"
+    },
+    {
+      "criterion": "AC5 each fragment entry names a served route and a register row, has no boot_rule and is not admitted",
+      "clause": "PPS-6; register row BP-ASSESSMENT-POLICY-001",
+      "test": "backend/src/release-catalogue/fragments/wave-o.entries.repo-contract.test.ts",
+      "red": "empty fragment: 'Tests: 5 failed, 1 passed, 6 total'; added runtime import: 'Tests: 1 failed, 5 passed, 6 total'",
+      "green": "'Tests: 6 passed, 6 total'",
+      "code": "backend/src/release-catalogue/fragments/wave-o.entries.ts:22"
+    },
+    {
+      "criterion": "AC6 the criteria map names both items and only tests that exist",
+      "clause": "Brief work step 5",
+      "test": "backend/src/wiring/wave-o.criteria-map.repo-contract.test.ts",
+      "red": "no map: 'Tests: 4 failed, 4 total'; item dropped and test file renamed: 'Tests: 2 failed, 2 passed, 4 total'",
+      "green": "'Tests: 4 passed, 4 total'",
+      "code": "docs/evidence/b86-wave-o-criteria-map.json"
+    }
+  ],
+  "changed_assertions": [
+    "common/errors/error-contract-v1-reachable.spec.ts: the expected reachable list gained ACADEMIC.POLICY.DRAFTER_UNRECORDED and ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN; nothing removed",
+    "policy-signer-persistence.repo-contract.test.ts: the last two tests swapped places; no assertion changed"
+  ],
+  "commits": [
+    "04024e4a merge --no-ff of origin/chore/b85-cloud-base-20261222 (584e3b74ee); conflicted files: none",
+    "d73a0f50 test: run the CHECK-violation proof last",
+    "d3e9303d feat: register the two second-signer refusal codes",
+    "e5a068c6 fix(seed): draft and sign as two principals with idempotency keys",
+    "1b8065ab feat: wave o aggregate module",
+    "d6d2c5c3 feat: unloaded wave o catalogue fragment and release-refusal spec",
+    "8d6284d6 docs: criteria-to-test map and its test",
+    "10b8cb25 feat: the one connecting commit (app.module.ts only)",
+    "then this report, in its own commit"
+  ],
+  "owner_must_add": [
+    "node scripts/generate-operation-catalogue.mjs --check -> 'STALE: backend/operation-catalogue.json does not match source' (exit 1). Regenerate.",
+    "node scripts/check-openapi-freshness.mjs -> 'FAIL: backend/openapi.json is stale'; first difference at line 204916, the pending-draft GET (exit 1). Regenerate. backend/openapi.json and packages/** hold the merged base's content and are stale.",
+    "After regenerating openapi: node scripts/shared-ts-projection.mjs --write, the two dart-sdk generators. Today's shared --check passes only against the stale openapi.json.",
+    "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts -> 'Tests: 3 failed, 3 passed, 6 total': the new GET moves 3241 to 3242, 3070 to 3071 and 3236 to 3237. Pins not moved.",
+    "node scripts/check-release-catalogue.mjs passes on the stale inventory ('failures=0 ... unmapped_new=0'). Against a regenerated copy (--inventory): 'UNMAPPED_ROUTE GET /api/v1/academic-publication/policy/drafts/pending', 'failures=1 ... unmapped_new=1'. Template, draft and sign are already in the unmapped baseline.",
+    "Loader change: release-catalogue.entries.ts may hold no runtime import, so either the entries are pasted into it literally or the checker and compiled catalogue learn to merge fragments/*. Read the first pick before doing either.",
+    "Portal work: read the pending draft, offer Sign to a second holder only, and add copy for the two new refusals (files under items.J004)."
+  ],
+  "picks_for_the_owner": [
+    "Loading the fragment is an enablement, not just a listing: deploy/selfhost/practice/practice-root-core.cjs:113-117 enables every catalogued entry whose requirement is in list A, and BP-ASSESSMENT-POLICY-001 is. Template, pending, draft and sign would be switched on in the practice profile.",
+    "Merge order: with this backend (from the base branch) and today's portal screen, nobody can sign any policy from the portal. Ship the portal change with it or before the policy is needed.",
+    "A school needs two holders of BP-ASSESSMENT-POLICY-001 (two school administrators) to sign a policy.",
+    "policy/current is already catalogued, so a signed profile listing it would admit that read.",
+    "The two new codes use the fail_safe contract class."
+  ],
+  "not_done": [
+    "Portal changes (outside this lane)",
+    "Regeneration of openapi, operation catalogue and generated clients",
+    "Real PostgreSQL, Docker, staging, device and browser checks; the seed was not run against a live stack",
+    "Full backend and repository-contract suites and the whole local gate script (only tests for the changed code were run)",
+    "Independent read-only verifier: owed before any merge"
+  ]
+}

@@ -374,6 +374,17 @@ describe('wave l publication through the built module', () => {
     expect(t.publications).toHaveLength(0);
   });
 
+  /** Revokes every grant the person holds at the school. */
+  function revoke(principal: string) {
+    for (const grant of t.w.db.access_grants.rows)
+      if (grant.principal_id === principal)
+        t.w.db.access_grant_revocations.rows.push({
+          grant_id: grant.id,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+        });
+  }
+
   /** The shape Prisma 7's driver adapter gives a raw query's SQLSTATE. */
   const databaseError = (sqlState: string) =>
     new Prisma.PrismaClientKnownRequestError('Raw query failed', {
@@ -398,6 +409,60 @@ describe('wave l publication through the built module', () => {
     const publish = await reviewedMapping(LEARNER);
     t.fault.write = databaseError('08006');
     await expect(publish()).rejects.toBe(t.fault.write);
+  });
+
+  it("does not take another tenant's school, even with a nomination of its own that names it", async () => {
+    const outsider = '40000000-0000-4000-8000-000000000010';
+    t.w.db.profiles.rows.push({
+      id: outsider,
+      tenant_id: FOREIGN,
+      status: 'active',
+    });
+    t.w.db.user_roles.rows.push({
+      id: randomUUID(),
+      user_id: outsider,
+      tenant_id: FOREIGN,
+      organization_id: SCHOOL,
+    });
+    t.w.nominated({
+      principal_id: outsider,
+      tenant_id: FOREIGN,
+      operations: [approverOperation('exchange.external_identifiers')],
+    });
+    const found = mapping();
+    const draft = draftOf(
+      'scope' in found
+        ? { ...found, scope: { tenantId: FOREIGN, organizationId: SCHOOL } }
+        : found,
+      outsider,
+    );
+    const service = await t.as({ sub: outsider, tenant_id: FOREIGN });
+    await expect(service.stageSource(outsider, draft)).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+  });
+
+  it('does not borrow a nomination from the school next door, even for a member of both', async () => {
+    t.w.db.user_roles.rows.push({
+      id: randomUUID(),
+      user_id: AUTHOR_PERSON,
+      tenant_id: TENANT,
+      organization_id: SIBLING,
+    });
+    const draft = draftOf(mapping(SIBLING));
+    const author = await t.signedIn(AUTHOR_PERSON);
+    await expect(author.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+  });
+
+  it('refuses publication once the reviewer is no longer a named approver', async () => {
+    const publish = await reviewedMapping(LEARNER);
+    revoke(REVIEWER_PERSON);
+    await expect(publish()).rejects.toEqual(
+      refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
   });
 
   it('refuses the same approver for a sibling school', async () => {
@@ -561,13 +626,7 @@ describe('wave l publication through the built module', () => {
     const reviewer = await t.signedIn(REVIEWER_PERSON);
     await author.stageSource(AUTHOR_PERSON, draft);
     await reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON));
-    for (const grant of t.w.db.access_grants.rows)
-      if (grant.principal_id === AUTHOR_PERSON)
-        t.w.db.access_grant_revocations.rows.push({
-          grant_id: grant.id,
-          tenant_id: TENANT,
-          organization_id: SCHOOL,
-        });
+    revoke(AUTHOR_PERSON);
     await expect(author.publish(requestOf(draft))).rejects.toEqual(
       refused('CATALOGUE_NAMED_APPROVER_REQUIRED'),
     );

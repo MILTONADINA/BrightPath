@@ -273,6 +273,20 @@ These clauses define the record FR-042 reads.
 
 - **FR-070 (the owner record)**: The owner of a tenant MUST be read from a stored record of tenant, owner person, source, recorded instant and end instant. A tenant holds at most one live record. Row security is on, client roles hold no right, and the backend role may only read and add: no row is changed or removed, so nothing writes the end instant until an ownership transfer is specified. The read predicates the tenant. No record, an ended record and an unreadable record refuse every TENANT_OWNER capability. No role label, administrator standing or existing data creates a record, and nothing backfills one.
 - **FR-071 (who writes it)**: Exactly two writes create a record. School and group sign-up write it for the founder, in the transaction that creates the tenant. Operator provisioning names the owner through the bootstrap invitation: accepting a school-administrator invitation whose contact digest matches the committed provisioning intent's stored bootstrap-owner hash writes it in the acceptance transaction, and counts as at sign-up. That write happens only while the tenant has no record at all. Platform tenant creation and an owner-network child name no owner, so they have no record. Sign-up MUST also leave the founder a `public.users` row in the new tenant: every write that names the founder as its actor references it.
+- **FR-071a (the recorded owner needs no role label on the owner routes, PROVISIONAL, CTO ruling 2026-12-23, ledger BM-074; owner confirms before main)**: Accepting the bootstrap invitation gives the owner a `school_administrator` grant and no role label, so the routes below MUST admit the live recorded owner (FR-070) of the session's own tenant without one. The owner path refuses an impersonated session and an ended record. Its school scope is derived from the record: the owner's tenant, with every school id in the path or body looked up under that tenant before anything is read or written, so another tenant's school answers like one that does not exist. The capability check and its `TENANT_LIFECYCLE` step-up are unchanged. Every other caller meets the route's role gate as before.
+
+| Route | Holder the spec names | Role gate for others |
+| --- | --- | --- |
+| `POST /organization/schools` | group owner (feature 36 API table; authority table above) | unchanged |
+| `POST /organization/schools/:id/name-versions` | leaf scope (feature 36 School scope); TENANT_OWNER (above) | unchanged |
+| `POST /organization/schools/:id/archive` | leaf scope with `school.archive` (feature 36 API table); TENANT_OWNER (above) | unchanged |
+| `GET /organization/school-topology` | the holder of `school.move` or `staff.school.transfer`: TENANT_OWNER (above) | unchanged |
+| `POST /organization/schools/:id/move` | source and destination owner (feature 36 API table) | unchanged |
+| `POST /organization/staff-transfers` | source and destination authority (feature 36 API table); TENANT_OWNER (above) | unchanged |
+| `/platform/tenants/:id/slug-claims` and `/domain-claims` | tenant owner (feature 36 API table) | unchanged |
+
+- **AS-R6-AC1**: A person with a `school_administrator` grant, the owner record, no role label and a fresh step-up is admitted on each route above.
+- **AS-R6-AC2**: An administrator who is not the owner, an owner of another tenant, an ended record and an impersonated session are refused, and another tenant's school id answers like an unknown one.
 
 - **AS-R5-AC1**: On the replayed migration chain, school sign-up with and without an institution level, and group sign-up, each leave exactly one live record naming the founder, written by the transaction that created the tenant, and a `public.users` row for the founder in that tenant.
 - **AS-R5-AC2**: Accepting the bootstrap-owner invitation writes the record, also after that invitation is withdrawn and another is issued to the same contact; an invitation to any other contact writes none; a tenant that already has a record keeps it.

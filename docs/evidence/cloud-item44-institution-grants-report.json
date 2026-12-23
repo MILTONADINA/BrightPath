@@ -1,0 +1,967 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "0 of 77 routes moved. No route has a capability to move to: no line of the first-school role catalogue and no grantable row of the provisional table names its act. The level routes are also closed by the release fence. No product code and no test changed.",
+  "base": "b197fcd8c6 (origin/dev at the time of the run)",
+  "spec_map": [],
+  "route_counts": {
+    "total": 77,
+    "connected": 0,
+    "blocked_by_NO_CAPABILITY": 77,
+    "also_blocked_by_RELEASE_LEVEL_FENCE": 70
+  },
+  "items": [
+    {
+      "route": "GET /institution/jss/career-exploration",
+      "code": "backend/src/institution/institution-jss-career.controller.ts:35",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/jss/career-exploration",
+      "code": "backend/src/institution/institution-jss-career.controller.ts:50",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/jss/career-interests",
+      "code": "backend/src/institution/institution-jss-career.controller.ts:66",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/jss/career-interests",
+      "code": "backend/src/institution/institution-jss-career.controller.ts:101",
+      "gate_today": "RolesGuard + @Roles(STUDENT, TEACHER) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/junior-secondary/clubs",
+      "code": "backend/src/institution/institution-jss-clubs.controller.ts:41",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/junior-secondary/club-memberships",
+      "code": "backend/src/institution/institution-jss-clubs.controller.ts:59",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/junior-secondary/clubs/join",
+      "code": "backend/src/institution/institution-jss-clubs.controller.ts:81",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/junior-secondary/clubs",
+      "code": "backend/src/institution/institution-jss-clubs.controller.ts:91",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "PATCH /institution/junior-secondary/clubs/:id",
+      "code": "backend/src/institution/institution-jss-clubs.controller.ts:104",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "DELETE /institution/junior-secondary/clubs/:id",
+      "code": "backend/src/institution/institution-jss-clubs.controller.ts:123",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/junior-secondary/clubs/leave",
+      "code": "backend/src/institution/institution-jss-clubs.controller.ts:135",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/junior-secondary/students/:studentId/pathway",
+      "code": "backend/src/institution/institution-jss-pathway.controller.ts:33",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/junior-secondary/pathways/select",
+      "code": "backend/src/institution/institution-jss-pathway.controller.ts:55",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL, TEACHER, COUNSELOR)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/jss/practical-assessments",
+      "code": "backend/src/institution/institution-jss.controller.ts:36",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/jss/practical-assessments",
+      "code": "backend/src/institution/institution-jss.controller.ts:51",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/jss/subject-pathways",
+      "code": "backend/src/institution/institution-jss.controller.ts:67",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL, TEACHER, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/jss/practical-scores",
+      "code": "backend/src/institution/institution-jss.controller.ts:87",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/jss/practical-scores",
+      "code": "backend/src/institution/institution-jss.controller.ts:119",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/activity-reports",
+      "code": "backend/src/institution/institution-pre-primary-logs.controller.ts:39",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/pre-primary/activity-reports",
+      "code": "backend/src/institution/institution-pre-primary-logs.controller.ts:77",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/pre-primary/feeding-logs",
+      "code": "backend/src/institution/institution-pre-primary-logs.controller.ts:93",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/students/:studentId/feeding-logs",
+      "code": "backend/src/institution/institution-pre-primary-logs.controller.ts:109",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/students/:studentId/nap-logs",
+      "code": "backend/src/institution/institution-pre-primary-logs.controller.ts:123",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/pre-primary/nap-logs",
+      "code": "backend/src/institution/institution-pre-primary-logs.controller.ts:137",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/students/:studentId/toilet-logs",
+      "code": "backend/src/institution/institution-pre-primary-toilet-logs.controller.ts:33",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/pre-primary/toilet-logs",
+      "code": "backend/src/institution/institution-pre-primary-toilet-logs.controller.ts:60",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/activity-assessments",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:36",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/pre-primary/activity-assessments",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:51",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/activity-assessments/stats",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:67",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/active-students",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:76",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/activity-reports/stats",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:88",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/milestones",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:100",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/students/:studentId/milestones",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:112",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/pre-primary/milestones/progress",
+      "code": "backend/src/institution/institution-pre-primary.controller.ts:132",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/primary/homework",
+      "code": "backend/src/institution/institution-primary-homework.controller.ts:26",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/primary/homework",
+      "code": "backend/src/institution/institution-primary-homework.controller.ts:37",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/primary/exam-prep",
+      "code": "backend/src/institution/institution-primary-homework.controller.ts:47",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/primary/kcpe-prep",
+      "code": "backend/src/institution/institution-primary.controller.ts:37",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/primary/kcpe-progress",
+      "code": "backend/src/institution/institution-primary.controller.ts:52",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "PATCH /institution/primary/kcpe-progress",
+      "code": "backend/src/institution/institution-primary.controller.ts:78",
+      "gate_today": "RolesGuard + @Roles(ADMIN, STUDENT, TEACHER, PRINCIPAL) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/primary/kcpe-stats",
+      "code": "backend/src/institution/institution-primary.controller.ts:101",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/primary/reading-levels",
+      "code": "backend/src/institution/institution-primary.controller.ts:116",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/primary/reading-levels",
+      "code": "backend/src/institution/institution-primary.controller.ts:131",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/course-registrations",
+      "code": "backend/src/institution/institution-secondary-course-reg.controller.ts:35",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT, PARENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/secondary/course-registrations",
+      "code": "backend/src/institution/institution-secondary-course-reg.controller.ts:59",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT) + ParentChildGuard",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "DELETE /institution/secondary/course-registrations",
+      "code": "backend/src/institution/institution-secondary-course-reg.controller.ts:84",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/prefect-board",
+      "code": "backend/src/institution/institution-secondary-prefect.controller.ts:32",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/secondary/prefect-board",
+      "code": "backend/src/institution/institution-secondary-prefect.controller.ts:44",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "DELETE /institution/secondary/prefect-board/:id",
+      "code": "backend/src/institution/institution-secondary-prefect.controller.ts:57",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/prefect-duty-roster",
+      "code": "backend/src/institution/institution-secondary-prefect.controller.ts:70",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/secondary/prefect-duty-roster",
+      "code": "backend/src/institution/institution-secondary-prefect.controller.ts:82",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/university-applications",
+      "code": "backend/src/institution/institution-secondary-uni.controller.ts:38",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/secondary/university-applications",
+      "code": "backend/src/institution/institution-secondary-uni.controller.ts:52",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "PATCH /institution/secondary/university-applications/:id",
+      "code": "backend/src/institution/institution-secondary-uni.controller.ts:72",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/career-assessments",
+      "code": "backend/src/institution/institution-secondary-uni.controller.ts:95",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/career-assessments/stats",
+      "code": "backend/src/institution/institution-secondary-uni.controller.ts:106",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/students/:studentId/career-assessments",
+      "code": "backend/src/institution/institution-secondary-uni.controller.ts:114",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, STUDENT, PARENT)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/secondary/career-assessments",
+      "code": "backend/src/institution/institution-secondary-uni.controller.ts:133",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/form-streams",
+      "code": "backend/src/institution/institution-secondary.controller.ts:30",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/form-rankings",
+      "code": "backend/src/institution/institution-secondary.controller.ts:42",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/subject-combinations",
+      "code": "backend/src/institution/institution-secondary.controller.ts:66",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution/secondary/subject-combinations",
+      "code": "backend/src/institution/institution-secondary.controller.ts:78",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/junior-secondary/stats",
+      "code": "backend/src/institution/institution-stats.controller.ts:23",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/pre-primary/stats",
+      "code": "backend/src/institution/institution-stats.controller.ts:30",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/primary/stats",
+      "code": "backend/src/institution/institution-stats.controller.ts:37",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution/secondary/stats",
+      "code": "backend/src/institution/institution-stats.controller.ts:44",
+      "gate_today": "RolesGuard + @Roles(ADMIN, PRINCIPAL, TEACHER)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /preprimary/students/:studentId/daily-report",
+      "code": "backend/src/institution/portal-compat.controller.ts:45",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /preprimary/students/:studentId/daily-report/send",
+      "code": "backend/src/institution/portal-compat.controller.ts:58",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /preprimary/students/:studentId/milestone-progress",
+      "code": "backend/src/institution/portal-compat.controller.ts:72",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /primary/students/:studentId/reading-assessment",
+      "code": "backend/src/institution/portal-compat.controller.ts:85",
+      "gate_today": "RolesGuard + @Roles(ADMIN, TEACHER, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "RELEASE_LEVEL_FENCE",
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution-model/message-consents",
+      "code": "backend/src/institution-model/institution-model-messaging.controller.ts:46",
+      "gate_today": "RolesGuard + @Roles(ADMIN, SCHOOL_ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution-model/thank-you-messages",
+      "code": "backend/src/institution-model/institution-model-messaging.controller.ts:63",
+      "gate_today": "RolesGuard + @Roles(ADMIN, SCHOOL_ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution-model/thank-you-messages/:id/dispatch",
+      "code": "backend/src/institution-model/institution-model-messaging.controller.ts:80",
+      "gate_today": "RolesGuard + @Roles(ADMIN, SCHOOL_ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution-model/source-claims",
+      "code": "backend/src/institution-model/institution-model.controller.ts:53",
+      "gate_today": "RolesGuard + @Roles(ADMIN, SCHOOL_ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution-model/source-claims/replay",
+      "code": "backend/src/institution-model/institution-model.controller.ts:70",
+      "gate_today": "RolesGuard + @Roles(ADMIN, SCHOOL_ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "POST /institution-model/outcome-approvals",
+      "code": "backend/src/institution-model/institution-model.controller.ts:91",
+      "gate_today": "RolesGuard + @Roles(ADMIN, SCHOOL_ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "NO_CAPABILITY"
+      ]
+    },
+    {
+      "route": "GET /institution-model/outcomes/:outcome/access",
+      "code": "backend/src/institution-model/institution-model.controller.ts:108",
+      "gate_today": "RolesGuard + @Roles(ADMIN, SCHOOL_ADMIN, PRINCIPAL)",
+      "catalogue_line": null,
+      "status": "NOT_CONNECTED",
+      "blocked_by": [
+        "NO_CAPABILITY"
+      ]
+    }
+  ],
+  "blocker_evidence": [
+    {
+      "claim": "The first-school role catalogue names none of the institution acts.",
+      "command": "grep -c -i -E \"kcpe|pathway|club|prefect|homework|milestone|source.claim|outcome.approval|thank|institution_model\" backend/src/auth/role-grants/first-school-role.catalogue.ts",
+      "last_line": "0",
+      "also": "Read in full: ROLE_CAPABILITIES (first-school-role.catalogue.ts) holds list A ids and two staff-assist ids only."
+    },
+    {
+      "claim": "The provisional table has no row for these acts.",
+      "command": "git grep -n -o -i -E \"kcpe|pathway|prefect|homework|source.claim|outcome.approval|thank.you|institution_model\\.\" origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md:314:thank-you",
+      "also": "The only two matches (lines 313, 314) are alumni.event.thanks.*, an alumni event act, not feature 62."
+    },
+    {
+      "claim": "The operation catalogue ties no institution route to a requirement id.",
+      "command": "python3 (walk backend/operation-catalogue.json, print requirement fields of every /institution path)",
+      "last_line": "PUT /api/v1/organization/institutions/:id/policy None"
+    }
+  ],
+  "candidates_rejected": [
+    {
+      "route": "POST /institution/secondary/subject-combinations",
+      "candidate": "BP-ACADEMIC-SUBJECT-001 (school_administrator)",
+      "why": "PRODUCT_SPEC.md:1035 defines it as one school subject definition; a combination is a different record. The create also writes no organization_id (institution/services/secondary-prefect.service.ts:99-110)."
+    },
+    {
+      "route": "POST /institution/jss/practical-assessments",
+      "candidate": "BP-ASSESSMENT-DEFINE-001 (school_administrator)",
+      "why": "PRODUCT_SPEC.md:1067 binds the assessment to subject, cohort, period and policy; this record has none of those bindings and jss_practical_assessments has no school column, so another school cannot be refused."
+    },
+    {
+      "route": "GET /institution/*/stats",
+      "candidate": "BP-REPORT-VIEW-001 (school_administrator)",
+      "why": "PRODUCT_SPEC.md:1404 is a report projection with declared completeness; these are dashboard counters and some count the whole tenant."
+    }
+  ],
+  "missing_bindings": [
+    {
+      "module": "InstitutionModule (every /institution/<level> route)",
+      "token": "ACTIVE_RELEASE_PROFILE",
+      "where": "backend/src/common/active-release-profile.ts:49-51 (useValue: UNSIGNED_EMPTY_RELEASE_PROFILE), provided at backend/src/institution/institution.module.ts:84, applied at :95-98",
+      "effect": "404 RELEASE.OPERATION.DISABLED before authentication, for every holder. Not built round."
+    },
+    {
+      "module": "first-school role catalogue",
+      "token": "ROLE_CAPABILITIES",
+      "where": "backend/src/auth/role-grants/first-school-role.catalogue.ts (ROLE_CAPABILITIES)",
+      "effect": "No capability id for any act of these routes."
+    },
+    {
+      "module": "shared capability reader (branch feature/shared-capability-grant-reader-20261223, b096d322bf, not on dev)",
+      "token": "SCHOOL_CAPABILITIES",
+      "where": "backend/src/auth/role-grants/school-capability.catalogue.ts:7-9 on that branch (Object.freeze({}))",
+      "effect": "Answers no for every id, and dev has no issue route for a named grant."
+    },
+    {
+      "module": "OrganizationInstitutionsModule (feature 62 setup routes, outside the named controllers)",
+      "token": "INSTITUTION_SETUP_GRANTS",
+      "where": "backend/src/organization/organization-institutions.module.ts:35-36; every list empty at backend/src/common/capabilities/institution-model-setup.capabilities.ts:56",
+      "effect": "Refuses every principal. No provisional-table row for institution_model.* ids."
+    }
+  ],
+  "findings": [
+    "A grant-only administrator has no user_roles row, so RolesGuard refuses them on all these routes (backend/src/auth/roles.guard.ts:220-221). Read from source, not run.",
+    "Behind the guard the services read role labels too: institution-model/institution-model-scope.helper.ts:54-72 (all four institution-model services) and institution/services/institution-learner-scope.helper.ts:32,49. A decorator swap alone would not admit a grant holder.",
+    "No school predicate: GET junior-secondary/stats counts the whole tenant, as do the lms_assignments count of primary/stats and the subject_combinations count of secondary/stats (institution/services/institution-stats.service.ts). Outside this piece.",
+    "No school predicate: the subject-combination list reads the whole tenant and the create writes no organization_id (institution/services/secondary-prefect.service.ts:64-111). Outside this piece.",
+    "jss_practical_assessments has no school column (backend/prisma/schema.prisma). Outside this piece.",
+    "Routes that also admit STUDENT or PARENT need an own-right or relationship path beside any staff grant; a staff grant cannot carry them.",
+    "The institution-model routes have no level fence, but backend/release-catalogue-unmapped.baseline lists them, so a release-restricted runtime has no admitted manifest for them (backend/src/common/guards/release-admission.guard.ts:95-117). Read from source, not run."
+  ],
+  "changed_assertions": [],
+  "design_choices": [
+    {
+      "choice": "Left every route on its current gate.",
+      "reason": "Closing the routes, or binding a nearby id, would change who is admitted without a source. Leaving them admits nobody new."
+    },
+    {
+      "choice": "Did not merge or copy the shared reader.",
+      "reason": "Its catalogue is empty and no row for these acts exists, so it could serve no route."
+    },
+    {
+      "choice": "Wrote no test.",
+      "reason": "A route test needs a capability id. A test that overrides the release profile or seeds an invented grant fails bars (b) and (d)."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "Which stored grant admits each institution-model and institution level route?",
+      "default_taken": "None (PROVISIONAL, features/feature-62-institution-model.md, ITEM44-ROUTE-GRANTS). The routes keep their role-label gate. A principal with no user_roles row is refused, and the brief states that on dev (self sign-up off) no product route writes those rows for an operator-provisioned school."
+    }
+  ],
+  "owner_must_add": [
+    "A capability id and holder for each institution-model act (record and replay source claims, record and read outcome approvals, message consent, queue and dispatch a thank-you). Feature 62 FR-011 keeps compose and dispatch distinct.",
+    "A requirement owner and capability id for each level-route act (pre-primary, primary, junior secondary, secondary), with teacher acts separate from administrator acts.",
+    "The named-grant issue route and the filled SCHOOL_CAPABILITIES catalogue on dev.",
+    "A signed release profile that admits a level before any /institution/<level> route can answer."
+  ],
+  "commits": [
+    "d33e1d777da48438609ff13aadee7b5496fdf3a7 docs(spec): PROVISIONAL default for the institution route gates (item 44)",
+    "this report (the commit after d33e1d777d)"
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors",
+    "type_check": "not run: no package changed",
+    "tests": "not run: no test written and no code changed"
+  },
+  "not_done": [
+    "Every route in items: not moved (see blocked_by).",
+    "Bar (a) no test through a real route. Bar (b) no stored holder admitted. Bar (d) no grant written by a product route. Bar (c) no screen changed.",
+    "Migrations: none."
+  ]
+}

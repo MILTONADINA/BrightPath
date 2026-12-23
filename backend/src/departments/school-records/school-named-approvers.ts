@@ -22,8 +22,9 @@ export class SchoolNamedApprovers {
     personId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    if (!APPROVER_FAMILIES.some((listed) => listed === family))
-      return Promise.resolve(false);
+    // Widened to string: a family may not be on the list yet, which is the question.
+    const listed: readonly string[] = APPROVER_FAMILIES;
+    if (!listed.includes(family)) return Promise.resolve(false);
     return this.named.isNamedApprover(schoolId, family, personId, tx);
   }
 }

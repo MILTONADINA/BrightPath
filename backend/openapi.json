@@ -158022,6 +158022,352 @@
         "x-brightpath-operation": "TRANSFER_READ"
       }
     },
+    "/api/v1/progression/policy-versions": {
+      "post": {
+        "description": "Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. The server records the caller as the drafter; tenant and school come from the session. A replay of intent_id answers the stored result.",
+        "operationId": "ProgressionPoliciesController_draft",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressionPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a progression policy version for the school",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_DRAFT"
+      },
+      "get": {
+        "description": "Ascending version order, at most 100 a page. Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant.",
+        "operationId": "ProgressionPoliciesController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the school progression policy versions",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_LIST"
+      }
+    },
+    "/api/v1/progression/policy-versions/{id}/approve": {
+      "post": {
+        "description": "Only a person the school named as an approver for progression.policy, never the drafter: APPROVER_NOT_NAMED_YET, APPROVER_NOT_NAMED, APPROVER_OWN_WORK or APPROVER_WORK_AUTHOR_UNKNOWN (403). No role or administrator grants it.",
+        "operationId": "ProgressionPoliciesController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressionPolicyApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The approved version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a drafted progression policy version",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_APPROVE"
+      }
+    },
+    "/api/v1/progression/policy-versions/{id}": {
+      "get": {
+        "description": "Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. A version outside the school reads as not found.",
+        "operationId": "ProgressionPoliciesController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one progression policy version of the school",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_READ"
+      }
+    },
     "/api/v1/university/faculties/{id}/versions": {
       "post": {
         "operationId": "UniversityFacultyVersionsController_createDraft",
@@ -321272,6 +321618,195 @@
           "created_at",
           "stages",
           "stages_complete"
+        ]
+      },
+      "ProgressionPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "reason_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "provenance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Half-open end date; omit or null for an open interval"
+          },
+          "rule_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "required_evidence": {
+            "maxItems": 100,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notice_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "appeal_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "reason_ref",
+          "evidence_ref",
+          "provenance_ref",
+          "intent_id",
+          "effective_from",
+          "rule_ref",
+          "required_evidence",
+          "notice_ref",
+          "appeal_ref"
+        ]
+      },
+      "ProgressionPolicyViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "superseded"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "rule_ref": {
+            "type": "string"
+          },
+          "required_evidence": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notice_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "appeal_ref": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "effective_from",
+          "effective_to",
+          "rule_ref",
+          "required_evidence",
+          "notice_ref",
+          "appeal_ref"
+        ]
+      },
+      "ProgressionPolicyApprovalDto": {
+        "type": "object",
+        "properties": {
+          "reason_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "provenance_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The approved version this one replaces; null when the school has none"
+          }
+        },
+        "required": [
+          "reason_ref",
+          "evidence_ref",
+          "provenance_ref",
+          "intent_id",
+          "base_version_id"
+        ]
+      },
+      "ProgressionPolicyPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressionPolicyViewDto"
+            }
+          },
+          "next_cursor": {
+            "type": "number",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "complete"
         ]
       },
       "InstitutionModelFacultyVersionCreateDto": {

@@ -50,6 +50,12 @@ import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dis
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
+import { RolesGuard } from '../../auth/roles.guard';
+import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
+import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
+import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';
+import { ReportCardDeliveryObservationController } from '../../record-boundaries/report-cards/report-card-delivery-observation.controller';
+import { ReportCardDeliveryPolicyController } from '../../record-boundaries/report-cards/report-card-delivery-policy.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -87,7 +93,15 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  // Wiring wave b. Grant proofs live in the named feature specs.
+  // Capability guard; the two writes also ask the school appointment authority.
+  | 'SecurityOperationsCapabilityGuard'
+  // In-handler: the school-named round approver (security.round_assignments).
+  | 'SecurityRoundApproverHandler'
+  // RolesGuard over record-boundary roles (no role holds them today), then the
+  // one-school scope and, to publish or observe, the school-named approver.
+  | 'ReportCardDeliveryRolesGuard';
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -104,13 +118,26 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  // Wiring wave b: work-order types and safety decisions 4, round assignments 4,
+  // report-card delivery 6 (measured).
+  SecurityOperationsCapabilityGuard: 4,
+  SecurityRoundApproverHandler: 4,
+  ReportCardDeliveryRolesGuard: 6,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// Wiring wave b adds 14 school-scoped routes: 119 -> 133 (measured).
+const CATALOGUED_TENANT_ROUTES = 133;
+
+const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
+  [
+    ReportCardDeliveryDraftController,
+    ReportCardDeliveryObservationController,
+    ReportCardDeliveryPolicyController,
+  ];
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -144,6 +171,15 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (guards.includes(SecurityOperationsCapabilityGuard))
+    return 'SecurityOperationsCapabilityGuard';
+  if (r.controller === SecurityRoundAssignmentsController)
+    return 'SecurityRoundApproverHandler';
+  if (
+    REPORT_CARD_DELIVERY_CONTROLLERS.includes(r.controller) &&
+    guards.includes(RolesGuard)
+  )
+    return 'ReportCardDeliveryRolesGuard';
   return 'NONE';
 }
 

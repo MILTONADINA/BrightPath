@@ -331,6 +331,9 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
+    // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;
+    // bound to the registered conflict class without renaming the emitted code.
+    [ErrorCode.STAFF_RECORD_ALREADY_EXISTS]: ErrorCode.SYNC_CONFLICT,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

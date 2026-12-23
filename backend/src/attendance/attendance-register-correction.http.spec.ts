@@ -358,6 +358,29 @@ describe('AC5: approved or published refuses until the approver reopens', () => 
     expect(world.register().status).toBe('approved');
   });
 
+  it.each([
+    ['a leader label with only a teacher grant', ID.TEACHING_HEAD],
+    ['an administrator of the sibling school', ID.SIBLING_HEAD],
+    ['an administrator grant with no approver role', ID.UNLABELLED_ADMIN],
+  ])('refuses %s', async (_who, actor) => {
+    world.register().status = 'approved';
+    await reopen(REOPEN, actor).expect(403);
+    expect(world.register().status).toBe('approved');
+    expect(world.reopenings()).toEqual([]);
+  });
+
+  it('gives an administrator one refusal for another school, tenant or id', async () => {
+    world.register().status = 'approved';
+    const sibling = await reopen(REOPEN, ID.SIBLING_HEAD).expect(403);
+    const missing = await post(
+      `/attendance/records/${ID.MISSING}/reopen`,
+      REOPEN,
+      ID.HEAD,
+    ).expect(403);
+    expect(missing.body).toEqual(sibling.body);
+    expect(world.register().status).toBe('approved');
+  });
+
   it('refuses a reopen with no reason, and one of a register that is not approved', async () => {
     await reopen({ intent_id: INTENT_2 }).expect(400);
     const res = await reopen(REOPEN).expect(409);

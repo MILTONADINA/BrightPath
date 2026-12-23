@@ -23,10 +23,16 @@ export const ID = {
   OTHER_TEACHER: 'b0000000-0000-4000-8000-000000000002',
   /** Teacher grant in the sibling school only. */
   SIBLING_TEACHER: 'b0000000-0000-4000-8000-000000000003',
-  /** Principal role row and teacher grant in SCHOOL, teaches in CLASS. */
+  /** Principal role row and school administrator grant in SCHOOL; teaches nothing. */
   HEAD: 'b0000000-0000-4000-8000-000000000004',
   /** Principal role row in SCHOOL with no grant at all. */
   LABEL_ONLY: 'b0000000-0000-4000-8000-000000000005',
+  /** Principal role row and teacher grant in SCHOOL, teaches in CLASS. */
+  TEACHING_HEAD: 'b0000000-0000-4000-8000-000000000006',
+  /** Principal role row in SCHOOL, administrator grant in the sibling only. */
+  SIBLING_HEAD: 'b0000000-0000-4000-8000-000000000007',
+  /** School administrator grant in SCHOOL, no approver role row. */
+  UNLABELLED_ADMIN: 'b0000000-0000-4000-8000-000000000008',
 };
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -93,12 +99,16 @@ interface Query {
 
 function seed(): Record<string, Row[]> {
   const past = new Date(Date.now() - DAY_MS);
-  const grant = (principal: string, organization: string): Row => ({
+  const grant = (
+    principal: string,
+    organization: string,
+    held = 'teacher',
+  ): Row => ({
     id: randomUUID(),
     tenant_id: ID.TENANT,
     principal_id: principal,
     organization_id: organization,
-    role: 'teacher',
+    role: held,
     scope_kind: 'SCHOOL',
     status: 'ACTIVE',
     effective_from: past,
@@ -122,7 +132,10 @@ function seed(): Record<string, Row[]> {
       grant(ID.TEACHER, ID.SCHOOL),
       grant(ID.OTHER_TEACHER, ID.SCHOOL),
       grant(ID.SIBLING_TEACHER, ID.SIBLING),
-      grant(ID.HEAD, ID.SCHOOL),
+      grant(ID.HEAD, ID.SCHOOL, 'school_administrator'),
+      grant(ID.TEACHING_HEAD, ID.SCHOOL),
+      grant(ID.SIBLING_HEAD, ID.SIBLING, 'school_administrator'),
+      grant(ID.UNLABELLED_ADMIN, ID.SCHOOL, 'school_administrator'),
     ],
     access_grant_revocations: [],
     organizations: [school(ID.SCHOOL), school(ID.SIBLING)],
@@ -132,6 +145,9 @@ function seed(): Record<string, Row[]> {
       role(ID.SIBLING_TEACHER, ID.SIBLING, 'teacher'),
       role(ID.HEAD, ID.SCHOOL, 'principal'),
       role(ID.LABEL_ONLY, ID.SCHOOL, 'principal'),
+      role(ID.TEACHING_HEAD, ID.SCHOOL, 'principal'),
+      role(ID.SIBLING_HEAD, ID.SCHOOL, 'principal'),
+      role(ID.UNLABELLED_ADMIN, ID.SCHOOL, 'teacher'),
     ],
     classes: [
       {
@@ -154,7 +170,7 @@ function seed(): Record<string, Row[]> {
       {
         id: 'head-subject',
         tenant_id: ID.TENANT,
-        teacher_id: ID.HEAD,
+        teacher_id: ID.TEACHING_HEAD,
         class_sections: { class_id: ID.CLASS, tenant_id: ID.TENANT },
       },
     ],

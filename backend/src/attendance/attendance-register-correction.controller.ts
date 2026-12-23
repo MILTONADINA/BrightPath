@@ -83,8 +83,10 @@ export class AttendanceRegisterCorrectionController {
     );
   }
 
+  // The school grant decides; the approver roles (INV-AUTHZ-037) narrow it.
   @Post(':id/reopen')
-  @UseGuards(RolesGuard)
+  @UseGuards(SchoolCapabilityGuard, RolesGuard)
+  @SchoolCapability('BP-ATTENDANCE-POLICY-001')
   @Roles(...ATTENDANCE_APPROVER_ROLES)
   @ApiOperation({
     summary:
@@ -100,13 +102,14 @@ export class AttendanceRegisterCorrectionController {
       'ATTENDANCE_CORRECTION_CONFLICT (details.register_status) or ATTENDANCE_INTENT_CONFLICT',
   })
   reopen(
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReopenRegisterDto,
   ) {
     return this.corrections.reopen(
       capturePrincipal(req),
       requestTenantId(req),
+      req.schoolCapabilityGrants ?? [],
       req.userRoles,
       id,
       dto,

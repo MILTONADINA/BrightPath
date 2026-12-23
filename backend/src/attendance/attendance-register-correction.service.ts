@@ -126,6 +126,7 @@ export class AttendanceRegisterCorrectionService {
   reopen(
     actorId: string,
     tenantId: string,
+    grants: readonly SchoolCapabilityGrant[],
     roles: string[] | undefined,
     recordId: string,
     dto: ReopenRegisterDto,
@@ -134,12 +135,10 @@ export class AttendanceRegisterCorrectionService {
       REGISTER_CORRECTIONS_FEATURE,
       REGISTER_CORRECTIONS_MIGRATION,
       async () => {
-        const organizationId = await resolveMutableAttendanceRecordLeaf(
-          this.prisma,
-          recordId,
+        const organizationId = await this.grantedRegisterSchool(
           tenantId,
-          actorId,
-          roles,
+          grants,
+          recordId,
         );
         // Who may approve this register may reopen it (INV-AUTHZ-037).
         await assertCanApproveAttendanceRecord(
@@ -158,5 +157,34 @@ export class AttendanceRegisterCorrectionService {
         );
       },
     );
+  }
+
+  /**
+   * The register's school, when the caller's grant covers it and its class is
+   * that school's. No capture grant: an approver need not teach the class. One
+   * refusal for a missing, foreign or other school's register.
+   */
+  private async grantedRegisterSchool(
+    tenantId: string,
+    grants: readonly SchoolCapabilityGrant[],
+    recordId: string,
+  ): Promise<string> {
+    const register = await this.prisma.attendance_records.findFirst({
+      where: { id: recordId, tenant_id: tenantId },
+      select: { organization_id: true, class_id: true },
+    });
+    const organizationId = register?.organization_id;
+    if (organizationId && grantsAt(grants, organizationId).length > 0) {
+      const ownClass = await this.prisma.classes.findFirst({
+        where: {
+          id: register.class_id ?? '',
+          tenant_id: tenantId,
+          organization_id: organizationId,
+        },
+        select: { id: true },
+      });
+      if (ownClass) return organizationId;
+    }
+    throw new ForbiddenException(ATTENDANCE_CAPTURE_NOT_GRANTED);
   }
 }

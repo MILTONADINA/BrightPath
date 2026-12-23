@@ -81,9 +81,10 @@ const COMPILED_BINDINGS = 3251;
 // Catalogue owner pass 1: two school-own reads and three manifest-gated
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
-// Self sign-up types six disabled bindings (169 -> 175); the four
-// commercial-policy routes have no register row and stay untyped.
-const TYPED_CATALOGUE_BINDINGS = 175;
+// Self sign-up types one disabled binding, the school standing read (169 -> 170);
+// the five ceremony routes and four commercial-policy routes have no register
+// row and stay untyped.
+const TYPED_CATALOGUE_BINDINGS = 170;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

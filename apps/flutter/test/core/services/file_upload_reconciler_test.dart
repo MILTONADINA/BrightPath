@@ -8,12 +8,11 @@ import 'package:brightpath/core/services/file_upload_models.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 /// R74 — when an offline-composed attachment upload is replayed on reconnect,
-/// the server `fileUrl` MUST be written back into the originating entity
-/// (chat message / avatar). Before the fix it was thrown away, orphaning the
-/// attachment at the dead local path. [FileUploadReconciler] is the write-back.
+/// the confirmed file MUST be written back into the originating entity, or the
+/// upload MUST say that it was not. [FileUploadReconciler] is the write-back.
 
-/// Records every POST/PATCH with its path + body so we can assert the server
-/// fileUrl actually lands on the right endpoint.
+/// Records every POST/PATCH with its path + body so we can assert what each
+/// write-back sends, and where.
 class _RecordingApiClient extends ApiClient {
   final List<({String method, String path, dynamic data})> calls = [];
 
@@ -144,30 +143,27 @@ void main() {
   });
 
   group('FileUploadReconciler — avatar', () {
-    test('PATCHes /users/me/profile with the server avatar url', () async {
-      final api = _RecordingApiClient();
-      await FileUploadReconciler(api).reconcile(
-        {'context': 'profile'},
-        result,
-      );
+    // The result of an upload carries a short-lived signed read URL. It is a
+    // credential: it is never stored as the avatar (feature 15 FR-007).
+    const signed = UploadResult(
+      fileUrl: 'https://project.supabase.co/storage/v1/object/sign/avatars/'
+          't/a.jpg?token=header.payload.signature',
+      fileId: 'file-avatar',
+    );
 
-      expect(api.calls, hasLength(1));
-      expect(api.calls.single.method, 'PATCH');
-      expect(api.calls.single.path, '/users/me/profile');
-      final body = api.calls.single.data as Map;
-      // Must use the snake_case key UpdateProfileDto whitelists. The backend
-      // ValidationPipe runs forbidNonWhitelisted, so camelCase `avatarUrl`
-      // would 400 and the offline-chosen avatar would never land (R74).
-      expect(body['avatar_url'], result.fileUrl);
-      expect(body.containsKey('avatarUrl'), isFalse);
-    });
+    for (final context in const ['profile', 'avatar']) {
+      test(
+          'a $context upload sends no signed URL and is reported as not saved, '
+          'not as done', () async {
+        final api = _RecordingApiClient();
 
-    test('avatar alias resolves to the same /users/me/profile write-back',
-        () async {
-      final api = _RecordingApiClient();
-      await FileUploadReconciler(api).reconcile({'context': 'avatar'}, result);
-      expect(api.calls.single.path, '/users/me/profile');
-    });
+        await expectLater(
+          FileUploadReconciler(api).reconcile({'context': context}, signed),
+          throwsA(isA<FileUploadReconcileException>()),
+        );
+        expect(api.calls, isEmpty);
+      });
+    }
   });
 
   group('FileUploadReconciler — unknown context', () {

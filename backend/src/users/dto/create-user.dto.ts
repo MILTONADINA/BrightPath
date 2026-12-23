@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   MaxLength,
 } from 'class-validator';
+import { IsNotCapabilityUrl } from '../../common/decorators/is-not-capability-url.decorator';
 
 export class CreateUserDto {
   // The profiles PK is a non-defaulted FK to the auth user (auth_users.id); the
@@ -64,5 +65,6 @@ export class UpdateUserDto {
   @IsOptional()
   @IsString()
   @MaxLength(2048)
+  @IsNotCapabilityUrl()
   avatar_url?: string;
 }

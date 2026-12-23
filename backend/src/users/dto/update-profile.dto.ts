@@ -6,6 +6,7 @@ import {
   MaxLength,
   IsUrl,
 } from 'class-validator';
+import { IsNotCapabilityUrl } from '../../common/decorators/is-not-capability-url.decorator';
 
 /**
  * DTO for updating user profile
@@ -34,6 +35,7 @@ export class UpdateProfileDto {
   })
   @IsOptional()
   @IsUrl({}, { message: 'Avatar URL must be a valid URL' })
+  @IsNotCapabilityUrl()
   avatar_url?: string;
 
   @ApiPropertyOptional({ description: 'Gender', example: 'female' })

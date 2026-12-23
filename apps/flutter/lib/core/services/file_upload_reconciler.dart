@@ -1,8 +1,9 @@
 import '../api/api_client.dart';
 import 'file_upload_models.dart';
 
-/// Writes the server [UploadResult.fileUrl] of an upload back into the entity
-/// that referenced the local file path (R74).
+/// Writes a confirmed upload back into the entity that referenced the local
+/// file path (R74). Only the file id is ever sent: [UploadResult.fileUrl] is a
+/// signed read capability and is never persisted (feature 15 FR-007).
 ///
 /// The same durable action runs in the foreground and on queued replay. This
 /// keeps completion independent of widget lifecycle and makes a retried action
@@ -26,7 +27,8 @@ class FileUploadReconcileException extends FileUploadNonRetryableException {
 /// Default reconciler. Dispatches on `opData['context']`:
 ///   - `message` / `chat_image` → POST /messages with the confirmed attachmentFileId
 ///     (idempotent by clientMessageId — the backend dedupes on it).
-///   - `profile` / `avatar`     → PATCH /users/me/profile with the avatar url.
+///   - `profile` / `avatar`     → refused: the profile stores a URL, and the only
+///     URL an upload has is a signed one.
 /// Unknown contexts are a no-op (the upload + confirm already persisted the file
 /// server-side; nothing local references it).
 class FileUploadReconciler {
@@ -42,7 +44,7 @@ class FileUploadReconciler {
         return _reconcileChatImage(opData, result);
       case 'profile':
       case 'avatar':
-        return _reconcileAvatar(result);
+        return _refuseAvatar();
       default:
         return Future<void>.value(); // nothing local to reconcile
     }
@@ -76,12 +78,12 @@ class FileUploadReconciler {
     );
   }
 
-  /// Sets the signed-in user's avatar to the freshly uploaded file URL.
-  /// Idempotent: PATCH to the same url is a no-op server-side.
-  Future<void> _reconcileAvatar(UploadResult result) async {
-    await _api.patch<Map<String, dynamic>>(
-      '/users/me/profile',
-      data: {'avatar_url': result.fileUrl},
-    );
-  }
+  /// No published operation attaches an uploaded file to a profile by id, so
+  /// the avatar is not saved. Saying so keeps the upload from being reported as
+  /// done when the profile did not change.
+  Future<void> _refuseAvatar() => Future<void>.error(
+        const FileUploadReconcileException(
+          'The file uploaded, but it could not be set as your profile photo.',
+        ),
+      );
 }

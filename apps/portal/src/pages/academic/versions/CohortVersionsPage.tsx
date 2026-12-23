@@ -30,8 +30,8 @@ import {
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
 import { CohortSupersedeAction } from './AcademicTransitionActions';
+import { CalendarVersionChoice } from './CalendarVersionChoice';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LEVEL_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 
 export default function CohortVersionsPage() {
@@ -67,13 +67,13 @@ export default function CohortVersionsPage() {
     setFormError(null);
     setMessage(null);
     const seats = Number(capacity);
-    if (!UUID.test(calendarVersionId.trim())) return setFormError('Enter the published calendar version id (UUID).');
+    if (!calendarVersionId) return setFormError('Choose the published calendar version.');
     if (!name.trim() || name.trim().length > 120) return setFormError('Enter a cohort name of up to 120 characters.');
     if (!LEVEL_CODE.test(levelCode.trim())) return setFormError('Enter the grade level code (letters, digits, _ or -).');
     if (!Number.isInteger(seats) || seats < 1 || seats > 5000) return setFormError('Enter a capacity from 1 to 5000.');
     publish.mutate({
       intent_id: intentId,
-      calendar_version_id: calendarVersionId.trim(),
+      calendar_version_id: calendarVersionId,
       name: name.trim(),
       level_code: levelCode.trim(),
       capacity: seats,
@@ -133,11 +133,7 @@ export default function CohortVersionsPage() {
           Publish a cohort
         </Typography>
         <Stack spacing={2} sx={{ maxWidth: 560 }}>
-          <TextField
-            label="Published calendar version (UUID)"
-            value={calendarVersionId}
-            onChange={(e) => setCalendarVersionId(e.target.value)}
-          />
+          <CalendarVersionChoice value={calendarVersionId} onChange={setCalendarVersionId} online={online} />
           <TextField label="Cohort name" value={name} onChange={(e) => setName(e.target.value)} />
           <TextField label="Grade level code" value={levelCode} onChange={(e) => setLevelCode(e.target.value)} />
           <TextField

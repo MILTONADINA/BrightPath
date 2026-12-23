@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
@@ -10,6 +10,8 @@ export interface TransitionField {
   value: string;
   multiline?: boolean;
   options?: Array<{ value: string; label: string }>;
+  /** A field that is chosen from a list the field itself reads, never typed. */
+  render?: (value: string, set: (next: string) => void, disabled: boolean) => ReactNode;
 }
 
 export interface TransitionProps {
@@ -76,17 +78,22 @@ function TransitionForm({ label, online, baseVersion, fields, newIntent, save, f
       <Stack spacing={2}>
         <Typography component="h3" variant="subtitle1">{label} — reviewed version {baseVersion}</Typography>
         <Typography variant="body2">A new version is appended. Historical references are kept.</Typography>
-        {fields.map((field) => (
-          <TextField key={field.name} label={field.label} value={values[field.name]}
-            multiline={field.multiline} minRows={field.multiline ? 3 : undefined}
-            select={Boolean(field.options)} disabled={pending || unconfirmed || Boolean(result)}
-            onChange={(event) => {
-              setValues({ ...values, [field.name]: event.target.value });
-              setIntent(newIntent());
-            }}>
-            {field.options?.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-          </TextField>
-        ))}
+        {fields.map((field) => {
+          const disabled = pending || unconfirmed || Boolean(result);
+          const set = (next: string) => {
+            setValues((current) => ({ ...current, [field.name]: next }));
+            setIntent(newIntent());
+          };
+          if (field.render) return <Box key={field.name}>{field.render(values[field.name], set, disabled)}</Box>;
+          return (
+            <TextField key={field.name} label={field.label} value={values[field.name]}
+              multiline={field.multiline} minRows={field.multiline ? 3 : undefined}
+              select={Boolean(field.options)} disabled={disabled}
+              onChange={(event) => set(event.target.value)}>
+              {field.options?.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+            </TextField>
+          );
+        })}
         {!admitted && <Alert severity="warning">This operation is no longer admitted. Your draft is kept.</Alert>}
         {error && <Alert severity={unconfirmed ? 'warning' : 'error'}>{error}</Alert>}
         {result ? (

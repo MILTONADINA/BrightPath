@@ -29,13 +29,17 @@ export interface OpenGrant {
   effective_from: Date;
 }
 
-/** Every unrevoked, unexpired grant matching `scope`, scheduled ones included. */
-export async function openGrants(
+/**
+ * Every unrevoked, unexpired grant matching `scope`, scheduled ones included,
+ * one keyset page at a time: a removal stops at no ceiling and holds no more
+ * than a page (FR-036, INV-TRUTH-006). Ending a row keeps its id, so the
+ * keyset stays stable while the caller writes.
+ */
+export async function* openGrantPages(
   tx: Prisma.TransactionClient,
   input: { tenantId: string; principalId: string; now: Date },
   scope: Prisma.access_grantsWhereInput,
-): Promise<OpenGrant[]> {
-  const open: OpenGrant[] = [];
+): AsyncGenerator<OpenGrant[]> {
   let after: string | null = null;
   for (;;) {
     const page: OpenGrant[] = await tx.access_grants.findMany({
@@ -61,18 +65,20 @@ export async function openGrants(
       orderBy: { id: 'asc' },
       take: PAGE,
     });
-    if (page.length === 0) return open;
-    const revoked = await tx.access_grant_revocations.findMany({
-      where: {
-        tenant_id: input.tenantId,
-        grant_id: { in: page.map((g) => g.id) },
-      },
-      select: { grant_id: true },
-      take: PAGE,
-    });
+    if (page.length === 0) return;
+    const revoked: { grant_id: string }[] =
+      await tx.access_grant_revocations.findMany({
+        where: {
+          tenant_id: input.tenantId,
+          grant_id: { in: page.map((g) => g.id) },
+        },
+        select: { grant_id: true },
+        take: PAGE,
+      });
     const gone = new Set(revoked.map((r) => r.grant_id));
-    open.push(...page.filter((g) => !gone.has(g.id)));
-    if (page.length < PAGE) return open;
+    const open = page.filter((g) => !gone.has(g.id));
+    if (open.length > 0) yield open;
+    if (page.length < PAGE) return;
     after = page[page.length - 1].id;
   }
 }
@@ -154,14 +160,18 @@ export async function assertAdministratorRemovable(
     actorId: canonicalPersonId(given.actorId),
     now: given.now,
   };
-  const held = await openGrants(tx, input, {
+  let held = false;
+  let live = false;
+  for await (const page of openGrantPages(tx, input, {
     scope_kind: 'SCHOOL',
     organization_id: input.organizationId,
     role: 'school_administrator',
-  });
-  if (held.length === 0) return;
-  if (held.some((g) => g.effective_from <= input.now))
-    await assertSchoolKeepsAdministrator(tx, input);
+  })) {
+    held = true;
+    live ||= page.some((g) => g.effective_from <= input.now);
+  }
+  if (!held) return;
+  if (live) await assertSchoolKeepsAdministrator(tx, input);
   await assertMayEndAdministrator(tx, input);
 }
 

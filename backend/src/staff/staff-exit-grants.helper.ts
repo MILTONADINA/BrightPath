@@ -25,7 +25,7 @@ import {
   endRoleGrants,
   EXIT_REASON as REASON,
   type OpenGrant,
-  openGrants,
+  openGrantPages,
 } from '../auth/principal-exit-role-grants.helper';
 import {
   appendNominationEnding,
@@ -150,6 +150,35 @@ async function holdWriters(
   await fenceAccessWrites(tx, input.tenantId, 'person', input.principalId);
 }
 
+/** Whether the leaver holds an administrator grant at a school, and live. */
+type Administrator = 'none' | 'scheduled' | 'live';
+
+/** Whether anything is open at the scope, and each school it is open at. */
+async function openAtSchools(
+  tx: Prisma.TransactionClient,
+  input: ExitGrantRemoval,
+  scope: Prisma.access_grantsWhereInput,
+): Promise<{ open: boolean; schools: Map<string, Administrator> }> {
+  let open = false;
+  const schools = new Map<string, Administrator>();
+  for await (const page of openGrantPages(tx, input, scope)) {
+    open = true;
+    for (const grant of page) {
+      if (!grant.organization_id) continue;
+      const known = schools.get(grant.organization_id) ?? 'none';
+      const found: Administrator =
+        grant.role !== 'school_administrator'
+          ? 'none'
+          : grant.effective_from <= input.now
+            ? 'live'
+            : 'scheduled';
+      const stronger = known === 'live' || found === 'none' ? known : found;
+      schools.set(grant.organization_id, stronger);
+    }
+  }
+  return { open, schools };
+}
+
 /** Ends every live or scheduled grant at the scope left; returns how many. */
 export async function endExitGrants(
   tx: Prisma.TransactionClient,
@@ -165,21 +194,15 @@ export async function endExitGrants(
       given.schools === 'ALL' ? 'ALL' : given.schools.map(canonicalSchoolId),
   };
   const scope = leftScope(input);
-  const before = await openGrants(tx, input, scope);
-  const schools = [
-    ...new Set(before.flatMap((g) => g.organization_id ?? [])),
-  ].sort();
-  await holdWriters(tx, input, schools);
-  if (before.length === 0) return 0;
+  const { open, schools } = await openAtSchools(tx, input, scope);
+  const ids = [...schools.keys()].sort();
+  await holdWriters(tx, input, ids);
+  if (!open) return 0;
   const store = createPrismaGrantStore(tx);
   let ended = 0;
-  for (const organizationId of schools) {
-    const administrator = before.filter(
-      (g) =>
-        g.organization_id === organizationId &&
-        g.role === 'school_administrator',
-    );
-    if (administrator.some((g) => g.effective_from <= input.now)) {
+  for (const organizationId of ids) {
+    const administrator = schools.get(organizationId);
+    if (administrator === 'live') {
       await assertSchoolKeepsAdministrator(tx, {
         tenantId: input.tenantId,
         organizationId,
@@ -187,7 +210,7 @@ export async function endExitGrants(
         now: input.now,
       });
     }
-    if (administrator.length > 0)
+    if (administrator !== 'none')
       await assertMayEndAdministrator(tx, {
         tenantId: input.tenantId,
         organizationId,
@@ -209,12 +232,13 @@ export async function endExitGrants(
       (grant) => !grant.role,
     );
   }
-  const rest = await openGrants(tx, input, scope);
-  const roleGrants = rest.filter((g) => g.role !== null);
-  await endRoleGrants(tx, input, roleGrants);
-  ended += roleGrants.length;
-  for (const open of rest.filter((g) => g.role === null)) {
-    if (await endOperationGrant(tx, store, input, open)) ended += 1;
+  for await (const page of openGrantPages(tx, input, scope)) {
+    const roleGrants = page.filter((g) => g.role !== null);
+    await endRoleGrants(tx, input, roleGrants);
+    ended += roleGrants.length;
+    for (const rest of page.filter((g) => g.role === null)) {
+      if (await endOperationGrant(tx, store, input, rest)) ended += 1;
+    }
   }
   return ended;
 }
@@ -256,10 +280,12 @@ export async function survivingTenantGrant(
   tx: Prisma.TransactionClient,
   input: { tenantId: string; principalId: string; now: Date },
 ): Promise<{ tenant_id: string; organization_id: string | null } | null> {
-  const [first] = await openGrants(tx, input, {
+  for await (const [first] of openGrantPages(tx, input, {
     effective_from: { lte: input.now },
-  });
-  return first
-    ? { tenant_id: input.tenantId, organization_id: first.organization_id }
-    : null;
+  }))
+    return {
+      tenant_id: input.tenantId,
+      organization_id: first.organization_id,
+    };
+  return null;
 }

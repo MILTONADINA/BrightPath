@@ -1,5 +1,7 @@
 import 'reflect-metadata';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Test } from '@nestjs/testing';
 import type { CatalogueEntry } from '../../common/release-operation-catalogue.helper';
@@ -19,6 +21,30 @@ const register = readFileSync(
   'utf8',
 );
 const rows = new Set(register.split('\n').map((line) => line.split(',')[3]));
+
+// Loads a module in its own process and lists what it requires while loading.
+// Type imports are erased before that, so only runtime imports are listed.
+const RECORD_REQUIRES = `
+require('ts-node/register/transpile-only');
+const Module = require('node:module');
+const target = require.resolve(process.argv[1]);
+const seen = [];
+const load = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (parent && parent.filename === target) seen.push(request);
+  return load.apply(this, [request, parent, isMain]);
+};
+require(target);
+process.stdout.write(JSON.stringify(seen));
+`;
+
+const runtimeImportsOf = (modulePath: string): unknown =>
+  JSON.parse(
+    execFileSync(process.execPath, ['-e', RECORD_REQUIRES, modulePath], {
+      cwd: join(__dirname, '../../..'),
+      encoding: 'utf8',
+    }),
+  );
 
 const fragment = (): readonly CatalogueEntry[] =>
   jest.requireActual<typeof import('./wave-j.entries')>('./wave-j.entries')
@@ -69,9 +95,19 @@ it('is empty, because this wave serves no HTTP route', () => {
   expect(fragment()).toEqual([]);
 });
 
-it('imports types only, so the catalogue checker could evaluate it', () => {
-  const source = readFileSync(join(__dirname, 'wave-j.entries.ts'), 'utf8');
-  expect(source.match(/^import (?!type ).*$/gm)).toBeNull();
+it('loads with no runtime import, so the catalogue checker could evaluate it', () => {
+  expect(runtimeImportsOf(join(__dirname, 'wave-j.entries.ts'))).toEqual([]);
+});
+
+it('would see a planted runtime import', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'wave-j-entries-'));
+  try {
+    const planted = join(directory, 'planted.js');
+    writeFileSync(planted, "require('node:path');\n");
+    expect(runtimeImportsOf(planted)).toEqual(['node:path']);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 it('reports a planted entry: unserved, unknown row, boot rule, admitted', () => {

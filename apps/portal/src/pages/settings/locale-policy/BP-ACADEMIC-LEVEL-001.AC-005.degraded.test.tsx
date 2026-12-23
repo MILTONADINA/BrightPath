@@ -27,6 +27,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import LevelStructuresPage from './LevelStructuresPage';
+import { queryClient as appQueryClient } from '@/lib/queryClient';
 import { OFFLINE_NOTICE } from './LocalePolicyScreenState';
 
 const envelope = <T,>(data: T) => ({ data: { success: true, data } });
@@ -198,6 +199,109 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     expect(await screen.findByText(/In force on|No level structure version is in force/)).toBeInTheDocument();
     await waitFor(() => expect(mockGet.mock.calls.length).toBeGreaterThan(readsBeforeReconnect));
     expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  const IN_FORCE_URL = '/academic/level-structures/in-force';
+  const CLAIM = /In force on|No level structure version is in force|Version 1 — In force/;
+  const CHECKING = 'Checking which version is in force today…';
+  const inForce = (version: typeof CREATED | null) => envelope({ on_date: '2027-02-01', version });
+  const list = () => envelope({ data: [CREATED], meta: { nextCursor: null, complete: true } });
+  /** One stored version; the list and the in-force read answer as given. */
+  function stored(answer: () => Promise<unknown>, rows: () => Promise<unknown> = () => Promise.resolve(list())) {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/settings/locale-policy') return Promise.resolve(envelope(VIEW));
+      return url === IN_FORCE_URL ? answer() : rows();
+    });
+  }
+  const goOffline = () => {
+    setOnline(false);
+    act(() => window.dispatchEvent(new Event('offline')));
+  };
+  const goOnline = () => {
+    setOnline(true);
+    act(() => window.dispatchEvent(new Event('online')));
+  };
+  /** The application's own query defaults (a 5 minute stale time). */
+  function renderAsTheApp() {
+    const client = new QueryClient({ defaultOptions: appQueryClient.getDefaultOptions() });
+    return render(
+      <QueryClientProvider client={client}>
+        <LevelStructuresPage />
+      </QueryClientProvider>,
+    );
+  }
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online within the stale time: nothing is current until a new read answers', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderAsTheApp();
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    goOffline();
+    const answers: Array<() => void> = [];
+    const later = (value: unknown) => () => new Promise((resolve) => answers.push(() => resolve(value)));
+    stored(later(inForce(null)), later(list()));
+    goOnline();
+    expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
+    expect(screen.getByText(CHECKING)).toBeInTheDocument();
+    await act(async () => answers.forEach((answer) => answer()));
+    expect(await screen.findByText(/No level structure version is in force on/)).toBeInTheDocument();
+    expect(screen.getByText('Version 1 — In force')).toBeInTheDocument();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online and the re-read fails: no cached claim, the cause and a retry', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderAsTheApp();
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    goOffline();
+    mockGet.mockRejectedValue(refusal(503, 'INTERNAL'));
+    goOnline();
+    expect(await screen.findByRole('button', { name: 'Reload the list' }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
+  });
+
+  it('[INV-AUTHZ-321 INV-TRUTH-001] a slow in-force read shows a pending state and no answer', async () => {
+    stored(() => new Promise(() => undefined));
+    renderScreen();
+    expect(await screen.findByText(CHECKING)).toBeInTheDocument();
+    expect(screen.queryByText(/In force on|No level structure version is in force/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['denied', 403, 'AUTH_FORBIDDEN', /You do not have permission/],
+    ['refused by the release', 404, 'RELEASE.OPERATION.DISABLED', /not available for your school yet/],
+    ['failing', 500, 'INTERNAL', /Something went wrong/],
+  ])('[INV-AUTHZ-321 INV-TRUTH-001] an in-force read that is %s names the cause and offers a retry', async (_name, status, code, cause) => {
+    const user = userEvent.setup();
+    let fails = true;
+    stored(() => (fails ? Promise.reject(refusal(status, code)) : Promise.resolve(inForce(CREATED))));
+    renderScreen();
+    expect(await screen.findByText(cause)).toBeInTheDocument();
+    expect(screen.queryByText(/In force on|No level structure version is in force/)).not.toBeInTheDocument();
+    fails = false;
+    await user.click(screen.getByRole('button', { name: 'Check in force again' }));
+    expect(await screen.findByText(/In force on 2027-02-01/)).toBeInTheDocument();
+    expect(screen.queryByText(cause)).not.toBeInTheDocument();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a list refused after reconnect keeps none of the versions', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderScreen();
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    goOffline();
+    mockGet.mockRejectedValue(refusal(403, 'AUTH_FORBIDDEN'));
+    goOnline();
+    await screen.findByRole('button', { name: 'Reload the list' });
+    expect(screen.queryByRole('button', { name: /Supersede level structure/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a save is indeterminate, never "not saved"', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValueOnce(refusal(502, 'INTERNAL'));
+    renderScreen();
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: SAVE }));
+    expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
+    expect(screen.queryByText(/was not saved/)).not.toBeInTheDocument();
   });
 
   it.each([

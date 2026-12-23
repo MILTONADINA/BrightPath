@@ -751,7 +751,7 @@
       "table": "asset_scan_intents",
       "field": "quantity",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/journeys/asj-scan-intents.service.ts:134"
+      "serializer": "backend/src/assets/journeys/asj-scan-intents.service.ts:136"
     },
     {
       "model": "assets",

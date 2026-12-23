@@ -405,12 +405,19 @@ describe('AttendanceSessionsService', () => {
         created_at: new Date('2026-03-20T08:00:00Z'),
       });
 
-      const result = await service.createSession(
-        'teacher-a',
-        'sec-subject',
-        '2026-03-20',
-        ['teacher'],
-      );
+      // 01:00 on the 21st in Nairobi, still the 20th in UTC.
+      jest.useFakeTimers().setSystemTime(new Date('2026-03-20T22:00:00Z'));
+      let result: { id: string };
+      try {
+        result = await service.createSession(
+          'teacher-a',
+          'sec-subject',
+          '2026-03-20',
+          ['teacher'],
+        );
+      } finally {
+        jest.useRealTimers();
+      }
 
       expect(result.id).toBe('session-subject');
       expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith({
@@ -423,7 +430,7 @@ describe('AttendanceSessionsService', () => {
           },
           OR: [
             { effective_to: null },
-            { effective_to: { gte: expect.any(Date) } },
+            { effective_to: { gte: new Date('2026-03-21T00:00:00.000Z') } },
           ],
         },
         select: { id: true },

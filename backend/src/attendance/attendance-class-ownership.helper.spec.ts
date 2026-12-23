@@ -173,15 +173,24 @@ describe('assertCanMarkClass', () => {
       },
     });
 
-    await expect(
-      assertCanMarkClass(
-        prisma,
-        'subject-teacher-late',
-        'class-tag',
-        'tenant-tag',
-        ['teacher'],
-      ),
-    ).resolves.toBeUndefined();
+    // A school three hours ahead of UTC, at an instant when its day differs.
+    (prisma as any).tenants = {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    };
+    jest.useFakeTimers().setSystemTime(new Date('2026-03-10T22:00:00Z'));
+    try {
+      await expect(
+        assertCanMarkClass(
+          prisma,
+          'subject-teacher-late',
+          'class-tag',
+          'tenant-tag',
+          ['teacher'],
+        ),
+      ).resolves.toBeUndefined();
+    } finally {
+      jest.useRealTimers();
+    }
     expect((prisma as any).class_subjects.findFirst).toHaveBeenCalledWith({
       where: {
         tenant_id: 'tenant-tag',
@@ -189,7 +198,7 @@ describe('assertCanMarkClass', () => {
         class_sections: { class_id: 'class-tag', tenant_id: 'tenant-tag' },
         OR: [
           { effective_to: null },
-          { effective_to: { gte: expect.any(Date) } },
+          { effective_to: { gte: new Date('2026-03-11T00:00:00.000Z') } },
         ],
       },
       select: { id: true },

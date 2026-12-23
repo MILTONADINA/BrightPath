@@ -754,9 +754,19 @@ describe('BP-ACADEMIC-ASSIGNMENT-001 FR-002: an ended subject assignment writes 
     jest.restoreAllMocks();
   });
 
-  async function send(effectiveTo: Date | null, path: string, body: object) {
+  async function send(
+    effectiveTo: Date | null,
+    path: string,
+    body: object,
+    zone = 'UTC',
+  ) {
     const { db, prisma, facade, operations } = world();
-    db.access_grants.rows.push(grant(SUBJECT_TEACHER, 'org-A'));
+    Object.assign(db.tenants.rows[0], { timezone: zone });
+    db.access_grants.rows.push({
+      ...grant(SUBJECT_TEACHER, 'org-A'),
+      // Current at the fixed instants of the zone cases too.
+      effective_from: new Date('2026-01-01T00:00:00Z'),
+    });
     db.user_roles.rows.push({
       tenant_id: T,
       user_id: SUBJECT_TEACHER,
@@ -871,6 +881,32 @@ describe('BP-ACADEMIC-ASSIGNMENT-001 FR-002: an ended subject assignment writes 
     expect(response.status).toBe(403);
     untouched(db);
   });
+
+  // The assignment ends on 2026-03-10. At each instant the school's calendar
+  // day and the UTC day differ, so only the school's day answers both.
+  it.each([
+    ['its last day in Los Angeles, the day after in UTC', 'America/Los_Angeles', '2026-03-11T02:00:00Z', 201],
+    ['the day after in Nairobi, its last day in UTC', 'Africa/Nairobi', '2026-03-10T22:00:00Z', 403],
+  ])(
+    'BP-ACADEMIC-ASSIGNMENT-001 FR-002: both writes answer by the school day: %s',
+    async (_name, zone, instant, status) => {
+      // Only the clock is faked; the server's timers run as they are.
+      jest.useFakeTimers({
+        now: new Date(instant),
+        doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'hrtime', 'performance'],
+      });
+      try {
+        const end = new Date('2026-03-10T00:00:00Z');
+        const day = '2026-03-09';
+        const legacy = await send(end, '/attendance/records', { class_id: ID.clsA1, date: day }, zone);
+        expect(legacy.response.status).toBe(status);
+        const sync = await send(end, '/sync/intents', upsert(payload({ date: day })), zone);
+        expect(sync.response.status).toBe(status);
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
 
   it('BP-ACADEMIC-ASSIGNMENT-001 FR-002: POST /sync/intents/batch refuses it per item', async () => {
     const { response, db } = await send(yesterday, '/sync/intents/batch', {

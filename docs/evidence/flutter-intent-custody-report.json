@@ -1,5 +1,5 @@
 {
-  "verdict": "DONE (host tests; no device proof; independent verifier still to run)",
+  "verdict": "DONE (host tests; no device proof; independent verifier still to run). JOIN: added one method, SyncQueueManager.purgeCounted, to apps/flutter/lib/core/offline/sync_queue_scoped_ops.dart (no existing method changed); the conflict-modes builder may also touch the queue",
   "base": "44978dfb4c",
   "branch": "fix/flutter-intent-custody-20261222",
   "items": {
@@ -7,7 +7,9 @@
     "owner-scoped custody helper for typed work (count by state, purge one owner)": "FULLY CODED",
     "sign-out counts typed intents and typed outbox rows": "FULLY CODED",
     "purge of unsynced typed rows only after a confirmed count": "FULLY CODED",
-    "Sync first recounts with the sign-out rule": "FULLY CODED"
+    "Sync first recounts with the sign-out rule": "FULLY CODED",
+    "legacy queue: sign-out purges only the counted operations (CTO round 2)": "FULLY CODED",
+    "plain-words notice when unsent work cannot be counted (CTO round 2)": "FULLY CODED (English only)"
   },
   "spec_map": [
     {
@@ -31,73 +33,88 @@
       "clause": "ADR-012 section 7.1; FR-023",
       "test": "apps/flutter/test/core/auth/intent_custody_sign_out_test.dart :: AC3 (two tests)",
       "red": "Expected: [11, 2, 4]  Actual: [1, 0, 0] ; Expected: <1>  Actual: <null>",
-      "green": "00:00 +9: All tests passed!",
+      "green": "00:01 +10: All tests passed!",
       "code": "apps/flutter/lib/core/offline/intent/intent_owner_custody.dart, core/auth/unsynced_intent_count.dart, core/auth/native_logout.dart, core/auth/auth_sign_out.dart"
     },
     {
       "criterion": "AC4",
       "clause": "ADR-012 section 7.1; FR-023",
-      "test": "intent_custody_sign_out_test.dart :: AC4 (six tests); intent_custody_sync_first_test.dart :: AC4 (five tests)",
-      "red": "Expected: LogoutStatus.cancelled  Actual: LogoutStatus.revocationPending ; Expected: null  Actual: <true>  discard confirmed without a choice (three sync-first tests); drain-failed-early test added after the code, red by mutant M8",
-      "green": "00:00 +9: All tests passed! ; 00:01 +5: All tests passed!",
+      "test": "intent_custody_sign_out_test.dart :: AC4; intent_custody_sync_first_test.dart :: AC4",
+      "red": "Expected: LogoutStatus.cancelled  Actual: LogoutStatus.revocationPending ; Expected: null  Actual: <true>  discard confirmed without a choice; drain-failed-early test added after the code, red by mutant M8",
+      "green": "00:01 +10: All tests passed! ; 00:01 +5: All tests passed!",
       "code": "intent_owner_custody.dart, auth_sign_out.dart, features/auth/widgets/logout_prompt.dart"
+    },
+    {
+      "criterion": "AC4 legacy queue (round 2)",
+      "clause": "ADR-012 section 7.1",
+      "test": "intent_custody_queue_race_test.dart (two tests); intent_custody_purge_counted_test.dart (three tests: exactly the named ids, foreign user or tenant id ignored, all-or-nothing on a failed write)",
+      "red": "Expected: ['late', 'other']  Actual: ['other'] ; Expected: ['late']  Actual: [] ; Expected: <2>  Actual: <0> (no-op stub) ; Expected: throws anything  Actual: emitted <0>",
+      "green": "00:00 +2: All tests passed! ; 00:00 +3: All tests passed!",
+      "code": "core/offline/sync_queue_scoped_ops.dart (purgeCounted), core/auth/auth_sign_out.dart"
     },
     {
       "criterion": "AC5",
       "clause": "ADR-012 section 7.1; FR-023",
-      "test": "intent_custody_sign_out_test.dart :: AC5 an unreadable typed count discards nothing",
-      "red": "Expected: false  Actual: <true> (and M6, typed read error swallowed: KILLED)",
-      "green": "00:00 +9: All tests passed!",
-      "code": "auth_sign_out.dart, native_logout.dart"
+      "test": "intent_custody_sign_out_test.dart :: AC5 (two tests); intent_custody_kept_notice_test.dart (two tests)",
+      "red": "Expected: false  Actual: <true> (round 1) ; Expected: [false]  Actual: [] ; Expected: cancelled  Actual: revocationPending ; Found 0 widgets with the notice text",
+      "green": "00:01 +10: All tests passed! ; 00:01 +2: All tests passed!",
+      "code": "auth_sign_out.dart, native_logout.dart, unsynced_intent_count.dart, features/auth/widgets/logout_prompt.dart"
     },
     {
       "criterion": "AC6",
       "clause": "Brief AC6 (cached reads still wiped, no assertion removed)",
       "test": "AC1 test (cached student wiped) and the existing auth tests",
       "red": "mutant M10, wipe deletes no cached table: KILLED (AC1 test fails)",
-      "green": "19 files, 0 failing (run one file at a time at 990df7206d)",
+      "green": "22 files, 0 failing (run one file at a time); test/core/sync/sync_queue_test.dart +13",
       "code": "auth_offline_wipe.dart"
     }
   ],
-  "mutation_proofs": "M1 to M10 all KILLED; M7's first anchor did not match the formatted source, was reported INVALID and rerun",
+  "mutation_proofs": "Round 1: M1 to M10 all KILLED (M7's first anchor did not match the formatted source, was reported INVALID and rerun). Round 2: N1 to N7 all KILLED",
   "analyze": "flutter analyze: No issues found!",
-  "commits": ["8711137c84", "990df7206d"],
+  "commits": ["8711137c84", "990df7206d", "366b7fdb7c", "b631f88147", "4e83f23131"],
   "lane_additions_approved_by_cto": [
     "apps/flutter/lib/features/auth/widgets/logout_prompt.dart",
-    "apps/flutter/test/features/auth/f8_sync_first_offer_test.dart"
+    "apps/flutter/test/features/auth/f8_sync_first_offer_test.dart",
+    "apps/flutter/lib/core/offline/sync_queue_scoped_ops.dart (one added method)"
   ],
-  "fixture_changes": "f8_sync_first_offer_test.dart: in-memory database provider and a no-op init() on the stub queue (it is already empty and must not reach the secure-storage channel). No assertion changed.",
-  "fail_safe_note": "Intended: when the typed count cannot be read nothing is discarded. During Sync first the prompt then does not confirm and keeps the count it showed; pinned by 'a typed count that cannot be read after Sync first is not a confirmation'. The person can still press Log out, which deletes only the rows counted before. When unreadable at the start of sign-out there is no prompt, the session ends and all work is kept; pinned by AC5. The person is not told the work was kept.",
+  "fixture_changes": "f8_sync_first_offer_test.dart: in-memory database provider and a no-op init() on the stub queue. No assertion changed.",
+  "assertion_changed_in_a_test_written_this_round": "intent_custody_sign_out_test.dart AC5 (added in round 1, not yet merged) asserted that no prompt is shown when the count is unreadable; round 2 requires the notice, so it now asserts the person is told and that their yes discards nothing",
+  "fail_safe_note": "Intended: when a store cannot be read nothing is discarded. At sign-out start the person now sees a notice with Cancel and Log out. During Sync first the prompt does not confirm and keeps the count it showed; pinned by 'a typed count that cannot be read after Sync first is not a confirmation'. Log out there deletes only the rows counted before.",
+  "cto_decisions": [
+    "Conduct drafts stay as the spec has them: FR-018 purges them at session end because they are sensitive records on shared phones. The 'never without confirmation' rule covers work the person expects to be sent, not those drafts",
+    "Later piece, NOT built here, and the answer to ADR-012 open question O10: kept unsent work stays sealed to its owner; only that same person's next sign-in on the phone may send it, after being shown the count and choosing send or discard; it is never readable by another person; unsent work older than 14 days is purged with a notice at that person's next sign-in"
+  ],
   "picks_for_the_owner": [
-    "A confirmation covers only the typed rows that were counted; a row written after the count survives",
-    "Without a confirmation a purge removes only settled rows (committed intents, done outbox rows)",
+    "A confirmation covers only the rows that were counted, typed and legacy; a row written after the count survives",
+    "Without a confirmation a typed purge removes only settled rows (committed intents, done outbox rows)",
     "An involuntary loss keeps every offline_intents row, settled ones and other owners included",
     "A pending or locked outbox row whose effect may have started counts as indeterminate, not unsent",
-    "Kept intents are stale-generation fenced after the next sign-in: never sent until O10, counted at sign-out, removed only by a confirmed sign-out"
+    "A legacy operation whose id is replaced by reconciliation after the count is kept, even after a confirmed discard"
   ],
   "questions_for_the_owner": [
-    "How long may unsynced work of a signed-out or lost session stay on a shared phone, and may the next sign-in of the same person send it (ADR-012 open question O10)?",
-    "Conduct drafts are destroyed on every session end without a count or confirmation (specified by FR-018 / US-60.8). Does 'unsynced typed work is never destroyed without confirmation' apply to them?"
+    "How long may unsynced work of a signed-out or lost session stay on a shared phone, and may the next sign-in of the same person send it (ADR-012 open question O10)? ANSWERED by the CTO: see cto_decisions"
   ],
   "other_paths_that_can_discard_unsynced_work": [
-    "Conduct drafts (core/offline/conduct_draft_custody.dart): involuntary loss (auth_session_events.dart:48), rejected refresh (auth_hydration.dart:61), other-user sign-in (auth_hydration.dart:108), school switch (auth_hydration.dart:120) and explicit sign-out. Never counted or confirmed. Specified behaviour; not changed",
-    "Legacy queue race (auth_sign_out.dart wipeLocal, queue.purgeOwner): deletes every operation of the owner, including one enqueued after the count, during push unregister, remote logout or provider sign-out. Same when the count was zero and no prompt was shown. Not changed: outside this brief",
+    "Conduct drafts: every session end. Decided: stays (FR-018)",
+    "wipeOfflineData(purgeOwnerQueue: true) (auth_offline_wipe.dart _purgeOwnerQueue) still purges every legacy operation of the owner; no production caller passes true, existing tests do",
     "Local store key loss (core/database/local_store_recovery.dart): foreground startup erases the store without asking and shows a notice afterwards; the rows are already unreadable (ADR-011 decision 6)",
     "PlacementLogCustody deviceRevoked calls purgeAll without confirmation; no production caller of the placement custody provider was found"
   ],
   "what_the_other_owners_must_add": [
-    "Regeneration owner: scripts/masterpiece/reachable_files.json lists the auth and intent files; the new apps/flutter/lib/core/offline/intent/intent_owner_custody.dart is not added"
+    "Join: scripts/masterpiece/reachable_files.json line for apps/flutter/lib/core/offline/intent/intent_owner_custody.dart",
+    "Localization owner: the notice title and body in logout_prompt.dart are English literals; ARB keys are needed for the other locales"
   ],
   "not_proven_titles_now_removable": [],
   "not_done": [
     "Device proof: none. Production uses RefusingIntentSealer, so no typed intent is retained in a release runtime today",
     "Whole Flutter suite, coverage floor and integration tests (VERIFICATION.md F2 to F4): not run",
     "verification-gatekeeper: not invoked (a builder starts no agents); the advisor was rate-limited",
-    "Some early red/green runs passed several test files in one command; the final covering run was one file at a time"
+    "Owner re-sign-in send or discard and the 14-day purge: decided, not built"
   ],
   "lessons": [
     "Lanes were narrower than the callers of the changed count: logout_prompt.dart recounted the legacy queue only",
     "A stub queue that inherits init() hangs silently in a widget test once a caller loads it",
-    "A formatter hook rewrites files after a Write, so mutation anchors must be checked for exactly one match"
+    "A formatter hook rewrites files after a Write, so mutation anchors must be checked for exactly one match",
+    "The copied checkout had a broken commit-graph chain after fetch; rebuilt, git fsck then clean"
   ]
 }

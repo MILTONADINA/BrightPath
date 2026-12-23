@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { IssueResearchResultDto } from './dto/university-research-result.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchResultView } from './dto/university-research-examination-response.dto';
 
 /**
@@ -38,6 +39,7 @@ export class UniversityResearchResultController {
 
   @Post(':id/results')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Issue an immutable, source-bound research result (graduate board)',

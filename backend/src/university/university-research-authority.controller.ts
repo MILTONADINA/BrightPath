@@ -24,6 +24,7 @@ import {
   ResearchAuthorityStatusQueryDto,
 } from './dto/university-research-authority.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 
 /**
  * UniversityResearchAuthorityController - FR-001 / FR-002. Read-only pending
@@ -39,6 +40,7 @@ export class UniversityResearchAuthorityController {
 
   @Get(':id/authority-status')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Per-action authority verdicts naming the missing decision (supervisor relationship)',

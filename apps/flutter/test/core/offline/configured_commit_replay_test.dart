@@ -38,6 +38,7 @@ SyncOperation _op() => attendanceConfiguredCommitOperation(
     );
 
 Map<String, Object?> _viewJson(String intentId) => {
+      'pagination': 'LIVE_KEYSET',
       'commit_id': '33333333-3333-4333-8333-333333333333',
       'session_id': _session,
       'intent_id': intentId,
@@ -47,7 +48,13 @@ Map<String, Object?> _viewJson(String intentId) => {
       'entry_count': 2,
       'status': 'committed',
       'committed_at': '2026-11-22T08:00:00.000Z',
+      'committed_by': {
+        'person_id': 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        'display_name': 'Amina Otieno',
+      },
       'marks': {
+        'pagination': 'LIVE_KEYSET',
+        'paging_mode': 'LIVE_KEYSET',
         'data': <Object?>[],
         'meta': {'limit': 1, 'hasMore': true, 'nextCursor': _a},
       },
@@ -144,8 +151,7 @@ void main() {
     });
 
     test('confirmation read lost after sending is indeterminate', () async {
-      final port = _FakePort()
-        ..reads.addAll([() => null, () => throw _dio()]);
+      final port = _FakePort()..reads.addAll([() => null, () => throw _dio()]);
       await expectLater(
         replayConfiguredCommit(port, _op()),
         throwsA(isA<ConfiguredCommitUnconfirmed>()),

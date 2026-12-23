@@ -11,6 +11,7 @@ import 'local_store_files.dart';
 import 'local_store_key.dart';
 import 'local_store_open.dart';
 import 'offline_operation_records_table.dart';
+import 'pulled_rows_table.dart';
 import 'tables.dart';
 import '../../features/tvet_placement/data/placement_log_tables.dart';
 import 'daos/attendance_dao.dart';
@@ -46,6 +47,8 @@ part 'app_database.g.dart';
     OfflineIntents,
     SyncPullCheckpoints,
     OfflineDatasetDescriptors,
+    PulledRows,
+    PulledCopyStates,
   ],
   daos: [
     AttendanceDao,
@@ -61,9 +64,10 @@ part 'app_database.g.dart';
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
+
   /// Increment with any table change and add a step in [migration].
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,11 +111,15 @@ class AppDatabase extends _$AppDatabase {
                 // A stored row predates capture: it gets an empty generation,
                 // which the drain treats as unprovable (never dispatched).
                 columnTransformer: {
-                  offlineOperationRecords.captureGeneration:
-                      const Constant(''),
+                  offlineOperationRecords.captureGeneration: const Constant(''),
                 },
               ),
             );
+          }
+          // Feature 57 FR-016: the pulled-row projection; empty until approved.
+          if (from < 10) {
+            await m.createTable(pulledRows);
+            await m.createTable(pulledCopyStates);
           }
         },
       );
@@ -171,6 +179,7 @@ class AppDatabase extends _$AppDatabase {
     }
     return database;
   }
+
   static QueryExecutor _encryptedConnection(File file, Uint8List key) =>
       NativeDatabase.createInBackground(
         file,

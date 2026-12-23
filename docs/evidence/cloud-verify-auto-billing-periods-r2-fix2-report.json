@@ -1,0 +1,156 @@
+{
+  "verdict": "FIX",
+  "head": "d366ff9af35dee758c8ccda38d7aa4c1d64f6ad9",
+  "verdict_line": "FIX: F1, F2, F3, F4 and F5 are not fixed (all five reproduced at this head; the repair report also marks them left). F6 is fixed, with tests that fail when the repair is removed. No new blocking finding. Nothing is wired or admitted.",
+  "numbering": "F<n> is the n-th entry of the findings array in the fix1 verifier report, as the repair brief numbers them. In round-1 ids: F1=F1, F2=F4, F3=F6, F4=F9, F5=F10, F6=the new money finding from the round-1 F2 repair.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "temporary spec zz-verifier-probe.spec.ts (the handoff harness plus probes; in-memory billing fixture, term price, calendar published from 2026-01-05, trial end 2026-01-31), then removed: pnpm --filter backend exec jest src/platform-billing/zz-verifier-probe.spec.ts -t PROBES --maxWorkers=2",
+      "last_line": "PROBE F1 {\"early\":\"BILLING_TERM_CALENDAR_UNPUBLISHED\",\"tick\":\"BILLING_TERM_CALENDAR_UNPUBLISHED\",\"periods\":0,\"standing\":\"read_only\"}",
+      "test_for_the_repair": "none: there is no repair"
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "same temporary spec: prepare the trial payment with 1 learner, raise the roster to 2000, open the period at the trial end",
+      "last_line": "PROBE F2 {\"samePeriod\":true,\"countCalls\":1,\"chargedMinor\":\"10000\",\"rosterNow\":2000,\"rateMinor\":\"200\"}",
+      "test_for_the_repair": "none: there is no repair. At the current roster the charge would be 400000."
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "same temporary spec: the billing account is bound to another school of the subscription (stubbed account row)",
+      "last_line": "PROBE F3 {\"open\":\"BILLING_SCHOOL_SUBSCRIPTION_CONFLICT\",\"refresh\":\"BILLING_SCHOOL_SUBSCRIPTION_CONFLICT\",\"periods\":0}",
+      "test_for_the_repair": "none: there is no repair. The account table still has subscription_id as its primary key (20261222194000_platform_billing_period_snapshots.sql:22) and billing-period.store.ts:39-40 refuses a second school."
+    },
+    {
+      "finding": "F4",
+      "result": "FAIL",
+      "command": "same temporary spec: real feature-93 renewal and collection services over their in-memory fixture, pay period 2 and then period 1",
+      "last_line": "PROBE F4 {\"afterNewer\":\"2026-03-01T00:00:00.000Z\",\"afterOlder\":\"2026-02-01T00:00:00.000Z\"}",
+      "test_for_the_repair": "none: there is no repair. The builder gives a diff for the out-of-lane file under owner_must_add; it was not applied or re-run here."
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "same temporary spec: trial lapses unpaid, a second period opens, the school pays the current one (2026-02-28 to 2026-03-31) on 2026-03-05",
+      "last_line": "PROBE F5 {\"periods\":2,\"paidCurrent\":\"resolved\",\"current\":[\"2026-02-28T00:00:00.000Z\",\"2026-03-31T00:00:00.000Z\"],\"standing\":\"read_only\"}",
+      "test_for_the_repair": "none: there is no repair"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/platform-billing/billing-canonical-handoff.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-repair.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests: 12 passed, 12 total ; Tests: 13 passed, 13 total",
+      "with_repair_removed": "both product files at 8d3cde52: 'Tests: 6 failed, 6 passed, 12 total' and 'Tests: 2 failed, 11 passed, 13 total'; then restored byte for byte"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/platform-billing/billing-period.store.ts",
+      "line": 114,
+      "severity": "HIGH",
+      "what": "F1: the term calendar is still matched on the exact start, so a term-billed school leaving a trial inside a term cannot be billed and is read_only. Left for an owner money-rule decision."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+      "line": 37,
+      "severity": "HIGH",
+      "what": "F2: preparing a trial early payment still freezes count and price, paid or not. Left for an owner money-rule decision."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/platform-billing/billing-period.store.ts",
+      "line": 40,
+      "severity": "MEDIUM",
+      "what": "F3: only one school of a tenant can be billed. Left for an owner decision."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/subscriptions/lifecycle/saas-collection.service.ts",
+      "line": 165,
+      "severity": "MEDIUM",
+      "what": "F4: paying an older period after a newer one still moves current_period_end backwards. The file is outside the builder lane; the other repair form needs an allocation rule."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/platform-billing/billing-standing.helper.ts",
+      "line": 32,
+      "severity": "MEDIUM",
+      "what": "F5: a lapsed trial school that pays the current period stays read_only. Left for an owner decision."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/platform-billing/billing-payment.helper.ts",
+      "line": 48,
+      "severity": "MEDIUM",
+      "what": "Side effect of the F6 repair, disclosed by the builder. A hand settlement with no reference made with other money (for example a bank transfer), followed by a real provider charge, records that charge as the period's payment and not as excess, so a double payment is not listed as a refund candidate. Nothing reads the canonicalRef='unrecorded' marker (only the helper and two tests name it). Not counted as blocking: billing cannot tell the two cases apart, the charge keeps a paid record, the operator evidence stays on the settled intent, the fix1 verifier proposed this direction, and nothing is wired. The owner should confirm design choice D1, which decides how a second payment is treated. Repair: require provider_ref when an operator settles a billed provider term, or show marked paid events to an operator."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-payment.helper.ts",
+      "line": 49,
+      "severity": "LOW",
+      "what": "A mistyped or space-padded non-blank reference entered by hand still makes the verified charge excess and leaves the period unpaid (stated in the builder's sweep; read in the code, not probed)."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-payment.helper.ts",
+      "line": 52,
+      "severity": "LOW",
+      "what": "Only if a payment port returns one providerRef for two schools: with no held reference the second is now refused by the global unique index (20261222221000_platform_billing_period_repairs.sql:41) as a raw error, leaving neither a paid nor an excess record; before this repair it was kept as excess. Read in the code, not probed."
+    }
+  ],
+  "f6_mutants": {
+    "method": "One mutant at a time, both F6 test files, original bytes written back and compared, git diff clean after each. 10 mutants, 10 killed.",
+    "results": [
+      "both product files at the old version: unit 6 fail, chain 2 fail",
+      "helper only at the old version: unit 5 fail, chain 1 fail",
+      "adapter only at the old version: unit 3 fail, chain 1 fail",
+      "held null no longer pays: unit 5 fail, chain 1 fail",
+      "a different held reference accepted: unit 1 fail (R-AC1), chain passes",
+      "read under the lock ignored: unit 1 fail, chain passes",
+      "canonicalRef marker removed: unit 3 fail, chain 1 fail",
+      "status='settled' predicate removed: unit 1 fail, chain 1 fail",
+      "no-row refusal replaced by return null: unit 1 fail, chain 1 fail",
+      "blank-reference trim removed: unit 2 fail, chain passes"
+    ]
+  },
+  "extra_checks": [
+    {
+      "what": "Two charges at once with no held reference, on a real local PostgreSQL 16 with PgBillingDatabase (read committed), two connections, 200 rounds, both held inside canonical collection until both arrived. Stand-in tables, not the migration chain. Temporary spec and cluster; spec removed and server stopped.",
+      "with_repair": "RACE {\"paid=1 excess=1 refused=1\":200}",
+      "under_lock_read_removed": "RACE {\"paid=1 excess=0 refused=0\":200} (the second taken charge is lost, so the guard is needed and works)"
+    }
+  ],
+  "regression": [
+    { "command": "pnpm --filter backend exec jest src/platform-billing/billing-adapters.spec.ts --maxWorkers=2", "last_line": "Tests: 2 passed, 2 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-billing/billing-canonical-handoff.spec.ts --maxWorkers=2", "last_line": "Tests: 12 passed, 12 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-billing/billing-period-policy.spec.ts --maxWorkers=2", "last_line": "Tests: 14 passed, 14 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-billing/billing-period-repair.spec.ts --maxWorkers=2", "last_line": "Tests: 12 passed, 12 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-billing/billing-period.service.spec.ts --maxWorkers=2", "last_line": "Tests: 6 passed, 6 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-billing/billing-trial-payment.spec.ts --maxWorkers=2", "last_line": "Tests: 6 passed, 6 total" },
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-isolation.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests: 5 passed, 5 total" },
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-persistence.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests: 1 passed, 1 total" },
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-repair.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests: 13 passed, 13 total" },
+    { "command": "pnpm --filter backend exec jest src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts --maxWorkers=2", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "pnpm --filter backend exec jest src/subscriptions/lifecycle --maxWorkers=2", "last_line": "Tests: 137 passed, 137 total" },
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/subscriptions/lifecycle/saas-guard-inventory.us-93-3.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests: 1 passed, 1 total" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "# pass 15, # fail 0" },
+    { "command": "pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit 0" },
+    { "command": "pnpm --filter backend exec eslint (the six changed TypeScript files)", "last_line": "exit 0 (a synckit runtime warning, no lint problem)" }
+  ],
+  "changed_assertions_review": "No expectation was changed or removed. The lines removed by 8d3cde52...d366ff9a are stand-in wiring in billing-canonical-handoff.spec.ts, one port comment and the replaced product lines. The two stand-in changes the report lists add answers only. No skip, only, todo, cast or suppression in added lines. The diff stays in backend/src/platform-billing and docs/evidence: no migration, baseline, floor, pin, script or workflow file.",
+  "next_round": "The repair brief has no \"next round\" section, so check 3 does not apply.",
+  "not_done": [
+    "Docker canonical backend verification, the R124 PostgreSQL regression and the /verify battery (Docker is not allowed).",
+    "Whole backend suite and coverage, semgrep ratchet, full CI mirror: not run.",
+    "Concurrency was proven on stand-in tables only, not on the full migration chain or with the real canonical services.",
+    "F1 to F5 probes ran on in-memory fixtures; the fix1 verifier ran F1, F2, F3 and F5 on the replayed migration chain. The code those findings cite is unchanged since that head.",
+    "The follow_ups of the fix1 verifier report were not re-judged.",
+    "Staging, real payment provider, real price list, devices: none here."
+  ]
+}

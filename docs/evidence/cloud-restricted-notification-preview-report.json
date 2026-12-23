@@ -101,7 +101,8 @@
   ],
   "owner_questions": [
     "Rows stored before this change lose the preview of every message in a conversation while any message there is restricted. Default taken: withhold; lifting the restriction restores them.",
-    "Should an export say that a preview was withheld? Default taken: no marker; the row is listed with an empty body."
+    "Should an export say that a preview was withheld? Default taken: no marker; the row is listed with an empty body.",
+    "When the restriction lookup itself fails, should the list still answer with empty bodies? Default taken: no, the request fails. Consequence: the list and both exports fail whole while the lookup is down, but only for a page or export that holds a message notification."
   ],
   "owner_must_add": [],
   "join_steps": [

@@ -100,6 +100,15 @@
       "command": "at base 44978dfb in a separate worktree: pnpm exec jest -c jest.repo-contract.config.js --runTestsByPath src/release-authority/boot-baseline-v2.repo-contract.test.ts --maxWorkers=2",
       "last_line": "Tests:       1 failed, 31 passed, 32 total",
       "what": "PRE-EXISTING, not caused by this piece: \"owner show produces exact baseline, school and WIDEN bytes\" gets exit status 1 from scripts/hosted-release-root.mjs, expected 0. Same failure on the untouched base in this container (run as uid 0). Cause not investigated, so it may be specific to this environment."
+    },
+    {
+      "file": "scripts/ci-local-gates.sh",
+      "line": 1936,
+      "clause": "gates [41] and [98] (INV-VERIFY-221, INV-VERIFY-174, INV-SEC-196); not p5-47 clauses",
+      "severity": "low",
+      "command": "slice sections 41 and 98 from scripts/ci-local-gates.sh and run them in a worktree at 44978dfb",
+      "last_line": "FAIL: real provider per-account limiter isolation (INV-SEC-196) (exit 1, 0/1, floor 1):",
+      "what": "PRE-EXISTING, not caused by this piece: the same failing lines as at head (detector contract 4 of 141, reconcile-cli 8/9, K14 freshness 0/3, provider limiter 0/1). Cause not investigated, so it may be specific to this container."
     }
   ],
   "criteria": [
@@ -121,7 +130,7 @@
     {
       "criterion": "AC3 / 14:FR-002 test",
       "result": "PARTIAL",
-      "proof": "pnpm --filter backend exec jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts --maxWorkers=2 -> Tests: 5 passed, 5 total. No product change, so red comes from mutants: M1 compare skipped 2 failed; M2 settlement allowed 3 failed (matches builder); M2a refusal not recorded 1 failed. Title holds FR-002 and BP-BLUEPRINT-0030-001, no NOT_PROVEN. No base test title held both (the Flutter FR-002 test titles lack the row label). See the two findings on \"preserved\" and on the mocked writer."
+      "proof": "pnpm --filter backend exec jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts --maxWorkers=2 -> Tests: 5 passed, 5 total. No product change, so red comes from mutants: M1 compare skipped 2 failed; M2 settlement allowed 3 failed (matches builder); M2a refusal not recorded 1 failed. Title holds FR-002 and BP-BLUEPRINT-0030-001, no NOT_PROVEN. An untruncated census at head finds a clean title for 14:FR-002 only in the new spec, so no base test title held both (the Flutter FR-002 test titles lack the row label). See the two findings on \"preserved\" and on the mocked writer."
     },
     {
       "criterion": "check 1: each criterion test fails without the change and passes with it",
@@ -185,14 +194,14 @@
     }
   ],
   "gate_sections": {
-    "note": "Real section text sliced from scripts/ci-local-gates.sh with its helper functions; semgrep 1.172.0 installed in a scratch venv. Each value is the last output line before the section result; every section listed ended fail=0. Exception: [84] ends fail=1, see below.",
+    "note": "Real section text sliced from scripts/ci-local-gates.sh with its helper functions; semgrep 1.172.0 installed in a scratch venv. Each value is the last output line before the section result, or a summary where the section is red. Sections [41], [84] and [98] end fail=1; every red also reproduces on base 44978dfb in a separate worktree, so none is caused by the piece. Every other section listed ended fail=0.",
     "[1]": "PASS (1329 files)",
     "[5]": "PASS (1/1, floor 1)",
     "[8]": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124 (section fail=0)",
     "[10]": "PASS (15442 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
     "[11]": "PASS",
     "[14]": "PASS",
-    "[34b]": "PASS (improved - tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update) (not run; no baseline moved)",
+    "[34b]": "PASS (improved - tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update) (--update not run; no baseline moved)",
     "[36]": "PASS: 627 Flutter test files - 0 orphans",
     "[43]": "PASS",
     "[44]": "PASS",
@@ -209,15 +218,34 @@
     "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
     "[99]": "security inventories: current",
     "[15a]": "PASS: scripts/deploy zero-warning lint (section fail=0, backend lint:ci included)",
-    "[84]": "FAIL (section fail=1). Repo-contract jest: Tests: 1 failed, 518 passed, 519 total (floor 439); the same case fails again in the explicit boot-baseline run (1 failed, 34 passed, 35 total). Every other command in the section passed; last line: PASS: 7079 backend jest specs read only inside backend/ (INV-VERIFY-097). The red is on the untouched base too, so the piece does not cause it."
+    "[84]": "FAIL (section fail=1). Repo-contract jest: Tests: 1 failed, 518 passed, 519 total (floor 439); the same case fails again in the explicit boot-baseline run (1 failed, 34 passed, 35 total). Every other command in the section passed; last line: PASS: 7079 backend jest specs read only inside backend/ (INV-VERIFY-097). The red is on the untouched base too, so the piece does not cause it.",
+    "[2]": "PASS: 8231 source files scanned with four per-tree floors",
+    "[5a]": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+    "[35]": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor",
+    "[37]": "PASS: 19819 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)",
+    "[38]": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\".",
+    "[41]": "FAIL (section fail=1), identical on the untouched base: 4 of 141 detector execution contract tests fail (\"refuses an unreviewed protocol/version\"), INV-VERIFY-221 reconcile-cli 8/9, INV-VERIFY-174 K14 freshness 0/3. The && chain stops at the detector tests, so the three commands after them were run by hand at head: task catalogue selftest PASS, \"Blueprint reconciliation task catalogue is current\", \"PASS: blueprint reconciliation mode=structure status=COMPLETE\". check-spec-traceability: PASS (557 clauses, 0 UNENFORCED).",
+    "[42]": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1303 Prisma models",
+    "[46]": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes",
+    "[47]": "PASS: 3090 Prisma date/money native types match 474 applied tables",
+    "[51]": "OK: unbounded=0 trim=0 (baseline matched)",
+    "[52]": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+    "[53]": "OK: 0 advertised-but-rejected query keys (baseline 0)",
+    "[54]": "OK: 0 unvalidated binding(s) (baseline 0)",
+    "[55]": "PASS: 14575 executable sources contain no direct schema/privilege execution bypass",
+    "[56]": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+    "[69]": "check-migration-order: PASS (735 migrations at HEAD, 0 added vs merge base, base newest 20261222091000)",
+    "[86]": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
+    "[87]": "PASS (8/8, floor 8)",
+    "[93]": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+    "[96]": "PASS (15/15, floor 15)",
+    "[98]": "FAIL (section fail=1), identical on the untouched base: real provider per-account limiter isolation (INV-SEC-196) exit 1, 0/1, floor 1."
   },
   "not_done": [
-    "[6] not run: the only source file added is a spec, which backend/tsconfig.build.json excludes.",
-    "[28] and [28b] need Docker or a full gate run.",
-    "Sections fed only by portal, Flutter, marketing, migrations, edge functions, contracts or baselines were not run: the piece changes none of those.",
     "No Flutter or Dart SDK: client retention of a refused intent was not run.",
     "No real database: the 14:FR-002 test and my mutants use a mocked Prisma client.",
-    "Cause of the base-red [84] case was not investigated."
+    "Gate sections not run, by number: [3], [4], [6], [7], [7b], [7c], [9], [12], [13], [16], [17], [18], [19], [19b], [20], [21], [22], [23], [24], [25], [26], [27], [28], [28b], [29], [30], [31], [32], [33], [34], [39], [40], [58], [45], [45a], [48], [49], [50], [57], [59], [62], [63], [60], [65], [66], [70], [71], [72], [73], [82], [83], [76], [77], [78], [79], [80], [81], [85], [88], [95]. Judged from their banners as not fed by one backend spec and two evidence JSON files (portal, Flutter, marketing, shared, edge, migration, contract, build, supply-chain and receipt sections); their scanners were not each read to confirm it. [6]: backend/tsconfig.build.json excludes spec files. [28] and [28b] need Docker or a full gate run. The graph proof and preflight steps were not run.",
+    "Cause of the base-red cases in [41], [84] and [98] was not investigated."
   ],
   "other_checks": {
     "pnpm --filter backend exec tsc --noEmit --incremental false": "tsc exit 0",

@@ -1,0 +1,129 @@
+{
+  "verdict": "ACCEPT",
+  "head": "35c153d528ce8cbe99390ed8f8797c78dc78fee0",
+  "judged": "git diff 803ed4b3f4..35c153d528 only. origin/dev was d01e226abb and git merge-tree of dev with head exited 0.",
+  "criteria": [
+    {
+      "criterion": "1. A support session is answered nothing, and that only removes",
+      "result": "HOLDS for the delta. The claim that every guard behind a publishable id refuses a support session has a pre-existing exception (follow_ups[0]).",
+      "only_removes": "backend/src/ux-journeys/ux-journeys-capabilities.service.ts:131 (platform) and :153 (tenant) grant only when not impersonated; otherwise the granted set is empty. The non-impersonated path reads the same ports with the same arguments. The flag is actorSub or impersonationSessionId (backend/src/common/request-identity.ts, isImpersonatedRequest; ux-journeys-capabilities.controller.ts:84), and a support session also gets no acting school (:103).",
+      "guards_that_refuse": [
+        "school capability: backend/src/auth/role-grants/school-capability.guard.ts:83",
+        "subclass statement guard delegates to it: backend/src/finance/finance-student-statement.guard.ts:11",
+        "subclass audit search, school lane via super and platform lane: backend/src/audit/audit-search-authority.guard.ts:56,60",
+        "composite read guards send a support session to the capability guard: backend/src/enrollments/enrolment-exit-read.guard.ts:25, backend/src/students/students-list-read.guard.ts:44",
+        "finance collection: backend/src/finance-collection/finance-collection-capability.guard.ts:101",
+        "finance adjustments: backend/src/finance-adjustments/finance-adjustments-admission.guard.ts:144",
+        "academic publication: backend/src/academic-publication/academic-publication-actor.helper.ts:61, academic-publication-policy-actor.helper.ts:26",
+        "role-grant commands: role-grant-issue.helper.ts:246, role-grant-revoke.helper.ts:144, platform-grant-issue.helper.ts:94, platform-grant-revoke.helper.ts:89, role-grant-list-helper.ts:26, role-grant-candidates-helper.ts:25 (all in backend/src/auth/role-grants)",
+        "invitation reissue: backend/src/identity/identity-invitation-gates.guard.ts:96",
+        "platform administrator invitation: backend/src/identity/platform-administrator-invitation.helper.ts:52",
+        "legacy attendance writes: backend/src/attendance/attendance-access.ts:11 (capturePrincipal)",
+        "tenancy lifecycle and ops signal controllers take the actor from requestGrantPrincipalId"
+      ],
+      "locale_policy_exception": "Confirmed as the builder states it: backend/src/locale-policy/locale-policy-capability.guard.ts:41 has no refusal, and locale-policy-capability.service.ts:18 returns no school, so it admits nobody."
+    },
+    {
+      "criterion": "2. No assertion about a release-restricted runtime was loosened",
+      "result": "HOLDS. No removed spec line concerns a restricted or production runtime. One assertion was added: backend/src/ux-journeys/platform-route-operations.INV-AUTHZ-344.spec.ts:361 sets NODE_ENV=production and expects an empty publication, which is the first line of stagingOperatorPublication (staging-operator-publication.helper.ts:89)."
+    },
+    {
+      "criterion": "3. Retargeted tests, before and after",
+      "result": "HOLDS. What is no longer asserted was true only of the one-argument or no-operator-terms path, which production never ran.",
+      "tests": [
+        {
+          "test": "platform-operator-operations.helper.spec.ts:81 INV-AUTHZ-044 operator projects issue/revoke",
+          "before": "grantedOperations for TENANT_A answered the two operator ids.",
+          "after": "grantedPlatformOperations answers the same two; grantedOperations for TENANT_A answers none.",
+          "no_longer_asserted": "Operator ids in a tenant scope. Now asserted as the opposite, which is FR-009b."
+        },
+        {
+          "test": "platform-operator-operations.helper.spec.ts:162 grants port publishes the platform scope",
+          "before": "All operator ids with no role rows.",
+          "after": "All but BP-TENANT-RESTRICT-001 with no role rows, all with a platform_admin row. The subset and native cases are unchanged.",
+          "no_longer_asserted": "The restriction id without a role row, which the restriction route's role rule refuses."
+        },
+        {
+          "test": "platform-route-operations.INV-AUTHZ-344.spec.ts:361 (was 'publishes no operator route operation')",
+          "before": "The publication equalled exactly ['BP-GRANT-ISSUE-001'].",
+          "after": "The route operation is present only when its gate admits it, is answered only to a live platform grant, and nothing is published in production.",
+          "no_longer_asserted": "The exact list in this test. Exact lists, with no school id, remain at staging-release-catalogue.adapter.spec.ts:89 and in BOOTSTRAP_OPERATOR of the projection spec."
+        },
+        {
+          "test": "staging-release-catalogue.adapter.spec.ts:89 staging platform scope",
+          "before": "Bounded by the manifest-named operator ids, empty when none were named.",
+          "after": "Seven operator ids through the factory, with a manifest naming none of them.",
+          "no_longer_asserted": "Manifest bounding of the operator role ids. It never held on the factory path: at 803ed4b3f4 verified-release-catalogue.adapter.ts:273 already passed the operator terms."
+        },
+        {
+          "test": "also replaced: the FR-009c impersonated approver it.each in staging-operator-projection.INV-AUTHZ-045.spec.ts:537-575",
+          "before": "A support session of an approver got no :APPROVE id.",
+          "after": "A support session of an administrator or an approver gets no id at all, on staging and on a verified release whose manifest still lists both approval rows, after the own session got ids.",
+          "no_longer_asserted": "Nothing. The new assertion is stronger."
+        }
+      ],
+      "admitting_case": "The projection spec overrides SupabaseGuard only (:264) and seeds no user_roles row for the admitted holders."
+    },
+    {
+      "criterion": "4. No production caller used the old one-argument path",
+      "result": "HOLDS. git grep over the repository at 803ed4b3f4, specs excluded, finds two constructions, both in backend/src/ux-journeys/verified-release-catalogue.adapter.ts (:273 catalogue, :284 grants) and both passing the admission. At head :273 is unchanged. Precisely: the operator terms became required on StagingUxReleaseCatalogue; on StagingUxOperationGrants the third argument was removed."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "severity": "MEDIUM, latent, pre-existing and untouched by this delta",
+      "title": "Five delegated legacy money writers do not refuse a support session",
+      "routes": [
+        "POST /finance/payments (backend/src/finance/finance-payments.controller.ts:42)",
+        "POST /financial/payments (backend/src/financial/financial.controller.ts:70)",
+        "PATCH /finance/payments/:id (backend/src/finance/finance-payments-extra.controller.ts:135)",
+        "POST /finance/reconciliation and POST /finance/reconciliation/match (backend/src/finance/finance-reconciliation.controller.ts:120,144)"
+      ],
+      "detail": "They sit behind SupabaseGuard, RolesGuard and LegacyFinanceWriterGuard, none of which refuses impersonation. finance-route-args.helper.ts:24-29 and :68-78 pass only sub and tenant, and the services read the finance grant by that sub (legacy-settlement-delegation.service.ts:100-107, payment-edit-disposition.helper.ts:317). Their effects are behind the publishable ids BP-FIN-MANUAL-SETTLEMENT-001, BP-FIN-CORRECTION-001 and BP-PAYMENT-ALLOCATE-001.",
+      "why_not_a_finding": "Not reachable through the product as built: neither AuthImpersonationController nor BrowserSupportElevationController is in any module (backend/src/auth/auth.module.ts:125-126), so no route creates an impersonation_logs row, and migration 20260822132000 revokes client table writes. The subject would also need a finance role label and a finance grant. The projection answers less than these routes would admit, never more. Judged by reading; not run.",
+      "suggested_change": "Refuse isImpersonatedRequest in backend/src/finance-adjustments/legacy/legacy-finance-writer.guard.ts canActivate, which covers all delegated legacy writers. Required before any support-session start route is mounted."
+    },
+    {
+      "title": "The new wording claims more than the code does",
+      "detail": "features/feature-41-ux-journeys.md:115 ('every guard behind a publishable id refuses it') and docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:4826 ('no guard behind a publishable id admits it') are not literally true while follow_ups[0] stands. Add the refusal or narrow the two sentences."
+    },
+    {
+      "title": "PlatformOperatorGrantGuard has no impersonation refusal",
+      "detail": "backend/src/platform/platform-operator-grant.guard.ts:22 reads req.user.sub. It guards POST and PATCH /platform/tenants, which also need the PLATFORM_ADMIN role. Same latency as follow_ups[0]."
+    },
+    {
+      "title": "One unchanged test can no longer fail",
+      "detail": "platform-operator-operations.helper.spec.ts:92 'no platform operation is projected on a non-portal surface' calls grantedOperations, which now answers no operator id on any surface. The property is still asserted through grantedPlatformOperations with 'native' in the port test at :162."
+    }
+  ],
+  "six_points": {
+    "item": "support-session projection delta",
+    "holds": [
+      "1: the empty answer is asserted over the real GET /me/capabilities route",
+      "2: module factories with grant-only holders; database faked, only SupabaseGuard stubbed"
+    ],
+    "not_judged": "3 to 6: the delta adds no screen, id or stored record."
+  },
+  "checks": {
+    "specs": {
+      "staging-operator-projection.INV-AUTHZ-045.spec.ts": "Tests: 23 passed, 23 total",
+      "platform-route-operations.INV-AUTHZ-344.spec.ts": "Tests: 18 passed, 18 total",
+      "platform-operator-operations.helper.spec.ts": "Tests: 12 passed, 12 total",
+      "staging-release-catalogue.adapter.spec.ts": "Tests: 7 passed, 7 total",
+      "verified-release-catalogue.adapter.spec.ts": "Tests: 30 passed, 30 total",
+      "named-capability-projection.FR-009a.spec.ts": "Tests: 11 passed, 11 total",
+      "ux-journeys-capabilities.service.spec.ts": "Tests: 9 passed, 9 total",
+      "ux-journeys-capabilities.controller.cov.spec.ts": "Tests: 2 passed, 2 total",
+      "release-catalogue.port.cov.spec.ts": "Tests: 1 passed, 1 total",
+      "total": "113 passed. The first eight files make 112, the builder's number."
+    },
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8329 backend files, 1716 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "backend/tsconfig.json excludes **/*.spec.ts, so the type check does not cover the changed specs.",
+    "The legacy writers in follow_ups[0] were not run, and their containment in a release-restricted runtime was not checked."
+  ]
+}

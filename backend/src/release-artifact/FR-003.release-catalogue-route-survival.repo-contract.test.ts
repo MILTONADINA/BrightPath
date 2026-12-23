@@ -14,9 +14,9 @@ type FamilyModule = typeof FamilyRelease;
  * Independent verification of feature 13 FR-003 (BP-BLUEPRINT-0160-001),
  * the other side of the absence proof: removing the department families
  * from the release build must not remove anything else. Every HTTP binding
- * of RELEASE_CATALOGUE_ENTRIES (the admitted FIRST_SCHOOL_PORTAL_V1 list)
- * keeps its route in the release-restricted router, and the only routes the
- * release build loses against the unrestricted (test) build are those of the
+ * of RELEASE_CATALOGUE_ENTRIES keeps its route in the release-restricted
+ * router unless the build withholds that binding's whole family (FR-003,
+ * PROVISIONAL row), and the only routes the release build loses against the unrestricted (test) build are those of the
  * declared family controllers and the six legacy family handlers.
  *
  * Builds the real AppModule four times (preview mode, no provider
@@ -95,6 +95,35 @@ interface Families<F extends string> {
   admitted: (family: F) => boolean;
 }
 
+/**
+ * Owners (controller, or `Controller.handler` for a legacy door) of every family
+ * the release build withholds whole: not admitted by the catalogue, and none of
+ * its declared controllers or handlers routed there.
+ */
+function withheldOwners<F extends string>(
+  release: Routed,
+  families: Families<F>,
+): Set<string> {
+  const routed = new Set(release.bindings.values());
+  const owners = new Set<string>();
+  const declared = [
+    ...families.controllers.keys(),
+    ...families.handlers.keys(),
+  ];
+  for (const family of new Set(declared)) {
+    const controllers = [...(families.controllers.get(family) ?? [])].map(
+      (controller) => controller.name,
+    );
+    const handlers = [...(families.handlers.get(family) ?? [])];
+    if (families.admitted(family)) continue;
+    if (controllers.some((name) => release.controllers.includes(name)))
+      continue;
+    if (handlers.some((handler) => routed.has(handler))) continue;
+    for (const owner of [...controllers, ...handlers]) owners.add(owner);
+  }
+  return owners;
+}
+
 /** Catalogued bindings the release build lacks and no withheld family explains. */
 function unexplainedMissing<F extends string>(
   catalogued: readonly string[],
@@ -102,7 +131,22 @@ function unexplainedMissing<F extends string>(
   unrestricted: Routed,
   families: Families<F>,
 ): string[] {
-  return catalogued.filter((binding) => !release.bindings.has(binding));
+  const withheld = withheldOwners(release, families);
+  return catalogued.filter((binding) => {
+    if (release.bindings.has(binding)) return false;
+    const owner = unrestricted.bindings.get(binding);
+    if (owner === undefined) return true;
+    return !withheld.has(owner) && !withheld.has(owner.split('.')[0]);
+  });
+}
+
+/** The families `build` declared, as the version-controlled catalogue has them. */
+function familiesOf(build: Built) {
+  return {
+    controllers: build.family.declaredFamilyControllers(),
+    handlers: build.family.declaredFamilyHandlers(),
+    admitted: build.family.familyAdmittedInCatalogue,
+  };
 }
 
 /** The remaining routes a request for `binding`'s path would reach. */
@@ -129,7 +173,7 @@ function servedBy(binding: string, routes: Map<string, string>): string[] {
 }
 
 describe('Feature 13 FR-003 verification: admitted release routes survive the family absence', () => {
-  it('every HTTP binding of RELEASE_CATALOGUE_ENTRIES is routed in the release-restricted build, and the release build loses only family routes', async () => {
+  it('every HTTP binding of RELEASE_CATALOGUE_ENTRIES outside a withheld family is routed in the release-restricted build, and the release build loses only family routes', async () => {
     const admitted = RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding).filter(
       (binding) => HTTP_BINDING.test(binding),
     );
@@ -155,9 +199,15 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'POST /api/v1/auth/web-session/mfa/replace',
       'POST /api/v1/auth/web-session/setup/complete',
     ];
-    expect(admitted.filter((b) => !releaseNoBff.bindings.has(b))).toEqual(
-      webSession,
-    );
+    // A withheld family is accepted (FR-003, PROVISIONAL row), nothing else.
+    expect(
+      unexplainedMissing(
+        admitted,
+        releaseNoBff,
+        unrestrictedNoBff,
+        familiesOf(releaseNoBff),
+      ),
+    ).toEqual(webSession);
     expect(admitted.filter((b) => !unrestrictedNoBff.bindings.has(b))).toEqual(
       webSession,
     );
@@ -177,8 +227,12 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'WebSessionMfaCeremonyController.replace',
       'RecoveryCeremonyController.completeSetup',
     ]);
-    // The admitted list keeps every route in both runtimes.
-    expect(admitted.filter((b) => !release.bindings.has(b))).toEqual([]);
+    // The admitted list keeps every route in both runtimes, apart from the
+    // routes of a family the release build withholds whole.
+    const families = familiesOf(release);
+    expect(
+      unexplainedMissing(admitted, release, unrestricted, families),
+    ).toEqual([]);
     expect(admitted.filter((b) => !unrestricted.bindings.has(b))).toEqual([]);
 
     // Whatever the release build lost belongs to a declared family
@@ -212,7 +266,12 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       ),
     ).toEqual([]);
     const admittedSet = new Set(admitted);
-    expect(lost.filter(([binding]) => admittedSet.has(binding))).toEqual([]);
+    const lostAdmitted = lost
+      .map(([binding]) => binding)
+      .filter((binding) => admittedSet.has(binding));
+    expect(
+      unexplainedMissing(lostAdmitted, release, unrestricted, families),
+    ).toEqual([]);
     // Every legacy handler is among the lost routes.
     const lostOwners = new Set(lost.map(([, owner]) => owner));
     expect([...legacyHandlers].filter((h) => !lostOwners.has(h))).toEqual([]);
@@ -255,7 +314,8 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       ['GET /door-left', 'DoorLeftController.list'],
       ['GET /no-family', 'SharedController.list'],
     ];
-    const names = (...list: string[]) => new Set(list.map((name) => ({ name })));
+    const names = (...list: string[]) =>
+      new Set(list.map((name) => ({ name })));
     const families: Families<string> = {
       controllers: new Map([
         ['withheld', names('WithheldController')],
@@ -277,7 +337,11 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
         ['GET /half/b', 'HalfBController.list'],
         ['GET /door', 'SharedController.servedDoor'],
       ]),
-      controllers: ['IncludedController', 'HalfBController', 'SharedController'],
+      controllers: [
+        'IncludedController',
+        'HalfBController',
+        'SharedController',
+      ],
     };
     const unrestricted: Routed = {
       bindings: new Map(owners),

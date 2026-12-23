@@ -1,0 +1,438 @@
+{
+  "verdict": "PARTIAL",
+  "owner_first": "F1 (medium) stays open until the wiring owner applies docs/evidence/publication-policy-signer-wiring.patch (git apply). It moves reviewed pins, one row-20 expectation and lists the new read under a first-release requirement; read needs_decision before applying. It also carries the earlier high follow-up: the grade-history fixture that the new drafter trigger refuses.",
+  "base": "d22a6c6b4e3971c3357c65cf49663295972eaa81",
+  "branch": "feature/cloud-publication-policy-signer-fix2-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "left",
+      "test": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts; node scripts/generate-operation-catalogue.mjs --check; node scripts/check-openapi-freshness.mjs",
+      "failing_line": "On d22a6c6b: Tests:       3 failed, 3 passed, 6 total (3241->3242, 3070->3071, 3236->3237); STALE: backend/operation-catalogue.json does not match source; FAIL: backend/openapi.json is stale",
+      "passing_line": "",
+      "commit": "a3401788ca8af14c0320fcd8068f65c323e736ee",
+      "why_left": "Half done. Generated files are regenerated on the branch and both freshness checks pass. The census stays red here (Tests:       3 failed, 3 passed, 6 total): it needs a release catalogue entry and pin moves, which the brief keeps outside the lane. In a scratch checkout with the owner patch the census printed 'Tests:       6 passed, 6 total'."
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "left",
+      "test": "none added: registration is in backend/src/common/errors, outside the lane",
+      "failing_line": "grep -rn 'SELF_SIGN_FORBIDDEN\\|DRAFTER_UNRECORDED' backend/src/common : exit 1, no match",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Registering ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN (403) and ACADEMIC.POLICY.DRAFTER_UNRECORDED (409) changes error-codes.ts and error-contract-v1-rows.ts, outside the lane. Both hunks are in the owner patch."
+    }
+  ],
+  "spec_map": [],
+  "needs_decision": [
+    "Release scope. The patch lists publication.policy.pending_draft.read (listed, not admitted) under BP-ASSESSMENT-POLICY-001, a first-release requirement. The census test of first-release operations omitted from the signed profile then counts it. Decide whether it goes in the signed profile.",
+    "release-catalogue-rows15-22.spec.ts asserts that row 20 lists only the current-policy read. The patch changes that expectation to two effect-free reads. It encodes an owner decision, so the owner confirms it.",
+    "surface-repo-conformance.baseline.json holds a reviewed dart tree digest. Review the regenerated client, then accept sha256:edddce51e7d0a6a4e54a21d7f5cb281fd9bc961b6475d08b8fdb9818dd63b3e6."
+  ],
+  "design_choices": [
+    "Regenerated the generated files on this branch (brief section 'Done means registered'), with the repository generators and no hand edit.",
+    "Put every out-of-lane change in one patch file inside the lane instead of editing the files, so the owner can apply or reject it.",
+    "Fixed a gate [36] red the piece caused (not a listed finding): the database guard test loaded its replay helper through a computed dynamic import, which the orphan check cannot follow. Now a static import."
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [
+    {
+      "file": "docs/evidence/publication-policy-signer-wiring.patch",
+      "line": 0,
+      "change": "git apply it. 17 files: two error codes and their v1 rows; the release catalogue entry and its FR-007, row-20 and separation-of-duty specs; census pins (G5.5 spec 3241->3242 and 169->170, artifact HTTP census 158->159, preflight helper 176->177); dart tree digest; admission census, portal release calls and traceability inventories; drafted_by in the grade-history fixture."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 0,
+      "change": "After the patch: node scripts/check-wire-contract-roundtrip.mjs --write (already stale before the piece)."
+    },
+    {
+      "file": "backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts",
+      "line": 476,
+      "change": "High, in the patch: merge it with the piece or gate [17] is expected to fail. Not run here (needs real PostgreSQL)."
+    },
+    {
+      "file": "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx",
+      "line": 45,
+      "change": "Drafts and signs in one session, now refused. Needs a second-holder signing screen that reads the pending draft."
+    },
+    {
+      "file": "deploy/selfhost/seed/e2e-principals.mjs",
+      "line": 891,
+      "change": "Send an Idempotency-Key on draft and sign, and sign with a second holder."
+    }
+  ],
+  "commits": [
+    {
+      "commit": "4e6d69b7339c361e084adceaa8168e3975da1efa",
+      "what": "static import in the database guard test (gate [36])"
+    },
+    {
+      "commit": "a3401788ca8af14c0320fcd8068f65c323e736ee",
+      "what": "regenerated operation catalogue, OpenAPI and client projections; also carries one stale asset stock reconciliation description that predates the piece (7b27b1fe)"
+    },
+    {
+      "commit": "the commit that adds this report",
+      "what": "owner patch and report"
+    }
+  ],
+  "not_done": [
+    "F1 census pins and catalogue entry, and F2 registration: in the owner patch, not applied.",
+    "Full backend suite and full repo-contract suite with the owner patch applied; grade-history fixture and two concurrent sessions on real PostgreSQL.",
+    "Sections that need Docker or real PostgreSQL: [17], [28], [60]. Not run because the changed files do not feed them: [3], [4], [7], [7b], [7c], [12], [13], [15b], [15c], [18], [19], [19b], [20], [22], [24], [28b], [29], [30], [33], [34], [38], [39], [40], [45], [45a], [48], [49], [50], [58], [65], [66], [71], [74], [77], [78], [79], [80], [81], [95] (Flutter consumes packages/dart-sdk/mobile, which did not change).",
+    "Follow-ups not listed as findings and unchanged: policy-intent.helper.ts:57 replay returns the current row state, not the original result; policy-signer.helper.ts:31 compares the drafter case-sensitively.",
+    "Nothing is admitted, enabled or activated."
+  ],
+  "generate_operation_catalogue_check": "sha256:be4d83e0c78aeb812912e2e1d520c6f253c7b14b6853bba8bbf4f1039d7c85d5 count=3327 unclassified=67 check",
+  "type_check": "pnpm exec tsc --noEmit --incremental false in backend: exit 0 on the branch and exit 0 with the owner patch",
+  "piece_tests": [
+    "policy-signer.spec.ts: Tests:       25 passed, 25 total",
+    "policy-signer-guards.verifier.spec.ts: Tests:       7 passed, 7 total",
+    "policy-signer-backed-guards.spec.ts: Tests:       6 passed, 6 total",
+    "academic-publication-policy-current.spec.ts: Tests:       4 passed, 4 total",
+    "academic-publication-policy-signing.spec.ts: Tests:       12 passed, 12 total",
+    "academic-publication-policy.controller.spec.ts: Tests:       8 passed, 8 total",
+    "academic-publication-policy.helper.cov.spec.ts: Tests:       3 passed, 3 total",
+    "policy-signer-db-guard.verifier.repo-contract.test.ts: Tests:       30 passed, 30 total",
+    "policy-signer-persistence.repo-contract.test.ts: Tests:       5 passed, 5 total"
+  ],
+  "gate_sections": [
+    {
+      "section": "[1]",
+      "result": "pass",
+      "last_line": "PASS (1329 files)"
+    },
+    {
+      "section": "[2]",
+      "result": "pass",
+      "last_line": "PASS: 8231 source files scanned with four per-tree floors"
+    },
+    {
+      "section": "[5]",
+      "result": "pass",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[5a]",
+      "result": "pass",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "[6]",
+      "result": "red",
+      "last_line": "PASS (21/21, floor 21)",
+      "note": "RED. Piece-caused: release artifact HTTP census 3/5 (2752 !== 2751), check-release-catalogue unmapped_new=1, unmapped-route ratchet 8/10, all from the new route having no catalogue entry; with the owner patch: census 5/5, ratchet 10/10, unmapped_new=0. Also red before the piece or for want of a tool: hosted-operator concurrency (initdb/pg_ctl), ADR-007 A4 signing script 3/13, owner signature receipt tool 2/35, owner-cells packet 2/12."
+    },
+    {
+      "section": "[8]",
+      "result": "pass",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124"
+    },
+    {
+      "section": "[9]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[10]",
+      "result": "pass",
+      "last_line": "PASS (15439 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "[11]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[14]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[15a]",
+      "result": "pass",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    {
+      "section": "[16]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[21]",
+      "result": "red",
+      "last_line": "Exit status 1",
+      "note": "RED, none from the piece. Portal Vitest 29678 passed, 22 failed in 8 files; the same 22 fail on a checkout of the base head d22a6c6b. PWA and marketing browser suites could not launch Chromium (the pinned Playwright wants build 1248, this container has 1243); run with a temporary config pointing at the preinstalled Chromium (removed afterwards) they printed '2 passed' and '33 passed'. Portal build, marketing typecheck, lint and build pass."
+    },
+    {
+      "section": "[23]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[25]",
+      "result": "pass",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    {
+      "section": "[26]",
+      "result": "pass",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "section": "[27]",
+      "result": "red",
+      "last_line": "PASS: generated Dart SDK contract routing \u2014 7 tests",
+      "note": "First run RED on the legacy Dart SDK check only (analysis server killed for memory while two other gates ran). Run alone: exit 0, 'PASS: legacy Dart SDK runtime surface has 192 APIs, 5230 models, and 5433 generated sources for 3206 OpenAPI operations'."
+    },
+    {
+      "section": "[31]",
+      "result": "pass",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "section": "[32]",
+      "result": "red",
+      "last_line": "FAIL: portal E2E report: expected-pass total is 0",
+      "note": "RED, none from the piece. The pinned Chromium build is absent, so the section itself launches nothing. With a temporary config for the preinstalled Chromium (removed afterwards): session custody '3 passed'; full suite 69 passed, 8 failed, 61 skipped on the branch build and 70 passed, 7 failed, 61 skipped on a build of the base head. The 7 are the same tests (signed-out routes not redirected, sign-up screen served). The eighth is a 30 s timeout in pwa-disabled.spec.ts, which also occurred on the base build when repeated (2 of 20)."
+    },
+    {
+      "section": "[34b]",
+      "result": "pass",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "section": "[35]",
+      "result": "pass",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "section": "[36]",
+      "result": "pass",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    {
+      "section": "[37]",
+      "result": "pass",
+      "last_line": "PASS: 19819 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "section": "[41]",
+      "result": "red",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "note": "RED, identical on the base head: 4 failures in test_detector_contract.py (auth home path), reconcile-cli 8/9 and K14 freshness 0/3 (shallow clone lacks commit 1033ef052). The steps the chain then skipped pass when run alone."
+    },
+    {
+      "section": "[42]",
+      "result": "pass",
+      "last_line": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1303 Prisma models"
+    },
+    {
+      "section": "[43]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[44]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[46]",
+      "result": "pass",
+      "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    {
+      "section": "[47]",
+      "result": "pass",
+      "last_line": "PASS: 3090 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "section": "[51]",
+      "result": "pass",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    {
+      "section": "[52]",
+      "result": "pass",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "[53]",
+      "result": "pass",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    {
+      "section": "[54]",
+      "result": "pass",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "section": "[55]",
+      "result": "pass",
+      "last_line": "PASS: 14577 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "[56]",
+      "result": "pass",
+      "last_line": "PASS: 3206 operations / 3158 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "section": "[57]",
+      "result": "pass",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "section": "[59]",
+      "result": "pass",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[62]",
+      "result": "pass",
+      "last_line": "PASS: migration RLS lint \u2014 1465 public tables in 737 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    {
+      "section": "[63]",
+      "result": "pass",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "section": "[64]",
+      "result": "pass",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "[67]",
+      "result": "pass",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "[68]",
+      "result": "pass",
+      "last_line": "PASS: no third-party source text in 1518 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "[69]",
+      "result": "pass",
+      "last_line": "check-migration-order: PASS (737 migrations at HEAD, 2 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "section": "[70]",
+      "result": "red",
+      "last_line": "# duration_ms 731.708574",
+      "note": "RED, environmental: the roles suite printed '# tests 310', '# pass 310', typecheck and lint exit 0, but the gate parses the newer Node reporter format and read 0/0; one browser check cannot launch the pinned Chromium."
+    },
+    {
+      "section": "[72]",
+      "result": "pass",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    {
+      "section": "[73]",
+      "result": "red",
+      "last_line": "PASS (21/21, floor 21)",
+      "note": "RED, environmental: 38/39, population source commit 68076acae8 is not in this shallow clone."
+    },
+    {
+      "section": "[75]",
+      "result": "pass",
+      "last_line": "public-secret-prefix: PASS files=8472 names=55"
+    },
+    {
+      "section": "[76]",
+      "result": "pass",
+      "last_line": "secret-canary-scan: PASS marketing files=343 canaries=17"
+    },
+    {
+      "section": "[82]",
+      "result": "pass",
+      "last_line": "PASS evidence-records.cli"
+    },
+    {
+      "section": "[83]",
+      "result": "pass",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "section": "[84]",
+      "result": "red",
+      "last_line": "PASS: 7075 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "note": "RED. Piece-caused: surface-repo-conformance dart tree digest moved with the regenerated client (reviewed pin, in the owner patch; 18/18 with it). The other failing suite (fr-016-recovery-revocation) was killed for memory; alone it passes 17/17."
+    },
+    {
+      "section": "[85]",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "[86]",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    {
+      "section": "[87]",
+      "result": "pass",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "[88]",
+      "result": "pass",
+      "last_line": "PASS: 737 migrations replayed; 1472 public tables, 1931 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "section": "[89]",
+      "result": "pass",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "[90]",
+      "result": "pass",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "[91]",
+      "result": "pass",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    {
+      "section": "[92]",
+      "result": "pass",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[93]",
+      "result": "red",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+      "note": "RED: scripts/wire-contract-inventory.json was already stale at 7a0113f30a, before the piece. The piece also adds handlersWithResponseDto 849 -> 850. jest 6/6. Owner regenerates."
+    },
+    {
+      "section": "[94]",
+      "result": "pass",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "section": "[96]",
+      "result": "pass",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "[97]",
+      "result": "pass",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "[98]",
+      "result": "red",
+      "last_line": "# duration_ms 363.995796",
+      "note": "RED: the provider-account-limiter node test needs Docker. The jest part passes."
+    },
+    {
+      "section": "[99]",
+      "result": "pass",
+      "last_line": "security inventories: current"
+    }
+  ]
+}

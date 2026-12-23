@@ -1,0 +1,430 @@
+diff --git a/backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts b/backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts
+index 2674fe83..5cef2cc1 100644
+--- a/backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts
++++ b/backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts
+@@ -474,8 +474,8 @@ const productionFixtures =
+      VALUES ('${P_ASSESSMENT}', '${PT}', '${PO}', 'Term 1 paper', 'exam', 100);
+    INSERT INTO public.academic_publication_policies
+      (id, tenant_id, organization_id, version, moderation_required, appeal_enabled, appeal_window_days,
+-      appeal_evidence_minimum, signed_at, signed_by)
+-     VALUES ('${P_POLICY}', '${PT}', '${PO}', 1, false, true, 30, 1, now(), '${P_REVIEWER}');` +
++      appeal_evidence_minimum, signed_at, signed_by, drafted_by)
++     VALUES ('${P_POLICY}', '${PT}', '${PO}', 1, false, true, 30, 1, now(), '${P_REVIEWER}', '${PREPARER}');` +
+   // publish(): an earlier current publication and a correction awaiting publication.
+   publishedChain('publish') +
+   chainVersion('publish', 4, 'APPROVED', P_REVIEWER, {
+diff --git a/backend/src/common/errors/error-codes.ts b/backend/src/common/errors/error-codes.ts
+index e73ee453..be8a40bf 100644
+--- a/backend/src/common/errors/error-codes.ts
++++ b/backend/src/common/errors/error-codes.ts
+@@ -454,6 +454,8 @@ export enum ErrorCode {
+   ACADEMIC_POLICY_STAGE_UNAVAILABLE_V1 = 'ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1',
+   ACADEMIC_POLICY_NOT_FOUND = 'ACADEMIC.POLICY.NOT_FOUND',
+   ACADEMIC_POLICY_CONFLICT = 'ACADEMIC.POLICY.CONFLICT',
++  ACADEMIC_POLICY_SELF_SIGN_FORBIDDEN = 'ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN',
++  ACADEMIC_POLICY_DRAFTER_UNRECORDED = 'ACADEMIC.POLICY.DRAFTER_UNRECORDED',
+   ACADEMIC_CAPABILITY_NOT_GRANTED = 'ACADEMIC.CAPABILITY.NOT_GRANTED',
+   GRADE_VERSION_NOT_FOUND = 'GRADE.VERSION.NOT_FOUND',
+   GRADE_STALE_BASE_VERSION = 'GRADE.VERSION.STALE_BASE',
+@@ -2539,6 +2541,8 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
+   [ErrorCode.ACADEMIC_POLICY_STAGE_UNAVAILABLE_V1]: 422,
+   [ErrorCode.ACADEMIC_POLICY_NOT_FOUND]: 404,
+   [ErrorCode.ACADEMIC_POLICY_CONFLICT]: 409,
++  [ErrorCode.ACADEMIC_POLICY_SELF_SIGN_FORBIDDEN]: 403,
++  [ErrorCode.ACADEMIC_POLICY_DRAFTER_UNRECORDED]: 409,
+   [ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED]: 403,
+   [ErrorCode.GRADE_VERSION_NOT_FOUND]: 404,
+   [ErrorCode.GRADE_STALE_BASE_VERSION]: 409,
+diff --git a/backend/src/common/errors/error-contract-v1-rows.ts b/backend/src/common/errors/error-contract-v1-rows.ts
+index 2b2d5c98..373941f1 100644
+--- a/backend/src/common/errors/error-contract-v1-rows.ts
++++ b/backend/src/common/errors/error-contract-v1-rows.ts
+@@ -230,6 +230,8 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
+     v1(ErrorCode.AUTH_SESSION_REVOCATION_UNAVAILABLE, 'fail_safe'),
+     v1(ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED, 'fail_safe'),
+     v1(ErrorCode.ACADEMIC_POLICY_CONFLICT, 'fail_safe'),
++    v1(ErrorCode.ACADEMIC_POLICY_SELF_SIGN_FORBIDDEN, 'fail_safe'),
++    v1(ErrorCode.ACADEMIC_POLICY_DRAFTER_UNRECORDED, 'fail_safe'),
+     v1(ErrorCode.ACADEMIC_POLICY_NOT_SIGNED, 'fail_safe'),
+     v1(ErrorCode.ACCESS_AUTHORITY_DENIED, 'fail_safe'),
+     v1(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'fail_safe'),
+diff --git a/backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts b/backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts
+index cb8cb98c..ed6ffcc2 100644
+--- a/backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts
++++ b/backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts
+@@ -56,7 +56,8 @@ import {
+ // Standalone academic.year.create adds POST /api/v1/academic/calendar-years: 3238 -> 3239 (measured).
+ // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
+ // Integration round 4 adds the current publication-policy GET (measured).
+-const COMPILED_BINDINGS = 3241;
++// J004 adds GET .../policy/drafts/pending: 3241 -> 3242 (measured).
++const COMPILED_BINDINGS = 3242;
+ /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
+ // asset.alert.list adds one typed read binding, not a compiled route or admission.
+ // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
+@@ -79,7 +80,8 @@ const COMPILED_BINDINGS = 3241;
+ // Catalogue owner pass 1: two school-own reads and three manifest-gated
+ // operator bindings; no new controller or boot exemption.
+ // Integration round 4 types only that school-own, effect-free read (measured).
+-const TYPED_CATALOGUE_BINDINGS = 169;
++// J004 lists the pending-draft read, still unadmitted: 169 -> 170 (measured).
++const TYPED_CATALOGUE_BINDINGS = 170;
+ /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
+ const DENY_ONLY_BINDINGS = [
+   'GET /api/v1/release-control/receipts',
+diff --git a/backend/src/common/separation-of-duty.census.spec.ts b/backend/src/common/separation-of-duty.census.spec.ts
+index 1850126c..049505ad 100644
+--- a/backend/src/common/separation-of-duty.census.spec.ts
++++ b/backend/src/common/separation-of-duty.census.spec.ts
+@@ -260,6 +260,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+   // publication from grade effects, not from a second read actor. This current
+   // signed-policy read has no approval/signing effect or distinct-principal duty.
+   'publication.policy.current.read',
++  // PPS-4: an effect-free read; the second-person rule sits on the signing write.
++  'publication.policy.pending_draft.read',
+   'enrolment.batch.options.read',
+   'identity.invitation.issue',
+   'identity.invitation.revoke',
+diff --git a/backend/src/common/surface-repo-conformance.baseline.json b/backend/src/common/surface-repo-conformance.baseline.json
+index 2469a5e6..648d1c88 100644
+--- a/backend/src/common/surface-repo-conformance.baseline.json
++++ b/backend/src/common/surface-repo-conformance.baseline.json
+@@ -43,6 +43,6 @@
+     "contract_projection_stale|dart:tree"
+   ],
+   "projectionTreeDigests": {
+-    "dart": "sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713"
++    "dart": "sha256:edddce51e7d0a6a4e54a21d7f5cb281fd9bc961b6475d08b8fdb9818dd63b3e6"
+   }
+ }
+diff --git a/backend/src/release-catalogue/release-catalogue-fr-007.spec.ts b/backend/src/release-catalogue/release-catalogue-fr-007.spec.ts
+index cc210e39..882c57b0 100644
+--- a/backend/src/release-catalogue/release-catalogue-fr-007.spec.ts
++++ b/backend/src/release-catalogue/release-catalogue-fr-007.spec.ts
+@@ -18,6 +18,8 @@ import { catalogueDigest } from './release-catalogue.tokens';
+ const PINNED: Record<string, string> = {
+   'publication.policy.current.read':
+     'GET /api/v1/academic-publication/policy/current',
++  'publication.policy.pending_draft.read':
++    'GET /api/v1/academic-publication/policy/drafts/pending',
+   'identity.self.roles.read': 'GET /api/v1/auth/roles',
+   'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
+   'platform.tenant.restrict':
+diff --git a/backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts b/backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts
+index f317ced5..a727e660 100644
+--- a/backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts
++++ b/backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts
+@@ -413,11 +413,20 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
+     }
+   });
+ 
+-  it('row 20 lists only the effect-free own-school current policy read', () => {
++  it('row 20 lists only the effect-free own-school policy reads', () => {
+     const entries = RELEASE_CATALOGUE_ENTRIES.filter(
+       (entry) => entry.requirement_id === ROW_20.requirement,
+     );
+-    expect(entries).toHaveLength(1);
++    expect(entries).toHaveLength(2);
++    expect(entries[1]).toMatchObject({
++      catalogue_operation_id: 'publication.policy.pending_draft.read',
++      binding: 'GET /api/v1/academic-publication/policy/drafts/pending',
++      scope_kind: 'TENANT_SCHOOL',
++      effect_class: 'NONE',
++      idempotency: 'NONE',
++    });
++    expect(validateCatalogueEntry(entries[1])).toEqual([]);
++    expect(entries[1].gates).toEqual(entries[0].gates);
+     expect(entries[0]).toMatchObject({
+       catalogue_operation_id: 'publication.policy.current.read',
+       binding: 'GET /api/v1/academic-publication/policy/current',
+diff --git a/backend/src/release-catalogue/release-catalogue.entries.ts b/backend/src/release-catalogue/release-catalogue.entries.ts
+index aaee8d0c..7bd8bcbc 100644
+--- a/backend/src/release-catalogue/release-catalogue.entries.ts
++++ b/backend/src/release-catalogue/release-catalogue.entries.ts
+@@ -3585,6 +3585,43 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+     semantic_digest: 'sem.v1:publication.policy.current.read',
+   },
++  // Listed, not admitted: the second holder's read of the draft awaiting a
++  // signature (PPS-4). The draft and sign writers have no entry here.
++  {
++    catalogue_operation_id: 'publication.policy.pending_draft.read',
++    operation_class: 'BUSINESS_HTTP',
++    artifact_member: BACKEND_ARTIFACT_MEMBER,
++    binding: 'GET /api/v1/academic-publication/policy/drafts/pending',
++    client_versions: [],
++    requirement_id: 'BP-ASSESSMENT-POLICY-001',
++    acceptance_ids: ['BP-ASSESSMENT-POLICY-AC-001'],
++    scope_kind: 'TENANT_SCHOOL',
++    authentication_class: 'USER',
++    dependencies: [],
++    data_class: 'TENANT_ACADEMIC_RECORD',
++    effect_class: 'NONE',
++    idempotency: 'NONE',
++    gates: [
++      'supabase-session',
++      'school-capability',
++      'read-only',
++      'tenant-school-predicate',
++      'manifest-admission',
++    ],
++    audit_policy: 'denial-audited-no-payload',
++    signals: [DENIAL_SIGNAL],
++    recovery_path: 'stateless read; no effect to replay',
++    purpose:
++      "read the caller school's publication policy draft awaiting a second signature",
++    resource_scope:
++      'one leaf school inside the session tenant, derived from the server-owned profile and live policy capability grants; no caller-selected school',
++    duty_separation:
++      'read-only by one school policy capability holder; signing is a separate operation refused to the drafter',
++    projection:
++      'the unsigned, non-superseded draft and whether the reader drafted it, or explicit null',
++    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
++    semantic_digest: 'sem.v1:publication.policy.pending_draft.read',
++  },
+   // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
+   //
+   // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,
+diff --git a/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json b/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json
+index 209fcc3d..11d622e6 100644
+--- a/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json
++++ b/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json
+@@ -1,11 +1,11 @@
+ {
+   "schema": "brightpath.production-mode-admission-census.v1",
+   "runtime": "production",
+-  "catalogue_entries": 176,
+-  "request_count": 342,
++  "catalogue_entries": 177,
++  "request_count": 344,
+   "summary": {
+-    "ADMITTED/OK": 144,
+-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 144,
++    "ADMITTED/OK": 145,
++    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 145,
+     "REFUSED/RELEASE.OPERATION.DISABLED": 40,
+     "REFUSED/NOT_ENABLED": 14
+   },
+@@ -4870,6 +4870,42 @@
+       "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-SEC-257 (catalogued operation outside the installed native set)",
+       "refusal_site": "backend/src/release-authority/native-execution-policy.helper.ts (nativeExecutionPermitted: NATIVE_V1_OPERATION_IDS)"
+     },
++    {
++      "operation": "publication.policy.pending_draft.read",
++      "operation_class": "BUSINESS_HTTP",
++      "scope": "TENANT_SCHOOL",
++      "binding": "GET /api/v1/academic-publication/policy/drafts/pending",
++      "requirement": "BP-ASSESSMENT-POLICY-001",
++      "first_release": true,
++      "channel": "BFF_SESSION",
++      "principal": "SCHOOL_LEAF",
++      "observed": "ADMITTED",
++      "status": 200,
++      "response_code": null,
++      "reason": null,
++      "expected": "ADMITTED",
++      "classification": "CONFORMANT",
++      "citation": null,
++      "refusal_site": null
++    },
++    {
++      "operation": "publication.policy.pending_draft.read",
++      "operation_class": "BUSINESS_HTTP",
++      "scope": "TENANT_SCHOOL",
++      "binding": "GET /api/v1/academic-publication/policy/drafts/pending",
++      "requirement": "BP-ASSESSMENT-POLICY-001",
++      "first_release": true,
++      "channel": "BEARER",
++      "principal": "SCHOOL_LEAF",
++      "observed": "REFUSED",
++      "status": 503,
++      "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
++      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
++      "expected": "REFUSED",
++      "classification": "DESIGNED",
++      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
++      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
++    },
+     {
+       "operation": "release.authority.admit_artifact",
+       "operation_class": "RELEASE_CONTROL",
+diff --git a/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.md b/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.md
+index 765def7c..4b22d62c 100644
+--- a/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.md
++++ b/backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.md
+@@ -2,9 +2,9 @@
+ 
+ Generated by backend/src/release-authority/production-mode-admission-census.spec.ts.
+ 
+-Catalogue entries: 176; executed requests: 342. The task brief named 59 entries; this tree has 176; none are omitted.
++Catalogue entries: 177; executed requests: 344. The task brief named 59 entries; this tree has 177; none are omitted.
+ 
+-Observed outcomes: {"ADMITTED/OK":144,"REFUSED/EXECUTION_IDENTITY_UNRESOLVED":144,"REFUSED/RELEASE.OPERATION.DISABLED":40,"REFUSED/NOT_ENABLED":14}.
++Observed outcomes: {"ADMITTED/OK":145,"REFUSED/EXECUTION_IDENTITY_UNRESOLVED":145,"REFUSED/RELEASE.OPERATION.DISABLED":40,"REFUSED/NOT_ENABLED":14}.
+ 
+ Scope: real Nest/Express HTTP transport using the real compiled controller classes located through backend/operation-catalogue.json, installed production boot source, execution registry, ReleaseAdmissionGuard, ReleaseOperationGuard and response fence. Domain output and authentication/durable stores are doubles. The existing G5.5 census separately checks AppModule mounting. This is gate admission evidence, not a domain/provider journey, approved profile, deployment or canonical backend receipt.
+ 
+@@ -294,6 +294,8 @@ Reproduce from backend: pnpm exec jest src/release-authority/production-mode-adm
+ | publication.grade.withdraw [V1] | BUSINESS_HTTP | TENANT_SCHOOL_RESOURCE | BEARER | REFUSED (EXECUTION_IDENTITY_UNRESOLVED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077); backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163 |
+ | publication.policy.current.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BFF_SESSION | ADMITTED | ADMITTED | CONFORMANT |
+ | publication.policy.current.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BEARER | REFUSED (EXECUTION_IDENTITY_UNRESOLVED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-SEC-257 (catalogued operation outside the installed native set); backend/src/release-authority/native-execution-policy.helper.ts (nativeExecutionPermitted: NATIVE_V1_OPERATION_IDS) |
++| publication.policy.pending_draft.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BFF_SESSION | ADMITTED | ADMITTED | CONFORMANT |
++| publication.policy.pending_draft.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BEARER | REFUSED (EXECUTION_IDENTITY_UNRESOLVED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077); backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163 |
+ | release.authority.admit_artifact | RELEASE_CONTROL | CONTROL_PLANE | BFF_SESSION | REFUSED (NOT_ENABLED) | ADMITTED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations; backend/src/release-authority/release-authority-decision.helper.ts:81-87 |
+ | release.authority.admit_artifact | RELEASE_CONTROL | CONTROL_PLANE | BEARER | REFUSED (NOT_ENABLED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations; backend/src/release-authority/release-authority-decision.helper.ts:81-87 |
+ | release.authority.admit_profile | RELEASE_CONTROL | CONTROL_PLANE | BFF_SESSION | REFUSED (NOT_ENABLED) | ADMITTED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations; backend/src/release-authority/release-authority-decision.helper.ts:81-87 |
+diff --git a/docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md b/docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md
+index 62f80f64..54b556da 100644
+--- a/docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md
++++ b/docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md
+@@ -17,7 +17,7 @@ its evidence-owed list; this file supersedes its tables as the current per-ID vi
+ | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e` |
+ | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
+ | `docs/audit/RECLASS_COMPARISON_20261129.md` | `0dfc08324040c2b84acd37d19d655f2442967545b4b8c6add2bdcb7bf330db67` |
+-| `backend/src/release-catalogue/release-catalogue.entries.ts` | `3c18314036615b2d6f27235bf363b649dec6ce0490949daececafe1d9f34d724` |
++| `backend/src/release-catalogue/release-catalogue.entries.ts` | `ce7ee5c12bd4a25f4921257c9f1891e8e703a5e549101b221aa869586226bd8b` |
+ 
+ ## 1. The 19 compared classifications and their live register cells
+ 
+@@ -74,7 +74,7 @@ operation enables nothing; a signed manifest must admit it.
+ | 17 | `BP-ACADEMIC-SUBJECT-001` | 6 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.subject.archive`, `academic.subject.create`, `academic.subject.in_force`, `academic.subject.supersede` |
+ | 18 | `BP-ACADEMIC-COHORT-001` | 4 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.cohort.publish`, `academic.cohort.supersede` |
+ | 19 | `BP-ACADEMIC-ASSIGNMENT-001` | 2 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assignment.assign`, `academic.assignment.end`, `academic.assignment.supersede` |
+-| 20 | `BP-ASSESSMENT-POLICY-001` | 21 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.policy.current.read` |
++| 20 | `BP-ASSESSMENT-POLICY-001` | 21 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.policy.current.read`, `publication.policy.pending_draft.read` |
+ | 21 | `BP-ENROLMENT-CREATE-001` | 40 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `enrolment.membership.create`, `enrolment.prerequisite-policy.draft`, `enrolment.prerequisite-policy.publish`, `enrolment.prerequisite.authorize` |
+ | 22 | `BP-PROGRESSION-WITHDRAW-001` | 107 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `progression.enrolment.withdraw` |
+ | 23 | `BP-ATTENDANCE-POLICY-001` | 26 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.policy.current`, `attendance.policy.draft`, `attendance.policy.list`, `attendance.policy.publish` |
+diff --git a/docs/security/inventories/portal-release-calls.json b/docs/security/inventories/portal-release-calls.json
+index 489f94e4..84abaaf2 100644
+--- a/docs/security/inventories/portal-release-calls.json
++++ b/docs/security/inventories/portal-release-calls.json
+@@ -11,7 +11,7 @@
+     "docs/security/inventories/portal-release-calls.allow.json"
+   ],
+   "enabled_requirement_count": 55,
+-  "catalogue_entry_count": 176,
++  "catalogue_entry_count": 177,
+   "counts": {
+     "OK": 88,
+     "UNCATALOGUED": 4485,
+diff --git a/docs/security/inventories/production-mode-admission-census.json b/docs/security/inventories/production-mode-admission-census.json
+index 209fcc3d..11d622e6 100644
+--- a/docs/security/inventories/production-mode-admission-census.json
++++ b/docs/security/inventories/production-mode-admission-census.json
+@@ -1,11 +1,11 @@
+ {
+   "schema": "brightpath.production-mode-admission-census.v1",
+   "runtime": "production",
+-  "catalogue_entries": 176,
+-  "request_count": 342,
++  "catalogue_entries": 177,
++  "request_count": 344,
+   "summary": {
+-    "ADMITTED/OK": 144,
+-    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 144,
++    "ADMITTED/OK": 145,
++    "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 145,
+     "REFUSED/RELEASE.OPERATION.DISABLED": 40,
+     "REFUSED/NOT_ENABLED": 14
+   },
+@@ -4870,6 +4870,42 @@
+       "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-SEC-257 (catalogued operation outside the installed native set)",
+       "refusal_site": "backend/src/release-authority/native-execution-policy.helper.ts (nativeExecutionPermitted: NATIVE_V1_OPERATION_IDS)"
+     },
++    {
++      "operation": "publication.policy.pending_draft.read",
++      "operation_class": "BUSINESS_HTTP",
++      "scope": "TENANT_SCHOOL",
++      "binding": "GET /api/v1/academic-publication/policy/drafts/pending",
++      "requirement": "BP-ASSESSMENT-POLICY-001",
++      "first_release": true,
++      "channel": "BFF_SESSION",
++      "principal": "SCHOOL_LEAF",
++      "observed": "ADMITTED",
++      "status": 200,
++      "response_code": null,
++      "reason": null,
++      "expected": "ADMITTED",
++      "classification": "CONFORMANT",
++      "citation": null,
++      "refusal_site": null
++    },
++    {
++      "operation": "publication.policy.pending_draft.read",
++      "operation_class": "BUSINESS_HTTP",
++      "scope": "TENANT_SCHOOL",
++      "binding": "GET /api/v1/academic-publication/policy/drafts/pending",
++      "requirement": "BP-ASSESSMENT-POLICY-001",
++      "first_release": true,
++      "channel": "BEARER",
++      "principal": "SCHOOL_LEAF",
++      "observed": "REFUSED",
++      "status": 503,
++      "response_code": "RELEASE_AUTHORITY_UNAVAILABLE",
++      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
++      "expected": "REFUSED",
++      "classification": "DESIGNED",
++      "citation": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)",
++      "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163"
++    },
+     {
+       "operation": "release.authority.admit_artifact",
+       "operation_class": "RELEASE_CONTROL",
+diff --git a/docs/security/inventories/production-mode-admission-census.md b/docs/security/inventories/production-mode-admission-census.md
+index 765def7c..4b22d62c 100644
+--- a/docs/security/inventories/production-mode-admission-census.md
++++ b/docs/security/inventories/production-mode-admission-census.md
+@@ -2,9 +2,9 @@
+ 
+ Generated by backend/src/release-authority/production-mode-admission-census.spec.ts.
+ 
+-Catalogue entries: 176; executed requests: 342. The task brief named 59 entries; this tree has 176; none are omitted.
++Catalogue entries: 177; executed requests: 344. The task brief named 59 entries; this tree has 177; none are omitted.
+ 
+-Observed outcomes: {"ADMITTED/OK":144,"REFUSED/EXECUTION_IDENTITY_UNRESOLVED":144,"REFUSED/RELEASE.OPERATION.DISABLED":40,"REFUSED/NOT_ENABLED":14}.
++Observed outcomes: {"ADMITTED/OK":145,"REFUSED/EXECUTION_IDENTITY_UNRESOLVED":145,"REFUSED/RELEASE.OPERATION.DISABLED":40,"REFUSED/NOT_ENABLED":14}.
+ 
+ Scope: real Nest/Express HTTP transport using the real compiled controller classes located through backend/operation-catalogue.json, installed production boot source, execution registry, ReleaseAdmissionGuard, ReleaseOperationGuard and response fence. Domain output and authentication/durable stores are doubles. The existing G5.5 census separately checks AppModule mounting. This is gate admission evidence, not a domain/provider journey, approved profile, deployment or canonical backend receipt.
+ 
+@@ -294,6 +294,8 @@ Reproduce from backend: pnpm exec jest src/release-authority/production-mode-adm
+ | publication.grade.withdraw [V1] | BUSINESS_HTTP | TENANT_SCHOOL_RESOURCE | BEARER | REFUSED (EXECUTION_IDENTITY_UNRESOLVED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077); backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163 |
+ | publication.policy.current.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BFF_SESSION | ADMITTED | ADMITTED | CONFORMANT |
+ | publication.policy.current.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BEARER | REFUSED (EXECUTION_IDENTITY_UNRESOLVED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-SEC-257 (catalogued operation outside the installed native set); backend/src/release-authority/native-execution-policy.helper.ts (nativeExecutionPermitted: NATIVE_V1_OPERATION_IDS) |
++| publication.policy.pending_draft.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BFF_SESSION | ADMITTED | ADMITTED | CONFORMANT |
++| publication.policy.pending_draft.read [V1] | BUSINESS_HTTP | TENANT_SCHOOL | BEARER | REFUSED (EXECUTION_IDENTITY_UNRESOLVED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077); backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235; backend/src/release-authority/release-authority-execution-registry.helper.ts:161-163 |
+ | release.authority.admit_artifact | RELEASE_CONTROL | CONTROL_PLANE | BFF_SESSION | REFUSED (NOT_ENABLED) | ADMITTED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations; backend/src/release-authority/release-authority-decision.helper.ts:81-87 |
+ | release.authority.admit_artifact | RELEASE_CONTROL | CONTROL_PLANE | BEARER | REFUSED (NOT_ENABLED) | REFUSED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations; backend/src/release-authority/release-authority-decision.helper.ts:81-87 |
+ | release.authority.admit_profile | RELEASE_CONTROL | CONTROL_PLANE | BFF_SESSION | REFUSED (NOT_ENABLED) | ADMITTED | DESIGNED: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18264-18280 (INV-AUTHZ-160; P10 4ec6c5d2d0, landed through ca451379f8): fixture has a v1 boot policy/installation receipt, not the verified v2 boot policy naming these control operations; backend/src/release-authority/release-authority-decision.helper.ts:81-87 |
+diff --git a/supabase/migrations/tests/preflight-g3-4.helper.mjs b/supabase/migrations/tests/preflight-g3-4.helper.mjs
+index 4aba1fb4..5a27f98c 100644
+--- a/supabase/migrations/tests/preflight-g3-4.helper.mjs
++++ b/supabase/migrations/tests/preflight-g3-4.helper.mjs
+@@ -345,7 +345,8 @@ export async function domainProof(t, domain) {
+     // 170 + two own-session reads, tenant restrict/lift and journey signal read.
+     // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
+     // adding only publication.policy.current.read; table pins await canonical inventory refresh.
+-    assert.equal(census.operations.length, 176);
++    // J004 adds publication.policy.pending_draft.read: 176 -> 177.
++    assert.equal(census.operations.length, 177);
+     // asset.alert.list adds stock_movements to the conservative import-closure census.
+     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
+     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the
+diff --git a/scripts/release-artifact-http-census.test.mjs b/scripts/release-artifact-http-census.test.mjs
+index 1d3eeef5..b609ed19 100644
+--- a/scripts/release-artifact-http-census.test.mjs
++++ b/scripts/release-artifact-http-census.test.mjs
+@@ -123,9 +123,12 @@ assert.ok(
+ // entry ed8da46331) and POST /api/v1/assets/stores/lots/quarantine-expired
+ // asset.stock.lot.quarantine_expired (86ec3c0dc9). Nothing else moved: non-catalogued 2756 -> 2751;
+ // typed 151 -> 158; probes and generic sync unchanged.
++// Publication-policy signer: one new compiled typed binding, GET
++// /api/v1/academic-publication/policy/drafts/pending publication.policy.pending_draft.read.
++// Nothing else moved: typed 158 -> 159; non-catalogued, probes and generic sync unchanged.
+ const NON_CATALOGUED_BINDINGS = 2751;
+ const GENERIC_SYNC_BINDINGS = 5;
+-const TYPED_CATALOGUE_BINDINGS = 158;
++const TYPED_CATALOGUE_BINDINGS = 159;
+ const PROBE_BINDINGS = 2;
+ 
+ /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

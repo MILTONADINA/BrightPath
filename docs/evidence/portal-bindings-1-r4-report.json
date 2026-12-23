@@ -1,0 +1,92 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "OUT-OF-LANE: apps/portal/src/pages/platform/FeatureFlagsManager.tsx heading order h1 to h3. This is the routed copy (platform.routes.tsx:19 and :104 render PlatformFeatureFlags.tsx, which imports it at :5). Replace <CardTitle> at line 86 and lines 132-135 with <Typography variant=\"h6\" component=\"h2\" sx={{ fontWeight: 600, lineHeight: 1.4, m: 0 }}> (import Typography from \"@mui/material/Typography\"; CardProps does not type `component`). components/monitoring/FeatureFlagsManager.tsx belongs to MonitoringDashboard.tsx:60, not this route",
+    "OUT-OF-LANE: apps/portal/src/components/communication/MessageComposer.tsx the not-available notice is a persistent toast from the hook; the composer still enables Send for a filled draft (lines 223-238) and offers SMS (lines 135-150). Disable both and render MESSAGE_SEND_UNAVAILABLE inline. Its two selects also have no accessible name (axe aria-input-field-name)",
+    "OUT-OF-LANE: apps/portal/src/tests/components/communication/useMessageSend.test.tsx RED 7 of 7, superseded by AC3 (asserts sends; its sonner mock has no dismiss)",
+    "OUT-OF-LANE: apps/portal/src/tests/hooks/usePDFGeneration.test.ts RED 9 of 10, superseded by AC4",
+    "OUT-OF-LANE: apps/portal/src/tests/components/reports/BulkReportGenerator.test.tsx RED 5 of 5, superseded by AC4",
+    "OUT-OF-LANE: apps/portal/src/tests/components/reports/ReportDependencyErrors.test.tsx RED 5 of 15 (Bulk tab cases and the every-tab success case), superseded by AC4",
+    "OUT-OF-LANE: apps/portal/src/pages/tvet/competency-awards/us-91.7.test.tsx RED 3 of 4. Lines 90 and 98 expect 'No award decision has been recorded.' (superseded by AC1; expect /full decision history is not available/i). The correction case (line 128, 'Current') fails with AC1's change removed too (run of 3 pass, 1 fail): it needs the history read an earlier round removed"
+  ],
+  "branch": "feature/portal-bindings-1-20261222",
+  "base_of_round": "c909303d17",
+  "commits": [
+    "9621ee2838 fix(portal): word unread competency records as not available",
+    "04a971aaa5 fix(portal): refuse composer sends before any read or quota reservation",
+    "121709ac5b fix(portal): stop offering browser exports no operation serves (title and reason corrected by 3709d42973)",
+    "e6f5a3a2fb fix(portal): retry and refusal states for the custom report builder",
+    "5741945325 docs(evidence): first version of this report",
+    "3709d42973 fix(portal): give the true reason for unavailable exports and sends",
+    "9298dd6b84 chore(inventory): regenerate the portal release-call census",
+    "(this report)"
+  ],
+  "screens": [
+    {"item": "J056", "screen": "PerformanceMetricsDashboard", "status": "FULLY CODED (round 3)", "blocked_by": ""},
+    {"item": "J058", "screen": "CompetencyAssessmentDialog, AttemptHistory", "status": "FULLY CODED", "blocked_by": ""},
+    {"item": "J060", "screen": "CompetencyAwardsPage, AwardDecisionHistory", "status": "FULLY CODED (screen); one outside test red", "blocked_by": "pages/tvet/competency-awards/us-91.7.test.tsx"},
+    {"item": "J062", "screen": "none", "status": "FULLY CODED (function level)", "blocked_by": "no screen calls the score reads"},
+    {"item": "J064", "screen": "MessageComposer (useMessageSend)", "status": "PARTIAL", "blocked_by": "components/communication/MessageComposer.tsx; tests/components/communication/useMessageSend.test.tsx"},
+    {"item": "J067", "screen": "CustomReportBuilder", "status": "FULLY CODED", "blocked_by": ""},
+    {"item": "J069", "screen": "none", "status": "FULLY CODED (function level)", "blocked_by": ""},
+    {"item": "J071", "screen": "none", "status": "FULLY CODED (function level)", "blocked_by": "the governed registration journey is not on any screen"},
+    {"item": "J073", "screen": "none", "status": "FULLY CODED (function level)", "blocked_by": ""},
+    {"item": "J075", "screen": "FeatureFlagsManager", "status": "PARTIAL", "blocked_by": "pages/platform/FeatureFlagsManager.tsx (heading order)"},
+    {"item": "J077", "screen": "BulkReportGenerator, usePDFGeneration", "status": "FULLY CODED (screen); three outside test files red", "blocked_by": "tests/hooks/usePDFGeneration.test.ts; tests/components/reports/BulkReportGenerator.test.tsx; tests/components/reports/ReportDependencyErrors.test.tsx"},
+    {"item": "J079", "screen": "none calls the timetable export", "status": "FULLY CODED (function level)", "blocked_by": ""},
+    {"item": "J081", "screen": "none", "status": "FULLY CODED (function level)", "blocked_by": ""}
+  ],
+  "jobs": [
+    {"id": "J056", "outcome": "not available (telemetry); database size bound"}, {"id": "J058", "outcome": "not available"},
+    {"id": "J060", "outcome": "not available"}, {"id": "J062", "outcome": "not available"}, {"id": "J064", "outcome": "not available"},
+    {"id": "J067", "outcome": "not available"}, {"id": "J069", "outcome": "not available"}, {"id": "J071", "outcome": "not available"},
+    {"id": "J073", "outcome": "not available"}, {"id": "J075", "outcome": "fixed call"}, {"id": "J077", "outcome": "not available"},
+    {"id": "J079", "outcome": "not available"}, {"id": "J081", "outcome": "not available"}
+  ],
+  "rows_not_built": [
+    "SMS and WhatsApp sending from the portal composer (A5; FR-028)",
+    "browser exports: report card, bulk report cards, invoice, timetable, transcript (A5) and the attendance report, never built",
+    "competency attempt history, award-decision history, rule version and accommodation reads (A5; FR-017)"
+  ],
+  "routes_needed": [],
+  "enabled_screens_needed": [],
+  "backend_operations_needed": [
+    "The rows of docs/evidence/portal-bindings-1-r3-report.json still stand",
+    "a governed server dispatch for a message composed in the portal",
+    "invoice document data or a server invoice artifact (GET /reports/invoice-data/{id} is not published; lib/pdf/pdf-generator/invoice.ts still calls it and the hook no longer reaches it)"
+  ],
+  "spec_map": [
+    {"criterion": "AC1", "clause": "FR-017, features/feature-91-tvet-competency.md", "test": "bindings-1/competency-wording.test.tsx :: AC1 attempt history says not available and claims no empty list; :: AC1 award decision history says not available and claims no empty list", "red": "Unable to find an element with the text: /full attempt history is not available/i ; Expected element to have text content: /full decision history is not available/i", "green": "Tests  5 passed (5)", "code": "pages/tvet/competency-attempts/AttemptHistory.tsx; pages/tvet/competency-awards/AwardDecisionHistory.tsx"},
+    {"criterion": "AC2", "clause": "FR-017, features/feature-91-tvet-competency.md (and its assessment dialog line: accommodation chip with approval reference)", "test": "competency-wording.test.tsx :: AC2 says earlier approvals are not listed...; :: AC2 shows each served approval with its reference and drops the superseded one", "red": "Unable to find an element with the text: /previously approved accommodations is not available/i ; x AC2 shows each served approval with its reference and drops the superseded one", "green": "Tests  5 passed (5)", "code": "pages/tvet/CompetencyAssessmentDialog.tsx"},
+    {"criterion": "AC3", "clause": "FR-028, features/feature-09-communication-moderation.md", "test": "bindings-1/composer-unavailable.test.tsx", "red": "Unable to find an element with the text: /sending messages from this screen is not available/i ; expected \"vi.fn()\" to not be called at all, but actually been called 1 times ; reason wording: not ok 1, toHaveTextContent()", "green": "ok 1-7 of 1..7", "code": "components/communication/useMessageSend.ts"},
+    {"criterion": "AC4", "clause": "FR-020, features/feature-52-api-cohort-export.md", "test": "bindings-1/exports-unavailable.test.tsx", "red": "expected \"vi.fn()\" to be called once with arguments: [ { …(3) } ] ; Unable to find an element with the text: /bulk report card export is not available/i", "green": "ok 1-7 of 1..7", "code": "hooks/usePDFGeneration.ts; components/reports/BulkReportGenerator.tsx"},
+    {"criterion": "AC5", "clause": "FR-021, features/feature-52-api-cohort-export.md", "test": "bindings-1/report-builder.test.tsx (feature-flags half: not built, see out_of_lane)", "red": "before code: Unable to find an accessible element with the role \"progressbar\" and name \"Loading custom reports\"; refusal mutant: 401 and 403 not ok, toHaveTextContent(); retry mutant: Unable to find an element with the text: Saved Reports", "green": "ok 1-4 of 1..4", "code": "pages/platform/CustomReportBuilder.tsx"},
+    {"criterion": "AC6", "clause": "brief", "test": "this report", "red": "n/a", "green": "n/a", "code": "screens above"}
+  ],
+  "checks": [
+    "vitest src/tests/bindings-1 --maxWorkers=2: Test Files 13 passed (13), Tests 95 passed (95)",
+    "vitest tests/pages/tvet/CompetencyAssessmentDialog 3 passed; CompetencyAssessments 4 passed; tests/pages/platform/CustomReportBuilder 2 passed; tests/components/communication/MessageComposer 11 passed; tests/security/portal-csv-sweep 1..87 none failed",
+    "eslint --max-warnings=0 on the changed files: no output",
+    "node scripts/check-masterpiece-lifecycle.mjs: PASS (on the final specs)",
+    "node --test scripts/check-portal-release-calls.test.mjs: tests 21, pass 21, fail 0 after regenerating docs/security/inventories/portal-release-calls.* (this branch had made them stale; ci-local-gates.sh:487 runs that test). UNCATALOGUED 4448 to 4420, failures 5069 to 5041",
+    "portal typecheck ratchet on the final source head: portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "node scripts/check-portal-csv-encoding.mjs FAILS on pages/platform/BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20. Those files, lib/exports and scripts have no diff from a8ab815ae7; the failure was NOT run on the base, so 'inherited' is half proven"
+  ],
+  "standing_answers_applied": ["A5 (the four PDFs, SMS sending and competency reads stay not available)", "A6 (no catalogue or profile edit)"],
+  "follow_ups": [
+    "CTO decision: single report cards are served by published operations (GET /report-cards/student/{studentId}, POST /reports/report-card) and other screens use them; the bulk generator and PDF hook stay not available under A5. If A5 does not cover them, the bulk screen should call the server per learner",
+    "docs/security/inventories/portal-release-calls.* was regenerated here; other branches will conflict on it, so re-run --write at assembly",
+    "Unused after this round (outside lanes; no unused-code gate found in ci-local-gates.sh): fetchClassEnrollmentsForReports, createPdfUrl, createArchiveUrl, the lib/pdf/pdf-generator callers, the jszip dependency (only tests import it now)",
+    "No page or route imports components/communication/MessageComposer.tsx (the only non-test user of useMessageSend), so J064 has no reachable screen today; its owner should mount it with the inline state or remove it. The teacher composers are separate components and do not use this hook",
+    "CustomReportBuilder keeps unreachable run/preview code (reportsUnavailable is constant): tests/security/portal-csv-sweep.test.ts:171 extracts exportPreview",
+    "The verify skill asks for an independent verification-gatekeeper before closure; not run here, nothing is marked closed"
+  ],
+  "LESSONS": [
+    "New test mocked two of three backend client modules, so its pre-code failures for three cases were false red | mocked all three; redid the red by one mutant at a time | the portal has lib/api/backendApi, lib/backend-api and lib/api/backend-api-client, and tests reach a real client silently | portal test setup should fail on any real HTTP request (outside lane) | '[BackendAPI] Server unreachable' during the false red; 4 of 4 pass after the mock",
+    "Lanes named seven source files but not the tests that pin their old behaviour | left them untouched and listed them as red | lanes written by hand | compute lanes with the tests importing each source file at launch | 5 test files red in this report",
+    "Round 3 reported the release-call inventory as ungated | regenerated it | only --check-fresh was looked for | run scripts/check-portal-release-calls.test.mjs after any portal call or line change | 20 of 21 before, 21 of 21 after",
+    "The release-call checker with no flag prints inventory CURRENT while the inventory is stale | used --check-fresh and the test | scripts/check-portal-release-calls.mjs:446 prints CURRENT when nothing was compared | print NOT_CHECKED unless --check, --check-fresh or --write (scripts lane) | same tree: CURRENT without a flag, STALE_INVENTORY with --check-fresh",
+    "First notices said no published operation serves report cards or resolves phone numbers; both are published | reworded to the approval reason and added assertions against that claim | wording taken from an earlier refusal without reading openapi.json | the two tests now reject 'published operation' in those notices | tests failed on the old wording, pass on the new",
+    "Removing the bulk form also removed its feature gate | restored | whole-component rewrite | compare wrappers (gates, layouts) before rewriting a component | FeatureGate back; its fallback is null"
+  ]
+}

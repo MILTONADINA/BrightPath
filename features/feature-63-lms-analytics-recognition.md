@@ -62,6 +62,7 @@
 - **FR-010** (BP-BLUEPRINT-0671-001): Correction MUST append a new award version and retain the prior award and the history of audiences that were permitted to see it; deletion MUST NOT erase prior history unless a lawful erasure process says so.
 - **FR-011** (BP-BLUEPRINT-0669-001, BP-BLUEPRINT-0670-001, BP-BLUEPRINT-0671-001): Every read and write MUST predicate tenant, school leaf and resource (class/offering/student) explicitly; staff see only learners in their own assignment; learners see only their own recognition; DTOs are validated and `backend/openapi.json` is regenerated; lists are paginated (max 100).
 - **FR-012** (BP-BLUEPRINT-0669-001, BP-BLUEPRINT-0670-001): Analytics collection and cues are online-only server projections; there is no offline cache of cues, indicators or contests. Product analytics providers and session replay stay off (LB-26).
+- **FR-013** (BP-BLUEPRINT-0670-001): While no published operation reads individual risk scores, a risk-score list or risk dashboard totals, the portal MUST report each as not available, MUST send no request for it, and MUST NOT substitute an empty list, a zero total or a browser-computed figure. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

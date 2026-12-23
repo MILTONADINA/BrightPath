@@ -732,21 +732,18 @@ describe('Platform API', () => {
   });
 
   describe('saveCustomReport', () => {
-    it('should save report', async () => {
+    it('refuses unavailable authoring without pretending to persist', async () => {
       const report = { id: 'r1', name: 'Test', query_type: 'sql', parameters: {}, created_at: '', updated_at: '' };
       mockPost.mockResolvedValue({ data: report });
-      const res = await saveCustomReport(report);
-      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports', report);
-      expect(res.id).toBe('r1');
+      await expect(saveCustomReport(report)).rejects.toThrow('Custom report authoring is not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('deleteCustomReport', () => {
-    it('should be a no-op (no custom_reports table / DELETE route exists)', async () => {
-      // GET /platform/custom-reports intentionally returns []; there is no
-      // custom_reports table or DELETE endpoint, so deleteCustomReport is a
-      // documented no-op that must NOT issue any HTTP call.
-      await deleteCustomReport('r1');
+    it('PB-06 refuses instead of reporting a deletion that did not happen', async () => {
+      // No custom_reports table or DELETE operation exists.
+      await expect(deleteCustomReport('r1')).rejects.toThrow('Deleting a custom report is not available');
       expect(mockDelete).not.toHaveBeenCalled();
     });
   });
@@ -810,12 +807,10 @@ describe('Platform API', () => {
   });
 
   describe('runCustomReport', () => {
-    it('should run report', async () => {
-      const result = { columns: ['id'], rows: [], total_rows: 0, execution_time_ms: 50 };
-      mockPost.mockResolvedValue({ data: result });
-      const res = await runCustomReport('r1', { filter: 'active' });
-      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports/r1/run', { parameters: { filter: 'active' } });
-      expect(res).toEqual(result);
+    it('refuses to run: no result set and no request', async () => {
+      mockPost.mockResolvedValue({ data: { columns: ['id'], rows: [], total_rows: 0, execution_time_ms: 50 } });
+      await expect(runCustomReport('r1', { filter: 'active' })).rejects.toThrow('Running a custom report is not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

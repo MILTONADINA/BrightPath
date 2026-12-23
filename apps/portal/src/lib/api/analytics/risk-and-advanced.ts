@@ -66,27 +66,13 @@ export interface RiskScoreFilters {
   riskLevel?: RiskLevel;
 }
 
-export async function fetchStudentRiskScores(filters?: RiskScoreFilters): Promise<StudentRiskScore[]> {
-  // Predictive-risk scoring is a documented product deferral — no backend route
-  // yet. Degrade to an empty list so the dashboard renders its empty state
-  // instead of surfacing a load error.
-  try {
-    const { data } = await backendApi.get<StudentRiskScore[]>('/analytics/risk/scores', {
-      params: filters,
-    });
-    return data ?? [];
-  } catch {
-    return [];
-  }
+export async function fetchStudentRiskScores(_filters?: RiskScoreFilters): Promise<StudentRiskScore[]> {
+  // No published operation lists scores; an empty list would read as "nobody".
+  throw new Error('The risk score list is not available. No published operation reads it.');
 }
 
-export async function fetchStudentRiskScore(studentId: string): Promise<StudentRiskScore | null> {
-  try {
-    const { data } = await backendApi.get<StudentRiskScore>(`/analytics/risk/scores/${studentId}`);
-    return data;
-  } catch {
-    return null;
-  }
+export async function fetchStudentRiskScore(_studentId: string): Promise<StudentRiskScore | null> {
+  throw new Error('Individual predictive risk scores are not available. No approved scoring or disclosure contract exists.');
 }
 
 export async function calculateRiskScore(studentId: string): Promise<StudentRiskScore> {
@@ -197,17 +183,8 @@ export async function detectAttendancePatterns(studentId: string): Promise<Atten
 }
 
 export async function fetchRiskDashboardStats(): Promise<RiskDashboardStats> {
-  return backendApi
-    .get<RiskDashboardStats>('/analytics/risk/dashboard-stats')
-    .then((r) => r.data) // deferred feature — degrade to zeroed stats
-    .catch(() => ({
-      total_students: 0,
-      at_risk_count: 0,
-      high_risk_count: 0,
-      critical_risk_count: 0,
-      avg_risk_score: 0,
-      pending_alerts: 0,
-    }));
+  // Zero totals would look like a measurement the server never made.
+  throw new Error('Risk dashboard totals are not available. No published operation reads them.');
 }
 
 export * from './advanced-overview';

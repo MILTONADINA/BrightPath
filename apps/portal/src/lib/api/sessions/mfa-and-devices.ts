@@ -161,9 +161,10 @@ export async function fetchLoginAttempts(
 }
 
 export async function logLoginAttempt(
-  attempt: Omit<LoginAttempt, 'id' | 'created_at'>
+  _attempt: Omit<LoginAttempt, 'id' | 'created_at'>
 ): Promise<void> {
-  await backendApi.post('/security/login-attempts', attempt);
+  // Authoritative outcomes are observed by the server's BFF ceremonies.
+  throw new Error('Browser-authored login attempts are not available. Login outcomes are recorded by the server.');
 }
 
 export async function getFailedLoginCount(

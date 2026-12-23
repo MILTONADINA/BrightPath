@@ -1,0 +1,158 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "lead-held-verify-place-learners-r2.md",
+  "head": "404e3353e9 (feature/place-learners-20261223)",
+  "judged_diff": "8d0cddd89b..404e3353e9 (0b08475c0a, b4f629b1e8, 302777a0c1, 404e3353e9)",
+  "dev_head_note": "origin/dev was e686d7eb1 during this run. The head is not in dev and was judged as pinned; dev was not merged into it.",
+  "method": "Read the diff and the code it calls; ran the spec tests, one file per command. No mutants or probes (owner order 05:45 CST 2026-12-23), so every follow-up is from code reading and none was reproduced by a test.",
+  "criteria": [
+    {
+      "n": 1,
+      "criterion": "0b08475c0a: the class column and section warning left the roster screen; one pinned assertion in US-96.1 changed",
+      "result": "PASS, with one new MEDIUM follow-up in the paste help (F-1)",
+      "evidence": "RosterBatchPage.tsx:200 mounts the step on a finished batch with committed learners. The warning now reads academic_years_truncated only. roster-batch-model.ts:170 flags a given class as not saved whether or not it resolves, and toLearnerBatchInput sends no class. US-96.1 file: 12/12 pass. See removed_case_ruling."
+    },
+    {
+      "n": 2,
+      "criterion": "b4f629b1e8: the batch writes the same legacy audit row in its own transaction without importing AuditService",
+      "result": "PASS for the row, actor and transaction. Two side differences (F-4, F-5).",
+      "evidence": "Both paths build the row with legacyRow (backend/src/audit/integrity/audit-dual-write.helper.ts:20). Batch: enrolment-batch-existing-record.helper.ts:92 calls writeAuditRow(tx) (helper :40). Single route: enrolment-prerequisite.service.ts:83 calls logAwait(params, { tx }), which reaches the same legacyRow on the same tx. Both pass the same params from enrolment-prerequisite-write.helper.ts:40, with userId = the session actor. The chain test compares six columns of the two rows, not the whole row, and passes 4/4. The new code adds no log line, so no protected identifier is logged. The list-paging census passes 17/17 at this head. BP-ENROLMENT-BATCH-001 17/17, service branches 11/11, FR-017 HTTP 8/8."
+    },
+    {
+      "n": 3,
+      "criterion": "302777a0c1: GET /api/v1/enrollments/batches",
+      "result": "PASS on every boundary asked about",
+      "evidence": [
+        "Capability: learner-batch-list.controller.ts:31-32 (real SchoolCapabilityGuard, BP-LEARNER-ONBOARD-BATCH-001); learner-batch-list.service.ts:33-34 reads the grants again and asserts the school.",
+        "Tenant from the session, school must be granted, else 404: school-capability.guard.ts:112 calls assertNamedSchoolsGranted, which throws 'School not found' (school-capability-scope.helper.ts:74). The test shows unknown, sibling-school and other-tenant callers all get 404 with the same message; an ended grant and no grant get 403.",
+        "Operation learner-onboard and tenant and school on the list and the cursor anchor: service :47-51. Counts carry tenant and school on items, memberships and end facts: :147-158.",
+        "Creator names are read by tenant (:120) and only for created_by of this school's page. Both batch writers check a live grant at the batch school before the insert (learner-batch.service.ts:63 for learner-onboard). So a name appears only for someone who made a batch at THIS school, even if their grants are elsewhere now. A person who never held this school cannot appear.",
+        "Keyset, max 100, no page or offset: DTO :24-25, service :66-72. Signed cursor bound to endpoint, caller, tenant and school: service :37-45.",
+        "Row fields are only batch id, created time, creator name, state and the three counts. No learner personal data.",
+        "Chain test 4/4 at this head (302777a0c1 had three cases; the fourth came with 404e3353e9). '2 fail without the school predicate': agrees by reading (the sibling-school batch of 2026-03-15 would enter the first and the paging case). Not reproduced, no mutants."
+      ]
+    },
+    {
+      "n": 4,
+      "criterion": "404e3353e9: portal and a test",
+      "result": "PASS",
+      "evidence": "The HIGH finding F1 of the earlier portal verdict (at 0b08475c0a: cohort list cut at 50) is closed: place-learners-api.ts:52-64 asks for 100 and follows meta.nextCursor, which matches the server's DTO and id keyset; the FR-018 test serves two cohort pages and picks from the second. Refusals are grouped by reason. The new test case shows a cursor carried to another of the caller's schools answers like a garbage cursor. FR-018 5/5, FR-019 portal 3/3. One assertion was dropped (F-10)."
+    },
+    {
+      "n": "5a",
+      "criterion": "A person with grants at two schools gets the policy read refused on the place screen",
+      "result": "REAL, rated MEDIUM. Fails closed: nothing is admitted or written.",
+      "evidence": "PlaceLearnersForm.tsx:68 reads /enrolment-prerequisite-policies/published with no school; several granted schools answer 409 ENROLMENT_SCHOOL_NOT_SINGLE (enrolment-published-policy.helper.ts:16). The form (:84-87) then shows only 'could not be loaded. Reload the page', which can never help, so that person cannot place from the portal. Fix later: let the read name the school and check it against the grants."
+    },
+    {
+      "n": "5b",
+      "criterion": "The named-permission clamp allows an empty window if the appointment ends at exactly 00:00",
+      "result": "REAL by reading, rated LOW. The server refuses and writes nothing.",
+      "evidence": "Not part of this head: feature/named-permissions-20261223 (e1108fe3c), not in dev. permission-window.ts clamps effective_to to the appointment instant; with From = the appointment's end day, effective_from and effective_to are both D 00:00. school-capability-grants.lifecycle.helper.ts assertWindow (lines 70-77) and :146 refuse to <= from with CAPABILITY_GRANT_WINDOW_INVALID. Fix later: when the appointment ends at 00:00, make the latest day the day before."
+    }
+  ],
+  "removed_case_ruling": "ACCEPTED. The removed case (class_sections_truncated shows 'Some choices are not shown') protected INV-AUTHZ-046: a reference list cut at the page limit (20 pages of 100 sections) must be reported, not shown as complete. The roster screen no longer offers that list: the column is gone, and the fetched sections only resolve pasted class text, which is never submitted and whose 'not saved' note does not depend on resolution. So no choice list is silently cut there. The academic-years half of the case remains and passes. The risk moved to the new cohort picker, which at 404e3353e9 follows its cursor to the end. Leftover: the page still fetches sections it does not show.",
+  "findings": [],
+  "follow_ups": [
+    {
+      "id": "F-1",
+      "severity": "MEDIUM",
+      "new_in": "0b08475c0a",
+      "what": "The paste help and the parser disagree. The help (roster-batch.strings.ts:26) says: number, first name, last name, status. The parser (roster-batch-model.ts:107-115) reads the fourth cell of a four-column line as the CLASS and defaults status to enrolled. Following the help, every row gets a false 'class is not saved' note, and a row typed as withdrawn or any other status is accepted and saved as enrolled instead of being blocked.",
+      "fix": "With four cells, treat the fourth as status; add the case to the FR-006 paste test."
+    },
+    {
+      "id": "F-2",
+      "severity": "MEDIUM",
+      "what": "Join step. GET /enrollments/batches is not in backend/openapi.json (only POST), yet the portal calls it; the published-policy read the form uses is not there either. Neither builder rule nor generated file was touched. A release-restricted runtime refuses a route with no compiled catalogue entry (release-operation.guard.ts:100-108, by reading), and the list would then show 'Reload the page' instead of the release copy. Regenerate and add the catalogue row."
+    },
+    {
+      "id": "F-3",
+      "severity": "MEDIUM",
+      "what": "Still open from the earlier portal verdict: any other 4xx after placing started shows 'The request was refused. Nothing changed.' (enrolment-acts.strings.ts:40 via PlaceLearnersForm.tsx:123), although earlier commit chunks may already have placed learners."
+    },
+    {
+      "id": "F-4",
+      "severity": "LOW",
+      "what": "The batch path no longer emits the structured 'AUDIT' log line (audit.service.ts:82-91) that it emitted through logAwait. The stored row is unchanged."
+    },
+    {
+      "id": "F-5",
+      "severity": "LOW",
+      "what": "A failed audit insert on the batch path now escapes raw: the item is recorded indeterminate (OUTCOME_UNKNOWN), before it was conflicted (ENROLMENT_BATCH_ITEM_REFUSED), and there is no error-level 'Audit log not persisted' line. The transaction still rolls back whole."
+    },
+    {
+      "id": "F-6",
+      "severity": "LOW",
+      "what": "Still open from the earlier portal verdict: the published-policy and batch-list failures have no retry control or standard 'Could not load. Try again.' copy (PlaceLearnersForm.tsx:84-87, SchoolBatchList.tsx:69); isLoading rather than isPending (:81) renders a paused offline read as empty; 'placed' is not cleared on a later press."
+    },
+    {
+      "id": "F-7",
+      "severity": "LOW",
+      "what": "Still open: place-learners-api.ts:42 ignores superseding_outcome, so a superseded committed item is still placed; PLACE_REASONS has no entry for period-not-open or cohort-not-current."
+    },
+    {
+      "id": "F-8",
+      "severity": "LOW",
+      "what": "The list's 'placed' counts an open membership in any academic year, while the placing rule is per year. This follows FR-019's wording ('those with an open membership') but would hide Place learners for a batch whose learners are all still open from an earlier year."
+    },
+    {
+      "id": "F-9",
+      "severity": "LOW",
+      "what": "Creator names are not filtered on deleted_at, and the FR-019 test seeds every person with one name, so it does not show name scoping."
+    },
+    {
+      "id": "F-10",
+      "severity": "LOW",
+      "what": "404e3353e9 dropped the FR-018 assertion that a draft cohort is not offered. The filter is still there (place-learners-api.ts:63) and the server lists published only. The test also still uses 'as unknown as' (:55), which the builder rules forbid."
+    }
+  ],
+  "changed_assertions_seen": [
+    "US-96.1: it.each over academic_years_truncated and class_sections_truncated -> academic_years_truncated only",
+    "FR-018: options.queryByText(/Old draft/) toBeNull removed; button 'Place 2 learners' -> 'Place learners now'",
+    "FR-017 HTTP spec: audit rows filtered on resource_type (real row mapping) instead of the faked resourceType",
+    "BP-ENROLMENT-BATCH-001 and service branches: the audit constructor argument removed"
+  ],
+  "six_point_bar": {
+    "admitting_case": "Holds for the list: grant-only holder (seedUser inserts only auth.users and public_users, no user_roles row), only SupabaseGuard stubbed, real SchoolCapabilityGuard and PrismaService on the whole migration chain. The grant row is seeded directly, and the global APP_GUARDs are not mounted.",
+    "school_batch_list_FR-019": {
+      "1_real_route_or_routed_screen": "HOLDS: real HTTP route on the chain; the screen component is rendered with HTTP mocked",
+      "2_stored_holder_admitted_in_real_wiring": "HOLDS in development and test; in a release-restricted runtime NOT until the catalogue row is added (F-2)",
+      "3_BP_capability_ids": "HOLDS: BP-LEARNER-ONBOARD-BATCH-001",
+      "4_designed_chain_writes_the_grant": "HOLDS by reading (POST /access/role-grants/platform, named in the earlier verdicts); not run here",
+      "5_way_in": "HOLDS: Students page button (Students.tsx:119) opens the screen, which shows the list",
+      "6_record_producible": "HOLDS: the batch is made on the same screen"
+    },
+    "place_learners_FR-017_018": {
+      "1_real_route_or_routed_screen": "HOLDS",
+      "2_stored_holder_admitted_in_real_wiring": "HOLDS for create, commit and policy on the chain test; the portal form cannot serve a two-school holder (5a)",
+      "3_BP_capability_ids": "HOLDS: BP-ENROLMENT-BATCH-001 and BP-ENROLMENT-CREATE-001",
+      "4_designed_chain_writes_the_grant": "HOLDS by reading, as above",
+      "5_way_in": "HOLDS: from a finished batch or from the school's batch list",
+      "6_record_producible": "HOLDS for the batch and the policy (published from the form); the portal route that publishes a cohort was not checked"
+    }
+  },
+  "tests": [
+    "feature96-FR-019.batch-list.repo-contract.test.ts (jest.repo-contract.config.js): Tests: 4 passed, 4 total",
+    "feature96-FR-017.place-learners.repo-contract.test.ts (jest.repo-contract.config.js): Tests: 4 passed, 4 total",
+    "feature96-FR-017.place-learners.http.spec.ts: Tests: 8 passed, 8 total",
+    "BP-ENROLMENT-BATCH-001.spec.ts: Tests: 17 passed, 17 total",
+    "enrolment-batch.service-branches.spec.ts: Tests: 11 passed, 11 total",
+    "release-catalogue-list-paging.census.spec.ts: Tests: 17 passed, 17 total",
+    "feature96-FR-018.place-learners.test.tsx: Tests 5 passed (5)",
+    "feature96-FR-019.batch-list.test.tsx: Tests 3 passed (3)",
+    "feature96-US-96.1.roster-batch-screen.test.tsx: Tests 12 passed (12)"
+  ],
+  "required_checks": [
+    "unbounded-queries: PASS: 8357 backend files, 1741 findMany calls, zero unbounded",
+    "god-files: PASS: 8301 source files scanned with four per-tree floors"
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "Mutants and probes (owner order), including the school-predicate removal",
+    "The builder's full related run (16743 pass, 11 census pins) was not repeated",
+    "Type checks and ledger sections [36], [43], [44] (verifier runs spec tests only under the owner order)",
+    "The global APP_GUARDs of the whole AppModule, a release-restricted runtime, a browser run",
+    "The named-permissions branch and its test (edge 5b was read, not run)"
+  ]
+}

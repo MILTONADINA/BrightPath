@@ -29576,3 +29576,130 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// PLATFORM_CATALOGUE; append-only SQL publication functions own all writes.
+model platform_price_list_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; country-to-region mapping is published, never edited.
+model platform_region_map_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; trial activation remains owned by BP-SAAS-TRIAL-001.
+model platform_trial_term_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; publication facts are appended in the same transaction.
+model platform_pricing_publications {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind         String
+  version_id   String   @db.Uuid
+  version      Int
+  published_by String
+  recorded_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([kind, version_id])
+  @@schema("public")
+}
+
+/// Tenant/school commercial history; SQL owns FKs, scope and immutability.
+model platform_accepted_quotes {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  school_id        String   @db.Uuid
+  period_starts_at DateTime @db.Timestamptz(6)
+  period_ends_at   DateTime @db.Timestamptz(6)
+  accepted_by      String
+  accepted_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  quote            Json
+
+  @@unique([tenant_id, school_id, period_starts_at])
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE (FR-031): a draft is not a version; SQL owns it.
+model platform_price_drafts {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind         String
+  effective_at DateTime @db.Timestamptz(6)
+  payload      Json
+  drafted_by   String   @db.Uuid
+  intent_id    String   @unique @db.VarChar(128)
+  drafted_at   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([id, drafted_by])
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE (FR-032): the approval fact of one draft.
+model platform_price_approvals {
+  draft_id    String   @id @db.Uuid
+  drafted_by  String   @db.Uuid
+  approved_by String   @db.Uuid
+  intent_id   String   @unique @db.VarChar(128)
+  kind        String
+  version_id  String   @db.Uuid
+  approved_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([kind, version_id])
+  @@schema("public")
+}
+
+/// Tenant/school offer priced from approved versions (FR-034); SQL owns FKs.
+model platform_school_offers {
+  offer_id               String   @id @db.Uuid
+  tenant_id              String   @db.Uuid
+  school_id              String   @db.Uuid
+  price_list_version_id  String   @db.Uuid
+  region_map_version_id  String   @db.Uuid
+  trial_terms_version_id String   @db.Uuid
+  active_students        BigInt
+  amount_minor           Decimal  @db.Decimal
+  currency               String   @db.VarChar(3)
+  request                Json
+  drafted_by             String   @db.Uuid
+  intent_id              String   @unique @db.VarChar(128)
+  drafted_at             DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([tenant_id, school_id], map: "idx_platform_school_offers_scope")
+  @@schema("public")
+}
+
+/// Tenant scoped approval fact of a school offer (FR-034).
+model platform_school_offer_approvals {
+  offer_id    String   @id @db.Uuid
+  tenant_id   String   @db.Uuid
+  approved_by String   @db.Uuid
+  intent_id   String   @unique @db.VarChar(128)
+  approved_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "idx_platform_school_offer_approvals_tenant")
+  @@schema("public")
+}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -182,6 +182,31 @@ describe('usePrincipalDashboard', () => {
 
     await waitFor(() => expect(result.current.approvalsError).toBe(outage));
     expect(result.current.pendingCount).toBeNull();
+  });
+
+  it.each([
+    ['every counted figure is zero', { assessments: 0, expenses: null, leaveRequests: null }],
+    ['a counted figure is not zero', { assessments: 4, expenses: 2, leaveRequests: null }],
+  ])('reports no total when a section was not counted and %s', async (_label, counts) => {
+    principalService.getPendingApprovals.mockResolvedValue(counts);
+    const client = new QueryClient();
+    const settled = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client }, children);
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper: settled });
+
+    // null is also the pending value, so assert only after the answer is rendered.
+    await waitFor(() =>
+      expect(client.getQueriesData({ queryKey: ['pending-approvals'] })[0]?.[1]).toEqual(counts),
+    );
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    expect(result.current.pendingCount).toBeNull();
+  });
+
+  it('totals the three sections when every one was counted', async () => {
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.pendingCount).toBe(6));
   });
 
   it('exposes alert and overdue-fee failures while preserving successful empty communications and events', async () => {

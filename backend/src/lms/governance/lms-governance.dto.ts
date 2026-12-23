@@ -5,6 +5,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  Max,
   Min,
 } from 'class-validator';
 import type { GovernanceFamily } from './lms-governance.contract';
@@ -33,6 +34,7 @@ export class LmsGovernancePublishDto {
   @ApiProperty({ minimum: 0 })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   baseVersion!: number;
 
   @ApiProperty({ maxLength: 128 })

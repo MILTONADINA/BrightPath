@@ -10,6 +10,7 @@ import {
   IsObject,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -25,7 +26,11 @@ export const ACCESS_FAMILIES = {
 /** The signed decision every access write carries; `requestedBy` drafted it. */
 export class LmsAccessDecisionDto extends LmsSchoolQueryDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
-  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) baseVersion!: number;
+  @ApiProperty({ minimum: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  baseVersion!: number;
   @ApiProperty({ format: 'uuid' }) @IsUUID() requestedBy!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(128) evidenceRef!: string;
@@ -82,6 +87,7 @@ export class LmsGuardianTargetDto {
   @Transform(({ value }) => queryInt(value))
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   publicationVersion!: number;
   @ApiProperty()
   @IsString()

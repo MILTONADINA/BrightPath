@@ -10,6 +10,12 @@ describe('PortalCompatService', () => {
     profiles: { findUnique: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    // The caller: tenant-wide staff, so every school predicate is empty.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: null }]),
+    },
     developmental_milestones: { findFirst: jest.fn() },
     daily_activity_reports: { upsert: jest.fn(), updateMany: jest.fn() },
     child_milestone_progress: { upsert: jest.fn() },

@@ -50,9 +50,10 @@ const DAY = '2026-12-01';
 
 const ALL_LEVELS: ActiveReleaseProfile = {
   profileId: 'TEST_ALL_LEVELS_FIXTURE',
-  status: 'signed',
-  enabledRows: ['pre-primary', 'primary', 'junior-secondary', 'secondary'],
-} as ActiveReleaseProfile;
+  signed: true,
+  rows: [],
+  admittedLevels: ['PRE_PRIMARY', 'PRIMARY', 'JUNIOR_SECONDARY', 'SECONDARY'],
+};
 
 type Who = { role: string; school: string | null };
 const staffOfA: Who = { role: 'principal', school: A };
@@ -72,9 +73,17 @@ function store(rows: Row[]) {
   const written = jest.fn((args: { data?: Row; create?: Row }) =>
     Promise.resolve({ id: OTHER_ID, ...(args.data ?? args.create) }),
   );
+  // Prisma's to-one shorthand (`students: {…}`) means `students: { is: {…} }`.
+  const long = ({ where }: { where: Row }) => {
+    const { students } = where;
+    return {
+      where: students ? { ...where, students: { is: students } } : where,
+    };
+  };
   return {
     ...read,
-    count: async (query: { where: Row }) => (await read.findMany(query)).length,
+    count: async (query: { where: Row }) =>
+      (await read.findMany(long(query))).length,
     create: written,
     upsert: written,
     updateMany: jest.fn(() => Promise.resolve({ count: 1 })),

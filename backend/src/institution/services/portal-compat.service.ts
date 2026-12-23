@@ -12,6 +12,7 @@ import {
   PortalMilestoneProgressDto,
   PortalReadingAssessmentDto,
 } from '../dto/portal-compat.dto';
+import { assertLearnerWritable } from './institution-learner-scope.helper';
 
 /**
  * Portal-Compat Service
@@ -39,29 +40,13 @@ export class PortalCompatService {
     return { tenantId: profile.tenant_id, staffId: staff?.id ?? null };
   }
 
-  /**
-   * Canonical student-ownership guard (grades-tenant-guard rule). `studentId`
-   * arrives attacker-controlled from the URL path, so confirm it belongs to the
-   * caller's tenant before any write — the non-tenant-scoped unique upsert keys
-   * would otherwise let a caller hit a foreign tenant's row via the update
-   * branch. 404 on miss (no leak). Prisma bypasses RLS, so this is the only
-   * tenant boundary.
-   */
-  private async assertStudentInTenant(studentId: string, tenantId: string) {
-    const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
-  }
-
   async saveDailyReport(
     userId: string,
     studentId: string,
     dto: PortalDailyReportDto,
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
-    await this.assertStudentInTenant(studentId, tenantId);
+    await assertLearnerWritable(this.prisma, tenantId, userId, studentId);
     const reportDate = new Date(dto.date);
     const meals = dto.meals_summary
       ? ({ summary: dto.meals_summary } as Prisma.InputJsonValue)
@@ -102,6 +87,7 @@ export class PortalCompatService {
 
   async sendDailyReport(userId: string, studentId: string, date: string) {
     const { tenantId } = await this.ctx(userId);
+    await assertLearnerWritable(this.prisma, tenantId, userId, studentId);
     const result = await this.prisma.daily_activity_reports.updateMany({
       where: {
         tenant_id: tenantId,
@@ -121,7 +107,7 @@ export class PortalCompatService {
     dto: PortalMilestoneProgressDto,
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
-    await this.assertStudentInTenant(studentId, tenantId);
+    await assertLearnerWritable(this.prisma, tenantId, userId, studentId);
     // Cross-tenant FK guard: milestoneId is attacker-controlled and Prisma
     // bypasses RLS, so confirm the milestone is the caller's before the write
     // (else the progress read's include leaks a foreign milestone). 404 on miss.
@@ -166,7 +152,7 @@ export class PortalCompatService {
     dto: PortalReadingAssessmentDto,
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
-    await this.assertStudentInTenant(studentId, tenantId);
+    await assertLearnerWritable(this.prisma, tenantId, userId, studentId);
     // assessment_date is @db.Date — store the tenant-local calendar date so an
     // early-morning UTC+ create is not recorded one day early.
     const assessmentDate = await resolveTenantLocalDate(this.prisma, tenantId);

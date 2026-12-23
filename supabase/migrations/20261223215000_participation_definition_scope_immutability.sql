@@ -1,7 +1,7 @@
 -- Feature 63 FR-020 (J117): the database keeps a definition reference inside its
 -- school and keeps an approved definition as it was. Additive: one unique key,
 -- one function and two triggers on participation_indicator_definitions, and one
--- foreign key on each definition table of 20261222124000. No row is rewritten.
+-- foreign key on each definition table of 20261223214400. No row is rewritten.
 -- Forward recovery: ship a later migration that removes, in this order, the
 -- triggers participation_indicator_definitions_approved_immutable and
 -- participation_indicator_definitions_no_truncate, the function

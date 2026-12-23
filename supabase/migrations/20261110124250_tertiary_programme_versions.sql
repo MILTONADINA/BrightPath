@@ -11,7 +11,7 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table tertiary_programme_versions.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261223210001_programme_version_programme_record).
+--   (20261223215200_programme_version_programme_record).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

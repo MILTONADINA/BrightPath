@@ -16,8 +16,8 @@ type Result = {
 
 const root = join(__dirname, '../../..');
 const MIGRATIONS = [
-  '20261223210000_academic_programme_versions.sql',
-  '20261223210001_programme_version_programme_record.sql',
+  '20261223215100_academic_programme_versions.sql',
+  '20261223215200_programme_version_programme_record.sql',
 ];
 const sqlOf = (file: string) =>
   readFileSync(join(root, 'supabase/migrations', file), 'utf8');

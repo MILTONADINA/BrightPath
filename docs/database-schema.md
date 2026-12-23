@@ -403,7 +403,7 @@ are still required; the table currently lacks provenance, so the gate still refu
 
 ## Closed catalogue class PLATFORM_CATALOGUE: schema variant lifecycle (feature 24)
 
-Migration `20261223000000_24_schema_variant_lifecycle.sql`. `institution_schema_variant_drafts` and
+Migration `20261223214500_24_schema_variant_lifecycle.sql`. `institution_schema_variant_drafts` and
 `institution_schema_variant_publications` have no `tenant_id` or `organization_id`: they are the
 closed catalogue class `PLATFORM_CATALOGUE` (STRUCT-CLOSED-CLASS). Owner: platform operations
 (feature 24). They hold the unpublished proposals and the publication record of the global schema
@@ -416,7 +416,7 @@ real control-plane authority is bound.
 
 ## Closed catalogue class CONTROL_PLANE: `locale_policy_control_intents` (feature 24)
 
-Migration `20261223000000_24_schema_variant_lifecycle.sql`. `locale_policy_control_intents` has no
+Migration `20261223214500_24_schema_variant_lifecycle.sql`. `locale_policy_control_intents` has no
 `tenant_id` or `organization_id`: it is the closed catalogue class `CONTROL_PLANE`
 (STRUCT-CLOSED-CLASS). Owner: platform operations (feature 24). It is the operator idempotency record
 of platform-wide schema-variant writes only: a CHECK refuses every other operation, and writes that

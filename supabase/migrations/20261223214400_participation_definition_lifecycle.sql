@@ -4,7 +4,7 @@
 -- that drops the tables participation_definition_publications and
 -- participation_definition_drafts, then the function
 -- participation_definition_history_guard().
--- Revert first: 20261223022000_participation_definition_scope_immutability.
+-- Revert first: 20261223215000_participation_definition_scope_immutability.
 -- Export the rows of both tables first if they must be kept: they are the only
 -- record of who drafted and who approved a definition. Published definitions stay
 -- in participation_indicator_definitions.

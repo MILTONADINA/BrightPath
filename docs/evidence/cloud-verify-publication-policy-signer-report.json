@@ -31,10 +31,10 @@
       "line": 103,
       "clause": "gate [84] (passed must equal total), AC5 evidence",
       "severity": "medium",
-      "scenario": "PPS-6 'row security stays on' fails with 'Connection terminated unexpectedly' whenever it runs after the PPS-2 test that provokes a database error. It passes alone. The server keeps the default connection limit. The builder report states 5 of 5.",
+      "scenario": "In this container (Linux, node v22.24.0) PPS-6 'row security stays on' fails with 'Connection terminated unexpectedly' whenever it runs after the PPS-2 test that provokes a database error; it passes alone. The server keeps the default connection limit. The builder report states 5 of 5; I have not shown that it fails on the builder's host.",
       "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/academic-publication/policy-signer/policy-signer-persistence.repo-contract.test.ts --maxWorkers=2",
       "last_line": "Tests:       1 failed, 4 passed, 5 total",
-      "repair": "Pass maxConnections (10 was probed) to PGLiteSocketServer. With only that change a temporary copy printed 'Tests:       5 passed, 5 total'."
+      "repair": "Pass maxConnections (10 probed) to PGLiteSocketServer: a temporary copy with only that change printed 'Tests:       5 passed, 5 total' on three separate runs. A PGlite socket still misbehaved after database errors raised inside a transaction in my own temporary probes (maxConnections 20, pool 1: 'Received unexpected parseComplete message from backend'), so the sturdier form is to assert the CHECK violation in-process, as policy-signer-db-guard.verifier.mjs does."
     },
     {
       "id": "F4",
@@ -61,7 +61,7 @@
     {
       "id": "F6",
       "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
-      "line": null,
+      "line": 59,
       "clause": "merge gates (release census, catalogue, openapi freshness)",
       "severity": "medium",
       "scenario": "The new GET makes these red on this commit. Disclosed by the builder as wiring; caused by the change, so not inherited.",
@@ -72,10 +72,10 @@
     {
       "id": "F7",
       "file": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts",
-      "line": null,
+      "line": 26,
       "clause": "feature 25 (no unregistered code reaches a client)",
       "severity": "low",
-      "scenario": "ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN and DRAFTER_UNRECORDED reach the client with message_key 'error.unregistered' and log registry_unknown_code. As string literals outside ErrorCode they are invisible to the unregistered-code ratchet.",
+      "scenario": "ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN and DRAFTER_UNRECORDED reach the client with message_key 'error.unregistered' and log registry_unknown_code. As string literals outside ErrorCode they are invisible to the unregistered-code ratchet. The two codes are thrown at policy-signer.helper.ts:26 and :33.",
       "command": "temporary probe through filterException and registryEntryFor (removed)",
       "last_line": "registered ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN: false; registered ACADEMIC.POLICY.DRAFTER_UNRECORDED: false",
       "repair": "Register both codes in common/errors (already listed by the builder for the wiring owner)."
@@ -93,15 +93,51 @@
     }
   ],
   "criteria": [
-    { "id": "AC1", "result": "FAIL", "evidence": "Service: PASS (M01, M03, M04 killed; a redraft records the new drafter; no edit route; the only product writers are draft() and sign(), by grep of backend, supabase, deploy, scripts). Direct SQL as service_role: FAIL (F1)." },
-    { "id": "AC2", "result": "FAIL", "evidence": "Service: PASS (M02 killed). Direct SQL: FAIL (F2). Existing signed policies keep working: PASS (PPS-6 migration test passes; current() returns version 1 with drafted_by null)." },
-    { "id": "AC3", "result": "PASS with limits", "evidence": "Replay applied once; other body refused (M08 killed); other operation and other person apply separately; another tenant applies separately (verifier spec, fake DB); intent failure after the effect rolled back draft and sign on PGlite. Two truly concurrent sessions were not provable here (could_not_check). See D1 and D8 on 'original result'." },
-    { "id": "AC4", "result": "PASS", "evidence": "M18 (tenant) and M19 (school) each fail 2 tests; M35 (capability widened) fails 3; admission precedes the read, so a non-holder gets 403 whether or not a draft exists." },
-    { "id": "AC5", "result": "PASS", "evidence": "Additive column and CHECK; PPS-6 rows before equal rows after; PPS-6 row security passes when run alone (-t 'row security stays on': 1 passed); direct probe: rls true, anon and authenticated NONE; add-migration-review-declarations --check PASS." },
-    { "id": "AC6", "result": "PASS", "evidence": "No it() or expect() removed; calls gained a key and a second signer. The one changed expected value, the sign fact's principal_id actor -> signer (policy-signing.spec.ts), still checks the fact names who signed." },
-    { "id": "AC7", "result": "FAIL", "evidence": "F4, F5, F8." },
-    { "id": "AC8", "result": "PASS", "evidence": "16 files, all inside the builder's lane: backend/prisma/schema.prisma; academic-publication-policy-signing.spec.ts, -policy.controller.spec.ts, -policy.controller.ts, -policy.service.ts; dto/academic-publication-policy-response.dto.ts; policy-signer/{pending-draft.helper.ts, policy-intent.helper.ts, policy-signer-persistence.repo-contract.test.ts, policy-signer-pglite.server.mjs, policy-signer.helper.ts, policy-signer.spec.ts, policy-write.helper.ts}; docs/evidence/publication-policy-signer-report.json; features/feature-01-academic-publication.md; the migration. No cast or suppression in product code (one 'as Seed' in a test, line 51); no pin, baseline, floor or generated file moved; service 148 lines, controller 136." },
-    { "id": "AC9", "result": "PASS", "evidence": "See doubts." }
+    {
+      "id": "AC1",
+      "result": "FAIL",
+      "evidence": "Service: PASS (M01, M03, M04 killed). After redrafting: by reading, each new row takes drafted_by from the acting person (academic-publication-policy.service.ts:82). 'Another holder edits the draft': by reading, the controller has no edit route (only @Post('drafts') at :96 and @Post('drafts/:id/sign') at :115, three GETs otherwise). Other writers: grep of backend, supabase, deploy and scripts found only draft() and sign(). Direct SQL as service_role: FAIL (F1)."
+    },
+    {
+      "id": "AC2",
+      "result": "FAIL",
+      "evidence": "Service: PASS (M02 killed). Direct SQL: FAIL (F2). Existing signed policies keep working: PASS (PPS-6 migration test passes; current() returns version 1 with drafted_by null)."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "evidence": "Applied once on replay; another body refused (M08 killed); replay lookup (M09b) and intent record (M10) each needed by a test; other operation and other person apply separately; another tenant applies separately (verifier spec, fake database); an intent failure after the effect rolled back draft and sign on PGlite. No probe produced a second effect. Limits: two truly concurrent sessions were not provable here (could_not_check); see D1 and D8 on 'original result'."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "evidence": "M18 (tenant) and M19 (school) each fail 2 tests; M35 (capability widened) fails 3. By reading, a non-holder gets the same 403 with or without a draft: the controller awaits admitAcademicPolicy (academic-publication-policy.controller.ts:92) before pendingDraft runs, and admission refuses on grants alone (academic-publication-policy-actor.helper.ts:33-34)."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "evidence": "Additive column and CHECK; PPS-6 rows before equal rows after; PPS-6 row security passes when run alone (-t 'row security stays on': 1 passed); direct probe: rls true, anon and authenticated NONE; add-migration-review-declarations --check PASS."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "evidence": "No it() or expect() removed; calls gained a key and a second signer. The one changed expected value, the sign fact's principal_id actor -> signer (policy-signing.spec.ts), still checks the fact names who signed."
+    },
+    {
+      "id": "AC7",
+      "result": "FAIL",
+      "evidence": "F4, F5, F8."
+    },
+    {
+      "id": "AC8",
+      "result": "PASS",
+      "evidence": "16 files, all inside the builder's lane: backend/prisma/schema.prisma; academic-publication-policy-signing.spec.ts, -policy.controller.spec.ts, -policy.controller.ts, -policy.service.ts; dto/academic-publication-policy-response.dto.ts; policy-signer/{pending-draft.helper.ts, policy-intent.helper.ts, policy-signer-persistence.repo-contract.test.ts, policy-signer-pglite.server.mjs, policy-signer.helper.ts, policy-signer.spec.ts, policy-write.helper.ts}; docs/evidence/publication-policy-signer-report.json; features/feature-01-academic-publication.md; the migration. No cast or suppression in product code (one 'as Seed' in a test, line 51); no pin, baseline, floor or generated file moved; service 148 lines, controller 136."
+    },
+    {
+      "id": "AC9",
+      "result": "PASS",
+      "evidence": "See doubts."
+    }
   ],
   "refusal_mutants": [
     "M01 drop self-sign refusal: killed",
@@ -112,7 +148,8 @@
     "M06 accept non-UUID key: killed",
     "M07 do not lower-case key: survived (F5)",
     "M08 skip digest comparison: killed",
-    "M09 skip replay: killed",
+    "M09 'return null when prior or not prior': invalid, does not type-check (Property 'effect_digest' does not exist on type 'never'); replaced by M09b",
+    "M09b replay lookup never matches: killed (3 failed, 272 passed)",
     "M10 do not record intent: killed",
     "M11 drop actor from intent lookup: killed",
     "M12 drop school from intent lookup: survived (F5)",
@@ -137,14 +174,15 @@
     "M31 admit without the no-grant refusal (file unchanged by this diff): survived, redundant with scope resolution",
     "M32 admit without the per-school grant check (file unchanged): survived, redundant because scope is limited to granted schools",
     "M33 two-person CHECK replaced by CHECK (true): killed by the PPS-2 database test",
-    "M35 capability list widened to a teacher capability: killed"
+    "M35 capability list widened to a teacher capability: killed",
+    "Validity: every other TypeScript mutant type-checks with no diagnostic in the mutated file (in-memory TypeScript language service)."
   ],
   "doubts": [
     "D1 (PGlite, real service): a replay returns the row's current state, not the original result: a replayed draft comes back signed, a replayed sign comes back superseded. PPS-5 says 'original result'. Over HTTP the global interceptor answers with its cached response inside the replay window. Not blocking.",
     "D2 (PGlite): intent insert failing after the effect leaves no new row, the policy in force unchanged, the draft unsigned and no audit row. Holds.",
     "D3 (PGlite): signing at one school left the other school's signed policy current. Holds in code; see F4 for the missing test.",
     "D4 (PGlite): one key used by one person for draft and then sign applies both, as PPS-5 scopes keys per operation. Holds.",
-    "D5 (PGlite): the drafter comparison is case-sensitive. An upper-cased principal id passed the service and was stopped by the database CHECK (P2039, a server error rather than 403). Not reachable if the token subject is always lower-case; not verified against the identity provider.",
+    "D5 (PGlite): the drafter comparison is case-sensitive. An upper-cased principal id passed the service's refusal and the write then failed with P2039, a server error rather than 403. That the two-person CHECK raised it is inferred: I saw only the code, not the constraint name. Not reachable if the token subject is always lower-case; not verified against the identity provider.",
     "D6 (PGlite, service_role): rule values of another person's unsigned draft, and of a signed row, can be changed by direct UPDATE. No product route edits drafts and this predates the change.",
     "D7 (PGlite): anon and authenticated hold no table privilege and row security stays on after the migration. Holds.",
     "D8 (fake database only, not PostgreSQL): the loser of a same-key sign race, committing between replay() and the transaction, gets ACADEMIC.POLICY.CONFLICT instead of the original result; one signature is applied. Over HTTP the interceptor would answer 409 in-progress first.",
@@ -174,5 +212,34 @@
     "The staging seed script was not executed.",
     "Module coverage on the scope base was not measured.",
     "The full backend suite, the full repo-contract suite and the semgrep ratchet were not run."
-  ]
+  ],
+  "probe_output": {
+    "note": "Literal lines from temporary probe scripts and specs, removed after the run and not committed. D1-D5 ran the real service on PGlite; D6-D7 wrote SQL directly; D8 used the fake database.",
+    "service_probes_D1_to_D5": [
+      "PROBE draft replay after sign (original answer was unsigned): {\"ok\":true,\"id\":\"bf503bd0-1fd5-4a75-b51c-20fdd9c90223\",\"v\":1,\"signed\":true,\"sup\":false}",
+      "PROBE sign replay after supersede (original answer was current): {\"ok\":true,\"id\":\"bf503bd0-1fd5-4a75-b51c-20fdd9c90223\",\"v\":1,\"signed\":true,\"sup\":true}",
+      "PROBE same key used for sign by same school other actor: {\"ok\":true,\"id\":\"115fcf70-2051-4599-9d73-ad52d95c39cb\",\"v\":3,\"signed\":true,\"sup\":false}",
+      "PROBE same key reused by same actor on the other operation: {\"ok\":true,\"id\":\"b846ba00-5a29-42ee-a5f4-00bfcba9d54a\",\"v\":4,\"signed\":true,\"sup\":false}",
+      "PROBE draft with failing intent insert: {\"ok\":false,\"code\":\"boom-after-effect\"}",
+      "PROBE policy rows unchanged after failed draft: true",
+      "PROBE sign with failing intent insert: {\"ok\":false,\"code\":\"boom-after-effect\"}",
+      "PROBE policy in force unchanged after failed sign: true",
+      "PROBE d6 still unsigned: true",
+      "PROBE audit rows added by the two failed calls: 0",
+      "PROBE school S policy still current after school T signs: true",
+      "PROBE drafter signs with upper-cased principal id: {\"ok\":false,\"code\":\"P2039\"}"
+    ],
+    "sql_probes_D6_D7": [
+      "ACCEPTED  [as service_role] P8 change rule values of a SIGNED row (pre-existing) rows=1",
+      "ACCEPTED  [as service_role] P9 change rule values of another drafter's UNSIGNED draft rows=1",
+      "user triggers on policy table: []",
+      "privileges anon NONE",
+      "privileges authenticated NONE",
+      "privileges service_role SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER",
+      "rls [{\"relrowsecurity\":true,\"n\":1}]"
+    ],
+    "fake_database_probe_D8": [
+      "PROBE loser of same-key sign race: ACADEMIC.POLICY.CONFLICT; policies signed=1"
+    ]
+  }
 }

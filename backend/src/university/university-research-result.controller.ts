@@ -17,32 +17,12 @@ import {
 import { UniversityResearchResultService } from './university-research-result.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { IssueResearchResultDto } from './dto/university-research-result.dto';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchResultView } from './dto/university-research-examination-response.dto';
-
-/**
- * Who may reach the route: academic staff who can sit on a graduate board. The
- * list admits and nothing more; it is what makes RolesGuard read the caller's
- * live school rows, which the service needs before it asks for the capability.
- */
-const BOARD_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-  UserRole.DEAN,
-  UserRole.ASSOCIATE_DEAN,
-  UserRole.DEPARTMENT_CHAIR,
-  UserRole.HOD,
-  UserRole.PROGRAM_COORDINATOR,
-  UserRole.PROFESSOR,
-  UserRole.ASSOCIATE_PROFESSOR,
-  UserRole.SENIOR_LECTURER,
-  UserRole.LECTURER,
-] as const;
 
 /**
  * UniversityResearchResultController - FR-016 / US-77.9. The graduate board
@@ -58,7 +38,8 @@ export class UniversityResearchResultController {
   constructor(private readonly service: UniversityResearchResultService) {}
 
   @Post(':id/results')
-  @Roles(...BOARD_ROLES)
+  @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Issue an immutable, source-bound research result (graduate board)',

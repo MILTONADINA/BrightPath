@@ -38,13 +38,18 @@ const tableRows = (text) =>
     .split('\n')
     .filter((line) => line.startsWith('|') && !/^\|[\s:|-]+\|$/.test(line))
     .slice(1)
-    .map((line) => line.slice(1, -1).split('|').map((cell) => cell.trim()));
+    .map((line) =>
+      line
+        .slice(1, -1)
+        .split('|')
+        .map((cell) => cell.trim())
+    );
 const orderedRow = (number) =>
   packet.split('\n').find((line) => line.startsWith(`| ${number} |`)) ?? '';
 
 const docsSendingOpenFacts = () =>
   markdownUnder('docs').filter(
-    (path) => path !== PACKET_PATH && read(path).includes('Each goes to the launch packet'),
+    (path) => path !== PACKET_PATH && read(path).includes('Each goes to the launch packet')
   );
 
 test('LP-1 every numbered open fact sent to the packet is cited as path#number', () => {
@@ -68,25 +73,25 @@ test('LP-1 every numbered open fact sent to the packet is cited as path#number',
 test('LP-2 every other document that sends a line to the packet is cited', () => {
   const sends = /launch[- ]packet (step|line|item)/i;
   const sources = markdownUnder('docs').filter(
-    (path) => path !== PACKET_PATH && sends.test(read(path)),
+    (path) => path !== PACKET_PATH && sends.test(read(path))
   );
   assert.ok(sources.length >= 4, `found only ${sources.length} sources`);
   assert.deepEqual(
     sources.filter((path) => !packet.includes(path)),
-    [],
+    []
   );
 });
 
 test('LP-3 every ratified payment action is carried under its decision id', () => {
   const payments = lines(RECORD_PATH).filter(
-    (line) => line.startsWith('- [ ]') && line.includes('[PAYMENT]'),
+    (line) => line.startsWith('- [ ]') && line.includes('[PAYMENT]')
   );
   assert.ok(payments.length >= 8, `found only ${payments.length} payment lines`);
   const ids = payments.map((line) => /\(\[([A-Z0-9-]+)\]\(#/.exec(line)?.[1]);
   assert.ok(ids.every(Boolean), 'a payment line carries no decision id');
   assert.deepEqual(
     [...new Set(ids)].filter((id) => !packet.includes(id)),
-    [],
+    []
   );
 });
 
@@ -96,19 +101,17 @@ test('LP-4 every number of the recorded cost figure set is shown', () => {
   const figureSet = lines(RECORD_PATH)[heading + 2];
   const numbers = [...figureSet.matchAll(/\d+(?:-\d+)?/g)].map((match) => match[0]);
   assert.ok(numbers.length >= 10, `found only ${numbers.length} figures`);
-  const shown = new Set(
-    [...subsection('6.3').matchAll(/\d+(?:-\d+)?/g)].map((match) => match[0]),
-  );
+  const shown = new Set([...subsection('6.3').matchAll(/\d+(?:-\d+)?/g)].map((match) => match[0]));
   assert.deepEqual(
     numbers.filter((number) => !shown.has(number)),
-    [],
+    []
   );
 });
 
 /** The first status line of a receipt or draft, or undefined when it has none. */
 const statusLine = (path) =>
   lines(path).find((line) =>
-    /^(> \*\*)?Status:.*(SIGNED|ACCEPTED BY THE OWNER)|^DRAFT — NOT SIGNED/.test(line),
+    /^(> \*\*)?Status:.*(SIGNED|ACCEPTED BY THE OWNER)|^DRAFT — NOT SIGNED/.test(line)
   );
 const isSigned = (status) => /^Status: (SIGNED|ACCEPTED BY THE OWNER)/.test(status);
 
@@ -116,7 +119,7 @@ test('LP-5 every receipt and signature document is listed with its own state', (
   // Direct files only: the per-cell drafts in subfolders are summarised in one sentence.
   const documents = ['docs/product/receipts', DECISIONS]
     .flatMap((dir) =>
-      markdownUnder(dir).filter((path) => !path.slice(dir.length + 1).includes('/')),
+      markdownUnder(dir).filter((path) => !path.slice(dir.length + 1).includes('/'))
     )
     .filter((path) => statusLine(path) !== undefined);
   assert.ok(documents.length >= 25, `found only ${documents.length} documents`);
@@ -145,7 +148,8 @@ test('LP-6 every purchase cost is cited or says it is not established', () => {
     let cited = '';
     for (const [, path, number] of citations) {
       const line = existsSync(join(ROOT, path)) ? lines(path)[Number(number) - 1] : undefined;
-      if (line === undefined || line.trim() === '') wrong.push(`${id}: ${path}:${number} unresolved`);
+      if (line === undefined || line.trim() === '')
+        wrong.push(`${id}: ${path}:${number} unresolved`);
       else cited += `${line}\n`;
     }
     const figures = (cost ?? '').match(/\d+(?:-\d+)?/g) ?? [];

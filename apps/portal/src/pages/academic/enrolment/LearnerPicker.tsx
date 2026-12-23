@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import { fetchStudents } from '@/lib/api/students/list';
-import { enrolmentRefusal, LOAD_FAILED, RELEASE_UNAVAILABLE } from './enrolment-acts.strings';
+import { readProblem } from './enrolment-acts.strings';
 
 export type PickedLearner = { id: string; first_name: string; last_name: string; admission_number: string };
 
@@ -68,7 +68,7 @@ export function LearnerPicker({
             </Button>
           }
         >
-          {enrolmentRefusal(page.error) === RELEASE_UNAVAILABLE ? RELEASE_UNAVAILABLE : LOAD_FAILED}
+          {readProblem(page.error)}
         </Alert>
       )}
       {page.isSuccess && learners.length === 0 && <Alert severity="info">No learners match.</Alert>}

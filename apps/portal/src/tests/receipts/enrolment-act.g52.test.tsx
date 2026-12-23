@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import {
   ADMINISTRATOR_IDS,
   COHORT,
@@ -61,7 +62,9 @@ const HELD: Record<Act, string> = {
 async function upTo(act: Act) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CohortEnrolSection cohorts={[COHORT]} online />
+      <MemoryRouter>
+        <CohortEnrolSection cohorts={[COHORT]} online />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   await screen.findByRole('option', { name: 'Otieno, Amina (ADM-014)' });

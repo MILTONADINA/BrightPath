@@ -1,5 +1,7 @@
 /** Words of the enrolment acts (feature 31 FR-039/FR-040). Server text is never shown. */
 export const ENROLMENT_CREATE_OPERATION = 'BP-ENROLMENT-CREATE-001';
+/** The operation of the withdrawal page a member row links to. */
+export const WITHDRAW_OPERATION = 'BP-PROGRESSION-WITHDRAW-001';
 
 export const LOAD_FAILED = 'Could not load. Try again.';
 export const RELEASE_UNAVAILABLE = "This is not available in your school's release.";
@@ -36,4 +38,9 @@ export function enrolmentRefusal(error: unknown): string {
   if (response?.status === 403) return 'You do not have permission to do this.';
   if (response?.status === 404) return 'That record was not found at this school.';
   return 'The request was refused. Nothing changed.';
+}
+
+/** A failed read: never shown as an empty result. */
+export function readProblem(error: unknown): string {
+  return enrolmentRefusal(error) === RELEASE_UNAVAILABLE ? RELEASE_UNAVAILABLE : LOAD_FAILED;
 }

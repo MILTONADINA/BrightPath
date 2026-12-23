@@ -50,7 +50,29 @@ export const LEARNER = {
 export const POLICY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 export const RECORD_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
+export const MEMBER = {
+  id: '6d000000-0000-4000-8000-000000000001',
+  learner_id: LEARNER.id,
+  cohort_version_id: COHORT.id,
+  first_name: LEARNER.first_name,
+  last_name: LEARNER.last_name,
+  admission_number: LEARNER.admission_number,
+  effective_from: '2026-01-05',
+  ended_on: null as string | null,
+};
+
+export const membersAnswer = (rows: (typeof MEMBER)[], nextCursor: string | null = null) =>
+  Promise.resolve({
+    data: {
+      pagination: 'LIVE_KEYSET',
+      data: rows,
+      meta: { limit: 50, hasMore: nextCursor !== null, nextCursor },
+    },
+  });
+
 export function schoolGet(path: string): Promise<unknown> {
+  if (path === '/enrolment-prerequisite-policies/published') return Promise.resolve({ data: { policy: null } });
+  if (path === '/enrolment-memberships') return membersAnswer([]);
   if (path === '/academic/cohorts') {
     return Promise.resolve({ data: { data: [COHORT], meta: { limit: 50, hasMore: false, nextCursor: null } } });
   }

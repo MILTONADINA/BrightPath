@@ -22,9 +22,12 @@ const targetSx = { minBlockSize: 48 } as const;
 
 export function EnrolmentPolicyPanel({
   organizationId,
+  current = null,
   onPublished,
 }: {
   organizationId: string;
+  /** The school's published policy as read, or null when none is known. */
+  current?: PolicyView | null;
   onPublished?: (policy: PolicyView) => void;
 }) {
   const [kindsText, setKindsText] = useState('');
@@ -47,6 +50,7 @@ export function EnrolmentPolicyPanel({
   );
   const kindsValid =
     kinds.length > 0 && kinds.every((kind) => KIND_PATTERN.test(kind));
+  const inForce = published ?? current;
 
   async function saveDraft() {
     setNotice(null);
@@ -84,10 +88,10 @@ export function EnrolmentPolicyPanel({
         Name the prerequisite kinds that count as an authorized basis for
         enrolment. No kind is assumed until you enter one.
       </Typography>
-      {published ? (
+      {inForce ? (
         <Alert severity="success">
-          Version {published.version_no} is published with{' '}
-          {published.prerequisite_kinds.join(', ')}.
+          Version {inForce.version_no} is published with{' '}
+          {inForce.prerequisite_kinds.join(', ')}.
         </Alert>
       ) : null}
       <TextField

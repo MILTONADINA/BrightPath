@@ -24,15 +24,20 @@ export function EnrolLearnerForm({
   cohorts,
   kinds,
   online,
+  cohortId,
+  onCohort,
+  onEnrolled,
 }: {
   organizationId: string;
   cohorts: CohortVersion[];
   kinds: string[];
   online: boolean;
+  cohortId: string;
+  onCohort: (cohortId: string) => void;
+  onEnrolled: () => void;
 }) {
   const [learner, setLearner] = useState<PickedLearner | null>(null);
   const [kind, setKind] = useState('');
-  const [cohortId, setCohortId] = useState('');
   const [effectiveFrom, setEffectiveFrom] = useState(localToday);
   const [record, setRecord] = useState<{ id: string; learnerId: string; kind: string } | null>(null);
   const [notice, setNotice] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
@@ -79,7 +84,7 @@ export function EnrolLearnerForm({
     }
     setRecord(null);
     setLearner(null);
-    setCohortId('');
+    onEnrolled();
     setNotice({
       severity: 'success',
       text: `Enrolled ${learner.first_name} ${learner.last_name} in ${cohort.name} from ${effectiveFrom}.`,
@@ -102,8 +107,7 @@ export function EnrolLearnerForm({
       />
       {kinds.length === 0 ? (
         <Alert severity="info">
-          Publish the prerequisite policy above first. A published policy cannot be read back yet, so publish it on this
-          visit.
+          Publish the prerequisite policy above to choose a kind.
         </Alert>
       ) : (
         <TextField
@@ -139,7 +143,7 @@ export function EnrolLearnerForm({
         InputLabelProps={{ shrink: true }}
         label="Class or cohort"
         value={cohortId}
-        onChange={(event) => setCohortId(event.target.value)}
+        onChange={(event) => onCohort(event.target.value)}
         disabled={enrolling.state !== 'idle'}
       >
         <option value="">Choose a class or cohort</option>

@@ -5,16 +5,18 @@
  * authorizes every call.
  */
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, CircularProgress, Stack } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { projectionAdmits, soleGrantSchool } from '@/pages/admin/role-grants/grant-access';
 import { fetchGrants } from '@/pages/admin/role-grants/grants-api';
 import type { CohortVersion } from '@/lib/api/academic-versions';
-import { EnrolmentPolicyPanel } from '../EnrolmentPolicyPanel';
+import { backendApi } from '@/lib/api/backend-api-client';
+import { EnrolmentPolicyPanel, type PolicyView } from '../EnrolmentPolicyPanel';
+import { CohortMembers } from './CohortMembers';
 import { EnrolLearnerForm } from './EnrolLearnerForm';
-import { ENROLMENT_CREATE_OPERATION, LOAD_FAILED } from './enrolment-acts.strings';
+import { ENROLMENT_CREATE_OPERATION, LOAD_FAILED, readProblem } from './enrolment-acts.strings';
 
 type SectionProps = { cohorts: CohortVersion[]; online: boolean };
 
@@ -35,7 +37,18 @@ function EnrolmentActs({ cohorts, online }: SectionProps) {
     retry: false,
   });
   const organizationId = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
-  const [kinds, setKinds] = useState<string[]>([]);
+  const policy = useQuery({
+    queryKey: ['enrol-published-policy', organizationId],
+    queryFn: async () =>
+      (await backendApi.get<{ policy: PolicyView | null }>('/enrolment-prerequisite-policies/published')).data,
+    enabled: !!organizationId,
+    staleTime: 0,
+    retry: false,
+  });
+  const [justPublished, setJustPublished] = useState<PolicyView | null>(null);
+  const [cohortId, setCohortId] = useState('');
+  const queryClient = useQueryClient();
+  const inForce = justPublished ?? policy.data?.policy ?? null;
 
   if (ownGrants.isError) {
     return (
@@ -62,19 +75,35 @@ function EnrolmentActs({ cohorts, online }: SectionProps) {
     );
   }
 
+  if (policy.isLoading) return <CircularProgress aria-label="Loading the published policy" />;
+
   return (
     <Stack spacing={4} sx={{ mt: 4, maxWidth: 560 }}>
-      <EnrolmentPolicyPanel
-        organizationId={organizationId}
-        onPublished={(policy) => setKinds(policy.prerequisite_kinds)}
-      />
+      {policy.isError && (
+        <Alert
+          severity="error"
+          role="alert"
+          action={
+            <Button onClick={() => void policy.refetch()} sx={{ minBlockSize: 48 }}>
+              Retry
+            </Button>
+          }
+        >
+          {readProblem(policy.error)}
+        </Alert>
+      )}
+      <EnrolmentPolicyPanel organizationId={organizationId} current={inForce} onPublished={setJustPublished} />
       <EnrolLearnerForm
         key={organizationId}
         organizationId={organizationId}
         cohorts={cohorts}
-        kinds={kinds}
+        kinds={inForce?.prerequisite_kinds ?? []}
         online={online}
+        cohortId={cohortId}
+        onCohort={setCohortId}
+        onEnrolled={() => void queryClient.invalidateQueries({ queryKey: ['enrol-members'] })}
       />
+      {cohortId && <CohortMembers cohortId={cohortId} />}
     </Stack>
   );
 }

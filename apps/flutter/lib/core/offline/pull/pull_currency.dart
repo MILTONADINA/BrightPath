@@ -18,16 +18,25 @@ class PullOvertaken implements Exception {
   final String? revokedReason;
 }
 
-/// The one ordering rule (FR-003, FR-016): an answer applies only to the copy it
-/// was asked from. Whatever was committed or observed after the request was
-/// sent wins, whichever writer it was: lost authority, a new lock, or a page or
-/// purge. Returns null when [now] is still the copy of [sent].
-PullOvertaken? overtaken(CopyStamp sent, CopyStamp now) {
-  if (now.revocations != sent.revocations ||
-      (sent.lockReason == null && now.lockReason != null)) {
+/// Lost authority observed, or a page or purge committed, between two stamps.
+/// Between a run's own pages this is the whole test: a page may lock its own
+/// copy (a stale dataset), and that is not someone else's change.
+PullOvertaken? changedSince(CopyStamp before, CopyStamp now) {
+  if (now.revocations != before.revocations) {
     return PullOvertaken(revokedReason: now.lockReason ?? codeScopeRevoked);
   }
-  return now.writes == sent.writes ? null : const PullOvertaken();
+  return now.writes == before.writes ? null : const PullOvertaken();
+}
+
+/// The one ordering rule (FR-003, FR-016, FR-031): an answer applies only to the
+/// copy it was asked from. Whatever was committed or observed after the request
+/// was sent wins, whichever writer it was: lost authority, a new lock, or a page
+/// or purge. Returns null when [now] is still the copy of [sent].
+PullOvertaken? overtaken(CopyStamp sent, CopyStamp now) {
+  if (sent.lockReason == null && now.lockReason != null) {
+    return PullOvertaken(revokedReason: now.lockReason);
+  }
+  return changedSince(sent, now);
 }
 
 /// The copy as a run's own committed page leaves it.

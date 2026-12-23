@@ -115,7 +115,7 @@ class OfflinePreloadRepository {
       // [left] is the copy as this run's last page left it: anything since then
       // (lost authority, another writer) ends the run without a further page.
       final sent = await descriptors.stamp(partition);
-      final stale = left == null ? null : overtaken(left, sent);
+      final stale = left == null ? null : changedSince(left, sent);
       if (stale != null) return stale.revokedReason ?? reasonCopyChanged;
       final Response<dynamic> res;
       try {

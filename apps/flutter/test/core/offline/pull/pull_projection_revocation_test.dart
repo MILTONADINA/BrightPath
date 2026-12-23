@@ -209,6 +209,79 @@ void main() {
     },
   );
 
+  // The loop once per state its own page can write: only lost authority and a
+  // bound stop it. A stale dataset locks its own copy and still has page two.
+  final states = <String, (String, String, int, String?, List<String>)>{
+    'fresh': ('AVAILABLE', 'ACTIVE', 2, null, ['p1', 'p2']),
+    'stale': ('STALE', 'ACTIVE', 2, null, ['p1', 'p2']),
+    'with a revoked lease': (
+      'AVAILABLE',
+      'REVOKED',
+      1,
+      'LEASE_REVOKED',
+      ['p1']
+    ),
+    'with an expired lease': (
+      'AVAILABLE',
+      'EXPIRED',
+      1,
+      'LEASE_EXPIRED',
+      ['p1']
+    ),
+  };
+  for (final MapEntry(key: name, value: state) in states.entries) {
+    final (status, lease, asks, refused, stored) = state;
+    test(
+      'BP-OFFLINE-PRELOAD-001: a two page preload of a dataset $name asks for '
+      '$asks page(s)',
+      () async {
+        var requests = 0;
+        final result = await h.preloader((p) async {
+          requests++;
+          final body = preloadBody(
+            ['p$requests'],
+            next: requests < 2 ? 'n' : null,
+          );
+          (body['data'] as Map)['dataset'] = descriptorJson(
+            status: status,
+            leaseState: lease,
+            observedAt: DateTime.utc(2026),
+          );
+          return ok(body, p);
+        }).preload(partition());
+
+        expect(requests, asks);
+        expect(result, refused);
+        expect(
+          (await h.stored()).keys.toList(),
+          [for (final id in stored) 'students/$id'],
+        );
+      },
+    );
+  }
+
+  test(
+    'BP-OFFLINE-PRELOAD-001: a second page over the row bound stops the run '
+    'and keeps the first',
+    () async {
+      var requests = 0;
+      final result = await h.preloader((p) async {
+        requests++;
+        return ok(
+          preloadBody(
+            [for (var i = 0; i < 6; i++) 'p$requests-$i'],
+            next: requests < 3 ? 'n$requests' : null,
+          ),
+          p,
+        );
+      }).preload(partition());
+
+      expect(requests, 2);
+      expect(result, reasonPageOverBound);
+      expect(await h.totalRows(), 6);
+    },
+  );
+
   test(
     'BP-OFFLINE-PULL-001: a pull answer asked before a revocation is dropped '
     'even with nothing stored',

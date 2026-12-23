@@ -156281,6 +156281,278 @@
         ]
       }
     },
+    "/api/v1/university/research-catalogue/{organizationId}/activations": {
+      "get": {
+        "operationId": "ResearchCatalogueController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCatalogueActivationPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED"
+          },
+          "404": {
+            "description": "Page cursor not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Research family activation history of a school",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "ResearchCatalogueController_activate",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchCatalogueActivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCatalogueActivationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Activate a research family for a school",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke": {
+      "post": {
+        "operationId": "ResearchCatalogueController_revoke",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "activationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchCatalogueRevokeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCatalogueActivationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED"
+          },
+          "404": {
+            "description": "Activation not found"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke an activation by appending a revocation",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/progression/decisions": {
       "post": {
         "operationId": "ProgressionDecisionsController_record",
@@ -319609,6 +319881,140 @@
           "seat_reoffered",
           "enrolled",
           "reserved"
+        ]
+      },
+      "ResearchCatalogueActivationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "BP-RESEARCH-001",
+              "BP-TVET-COMPETENCY-001"
+            ]
+          },
+          "profile_version": {
+            "type": "string"
+          },
+          "activated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "activated_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revoked_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "revoke_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "live": {
+            "type": "boolean",
+            "description": "False once revoked"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "profile_version",
+          "activated_at",
+          "activated_by",
+          "reason",
+          "revoked_at",
+          "revoked_by",
+          "revoke_reason",
+          "live"
+        ]
+      },
+      "ResearchCatalogueActivationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchCatalogueActivationDto"
+            }
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "next_cursor"
+        ]
+      },
+      "ResearchCatalogueActivateDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "BP-RESEARCH-001",
+              "BP-TVET-COMPETENCY-001"
+            ]
+          },
+          "profile_version": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "2027.1"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "family",
+          "profile_version",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "ResearchCatalogueRevokeDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "intent_id"
         ]
       },
       "LearnerMembershipEvidenceComponentDto": {

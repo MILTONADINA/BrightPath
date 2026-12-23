@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:8e51bb63c032e1d0a0e61e9b681313448a53b298fa8da5a827f906752633f570",
+  "count": 3329,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21384,6 +21384,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-dashboard.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research-catalogue/:organizationId/activations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/:id",
@@ -44564,6 +44578,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-registration-coverage.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research-catalogue/:organizationId/activations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/university/research/:id/calendar-intervals",

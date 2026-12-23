@@ -10,6 +10,7 @@ import { TEACHER_BOUND_ROLES } from './guards/student-read-relationship';
 import {
   type ActorOrganizationScope,
   type ActorRoleRow,
+  assertScopeCoversOrganization,
   requiredOrganizationRecordScopeWhere,
   scopeCoversOrganization,
   scopeFromRoleRows,
@@ -148,4 +149,30 @@ export async function studentListScopeWhere(
     }
   }
   return { AND: [{ OR: clauses }] };
+}
+
+/**
+ * INV-TENANCY-003: narrow a list scope to the one school a caller names. The
+ * name is never trusted by itself: it must be a school of the reader's own
+ * school-wide or teacher rows, or of the grant that admitted them. It is ANDed
+ * onto the scope, so it can only narrow what `studentListScopeWhere` allows.
+ */
+export function narrowToNamedSchool(
+  reader: StudentListCaller,
+  scope: Prisma.studentsWhereInput,
+  schoolId: string,
+): Prisma.studentsWhereInput {
+  const rows = reader.authorizedRoleRows ?? [];
+  assertScopeCoversOrganization(
+    rows.length > 0
+      ? scopeFromRoleRows(
+          rows.filter((row) => isSchoolWide(row) || isTeacherBound(row)),
+        )
+      : {
+          tenantWide: false,
+          organizationIds: [...(reader.grantedSchoolIds ?? [])],
+        },
+    schoolId,
+  );
+  return { AND: [scope, { organization_id: schoolId }] };
 }

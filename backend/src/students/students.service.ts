@@ -26,6 +26,8 @@ interface FindAllOptions {
   authorizedRoleRows?: RoleScopedRequest['authorizedRoleRows'];
   /** INV-AUTHZ-046: granted schools of the admitting operation (grant path only). */
   grantedSchoolIds?: readonly string[];
+  /** One school to list, checked against what the caller reads. */
+  schoolId?: string;
   search?: string;
   status?: string;
   classId?: string;

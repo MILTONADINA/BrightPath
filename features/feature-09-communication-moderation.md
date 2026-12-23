@@ -404,6 +404,30 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ---
 
+### FR-006 every reader of a restricted message 2026-12-23
+
+While a message-scope moderation restriction is in force on a conversation
+message, or cannot be decided, every read that returns that message MUST give
+only the permitted projection, its author's reads included: an empty body, no
+attachment file identity or download capability, and `moderated` where the shape
+carries a content type. This covers history and detail reads, every list's last
+message (the parent-teacher list included), a replayed send (the same
+`Idempotency-Key` or `clientMessageId`), the response to an edit and to a
+retried edit, and retained version history.
+
+A stored idempotent response is projected when it is read back. The stored row,
+the replay identity and the single effect do not change: a retry never runs the
+send or edit again, and a failed projection returns an error, never the stored
+body. Lifting the restriction restores the ordinary view.
+
+A moderation capability gives no wider view on these conversation routes;
+evidence is read under the moderation case and evidence-hold operations (FR-004).
+Stored content, versions and held evidence are not changed.
+
+Not closed by this rule: the push preview written to the recipient's
+notification at send time keeps the first 50 characters of the body. Closing it
+needs a change in the notification module.
+
 ### FR-023 bounded implementation evidence 2026-12-06
 
 The current-state gaps recorded in the 2026-11-27 decisions above are historical,

@@ -1,0 +1,143 @@
+{
+  "verdict": "PARTIAL",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-item-p6-53-20261222",
+  "items": [
+    {
+      "item": "start-now 7, egress",
+      "state": "ALREADY BUILT, nothing changed",
+      "evidence": "INV-SEC-098 and INV-SEC-230. node --test scripts/egress-census.test.mjs: tests 7, pass 7, fail 0, skipped 0. The WhatsApp path residual noted on 2026-12-03 is already fixed (supabase/functions/send-whatsapp/graph-url.ts)."
+    },
+    {
+      "item": "start-now 8, browser policy and built-bundle secret scan",
+      "state": "LOCAL SLICE ALREADY BUILT, nothing changed; the rest is deployment and owner acts",
+      "evidence": "node scripts/check-portal-csp.mjs: 'PASS: portal CSP is singular in vercel.json (rollout step 5), the target policy matches profile FIRST_SCHOOL_PORTAL_V1, and no other portal header layer exists'. The canary build scan is gate [76]; it was not rerun here. Open per docs/evidence/defense-p05-gap-items-20261207.md row 8: enforcing the target policy (still report-only), ADR-005 activation and deployed-response evidence."
+    },
+    {
+      "item": "start-now 11, key custody inventory",
+      "state": "BUILT for backend; recorded but unenforced outside backend/",
+      "evidence": "Before: 6 rows, completeness bound only to REQUIRED_SERVER_SECRETS, 44 secret-shaped backend names in no list. After: feature 80 FR-023 and a census of 28 rows plus 16 not-a-secret rows that fails on a missing, stale or wrongly read name."
+    },
+    {
+      "item": "start-now 38, cryptography inventory",
+      "state": "ALREADY BUILT, nothing changed. The meaning of 38 is inferred",
+      "evidence": "The roadmap note is not in the repository. docs/evidence/defense-p08-pqc-assessment-20261207.md:181 says 'start-now 11/38 ... crypto inventories'; INV-SEC-230 later added that inventory. node --test scripts/security-inventories.test.mjs: tests 21, pass 21; docs/security/inventories/crypto-inventory.json has 35 accepted and 0 open dispositions."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 every secret-shaped name a backend template declares or source reads is accounted for",
+      "clause": "Feature 80 FR-023",
+      "test": "provider-key-census.spec.ts 'accounts for every secret-shaped name a template declares or a source reads'",
+      "red": "- Expected  -  1 / + Received  + 46 (the diff lines for 44 unlisted names, real tree against an empty census)",
+      "green": "Tests: 32 passed, 32 total (33 passed after AC8)",
+      "code": "backend/src/common/provider-key-census.helper.ts:129; backend/src/common/provider-key-census.ts:111"
+    },
+    {
+      "criterion": "AC2 every entry records each FR-008 field and names each undecided question",
+      "clause": "Feature 80 FR-023, FR-008",
+      "test": "provider-key-census.spec.ts 'records every FR-008 field for every entry, and names each undecided custody question'",
+      "red": "Expected: > 20 / Received:   0",
+      "green": "Tests: 32 passed, 32 total (33 passed after AC8)",
+      "code": "backend/src/common/provider-key-census.helper.ts:110"
+    },
+    {
+      "criterion": "AC3 every not-a-secret row has a reason",
+      "clause": "Feature 80 FR-023",
+      "test": "provider-key-census.spec.ts 'gives every not-a-secret row a reason'",
+      "red": "Expected: > 0 / Received:   0",
+      "green": "Tests: 32 passed, 32 total (33 passed after AC8)",
+      "code": "backend/src/common/provider-key-census.ts:290"
+    },
+    {
+      "criterion": "AC4 the record holds names only",
+      "clause": "Feature 80 FR-023",
+      "test": "provider-key-census.spec.ts 'holds names only, never a value'",
+      "red": "Expected: > 1000 / Received:   7",
+      "green": "Tests: 32 passed, 32 total (33 passed after AC8)",
+      "code": "backend/src/common/provider-key-census.ts:111"
+    },
+    {
+      "criterion": "AC5 each rule fires on a seeded case (missing, stale, wrong reader, no reader, duplicate, incomplete entry, name shapes, read shapes)",
+      "clause": "Feature 80 FR-023",
+      "test": "provider-key-census.spec.ts 'each rule fires on a seeded case' and 'name rules'",
+      "red": "Tests: 18 failed, 10 passed, 28 total (against stubs; includes the four data cases above)",
+      "green": "Tests: 32 passed, 32 total (33 passed after AC8)",
+      "code": "backend/src/common/provider-key-census.helper.ts:52, :89, :110, :129"
+    },
+    {
+      "criterion": "AC6 signing keystores and webhook URLs count as secret names",
+      "clause": "Feature 80 FR-023",
+      "test": "provider-key-census.spec.ts 'treats %s as secret-shaped' (KEYSTORE_BASE64, SLACK_WEBHOOK, ALERTS_WEBHOOK_URL)",
+      "red": "treats KEYSTORE_BASE64 as secret-shaped: Expected: true / Received: false (3 failed, 29 passed)",
+      "green": "Tests: 32 passed, 32 total (33 passed after AC8)",
+      "code": "backend/src/common/provider-key-census.helper.ts:42, :49"
+    },
+    {
+      "criterion": "AC7 mutation proof on the real tree: an unrecorded provider key in a backend template fails",
+      "clause": "Feature 80 FR-023",
+      "test": "provider-key-census.spec.ts 'accounts for every secret-shaped name ...' with '# ACMEPAY_API_KEY=CHANGE_ME' appended to backend/.env.example",
+      "red": "+   \"ACMEPAY_API_KEY\",  Tests: 1 failed, 27 passed, 28 total",
+      "green": "Tests: 28 passed, 28 total, after removing the seeded line (template has no diff)",
+      "code": "backend/src/common/provider-key-census.spec.ts 'accounts for every secret-shaped name' (rule at backend/src/common/provider-key-census.helper.ts:129)"
+    },
+    {
+      "criterion": "AC8 a custody class with no owner record is named as open",
+      "clause": "Feature 80 FR-023",
+      "test": "provider-key-census.spec.ts 'refuses a custody class that no owner record decides unless the row says it is open'",
+      "red": "- Expected  - 3 / + Received  + 1; Tests: 1 failed, 32 passed, 33 total",
+      "green": "census, secret-inventory and fr-020 specs: Tests: 47 passed, 47 total",
+      "code": "backend/src/common/provider-key-census.helper.ts:110"
+    }
+  ],
+  "checks": [
+    "jest, census + secret-inventory + fr-020 specs (final tree): Test Suites 3 passed; Tests 47 passed; slowest census test 326 ms",
+    "coverage of the two new non-spec files (measured before the keystore and custody-class rules were added): 100% lines, statements, functions; helper branches 96.96%",
+    "backend tsc --noEmit --incremental false (final tree): exit 0",
+    "eslint on the three new files (final tree): exit 0",
+    "gate sections [36], [43], [44] commands: exit 0 each; check-behavioural-proofs.mjs rerun on the final spec: exit 0",
+    "check-production-env-census: PASS (215 names); security-inventories --check: current; check-spec-traceability: PASS, 0 UNENFORCED",
+    "node scripts/generate-operation-catalogue.mjs --check: exit 0, last line: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "bash scripts/semgrep-invariants-ratchet.sh: exit 0 but 'SKIP: semgrep not installed - TypeScript invariant ratchet not evaluated'"
+  ],
+  "lane": [
+    "features/feature-80-security-keys-supply-chain.md",
+    "backend/src/common/provider-key-census.ts",
+    "backend/src/common/provider-key-census.helper.ts",
+    "backend/src/common/provider-key-census.spec.ts",
+    "docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md",
+    "docs/evidence/cloud-item-p6-53-report.json"
+  ],
+  "design_choices": [
+    "A separate census file instead of more rows in SECRET_INVENTORY: fr-020-no-direct-secret-env.spec.ts forbids direct process.env reads of every SECRET_INVENTORY name, and many provider keys are read that way today.",
+    "No new PLATFORM_INVARIANTS clause: a new clause would need a gate registration, which is outside the lane, and UNENFORCED may not grow. FR-023 is enforced by the backend Jest suite.",
+    "Enforcement reads only under backend/, because the canonical backend runner mounts only backend/.",
+    "No cadence or token replacement is invented. Only OPS-KEYS-001-CUSTODY settles a cadence or custody class (web session keys, CRON_SECRET). Every other row names them as open owner decisions; the custody_class value such a row carries (REGENERABLE) is provisional, because the FR-008 type requires one. 'store' is the approved store, not an observed installation. The issuers of AUTH_HOOK_SECRET and PAYROLL_SANDBOX_EVIDENCE_KEY are recorded as not established."
+  ],
+  "changed_assertions": [],
+  "waits_on": [],
+  "commits": [
+    "9f1b2ea28386049b9b650122d082e60d6354dc6b",
+    "7e0b92683241edc3098118fb93566d841694f8f5",
+    "d9e2b4f63d0da47677d6391a7b86e98c07e85b4f",
+    "09004be6abbabd9500713c0b9e60cb89b94d935a",
+    "36f45344ece56866f80727edb28e72c2b04d8087",
+    "df6e2e9a7d1f55067ffc957fcbfafe2174446776",
+    "the commit that adds this report revision"
+  ],
+  "owner_must_add": [
+    "A census for keys outside backend/: new scripts/check-provider-key-custody.mjs with a test, reading Deno.env.get names in supabase/functions, secrets.* in .github/workflows, deploy/selfhost/.env.example and deploy/selfhost/backup/walg.env.example, and failing on a secret-shaped name absent from docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md; register it in scripts/ci-local-gates.sh with a node_test_floor and in .github/workflows/workflow-guard-tests.yml, and cite it in a PLATFORM_INVARIANTS clause.",
+    "Rotation cadence for provider, CI, Edge, backup and self-host keys, and which can move to short-lived tokens (docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md, 'Open owner decisions').",
+    "Confirm the custody class of every census row without an owner record, and who issues AUTH_HOOK_SECRET and PAYROLL_SANDBOX_EVIDENCE_KEY.",
+    "Retire JWT_SECRET and SUPABASE_SERVICE_KEY from backend/.env.example or record a reader; OPS-KEYS-001-CUSTODY also names BFF_PROVIDER_API_KEY, which no backend template declares and no source reads.",
+    "Secrets manager and custodians (no custody was migrated)."
+  ],
+  "not_done": [
+    "Completeness outside backend/ is not enforced by any gate (see owner_must_add).",
+    "The census does not catch a secret whose name has none of the FR-023 words.",
+    "Item 8 activation and deployed-response evidence: needs a deployment and owner authorization.",
+    "The roadmap note was not available, so the reading of item 38 is an inference.",
+    "Not run: canonical Docker backend verification, the full backend suite, the full ci-local-gates.sh run (including the gate [76] canary build). The Semgrep invariant ratchet was not evaluated: semgrep is not installed here.",
+    "Nothing was admitted, enabled or activated; no route, catalogue, OpenAPI or generated file changed."
+  ]
+}

@@ -12,6 +12,8 @@ import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import { projectResponse } from '../common/validation/response-projection';
+import { ApproverNominationPageDto } from './dto/approver-nominations.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApproverGrantsHttpModule } from './approver-grants-http.module';
 import {
@@ -445,6 +447,18 @@ describe("the school's list of nominations (FR-032)", () => {
     w.db.profiles.rows[0].status = 'suspended';
     const res = await list().expect(403);
     expect(res.body.code).toBe('APPROVER_ISSUER_REQUIRED');
+  });
+});
+
+describe('the page as it leaves the server (FR-032)', () => {
+  it('drops every field the page and its rows do not declare', () => {
+    expect(
+      projectResponse(ApproverNominationPageDto, {
+        items: [{ id: 'n-1', request_digest: 'internal', grant_key: 'k' }],
+        next_cursor: null,
+        tenant_id: TENANT,
+      }),
+    ).toEqual({ items: [{ id: 'n-1' }], next_cursor: null });
   });
 });
 

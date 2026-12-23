@@ -85,6 +85,25 @@ describe('the exit fence and school-named approvers (FR-025)', () => {
     expect(w.db.access_grant_revocations.rows).toHaveLength(2);
   });
 
+  it('finds a nomination past the first page of the leaver grant rows', async () => {
+    const w = exitWorld();
+    w.db.access_grants.rows.length = 1;
+    // Ordered ids: the in-memory store does not sort, the database does.
+    for (let index = 0; index < 100; index++)
+      w.seed({
+        id: `a-${String(index).padStart(3, '0')}`,
+        principal_id: PERSON,
+        role: 'teacher',
+        status: 'REVOKED',
+      });
+    const late = w.nominated({ id: 'z-nomination', version: 1 });
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(
+      w.db.access_grant_revocations.rows.map((row) => row.grant_id),
+    ).toEqual([late.id]);
+  });
+
   it('succeeds on a later run and ends nothing twice', async () => {
     const w = exitWorld();
     await runExitFence(w.tx, fence, NOW);

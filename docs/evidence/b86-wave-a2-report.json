@@ -1,0 +1,166 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The wiring is done, but the analytics branch's migration fails check-migration-review (no policy, no restore note) and wiring may not edit migrations. Two approver ports stay unbound because their families are not in the grant list.",
+  "head": "08250d684911 (code); the commit carrying this report follows it",
+  "branches": [
+    {
+      "branch": "approver-grants",
+      "merged": "97bfc55314 as 3213e29345",
+      "conflicts": "none; docs/security/inventories/crypto-inventory.json brought by the merge was put back to the batch content in 7f3ed52201",
+      "modules_registered": "none of its own; its module is imported by the two consumers",
+      "ports_bound": [],
+      "error_codes_added": "APPROVER_* bound as legacy aliases; the server-state 409s (CLOCK_UNAVAILABLE, ISOLATION_UNSUPPORTED, TRANSACTION_INVALID, ENDING_INCOMPLETE, GRANT_INVALID, LOOKUP_INCOMPLETE) and the input 409s (WINDOW_INVALID, REASON_REQUIRED, BACKDATE_REFUSED) are not bound: no registered row means the same thing",
+      "casts_removed": "none needed; its files were not changed",
+      "note_done": true
+    },
+    {
+      "branch": "locale-settings",
+      "merged": "a0b3bf2c48 as d335132f33",
+      "conflicts": "none",
+      "modules_registered": "LocalePolicyLifecycleModule already held its controllers and providers; app.module import is in the owner list",
+      "ports_bound": [],
+      "ports_unbound": "NAMED_APPROVER (family privacy.legal_hold not in the grant list, owner: approver-grants); CONTROL_PLANE_AUTHORITY (no grant source, owner: platform authority)",
+      "error_codes_added": "12 LOCALE.* rows",
+      "casts_removed": "as never in the lifecycle specs, scenario helpers, repo-contract tests and settings legal-hold spec",
+      "note_done": "gdpr-erasure.service.ts not changed; listed"
+    },
+    {
+      "branch": "academic-structure",
+      "merged": "cf981691aa as dc4efb03bd",
+      "conflicts": "none; crypto inventory kept at the batch content inside the merge commit",
+      "modules_registered": "InstitutionRulesModule: AcademicProgrammeController, AcademicProgrammeService, ACADEMIC_PROGRAMME_APPROVERS. BillingModule: SubjectCatalogueController, SubjectCatalogueService, SUBJECT_CATALOGUE_APPROVERS",
+      "ports_bound": "ACADEMIC_PROGRAMME_APPROVERS -> NamedApproverService, family institution.programme, asked inside the publishing transaction",
+      "ports_unbound": "SUBJECT_CATALOGUE_APPROVERS (no family in the grant list, owner: approver-grants)",
+      "error_codes_added": "ACADEMIC_PROGRAMME_*, SUBJECT_CATALOGUE_*, ENROLMENT_ALREADY_ACTIVE as legacy aliases (SCREAMING_SNAKE codes cannot be rows); the four 422s bind to VALIDATION.FAILED, whose row documents 400",
+      "casts_removed": "one as unknown as, four as object as, one as never",
+      "note_done": "module registration done; university programme-version writer listed, not changed"
+    },
+    {
+      "branch": "institution-analytics",
+      "merged": "2ce3d644ad as e368228be6",
+      "conflicts": "none",
+      "modules_registered": "already imported by AnalyticsModule",
+      "ports_bound": "ParticipationDefinitionApprover and ParticipationDefinitionApproverDirectory -> NamedApproverService, family analytics.participation_definition; publication re-checks inside the write transaction",
+      "error_codes_added": "8 INDICATOR.DEFINITION.* rows",
+      "casts_removed": "none found",
+      "note_done": "The 4 removed expectations (insights.service.spec.ts: attendanceRate, avgScore, collectionRate twice, each toBe(0)) became toBeNull() under FR-019. No legitimate check was lost; none restored."
+    }
+  ],
+  "beyond_pure_registration": [
+    "academic-programme.service.ts: the approver check moved inside the publish transaction and the port takes tx",
+    "participation-definition store and service: publication takes a confirmApprover(tx) and re-checks under the grant lock; one existing expectation gained expect.any(Function)",
+    "participation-definition-lifecycle.spec.ts: the 'binds the default refusing approver' test now proves the bound adapter still refuses without a caller",
+    "drafting a definition is still checked outside a transaction (publication is the approval)",
+    "services that ask the adapter are now request-scoped"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "merge rule of the brief",
+      "test": "git diff 7a0113f30a over the forbidden paths",
+      "red": "after the approver-grants and academic merges crypto-inventory.json differed: +\"file\": \"backend/src/approver-grants/approver-grants-lifecycle.helper.ts\"",
+      "green": "git diff 7a0113f30a HEAD --name-only over app.module.ts, release-catalogue, operation-catalogue.json, openapi.json, packages, docs/security, scripts, .github, .claude, migrations/tests, apps: no output",
+      "code": "merge commits 3213e29345, d335132f33, dc4efb03bd, e368228be6"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "STRUCT-PROG-002, STRUCT-SUBJ, feature 24 LC-002, feature 63 FR-017",
+      "test": "academic-programme.wiring.spec.ts, subject-catalogue.wiring.spec.ts, participation-definition.wiring.spec.ts, locale-policy-lifecycle.wiring.spec.ts (compile the module, resolve each controller, release guard answers 503)",
+      "red": "Nest could not find AcademicProgrammeController element; Nest could not find SubjectCatalogueController element; locale mutant (controller removed): Nest could not find LocalePolicyLegalHoldController element",
+      "green": "included in the module runs below",
+      "code": "institution-rules.module.ts, billing.module.ts, participation-definition-lifecycle.module.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "feature 30 FR-026..FR-028; STRUCT-PROG-002; feature 63 FR-013",
+      "test": "academic-programme.wiring.spec.ts :: admits the person the school named...; participation-definition.wiring.spec.ts :: admits..., publishes nothing when the nomination is withdrawn...",
+      "red": "before binding: Expected INDICATOR.DEFINITION.SELF_APPROVAL, Received INDICATOR.DEFINITION.APPROVER_NOT_NAMED; tx mutant (programme): Expected: > 0 Received: 0; tx mutant (analytics): Received promise resolved instead of rejected",
+      "green": "src/analytics 'Tests: 1265 passed, 1265 total'; src/institution-rules 'Tests: 144 passed, 144 total'",
+      "code": "the two module files, academic-programme.service.ts, participation-definition-prisma.store.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "BP-ERROR-CONTRACT-001 FR-001/FR-002",
+      "test": "backend/src/common/errors/error-contract-wave-a2.spec.ts and error-contract-rows.spec.ts",
+      "red": "- \"registered\": true  + \"registered\": false; rows without ErrorCode members: Expected: 403 Received: 500",
+      "green": "src/common/errors 'Tests: 148 passed, 148 total'",
+      "code": "error-contract-wave-a2-rows.ts, error-contract.registry.ts, error-codes.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "repository rule: no casts, no suppressions",
+      "test": "grep of the added lines for as unknown as, as object as, as never, as any, eslint-disable, @ts-ignore, @ts-expect-error",
+      "red": "subject-catalogue.controller.spec.ts: as unknown as Error; grades-enrollments-period.spec.ts: prisma as object as PrismaService; locale specs: db.prisma as never",
+      "green": "one hit left, the reflowed cast that was already in feature-24-fr-002-endpoint-inputs.spec.ts (the other hits are test titles containing 'was never')",
+      "code": "the listed specs and spec helpers"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "verification bar of the brief",
+      "test": "module runs, tsc, tenancy",
+      "red": "eslint before prisma generate: 51 problems (stale client after the schema merges)",
+      "green": "see tests",
+      "code": "none"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "report rule of the brief",
+      "test": "document criterion",
+      "red": "not applicable",
+      "green": "not applicable",
+      "code": "docs/evidence/b86-wave-a2-owner-list.json and this file"
+    }
+  ],
+  "tests": [
+    {"module": "analytics", "command": "npx jest src/analytics --maxWorkers=2", "last_line": "Test Suites: 143 passed; Tests: 1265 passed, 1265 total"},
+    {"module": "billing", "command": "npx jest src/billing --maxWorkers=2", "last_line": "Test Suites: 23 passed; Tests: 218 passed, 218 total"},
+    {"module": "grades", "command": "npx jest src/grades --maxWorkers=2", "last_line": "Test Suites: 188 passed; Tests: 1929 passed, 1929 total"},
+    {"module": "institution-rules", "command": "npx jest src/institution-rules --maxWorkers=2", "last_line": "Test Suites: 15 passed; Tests: 144 passed, 144 total"},
+    {"module": "locale-policy", "command": "npx jest src/locale-policy --maxWorkers=2", "last_line": "Test Suites: 41 passed; Tests: 187 passed, 187 total"},
+    {"module": "settings", "command": "npx jest src/settings --maxWorkers=2", "last_line": "Test Suites: 44 passed; Tests: 693 passed, 693 total"},
+    {"module": "common/errors", "command": "npx jest src/common/errors --maxWorkers=2", "last_line": "Test Suites: 9 passed; Tests: 148 passed, 148 total"},
+    {"module": "approver-grants", "command": "npx jest src/approver-grants --maxWorkers=2", "last_line": "Test Suites: 6 passed; Tests: 108 passed, 108 total"},
+    {"module": "real-schema contracts of the wave", "command": "npx jest -c jest.repo-contract.config.js locale-policy nb-academic-structure academic-programme-db --maxWorkers=2", "last_line": "Test Suites: 6 passed; Tests: 69 passed, 69 total"},
+    {"module": "backend types", "command": "NODE_OPTIONS=--max-old-space-size=16384 tsc --noEmit --incremental false", "last_line": "exit 0, no output"},
+    {"module": "tenancy", "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "114 current / 114 recorded identities"},
+    {"module": "mount scope", "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7100 backend jest specs read only inside backend/"},
+    {"module": "DTO bindings", "command": "node scripts/check-controller-dto-bindings.mjs", "last_line": "PASS: 2252 whole request-object bindings across 1102 controllers use validated DTO classes"},
+    {"module": "censuses", "command": "npx jest src/release-catalogue <G5.5> <projection> <separation-of-duty> --maxWorkers=2", "last_line": "Test Suites: 1 failed, 37 passed; Tests: 3 failed, 456 passed (G5.5 only)"}
+  ],
+  "reds_left": [
+    {"check": "check-migration-review", "cause": "participation_definition_drafts and _publications: POLICY_MISSING and RESTORE_PATH_MISSING in the analytics branch's migration", "red_on_batch_head": "no: the file is new in this wave"},
+    {"check": "check-migration-rls", "cause": "three locale control-plane tables unclassified; two participation tables no-policy", "red_on_batch_head": "not run there; every violation names a table of this wave"},
+    {"check": "check-domain-persistence-contract", "cause": "one unregistered JSON column, three unreviewed closed classes", "red_on_batch_head": "not run there; every new finding names a table of this wave"},
+    {"check": "check-restore-note-dependencies (10 problems)", "cause": "older migration headers do not yet name the wave's migrations", "red_on_batch_head": "not run there; every problem names a migration of this wave"},
+    {"check": "generate-operation-catalogue --check", "cause": "new routes; catalogue is the wiring owner's", "red_on_batch_head": "not run there"},
+    {"check": "security-inventories --check", "cause": "crypto inventory is the wiring owner's", "red_on_batch_head": "not run there"},
+    {"check": "release-operation-disabled.census.G5.5 (3 tests)", "cause": "the newly mounted bindings are not in the pinned counts", "red_on_batch_head": "not run there; the pinned file is unchanged"},
+    {"check": "check-release-catalogue passes", "cause": "its unmapped_new=0 is not evidence: it reads the stale operation catalogue", "red_on_batch_head": "not applicable"}
+  ],
+  "audit_items": {
+    "J126": "NOT fully coded: no control-plane authority grant source; catalogue, app.module import and portal screen owed",
+    "J127": "NOT fully coded: same as J126",
+    "J128": "NOT fully coded: family privacy.legal_hold missing; gdpr erasure ignores holds; catalogue, app.module import and portal owed",
+    "J084": "NOT fully coded: programme lifecycle is mounted and bound; drafting needs the capability grant source; university writer, catalogue and portal owed",
+    "J086": "not built (owner decision)",
+    "J094": "partial: no second-person publish of period versions",
+    "J115": "NOT fully coded: mounted; approver family missing; catalogue and portal owed",
+    "J117": "NOT fully coded: mounted and bound; migration gate red; catalogue, clients and portal owed",
+    "FR-019 insight honesty": "FULLY CODED IN THE WAVE (backend); regenerated OpenAPI and the portal label owed"
+  },
+  "owner_list_file": "docs/evidence/b86-wave-a2-owner-list.json",
+  "not_done": [
+    "canonical Docker backend run and coverage gate; no independent verifier; no closure is claimed",
+    "real-PostgreSQL regression: merge path",
+    "preflight_g3_4 tests, the full repo-contract config, semgrep ratchet, swagger export, client projections",
+    "coverage comparison per module against the batch head",
+    "agent-lessons.jsonl not appended: outside the only writable checkout"
+  ],
+  "lessons": [
+    "three branch ports used family names that are not in the closed grant list | mapped the two that have a family, listed the two that have none | builders chose names before the list existed | wiring specs admit a named person through the real adapter | red APPROVER_NOT_NAMED before binding",
+    "merges carried a wiring-owner file (crypto inventory) | restored by edit | builders regenerate inventories in feature branches | git diff against the batch head over forbidden paths | entry present, then no output",
+    "analytics migration has no policy or restore note | listed | the branch never ran check-migration-review | run that checker in every builder recipe that adds a migration | 4 FAIL lines",
+    "Prisma client stale after schema merges gave 51 lint warnings | prisma generate | install runs before the merges | generate after each schema merge | lint clean after",
+    "a registry row without an ErrorCode member answers 500 | added the members | DomainException reads ERROR_STATUS_MAP | existing error-contract-rows.spec.ts | 403 expected, 500 received"
+  ]
+}

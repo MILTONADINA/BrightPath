@@ -46,7 +46,11 @@ export class BillingSubjectEnrollmentService {
       'the student school',
     );
 
-    const coreSubjects = await loadAllCoreSubjectCodes(this.prisma, tenantId);
+    const coreSubjects = await loadAllCoreSubjectCodes(
+      this.prisma,
+      tenantId,
+      student.organization_id,
+    );
 
     const existing = await this.prisma.student_subject_enrollments.findMany({
       where: {

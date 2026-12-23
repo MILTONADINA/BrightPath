@@ -17,6 +17,12 @@ export class AnalyticsInsightResponseDto {
 
   @ApiProperty({ description: 'Dimensionless number of affected records' })
   affectedCount!: number;
+
+  @ApiProperty({
+    enum: ['AI', 'RULES', 'UNAVAILABLE'],
+    description: 'Set by the server: model answer, rules or no answer',
+  })
+  source!: 'AI' | 'RULES' | 'UNAVAILABLE';
 }
 
 export class AnalyticsInsightsResponseDto {

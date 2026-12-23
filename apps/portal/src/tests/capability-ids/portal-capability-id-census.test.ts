@@ -19,6 +19,10 @@ const SRC = path.resolve(__dirname, '../..');
 /** Asks whose id arrives from a caller, and what covers that caller. */
 const PASSED_THROUGH: Record<string, string> = {
   'components/corrections/CorrectWithReason.tsx props.correctionOperationId': 'CorrectWithReason props',
+  // Reason: a route opened by two duties is checked in one helper (opensRoute), which replaces the
+  // two entries for filterNavigation and grantRouting. Ledger row: to be assigned (none yet).
+  // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
   'pages/academic/versions/VersionTransitionAction.tsx props.operation': 'VersionTransitionAction props',

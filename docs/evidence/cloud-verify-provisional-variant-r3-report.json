@@ -80,6 +80,7 @@
     "LG-6 subject reads moved from the routes to the service. 'continues after the cursor and says when it is complete' and 'refuses a page size over 100' now run for level structures only; subjects gained a service case that clamps 500 to 100."
   ],
   "follow_ups": [
+    "The subject admit case invokes the real capability guard and reader directly, not over HTTP, so it is not an admitting case through the real route for subjects. No subject route admits anyone today.",
     "When BP-ACADEMIC-SUBJECT-001 is signed, the subject handlers need real-chain cases again. In the merged specs no subject-handler case covers a sibling school or another tenant as a refused grant, a revoked grant, the finance approver or named-grant refusals, an admin role label, the cursor continuation or the HTTP 400 over 100. The guard spec does assert that the admitted scope is the one school. All six routes answer 404 to the grant holder under the restricted runtime today.",
     "This ACCEPT covers the merge. It does not judge the content of the reads head 0e528b26af beyond running its specs here.",
     "The follow-ups of the r2 report on 50d9c805b6 still apply, since no product file changed."

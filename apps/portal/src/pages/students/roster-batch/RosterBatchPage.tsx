@@ -42,6 +42,7 @@ import { RosterBatchOutcomeTable } from './RosterBatchOutcomeTable';
 import { RosterBatchStatus } from './RosterBatchStatus';
 import { RosterBatchSupersedeDialog } from './RosterBatchSupersedeDialog';
 import { RosterBatchCancelDialog } from './RosterBatchCancelDialog';
+import { PlaceLearnersSection } from './place-learners/PlaceLearnersSection';
 
 const targetSx = { minBlockSize: 48 } as const;
 const errorCodeOf = (error: unknown) => classifyLearnerBatchError(error).code;
@@ -168,7 +169,7 @@ export default function RosterBatchPage() {
           ))}
         </Stepper>
         <RosterBatchStatus flow={flow} online={online} t={t} onCancelRequest={() => setConfirmCancel(true)} />
-        {(optionsQuery.data?.academic_years_truncated || optionsQuery.data?.class_sections_truncated) && (
+        {optionsQuery.data?.academic_years_truncated && (
           <Alert severity="warning">{t('optionsTruncated')}</Alert>
         )}
         <Alert severity="info">{t('learnerOnlyNotice')}</Alert>
@@ -194,6 +195,9 @@ export default function RosterBatchPage() {
                 onSupersede={setSuperseding}
                 revision={revision}
               />
+              {['committed', 'completed_with_failures'].includes(summary.state) && summary.counts.committed > 0 && (
+                <PlaceLearnersSection organizationId={organizationId} onboardingBatchId={summary.batch_id} online={online} />
+              )}
               <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
                 {summary.state === 'validated' && !busy && (
                   <Button variant="contained" onClick={() => void flow.commit()} disabled={!online} sx={targetSx}>

@@ -26,6 +26,7 @@ import { publishPlacementRecord } from './competency/tvet-placement-record.helpe
 import {
   requireProducerApprover,
   type NamedProducerApprovers,
+  type ProducerApproverFamily,
   type ProducerTx,
 } from './competency/tvet-producer-governance.helper';
 import { reviewProducerRequest } from './competency/tvet-producer-submission.helper';
@@ -164,7 +165,7 @@ const withdrawnBeforeTheWrite = () => ({
   isNamedApprover: jest.fn(
     (
       _school: string,
-      _family: string,
+      _family: ProducerApproverFamily,
       _person: string,
       tx?: ProducerTx,
     ): Promise<boolean> => Promise.resolve(tx === undefined),

@@ -9,13 +9,21 @@ import {
   parseEnvelope,
   quorumFindings,
 } from '../../release-authority/manifest-admission.helper';
-import { signingPayload } from '../../release-authority/release-authority-canonical.helper';
+import {
+  sameTarget,
+  signingPayload,
+} from '../../release-authority/release-authority-canonical.helper';
+import type {
+  BootPolicy,
+  DeploymentTarget,
+} from '../../release-authority/release-authority.types';
 import type { OperatorRoster, RosterMark } from './authority-source.ports';
 import type { AuthorityRefusal } from './authority-source.rules.helper';
 
 export const OPERATOR_ROSTER_SCHEMA = 'brightpath.platform-operator-roster.v1';
 const BODY_KEYS = [
   'schema',
+  'target',
   'sequence',
   'issued_at',
   'expires_at',
@@ -60,6 +68,18 @@ export interface VerifiedRoster extends RosterMark {
   entries: readonly RosterEntry[];
 }
 
+/**
+ * FR-065: the body names the one target the installed boot policy names. A
+ * policy naming none or several cannot say which deployment this is.
+ */
+function forThisDeployment(anchors: BootPolicy, target: unknown): boolean {
+  const installed = anchors.deployment_targets;
+  return (
+    installed?.length === 1 &&
+    sameTarget(target as DeploymentTarget, installed[0])
+  );
+}
+
 /** A roster that verifies now, with its signed order (FR-053), or null. */
 export function verifyOperatorRoster(
   roster: OperatorRoster | null,
@@ -76,6 +96,7 @@ export function verifyOperatorRoster(
     roster.anchors,
   );
   if (findings.length > 0) return null;
+  if (!forThisDeployment(roster.anchors, env.body.target)) return null;
   const { sequence, issued_at, expires_at, entries } = env.body;
   if (!current(now, issued_at, expires_at)) return null;
   if (!Array.isArray(entries) || !entries.every(isEntry)) return null;

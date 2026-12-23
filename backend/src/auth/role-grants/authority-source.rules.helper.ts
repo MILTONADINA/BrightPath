@@ -12,6 +12,7 @@ export type AuthorityRefusal =
   | 'SCHOOL_MISSING'
   | 'NOT_NAMED'
   | 'SELF_NAMED'
+  | 'NAMER_UNKNOWN'
   | 'NAMER_OUTSIDE_SCHOOL'
   | 'NOMINATION_NOT_CURRENT'
   | 'NOMINATION_REVOKED'
@@ -51,7 +52,10 @@ function oneNomination(
   n: SchoolNomination,
   now: Date,
 ): AuthorityRefusal | null {
-  if (n.namedBy === n.personId) return 'SELF_NAMED';
+  // FR-066: an answer that names no namer cannot show it was another person.
+  const namer: unknown = n.namedBy;
+  if (typeof namer !== 'string' || namer.trim() === '') return 'NAMER_UNKNOWN';
+  if (namer === n.personId) return 'SELF_NAMED';
   if (n.namerSchoolId !== n.schoolId) return 'NAMER_OUTSIDE_SCHOOL';
   if (n.revokedAt !== null) return 'NOMINATION_REVOKED';
   if (!within(now, n.effectiveFrom, n.effectiveTo))

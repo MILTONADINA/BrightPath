@@ -28,6 +28,7 @@ import {
   NoTenantOwnerStepUp,
 } from './authority-source.ports';
 import {
+  INSTALLED_TARGET,
   NOW,
   nomination,
   ownerRecord,
@@ -188,6 +189,63 @@ describe('AS-AC4 platform operator roster (FR-043)', () => {
     expect(
       operatorRosterRefusal(rosterFixture({ entry }).current(), ...ASK),
     ).toBe(reason);
+  });
+});
+
+describe('AS-R4-AC6 roster deployment target (FR-065)', () => {
+  const ASK = ['op-1', 'release.manifest.admit', NOW] as const;
+  const staging = { ...INSTALLED_TARGET, environment: 'staging' };
+
+  it('admits a roster that names the installed target', () => {
+    const current = rosterFixture({ target: { ...INSTALLED_TARGET } });
+    expect(operatorRosterRefusal(current.current(), ...ASK)).toBeNull();
+  });
+
+  it.each([
+    ['another environment', { target: staging }],
+    [
+      'another instance',
+      { target: { ...INSTALLED_TARGET, instance_id: 'instance-2' } },
+    ],
+    [
+      'another kind of target',
+      {
+        target: {
+          kind: 'VERCEL',
+          project_id: 'instance-1',
+          environment: 'production',
+        },
+      },
+    ],
+    [
+      'a target with an extra field',
+      { target: { ...INSTALLED_TARGET, note: 'x' } },
+    ],
+    ['a null target', { target: null }],
+    ['no target', { target: undefined }],
+    [
+      'a policy naming two targets',
+      { installed: [INSTALLED_TARGET, staging] },
+    ],
+    ['a policy naming no target', { installed: [] }],
+  ])('refuses %s', (_name, options) => {
+    expect(
+      operatorRosterRefusal(rosterFixture(options).current(), ...ASK),
+    ).toBe('OPERATOR_ROSTER_UNVERIFIED');
+  });
+});
+
+describe('AS-R4-AC6 malformed nomination (FR-066)', () => {
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['empty', ''],
+    ['blank', '  '],
+    ['a number', 7],
+    ['an object', { id: 'p2' }],
+  ])('refuses a namer that is %s', (_name, namedBy) => {
+    const malformed = Object.assign(nomination(), { namedBy });
+    expect(nominationRefusal([malformed], NAMED)).toBe('NAMER_UNKNOWN');
   });
 });
 

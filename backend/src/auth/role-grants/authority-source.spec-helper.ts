@@ -1,6 +1,9 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { signingPayload } from '../../release-authority/release-authority-canonical.helper';
-import type { BootPolicy } from '../../release-authority/release-authority.types';
+import type {
+  BootPolicy,
+  DeploymentTarget,
+} from '../../release-authority/release-authority.types';
 import { OPERATOR_ROSTER_SCHEMA } from './authority-operator-roster.helper';
 import type {
   OperatorRosterMarkStore,
@@ -81,7 +84,17 @@ interface RosterOptions {
   expiresAt?: Date;
   /** Replaces the whole entry list before signing. */
   rawEntries?: unknown[];
+  /** The target the body names; `undefined` leaves it out (FR-065). */
+  target?: unknown;
+  /** The targets the installed boot policy names. */
+  installed?: readonly DeploymentTarget[];
 }
+
+export const INSTALLED_TARGET: DeploymentTarget = {
+  kind: 'SELF_HOSTED',
+  instance_id: 'instance-1',
+  environment: 'production',
+};
 
 /** A roster signed with a throwaway key, and anchors that name that key. */
 export function rosterFixture(options: RosterOptions = {}) {
@@ -102,9 +115,11 @@ export function rosterFixture(options: RosterOptions = {}) {
       },
     ],
     quorum: { APPROVE_WIDENING: { role: 'OWNER_APPROVER', threshold: 1 } },
+    deployment_targets: [...(options.installed ?? [INSTALLED_TARGET])],
   } as BootPolicy;
   const body = {
     schema: OPERATOR_ROSTER_SCHEMA,
+    target: 'target' in options ? options.target : INSTALLED_TARGET,
     // Present but undefined is dropped by JSON: a body with no sequence.
     sequence: 'sequence' in options ? options.sequence : 1,
     issued_at: (options.issuedAt ?? at(-120_000)).toISOString(),

@@ -7,6 +7,7 @@ import {
 } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import {
+  INSTALLED_TARGET,
   NOW,
   memoryRosterMark,
   rosterFixture,
@@ -131,6 +132,10 @@ describe('AS-R4-AC5 a roster that does not verify never moves the mark', () => {
   it.each([
     ['signed by a key outside the anchors', { foreignSigner: true }],
     ['not signed', { unsigned: true }],
+    [
+      'signed for another deployment',
+      { target: { ...INSTALLED_TARGET, environment: 'staging' } },
+    ],
   ])(
     'refuses a higher roster %s and still admits the earlier one',
     async (_name, forgery) => {

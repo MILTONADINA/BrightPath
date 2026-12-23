@@ -31,6 +31,20 @@ Verbatim: "can you just focus on building and mergin. not doing any other sort o
 - MIGRATIONS (CTO 07:1x): If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
 - Report short: head, the spec tests with their last lines, the two check lines, what is not done. No gate state is needed.
 
+## THE BAR: SIX POINTS (CTO, 2026-12-23; binding for every brief and verdict, replaces any four-point bar)
+
+An item is finished only when all six hold. A verdict or report says, per item, which points hold.
+1. A test through the REAL route or the routed screen.
+2. The backend binding admits a STORED holder in real wiring (a source that refuses everyone, a faked port or a stubbed guard fails it).
+3. Every capability id a screen asks for is a `BP-*` id the real `GET /me/capabilities` emits.
+4. The stored record that admits the caller is written by a designed chain through product routes (the grant store for an
+   operator-provisioned school; role labels are written only for a self-signed-up founder, and self sign-up is off on dev).
+   A test that seeds a label or a grant no product route writes proves nothing.
+5. The screen has a WAY IN that the product shows the person: a menu or sidebar entry, a link from a mounted screen, or a command
+   palette command. A hand-typed address or a hand-carried id does not count. EVERY NEW SCREEN SHIPS WITH ITS ENTRY, gated on a
+   `BP-*` capability id, in the same piece.
+6. The record the act needs can be produced through the product by someone on the same chain.
+
 ## Delivery
 - Start from `chore/b85-cloud-base-20261222`. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`. If not, stop and report.
 - Cut ONE new branch with the name in your brief. Push only that branch.

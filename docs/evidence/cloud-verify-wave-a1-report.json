@@ -1,0 +1,133 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: one wave spec file is red at 3819d26702 (error-contract-wave-a1.spec.ts, 2 of 64: APPROVER_SCOPE_INVALID is not registered); the six criteria hold, RULE 1 on a6a999c26c is SAFE, and no HIGH or CRITICAL finding.",
+  "head": "3819d267021788418a6e6d73f7579391b9e6b2ae",
+  "base_note": "The wave branch is at the pinned head. origin/dev is c2d77b06ce; the merge base of the two is b197fcd8c6.",
+
+  "must_fix": [
+    {
+      "what": "backend/src/common/errors/error-contract-wave-a1.spec.ts fails 2 tests: 'finds the codes of all four branches' (expected 23 approver codes, received 24) and 'APPROVER_SCOPE_INVALID is registered' (received null).",
+      "cause": "backend/src/approver-grants/approver-grants-ids.helper.ts:57 throws APPROVER_SCOPE_INVALID. It came with c8bee6c4, which is on dev and was already in e13d5322a9. The list in backend/src/common/errors/error-contract-wave-a1-rows.ts:70-106 has no row for it, so this red is older than the six commits after e13d5322a9.",
+      "effect": "Merging brings a failing spec into dev. At run time the code reaches a client as message_key 'error.unregistered' with registered false, and logs registry_unknown_code (backend/src/common/filters/error-envelope.helper.ts:46-68). It grants nothing.",
+      "suggested_change_not_tried": "Add ['SCOPE_INVALID', E.APPROVER_NOMINATION_SCOPE_INVALID, 'conflict'] to APPROVER in error-contract-wave-a1-rows.ts; add APPROVER_NOMINATION_SCOPE_INVALID = 'APPROVER.NOMINATION.SCOPE_INVALID' with status 409 in backend/src/common/errors/error-codes.ts; change 23 to 24 at error-contract-wave-a1.spec.ts:37. A new enum member may move error-contract censuses or generated files."
+    }
+  ],
+
+  "criteria": [
+    {
+      "id": "1a 67056d7932 school in the path",
+      "result": "HOLDS",
+      "evidence": "The three controllers are @Controller('.../schools/:organizationId/...') at line 38 and pass the path value as school_id (department-membership.controller.ts:53,67,82; subject-assignment.controller.ts:53,67,82; milestone-definition.controller.ts:55,69,84), parsed by ParseUUIDPipe. school_id is gone from SchoolRecordPublishDto and SchoolRecordListQueryDto (school-record.dto.ts:16-55). The application pipe rejects unknown body and query fields (common/validation/brightpath-validation.pipe.ts, forbidNonWhitelisted; app-setup.ts:155). dto-invariants.spec.ts: 7 passed. wave-a1.drafting-routes.http.spec.ts: 9 passed. A search of apps and packages found no caller of the old paths.",
+      "limit": "'Failing test first' cannot be shown from one commit and was not re-proved. The drafting spec installs a default ValidationPipe, not BrightPathValidationPipe, so the text 'property school_id should not exist' is the test pipe's; production answers the typed VALIDATION envelope with the same whitelist options."
+    },
+    {
+      "id": "1b 6b15af3827 impersonation drafts nothing",
+      "result": "HOLDS",
+      "evidence": "requireDrafter (departments/school-records/school-record-actor.helper.ts:13-16) is used by the three school record drafts (department-membership.controller.ts:51, subject-assignment.controller.ts:51, milestone-definition.controller.ts:53); drafter() (students/learner-records/learner-record.controller.ts:55-59) by the three learner drafts (lines 90, 97, 104). isImpersonatedRequest (common/request-identity.ts:24) is actorSub OR impersonationSessionId, the same condition the publisher check used before, so named-approver.service.ts:72 is not narrowed. The strategy sets both fields (auth/supabase.strategy.ts). The authority rows record the refusal; G3.3.first-half-operations.spec.ts, which runs them: 198 passed."
+    },
+    {
+      "id": "2 RULE 1 on a6a999c26c",
+      "result": "HOLDS",
+      "evidence": "See rule1_review."
+    },
+    {
+      "id": "3 3819d26702 traceability file",
+      "result": "HOLDS",
+      "evidence": "The commit changes one line of docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md (line 20, the digest of release-catalogue.entries.ts) and nothing else. It is the only file the wave changes under docs/product. node scripts/profile-r2-per-id-traceability.mjs --check: 'CHECK OK', exit 0."
+    },
+    {
+      "id": "4 no conflict markers",
+      "result": "HOLDS",
+      "evidence": "git grep -n -E \"^(<<<<<<<|=======$|>>>>>>>)\" over the whole tree returned no line."
+    },
+    {
+      "id": "5 five migrations, gate [72] and row security",
+      "result": "HOLDS",
+      "evidence": "All five read in full (20261223215700, 215800, 215900, 220000, 220100). No json or jsonb column (developmental indicators is TEXT[]); no money or currency column; ids, family and action are typed columns with CHECKs. Every new table has tenant_id and organization_id NOT NULL, RLS enabled and no anon or authenticated grant (20261223220000 adds deny policies; the learner tables have a service_role-only policy); service_role gets SELECT and INSERT only; UPDATE, DELETE and TRUNCATE are refused by trigger. All sort after dev's newest (20261223215300). node scripts/check-domain-persistence-contract.mjs: exit 0, 554 findings and 554 recorded debt. node scripts/check-migration-review.mjs: PASS, 963 reviewed tables, 0 baselined findings."
+    },
+    {
+      "id": "6 tenant and school predicates, six drafting routes and the lists",
+      "result": "HOLDS",
+      "evidence": [
+        "Tenant and actor come from the verified principal only (school-record-actor.helper.ts:19-24; learner-record.controller.ts caller()).",
+        "School records draft (school-record.lifecycle.ts:66-137): the path school must be a drafting school of the actor and the actor live staff of it in the tenant; staff, department and class are proven by tenant and school, subject and academic year by tenant (they have no school column); the series and the insert carry tenant and school.",
+        "replayDraft (school-record.lifecycle.ts:139-151) reads by tenant and intent_id only; the digest covers school and actor, so another school gets INTENT_REUSED and no content.",
+        "School records publish and list: find by id, tenant, path school and family (lines 230-245); list by tenant, path school and family (lines 282-289) after a drafter or named-approver check for that school.",
+        "Learner drafts: the school is derived by the server (learner-records.service.ts:48); the learner is read by tenant and school (lines 64-70); a correction chain by tenant, school, family, record and learner (learner-record-next-version.helper.ts:30-36); year, term and team by tenant (feature 03 FR-012).",
+        "Learner publish: by id, tenant and family, then every check and write on the version's own school (learner-record-publication.service.ts:39-105). Learner list: tenant and organization_id in server-derived schools, content rows the same (learner-record-list.service.ts:33-55)."
+      ]
+    },
+    {
+      "id": "Wave spec files and two type checks",
+      "result": "FAILS",
+      "evidence": "Every spec or test file changed since b197fcd8c6 (60 files, a superset of the builder's 38) plus dto-invariants.spec.ts. Backend unit: 'Test Suites: 1 failed, 50 passed, 51 total' / 'Tests: 2 failed, 619 passed, 621 total'. Backend repo-contract: 'Test Suites: 9 passed, 9 total' / 'Tests: 67 passed, 67 total'. Portal: 'Test Files 1 passed (1)' / 'Tests 15 passed (15)'. Backend tsc --noEmit: exit 0. Portal typecheck: '0 errors (baseline 0)', PASS. The red file rerun alone: 'Tests: 2 failed, 62 passed, 64 total'."
+    }
+  ],
+
+  "six_point_bar": {
+    "note": "No wave a1 operation is finished under the six points. The routes are catalogued and not admitted, and no drafting source is bound, so the join fails closed.",
+    "points": "1 real route test; 2 stored holder admitted in real wiring; 3 screen asks a BP-* id; 4 admitting record written through product routes; 5 way in on screen; 6 the record needed can be produced",
+    "items": [
+      { "item": "department membership", "holds": "1 for draft only (ports faked)", "fails": "2 (DEPARTMENT_CAPABILITY_GRANTS has no provider), 3, 4, 5 (no screen), 6; 1 for publish and list (no HTTP test)" },
+      { "item": "subject assignment", "holds": "1 for draft only (ports faked)", "fails": "2 (DenyAllSchoolRecordDrafters), 3, 4, 5, 6; 1 for publish and list" },
+      { "item": "milestone definition", "holds": "1 for draft only (ports faked)", "fails": "2 (DenyAllSchoolRecordDrafters), 3, 4, 5, 6; 1 for publish and list" },
+      { "item": "student achievement", "holds": "1 for draft and list (authority faked)", "fails": "2 (DenyAllActivityCapabilityGrants), 3, 4, 5, 6; 1 for a successful publish over HTTP" },
+      { "item": "school certificate", "holds": "1 for draft only (authority faked)", "fails": "2 (no capability covers it, FR-012), 3, 4, 5, 6; 1 for a successful publish over HTTP" },
+      { "item": "sports team membership", "holds": "1 for draft (authority faked)", "fails": "2 (DenyAllActivityCapabilityGrants), 3, 4, 5, 6; 1 for a successful publish over HTTP" }
+    ]
+  },
+
+  "list_read_ruling": {
+    "ruling": "YES. The version list should refuse an impersonated drafter too, before any drafting source is bound. It is not a condition of this join and not a HIGH finding.",
+    "why": [
+      "Feature 03 FR-014 keeps versions readable to drafters and approvers. A support operator is neither.",
+      "common/request-identity.ts:29-42 says a grant is never resolved by sub while impersonating, because that lends the target's grants to the operator. The list's drafter path does exactly that (school-record.lifecycle.ts:269-272; learner-record-list.service.ts:109-113).",
+      "The approver path of the same list already refuses (named-approver.service.ts:72), so one list answers differently by which authority the target holds.",
+      "Not reachable today: every shipped drafting source refuses and the approver check refuses impersonation, so an impersonated session reads nothing; the routes are not admitted; feature 82 (O-05-2) keeps impersonation out of release 1."
+    ],
+    "suggested_change": "Call an impersonation refusal in the three list handlers and the learner list handler, with SCHOOL_RECORD.READ_NOT_ALLOWED and LEARNER_RECORD.AUTHORITY.NOT_GRANTED, and flip the impersonatedDrafter authority rows."
+  },
+
+  "rule1_review": {
+    "verdict": "SAFE",
+    "commit": "a6a999c26cda00801b0f1c123ca320b8a6bc1dec",
+    "measured_digest": "Recomputed with the script's own parseBlindspotTriage and sha256 of JSON.stringify(entries). Dev's triage file gives ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81 (the old pin). The file at this commit gives daa07cee4fde42555653b95d460d812d6ade5c4e6995162a6c499ece2b9e9a2b (the new pin). 298 rows in both.",
+    "nothing_else_moves": "One line of scripts/check-tenancy-invariants.mjs (line 765, TRIAGE_SHA256). TRIAGE_SIZE and every other line are unchanged.",
+    "pinned_file": "scripts/tenancy-blindspot-triage.md differs from origin/dev c2d77b06ce in one row: the citation of principal-approvals.service.ts moves from line 32 to line 49. Identity and class (BASELINE) are unchanged, no row added or removed. Line 49 of that file is the profiles.findUnique of resolveTenantId. The file is byte for byte the same at this commit and at the head.",
+    "gate": "node scripts/check-tenancy-invariants.mjs at the head: exit 0, 114 current / 114 recorded identities.",
+    "join": "dev has not changed the script, the triage file or the service since b197fcd8c6, so the pin does not go stale at the join."
+  },
+
+  "findings": [],
+
+  "follow_ups": [
+    "Merging with current dev conflicts in backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts (git merge-tree, dry run). scripts/masterpiece/reachable_files.json auto-merges; regenerate it. Rerun the traceability --check after the merge.",
+    "Refuse an impersonated session on the version lists (see list_read_ruling).",
+    "Six wave spec files override RolesGuard: exams/practice-catalogue-refusal.transport.spec.ts, principal/principal-approvals-counts.http.spec.ts, principal/principal-leave-paging.spec.ts, principal/principal-leave-projection.helper.spec.ts, students/learner-records/learner-record-membership.spec-helper.ts and learner-record.routes.spec.ts. None is the admitting case of a wave a1 operation. They cannot count as admitting cases for their routes.",
+    "public.school_record_versions and school_record_publications have no foreign key to tenants or organizations; the learner record tables do.",
+    "The drafting-routes spec should use BrightPathValidationPipe.",
+    "The brief names b8e14b08e1; that commit does not exist. The regeneration commit is b8b14e08b1."
+  ],
+
+  "owner_questions": [
+    { "question": "Should the version lists refuse an impersonated drafter?", "default_taken": "Ruled yes as a follow-up; nothing is admitted and nothing can be read this way today." },
+    { "question": "Does the admitting-case ban on overriding RolesGuard reach every spec in a join, or only admitting cases?", "default_taken": "Admitting cases only, so the six files above are not part of this FIX. PROVISIONAL." }
+  ],
+
+  "not_done": [
+    "The pieces merged into the wave before e13d5322a9 (approval counts, school day, principal leave, message audience readers, activities) were not reviewed line by line. Their spec files were run, and the route and role decorators of existing controllers were compared: the one @Roles change (practice results) is the same five roles.",
+    "Freshness of b8b14e08b1's generated files (catalogue, OpenAPI, clients, census, wire inventory) and of crypto-inventory.json was not checked; the brief does not ask.",
+    "No mutant, red proof, whole suite, Docker or browser run.",
+    "The suggested change under must_fix was not tried."
+  ],
+
+  "method_notes": [
+    "The test files were run in one jest command per config, each file named with --runTestsByPath, not one command per file; per-file counts came from --json.",
+    "No MCP tool or connector was called. No pull request was opened. No product file, test or check was changed."
+  ],
+
+  "check_lines": {
+    "unbounded_queries": "PASS: 8400 backend files, 1731 findMany calls, zero unbounded",
+    "god_files": "PASS: 8293 source files scanned with four per-tree floors"
+  }
+}

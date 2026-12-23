@@ -2497,6 +2497,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/publication-driver.test.mjs) ;; # INV-SEC-265 served publication practice, floor below
+    deploy/selfhost/tests/seed-publication-policy.test.mjs) ;; # INV-VERIFY-086 two-person policy seed (PPS-2, PPS-5), floor below
     deploy/selfhost/tests/practice-school.test.mjs) ;; # INV-SEC-265 post-provision SCHOOL signing, floor below
     deploy/selfhost/tests/practice-password.test.mjs) ;; # INV-VERIFY-086 backend-policy-compliant practice passwords, floor below
     deploy/selfhost/tests/practice-runbook-commands.test.mjs) ;; # INV-VERIFY-086 runbook/README practice commands match their code, floor below
@@ -2542,6 +2543,8 @@ node_test_floor 'optional edge runtime profile: off by default, internal network
 node_test_floor 'self-host immutable image pins and source discovery' deploy/selfhost/tests/image-pins.test.mjs 10
 [ $? -ne 0 ] && fail=1
 node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 17
+[ $? -ne 0 ] && fail=1
+node_test_floor 'seed drafts and signs the publication policy as two people (INV-VERIFY-086, PPS-2, PPS-5)' deploy/selfhost/tests/seed-publication-policy.test.mjs 6
 [ $? -ne 0 ] && fail=1
 node_test_floor 'post-provision SCHOOL profile signing through the practice school CLI (INV-SEC-265)' deploy/selfhost/tests/practice-school.test.mjs 3
 [ $? -ne 0 ] && fail=1

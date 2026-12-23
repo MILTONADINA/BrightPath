@@ -1,14 +1,16 @@
 /**
  * The wave m catalogue fragment and routes. The fragment is read by path so a
- * missing file is a failed assertion in the specs, not a load error.
+ * missing file is a failed assertion in the specs, not a load error. It lives
+ * in this module because it imports the conduct controllers, and nothing
+ * outside the module reaches into it (FR-021).
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { compiledRoutesOf } from '../common/testing/app-module-routes.spec-helper';
-import { ConductAuthorityController } from '../disciplinary/conduct/conduct-authority.controller';
-import { ConductSafetyAssignmentController } from '../disciplinary/conduct/conduct-safety-assignment.controller';
-import { WaveMWiringModule } from './wave-m.wiring.module';
+import { ConductAuthorityController } from './conduct/conduct-authority.controller';
+import { ConductSafetyAssignmentController } from './conduct/conduct-safety-assignment.controller';
+import { WaveMWiringModule } from '../wiring/wave-m.wiring.module';
 
 export const FRAGMENT_PATH = join(
   __dirname,

@@ -23,7 +23,7 @@ import {
   fragmentEntries,
   PURPOSE_BINDINGS,
   waveRoutes,
-} from './wave-m-catalogue.spec-helper';
+} from '../disciplinary/wave-m-catalogue.spec-helper';
 
 const saved = process.env.NODE_ENV;
 beforeAll(() => {

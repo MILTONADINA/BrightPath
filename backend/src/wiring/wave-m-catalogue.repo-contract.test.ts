@@ -17,7 +17,7 @@ import {
   fragmentEntries,
   PURPOSE_BINDINGS,
   waveRoutes,
-} from './wave-m-catalogue.spec-helper';
+} from '../disciplinary/wave-m-catalogue.spec-helper';
 
 const register = new Map(
   readFileSync(

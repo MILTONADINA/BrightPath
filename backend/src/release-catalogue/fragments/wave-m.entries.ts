@@ -8,20 +8,22 @@
  * BP-BLUEPRINT-0741-001, "each protected partition requires its exact current
  * purpose grant" (issue, renewal and withdrawal of that grant).
  *
- * No row: the three /disciplinary/conduct/safety-assignments routes
- * (appointment, revocation, reinstatement of safety and retention authority).
- * They stay unmapped, which a release-restricted runtime refuses.
+ * No row: the three conduct safety-assignment routes (appointment, revocation,
+ * reinstatement of safety and retention authority). They stay unmapped, which
+ * a release-restricted runtime refuses.
  *
  * Literal data and type imports only, as the catalogue check requires.
  */
 import type { CatalogueEntry } from '../../common/release-operation-catalogue.helper';
+
+const CONDUCT = 'POST /api/v1/disciplinary/conduct';
 
 export const WAVE_M_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   {
     catalogue_operation_id: 'conduct.purpose_grant.issue',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'POST /api/v1/disciplinary/conduct/purpose-grants',
+    binding: `${CONDUCT}/purpose-grants`,
     client_versions: [],
     requirement_id: 'BP-BLUEPRINT-0741-001',
     acceptance_ids: ['BP-BLUEPRINT-0741-AC-001'],
@@ -55,7 +57,7 @@ export const WAVE_M_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'conduct.purpose_grant.renew',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'POST /api/v1/disciplinary/conduct/purpose-grants/:id/renewals',
+    binding: `${CONDUCT}/purpose-grants/:id/renewals`,
     client_versions: [],
     requirement_id: 'BP-BLUEPRINT-0741-001',
     acceptance_ids: ['BP-BLUEPRINT-0741-AC-001'],
@@ -89,7 +91,7 @@ export const WAVE_M_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'conduct.purpose_grant.withdraw',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'POST /api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals',
+    binding: `${CONDUCT}/purpose-grants/:id/withdrawals`,
     client_versions: [],
     requirement_id: 'BP-BLUEPRINT-0741-001',
     acceptance_ids: ['BP-BLUEPRINT-0741-AC-001'],

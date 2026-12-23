@@ -1,0 +1,125 @@
+{
+  "job": "J055",
+  "verdict": "STOPPED",
+  "missing_catalogue_fact": "The role and projection vocabulary defines no operator-side operation for the first-administrator invitation. platform_operator (backend/src/auth/role-grants/first-school-role.catalogue.ts:186-195) holds neither BP-INVITATION-ISSUE-001 nor any operator-only id for this act. The release catalogue has a separate operation, identity.platform_administrator.invitation_issue, but its requirement_id is the school act's BP-INVITATION-ISSUE-001, and the projection speaks requirement ids. J055 is not done: a principal holding only a PLATFORM grant still cannot open the page.",
+  "base": "c05f2d0dec",
+  "branch": "feature/j055-operator-invitation-admission-20261222",
+  "trace": {
+    "page": "/platform-admin/administrator-invitations (apps/portal/src/routes/identity.routes.tsx:56), linked from PlatformTenantLifecyclePage.tsx:99",
+    "server_route": "POST /api/v1/platform/tenants/:tenantId/administrator-invitations (platform-administrator-invitations.controller.ts:65-92)",
+    "operator_operation_id": "identity.platform_administrator.invitation_issue (release-catalogue.entries.ts:3104-3144, listed, initially disabled)",
+    "school_operation_id": "identity.invitation.issue (release-catalogue.entries.ts:3188, POST /api/v1/identity/invitations)",
+    "shared_id_defect": "The two catalogue operations differ, but both carry requirement_id BP-INVITATION-ISSUE-001. The school_administrator role holds that requirement; platform_operator does not. The route gate (PlatformInvitationGate) asserts that requirement: outside a release-restricted runtime, admitting the school requirement also admits the operator route; in a release-restricted runtime admission is decided per exact route (releaseTermAdmits).",
+    "server_authority": "SupabaseGuard, release gate, RecentReauthGuard (PLATFORM_ROLE_GRANT elevation bound to identity.platform_administrator.invitation_issue), MFA proof, then a live platform_operator grant (livePlatformRoleGrants) read in platform-administrator-invitation.helper.ts:57-62. FIRST_SCHOOL_AND_PROVISION_GRANT is the boot-policy label of the control-plane prerequisite binding, not a second capability check found in the handler.",
+    "operator_projection": "GET /me/capabilities for a tenant-less principal publishes ROLE_CAPABILITIES.platform_operator intersected with the installed portal profile requirements, only with a live platform grant (platform-operator-operations.helper.ts:25-72). Nothing in it names the invitation.",
+    "portal_admission_today": "Grant admission: none (no binding in navOperationBindings.ts, removed by a4963ad136). The legacy platform_admin role label reaches the page by route ownership (roles-admin.ts:6); the server refuses that label without a live grant.",
+    "clauses": "features/feature-41-ux-journeys.md FR-009 and FR-010 (:94-95); features/feature-21-identity-relationships.md FR-020 (:142); features/feature-30-principal-capabilities.md FR-001, FR-002 and the V1 role catalogue (:153, only the operator invites administrators); INV-AUTHZ-044; INV-AUTHZ-170; new INV-AUTHZ-343."
+  },
+  "proposed_entry_for_cto": {
+    "note": "Not built. It widens the closed PLATFORM-scope vocabulary, so it is an authority-presentation change. docs/evidence/b85-fr010-list-a-review.md:98-100 calls it an owner decision.",
+    "recommended": "Publish a projection-only operator entry 'identity.platform_administrator.invitation_issue' to a holder of a live platform grant when the installed portal profiles require BP-INVITATION-ISSUE-001. No school role can receive it, and it is the id the server's elevation is bound to.",
+    "text": {
+      "navOperationBindings": "'/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',",
+      "fr010_list_a": "['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],"
+    },
+    "would_move": [
+      "backend/src/ux-journeys/platform-operator-operations.helper.ts (platformOperatorOperations, platformPublished, PLATFORM_SCOPE_PUBLISHED) and its specs",
+      "staging-release-catalogue.adapter.ts and verified-release-catalogue.adapter.ts where they build the published set",
+      "navOperationBindings.ts and FR-010.prototypeModulesAbsent.test.ts",
+      "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx and INV-AUTHZ-343 (the operator-held list gains the projection-only id)",
+      "tests/receipts/admin-invitation.g52.test.tsx:47 (asserts the binding is absent)",
+      "INV-AUTHZ-322 wording (says row 10 has no portal screen)"
+    ],
+    "alternatives": [
+      "A distinct requirement id for the platform act: needs the requirement register, the profile and OWNER-INVITE-002, which the owner signed and which names BP-INVITATION-ISSUE-001. Owner decision.",
+      "Add BP-INVITATION-ISSUE-001 to platform_operator with a scope-aware binding: changes the role catalogue, needs scope in the projection, and /identity/invitations would need the same scope test. Not recommended."
+    ],
+    "rejected_shortcuts": "Binding the page to another operator id (BP-TENANT-PROVISION-001 and similar) opens it on an operation it never calls."
+  },
+  "fr010_five_point_review_of_the_proposed_entry": {
+    "i_route_and_guard": "Holds: the route and its backend guards exist (above).",
+    "ii_catalogue": "Listed, initially disabled, served only when the active manifest admits it. Unchanged.",
+    "iii_published_operation_through_generated_client": "Does not hold: the operation is published, but administrator-invitation-api.ts:39-40 posts a hand-written path through backendApi. This must be fixed before any list A entry (identity-api.ts:88 has the same pattern).",
+    "iv_no_unbound_entry": "Holds today: no entry added, FR-010 list unchanged, 7 passed.",
+    "v_clause_on_who_may_add": "FR-009 and FR-010 name no approver and require no owner signature for list A. OWNER-INVITE-002 (signed 2026-12-18) covers the server contract, not a portal projection entry."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC-BINDING every platform-admin binding names an operator-only operation",
+      "clause": "INV-AUTHZ-343, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx :: every platform-admin binding names an operation only the platform operator holds",
+      "red": "mutant (old binding restored): AssertionError: expected [ [ …(2) ] ] to deeply equal []",
+      "green": "Tests  6 passed (6)",
+      "code": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts (existing behaviour)"
+    },
+    {
+      "criterion": "AC-SCHOOL a school administrator holding BP-INVITATION-ISSUE-001 does not open the page",
+      "clause": "INV-AUTHZ-343",
+      "test": "same file :: a school administrator holding BP-INVITATION-ISSUE-001 does not mount the invitation page",
+      "red": "mutant (old binding restored): expected document not to contain element, found <p> operator page </p> instead",
+      "green": "Tests  6 passed (6)",
+      "code": "apps/portal/src/components/navigation/capability-projection/grantRouting.ts (existing behaviour)"
+    },
+    {
+      "criterion": "AC-UNKNOWN nothing mounts while admission is unknown",
+      "clause": "INV-AUTHZ-343",
+      "test": "same file :: mounts no operator page while admission is loading / unavailable / stale",
+      "red": "mutant 'if (!admitted) return true': unavailable and stale fail (2 failed | 4 passed); with RBACRoute's capability-loading gate also removed: loading, unavailable and stale fail (3 failed | 3 passed)",
+      "green": "Tests  6 passed (6)",
+      "code": "grantRouting.ts, RBACRoute.tsx (existing behaviour, restored exactly)"
+    },
+    {
+      "criterion": "AC-SERVER-ACTOR the server refuses a school administrator and admits a platform operator",
+      "clause": "INV-AUTHZ-044",
+      "test": "backend/src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts :: FR-025 non-operator refused (:325); operator invites into a valid tenant and leaf (:247). Route level: auth/role-grants/bp-session-elevate-001-platform-scope.spec.ts:376 (operator's bound elevation admits the route; none is refused)",
+      "red": "mutant 'own.length < 0': expected code ACCESS.AUTHORITY.DENIED, received [ForbiddenException: This action is not permitted.] (1 failed, 10 passed). A later layer still refuses the school administrator.",
+      "green": "Tests: 11 passed, 11 total; route-level file: Tests: 14 passed, 14 total",
+      "code": "backend/src/identity/platform-administrator-invitation.helper.ts (existing behaviour, restored exactly)"
+    },
+    {
+      "criterion": "AC-SERVER-TENANT explicit tenant and leaf handling",
+      "clause": "INV-AUTHZ-044",
+      "test": "same helper spec :: unknown/restricted tenant (:353) and leaf of another tenant, group root, unknown school (:382)",
+      "red": "mutant (assertLeafSchool call removed): Received promise resolved instead of rejected (1 failed, 10 passed)",
+      "green": "Tests: 11 passed, 11 total",
+      "code": "backend/src/identity/platform-administrator-invitation.helper.ts"
+    },
+    {
+      "criterion": "AC-OPERATOR a platform operator holding the operator admission opens the page",
+      "clause": "none yet",
+      "test": "NOT WRITTEN (stopped: no operator admission exists; no red or skipped test left on the branch). Intended assertion: a grant-only principal whose ready platform projection holds the operator id mounts /platform-admin/administrator-invitations.",
+      "red": "not run",
+      "green": "not run",
+      "code": "not built"
+    }
+  ],
+  "commits": ["e26a4797ad clause INV-AUTHZ-343 and its portal test", "this report (following commit)"],
+  "proof_commands": [
+    "vitest run .../BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx --maxWorkers=2 -> Tests  6 passed (6)",
+    "vitest run .../FR-010.prototypeModulesAbsent.test.ts --maxWorkers=2 -> Tests  7 passed (7)",
+    "vitest run src/tests/receipts/admin-invitation.g52.test.tsx --maxWorkers=2 -> Tests  10 passed (10)",
+    "jest identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts --maxWorkers=2 -> Tests: 11 passed, 11 total",
+    "jest auth/role-grants/bp-session-elevate-001-platform-scope.spec.ts --maxWorkers=2 -> Tests: 14 passed, 14 total",
+    "eslint on the new test file --max-warnings=0 -> no output",
+    "node scripts/check-spec-traceability.mjs -> PASS",
+    "portal typecheck ratchet -> portal typecheck: 0 errors (baseline 0); PASS",
+    "backend NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false -> exited with code 0"
+  ],
+  "joiner_remeasure": [
+    "one new portal test file with 6 tests (any portal test count or file inventory)",
+    "one new clause INV-AUTHZ-343 (spec traceability now 558 clauses); renumber if a parallel branch took the id",
+    "any content pin over PLATFORM_INVARIANTS_SPEC.md"
+  ],
+  "found_not_fixed": [
+    "PlatformTenantLifecyclePage.tsx:99 shows 'Invite school administrator' with no admission check: a grant-only operator who can open the lifecycle page is redirected away when pressing it.",
+    "The platform_admin role label opens the invitation page without any platform grant (presentation only; the server refuses). 'Nobody else can' does not hold for that label.",
+    "Same shared-id class, the other way: /admin/role-grants (BP-GRANT-REVOKE-001) and /admin/audit-search (BP-AUDIT-SEARCH-001) are bound to ids platform_operator also holds, so a grant-only operator is admitted to these school pages.",
+    "/platform-admin/platform-grants has no grant binding and its ids (BP-GRANT-ISSUE-001 / REVOKE-001) are shared with school_administrator, so a grant-only operator cannot open it either.",
+    "INV-AUTHZ-322 (PLATFORM_INVARIANTS_SPEC.md) says this route has no portal screen; commit 85a0dbd731 added one."
+  ],
+  "not_done": [
+    "Operator admission for the page (J055 itself): needs the ruling above.",
+    "Generated-client call for the invitation page.",
+    "real-PostgreSQL regression: not applicable (no migration change)."
+  ]
+}

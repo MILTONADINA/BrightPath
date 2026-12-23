@@ -1,0 +1,522 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": [
+    "AC5 (portal test against the new ids) is owed: the portal file belongs to a job that is not joined.",
+    "F5 is left for the owner.",
+    "All 4 high and 4 medium findings are closed; 14 of 15 findings closed."
+  ],
+  "task": "lead-repair-finance-r3, repair round 1, then bld-finance-legacy-plans-r4-1222",
+  "branch": "feature/cloud-finance-r3-fix1-20261222",
+  "base": "5bf16bb496c69dca8b4a0d9344379e99ab55b56c",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 a retired governed fund takes no money",
+      "failing_line": "Received promise resolved instead of rejected (Tests: 2 failed, 10 passed, 12 total)",
+      "passing_line": "finance-governance.spec.ts: Tests: 35 passed, 35 total",
+      "commit": "e355de4f",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 a fund is published once",
+      "failing_line": "Received promise resolved instead of rejected, 3 of 3 (Tests: 3 failed, 12 passed, 15 total)",
+      "passing_line": "finance-governance.spec.ts: Tests: 35 passed, 35 total; J175/J196 twin funds: PASS",
+      "commit": "5710530f, 28b37883",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 the grant and every scoped read state their predicates; backend/src/finance/finance-governed-routes.spec.ts > FR-035-AC-1 counts only this session as elevated; backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+      "failing_line": "guard removed, one at a time (29 reviewer mutants): expect(received).toContain(expected) // indexOf",
+      "passing_line": "finance-governance.spec.ts: Tests: 35 passed, 35 total; J175/J196 grants: PASS; J175/J196 scope: PASS",
+      "commit": "a208d965, 61997943",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-032 an order is money the finance ledger can hold; backend/src/finance/finance-governance.spec.ts > FR-035 governed money is in a currency the ledger can hold",
+      "failing_line": "● FR-032 an order is money the finance ledger can hold › refuses UGX 0.50 (16 failed)",
+      "passing_line": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; finance-governance.spec.ts: Tests: 35 passed, 35 total",
+      "commit": "2f5014dc",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "left",
+      "test": "none",
+      "failing_line": "finance_governance_drafts: RESTORE_PATH_MISSING (node scripts/check-migration-review.mjs, same on the base commit)",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The note belongs in an existing migration, which may not be edited, or in scripts/migration-review-declarations.json, outside the lane. See owner_must_add."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 a version dated ahead does not freeze the record; backend/src/finance/procurement-governance.spec.ts > FR-031/FR-032 a version dated ahead does not freeze the record",
+      "failing_line": "Tests: 5 failed, 44 passed, 49 total (ConflictException FINANCE.*.VERSION_CONFLICT)",
+      "passing_line": "finance-governance.spec.ts: Tests: 35 passed, 35 total; procurement-governance.spec.ts: Tests: 64 passed, 64 total",
+      "commit": "eb4b6555, 28b37883",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-031/FR-033 each predicate is in the statement, with its value; backend/src/finance/module-build-finance.procurement.repo-contract.test.ts",
+      "failing_line": "guard removed, one at a time (s-*, p-lock, d-force-held-tenant, procurement contract and DTO mutants): each fails a test",
+      "passing_line": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; procurement chain proof: Tests: 1 passed, 1 total",
+      "commit": "a208d965, 61997943, 87cc5ed9",
+      "why_left": "d-force-held-tenant did not match the reformatted source and was applied to the equivalent two-line predicate."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/finance/module-build-finance.procurement.repo-contract.test.ts; backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+      "failing_line": "constraint removed, one at a time (8 mutants): AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "passing_line": "procurement chain proof: Tests: 1 passed, 1 total; governance chain proof: Tests: 1 passed, 1 total",
+      "commit": "a208d965",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 each governance guard refuses on its own",
+      "failing_line": "guard removed, one at a time (13 mutants), e.g. gv-validate: Received promise resolved instead of rejected",
+      "passing_line": "finance-governance.spec.ts: Tests: 35 passed, 35 total",
+      "commit": "61997943, 28b37883",
+      "why_left": ""
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-032 a lost race and a stale cancellation are refused > answers a taken order number as taken when the database catches it",
+      "failing_line": "● ... answers a taken order number as taken when the database catches it (Tests: 3 failed, 45 passed, 48 total, F10-F12)",
+      "passing_line": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; procurement chain proof: Tests: 1 passed, 1 total",
+      "commit": "41706da6",
+      "why_left": ""
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/finance/procurement-governance.spec.ts > refuses a cancellation drafted from a version that was since amended",
+      "failing_line": "Received promise resolved instead of rejected",
+      "passing_line": "procurement-governance.spec.ts: Tests: 64 passed, 64 total",
+      "commit": "41706da6",
+      "why_left": ""
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-033 an order keeps the name of a withdrawn supplier",
+      "failing_line": "Expected substring: not \"event_kind = 'PUBLISH'\"",
+      "passing_line": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; procurement chain proof: Tests: 1 passed, 1 total",
+      "commit": "41706da6",
+      "why_left": ""
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/finance/finance-legacy-plan-table.spec.ts > FR-034-AC-1 no backend source reads or writes subscription_plans",
+      "failing_line": "+ \"finance/finance-platform-writes.service.ts\", + \"finance/finance-subscription-catalog.service.ts\"; the previous guard, run over 7 planted shapes, missed 7 of 7",
+      "passing_line": "finance-legacy-plan-table.spec.ts: Tests: 3 passed, 3 total",
+      "commit": "a5ae8067",
+      "why_left": "The planted-shapes test and the parser it tests are in one spec file, so that test has no red of its own; the red for it is the old regex measurement."
+    },
+    {
+      "id": "F14",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/finance/finance-governed-routes.spec.ts > FR-035-AC-5 lists at most 100 per page; backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+      "failing_line": "Tests: 1 failed, 5 passed, 6 total (the list was called with no reader)",
+      "passing_line": "finance-governed-routes.spec.ts: Tests: 8 passed, 8 total; J175/J196 reading drafts: PASS; J175/J196 school grant listing: PASS",
+      "commit": "a208d965, 28b37883, 87832f4e",
+      "why_left": ""
+    },
+    {
+      "id": "F15",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-031 the governed finance sources carry no escape cast",
+      "failing_line": "+   \"procurement-governance.spec.ts\",",
+      "passing_line": "procurement-governance.spec.ts: Tests: 64 passed, 64 total",
+      "commit": "28b37883",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-034",
+      "test": "finance-subscription-catalog.service.spec.ts > FR-034 listPlans serves the price list",
+      "red": "● FinanceSubscriptionCatalogService › FR-034 listPlans serves the price list: its ids, names and exact money",
+      "green": "73 passed, 73 total (catalog, writes, adjudication, restricted-fund specs)",
+      "code": "finance-subscription-catalog-plans.helper.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-034",
+      "test": "backend/src/finance/finance-legacy-plan-table.repo-contract.test.ts > writes, lists, edits and deletes a plan by one id",
+      "red": "Received: undefined",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "finance-subscription-catalog-plans.helper.ts, finance-platform-writes-plan.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-034",
+      "test": "finance-platform-writes.service.spec.ts > FR-034 delete ...; backend/src/finance/finance-legacy-plan-table.repo-contract.test.ts",
+      "red": "Received promise rejected instead of resolved",
+      "green": "73 passed, 73 total; Tests: 4 passed, 4 total",
+      "code": "finance-platform-writes-plan.helper.ts, finance-platform-writes.service.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-034-AC-1",
+      "test": "backend/src/finance/finance-legacy-plan-table.spec.ts",
+      "red": "+ \"finance/finance-platform-writes.service.ts\", + \"finance/finance-subscription-catalog.service.ts\"",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/finance/finance-legacy-plan-table.spec.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-034",
+      "test": "OWED",
+      "red": "not run",
+      "green": "not met",
+      "code": "none: the portal file is in the lane of wire-wave-e-portal-1222, which is not joined (merge-base --is-ancestor exit 1)"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-034",
+      "test": "listing, no test",
+      "red": "n/a",
+      "green": "n/a",
+      "code": "see old_table_uses"
+    },
+    {
+      "criterion": "AC7 (F1)",
+      "clause": "FR-035",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 a retired governed fund takes no money",
+      "red": "Received promise resolved instead of rejected (Tests: 2 failed, 10 passed, 12 total)",
+      "green": "finance-governance.spec.ts: Tests: 35 passed, 35 total",
+      "code": "restricted-fund-allocation.helper.ts, finance-governance-store.helper.ts"
+    },
+    {
+      "criterion": "AC8 (F2)",
+      "clause": "FR-035",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 a fund is published once",
+      "red": "Received promise resolved instead of rejected, 3 of 3 (Tests: 3 failed, 12 passed, 15 total)",
+      "green": "finance-governance.spec.ts: Tests: 35 passed, 35 total; J175/J196 twin funds: PASS",
+      "code": "finance-governance-store.helper.ts, finance-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC9 (F3)",
+      "clause": "FR-035",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 the grant and every scoped read state their predicates; backend/src/finance/finance-governed-routes.spec.ts > FR-035-AC-1 counts only this session as elevated; backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+      "red": "guard removed, one at a time (29 reviewer mutants): expect(received).toContain(expected) // indexOf",
+      "green": "finance-governance.spec.ts: Tests: 35 passed, 35 total; J175/J196 grants: PASS; J175/J196 scope: PASS",
+      "code": "tests only; grant SQL shared as currentGrantSql"
+    },
+    {
+      "criterion": "AC10 (F4)",
+      "clause": "FR-032, FR-035",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-032 an order is money the finance ledger can hold; backend/src/finance/finance-governance.spec.ts > FR-035 governed money is in a currency the ledger can hold",
+      "red": "● FR-032 an order is money the finance ledger can hold › refuses UGX 0.50 (16 failed)",
+      "green": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; finance-governance.spec.ts: Tests: 35 passed, 35 total",
+      "code": "governed-money.helper.ts and both contract helpers"
+    },
+    {
+      "criterion": "AC11 (F6)",
+      "clause": "FR-031, FR-032, FR-035",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 a version dated ahead does not freeze the record; backend/src/finance/procurement-governance.spec.ts > FR-031/FR-032 a version dated ahead does not freeze the record",
+      "red": "Tests: 5 failed, 44 passed, 49 total (ConflictException FINANCE.*.VERSION_CONFLICT)",
+      "green": "finance-governance.spec.ts: Tests: 35 passed, 35 total; procurement-governance.spec.ts: Tests: 64 passed, 64 total",
+      "code": "both publish helpers, procurement-governance.service.ts"
+    },
+    {
+      "criterion": "AC12 (F7)",
+      "clause": "FR-031, FR-033",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-031/FR-033 each predicate is in the statement, with its value; backend/src/finance/module-build-finance.procurement.repo-contract.test.ts",
+      "red": "guard removed, one at a time (s-*, p-lock, d-force-held-tenant, procurement contract and DTO mutants): each fails a test",
+      "green": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; procurement chain proof: Tests: 1 passed, 1 total",
+      "code": "tests only"
+    },
+    {
+      "criterion": "AC13 (F8)",
+      "clause": "FR-031, FR-035",
+      "test": "backend/src/finance/module-build-finance.procurement.repo-contract.test.ts; backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+      "red": "constraint removed, one at a time (8 mutants): AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "green": "procurement chain proof: Tests: 1 passed, 1 total; governance chain proof: Tests: 1 passed, 1 total",
+      "code": "tests only"
+    },
+    {
+      "criterion": "AC14 (F9)",
+      "clause": "FR-035",
+      "test": "backend/src/finance/finance-governance.spec.ts > FR-035 each governance guard refuses on its own",
+      "red": "guard removed, one at a time (13 mutants), e.g. gv-validate: Received promise resolved instead of rejected",
+      "green": "finance-governance.spec.ts: Tests: 35 passed, 35 total",
+      "code": "tests only"
+    },
+    {
+      "criterion": "AC15 (F10)",
+      "clause": "FR-032",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-032 a lost race and a stale cancellation are refused > answers a taken order number as taken when the database catches it",
+      "red": "● ... answers a taken order number as taken when the database catches it (Tests: 3 failed, 45 passed, 48 total, F10-F12)",
+      "green": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; procurement chain proof: Tests: 1 passed, 1 total",
+      "code": "procurement-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC16 (F11)",
+      "clause": "FR-032",
+      "test": "backend/src/finance/procurement-governance.spec.ts > refuses a cancellation drafted from a version that was since amended",
+      "red": "Received promise resolved instead of rejected",
+      "green": "procurement-governance.spec.ts: Tests: 64 passed, 64 total",
+      "code": "procurement-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC17 (F12)",
+      "clause": "FR-033",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-033 an order keeps the name of a withdrawn supplier",
+      "red": "Expected substring: not \"event_kind = 'PUBLISH'\"",
+      "green": "procurement-governance.spec.ts: Tests: 64 passed, 64 total; procurement chain proof: Tests: 1 passed, 1 total",
+      "code": "procurement-governance-read.helper.ts"
+    },
+    {
+      "criterion": "AC18 (F13)",
+      "clause": "FR-034-AC-1",
+      "test": "backend/src/finance/finance-legacy-plan-table.spec.ts > FR-034-AC-1 no backend source reads or writes subscription_plans",
+      "red": "+ \"finance/finance-platform-writes.service.ts\", + \"finance/finance-subscription-catalog.service.ts\"; the previous guard, run over 7 planted shapes, missed 7 of 7",
+      "green": "finance-legacy-plan-table.spec.ts: Tests: 3 passed, 3 total",
+      "code": "finance-subscription-catalog*, finance-platform-writes*"
+    },
+    {
+      "criterion": "AC19 (F14)",
+      "clause": "FR-035",
+      "test": "backend/src/finance/finance-governed-routes.spec.ts > FR-035-AC-5 lists at most 100 per page; backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+      "red": "Tests: 1 failed, 5 passed, 6 total (the list was called with no reader)",
+      "green": "finance-governed-routes.spec.ts: Tests: 8 passed, 8 total; J175/J196 reading drafts: PASS; J175/J196 school grant listing: PASS",
+      "code": "finance-governance-store/list helpers, service and controller"
+    },
+    {
+      "criterion": "AC20 (F15)",
+      "clause": "FR-031",
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-031 the governed finance sources carry no escape cast",
+      "red": "+   \"procurement-governance.spec.ts\",",
+      "green": "procurement-governance.spec.ts: Tests: 64 passed, 64 total",
+      "code": "procurement-governance.spec.ts"
+    }
+  ],
+  "design_choices": [
+    "F1: a lowering correction stays allowed on a retired fund; a raising one is treated as a new allocation and takes a FOR SHARE school lock.",
+    "F2: a live fund cannot be published again, and a second subject with identical live content in the same school is refused.",
+    "F4: a governed currency must be in the ledger table with at most two decimals. The database CHECK is still a shape check only.",
+    "F6: a pending cancellation may be brought forward. A retirement may name the latest version or the one in force when it takes effect.",
+    "F14: listing fund and provider drafts needs a current school grant. Procurement reading stays on the finance roles, as FR-031 now says.",
+    "r4: the list shows rows whose active flag is true or unset, as the entitlement readers count them. code and tier are both the price-list name.",
+    "r4: max_students and max_staff are absent; the price list holds no seat limit.",
+    "r4: delete sets plan_catalog.is_active to false. plan_definitions is not changed, so GET /platform/plans still lists the plan.",
+    "r4: delete is refused (FINANCE.SUBSCRIPTION_PLAN.IN_USE) for any tenant_subscription row of any status, or a pending, overdue or partial invoice that targets the plan.",
+    "r4: the in-use check is one raw SQL statement that returns only a boolean. It is deliberately cross-tenant. The Prisma-model form raised TENANCY-001 debt (2 new identities); the scanner does not read raw SQL. See owner_must_add."
+  ],
+  "needs_decision": [
+    {
+      "topic": "Correcting a legacy, non-governed CLOSED fund upward (already possible before this work)",
+      "options": [
+        "refuse it, as for governed funds",
+        "keep it"
+      ]
+    },
+    {
+      "topic": "What renewing a live fund is",
+      "options": [
+        "same fund id with a new version",
+        "retire and create a new fund (today)"
+      ]
+    },
+    {
+      "topic": "Two funds with identical content under different subjects",
+      "options": [
+        "refused (today, fail-closed)",
+        "allow them"
+      ]
+    },
+    {
+      "topic": "Which subscriptions block deleting a plan",
+      "options": [
+        "any subscription row (today, fail-closed)",
+        "only live ones; a cancelled plan could then be removed"
+      ]
+    },
+    {
+      "topic": "price_annually for a plan with no definition: the released type was a string, it is now null",
+      "options": [
+        "keep null (today)",
+        "require a definition before a plan is listed"
+      ]
+    }
+  ],
+  "old_table_uses": [
+    "plan_features.plan_id -> subscription_plans (ON DELETE CASCADE): no row of the old table is deleted any more, so nothing can be orphaned or cascaded by this route.",
+    "tenant_plans.plan_id -> subscription_plans (NO ACTION): same. supabase/functions/onboarding-standalone/entitlement-setup.ts:45 writes it, but only its own test imports that module.",
+    "backend/src/entitlements/entitlements-plans.service.ts:35: a comment only.",
+    "supabase/functions/generate-subscription-invoice: comments and a test decoy; no read."
+  ],
+  "changed_assertions": [
+    {
+      "test": "backend/src/finance/finance-governance.spec.ts > refuses absent, expired, retired and mismatching policy",
+      "old": "future-dated latest policy: publish .rejects.toMatchObject(refusal)",
+      "new": ".resolves.toMatchObject({ supersedes_id }) (F6)"
+    },
+    {
+      "test": "backend/src/finance/procurement-governance.spec.ts > FR-031-AC-3 publishes the next version once",
+      "old": "previous dated 2999: .rejects.toMatchObject(conflict)",
+      "new": ".resolves.toEqual(version) (F6)"
+    },
+    {
+      "test": "backend/src/finance/procurement-governance.spec.ts predicate table and list tests",
+      "old": "listGovernanceDrafts bound counts [1,1]; calls without a reader",
+      "new": "[5,1]; calls pass a reader (F14)"
+    },
+    {
+      "test": "backend/src/finance/finance-governed-routes.spec.ts > lists at most 100 per page",
+      "old": "three expected arguments",
+      "new": "fourth: the reader (F14)"
+    },
+    {
+      "test": "backend/src/finance/module-build-finance.procurement.repo-contract.test.ts",
+      "old": "UGX line 12.50, spend 37.50",
+      "new": "12, spend 36.00 (F4: UGX has no minor unit)"
+    },
+    {
+      "test": "backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+      "old": "listDrafts(T, scope, {})",
+      "new": "listDrafts(T, scope, {}, reader(U)); same expected result"
+    },
+    {
+      "test": "finance-subscription-catalog.service.spec.ts > listPlans maps to SubscriptionPlanData",
+      "old": "subscription_plans rows, where {is_active:true}",
+      "new": "price-list rows, where is_active true or null (FR-034)"
+    },
+    {
+      "test": "finance-subscription-catalog.service.spec.ts > listPlans defaults nullish numeric and limit fields",
+      "old": "null prices read as 0.00",
+      "new": "replaced: a missing limit is absent; a missing definition gives null annual price (FR-034)"
+    },
+    {
+      "test": "finance-subscription-catalog.service.spec.ts > fails closed for malformed stored catalog money",
+      "old": "malformed subscription_plans price",
+      "new": "malformed definition yearly_price"
+    },
+    {
+      "test": "finance-platform-writes.service.spec.ts, three plan delete tests",
+      "old": "subscription_plans.deleteMany called",
+      "new": "plan_catalog.update sets is_active false (FR-034)"
+    },
+    {
+      "test": "finance-adjudication-writes.spec.ts > does not resolve the delete until the audit row is persisted",
+      "old": "subscription_plans.deleteMany called",
+      "new": "plan_catalog.update called"
+    },
+    {
+      "test": "backend/src/finance/finance-legacy-plan-table.spec.ts",
+      "old": "regex for writers",
+      "new": "parsed source: any code or string use of the name, comments excluded"
+    }
+  ],
+  "owner_must_add": [
+    {
+      "file": "scripts/migration-review-declarations.json",
+      "change": "F5: restore or forward-recovery declaration for finance_governance_drafts and finance_governance_versions (20261222122000_finance_governance_publication.sql)."
+    },
+    {
+      "file": "scripts/generate-operation-catalogue.mjs:450",
+      "change": "add FinanceGovernanceController and ProcurementGovernanceController to WITHHELD_CONTROLLERS, then regenerate."
+    },
+    {
+      "file": "scripts/tenancy-identity-lifecycle-allowlist.json or a new reviewed class",
+      "change": "accept (or reject) the cross-tenant in-use read in backend/src/finance/finance-platform-writes-plan.helper.ts planInUse; the scanner cannot see it."
+    },
+    {
+      "file": "apps/portal/src/pages/platform/SubscriptionPlansManager.tsx:87",
+      "change": "p.price_annually ?? '0.00' shows an absent annual price as 0.00; show it as not available."
+    },
+    {
+      "file": "apps/portal/src/lib/api/financial/subscription-management.ts:26",
+      "change": "price_annually: string | null; currency: string | null; then the AC5 test."
+    },
+    {
+      "file": "backend/src/organization/organization-plan-checkout.service.ts:48 and backend/src/finance/paid-plan-checkout-activation.helper.ts:78",
+      "change": "refuse an inactive plan on the free/downgrade path and at activation (paid checkout already does)."
+    }
+  ],
+  "commits": [
+    "4d4fee34 spec(finance): state the governed-record and price-list rules the review found missing",
+    "e355de4f fix(finance): a retired governed fund takes no raising correction (F1)",
+    "5710530f fix(finance): a fund is published once; republishing and identical twins are refused (F2)",
+    "eb4b6555 fix(finance): a version dated ahead can be replaced, cancelled or retired (F6)",
+    "2f5014dc fix(finance): governed amounts use a ledger currency with at most two decimals (F4)",
+    "41706da6 fix(finance): taken order numbers, stale cancellations and withdrawn supplier names (F10, F11, F12)",
+    "a208d965 fix(finance): listing fund and provider drafts needs a current school grant (F14)",
+    "61997943 test(finance): pin the school grant, scoped reads, guards and constraints (F3, F7, F8, F9)",
+    "28b37883 test(finance): pin the twin-fund query, school grant listing and cancellation draft; drop a test cast (F9, F15)",
+    "a5ae8067 fix(finance): the released plan list and delete serve the platform price list (FR-034; F13)",
+    "87832f4e test(finance): an impersonated reader lists no governance draft (F14)",
+    "87cc5ed9 test(finance): pin the remaining procurement refusals and truncate triggers (F7, F9)"
+  ],
+  "tests": {
+    "finance-governance.spec.ts": "Tests: 35 passed, 35 total",
+    "finance-governed-routes.spec.ts": "Tests: 8 passed, 8 total",
+    "procurement-governance.spec.ts": "Tests: 64 passed, 64 total",
+    "finance-legacy-plan-table.spec.ts": "Tests: 3 passed, 3 total",
+    "module-build-finance-admission.spec.ts": "Tests: 18 passed, 18 total",
+    "module-build-finance.J106.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+    "module-build-finance.governance.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+    "module-build-finance.procurement.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+    "finance-legacy-plan-table.repo-contract.test.ts": "Tests: 4 passed, 4 total",
+    "catalog, platform-writes, adjudication, restricted-fund": "Tests: 73 passed, 73 total"
+  },
+  "checks": {
+    "tsc --noEmit": "exit 0",
+    "eslint and prettier on changed files": "clean",
+    "check-tenancy-invariants": "114 current / 114 recorded identities (see the raw SQL note)",
+    "check-backend-jest-mount-scope": "PASS",
+    "check-spec-traceability": "PASS",
+    "script-tests-registered": "15 pass, 0 fail",
+    "jest src/finance with coverage, at a5ae8067": "22 failed, 6919 passed; the same 22 names fail on the base (22 failed, 6857 passed)",
+    "coverage of src/finance, test files excluded, at a5ae8067": "statements base 98.96%, head 98.96%; the one new uncovered statement was covered afterwards (87832f4e)",
+    "inherited reds": "check-openapi-freshness (export is byte-identical at base and a5ae8067); security-inventories --check (crypto-inventory.json stale on base; head differs by line numbers only); check-migration-review (F5)",
+    "not run": "semgrep ratchet (semgrep not installed); real PostgreSQL; concurrency (PGlite is one connection); full backend suite; portal tests (no portal file changed)"
+  },
+  "mutation_proof": {
+    "reviewer_survivors": 89,
+    "killed": 85,
+    "not_killable": {
+      "c-lines-empty": "equivalent: an empty list is refused by the total check",
+      "mp-revoke": "the replayed chain grants client roles nothing by default",
+      "mg-revoke": "same",
+      "mp-grant-all": "service_role holds default privileges on the replayed chain"
+    }
+  },
+  "not_done": [
+    "AC5 portal test.",
+    "F5.",
+    "The legacy plan-list proof server loses reply framing after a database error, so the audit-failure case raises its error in the process.",
+    "Renewing a live fund (needs a decision)."
+  ]
+}

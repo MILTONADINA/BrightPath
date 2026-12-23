@@ -47,7 +47,7 @@
     "3. replacementOf matches tenant, issuer and intent but not reissued_from (identity-invitation-reissue.helper.ts:236). An operator who reuses one intent across create, then revoke, then re-issue gets the unrelated invitation's id and state (no link, same operator, same tenant). Older shared code.",
     "4. INV-AUTHZ-352 states no impersonation and a redacted refusal audit for every operator-check refusal. The code does both, but the INV-AUTHZ-352 spec file asserts neither.",
     "5. No test in the INV-AUTHZ-352 spec file runs the two routes in a release-restricted runtime; criterion 4 rests on the G5.5 census and code reading.",
-    "6. The INV-AUTHZ-352 spec file mints proofs through SessionElevationStore.grant and stubs platformOperator to true in the step-up. The HTTP elevate ceremony accepts idempotency_key and evidence_digest for PLATFORM_ROLE_GRANT with no operation allow-list (read, not run), and no portal or practice client computes the revoke or reissue binding yet."
+    "6. The INV-AUTHZ-352 spec file mints proofs through SessionElevationStore.grant and stubs platformOperator to true in the step-up, so it does not exercise the HTTP elevate ceremony. Read, not run: elevate() accepts an idempotency_key and evidence_digest for PLATFORM_ROLE_GRANT with no operation check (elevation-proof.helper.ts, session-elevation.policy.ts:60-77). The release-authority prerequisite admission names only invitation_issue (control-plane-prerequisite-admission.helper.ts:81, boot-policy-v4.helper.ts:29), so placing revoke or reissue in a release will likely need a join step there. No portal client computes the revoke or reissue binding yet."
   ],
   "spec_tests": [
     {
@@ -66,6 +66,41 @@
       "command": "cd backend && pnpm exec jest -c jest.repo-contract.config.js src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts --maxWorkers=2",
       "last_lines": "Test Suites: 1 passed, 1 total; Tests: 1 passed, 1 total",
       "note": "The rules file's jest command matches no test for this .test.ts file (exit 1, 'No tests found'); it needs the repo-contract config."
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/identity-invitation-in-app-issue.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 7 passed, 7 total",
+      "note": "Named under 'Enforced by' of INV-SEC-218, a clause this diff amends."
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/identity-invitation-pipeline.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 4 passed, 4 total",
+      "note": "Named under 'Enforced by' of INV-SEC-218, a clause this diff amends."
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/identity-invitation-issue.helper.cov.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 4 passed, 4 total",
+      "note": "Named under 'Enforced by' of INV-SEC-218, a clause this diff amends."
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/platform-invitation-elevation.sec128.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 8 passed, 8 total",
+      "note": "Named under 'Enforced by' of INV-SEC-268, a clause this diff amends."
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/release-authority/release-auth-ac-006.execution-registry.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 19 passed, 19 total",
+      "note": "Named under 'Enforced by' of INV-SEC-268, a clause this diff amends."
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/release-authority/sec127-school-mfa-admission.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 43 passed, 43 total",
+      "note": "Named under 'Enforced by' of INV-SEC-268, a clause this diff amends."
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/release-authority/control-plane-prerequisites.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 60 passed, 60 total",
+      "note": "Named under 'Enforced by' of INV-SEC-268, a clause this diff amends."
     }
   ],
   "checks": [

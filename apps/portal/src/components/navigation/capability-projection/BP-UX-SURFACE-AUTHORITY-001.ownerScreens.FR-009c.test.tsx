@@ -189,8 +189,14 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     open(TOPOLOGY);
     // The ceremony answered, yet the server does not hold the elevation any more.
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm identity' }));
-    expect(await screen.findByText(/Confirm it is you/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(state.get).toHaveBeenCalledWith('/organization/school-topology', expect.anything()),
+    );
+    // The screen's own heading is up, so what follows is the screen and not the gate.
+    await screen.findByRole('heading', { name: 'Schools and groups' });
+    await waitFor(() => expect(screen.queryByLabelText('Loading schools')).not.toBeInTheDocument());
     expect(screen.queryByText('This action is not available for your account.')).not.toBeInTheDocument();
+    expect(screen.getByText(/Confirm it is you/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm identity' }));
     expect(await screen.findByRole('button', { name: 'Rename Alpha School' })).toBeInTheDocument();
   });

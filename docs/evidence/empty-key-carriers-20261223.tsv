@@ -1,0 +1,34 @@
+table.column	branch	head	carries_table	table_commit	carries_registration	registration_commit	registered_at
+platform_record_drafts.content	chore/cloud-base-verify-platform-ops-r2-20261222	40c3de2a12	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/b86-wave-f-20261222	bc99b1d90c	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-platform-ops-r2-fix1-20261222	bced5c0cc9	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-platform-ops-r2-fix2-20261222	dae95ee2f6	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-route-tests-j147-j148-20261222	88cd07eadd	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-verify-auto-platform-ops-r2-fix1-20261222	5b99e78a36	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-verify-auto-platform-ops-r2-fix2-20261222	6dd087dfc1	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-verify-auto-wave-f-fix1-20261222	6b7fed754a	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-verify-platform-ops-r2-20261222	101d1a0b66	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-verify-platform-ops-wiring-20261222	344ec548dc	yes	11d67faa53	yes	a492280b93	backend/src/common/domain-persistence-contract/json-boundary.helper.ts:69-80
+platform_record_drafts.content	feature/cloud-verify-wave-f-20261222	427f6717f7	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-wave-f-fix1-20261222	ce16a0c269	yes	11d67faa53	no	-	-
+platform_record_drafts.content	feature/cloud-wave-f-route-tests-20261222	e6a74c638a	yes	11d67faa53	no	-	-
+platform_record_drafts.content	fix/platform-ops-wiring-20261223	54a3c98162	yes	11d67faa53	yes	a492280b93	backend/src/common/domain-persistence-contract/json-boundary.helper.ts:69-80
+school_record_drafts.content	chore/cloud-base-verify-platform-ops-r2-20261222	40c3de2a12	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/b86-wave-f-20261222	bc99b1d90c	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-platform-ops-r2-fix1-20261222	bced5c0cc9	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-platform-ops-r2-fix2-20261222	dae95ee2f6	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-route-tests-j147-j148-20261222	88cd07eadd	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-verify-auto-platform-ops-r2-fix1-20261222	5b99e78a36	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-verify-auto-platform-ops-r2-fix2-20261222	6dd087dfc1	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-verify-auto-wave-f-fix1-20261222	6b7fed754a	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-verify-platform-ops-r2-20261222	101d1a0b66	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-verify-platform-ops-wiring-20261222	344ec548dc	yes	11d67faa53	yes	a492280b93	backend/src/common/domain-persistence-contract/json-boundary.helper.ts:69-80
+school_record_drafts.content	feature/cloud-verify-wave-f-20261222	427f6717f7	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-wave-f-fix1-20261222	ce16a0c269	yes	11d67faa53	no	-	-
+school_record_drafts.content	feature/cloud-wave-f-route-tests-20261222	e6a74c638a	yes	11d67faa53	no	-	-
+school_record_drafts.content	fix/platform-ops-wiring-20261223	54a3c98162	yes	11d67faa53	yes	a492280b93	backend/src/common/domain-persistence-contract/json-boundary.helper.ts:69-80
+# table = backend/prisma/schema.prisma model plus supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql, both introduced by 11d67faa53 (feat(integrations): governed provider callback accounts, J139). registration = a492280b93 (feat(platform-ops): wire the school routes; leave the operator routes out).
+# carriers per registration: platform_record_drafts.content 2 branches (table on 14); school_record_drafts.content 2 branches (table on 14). dev d01e226abb and main carry neither.
+# the 12 branches with carries_registration=no hold the two columns unregistered and not in the baseline, so gate [72] as written reports them new (measured on feature/b86-wave-f-20261222 only; derived for the other 11).
+# scanned: the head tree of all 788 branches on origin (backend/src, backend/prisma/schema.prisma, supabase/migrations, scripts). Registries were evaluated, not grepped: the column name is a template literal.
+# tenant_config_versions.value is the only empty-key registration on d01e226abb: yes (the only registration of any kind there).

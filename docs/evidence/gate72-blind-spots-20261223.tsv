@@ -1,0 +1,16 @@
+part	table	column	key	writer_at	registered_at	worst	note
+# data rows: none. Part a = 0. Part b = 0. Five worst: none. Each zero below was measured, on dev d01e226abb.
+# population: 1 registered JSON extension (tenant_config_versions.value, json-boundary.helper.ts:57-66, keys [], queriedKeys []) out of 302 public Json columns; per-key registry TENANT_CONFIG_KEY_REGISTRY = {} (tenant-config-registry.helper.ts:20-22).
+# a = 0: no key is declared anywhere, so no id/State/currency rule can forbid one. Column names, which share the pattern list: the widened rule matches none of the 302, FR-008 findings stay 302 = baseline 302, new 0, stale 0.
+# widened patterns added (throwaway script outside the repository; gate script unchanged and not run): /[a-z0-9]Ids?$/ /[a-z0-9]State($|[A-Z_])/ /[a-z0-9]Currency($|[A-Z_])/ /^currency[A-Z]/
+# b = 0: the only production writer found is backend/src/domain-persistence/tenant-config-version.service.ts:104-108, and put() refuses every key before it (:57-62, registry {}), so it stores no key. The school calendar read does not select value (school-calendar-read.helper.ts:103-108). The only SQL INSERTs found are in supabase/tests.
+# not counted above (unmerged, not on dev): feature/signup-integration-20261222@2a33f40930 (same registry on feature/cloud-verify-signup-a-20261222@513495b004 and -signup-b-20261222@b77ca05f3c; registered by ff7ebd52fc) declares 10 camelCase id keys that pass today and fail the widened rule, 3 new FORBIDDEN_KEY findings:
+#   school_signup_commits.result (json-boundary.helper.ts:94): grantId organizationId rootOrganizationId schoolId signupId tenantId
+#   school_trial_lifecycle.policy (:113): offerId
+#   signup_safeguard_audit.details (:130): actorId claimId decisionId
+#   their writers were not read.
+# the two false record_drafts registrations (fix/platform-ops-wiring-20261223@54a3c98162) declare keys [], so widening the id rule turns nothing red there (measured: new 0). Only comparing declared keys with the writers would catch them. Spot-checked false there: the stored content carries studentId, subjectId (analytics/governed-kcse-results.service.ts:70-79) and tenantId, organizationId (integrations/governed-callback-accounts.service.ts:49-57).
+# also unseen by gate [72], latent while the per-key registry is empty: it never reads TENANT_CONFIG_KEY_REGISTRY keys; the write guard checks no key of an array value or nested object (tenant-config-registry.helper.ts:46-59) and passes no queriedKeys (:35-42). Keys inside the 301 unregistered Json columns are never examined.
+# six-point bar: not applicable to any of the six (a reading of a CI gate; no route, screen, permission or stored record was built or judged). Tests run: none (the brief names none).
+# verdict: FIX (dev is clean, 0 and 0; gate [72] is blind: it never compares declared keys with writers and misses camelCase ids, which lets 2 false registrations and 10 camelCase id keys on unmerged branches through)
+# base: dev d01e226abb, the head the brief pins and still the head of origin/dev at writing. Static reading plus a throwaway evaluation of the repository's own helpers.

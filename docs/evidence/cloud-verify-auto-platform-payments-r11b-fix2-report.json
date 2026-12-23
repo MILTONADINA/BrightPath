@@ -3,7 +3,7 @@
   "head": "3c79bed8411975d020081ac2a3e4d94fd2d58953",
   "notes": [
     "F1 (earlier F7) and F2 (earlier F11) are listed findings and are still open. F3 (the settlement round) is fixed.",
-    "Join check [44] fails because of a file this piece adds.",
+    "Join check [44] and the egress inventory test fail on dev because of files this piece adds. The earlier verifier compared the inventory red only with b7324d6275, an earlier head of this same piece.",
     "No new money, tenant or sign-in/permission defect was found.",
     "This was repair round 2 of at most 2. F1 needs an owner money-rule decision (option_a or option_b in the repair report). F2 and the [44] marker need edits the repair did not make.",
     "Finding ids follow the repair brief: F1 = earlier F7, F2 = earlier F11, F3 = earlier R12-AC1 to AC5.",
@@ -66,9 +66,9 @@
     },
     {
       "finding": "REGRESSION",
-      "result": "PASS",
-      "command": "one file per command, --maxWorkers=2: all 19 spec and replay files in platform-payments and platform-payment-settlement, plus finance/subscription-mpesa-provider.helper.spec.ts",
-      "last_line": "420 unit and 89 replay tests passed, 0 failed, 0 skipped reported. tsc --noEmit --incremental false: no output. eslint --max-warnings=0 on the two changed .ts files: no problems"
+      "result": "FAIL",
+      "command": "one file per command: all 19 spec and replay files in platform-payments and platform-payment-settlement (--maxWorkers=2); finance subscription-mpesa-provider.helper, subscription-stripe-provider.helper, subscription-mpesa-payment.service, subscription-stripe-payment.service, payment-cleanup-subscriptions.helper and ledger-settled-invoice.SEC-045-046.http specs; node --test on script-tests-registered, pglite-whole-chain-replay, r93_migrations and security-inventories",
+      "last_line": "platform folders plus the M-Pesa provider spec: 420 unit and 89 replay passed. Other finance specs: 34, 18, 22 and 16 passed; ledger-settled-invoice 1 failed, 34 passed (identical at fork point 1ff0723bee, 37 passed on dev plus piece: inherited). Node tests: 15, 5 and 18 passed; security-inventories 17 pass, 4 fail (see JOIN-STANDALONE). tsc --noEmit --incremental false: no output. eslint on the two changed .ts files: no problems"
     },
     {
       "finding": "ASSERTIONS",
@@ -90,9 +90,9 @@
     },
     {
       "finding": "JOIN-STANDALONE",
-      "result": "PASS",
-      "command": "git diff --shortstat origin/dev...HEAD; the piece's backend/ and supabase/ changes on a scratch checkout of origin/dev, then the four replay suites",
-      "last_line": "65 commits, 95 files (16900 insertions, 39 deletions); dev is 132 commits past the fork point. On dev: 22, 44, 13 and 10 tests passed. git merge-tree reports two text conflicts (see follow_ups)"
+      "result": "FAIL",
+      "command": "git diff --shortstat origin/dev...HEAD; the piece's backend/ and supabase/ changes on a scratch checkout of origin/dev, then the four replay suites and node --test scripts/security-inventories.test.mjs",
+      "last_line": "65 commits, 95 files (16900 insertions, 39 deletions); dev is 132 commits past the fork point. Replay on dev: 22, 44, 13 and 10 passed. Inventories: all pass on dev alone; with the piece three egress tests fail (no reviewed entry for platform-payment-transport.ts and stripe-sandbox-subscription.ts; subscription-mpesa-provider.helper.ts reviewed 2, found 1; egress-inventory.json stale)"
     },
     {
       "finding": "JOIN-MODULE",
@@ -122,6 +122,13 @@
       "line": 154,
       "severity": "medium",
       "what": "Join check, not one of the three blocking kinds: gate [44] turns red when this piece joins dev. The census reads production source with no enumerated marker. Verified fix on a scratch copy: the comment '// INV-VERIFY-024-CLASS: import and symbol boundary over every platform payment source file' above the describe block at line 130 makes the check PASS."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/security/inventories/egress-inventory.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Join check, not one of the three blocking kinds: the egress inventory tests turn red when this piece joins dev. The piece adds outbound call sites in platform-payment-transport.ts and stripe-sandbox-subscription.ts with no reviewed entry and changes the site count in subscription-mpesa-provider.helper.ts. The piece's briefs reserve inventories to the wiring owner, so the owner adds the review entries and regenerates."
     }
   ],
   "follow_ups": [
@@ -159,6 +166,8 @@
   "not_done": [
     "No Docker, real PostgreSQL, staging or provider sandbox. Concurrent writers and Serializable isolation are not proven.",
     "Not run: canonical backend verification, coverage, semgrep, the whole backend suite, the other sections of ci-local-gates.sh.",
-    "The earlier verifier's follow_ups (429 sites, security inventories, G3.4 census pin, ledger-settled-invoice spec) were not re-checked."
+    "The crypto inventory failure was not attributed: it is also red at the fork point, and the scratch join omitted the piece's conflicting crypto-inventory.json edit.",
+    "Older builder reports also ran whole folders (finance, financial, subscriptions); only the named files and the specs beside the piece's changes were run.",
+    "The earlier verifier's follow_ups on the 429 sites and the G3.4 census pin were not re-checked."
   ]
 }

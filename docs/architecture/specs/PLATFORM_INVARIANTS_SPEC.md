@@ -9586,11 +9586,11 @@ declaration names the real code that binds the value to the principal;
 claim that differs from the JWT or the frozen snapshot is refused, so the
 effective tenant is never derived from a client value.
 
-Payroll payee-reference enforcement is also exercised by
+Payroll cohort membership is also exercised by
 `backend/src/staff/payroll/payroll-payee-injection.spec.ts`: unknown, malformed,
-foreign-tenant, sibling-school and other-staff account references receive the
-same 404 before a freeze or linked source version can commit. Hydration and
-bank-file rendering recheck the relationship (SEC-013, feature 29 FR-003/005/006).
+foreign-tenant, sibling-school and deleted staff ids receive the same 404 before
+a freeze or linked source version can commit. No payee account is stored or
+read (feature 29 D29-NOPAYEE-001 to 003; SEC-013).
 
 ### INV-SEC-005 — Logs and responses MUST NOT carry secrets or PII
 
@@ -18717,6 +18717,8 @@ clause. Local type preservation never permits rewriting server artifact bytes.
 
 **Why:** SEC-013 directly interpolated payroll payee references and masked
 accounts into CSV, allowing record injection and spreadsheet formula execution.
+The payroll bank file no longer carries either (feature 29 D29-NOPAYEE-004); its
+identity cell is still neutralised.
 The scope sweep and mutation receipts are in
 `docs/audit/SEC-013_PAYROLL_PAYEE.md`; the portal corrective sweep is recorded in
 `docs/audit/SEC-013_PORTAL_CSV_SWEEP.md`.
@@ -18737,8 +18739,8 @@ explicitly scoped export ownership, verifier escapes and hostile producer cases,
 no ignores or debt baseline), `apps/portal/src/tests/security/portal-export-boundary.test.ts`
 (native file/clipboard boundary, exact artifacts, format separation and fatal
 UTF-8 decoding), and `backend/src/staff/payroll/payroll-fr-027.spec.ts`
-(HTTP uppercase payee UUIDs through real in-process PostgreSQL conversion before
-initial/linked snapshot hashing and the next integrity check).
+(HTTP uppercase staff UUIDs match the spelling a real in-process PostgreSQL
+returns, before initial/linked snapshot hashing and the next integrity check).
 
 ### INV-AUTHZ-130 — Signed v2 boot MUST bootstrap the first publication baseline once per empty target
 

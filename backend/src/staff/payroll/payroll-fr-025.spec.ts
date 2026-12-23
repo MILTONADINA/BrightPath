@@ -97,7 +97,12 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
       () => f.controller.approve(req, runId),
       () => f.controller.createInstructions(req, runId, INITIATE_BODY),
       () => f.controller.paymentSummary(req, runId),
-      () => f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1'),
+      () =>
+        f.payslips.payslip(
+          f.req(EMP1_USER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        ),
       () => f.aggregates.aggregate(req, runId, { purpose: 'payroll' }),
     ];
     const refused: Array<{ status: number; code?: string }> = [];

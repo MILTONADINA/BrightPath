@@ -1,0 +1,11 @@
+{
+  "verdict": "IN_PROGRESS",
+  "job": "verify-platform-ops-r2-1222",
+  "reviewed_head": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810",
+  "round_under_review": "ccc96c5743..40c3de2a12",
+  "branch_base": "6224309197",
+  "banked_so_far": {
+    "AC5": "git diff 6224309197 -- scripts/check-tenancy-invariants.mjs scripts/tenancy-blindspot-triage.md prints nothing; check-tenancy-invariants: 114 current / 114 recorded identities; no added as unknown as / as any / as never",
+    "baseline": "jest src/files src/messages src/integrations src/queues src/release-control src/analytics + 2 custody specs: 428 suites, 3709 tests passed (one command over several folders, not one file per command); repo-contract governed-records: 8 passed"
+  }
+}

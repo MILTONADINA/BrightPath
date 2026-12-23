@@ -13,7 +13,7 @@ import {
   isRouteHandler,
   type DiscoveredController,
 } from './release-catalogue-binding.helper';
-import { exemptUnroutedBindings } from './release-catalogue-excluded-family.helper';
+import { startupExemption } from './release-catalogue-excluded-family.helper';
 import {
   evaluateCatalogueTotality,
   type CatalogueTotalityReport,
@@ -79,10 +79,10 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
     // Feature 13 FR-003: with no allow-list, a disabled and unlisted operation
     // of an excluded family may have no route. It counts as compiled for the
     // totality verdict only; nothing mounts it.
-    const unrouted =
+    const { unrouted, refused } =
       allowlist === null
-        ? exemptUnroutedBindings(this.entries, compiled, controllers, env)
-        : [];
+        ? startupExemption(this.entries, compiled, controllers, env)
+        : { unrouted: [], refused: [] };
     const accepted = unrouted.map((binding) => ({
       binding,
       artifact_member: BACKEND_ARTIFACT_MEMBER,
@@ -108,8 +108,10 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
       return report;
     }
     if (isReleaseRestrictedRuntime(env)) {
-      this.logger.error(`release catalogue refused: ${report.summary}`);
-      throw new Error(`RELEASE.CATALOGUE.REFUSED: ${report.summary}`);
+      // Bounded: operation ids and reason codes only.
+      const why = [report.summary, ...refused.slice(0, 20)].join(' | ');
+      this.logger.error(`release catalogue refused: ${why}`);
+      throw new Error(`RELEASE.CATALOGUE.REFUSED: ${why}`);
     }
     this.logger.warn(
       `catalogue_unmapped_binding_total=${report.unmapped_count} (report-only outside the release artifact) ${report.summary}`,

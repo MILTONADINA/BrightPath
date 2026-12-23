@@ -89,7 +89,7 @@
   "regression": {
     "per_file": "33 spec and repo-contract files (those named by lms-wiring-r4, cloud-lms-r4-fix1 and cloud-lms-r4-fix2 reports, plus those that use the changed unlocking files), one jest process each, --maxWorkers=2: 33 files, 555 passed, 0 failed, 0 skipped, every exit 0",
     "named_portal_tests": "BackupRestoreConfirmation.test.tsx: 1 passed; BackupRestoreTransport.test.tsx: 2 passed",
-    "named_node_tests": "k14-reconciliation-freshness.test.mjs: 3 of 3 fail on head and on eaa69275 (inherited, same test names). masterpiece/run-round.test.mjs: not finished within a 420 s limit (exit 124); the diff touches nothing under scripts/.",
+    "named_node_tests": "k14-reconciliation-freshness.test.mjs: 3 of 3 fail on head and on eaa69275, same test names (read as inherited: the repair changes nothing under scripts/, docs/product or docs/architecture; the base run was in a worktree without node_modules and the failure messages were not compared).masterpiece/run-round.test.mjs: not finished within a 420 s limit (exit 124); the diff touches nothing under scripts/.",
     "tsc": "tsc --noEmit --incremental false: exit 0",
     "eslint": "eslint on the 5 changed .ts files: exit 0",
     "checks": "check-tenancy-invariants: 114 current / 114 recorded identities",

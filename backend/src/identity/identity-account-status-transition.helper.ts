@@ -9,7 +9,7 @@ import type { IdentityAccountStatusTransitionDto } from './dto/identity-account.
 import {
   assertActorMayChangeStatus,
   assertAnActiveOwnerRemains,
-  lockTenantSchoolGrants,
+  lockSubjectAuthority,
 } from './identity-account-status-authority.helper';
 import {
   assertStatusEdge,
@@ -67,8 +67,9 @@ export interface AccountStatusDeps {
 const REASON_CODE = /^[a-z][a-z0-9_]{0,63}$/;
 
 /**
- * The lock every role grant and deprovision of this (tenant, user) takes
- * (withUserRoleMembershipTransaction), so authority cannot move under us.
+ * The lock the legacy role writes and deprovision of this (tenant, user) take
+ * (withUserRoleMembershipTransaction). The canonical grant issuer does not take
+ * it: lockSubjectAuthority covers that writer.
  */
 function lockSubjectMembership(
   tx: Prisma.TransactionClient,
@@ -165,7 +166,7 @@ export async function applyAccountStatusTransition(
         to_status: to,
         reason_code: body.reason_code,
       });
-      await lockTenantSchoolGrants(tx, tenantId);
+      await lockSubjectAuthority(tx, tenantId, subjectId);
       // The actor's CURRENT authority is checked before a replay is answered.
       const authority = await assertActorMayChangeStatus(
         tx,

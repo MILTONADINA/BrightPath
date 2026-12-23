@@ -274,14 +274,17 @@ async function assertAnActiveAdministratorRemains(
 }
 
 /**
- * Holds, for this transaction, the lock the canonical grant issuer and revoker
- * take for each school of the tenant, so no canonical school grant in this
- * tenant changes between the authority reads and the commit. It does not
- * serialise a capability grant without a role, or a grant in another tenant.
+ * The locks under which the subject's authority is read and then changed. First
+ * the lock the canonical grant issuer and revoker take, for each school of the
+ * tenant, so no school grant is issued or revoked here before the commit. Then
+ * the subject's identity row, which every `user_roles` and `access_grants`
+ * write locks in any tenant (lock_profile_membership_identity), so the reach
+ * check cannot miss one. That order is the issuer's: school, then identity.
  */
-export async function lockTenantSchoolGrants(
+export async function lockSubjectAuthority(
   tx: Prisma.TransactionClient,
   tenantId: string,
+  subjectId: string,
 ): Promise<void> {
   // prisma-scan-allow-unbounded: every school of one tenant, in one lock order;
   // a page would leave a school unlocked.
@@ -293,6 +296,8 @@ export async function lockTenantSchoolGrants(
   for (const school of schools) {
     await lockSchoolGrants(tx, tenantId, school.id);
   }
+  await tx.$queryRaw(Prisma.sql`
+    SELECT id FROM auth.users WHERE id = ${subjectId}::uuid FOR UPDATE`);
 }
 
 /**

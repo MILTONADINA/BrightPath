@@ -55,7 +55,8 @@ finding of `cloud-verify-auto-account-status-effects-report.json`.
   refusal is `ACCESS.GRANT.CEILING_EXCEEDED` and names no role. A school keeps a current school
   administrator who can act (`ACCESS.GRANT.LAST_ADMINISTRATOR`); a scheduled grant makes nobody an
   administrator yet. The transition holds the grant lock of
-  every school of the tenant.
+  every school of the tenant, then the subject's identity row, which every role and grant write in any
+  tenant also locks.
 - AC15. The actor's authority and school scope come only from rows whose own role holds
   `account.status.transition`: user-administration role rows and canonical school administrator grants
   (INV-TENANCY-002).

@@ -1,0 +1,520 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/cloud-wave-o-fix2-20261222 at 7f3e67bc0013c395dd156a0036b13e4b5933a59b",
+  "branch": "feature/cloud-wave-o-fix3-20261222",
+  "summary": "The finding (F1, gate [71]) is closed, and the operation catalogue check passes. The piece is not green: registering its one new route makes the release-catalogue and census checks see it, and the full section run found a missing restore-note entry that no earlier round reported. Each needs a file or a decision outside this lane. Nothing was admitted, enabled or activated.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "gate [71] file-naming block and floor, scripts/ci-local-gates.sh",
+      "failing_line": "FAIL: deploy/selfhost/tests/seed-publication-policy.test.mjs is not run by gate [71]; add it with its literal path. / gate71 naming fail=1",
+      "passing_line": "gate71 naming fail=0 / PASS (6/6, floor 6)",
+      "commit": "a6e31cbd27"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "Gate [71] names and runs seed-publication-policy.test.mjs, citing its clause; nothing else in the script changes",
+      "clause": "INV-VERIFY-086 (already enforced by gate [71], so gate [41] needs no new clause); PPS-2, PPS-5 as context",
+      "test": "gate [71] naming block; node_test_floor on deploy/selfhost/tests/seed-publication-policy.test.mjs",
+      "red": "FAIL: deploy/selfhost/tests/seed-publication-policy.test.mjs is not run by gate [71]; add it with its literal path.",
+      "green": "PASS (6/6, floor 6)",
+      "mutation_proof": "On a scratch copy holding the seed from 584e3b74ee the new line prints 'FAIL: ... (exit 1, 0/6, floor 6)' and fail=1.",
+      "code": "scripts/ci-local-gates.sh:2500 (case arm) and :2547-2548 (floor and fail lines)"
+    },
+    {
+      "criterion": "Done means registered: the operation catalogue check passes",
+      "clause": "Brief section 'Done means registered'",
+      "test": "node scripts/generate-operation-catalogue.mjs --check",
+      "red": "STALE: backend/operation-catalogue.json does not match source",
+      "green": "sha256:be4d83e0c78aeb812912e2e1d520c6f253c7b14b6853bba8bbf4f1039d7c85d5 count=3327 unclassified=67 check",
+      "code": "backend/operation-catalogue.json (commit 996e6371fe)"
+    },
+    {
+      "criterion": "The OpenAPI file matches the source",
+      "clause": "Brief section 'Done means registered'",
+      "test": "node scripts/check-openapi-freshness.mjs",
+      "red": "FAIL: backend/openapi.json is stale. Run: cd backend && npm run swagger:export",
+      "green": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "code": "backend/openapi.json (commit d301bdb2be)"
+    }
+  ],
+  "catalogue_check_last_line": "sha256:be4d83e0c78aeb812912e2e1d520c6f253c7b14b6853bba8bbf4f1039d7c85d5 count=3327 unclassified=67 check",
+  "piece_tests": {
+    "passed": [
+      "policy-signer 25/25",
+      "policy-scope 5/5",
+      "policy-refusal-codes 4/4",
+      "policy-signing 12/12",
+      "policy.controller 8/8",
+      "policy-current 4/4",
+      "policy.helper.cov 3/3",
+      "error-contract-v1-reachable 7/7",
+      "wave-o.wiring 2/2",
+      "wave-o.release-refusal 12/12",
+      "wave-o.release-authority 15/15",
+      "app.module 19/19",
+      "policy-signer-persistence.repo-contract 5/5",
+      "wave-o.entries.repo-contract 6/6",
+      "wave-o.criteria-map.repo-contract 4/4",
+      "seed-publication-policy.test.mjs 6/6 (in gate [71])",
+      "publication-driver.test.mjs 17/17 (in gate [71])"
+    ],
+    "failed": [
+      "release-operation-disabled.census.G5.5.spec.ts: Tests: 3 failed, 3 passed, 6 total (F-ROUTE pins)"
+    ],
+    "readers_of_regenerated_files": "All 68 specs under backend/src that name openapi.json or operation-catalogue.json exit 0, one jest command each."
+  },
+  "gate_sections": {
+    "1": {
+      "result": "PASS",
+      "last_line": "PASS (1329 files)"
+    },
+    "2": {
+      "result": "PASS",
+      "last_line": "PASS: 8231 source files scanned with four per-tree floors"
+    },
+    "5": {
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "5a": {
+      "result": "PASS",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    "6": {
+      "result": "FAIL",
+      "last_line": "PASS (21/21, floor 21)",
+      "cause": "PIECE: unmapped-route ratchet and HTTP census pin (F-ROUTE). ENVIRONMENT: initdb is not installed (platform-lock test).",
+      "fail_lines": [
+        "FAIL: hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required) (exit 1, 0/1, floor 1):",
+        "FAIL: release artifact HTTP census (exit 1, 3/5, floor 5):",
+        "FAIL: release catalogue unmapped-route ratchet (exit 1, 8/10, floor 10):"
+      ]
+    },
+    "7": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "7c": {
+      "result": "PASS",
+      "last_line": "PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes"
+    },
+    "8": {
+      "result": "PASS",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+      "note": "Rerun with semgrep 1.172.0 (the CI pin): 'semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0)'. The first pass had printed SKIP."
+    },
+    "10": {
+      "result": "PASS",
+      "last_line": "PASS (15445 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    "11": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "14": {
+      "result": "PASS",
+      "last_line": "     portal unable to build from a clean checkout."
+    },
+    "15a": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "15c": {
+      "result": "PASS",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    "16": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "17": {
+      "result": "FAIL",
+      "last_line": "PASS (5/5, floor 5)",
+      "cause": "PIECE: two restore-note tests (F-RESTORE). ENVIRONMENT: no Docker daemon for the PostgreSQL 17 proofs. Portable tally 1362/1364.",
+      "fail_lines": [
+        "FAIL: FR-014 required leaf scope on whole-chain PostgreSQL (exit 1, 0/1, floor 4):",
+        "FAIL: portable migration test process exited 1",
+        "FAIL: only 1311/1313 portable migration tests passed",
+        "FAIL: only 1362/1364 migration tests passed",
+        "FAIL: mandatory real-PostgreSQL finance/school-scope proof exited 1",
+        "FAIL: the Docker daemon is unavailable; PostgreSQL 17 proof did not run"
+      ]
+    },
+    "18": {
+      "result": "PASS",
+      "last_line": "PASS (5/5, floor 5)"
+    },
+    "25": {
+      "result": "PASS",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    "26": {
+      "result": "PASS",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    "27": {
+      "result": "FAIL",
+      "last_line": "      A skipped check is the failure mode this file exists to prevent.",
+      "cause": "PIECE: packages/shared operations.ts is stale against the regenerated openapi.json (F-CLIENTS). ENVIRONMENT: dart is not installed.",
+      "fail_lines": [
+        "FAIL: mobile Dart SDK freshness (exit 1):",
+        "FAIL: dart is required to run build_runner",
+        "FAIL: legacy Dart SDK formatter proof (exit 1, 2/4, floor 4):",
+        "FAIL: shared TypeScript operation projection freshness (exit 1):",
+        "FAIL: packages/shared/src/api/generated/operations.ts is stale against backend/openapi.json; regenerate with --write.",
+        "FAIL: legacy Dart SDK contract freshness (exit 1):",
+        "FAIL: dart is required to verify the complete legacy Dart SDK",
+        "FAIL: dart is not on PATH, so the generated-SDK contract suite cannot run."
+      ]
+    },
+    "30": {
+      "result": "FAIL",
+      "last_line": "# duration_ms 84.125698",
+      "cause": "ENVIRONMENT: gitleaks is not installed; semgrep was not installed during this pass (its two tests pass with 1.172.0: 111/111 and 1/1); Node 22 builtinModules lacks node:test.",
+      "fail_lines": [
+        "FAIL: workflow-guard-tests.yml: shipped proof step fails: PASS: scripts/check-production-licenses.test.mjs (6/6, floor 6)",
+        "FAIL: scripts/gitleaks-database-uri-rule.test.mjs (exit 1, 0/3, floor 3)",
+        "FAIL: scripts/session-custody-store-scan.test.mjs (exit 1, 20/22, floor 10)",
+        "FAIL: scripts/workflow-guards-dependency-scope.test.mjs (exit 1, 1/3, floor 3)",
+        "FAIL: semgrep is required for invariant-rule mutation tests",
+        "FAIL: G6.2 Semgrep behavior fixture (exit 1, 0/1, floor 1):"
+      ]
+    },
+    "31": {
+      "result": "PASS",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    "34b": {
+      "result": "PASS",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    "35": {
+      "result": "PASS",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    "36": {
+      "result": "PASS",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    "37": {
+      "result": "PASS",
+      "last_line": "PASS: 19821 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    "41": {
+      "result": "FAIL",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "cause": "ENVIRONMENT: four detector tests need a recorded auth home directory this container does not have. spec traceability passed: 557 clauses, 109 gates.",
+      "fail_lines": [
+        "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136):",
+        "FAIL: test_detector_artifact_refuses_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorArtifactMaterializationTests.test_detector_artifact_refuses_an_unreviewed_protocol)",
+        "FAIL: test_detector_protocol_dispatch_rejects_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorClaudeProtocolTests.test_detector_protocol_dispatch_rejects_an_unreviewed_protocol)",
+        "FAIL: test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version (scripts.masterpiece.test_detector_contract.DetectorProtocolPolicyTests.test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version)",
+        "FAIL: test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract (scripts.masterpiece.test_detector_contract.DetectorStrictModeTests.test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract)",
+        "FAILED (failures=4)"
+      ]
+    },
+    "42": {
+      "result": "PASS",
+      "last_line": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1303 Prisma models"
+    },
+    "43": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "44": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "46": {
+      "result": "PASS",
+      "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    "47": {
+      "result": "PASS",
+      "last_line": "PASS: 3090 Prisma date/money native types match 474 applied tables"
+    },
+    "48": {
+      "result": "FAIL",
+      "last_line": "PASS: control-plane proofs (115 tests, floor 114)",
+      "cause": "BASE: ledger specs courses.service.spec.ts and terms.service.spec.ts 'changed since CLOSE'; wave o touches neither.",
+      "fail_lines": []
+    },
+    "51": {
+      "result": "PASS",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    "52": {
+      "result": "PASS",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    "53": {
+      "result": "PASS",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    "54": {
+      "result": "PASS",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    "55": {
+      "result": "PASS",
+      "last_line": "PASS: 14578 executable sources contain no direct schema/privilege execution bypass"
+    },
+    "56": {
+      "result": "PASS",
+      "last_line": "PASS: 3206 operations / 3158 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    "57": {
+      "result": "PASS",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    "60": {
+      "result": "FAIL",
+      "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+      "cause": "ENVIRONMENT: the real replay needs Docker; the Docker-free specs pass (41, 62, 15, 5, 5, 9).",
+      "fail_lines": [
+        "FAIL: real PostgreSQL migration classes and populated recovery (exit 1, 0/0, floor 9):"
+      ]
+    },
+    "62": {
+      "result": "PASS",
+      "last_line": "PASS: migration RLS lint \u2014 1465 public tables in 736 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    "63": {
+      "result": "PASS",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    "64": {
+      "result": "PASS",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    "66": {
+      "result": "FAIL",
+      "last_line": "PASS (27/27, floor 27)",
+      "cause": "BASE: the same two ledger specs as [48].",
+      "fail_lines": [
+        "FAIL: ledger-integrity derivation, convergence decision and anchor invalidation proofs (exit 1, 71 tests, floor 71):",
+        "FAIL: test_real_state_ledger_passes_integrity (scripts.masterpiece.test_ledger_integrity.LedgerIntegrityTests.test_real_state_ledger_passes_integrity)",
+        "FAILED (failures=1)",
+        "FAIL: ledger[6] regression_test backend/src/academic/courses.service.spec.ts changed since CLOSE",
+        "FAIL: ledger[11] regression_test backend/src/academic/terms.service.spec.ts changed since CLOSE"
+      ]
+    },
+    "67": {
+      "result": "PASS",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    "68": {
+      "result": "PASS",
+      "last_line": "PASS: no third-party source text in 1518 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    "69": {
+      "result": "PASS",
+      "last_line": "check-migration-order: PASS (736 migrations at HEAD, 1 added vs merge base, base newest 20261222091000)"
+    },
+    "72": {
+      "result": "PASS",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    "73": {
+      "result": "PASS",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    "74": {
+      "result": "PASS",
+      "last_line": "PASS (12/12, floor 12)"
+    },
+    "75": {
+      "result": "PASS",
+      "last_line": "public-secret-prefix: PASS files=8472 names=55"
+    },
+    "78": {
+      "result": "PASS",
+      "last_line": "override-consistency: PASS overrides=126"
+    },
+    "82": {
+      "result": "PASS",
+      "last_line": "PASS evidence-records.cli"
+    },
+    "83": {
+      "result": "PASS",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    "84": {
+      "result": "PASS",
+      "last_line": "PASS: 7078 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    "85": {
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    "86": {
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    "87": {
+      "result": "PASS",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "88": {
+      "result": "PASS",
+      "last_line": "PASS: 736 migrations replayed; 1472 public tables, 1931 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    "89": {
+      "result": "PASS",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    "90": {
+      "result": "PASS",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    "91": {
+      "result": "PASS",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    "92": {
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "93": {
+      "result": "FAIL",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+      "cause": "PIECE, ASSIGNED TO THE JOINER by the brief: scripts/wire-contract-inventory.json is stale (F-WIRE).",
+      "fail_lines": [
+        "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write"
+      ]
+    },
+    "94": {
+      "result": "PASS",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    "96": {
+      "result": "PASS",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    "97": {
+      "result": "PASS",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    "98": {
+      "result": "FAIL",
+      "last_line": "# duration_ms 278.854515",
+      "cause": "ENVIRONMENT: needs a Docker daemon.",
+      "fail_lines": [
+        "FAIL: real provider per-account limiter isolation (INV-SEC-196) (exit 1, 0/1, floor 1):"
+      ]
+    },
+    "99": {
+      "result": "PASS",
+      "last_line": "security inventories: current"
+    },
+    "13": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "14a": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "14b": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "71": {
+      "result": "FAIL",
+      "last_line": "GATE71_EXIT=1",
+      "last_fail_line": "FAIL: deploy/selfhost/tests/regression.sh (exit 1, 38 passed):",
+      "cause": "ENVIRONMENT: no Docker daemon (public JWKS build, provider edge, provider logout, proxy surface, backup/restore, regression.sh). The new floor line in this run: PASS (6/6, floor 6)."
+    }
+  },
+  "gate_sections_method": "The script has no per-section switch, so each section was cut banner to banner with the script's own helper functions and run unmodified; [71] was run with scripts/def-f02-run-gate71.mjs. The script's graph-proof and preflight preamble were not run.",
+  "gate_sections_not_run": {
+    "portal or web surfaces, no portal or packages file changed": [
+      "3",
+      "9",
+      "15b",
+      "19",
+      "19b",
+      "20",
+      "21",
+      "23",
+      "24",
+      "29",
+      "32",
+      "33",
+      "34",
+      "39",
+      "49",
+      "59",
+      "7b"
+    ],
+    "Flutter, no Flutter file changed": [
+      "4",
+      "22",
+      "40",
+      "50",
+      "58"
+    ],
+    "Edge Functions, none changed": [
+      "12",
+      "45",
+      "45a"
+    ],
+    "verification receipts that need the Docker runner": [
+      "28",
+      "28b"
+    ],
+    "not fed by the changed files (money, workflows, client builds, supply chain, security.txt)": [
+      "38",
+      "65",
+      "70",
+      "76",
+      "77",
+      "79",
+      "80",
+      "81",
+      "95"
+    ]
+  },
+  "environment": [
+    "No Docker daemon.",
+    "Installed in the container for these runs only: openssh-client (ssh-keygen), shellcheck, lua5.4, and semgrep 1.172.0 in a scratch virtualenv.",
+    "The clone was shallow; full history was fetched (git fetch --unshallow).",
+    "The pinned Playwright wants browser build 1248 and the container has 1243. Gate [71] was rerun with PLAYWRIGHT_BROWSERS_PATH pointing at scratch symlinks: 'PASS: self-host browser policy trials (12/12 passed, no skips or retries)'. This is local evidence, not the pinned browser build.",
+    "Not installed: gitleaks, dart, initdb.",
+    "regression.sh test_static_shell now runs and reports shellcheck SC2015 (info) in deploy/selfhost shell files that wave o does not change."
+  ],
+  "design_choices": [
+    "Three lines, not two: the case arm names the file, node_test_floor runs it, and '[ $? -ne 0 ] && fail=1' is what lets a failure fail the script.",
+    "The label cites INV-VERIFY-086, the clause that requires gate [71] to run the file; PPS-2 and PPS-5 are feature criteria, not invariant clauses.",
+    "openapi.json and operation-catalogue.json were regenerated with their generators although the lane names only the script: the brief's 'Done means registered' section is binding and supersedes lines leaving generated files to the joiner. packages/**, pins, baselines and the wire-contract inventory were left alone because that section does not name them and the rules file forbids them.",
+    "swagger:export needs configuration to boot; it was given the placeholder values scripts/check-openapi-freshness.mjs itself uses. No .env file and no real credential."
+  ],
+  "needs_decision": [
+    "F-ROUTE: GET /api/v1/academic-publication/policy/drafts/pending is unmapped, so a release-restricted runtime refuses it (the census shows it refused like any other unlisted route). Clearing the ratchet means either listing it in release-catalogue.entries.ts, which the first wave o report warns switches it on in the practice profile, or adding it to backend/release-catalogue-unmapped.baseline beside its template, drafts and sign siblings. Both are the owner's call."
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [
+    "F-RESTORE (not in earlier reports), scripts/migration-review-declarations.json:2121, in the restore note of 20261110124413_01_academic_publication.sql: add `20261223013000_publication_policy_drafter, ` as the first name inside the 'Revert first ... (' list. Run in memory, the restore-note analysis goes from that one R1 problem to []. It clears the two red tests in gate [17].",
+    "F-ROUTE: after the decision above, move COMPILED_BINDINGS 3241 -> 3242 (backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59; its 3070 -> 3071 and 3236 -> 3237 assertions follow) and NON_CATALOGUED_BINDINGS 2751 -> 2752 (scripts/release-artifact-http-census.test.mjs:126). If the route is listed rather than baselined, measure these again: the non-catalogued count would differ.",
+    "F-CLIENTS: node scripts/shared-ts-projection.mjs --write, bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write, bash scripts/mobile-dart-sdk.sh --write (the last two need dart, so they were not checked here).",
+    "F-WIRE: node scripts/check-wire-contract-roundtrip.mjs --write (the joiner's, per the brief).",
+    "The portal entry of docs/evidence/cloud-wave-o-report.json still stands: J004 and P1#58 are not connected end to end."
+  ],
+  "commits": [
+    "a6e31cbd27 test(gates): run the two-person policy seed test in gate [71] (INV-VERIFY-086)",
+    "996e6371fe chore(catalogue): register the pending policy draft route in the operation catalogue",
+    "d301bdb2be chore(openapi): export the publication policy second-signer contract",
+    "then this report, in its own commit"
+  ],
+  "not_done": [
+    "F-RESTORE, F-ROUTE, F-CLIENTS, F-WIRE (outside this lane)",
+    "Every Docker, real-PostgreSQL, Dart and gitleaks check named above",
+    "The full backend jest suite and the gate sections listed as not run",
+    "Type check and lint beyond gate [6] and [15a]: no source file was edited by hand",
+    "Independent read-only verifier: owed before any merge"
+  ]
+}

@@ -75,6 +75,10 @@ Mutants, one at a time, each restored (`git status` clean afterwards):
 | banner policy check removed | AC1 banner |
 | export offered without the policy | AC4 no-export policy |
 | warning not a live region | `feature57_native_rows_e_test.dart` |
+| tenant dropped from the delete | AC3, with AC2, AC4 and the loading test |
+| delete before the acknowledgement | AC3 (`Expected: <4> Actual: <3>`), with AC2, AC4 and others |
+
+The overlay test was run again on the final source: `+1: All tests passed!`.
 
 ## Left open
 

@@ -1,11 +1,11 @@
 {
   "totals": {
-    "fields": 484,
+    "fields": 485,
     "decimal": 199,
-    "date": 285,
+    "date": 286,
     "mappedFields": 34,
     "mappings": 37,
-    "unmapped": 450,
+    "unmapped": 451,
     "handlersWithResponseDto": 852
   },
   "mapped": [
@@ -618,56 +618,56 @@
       "table": "assessment_definition_versions",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "passing_marks",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:73"
     },
     {
       "model": "asset_acquisitions",
@@ -1265,6 +1265,13 @@
       "serializer": "backend/src/staff/employment-appeal.helper.ts:106"
     },
     {
+      "model": "enrolment_membership_ends",
+      "table": "enrolment_membership_ends",
+      "field": "ended_on",
+      "kind": "Date",
+      "serializer": "backend/src/enrolment-read/membership-exit.helper.ts:110"
+    },
+    {
       "model": "exam_sessions",
       "table": "exam_sessions",
       "field": "end_date",
@@ -1444,14 +1451,14 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:121"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:121"
     },
     {
       "model": "grades",
@@ -2991,14 +2998,14 @@
       "table": "student_enrollments",
       "field": "completion_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:69"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:95"
     },
     {
       "model": "student_enrollments",
       "table": "student_enrollments",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:69"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:95"
     },
     {
       "model": "student_house_assignments",
@@ -3040,28 +3047,28 @@
       "table": "students",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "students",
       "table": "students",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "students",
       "table": "students",
       "field": "graduation_date",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "students",
       "table": "students",
       "field": "withdrawal_date",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
     },
     {
       "model": "subject_catalog",
@@ -3418,14 +3425,14 @@
       "table": "transport_assignments",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:134"
+      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:270"
     },
     {
       "model": "transport_assignments",
       "table": "transport_assignments",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:134"
+      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:270"
     },
     {
       "model": "transport_drivers",

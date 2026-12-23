@@ -30,6 +30,7 @@ export async function governedInForce(
   scope: ActorOrganizationScope | undefined,
   kind: ProcurementKind,
   at: Date = new Date(),
+  includeWithdrawn = false,
 ): Promise<InForceRecord[]> {
   procurementOrganizationWhere(scope); // refuses an absent scope
   const query = Prisma.sql`
@@ -43,7 +44,7 @@ export async function governedInForce(
         ${organizationIdScopeSql(Prisma.sql`organization_id`, scope)}
       ORDER BY record_id, version DESC
     ) AS latest
-    WHERE event_kind = 'PUBLISH'
+    ${includeWithdrawn ? Prisma.empty : Prisma.sql`WHERE event_kind = 'PUBLISH'`}
     ORDER BY record_id LIMIT ${CEILING + 1}`;
   let rows: InForceRecord[];
   try {
@@ -94,7 +95,15 @@ export async function governedOrderRows(
     at,
   );
   if (!orders.length) return [];
-  const suppliers = await governedInForce(db, tenantId, scope, 'SUPPLIER', at);
+  // An order keeps the name of a supplier that has since been withdrawn.
+  const suppliers = await governedInForce(
+    db,
+    tenantId,
+    scope,
+    'SUPPLIER',
+    at,
+    true,
+  );
   const names = new Map(
     suppliers.map((row) => [row.record_id, String(row.content.name)]),
   );

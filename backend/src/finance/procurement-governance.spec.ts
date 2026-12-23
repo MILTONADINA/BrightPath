@@ -850,3 +850,91 @@ describe('FR-032 an order is money the finance ledger can hold', () => {
     expect(orderIn(currency, price)().currency).toBe(currency);
   });
 });
+
+describe('FR-032 a lost race and a stale cancellation are refused', () => {
+  const rawFailure = (constraint: string) =>
+    Object.assign(
+      new Error(
+        'Raw query failed. Code: `23505`. Message: `duplicate key value ' +
+          `violates unique constraint "${constraint}"\``,
+      ),
+      { code: 'P2010' },
+    );
+
+  it('answers a taken order number as taken when the database catches it', async () => {
+    mocked.insertVersion.mockRejectedValue(
+      rawFailure('finance_procurement_order_number_key'),
+    );
+    await expect(publish()).rejects.toMatchObject(
+      code('FINANCE.PROCUREMENT.ORDER_NUMBER_TAKEN'),
+    );
+    const other = rawFailure('finance_procurement_versions_draft_id_key');
+    mocked.insertVersion.mockRejectedValue(other);
+    await expect(publish()).rejects.toBe(other);
+  });
+
+  it('refuses a cancellation drafted from a version that was since amended', async () => {
+    const after = () => publish({ expected_previous_id: 'version-1' });
+    mocked.findDraft.mockResolvedValue({ ...draft, event_kind: 'WITHDRAW' });
+    for (const previous of [
+      {
+        ...version,
+        content: {
+          ...order,
+          lines: [{ ...line, unit_price: '9.00' }],
+        } as Prisma.JsonObject,
+      },
+      { ...version, currency: 'USD' },
+    ]) {
+      mocked.latestVersion.mockResolvedValue(previous);
+      await expect(after()).rejects.toMatchObject(conflict);
+    }
+    expect(mocked.insertVersion).not.toHaveBeenCalled();
+    mocked.latestVersion.mockResolvedValue(version);
+    await after();
+    expect(mocked.insertVersion).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('FR-033 an order keeps the name of a withdrawn supplier', () => {
+  it('reads supplier names from the version in force, withdrawn or not', async () => {
+    const statements: string[] = [];
+    const rows = [
+      [
+        {
+          record_id: 'order-1',
+          organization_id: SCHOOL,
+          currency: 'KES',
+          total_amount: '3.00',
+          content: {
+            po_number: 'PO-1',
+            supplier_id: 'gone',
+            order_date: '2026-12-22',
+          },
+        },
+      ],
+      [
+        {
+          record_id: 'gone',
+          organization_id: SCHOOL,
+          content: { name: 'Withdrawn Ltd' },
+        },
+      ],
+    ];
+    const reader = {
+      $queryRaw: jest.fn(async (statement: Prisma.Sql) => {
+        statements.push(statement.text);
+        return rows[statements.length - 1];
+      }),
+    };
+    const listed = await governedOrderRows(
+      reader as never,
+      't',
+      wide,
+      async () => new Map(),
+    );
+    expect(listed[0].suppliers.name).toBe('Withdrawn Ltd');
+    expect(statements[0]).toContain("event_kind = 'PUBLISH'");
+    expect(statements[1]).not.toContain("event_kind = 'PUBLISH'");
+  });
+});

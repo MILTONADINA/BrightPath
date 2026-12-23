@@ -75,6 +75,15 @@ export async function publishProcurementDraft(
   // A version dated ahead never freezes the record: a later version replaces
   // it. A cancelled order stays cancelled; a cancellation dated ahead may only
   // be replaced by one that takes effect earlier.
+  // A cancellation records what it cancels: one drafted before an amendment
+  // would write the older content into the append-only history.
+  if (
+    draft.event_kind === 'WITHDRAW' &&
+    previous &&
+    requestDigest([draft.content, draft.currency]) !==
+      requestDigest([previous.content, previous.currency])
+  )
+    procurementConflict();
   if (draft.kind === 'PURCHASE_ORDER') {
     if (
       previous?.event_kind === 'WITHDRAW' &&
@@ -85,7 +94,7 @@ export async function publishProcurementDraft(
       await assertOrderPublishable(tx, tenantId, draft, from);
   }
 
-  const version = await insertVersion(tx, {
+  const version = await insertNumberedVersion(tx, {
     tenantId,
     organizationId: school,
     draftId: draft.id,
@@ -144,4 +153,24 @@ async function assertOrderPublishable(
     procurementConflict('SUPPLIER_NOT_IN_FORCE');
   if (await orderNumberTaken(db, tenantId, number, draft.record_id))
     procurementConflict('ORDER_NUMBER_TAKEN');
+}
+
+/**
+ * The school lock does not serialise two schools of one tenant, so both may
+ * pass the order-number check. The index refuses the second; say so.
+ */
+async function insertNumberedVersion(
+  db: ProcurementDb,
+  row: Parameters<typeof insertVersion>[1],
+) {
+  try {
+    return await insertVersion(db, row);
+  } catch (error: unknown) {
+    if (
+      error instanceof Error &&
+      error.message.includes('"finance_procurement_order_number_key"')
+    )
+      procurementConflict('ORDER_NUMBER_TAKEN');
+    throw error;
+  }
 }

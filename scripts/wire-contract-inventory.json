@@ -6,7 +6,7 @@
     "mappedFields": 34,
     "mappings": 37,
     "unmapped": 450,
-    "handlersWithResponseDto": 852
+    "handlersWithResponseDto": 854
   },
   "mapped": [
     {
@@ -639,35 +639,35 @@
       "table": "assessments",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:75"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:75"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:75"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "passing_marks",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:75"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+      "serializer": "backend/src/academic-publication/grade-draft-assessments.helper.ts:75"
     },
     {
       "model": "asset_acquisitions",

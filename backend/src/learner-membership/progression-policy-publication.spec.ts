@@ -1,14 +1,20 @@
+import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
+import { DomainException } from '../common/errors/domain.exception';
+import { isProvenNoEffect } from '../common/errors/proven-no-effect-conflict.exception';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { ProgressionPolicyVersionsService } from './progression-policy-versions.service';
 import {
   POLICY_APPROVE,
   POLICY_NAME_APPROVER,
+  type ProgressionPolicyApproval,
   type ProgressionPolicyDraft,
 } from './progression-policy-contract';
-import { buildLearnerMembershipWorld } from './testing/learner-membership-world';
+import { buildProgressionPolicyWorld } from './testing/progression-policy-world';
 import { loadPolicyInForce } from './learner-membership-transition.helper';
 import { approveProgressionPolicy } from './progression-policy-publication.helper';
 
@@ -19,7 +25,8 @@ const record = {
 };
 
 async function fixture() {
-  const world = buildLearnerMembershipWorld();
+  const policy = buildProgressionPolicyWorld();
+  const { world } = policy;
   world.prisma.tables.progression_policy_versions = [];
   const actor = {
     tenantId: world.ids.tenant,
@@ -27,13 +34,6 @@ async function fixture() {
     actorId: world.ids.decider,
   };
   const issuer = { ...actor, actorId: world.ids.reviewer };
-  world.prisma.seed('organizations', {
-    id: actor.organizationId,
-    tenant_id: actor.tenantId,
-    type: 'school',
-    is_active: true,
-    archived_at: null,
-  });
   world.prisma.seed('profiles', {
     id: actor.actorId,
     tenant_id: actor.tenantId,
@@ -51,14 +51,35 @@ async function fixture() {
     effective_to: null,
     granted_by: 'school-namer',
   });
+  // A second person of the school, who approves what `actor` drafts.
+  const second = policy.person();
+  const approver = { ...actor, actorId: second.id };
   const module = await Test.createTestingModule({
     providers: [
       ProgressionPolicyVersionsService,
+      NamedApproverService,
       { provide: PrismaService, useValue: world.prisma },
     ],
   }).compile();
-  const service = module.get(ProgressionPolicyVersionsService);
+  const contextId = ContextIdFactory.create();
+  module.registerRequestByContextId(
+    { user: { tenant_id: actor.tenantId } },
+    contextId,
+  );
+  const service = await module.resolve(
+    ProgressionPolicyVersionsService,
+    contextId,
+  );
   const db = module.get(PrismaService);
+  let secondNamed = false;
+  const nameSecond = () => {
+    if (!secondNamed) policy.name(second);
+    secondNamed = true;
+  };
+  const approve = (input: ProgressionPolicyApproval) => {
+    nameSecond();
+    return service.approve(approver, input);
+  };
   const name = () =>
     service.nameApprover(issuer, {
       ...record,
@@ -91,7 +112,21 @@ async function fixture() {
       throw new Error('Missing draft id');
     return result.id;
   };
-  return { world, actor, issuer, service, db, name, draftInput, draft };
+  return {
+    world,
+    policy,
+    actor,
+    approver,
+    second,
+    issuer,
+    service,
+    db,
+    name,
+    nameSecond,
+    approve,
+    draftInput,
+    draft,
+  };
 }
 
 describe('J165 governed progression policy publisher', () => {
@@ -105,7 +140,7 @@ describe('J165 governed progression policy publisher', () => {
       draft_id: v1,
       base_version_id: null,
     };
-    const published = await f.service.approve(f.actor, approval);
+    const published = await f.approve(approval);
     const learner = f.world.addLearner();
     const decision = await f.world.decisions.record(
       f.actor.tenantId,
@@ -113,7 +148,7 @@ describe('J165 governed progression policy publisher', () => {
       f.world.decisionDto(learner.learnerId, { policy_version_id: v1 }),
     );
     const v2 = await f.draft({ effective_from: '2027-06-01' });
-    await f.service.approve(f.actor, {
+    await f.approve({
       ...record,
       intent_id: randomUUID(),
       draft_id: v2,
@@ -133,7 +168,7 @@ describe('J165 governed progression policy publisher', () => {
       id: decision.id,
       policy_version_id: v1,
     });
-    expect(await f.service.approve(f.actor, approval)).toEqual(published);
+    expect(await f.approve(approval)).toEqual(published);
     await expect(
       f.db.$transaction((tx) =>
         loadPolicyInForce(tx, f.actor, v1, new Date('2027-05-31')),
@@ -236,7 +271,7 @@ describe('J165 governed progression policy publisher', () => {
     const f = await fixture();
     await f.name();
     const first = await f.draft();
-    await f.service.approve(f.actor, {
+    await f.approve({
       ...record,
       intent_id: randomUUID(),
       draft_id: first,
@@ -244,7 +279,7 @@ describe('J165 governed progression policy publisher', () => {
     });
     const next = await f.draft({ effective_from: '2027-01-01' });
     await expect(
-      f.service.approve(f.actor, {
+      f.approve({
         ...record,
         intent_id: randomUUID(),
         draft_id: next,
@@ -282,7 +317,7 @@ describe('J165 governed progression policy publisher', () => {
       effective_to: '2027-06-01',
     });
     await expect(
-      f.service.approve(f.actor, {
+      f.approve({
         ...record,
         intent_id: randomUUID(),
         draft_id: draft,
@@ -299,7 +334,7 @@ describe('J165 governed progression policy publisher', () => {
     const f = await fixture();
     await f.name();
     const v1 = await f.draft();
-    await f.service.approve(f.actor, {
+    await f.approve({
       ...record,
       intent_id: randomUUID(),
       draft_id: v1,
@@ -315,7 +350,7 @@ describe('J165 governed progression policy publisher', () => {
       }),
     );
     const v2 = await f.draft({ effective_from: '2027-01-01' });
-    await f.service.approve(f.actor, {
+    await f.approve({
       ...record,
       intent_id: randomUUID(),
       draft_id: v2,
@@ -362,7 +397,7 @@ describe('J165 governed progression policy publisher', () => {
     const f = await fixture();
     await f.name();
     const policyId = await f.draft();
-    await f.service.approve(f.actor, {
+    await f.approve({
       ...record,
       intent_id: randomUUID(),
       draft_id: policyId,
@@ -408,9 +443,10 @@ describe('J165 governed progression policy publisher', () => {
     await f.draft();
     const first = await f.service.list(f.actor, 1);
     expect(first.data).toHaveLength(1);
-    expect(first.has_more).toBe(true);
+    expect(first).toMatchObject({ next_cursor: 1, complete: false });
     expect(await f.service.list(f.actor, 100, 1)).toMatchObject({
-      has_more: false,
+      next_cursor: null,
+      complete: true,
     });
     expect((await f.service.list(f.actor)).data).toHaveLength(2);
     for (const [limit, after] of [
@@ -430,7 +466,7 @@ describe('J165 governed progression policy publisher', () => {
     const f = await fixture();
     await f.name();
     await expect(
-      f.service.approve(f.actor, {
+      f.approve({
         ...record,
         intent_id: randomUUID(),
         draft_id: randomUUID(),
@@ -438,14 +474,14 @@ describe('J165 governed progression policy publisher', () => {
       }),
     ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND });
     const first = await f.draft();
-    await f.service.approve(f.actor, {
+    await f.approve({
       ...record,
       intent_id: randomUUID(),
       draft_id: first,
       base_version_id: null,
     });
     await expect(
-      f.service.approve(f.actor, {
+      f.approve({
         ...record,
         intent_id: randomUUID(),
         draft_id: first,
@@ -454,7 +490,7 @@ describe('J165 governed progression policy publisher', () => {
     ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT });
     const earlier = await f.draft({ effective_from: '2025-01-01' });
     await expect(
-      f.service.approve(f.actor, {
+      f.approve({
         ...record,
         intent_id: randomUUID(),
         draft_id: earlier,
@@ -562,13 +598,13 @@ describe('J165 governed progression policy publisher', () => {
       draft_id: id,
       base_version_id: null,
     };
-    await f.service.approve(f.actor, input);
-    for (const action of [
-      'progression.policy.drafted',
-      'progression.policy.approved',
+    await f.approve(input);
+    for (const [action, userId] of [
+      ['progression.policy.drafted', f.actor.actorId],
+      ['progression.policy.approved', f.approver.actorId],
     ]) {
       expect(f.world.audits(action)[0]).toMatchObject({
-        user_id: f.actor.actorId,
+        user_id: userId,
         resource_id: id,
         changes: {
           ...record,
@@ -594,10 +630,13 @@ describe('J165 governed progression policy publisher', () => {
     });
     expect(f.world.prisma.rows('progression_policy_intents')).toEqual(
       expect.arrayContaining(
-        ['draft', 'approve'].map((operation) =>
+        [
+          ['draft', f.actor.actorId],
+          ['approve', f.approver.actorId],
+        ].map(([operation, actorId]) =>
           expect.objectContaining({
             operation,
-            actor_id: f.actor.actorId,
+            actor_id: actorId,
             result: expect.objectContaining({
               record: {
                 ...record,
@@ -609,7 +648,7 @@ describe('J165 governed progression policy publisher', () => {
         ),
       ),
     );
-    expect(await f.service.approve(f.actor, input)).toMatchObject({
+    expect(await f.approve(input)).toMatchObject({
       record: {
         ...record,
         effective_from: '2026-01-01',
@@ -617,7 +656,7 @@ describe('J165 governed progression policy publisher', () => {
       },
     });
     await expect(
-      f.service.approve(f.actor, {
+      f.approve({
         ...input,
         provenance_ref: 'school/other-source',
       }),
@@ -712,5 +751,132 @@ describe('J165 governed progression policy publisher', () => {
     await expect(f.draft()).rejects.toThrow('audit unavailable');
     expect(f.world.prisma.rows('progression_policy_versions')).toHaveLength(0);
     expect(f.world.prisma.rows('progression_policy_intents')).toHaveLength(0);
+  });
+
+  const approvalOf = (draftId: string): ProgressionPolicyApproval => ({
+    ...record,
+    intent_id: randomUUID(),
+    draft_id: draftId,
+    base_version_id: null,
+  });
+
+  /** A refusal's code, and whether it releases the Idempotency-Key. */
+  async function refusal(work: Promise<unknown>) {
+    const error: unknown = await work.then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    const code =
+      error instanceof DomainException
+        ? error.code
+        : error instanceof HttpException
+          ? error.getResponse()
+          : error;
+    return { code, provenNoEffect: isProvenNoEffect(error) };
+  }
+
+  const refused = (code: string) => ({
+    code: expect.objectContaining({ code }),
+    provenNoEffect: true,
+  });
+
+  it('records the drafter and refuses approval by that drafter, even when the school also named them', async () => {
+    const f = await fixture();
+    await f.name();
+    const id = await f.draft();
+    expect(f.world.prisma.rows('progression_policy_versions')[0]).toMatchObject(
+      { drafted_by: f.actor.actorId },
+    );
+    const { tenantId, organizationId, actorId } = f.actor;
+    f.policy.name(f.policy.person(tenantId, organizationId, actorId));
+    expect(await refusal(f.service.approve(f.actor, approvalOf(id)))).toEqual(
+      refused('APPROVER_OWN_WORK'),
+    );
+    expect(f.world.prisma.rows('progression_policy_versions')[0]).toMatchObject(
+      { status: 'draft' },
+    );
+    expect(f.world.audits('progression.policy.approved')).toHaveLength(0);
+  });
+
+  it('refuses a draft with no recorded drafter', async () => {
+    const f = await fixture();
+    const row = f.world.prisma.seed('progression_policy_versions', {
+      tenant_id: f.actor.tenantId,
+      organization_id: f.actor.organizationId,
+      version: 1,
+      status: 'draft',
+      programme_type: 'school_level',
+      effective_from: new Date('2026-01-01'),
+      effective_to: null,
+      notice_ref: 'school/notice-v1',
+      appeal_ref: 'school/appeal-v1',
+      drafted_by: null,
+    });
+    expect(await refusal(f.approve(approvalOf(String(row.id))))).toEqual(
+      refused('APPROVER_WORK_AUTHOR_UNKNOWN'),
+    );
+    expect(row.status).toBe('draft');
+  });
+
+  it('answers not named yet, then not named, and grants nothing to the drafting grant', async () => {
+    const f = await fixture();
+    await f.name();
+    const id = await f.draft();
+    const bySecond = () => f.service.approve(f.approver, approvalOf(id));
+    expect(await refusal(bySecond())).toEqual(
+      refused('APPROVER_NOT_NAMED_YET'),
+    );
+    // A person who is not named learns nothing about which drafts exist.
+    expect(
+      await refusal(f.service.approve(f.approver, approvalOf(randomUUID()))),
+    ).toEqual(refused('APPROVER_NOT_NAMED_YET'));
+    f.policy.name(f.policy.person());
+    expect(await refusal(bySecond())).toEqual(refused('APPROVER_NOT_NAMED'));
+    const { tenantId, organizationId, actorId } = f.actor;
+    f.policy.name(f.policy.person(tenantId, organizationId, actorId));
+    expect(await refusal(f.service.approve(f.actor, approvalOf(id)))).toEqual(
+      refused('APPROVER_OWN_WORK'),
+    );
+    expect(f.world.audits('progression.policy.approved')).toHaveLength(0);
+  });
+
+  it('marks every coded refusal of the lifecycle as having had no effect', async () => {
+    const f = await fixture();
+    expect(await refusal(f.service.draft(f.actor, f.draftInput()))).toMatchObject(
+      {
+        code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+        provenNoEffect: true,
+      },
+    );
+    await f.name();
+    expect(
+      await refusal(
+        f.service.draft(f.actor, f.draftInput({ appeal_ref: '' })),
+      ),
+    ).toMatchObject({ provenNoEffect: true });
+    const id = await f.draft();
+    await f.approve(approvalOf(id));
+    expect(await refusal(f.approve(approvalOf(id)))).toMatchObject({
+      code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT,
+      provenNoEffect: true,
+    });
+    expect(await refusal(f.approve(approvalOf(randomUUID())))).toMatchObject({
+      code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND,
+      provenNoEffect: true,
+    });
+  });
+
+  it('reads one version of the school and nothing else', async () => {
+    const f = await fixture();
+    await f.name();
+    const id = await f.draft();
+    await expect(f.service.read(f.actor, id)).resolves.toMatchObject({
+      id,
+      version: 1,
+      status: 'draft',
+    });
+    await expect(f.service.read(f.actor, randomUUID())).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND,
+    });
   });
 });

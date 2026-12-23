@@ -49,7 +49,7 @@ import {
 const FOREIGN = '10000000-0000-4000-8000-000000000002';
 const FOREIGN_SCHOOL = '20000000-0000-4000-8000-000000000003';
 /** Record ids: the caller's school, the sibling school, the other tenant. */
-const IDS = {
+export const IDS = {
   mine: '40000000-0000-4000-8000-00000000000a',
   sibling: '40000000-0000-4000-8000-00000000000b',
   foreign: '40000000-0000-4000-8000-00000000000c',
@@ -84,7 +84,7 @@ interface Principal {
   impersonationSessionId?: string;
 }
 
-interface Call {
+export interface Call {
   /** The school the request names. */
   school: string;
   /** Which planted record the path names. */
@@ -96,7 +96,7 @@ interface Call {
   ownWork: boolean;
 }
 
-const BASE: Call = {
+export const BASE: Call = {
   school: SCHOOL,
   record: 'mine',
   principal: { sub: PERSON, tenant_id: TENANT },
@@ -150,9 +150,16 @@ async function scenarios(
   return actual;
 }
 
-/** The school's approvers for one family: the publisher and the drafter. */
-function approversOf(family: string, call: Call) {
+/**
+ * The school's approvers for one family: the publisher and the drafter. Each
+ * holds access_grants rows only: a nomination and a live staff role grant at the
+ * school (the grant makes them a member). No user_roles row exists.
+ */
+export function approversOf(family: string, call: Call) {
   const approvers = world();
+  approvers.db.user_roles.rows.splice(0);
+  // The default world grant already makes ADMIN a school administrator.
+  approvers.seed({ principal_id: PERSON, role: 'teacher' });
   approvers.db.organizations.rows.push({
     id: FOREIGN_SCHOOL,
     tenant_id: FOREIGN,
@@ -207,7 +214,7 @@ const DEPARTMENT: Readonly<Record<Whose, string>> = {
   foreign: 'd0000000-0000-4000-8000-00000000000c',
 };
 
-async function programmeDatabase(call: Call) {
+export async function programmeDatabase(call: Call) {
   const content = {
     name: 'Programme',
     program_type: 'degree',
@@ -338,6 +345,9 @@ async function runProgramme(route: CompiledRoute, call: Call) {
  * The real capability guard (its shipped source grants nothing) with
  * rulesContextOf on draft and reads; publication asks the school-named approver.
  * The guard reads `sub` only, so impersonation drafts and reads as the target.
+ * NOT ADMITTED ON DEV: no stored source grants the two capabilities, so draft,
+ * draft list and list admit nobody there; their positive answers come through a
+ * test source bound to the guard's port. Publish admits a named approver.
  */
 export const proveWaveProgramme: Prover = async (route) => {
   requireHandler(route, AcademicProgrammeController, ...PROGRAMME_METHODS);
@@ -397,7 +407,7 @@ export const proveWaveProgramme: Prover = async (route) => {
 };
 
 // --------------------------------------------------- participation definitions
-function participationDatabase(call: Call) {
+export function participationDatabase(call: Call) {
   const memory = memoryDb({
     participation_definition_drafts: [
       ['tenant_id', 'organization_id', 'intent_id'],

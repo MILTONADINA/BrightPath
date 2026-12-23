@@ -111,8 +111,13 @@ export function nominationStore(
       });
       return { grants: rows, complete: true };
     },
+    /** The recorded pairs, refused past the cap (the store's read stops there
+     * without saying so), plus whatever the grant store itself holds in force:
+     * it is the one reader that knows the published duty rules (feature-82
+     * FR-017), so a nomination is held to the rules every grant is held to.
+     */
     async dutyConflicts(tenantId: string, organizationId: string | null) {
-      const rows = await tx.access_duty_conflicts.findMany({
+      const recorded = await tx.access_duty_conflicts.findMany({
         where: {
           tenant_id: tenantId,
           OR: [{ organization_id: null }, { organization_id: organizationId }],
@@ -120,9 +125,12 @@ export function nominationStore(
         select: { operation_a: true, operation_b: true },
         take: 201,
       });
-      if (rows.length > 200)
+      if (recorded.length > 200)
         throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
-      return rows;
+      return [
+        ...recorded,
+        ...(await base.dutyConflicts(tenantId, organizationId)),
+      ];
     },
     createGrant: (grant: Parameters<typeof base.createGrant>[0]) =>
       base.createGrant({

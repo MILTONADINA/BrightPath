@@ -105,10 +105,13 @@ export function world() {
   /** What the database clock and isolation level answer; tests move them. */
   const clock = { now: NOW, isolation: 'read committed' };
   const db = {
-    $queryRaw: jest.fn((_query?: Sql) =>
-      Promise.resolve([
-        { epoch_ms: clock.now.getTime(), isolation: clock.isolation },
-      ]),
+    $queryRaw: jest.fn((query?: Sql) =>
+      Promise.resolve(
+        // A tagged template is a published-rule read: none is published here.
+        Array.isArray(query)
+          ? []
+          : [{ epoch_ms: clock.now.getTime(), isolation: clock.isolation }],
+      ),
     ),
     access_grants: table(),
     access_grant_revocations: table(),

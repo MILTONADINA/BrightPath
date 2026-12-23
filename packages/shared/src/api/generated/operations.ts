@@ -3645,6 +3645,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/preferences',
     tags: ['Communication'],
   },
+  CommSafetyCapabilitiesController_read: {
+    method: 'GET',
+    path: '/api/v1/communication/capabilities',
+    tags: ['Communication'],
+  },
   CommercialOfferController_approve: {
     method: 'POST',
     path: '/api/v1/platform/commercial-offers/{offerId}/approve',

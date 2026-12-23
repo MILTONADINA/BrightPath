@@ -34,7 +34,6 @@ interface FindingRow {
 }
 
 const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
-const SUBJECT_CATALOGUE_PROOF = 'src/billing/subject-catalogue.wiring.spec.ts';
 const PROGRAMME_PROOF =
   'src/institution-rules/academic-programme.wiring.spec.ts';
 const PARTICIPATION_PROOF =
@@ -153,11 +152,6 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
   // Wiring wave a2: the drafter or placer never approves their own record.
-  { id: 'academic.subject_catalogue.draft', proofs: [SUBJECT_CATALOGUE_PROOF] },
-  {
-    id: 'academic.subject_catalogue.publish',
-    proofs: [SUBJECT_CATALOGUE_PROOF],
-  },
   { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
   { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
   {
@@ -351,7 +345,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // Wiring wave a2: read-only lists, no second actor.
-  'academic.subject_catalogue.draft_list',
   'university.programme.draft_list',
   'university.programme.list',
   'analytics.participation_definition.draft_list',

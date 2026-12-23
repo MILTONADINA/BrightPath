@@ -5,7 +5,6 @@
  */
 import 'reflect-metadata';
 import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
-import { SubjectCatalogueController } from '../../billing/subject-catalogue.controller';
 import { authenticationClassFindings } from '../../common/release-operation-authentication-class.helper';
 import {
   validateCatalogue,
@@ -22,7 +21,6 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import { WAVE_A2_CATALOGUE_ENTRIES } from './wave-a2.entries';
 
 const mounted = discoverReleaseControllers([
-  SubjectCatalogueController,
   AcademicProgrammeController,
   ParticipationDefinitionController,
 ])
@@ -39,11 +37,11 @@ const ids = WAVE_A2_CATALOGUE_ENTRIES.map(
 
 describe('wiring wave a2 release-catalogue entries', () => {
   it('holds exactly one entry for every operation of the wave', () => {
-    expect(mounted).toHaveLength(11);
+    expect(mounted).toHaveLength(8);
     expect(
       WAVE_A2_CATALOGUE_ENTRIES.map((entry) => entry.binding).sort(),
     ).toEqual(mounted);
-    expect(new Set(ids).size).toBe(11);
+    expect(new Set(ids).size).toBe(8);
   });
 
   it('passes the catalogue entry, authentication-class and dependency rules', () => {

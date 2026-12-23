@@ -141,7 +141,6 @@ import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
-  proveWaveSubjectCatalogue,
 } from './G3.3.wave-a2-rows.spec-helper';
 
 const reflector = new Reflector();
@@ -166,7 +165,6 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
-  SUBJECT_CATALOGUE: proveWaveSubjectCatalogue,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
 } satisfies Record<string, Prover>;
@@ -384,11 +382,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
-  SUBJECT_CATALOGUE: [
-    'academic.subject_catalogue.draft',
-    'academic.subject_catalogue.publish',
-    'academic.subject_catalogue.draft_list',
-  ],
   ACADEMIC_PROGRAMME: [
     'university.programme.draft',
     'university.programme.publish',

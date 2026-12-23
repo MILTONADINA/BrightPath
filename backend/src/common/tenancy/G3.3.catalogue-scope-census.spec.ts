@@ -52,8 +52,6 @@ import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dis
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
-import { RolesGuard } from '../../auth/roles.guard';
-import { SubjectCatalogueController } from '../../billing/subject-catalogue.controller';
 import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
 import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
 import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
@@ -99,7 +97,6 @@ type Decider =
   | 'NominationIssuerAuthority'
   | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
-  | 'SubjectCatalogueRoleScope' // RolesGuard role scope + the controller's assertSchool
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover'; // lifecycle service assertApprover in all four methods
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
@@ -113,7 +110,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
-  // Wiring wave a2 adds eleven school-scoped routes, decided as named below.
+  // Wiring wave a2 adds eight school-scoped routes, decided as named below.
   LocalePolicyCapabilityGuard: 7,
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
@@ -122,8 +119,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
   InstitutionRulesCapabilityGuard: 3,
-  SubjectCatalogueRoleScope: 2,
-  NamedApproverOnWrite: 2,
+  NamedApproverOnWrite: 1,
   ParticipationDefinitionApprover: 4,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
@@ -132,8 +128,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-// Wiring wave a2 adds eleven on top: 122 -> 133.
-const CATALOGUED_TENANT_ROUTES = 133;
+// Wiring wave a2 adds eight on top: 122 -> 130.
+const CATALOGUED_TENANT_ROUTES = 130;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -174,16 +170,7 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'CommDispatchCapabilityGuard';
   if (guards.includes(InstitutionRulesCapabilityGuard))
     return 'InstitutionRulesCapabilityGuard';
-  if (
-    guards.includes(RolesGuard) &&
-    (r.handler === SubjectCatalogueController.prototype.draft ||
-      r.handler === SubjectCatalogueController.prototype.list)
-  )
-    return 'SubjectCatalogueRoleScope';
-  if (
-    r.handler === SubjectCatalogueController.prototype.publish ||
-    r.handler === AcademicProgrammeController.prototype.publish
-  )
+  if (r.handler === AcademicProgrammeController.prototype.publish)
     return 'NamedApproverOnWrite';
   if (r.controller === ParticipationDefinitionController)
     return 'ParticipationDefinitionApprover';

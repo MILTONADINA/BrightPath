@@ -6,7 +6,6 @@
 import type { Type } from '@nestjs/common';
 import { ParticipationDefinitionController } from '../analytics/participation-definition.controller';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
-import { SubjectCatalogueController } from '../billing/subject-catalogue.controller';
 import { SUBJECT_CATALOGUE_APPROVERS } from '../billing/subject-catalogue.ports';
 import { loadAppModule } from '../common/testing/app-module-routes.spec-helper';
 import { AcademicProgrammeController } from '../institution-rules/academic-programme.controller';
@@ -35,7 +34,7 @@ const user = {
 };
 
 describe('wiring wave a2 aggregate module', () => {
-  it('imports the five modules of the wave and declares the three new controllers', () => {
+  it('imports the five modules of the wave and declares the two new controllers', () => {
     expect(modules.map((module) => module.name).sort()).toEqual([
       'ApproverGrantsModule',
       'BillingModule',
@@ -45,7 +44,6 @@ describe('wiring wave a2 aggregate module', () => {
     ]);
     expect(tokens).toEqual(
       expect.arrayContaining([
-        SubjectCatalogueController,
         AcademicProgrammeController,
         ParticipationDefinitionController,
       ]),

@@ -1,7 +1,6 @@
 /**
- * Release-catalogue entries of wiring wave a2: the subject catalogue and
- * academic programmes (feature 02) and the participation definition ceremony
- * (feature 63). The schema-variant and jurisdiction-profile operations are not
+ * Release-catalogue entries of wiring wave a2: academic programmes (feature 02)
+ * and the participation definition ceremony (feature 63). The schema-variant and jurisdiction-profile operations are not
  * listed: their controllers return with the platform operator authority piece.
  *
  * Every entry is DISABLED: a catalogue entry is identity and grants nothing.
@@ -14,9 +13,9 @@
  * until erasure reads the legal-hold register (gdpr-erasure.service.ts and
  * gdpr-erasure-case.guard.ts).
  *
- * The school subjects row of the first-school list is a closed set, so the
- * core-subject designation names the institution model prerequisite instead.
- * Which row owns it is the owner's to confirm.
+ * Subject catalogue: not mounted: its draft and draft list are decided by a
+ * role label, which nobody on the operator chain holds. The piece that gives
+ * them a stored holder mounts them, with its own verdict.
  *
  * The release-catalogue build check evaluates release-catalogue.entries.ts as
  * text and refuses a runtime import, so that file carries a literal copy of
@@ -30,9 +29,6 @@ const DENIAL_SIGNAL = 'operation_gate_denied_total';
 // ---------------------------------------------------------------- copied block
 /** Wiring wave a2. Listing is not admission: nothing below is enabled. */
 const WAVE_A2_ACCEPTANCE: Readonly<Record<string, readonly string[]>> = {
-  'BP-INSTITUTION-MODEL-SEMANTICS-001': [
-    'BP-INSTITUTION-MODEL-SEMANTICS-AC-001',
-  ],
   'BP-TERTIARY-PROGRAMME-VERSION-001': ['BP-TERTIARY-PROGRAMME-VERSION-AC-001'],
   'BP-BLUEPRINT-0669-001': ['BP-BLUEPRINT-0669-AC-001'],
 };
@@ -118,40 +114,6 @@ const NAMED_PUBLISHES =
 const READ_ONLY = 'read-only; no record is changed by this read';
 
 const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
-  {
-    id: 'academic.subject_catalogue.draft',
-    binding: 'POST /api/v1/subject-catalogue/drafts',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'SCHOOL',
-    write: true,
-    data: 'TENANT_ACADEMIC_RECORD',
-    purpose: 'draft whether one school treats a subject as core',
-    duty: DRAFTER_NEVER_APPROVES,
-    view: 'the draft view only',
-  },
-  {
-    id: 'academic.subject_catalogue.publish',
-    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'SCHOOL',
-    write: true,
-    after: 'academic.subject_catalogue.draft',
-    data: 'TENANT_ACADEMIC_RECORD',
-    purpose: 'publish one drafted core-subject designation',
-    duty: NAMED_PUBLISHES,
-    view: 'the published version view only',
-  },
-  {
-    id: 'academic.subject_catalogue.draft_list',
-    binding: 'GET /api/v1/subject-catalogue/drafts',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'SCHOOL',
-    write: false,
-    data: 'TENANT_ACADEMIC_RECORD',
-    purpose: 'list the core-subject drafts of one school',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 drafts with their publication',
-  },
   {
     id: 'university.programme.draft',
     binding: 'POST /api/v1/university/programmes/drafts',

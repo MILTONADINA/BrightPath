@@ -1,6 +1,6 @@
 /**
- * STRUCT-SUBJ wiring: the subject catalogue is registered in the billing module
- * and publication asks the school-named approver grant (family
+ * STRUCT-SUBJ wiring: the subject-catalogue service is registered in the billing
+ * module (no route mounts it), and publication asks the school-named approver grant (family
  * academic.subject_catalogue) on the publishing transaction.
  */
 import {
@@ -11,12 +11,8 @@ import {
   TENANT,
   world,
 } from '../approver-grants/approver-grants.spec-helper';
-import {
-  compileWiring,
-  releaseRefusals,
-} from '../institution-rules/wave-wiring.spec-helper';
+import { compileWiring } from '../institution-rules/wave-wiring.spec-helper';
 import { BillingModule } from './billing.module';
-import { SubjectCatalogueController } from './subject-catalogue.controller';
 import { SubjectCatalogueService } from './subject-catalogue.service';
 import { catalogueDb } from './subject-catalogue.spec-helper';
 
@@ -97,22 +93,6 @@ async function setup() {
 }
 
 describe('STRUCT-SUBJ billing wiring', () => {
-  it('registers the subject-catalogue controller and every route refuses in a release runtime', async () => {
-    const { resolve, app } = await compileWiring(BillingModule, {});
-    await expect(
-      resolve(SubjectCatalogueController, {
-        sub: PERSON,
-        tenant_id: TENANT,
-      }),
-    ).resolves.toBeInstanceOf(SubjectCatalogueController);
-    expect(releaseRefusals(SubjectCatalogueController)).toEqual({
-      draft: 503,
-      publish: 503,
-      list: 503,
-    });
-    await app.close();
-  });
-
   it('admits the person the school named, inside the transaction, and refuses the drafter and an unnamed person', async () => {
     const { publish, versions, locksTakenInside, app } = await setup();
     await expect(publish(ADMIN, 'p-self')).rejects.toMatchObject({

@@ -492,9 +492,6 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
 // runtime import here); its spec holds the two equal.
 /** Wiring wave a2. Listing is not admission: nothing below is enabled. */
 const WAVE_A2_ACCEPTANCE: Readonly<Record<string, readonly string[]>> = {
-  'BP-INSTITUTION-MODEL-SEMANTICS-001': [
-    'BP-INSTITUTION-MODEL-SEMANTICS-AC-001',
-  ],
   'BP-TERTIARY-PROGRAMME-VERSION-001': ['BP-TERTIARY-PROGRAMME-VERSION-AC-001'],
   'BP-BLUEPRINT-0669-001': ['BP-BLUEPRINT-0669-AC-001'],
 };
@@ -580,40 +577,6 @@ const NAMED_PUBLISHES =
 const READ_ONLY = 'read-only; no record is changed by this read';
 
 const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
-  {
-    id: 'academic.subject_catalogue.draft',
-    binding: 'POST /api/v1/subject-catalogue/drafts',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'SCHOOL',
-    write: true,
-    data: 'TENANT_ACADEMIC_RECORD',
-    purpose: 'draft whether one school treats a subject as core',
-    duty: DRAFTER_NEVER_APPROVES,
-    view: 'the draft view only',
-  },
-  {
-    id: 'academic.subject_catalogue.publish',
-    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'SCHOOL',
-    write: true,
-    after: 'academic.subject_catalogue.draft',
-    data: 'TENANT_ACADEMIC_RECORD',
-    purpose: 'publish one drafted core-subject designation',
-    duty: NAMED_PUBLISHES,
-    view: 'the published version view only',
-  },
-  {
-    id: 'academic.subject_catalogue.draft_list',
-    binding: 'GET /api/v1/subject-catalogue/drafts',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'SCHOOL',
-    write: false,
-    data: 'TENANT_ACADEMIC_RECORD',
-    purpose: 'list the core-subject drafts of one school',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 drafts with their publication',
-  },
   {
     id: 'university.programme.draft',
     binding: 'POST /api/v1/university/programmes/drafts',

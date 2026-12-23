@@ -624,7 +624,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'billing/subject-catalogue.controller.ts assertSchool (leaf within the RolesGuard role scope, draft and list); publish: subject-catalogue.service.ts draft found by tenant + leaf, then the school-named approver for that leaf on the writing transaction',
+        'billing/subject-catalogue.service.ts SubjectCatalogueService.publish finds the draft by tenant + leaf and asks the school-named approver of that leaf on the writing transaction; no route mounts this DTO (the subject-catalogue routes are not mounted)',
     },
   'boarding/dto/boarding-leave-policy.dto.ts::ConfigureLeavePolicyDto.organization_id':
     {

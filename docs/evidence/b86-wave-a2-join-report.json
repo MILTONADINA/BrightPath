@@ -17,11 +17,12 @@
     "three closed-class tables registered after independent review (the intent table only at repair commit 358f7d1766)",
     "catalogue pins: G5.5, FR-007, separation of duty, G3.4 census; all operations disabled",
     "removed the schema-variant and jurisdiction-profile controllers, their 8 catalogue entries and route specs (CTO ruling under owner order O84); services, DTOs, tables and service tests stay; 16 operations remain, all disabled",
-    "eleven authority rows (sixteen written, five removed with the legal-hold routes) (INV-TENANCY-099) in common/tenancy/G3.3.wave-a2-rows.spec-helper.ts, commit 057dbcd370",
+    "eight authority rows (sixteen written, eight removed with the legal-hold and subject-catalogue routes) (INV-TENANCY-099) in common/tenancy/G3.3.wave-a2-rows.spec-helper.ts, commit 057dbcd370",
     "every wave page bound stated as a top-level take (required check: unbounded findMany)",
     "the nine wave migrations renamed to 20261223214400..215200, after dev newest (gate 69)",
-    "G3.3 scope census composes 122 (approver routes) plus eleven = 133; G3.4 pins 190 operations, 335 tables",
-    "legal-hold routes left unmounted and their five entries removed (commit 764e0a1fdc): no borrowed requirement id (CTO ruling)"
+    "G3.3 scope census composes 122 (approver routes) plus eight = 130; G3.4 pins 187 operations, 333 tables",
+    "legal-hold routes left unmounted and their five entries removed (commit 764e0a1fdc): no borrowed requirement id (CTO ruling)",
+    "subject-catalogue routes unmounted and their three entries removed (CTO ruling)"
   ],
   "corrections": [
     "commit 3f3a869de5 says '13 entries NO_MODE (with the two existing keys of the diff)': the census listed eleven routes; thirteen was the diff line count"
@@ -69,5 +70,21 @@
       "route describe block of locale-policy-legal-hold.spec.ts"
     ],
     "restore_from": "the parent of commit 764e0a1fdc"
+  },
+  "subject_catalogue": "not mounted: a draft route decided by a role label cannot be used by anyone on the operator chain, so mounting it only adds label-gated surface; the piece that gives draft and list a stored holder mounts them (publish with them), with its own verdict",
+  "programme_reads_and_draft": "no stored source grants university.curriculum_rule.version or .read, so nobody is admitted to programme draft, draft list or list on dev.",
+  "removed_subject_catalogue_routes": {
+    "operation_ids": [
+      "academic.subject_catalogue.draft",
+      "academic.subject_catalogue.publish",
+      "academic.subject_catalogue.draft_list"
+    ],
+    "files": [
+      "backend/src/billing/subject-catalogue.controller.ts (deleted: the release-catalogue check refuses a controller file no module registers)",
+      "backend/src/billing/subject-catalogue.controller.spec.ts",
+      "registration in billing.module.ts"
+    ],
+    "kept": "service, ports, DTOs, tables, service and wiring specs",
+    "restore_from": "the parent of the removal commit"
   }
 }

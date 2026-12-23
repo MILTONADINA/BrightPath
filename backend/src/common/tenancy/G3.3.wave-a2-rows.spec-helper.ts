@@ -1,6 +1,6 @@
 /**
- * INV-TENANCY-099: rows of the wiring wave a2 operations (subject catalogue,
- * academic programmes, participation definitions). Each scenario
+ * INV-TENANCY-099: rows of the wiring wave a2 operations (academic programmes,
+ * participation definitions). Each scenario
  * runs the real route guard and the real controller, service and named
  * approver check over doubles that apply the where the backend sends. Another
  * school's and another tenant's records are planted beside the caller's, so a
@@ -20,12 +20,7 @@ import {
 import { approverOperation } from '../../approver-grants/approver-families';
 import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
 import { ParticipationDefinitionLifecycleModule } from '../../analytics/participation-definition-lifecycle.module';
-import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
-import { table } from '../../auth/role-grants/role-grants.spec-helper';
-import { BillingModule } from '../../billing/billing.module';
-import { SubjectCatalogueController } from '../../billing/subject-catalogue.controller';
-import { catalogueDb } from '../../billing/subject-catalogue.spec-helper';
 import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
 import { programmeDb } from '../../institution-rules/academic-programme.spec-helper';
 import {
@@ -44,7 +39,6 @@ import {
 } from '../testing/app-module-routes.spec-helper';
 import {
   fromModule,
-  liveSnapshotPrisma,
   reflector,
   requireGuard,
   requireHandler,
@@ -80,8 +74,6 @@ const nameOf = (id: unknown): string =>
   EVERY.find((whose) => IDS[whose] === id || HELD_IDS[whose] === id) ?? 'new';
 const schoolName = (id: unknown): string =>
   id === SCHOOL ? 'own-school' : 'OTHER-SCHOOL';
-const tenantName = (id: unknown): string =>
-  id === TENANT ? 'own-tenant' : 'OTHER-TENANT';
 const listed = (rows: readonly { id?: unknown }[]): string =>
   `ADMIT:${rows.map((row) => nameOf(row.id)).join(',')}`;
 
@@ -207,139 +199,6 @@ const keyed = (call: Call) => ({
 });
 
 const authored = (call: Call) => (call.ownWork ? call.principal.sub : ADMIN);
-
-// ---------------------------------------------------------- subject catalogue
-async function subjectDatabase(call: Call) {
-  const catalogue = await catalogueDb({
-    organizations: [],
-    subjects: [{ id: 's1', tenant_id: TENANT, code: 'MATH', is_active: true }],
-    subject_catalogue_drafts: EVERY.map((whose) => ({
-      id: IDS[whose],
-      tenant_id: OWNERS[whose].tenant,
-      organization_id: OWNERS[whose].school,
-      subject_code: 'MATH',
-      is_core: true,
-      base_version: 0,
-      reason: 'synthetic test record',
-      drafted_by: authored(call),
-      created_at: new Date('2026-12-01T00:00:00Z'),
-    })),
-  });
-  const approvers = approversOf('academic.subject_catalogue', call);
-  const memory = memoryDb();
-  return withTransaction({
-    ...catalogue.client,
-    ...approvers.db,
-    audit_facts: memory.db.audit_facts,
-  });
-}
-
-/** The real RolesGuard: the school scope comes from live user_roles rows. */
-async function roleScope(route: CompiledRoute, call: Call) {
-  const role = reflector.getAllAndOverride<string[]>(ROLES_KEY, [
-    route.handler,
-  ])?.[0];
-  // The second row names another tenant's school: only the service's tenant
-  // predicate on the school keeps a draft out of it.
-  const rows = call.revoked
-    ? []
-    : [SCHOOL, FOREIGN_SCHOOL].map((organization_id) => ({
-        user_id: PERSON,
-        tenant_id: TENANT,
-        role,
-        organization_id,
-      }));
-  // The session reads as the caller's own tenant; the role row lives in TENANT.
-  const prisma = liveSnapshotPrisma(call.principal.tenant_id, {
-    user_roles: table(rows, []),
-    organizations: world().db.organizations,
-    schools: table([], []),
-  });
-  const guard = await fromModule(RolesGuard, prisma);
-  const req = keyed(call) as ReturnType<typeof keyed> & {
-    organizationScope?: { tenantWide: boolean; organizationIds: string[] };
-  };
-  if (!(await guard.canActivate(routeContext(route, req))))
-    throw new HttpException('refused', 403);
-  return req;
-}
-
-const SUBJECT_METHODS = ['draft', 'publish', 'list'] as const;
-
-async function runSubject(route: CompiledRoute, call: Call) {
-  const req = await roleScope(route, call);
-  const catalogue = await controllerOf(
-    BillingModule,
-    SubjectCatalogueController,
-    await subjectDatabase(call),
-    call.principal,
-  );
-  const school = { organization_id: call.school };
-  switch (route.handler.name) {
-    case 'draft': {
-      const row = await catalogue.draft(req, {
-        ...school,
-        subject_code: 'MATH',
-        is_core: true,
-        base_version: 0,
-        reason: 'synthetic test record',
-      });
-      return `ADMIT:${schoolName(row.organization_id)}/${tenantName(row.tenant_id)}`;
-    }
-    case 'publish': {
-      const version = await catalogue.publish(req, IDS[call.record], school);
-      return `ADMIT:version-${version.version}`;
-    }
-    default:
-      return listed((await catalogue.list(req, school)).data);
-  }
-}
-
-/**
- * RolesGuard plus the controller's own school assertion on draft and list;
- * publication asks the school-named approver on the writing transaction.
- */
-export const proveWaveSubjectCatalogue: Prover = async (route) => {
-  requireGuard(route, RolesGuard);
-  requireHandler(route, SubjectCatalogueController, ...SUBJECT_METHODS);
-  const method = route.handler.name as (typeof SUBJECT_METHODS)[number];
-  const approval = method === 'publish';
-  const extra: Record<string, Partial<Call>> = approval
-    ? APPROVAL_SCENARIOS
-    : method === 'draft'
-      ? { foreignSchool: { school: FOREIGN_SCHOOL } }
-      : {};
-  const actual = await scenarios(extra, (call) => runSubject(route, call));
-  const own = {
-    draft: 'ADMIT:own-school/own-tenant',
-    publish: 'ADMIT:version-1',
-    list: 'ADMIT:mine',
-  }[method];
-  const hidden = '404 SUBJECT_CATALOGUE_DRAFT_NOT_FOUND';
-  const notNamed = '403 SUBJECT_CATALOGUE_APPROVER_REQUIRED';
-  const expected: Record<string, string> = approval
-    ? {
-        positive: own,
-        siblingSchool: hidden,
-        foreignTenant: hidden,
-        impersonated: notNamed,
-        afterRevocation: notNamed,
-        siblingRecord: hidden,
-        foreignRecord: hidden,
-        unnamedPerson: notNamed,
-        ownWork: '403 SUBJECT_CATALOGUE_SELF_PUBLISH_REFUSED',
-      }
-    : {
-        positive: own,
-        siblingSchool: '403',
-        foreignTenant: `403 ${ErrorCode.OPERATION_NOT_PERMITTED}`,
-        impersonated: own,
-        afterRevocation: `403 ${ErrorCode.OPERATION_NOT_PERMITTED}`,
-      };
-  if (method === 'draft')
-    expected.foreignSchool = '404 SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND';
-  return { actual, expected };
-};
 
 // ------------------------------------------------------- academic programmes
 const DEPARTMENT: Readonly<Record<Whose, string>> = {

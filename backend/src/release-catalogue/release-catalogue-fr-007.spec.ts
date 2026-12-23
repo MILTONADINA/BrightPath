@@ -283,12 +283,7 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
-  // Wiring wave a2: eleven immutable bindings, all disabled.
-  'academic.subject_catalogue.draft': 'POST /api/v1/subject-catalogue/drafts',
-  'academic.subject_catalogue.publish':
-    'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
-  'academic.subject_catalogue.draft_list':
-    'GET /api/v1/subject-catalogue/drafts',
+  // Wiring wave a2: eight immutable bindings, all disabled.
   'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
   'university.programme.publish':
     'POST /api/v1/university/programmes/drafts/:draftId/publish',

@@ -65,8 +65,8 @@
     },
     {
       "criterion": "Six-point bar",
-      "result": "1 to 5 hold. 6 holds only once feature/cohort-derives-class-20261223 is joined.",
-      "evidence": "1: real routes and the routed screen. 2: stored grant through the real guard. 3: BP-ACADEMIC-ASSIGNMENT-001. 4: the school administrator grant of the operator chain carries it (first-school-role.catalogue.ts:208). 5: sidebar entry 'Teaching Assignments' (useRoleNavigation/nav-bound-screens.ts) bound to the same id. 6: on edb1da921a the only writer that creates a class section is POST /classes (classes/class-scoped-write.helper.ts:29), behind RolesGuard role labels (classes.controller.ts:31-35), so a grant-only school has no section to name a teacher for. The grant-gated producer is publishing a cohort (BP-ACADEMIC-COHORT-001) on feature/cohort-derives-class-20261223 (55a31414), academic-cohort-class-derive.helper.ts; that branch is not in this head, was not judged here, and its values leave class_teacher_id alone."
+      "result": "1 to 5 hold. 6 does NOT hold on this head: it waits on two separate pieces, neither joined nor accepted.",
+      "evidence": "1: real routes and the routed screen. 2: stored grant through the real guard. 3: BP-ACADEMIC-ASSIGNMENT-001. 4: the school administrator grant of the operator chain carries it (first-school-role.catalogue.ts:208). 5: sidebar entry 'Teaching Assignments' (useRoleNavigation/nav-bound-screens.ts) bound to the same id. 6, section: on edb1da921a the only writer that creates a class section is POST /classes (classes/class-scoped-write.helper.ts:29), behind RolesGuard role labels (classes.controller.ts:31-35), so a grant-only school has no section to name a teacher for. The grant-gated producer is publishing a cohort (BP-ACADEMIC-COHORT-001) on feature/cohort-derives-class-20261223; its cloud verdict is FIX at e287477774 (one stale spec) and the branch has since moved to 55a31414, which that verdict does not judge. Its values leave class_teacher_id alone. 6, staff record: the person named needs a live staff row, and the staff and staff-import write routes on this head are behind role labels (staff/staff.controller.ts:44, misc/misc-staff-import.controller.ts:43). The grant-gated producer is feature/hire-existing-member-r2-20261223; its cloud verdict is FIX at ccd17b29b8 (six-point 5) and its later head 0f5a82febd was not judged in that report. Neither piece was judged here."
     }
   ],
   "findings": [],
@@ -74,7 +74,7 @@
     "1. LOW now, a school boundary if the data ever exists: a section whose class is in school A and programme in school B passes the school check for both (class-teacher-write.helper.ts:39). The import route admits a school B grant through the programme (misc-staff-assignment-write.helper.ts:23-35) and then writes as school A, taken from the class first (:66-67), without checking A is granted. No product route writes class_sections.program_id, so it was not reached; by reading, not run. Fix: take the school class-first everywhere and require it to be in scope.",
     "2. MEDIUM, portal, by reading: pick a person, Cancel, Choose again. staffId is kept (ClassTeachersPanel.tsx:132) while the remounted picker is empty (AssignmentChoices.tsx:41 and :55), so 'Save class teacher' stays enabled (:129) and saves a person not shown on screen. Fix: Cancel clears staffId and takes a new assign intent; add that case to class-teachers.test.tsx.",
     "3. LOW, portal, by reading: the row label joins class and section names (ClassTeachersPanel.tsx:40). POST /classes names the section '<class> - Stream A' and a cohort-derived section has the class's own name, so the class name shows twice.",
-    "4. LOW, portal, by reading: a failed section read shows the server's notice with no retry (ClassTeachersPanel.tsx:62). After a lost response, the kept intent can replay an old answer after someone else changed the teacher: the screen reports success and nothing is written.",
+    "4. LOW, portal, by reading: a failed section read shows the server's notice with no retry (ClassTeachersPanel.tsx:62).",
     "5. LOW: two concurrent writes can both record the same previous_staff_id in the audit fact; the section read takes no row lock.",
     "6. Outside this diff: attendance matches the teacher's staff row on deleted_at only (attendance/attendance-grant-cohort.helper.ts, teacherAssignedToCohort), so ended employment does not by itself end class teacher access while the teacher grant stands.",
     "7. A two-school administrator acts only at the profile school (attendance-configured-session-read.helper.ts:37); there is no school choice on these routes.",
@@ -84,6 +84,6 @@
     "Paging census, G3.6, admission census and check-release-catalogue known reds were not run.",
     "role-grant-rebinding.spec.ts and tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts, which mention the old route, were not run.",
     "No database run: the in-memory world proves the predicates, not Postgres constraints. No browser run.",
-    "feature/cohort-derives-class-20261223 was read only for six-point 6."
+    "feature/cohort-derives-class-20261223 and feature/hire-existing-member-r2-20261223 were read only for six-point 6."
   ]
 }

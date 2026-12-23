@@ -14,9 +14,9 @@ import {
 import {
   AssessmentReadCaller,
   AssessmentReadFilters,
-  assertAssessmentReadable,
   findReadableAssessments,
 } from './assessment-read.helper';
+import { assertAssessmentByIdReadable } from './assessment-teacher-grant-read.helper';
 
 const ASSESSMENT_INCLUDE = {
   classes: { select: { id: true, name: true } },
@@ -112,11 +112,11 @@ export class AssessmentsService {
   }
 
   async findOne(id: string, tenantId: string, caller?: AssessmentReadCaller) {
-    if (caller) {
-      await assertAssessmentReadable(this.prisma, id, tenantId, caller);
-    }
+    const where = caller
+      ? await assertAssessmentByIdReadable(this.prisma, id, tenantId, caller)
+      : { id, tenant_id: tenantId };
     const assessment = await this.prisma.assessments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where,
       include: {
         classes: { select: { name: true, capacity: true } },
         subjects: { select: { name: true, code: true } },

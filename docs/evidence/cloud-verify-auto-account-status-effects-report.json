@@ -1,0 +1,162 @@
+{
+  "verdict": "FIX",
+  "head": "eb0b64aed6c078e02ea57ed14e9bf20c16b727d5",
+  "head_note": "The brief pins eb0b64ae. The remote feature branch is now at b6977d0f, one commit later, touching only docs/evidence/account-status-effects-report.json and account-status-effects-spec.md. This branch was cut from eb0b64ae (git rev-parse HEAD printed it) and this verdict covers eb0b64ae only.",
+  "summary": "The builder's tests pass and most guards are load-bearing, but three defects in the effect function were reproduced on the full migration chain, and it adds a cross-tenant read that INV-TENANCY-001 does not sanction. Nothing is reachable over HTTP today: the route refuses every allowed edge and the production edge table is empty. FIX rather than REJECT: the one-transaction approach is sound, no tenant's row or effect crosses a tenant boundary, nothing is admitted, and each defect can be repaired in a further round.",
+  "findings": [
+    {
+      "file": "backend/src/identity/identity-account-status-transition.helper.ts",
+      "line": 119,
+      "clause": "Builder AC4; verifier check 5; feature-21 'restricted/compromised states cannot self-reactivate'",
+      "severity": "high",
+      "command": "probe P3 (see probe_method): a restricted admin calls applyAccountStatusTransition(restricted -> active) on itself, writing its own id without hyphens, then in braces",
+      "last_line": "P3 SELF restricted -> active, own id written as no hyphens | APPLIED ... stored status now: active",
+      "what": "The self-reactivation rule compares two caller strings (actorId === subjectId, line 150), only lower-cased. PostgreSQL accepts other spellings of the same uuid, so both forms passed the rule and reactivated the account; the canonical spelling was refused. The profile read (line 135) does not select id. The builder's upper-case fix covers one spelling only. Not reachable over HTTP today: the method is unrouted, ParseUUIDPipe refuses both forms (checked), and the routed path compares the stored id. Repair: select id, and use the stored id for the self check, locks, digest and every effect."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.helper.ts",
+      "line": 150,
+      "clause": "Verifier check 5 'Nobody acts on themselves'; standing answer A2",
+      "severity": "high",
+      "command": "probe P2: actor and subject are the same account",
+      "last_line": "P2 SELF closed -> active | APPLIED ... stored status now: active",
+      "what": "Self changes are refused only for restricted or compromised -> active. Applied under the test table: active -> suspended, active -> closed, pending -> active, restricted -> suspended, suspended -> active, closed -> active. The builder records this as a pick, and the spec test at identity-account-status-transition.spec.ts:268 relies on it. A pending or closed account is not in DISABLED_PROFILE_STATUSES (account-access-status.ts:11), so it can still call the API and could activate itself once a table holds those edges and the route delegates. Repair: refuse actor == subject (stored id) for every edge, or get an owner decision that states which self edges are allowed."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 95,
+      "clause": "Builder AC2/AC3 (an allowed edge changes the account and ends its sessions); verifier check 6",
+      "severity": "high",
+      "command": "probe P1: the subject holds a canonical SCHOOL role grant in the actor's own tenant; actor is a tenant-wide admin; to_status compromised",
+      "last_line": "P1 ... canonical grant finance_approver | REFUSED BadRequestException status=400 response={\"message\":\"Unknown role: finance_approver\"} | stored status now: active",
+      "what": "access_grants.role is its own closed vocabulary (migration 20261117200000). school_administrator, finance_preparer and finance_approver are not APP_ROLES, so assertActorCanMutateRole throws 400. Those accounts cannot be suspended, marked compromised or changed at all (only 'teacher' works): the most sensitive accounts cannot be contained. The refusal is not a stable domain code and tells the actor the subject's role. No test uses a canonical role value. Repair: judge canonical grants through the canonical catalogue's own grantor rules, with a stable refusal, and add PGlite cases for each role value. Once fixed, decide whether suspending the last school_administrator needs the guard that revocation has (role-grant-revoke.helper.ts:72)."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 34,
+      "clause": "INV-TENANCY-001, closed class IDENTITY_LIFECYCLE ('Only these four flows qualify; the class remains closed') and its condition 1",
+      "severity": "high",
+      "command": "read PLATFORM_INVARIANTS_SPEC.md:2371-2436; node scripts/check-tenancy-invariants.mjs",
+      "last_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9292 tenant-scoped calls scanned",
+      "what": "grantsEverywhere is a new, fifth cross-tenant read that labels itself IDENTITY_LIFECYCLE. It is not one of the four named flows, is not in scripts/tenancy-identity-lifecycle-allowlist.json, and its result selects the response (assertNoReachElsewhere: EDGE_FORBIDDEN instead of success), which condition 1 forbids for this class. The builder's report says a Prisma version was flagged as new debt and the read was then written as raw SQL, which gate [91] does not judge; the green checker therefore does not cover it. The builder disclosed this as REVIEW FIRST. My review: the protective aim is right and only booleans leave other tenants, but it cannot merge on a comment. Repair: the invariant's owner amends the clause (naming this flow and its response rule) with a pinned allowlist entry, or the design changes. With the empty table both refusals are identical, so there is no live oracle."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-effects.helper.ts",
+      "line": 77,
+      "clause": "Builder AC3 (session fence; feature 42 FR-015 provider logout reconciled)",
+      "severity": "medium",
+      "command": "probe P5: admin suspends another account with its id written without hyphens",
+      "last_line": "P5 drain parse | REFUSED PROVIDER_SESSION_REVOKE_FAILED (the provider sessions are never revoked)",
+      "what": "Same root cause as the first finding. The change applies, but the owed provider revoke is queued with the non-canonical id, and parseOwedProviderRevoke (provider-session-revoke-owed.helper.ts) rejects that payload, so the drain can never end the provider sessions. The membership lock key also differs per spelling, so it no longer serializes with deprovision. Unrouted; the same stored-id repair fixes it."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 121,
+      "clause": "Verifier check 2 (remove one predicate and a test fails); AC9",
+      "severity": "medium",
+      "command": "mutants A5, A6, A7: neutralise the tenant predicate at line 121, line 126, or the profile join at line 125, one at a time; run the four covering suites",
+      "last_line": "A6 owner SQL: successor branch loses tenant | SURVIVED all four suites",
+      "what": "None of the three tenant predicates of the last-active-owner query is covered. The unit fake re-implements this SQL in JavaScript (spec-helper isLastActiveOwner), and the PGlite seed has no owner in the second tenant. Without line 126's predicate another tenant's active owner would count as a successor. Repair: a PGlite case with an active owner only in the other tenant."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 76,
+      "clause": "AC7 'the actor acts only on an account inside their own authority'",
+      "severity": "low",
+      "command": "probe P4: the actor's only authority is a canonical school_administrator grant",
+      "last_line": "P4 grant-only school administrator suspends a teacher | REFUSED ForbiddenException status=403",
+      "what": "The actor's authority is read from user_roles only, so an invited, grant-only school administrator is refused. Fail-closed."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 77,
+      "clause": "INV-TENANCY-002 (capability and school come from the same row)",
+      "severity": "low",
+      "command": "by reading only; not executed (the capability grant table is empty)",
+      "last_line": "",
+      "what": "School scope comes from every user-administration role row, not from the rows whose role holds account.status.transition. After OWNER-GRANT-001, a capability granted to one of those roles in school B could be used on school A through a different administration role there. Latent."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.helper.ts",
+      "line": 60,
+      "clause": "AC8; comment 'so authority cannot move under us'",
+      "severity": "low",
+      "command": "grep -rn brightpath-user-role-membership backend/src",
+      "last_line": "only users/user-role-membership-transaction.helper.ts and this helper take the key",
+      "what": "The canonical role-grant issuer does not take this lock, and a grant in another tenant uses a different key, so a grant issued at the same moment is not serialized with the reach check. The comment overstates the protection."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-check.helper.ts",
+      "line": 87,
+      "clause": "Verifier check 2 (school predicate where one applies); spec '404 uniform for an id outside the caller's scope'",
+      "severity": "low",
+      "command": "by reading; same behaviour as the base service",
+      "last_line": "",
+      "what": "The routed refusal path reads by tenant only, so a school-scoped admin gets EDGE_FORBIDDEN, not the uniform not-found, for another school's account. Pre-existing."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.helper.ts",
+      "line": 91,
+      "clause": "Verifier check 7 (no cast)",
+      "severity": "low",
+      "command": "git diff -U0 584e3b74...eb0b64ae -- backend | grep -nE \"as never|as any|as unknown|as Record|as AccountStatus|eslint-disable|@ts-ignore|skip|only|todo\"",
+      "last_line": "new IdentityAccountService(world.prisma as never, undefined, edges);",
+      "what": "Product code casts the stored audit JSON (lines 91, 97, 98) without checking it; test support uses 'as never'. No suppression, skip, weakened test or lowered baseline."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.helper.ts",
+      "line": 118,
+      "clause": "Verifier check 1 (every guard is proven)",
+      "severity": "low",
+      "command": "mutants T11 (actor lower-casing), A2 (other-tenant organization_id and role returned), A8 (revoked grants counted)",
+      "last_line": "T11 no lower-casing of actor | SURVIVED all four suites",
+      "what": "Three behaviours have no test: the actor-id case fold, the claim that no other tenant's school or role is read back, and the exclusion of revoked grants."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.helper.ts",
+      "line": 112,
+      "clause": "AC6 'the closed reason code, no free text'",
+      "severity": "low",
+      "command": "by reading",
+      "last_line": "",
+      "what": "reason_code is a pattern, not a closed list, so any 64-character snake_case text, including a name, reaches the audit row. The builder asks the owner about this."
+    }
+  ],
+  "criteria": [
+    { "id": "check-1 each AC test fails without the change", "result": "FAIL", "proof": "AC4 is violated (finding 1). For the rest see the AC rows." },
+    { "id": "AC1", "result": "PASS", "proof": "mutant K1 (non-empty production binding): 2 failed, 55 passed" },
+    { "id": "AC2", "result": "PASS", "proof": "mutants T1, T2, T3 red; canonical-grant subjects excepted (finding 3)" },
+    { "id": "AC3", "result": "PASS", "proof": "mutants T13, E1-E5 red; PGlite proves other principals untouched. See finding 5" },
+    { "id": "AC4", "result": "FAIL", "proof": "probe P3; mutants C5, C1, T1 are red, but the tests only try the upper-case spelling" },
+    { "id": "AC5", "result": "PASS", "proof": "mutants T4, T5, T6, T16 red; concurrency not exercised" },
+    { "id": "AC6", "result": "PASS", "proof": "mutants T15, E7, E8 red; see the reason_code finding" },
+    { "id": "AC7", "result": "FAIL", "proof": "mutants A3, A4 red, but findings 3 and 7" },
+    { "id": "AC8", "result": "PASS", "proof": "mutants T9, A1 red; PGlite canonical and legacy grant cases; see finding 4 for how it reads" },
+    { "id": "AC9", "result": "PASS", "proof": "mutants T7, T8 red; predicates untested (finding 6)" },
+    { "id": "AC10", "result": "PASS", "proof": "mutants T14, E6, E9 red" },
+    { "id": "AC11", "result": "PASS", "proof": "mutant S1 (route performs the edge): 1 failed, 56 passed" },
+    { "id": "check-2 tenant and school predicates", "result": "FAIL", "proof": "T1, T2, T4, C1, A1, E6 red; A5, A6, A7 survive (finding 6)" },
+    { "id": "check-3 a role name grants nothing", "result": "PASS", "proof": "capability is required first (C4 red) and its grant table is empty; role labels only narrow. See the latent INV-TENANCY-002 finding" },
+    { "id": "check-4 unbound or erroring source refuses", "result": "PASS", "proof": "unbound token defaults to the empty constant; read and write errors propagate and roll back (E8 red, PGlite audit-failure case)" },
+    { "id": "check-5 nobody acts on themselves, on database ids", "result": "FAIL", "proof": "findings 1 and 2" },
+    { "id": "check-6 stable codes, no protected identifier", "result": "FAIL", "proof": "'Unknown role: <role>' 400 (finding 3)" },
+    { "id": "check-7 no cast, suppression, skip or lowered floor", "result": "FAIL", "proof": "casts only (low)" },
+    { "id": "check-8 nothing admitted or enabled", "result": "PASS", "proof": "git diff --name-status: identity files and two evidence docs; C3 (release gate off) red" },
+    { "id": "check-9 additive migrations, no stored row moved", "result": "PASS", "proof": "no migration and no schema change in the diff" },
+    { "id": "check-10 inside the Lane", "result": "PASS", "proof": "13 files, all matching the builder's Lane; identity-account.service.ts is 194 lines (cap 200)" }
+  ],
+  "confirmed_builder_claims": [
+    "identity-account-status-transition.spec.ts 57/57; identity-account-status.pglite.repo-contract 12/12; identity-account.service.spec.ts 13/13; identity-feature-21-account-rows.spec.ts 15/15",
+    "10 other specs that import changed files pass",
+    "backend tsc --noEmit --incremental false exit 0; eslint exit 0 on the 10 changed .ts files; tenancy 114 current / 114 recorded",
+    "No existing test was modified"
+  ],
+  "probe_method": "A script outside the repository built from the committed identity-account-status.pglite-runner.cjs: its client() and seed() over the whole migration chain (PGlite), with new cases calling applyAccountStatusTransition and the runner's every-edge test table. P1-P5 are those cases. The mutants were applied one at a time and each file restored byte for byte; git status --porcelain was empty after each batch. Suites per mutant, stopping at the first red: transition.spec, identity-account.service.spec, account-rows.spec, PGlite repo-contract. 40 mutants; 34 red, 6 survived (T11, A2, A5, A6, A7, A8); none was a load failure.",
+  "not_done": [
+    "No real PostgreSQL server, Docker canonical verification or scripts/run-r124-finance-postgres-regression.sh",
+    "Lock contention and concurrent transitions: PGlite has one connection",
+    "A native-bound session ended by this transition was not exercised",
+    "Full backend suite, the builder's identity-module 908/908 claim, coverage figures, security inventories, semgrep and the gate script were not re-run",
+    "Nothing hosted or staging was contacted"
+  ]
+}

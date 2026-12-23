@@ -8,19 +8,8 @@
     "connecting_lines_commit": "wiring(wave-c1): connecting lines (the last commit: app.module.ts one import and one element; release-catalogue.entries.ts the 16 literal entries)",
     "why_the_shared_catalogue_holds_literals": "scripts/check-release-catalogue.mjs (loadCatalogueEntries) evaluates the shared file with every runtime import refused, so a spread of the fragment cannot pass. fragments/wave-c1.entries.spec.ts fails if the two ever differ. When waves meet, keep each wave's literal block."
   },
-  "blocks_a_green_merge_until_decided": {
-    "migration_review_policy_missing": {
-      "check": "node scripts/check-migration-review.mjs",
-      "why_not_done": "the round's lane allows comment lines only in migrations",
-      "statements_proved_to_clear_it": [
-        "20261222211000: CREATE POLICY tvet_producer_submissions_no_client ON public.tvet_producer_submissions FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);",
-        "20261222211000: CREATE POLICY tvet_producer_reviews_no_client ON public.tvet_producer_reviews FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);",
-        "20261223201000: CREATE POLICY competency_assessor_qualification_withdrawals_no_client ON public.competency_assessor_qualification_withdrawals FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);",
-        "20261223201000: CREATE POLICY tvet_placement_record_versions_no_client ON public.tvet_placement_record_versions FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);"
-      ],
-      "place": "before each file's COMMIT",
-      "proof": "with the four statements added temporarily: PASS: migration review - 961 reviewed tables, 0 baselined findings; the files were then restored"
-    }
+  "resolved_blockers": {
+    "migration_review_policy_missing": "authorised by the CTO at 21:42 CST: four deny-all CREATE POLICY statements added to 20261222211000 and 20261223201000 (neither is on dev or on the batch base). check-migration-review and check-migration-rls pass; not applied to a real PostgreSQL"
   },
   "regenerate_once_per_batch": [
     "backend/operation-catalogue.json (16 new backend routes; check-release-catalogue.mjs then reports failures=0 unmapped_new=0; until then it reports 16 UNRECOGNIZED_BINDING)",

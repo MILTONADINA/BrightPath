@@ -1,7 +1,7 @@
 {
-  "verdict_line": "PARTIAL. AC1 to AC6 and the wave's own wiring are done; the wave cannot merge alone until the CTO allows four CREATE POLICY statements (migration review) and the joiner regenerates the operation inventory and moves the pins listed in the owner list.",
-  "verdict": "PARTIAL",
-  "head": "a docs-only commit that follows 'wiring(wave-c1): connecting lines' (d86535daad); no code differs between the two, and the two shared files change only in d86535daad",
+  "verdict_line": "READY TO JOIN. AC1 to AC6, the migration comments and policies and the wave's own wiring are done; censuses and pins stay red until the joiner regenerates the inventories and moves the pins listed in the owner list.",
+  "verdict": "READY TO JOIN",
+  "head": "the commit 'fix(migrations): deny client access to the four new TVET tables', after 'wiring(wave-c1): connecting lines' (d86535daad); the two shared files change only in d86535daad",
   "standing_answers_applied": ["A2", "A6"],
   "spec_map": [
     {
@@ -136,7 +136,13 @@
     { "command": "node --test check-release-authority-readiness and check-flutter-release-calls tests", "last_line": "exit 0" },
     { "command": "node scripts/check-flutter-release-calls.mjs --check", "last_line": "89 operations; 13 catalogued; 76 uncatalogued (remain refused); exit 0" },
     { "command": "node scripts/check-edge-control-plane-rows.mjs", "last_line": "checked=74 failures=0" },
-    { "command": "node scripts/check-release-authority-readiness.mjs", "last_line": "PASS (release security verdict BLOCKED, fail-closed)" }
+    { "command": "node scripts/check-release-authority-readiness.mjs", "last_line": "PASS (release security verdict BLOCKED, fail-closed)" },
+    { "command": "node scripts/check-migration-review.mjs", "last_line": "PASS: migration review - 961 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks" },
+    { "command": "node scripts/check-migration-rls.mjs", "last_line": "PASS: migration RLS lint — 1472 public tables in 743 migrations, 123 control-plane exemptions, 0 baselined violations" },
+    { "command": "node scripts/check-grant-before-rls.mjs", "last_line": "PASS: 743 migrations replayed; 1479 public tables, 1938 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)" },
+    { "command": "node scripts/check-migration-only-ddl.mjs", "last_line": "PASS: 14643 executable sources contain no direct schema/privilege execution bypass" },
+    { "command": "node scripts/check-migration-order.mjs --base origin/dev", "last_line": "check-migration-order: PASS (743 migrations at HEAD, 9 added vs merge base, base newest 20261216003252)" },
+    { "command": "node scripts/check-tenancy-invariants.mjs (rerun on the changed migrations)", "last_line": "114 current / 114 recorded identities" }
   ],
   "commits": [
     "a1b0a5b98f fix(errors): scope the school id to the invite-and-name refusal codes",
@@ -145,7 +151,8 @@
     "e3ea1ca454 feat(wiring): aggregate module and catalogue fragment for wave c1",
     "1350205cde docs(evidence): wave c1 round 2 report, owner list and criteria map",
     "d86535daad wiring(wave-c1): connecting lines",
-    "then one docs commit correcting this report and the owner list"
+    "2e09297135 docs(evidence): complete the wave c1 red list and joiner measurements",
+    "then 'fix(migrations): deny client access to the four new TVET tables' (four policy lines and this update)"
   ],
   "verify": {
     "overall": "INDETERMINATE",
@@ -159,7 +166,6 @@
     { "check": "common/tenancy/G3.3.first-half-operations.spec.ts (8 tests)", "cause": "the first half is floor(N/2) of the catalogue, so the 16 entries move 8 operations of other modules into it", "red_on_batch_head": "no by construction (green before the catalogue entries); not run there" },
     { "check": "common/tenancy/G3.3.catalogue-scope-census.spec.ts (2 tests)", "cause": "119 -> 124 routes, and five approve, review and publish routes need a decider kind for the in-handler named-approver check", "red_on_batch_head": "no by construction; not run there" },
     { "check": "common/validation/G3.6.release-route-validation-census.spec.ts (1 test)", "cause": "openapi.json not regenerated: 16 bindings unresolved", "red_on_batch_head": "no by construction; not run there" },
-    { "check": "node scripts/check-migration-review.mjs", "cause": "POLICY_MISSING on four wave c1 tables; the lane allows comment lines only", "red_on_batch_head": "no by construction (the tables are the wave's); not run there", "blocks": true },
     { "check": "node scripts/check-release-catalogue.mjs", "cause": "16 UNRECOGNIZED_BINDING: backend/operation-catalogue.json not regenerated", "red_on_batch_head": "no by construction; not run there" },
     { "check": "node scripts/generate-operation-catalogue.mjs --check", "cause": "STALE: the 16 new routes", "red_on_batch_head": "no by construction; not run there" },
     { "check": "supabase/migrations/tests/preflight_g3_4_*.test.mjs (3 tests)", "cause": "the census reads the committed operation inventory (POST /api/v1/tvet/assessor-qualification-requests 0 !== 1); after regeneration the operation pin moves 176 -> 192 and the table pin and domains must be measured", "red_on_batch_head": "no by construction; not run there" },
@@ -174,7 +180,7 @@
   "criteria_map_file": "docs/evidence/b86-wave-c1-criteria-map.json",
   "for_the_wiring_owner": "see docs/evidence/b86-wave-c1-owner-list.json",
   "not_done": [
-    "Four CREATE POLICY statements (statements and proof in the owner list)",
+    "The four new policy statements are not applied to a real PostgreSQL (static checks only)",
     "Pins, baselines, census counts, OpenAPI, clients and inventories (the joiner's)",
     "real-PostgreSQL regression: merge path",
     "Canonical Docker backend run and /verify (no Docker for builders); whole-module coverage not measured",

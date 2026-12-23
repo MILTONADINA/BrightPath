@@ -61,6 +61,8 @@ CREATE TRIGGER tvet_placement_record_versions_immutable BEFORE UPDATE OR DELETE
 CREATE TRIGGER tvet_placement_record_versions_no_truncate BEFORE TRUNCATE
   ON public.tvet_placement_record_versions
   FOR EACH STATEMENT EXECUTE FUNCTION public.tvet_producer_history_guard();
+CREATE POLICY competency_assessor_qualification_withdrawals_no_client ON public.competency_assessor_qualification_withdrawals FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY tvet_placement_record_versions_no_client ON public.tvet_placement_record_versions FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 COMMIT;
 -- Forward recovery: reversal is a new migration that drops the two new tables
 -- and the added index and restores the two-value family list, after no request

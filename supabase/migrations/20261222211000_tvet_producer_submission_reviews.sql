@@ -63,4 +63,6 @@ END;
 $$;
 CREATE TRIGGER tvet_producer_reviews_separation BEFORE INSERT ON public.tvet_producer_reviews
   FOR EACH ROW EXECUTE FUNCTION public.tvet_producer_review_guard();
+CREATE POLICY tvet_producer_submissions_no_client ON public.tvet_producer_submissions FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY tvet_producer_reviews_no_client ON public.tvet_producer_reviews FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 COMMIT;

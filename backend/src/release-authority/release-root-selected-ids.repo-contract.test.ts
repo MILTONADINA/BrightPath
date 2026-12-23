@@ -184,6 +184,30 @@ const SELECTED = [
   'publication.policy.current.read',
 ];
 
+// Integration 4: rows of judged members that cite list-A requirements, so both
+// selectors take them. class_teacher.assign and class_teacher.clear are writes;
+// the rest are reads.
+// Reason: members reads 2b (87a23b6c71: the six year, staff, calendar, cohort
+// and assignment reads), class teacher (edb1da921a), J002 (4bab44a138: the two
+// enrolment reads) and grade chain (76c8b93981: the two grade lists).
+// Ledger BM-172. Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
+const INTEGRATION_4 = [
+  'academic.assignment.list',
+  'academic.assignment.staff_choices',
+  'academic.calendar.list',
+  'academic.calendar.validation',
+  'academic.class_teacher.assign',
+  'academic.class_teacher.clear',
+  'academic.class_teacher.list',
+  'academic.cohort.list',
+  'academic.year.list',
+  'enrolment.membership.list',
+  'enrolment.prerequisite-policy.read',
+  'publication.grade.awaiting.read',
+  'publication.grade.draft.assessments.read',
+];
+
 const PROBES = ['meta.health.liveness', 'meta.health.readiness'];
 const sorted = (ids: Iterable<string>) => [...ids].sort();
 
@@ -241,7 +265,11 @@ function hostedSelection(): string[] {
 }
 
 describe('BM-147 the operation ids a release root would take', () => {
-  const practiceAllow = sorted([...SELECTED, ...COMMENTED_DISABLED]);
+  const practiceAllow = sorted([
+    ...SELECTED,
+    ...INTEGRATION_4,
+    ...COMMENTED_DISABLED,
+  ]);
 
   it('the practice builder takes exactly the pinned ids', () => {
     const root = generatePractice(

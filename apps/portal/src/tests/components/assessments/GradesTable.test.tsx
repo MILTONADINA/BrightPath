@@ -3,10 +3,10 @@
  * chosen assessment (features/feature-01-academic-publication.md). The mock is
  * at the transport, so the paths the list requests are what is asserted.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AxiosError, AxiosHeaders } from 'axios';
 
@@ -116,6 +116,10 @@ async function choose(name: string) {
 
 beforeEach(() => {
   get.mockReset();
+});
+
+afterEach(() => {
+  onlineManager.setOnline(true);
 });
 
 describe('GradesTable — published grades (FR-019-AC-001)', () => {
@@ -253,6 +257,36 @@ describe('GradesTable — failed and refused reads (FR-019-AC-002)', () => {
     await waitFor(() =>
       expect(get.mock.calls.filter(([url]) => url === '/assessments').length).toBeGreaterThan(before),
     );
+  });
+
+  // A read paused offline is pending but not "loading": it has answered nothing.
+  it('never calls the assessment list empty while its read is paused offline', async () => {
+    server();
+    onlineManager.setOnline(false);
+    wrap(<GradesTable searchQuery="" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_FAILED);
+    expect(screen.queryByText('No assessments yet.')).toBeNull();
+    expect(get).not.toHaveBeenCalled();
+
+    act(() => onlineManager.setOnline(true));
+    expect(await screen.findByRole('combobox', { name: /Assessment/ })).toBeInTheDocument();
+  });
+
+  it('never says nothing is published while the grade read is paused offline', async () => {
+    server();
+    wrap(<GradesTable searchQuery="" />);
+    await screen.findByRole('combobox', { name: /Assessment/ });
+    act(() => onlineManager.setOnline(false));
+    await choose('Midterm');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_FAILED);
+    expect(screen.queryByText('No grade on this assessment is currently published.')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(publishedCalls()).toHaveLength(0);
+
+    act(() => onlineManager.setOnline(true));
+    expect(await screen.findByText(LEARNER_A)).toBeInTheDocument();
   });
 
   it('keeps the loaded rows and announces a failed next page', async () => {

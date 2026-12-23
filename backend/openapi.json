@@ -43320,6 +43320,16 @@
             }
           },
           {
+            "name": "payer_text",
+            "required": false,
+            "in": "query",
+            "description": "Exact payer text of the settlement, case-sensitive",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
             "name": "student_id",
             "required": false,
             "in": "query",
@@ -234797,7 +234807,12 @@
           },
           "payer_ref": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
+          },
+          "payer_text": {
+            "type": "string",
+            "nullable": true
           },
           "captured_on": {
             "type": "string"
@@ -234836,6 +234851,7 @@
           "reference",
           "student_id",
           "payer_ref",
+          "payer_text",
           "captured_on",
           "money",
           "proposed_obligation_id",
@@ -239583,10 +239599,15 @@
             "format": "uuid",
             "description": "Learner the settlement is for"
           },
+          "payer_text": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Payer as written on the receipt. Send it, or payer_ref, never both"
+          },
           "payer_ref": {
             "type": "string",
             "format": "uuid",
-            "description": "Payer (guardian) id related to the learner"
+            "description": "Legacy guardian reference related to the learner (delegated legacy payment routes)"
           },
           "captured_on": {
             "type": "string",
@@ -239657,7 +239678,7 @@
           "custody_holder_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Staff member holding custody of the money"
+            "description": "Staff member holding custody of the money; omitted, the signed-in actor's own staff record in the school"
           },
           "proposed_obligation_id": {
             "type": "string",
@@ -239671,12 +239692,10 @@
           "reference_namespace",
           "reference",
           "student_id",
-          "payer_ref",
           "captured_on",
           "amount",
           "currency",
-          "custody_evidence_ref",
-          "custody_holder_id"
+          "custody_evidence_ref"
         ]
       },
       "FinanceAdjustmentsPrepareCorrectionDto": {
@@ -239781,6 +239800,11 @@
             "minLength": 1,
             "maxLength": 200,
             "description": "Required for refunds: verified destination reference"
+          },
+          "payer_text": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Payer as written; omitted, the source settlement's payer"
           }
         },
         "required": [
@@ -240099,7 +240123,12 @@
           },
           "payer_ref": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
+          },
+          "payer_text": {
+            "type": "string",
+            "nullable": true
           },
           "captured_on": {
             "type": "string"
@@ -240113,6 +240142,7 @@
           "kind",
           "reference",
           "payer_ref",
+          "payer_text",
           "captured_on",
           "money"
         ]

@@ -14,10 +14,10 @@
   "catalogue_entry_count": 179,
   "counts": {
     "OK": 88,
-    "UNCATALOGUED": 4498,
+    "UNCATALOGUED": 4502,
     "NOT-ENABLED": 621
   },
-  "failures": 5119,
+  "failures": 5123,
   "screens": [
     {
       "route": "/teacher/home",
@@ -1057,7 +1057,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 16
+      "call_sites": 17
     },
     {
       "route": "/finance/adjustments/corrections",
@@ -1190,7 +1190,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 19
+      "call_sites": 22
     },
     {
       "route": "/finance/student-summary",
@@ -50019,8 +50019,29 @@
       "expression": "backendApi.post('/finance/settlements/manual', body, intentRequestConfig(intentId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:42",
-        "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:41",
+        "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:44",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:87"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RecordSettlementPage",
+      "route": "/finance/adjustments/settlements/new",
+      "operation": "FinanceStudentsController_listForStatements",
+      "binding": "GET /api/v1/finance/students/list-for-statements",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/financial/statement-students.ts:15",
+      "column": 5,
+      "source_path": "/finance/students/list-for-statements",
+      "expression": "backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:42",
+        "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx:44",
+        "apps/portal/src/pages/finance/adjustments/useStatementLearners.ts:25",
+        "apps/portal/src/lib/api/financial/statement-students.ts:11"
       ],
       "allowlist_reason": null
     },
@@ -59327,6 +59348,78 @@
     {
       "screen": "FinanceReports",
       "route": "/finance/reports",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:16",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
+        "apps/portal/src/pages/finance/RecordPaymentLink.tsx:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FinanceReports",
+      "route": "/finance/reports",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:16",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
+        "apps/portal/src/pages/finance/RecordPaymentLink.tsx:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FinanceReports",
+      "route": "/finance/reports",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:16",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
+        "apps/portal/src/pages/finance/RecordPaymentLink.tsx:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FinanceReports",
+      "route": "/finance/reports",
       "operation": "(no generated operation)",
       "binding": "{*} :dynamic",
       "catalogue_id": null,
@@ -59393,8 +59486,8 @@
       "expression": "backendApi.get<InvoiceExportRow[]>('/finance/invoices/export', { params })",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useFinanceExport.ts:22",
         "apps/portal/src/lib/api/financial/invoices.ts:184"
       ],
@@ -59415,8 +59508,8 @@
       "expression": "backendApi.get<unknown>(\"/finance/payments/export-page\", {",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useFinanceExport.ts:22",
         "apps/portal/src/lib/api/financial/payments.ts:67",
         "apps/portal/src/lib/api/financial/payment-export-pages.ts:73",
@@ -59439,8 +59532,8 @@
       "expression": "backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useStatementGeneration.ts:13",
         "apps/portal/src/lib/api/financial/statement-students.ts:11"
       ],
@@ -59461,8 +59554,8 @@
       "expression": "backendApi.get<unknown>(`/finance/students/${studentId}/statement`)",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:16",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:118",
-        "apps/portal/src/pages/finance/FinanceReports.tsx:10",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:120",
+        "apps/portal/src/pages/finance/FinanceReports.tsx:11",
         "apps/portal/src/hooks/useFinanceExport/useStatementGeneration.ts:13",
         "apps/portal/src/lib/api/financial/student-statement.ts:18"
       ],

@@ -1,7 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import { NoSubjectCatalogueApprovers } from './subject-catalogue.ports';
 import { SubjectCatalogueService } from './subject-catalogue.service';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
@@ -25,16 +25,21 @@ import {
 
 const TENANT = 'tenant-1';
 const actor = (userId: string) => ({ userId, tenantId: TENANT });
-const service = new SubjectCatalogueService(
-  asPrisma({}),
-  new NoSubjectCatalogueApprovers(),
-);
-const svc = {
+const spiedService = (service: SubjectCatalogueService) => ({
   draft: jest.spyOn(service, 'draft').mockImplementation(),
   publish: jest.spyOn(service, 'publish').mockImplementation(),
   list: jest.spyOn(service, 'list').mockImplementation(),
-};
-const controller = new SubjectCatalogueController(service);
+});
+let svc: ReturnType<typeof spiedService>;
+let controller: SubjectCatalogueController;
+beforeAll(async () => {
+  const service = new SubjectCatalogueService(
+    await prismaStub({}),
+    new NoSubjectCatalogueApprovers(),
+  );
+  svc = spiedService(service);
+  controller = new SubjectCatalogueController(service);
+});
 const request = (sub: string, key?: string) => ({
   user: { sub, tenant_id: TENANT },
   headers: key === undefined ? {} : { 'idempotency-key': key },

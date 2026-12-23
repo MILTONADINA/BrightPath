@@ -1,7 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
+import type { PrismaService } from '../prisma/prisma.service';
 import {
   CONTROL_PLANE_AUTHORITY,
   NoControlPlaneAuthority,
@@ -27,7 +28,11 @@ const uniques = {
 
 describe('J126 schema variant lifecycle', () => {
   const memory = memoryDb(uniques);
-  variantScenarios(() => asPrisma(memory.db));
+  let prisma: PrismaService;
+  beforeAll(async () => {
+    prisma = await prismaStub(memory.db);
+  });
+  variantScenarios(() => prisma);
 
   it('[AC2] the default authority port refuses everyone', async () => {
     const port = new NoControlPlaneAuthority();

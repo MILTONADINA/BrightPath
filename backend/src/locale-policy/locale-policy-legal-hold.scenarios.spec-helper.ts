@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { asTx } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { NamedApproverPort } from './locale-policy-authority.ports';
 import { activeHold, executeItem } from './locale-policy-erasure.helper';
@@ -171,7 +171,7 @@ export function legalHoldScenarios(
     const hold = await place(school);
     const run = jest.fn().mockResolvedValue({ outcome: 'completed' });
     const written: Record<string, unknown>[] = [];
-    const tx = asTx({
+    const tx = await prismaStub({
       privacy_legal_holds: db().privacy_legal_holds,
       privacy_erasure_work_items: {
         updateMany: ({ data }: { data: Record<string, unknown> }) => {

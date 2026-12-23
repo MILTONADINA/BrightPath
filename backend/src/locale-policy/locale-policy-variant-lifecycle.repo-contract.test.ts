@@ -1,4 +1,5 @@
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
+import type { PrismaService } from '../prisma/prisma.service';
 import {
   startLifecycleDatabase,
   type LifecycleDatabase,
@@ -10,8 +11,10 @@ jest.setTimeout(600_000);
 /** J126 against the real schema: every committed migration, real Prisma, real services. */
 describe('J126 schema variant lifecycle on the migration chain', () => {
   let db: LifecycleDatabase;
+  let prisma: PrismaService;
   beforeAll(async () => {
     db = await startLifecycleDatabase();
+    prisma = await prismaStub(db.prisma);
   });
   afterAll(() => db?.stop());
 
@@ -20,7 +23,7 @@ describe('J126 schema variant lifecycle on the migration chain', () => {
     expect(db.files).toBeGreaterThan(600);
   });
 
-  variantScenarios(() => asPrisma(db.prisma));
+  variantScenarios(() => prisma);
 
   const tables = [
     'institution_schema_variants',

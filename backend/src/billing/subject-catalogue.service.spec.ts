@@ -53,8 +53,8 @@ const code = async (work: Promise<unknown>) => {
   }
 };
 
-function setup(seed: Parameters<typeof catalogueDb>[0] = {}) {
-  const db = catalogueDb(seed);
+async function setup(seed: Parameters<typeof catalogueDb>[0] = {}) {
+  const db = await catalogueDb(seed);
   return {
     ...db,
     service: new SubjectCatalogueService(db.prisma, namedInA),
@@ -75,14 +75,17 @@ async function publishOne(
   );
 }
 
-const core = async (db: ReturnType<typeof catalogueDb>, school: string) =>
+const core = async (
+  db: Awaited<ReturnType<typeof catalogueDb>>,
+  school: string,
+) =>
   (await loadAllCoreSubjectCodes(db.prisma, T1, school))
     .map((s) => s.subject_code)
     .sort();
 
 describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
   it('publishes version 1, supersedes with version 2 and leaves version 1 as it was', async () => {
-    const { service, data } = setup();
+    const { service, data } = await setup();
     const first = await publishOne(service, {}, 'k1');
     const before = { ...data.subject_catalogue_versions[0] };
     const second = await publishOne(
@@ -102,7 +105,7 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
   });
 
   it('refuses the drafter as publisher', async () => {
-    const { service, data, prisma } = setup();
+    const { service, data, prisma } = await setup();
     const draft = await service.draft(drafter, draftDto(), 'k');
     const everyoneNamed = new SubjectCatalogueService(prisma, {
       isNamedApprover: async () => true,
@@ -121,7 +124,7 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
   });
 
   it('refuses a person nobody named, with the invite prompt, and the default port names nobody', async () => {
-    const { service, data, prisma } = setup();
+    const { service, data, prisma } = await setup();
     const draft = await service.draft(drafter, draftDto(), 'k');
     const closed = new SubjectCatalogueService(
       prisma,
@@ -140,7 +143,7 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
   });
 
   it('refuses a draft based on a version that is no longer current', async () => {
-    const { service } = setup();
+    const { service } = await setup();
     const stale = await service.draft(drafter, draftDto(), 'stale');
     await publishOne(service, {}, 'k1');
     expect(
@@ -156,7 +159,7 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
   });
 
   it('applies a replayed publication once and refuses a second key', async () => {
-    const { service, data } = setup();
+    const { service, data } = await setup();
     const draft = await service.draft(drafter, draftDto(), 'k');
     const body = { organization_id: SCHOOL_A };
     const first = await service.publish(approver, draft.id, body, 'p');
@@ -169,7 +172,7 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
   });
 
   it('refuses a publication key already used for another draft', async () => {
-    const { service } = setup();
+    const { service } = await setup();
     await publishOne(service, {}, 'k1');
     const other = await service.draft(
       drafter,
@@ -191,7 +194,7 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 
 describe('STRUCT-SUBJ-001 drafts', () => {
   it('applies a replayed draft once and refuses the key with other content', async () => {
-    const { service, data } = setup();
+    const { service, data } = await setup();
     const first = await service.draft(drafter, draftDto(), 'k');
     expect(await service.draft(drafter, draftDto(), 'k')).toEqual(first);
     expect(data.subject_catalogue_drafts).toHaveLength(1);
@@ -203,7 +206,7 @@ describe('STRUCT-SUBJ-001 drafts', () => {
   it.each([['NOPE'], ['OLD'], ['ART']])(
     'refuses the unknown, inactive or foreign-tenant subject %s',
     async (subject_code) => {
-      const { service } = setup();
+      const { service } = await setup();
       expect(
         await code(service.draft(drafter, draftDto({ subject_code }), 'k')),
       ).toBe('422 SUBJECT_CATALOGUE_SUBJECT_UNKNOWN');
@@ -211,7 +214,7 @@ describe('STRUCT-SUBJ-001 drafts', () => {
   );
 
   it('refuses a school outside the tenant', async () => {
-    const { service } = setup({
+    const { service } = await setup({
       organizations: [{ id: SCHOOL_A, tenant_id: T2, type: 'school' }],
     });
     expect(await code(service.draft(drafter, draftDto(), 'k'))).toBe(
@@ -238,7 +241,7 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
     ['another school', {}],
     ['another tenant', { tenant_id: T2, organization_id: SCHOOL_A }],
   ])('does not publish a draft of %s', async (_label, over) => {
-    const { service, data } = setup({
+    const { service, data } = await setup({
       subject_catalogue_drafts: [foreignDraft(over)],
     });
     expect(
@@ -259,7 +262,7 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
     ['another tenant', { tenant_id: T2, organization_id: SCHOOL_A }],
   ])('is unaffected by the keys and versions of %s', async (_label, scope) => {
     const foreign = foreignDraft({ ...scope, intent_id: 'k-d' });
-    const { service, data } = setup({
+    const { service, data } = await setup({
       subject_catalogue_drafts: [foreign],
       subject_catalogue_versions: [
         {
@@ -279,7 +282,7 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
   });
 
   it('lists only the drafts of the named school, with their publication', async () => {
-    const { service } = setup({
+    const { service } = await setup({
       subject_catalogue_drafts: [
         foreignDraft({}),
         foreignDraft({
@@ -301,7 +304,7 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
   });
 
   it('pages 101 drafts as 100 and then 1', async () => {
-    const { service } = setup();
+    const { service } = await setup();
     for (let i = 0; i < 101; i += 1) {
       await service.draft(drafter, draftDto(), `k${i}`);
     }
@@ -325,13 +328,13 @@ describe('STRUCT-SUBJ-003 core-subject reader', () => {
   ];
 
   it('behaves as before when the school has published nothing, ignoring a draft', async () => {
-    const db = setup({ subject_catalog: [...legacy] });
+    const db = await setup({ subject_catalog: [...legacy] });
     await db.service.draft(drafter, draftDto(), 'k');
     expect(await core(db, SCHOOL_A)).toEqual(['ENG']);
   });
 
   it('uses the highest published version per code, for that school only', async () => {
-    const db = setup({ subject_catalog: [...legacy] });
+    const db = await setup({ subject_catalog: [...legacy] });
     await publishOne(db.service, {}, 'k1');
     await publishOne(db.service, { subject_code: 'ENG', is_core: false }, 'k2');
     expect(await core(db, SCHOOL_A)).toEqual(['MATH']);
@@ -349,7 +352,7 @@ describe('STRUCT-SUBJ-003 core-subject reader', () => {
       is_core: true,
       version_no: 1,
     });
-    const db = setup({
+    const db = await setup({
       subject_catalogue_versions: Array.from({ length: 201 }, (_, i) =>
         version(i),
       ),
@@ -358,8 +361,8 @@ describe('STRUCT-SUBJ-003 core-subject reader', () => {
   });
 
   it('answers a concurrent writer with a stable conflict, and hides nothing else', async () => {
-    const { service, prisma } = setup();
-    const create = prisma.subject_catalogue_drafts.create as jest.Mock;
+    const { service, tables } = await setup();
+    const { create } = tables.subject_catalogue_drafts;
     create.mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError('duplicate', {
         code: 'P2002',
@@ -376,7 +379,7 @@ describe('STRUCT-SUBJ-003 core-subject reader', () => {
   });
 
   it('ignores a publication of another tenant for the same school id', async () => {
-    const db = setup({
+    const db = await setup({
       subject_catalogue_versions: [
         {
           id: 'v',

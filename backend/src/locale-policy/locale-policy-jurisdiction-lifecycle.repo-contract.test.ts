@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
+import type { PrismaService } from '../prisma/prisma.service';
 import { jurisdictionScenarios } from './locale-policy-jurisdiction-lifecycle.scenarios.spec-helper';
 import {
   startLifecycleDatabase,
@@ -11,13 +12,15 @@ jest.setTimeout(600_000);
 /** J127 against the real schema: every committed migration, real Prisma, real services. */
 describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
   let db: LifecycleDatabase;
+  let prisma: PrismaService;
   beforeAll(async () => {
     db = await startLifecycleDatabase();
+    prisma = await prismaStub(db.prisma);
   });
   afterAll(() => db?.stop());
 
   jurisdictionScenarios(
-    () => asPrisma(db.prisma),
+    () => prisma,
     async () => (await db.seedSchool(randomUUID())).tenantId,
   );
 

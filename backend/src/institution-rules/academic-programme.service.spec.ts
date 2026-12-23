@@ -37,15 +37,15 @@ const namedInA = {
   ),
 };
 
-function setup() {
-  const db = programmeDb();
+async function setup() {
+  const db = await programmeDb();
   return {
     ...db,
     service: new AcademicProgrammeService(db.prisma, namedInA),
   };
 }
 
-type Setup = ReturnType<typeof setup>;
+type Setup = Awaited<ReturnType<typeof setup>>;
 
 const draft = (s: Setup, over: object = {}, key = 'd-1') =>
   s.service.draft(drafter, draftDto(over), key);
@@ -62,7 +62,7 @@ beforeEach(() => audit.mockClear());
 
 describe('STRUCT-PROG-001 draft', () => {
   it('records a draft and no academic_programs row', async () => {
-    const s = setup();
+    const s = await setup();
     const row = await draft(s);
     expect(row).toMatchObject({
       organization_id: SCHOOL_A,
@@ -75,7 +75,7 @@ describe('STRUCT-PROG-001 draft', () => {
   });
 
   it('applies a replayed write once and refuses the key for anything else', async () => {
-    const s = setup();
+    const s = await setup();
     const first = await draft(s);
     expect((await draft(s)).id).toBe(first.id);
     expect(s.data.academic_programme_drafts).toHaveLength(1);
@@ -90,7 +90,7 @@ describe('STRUCT-PROG-001 draft', () => {
   it.each([DEPT_B, DEPT_C])(
     'refuses a department of another school or tenant (%s)',
     async (department_id) => {
-      const s = setup();
+      const s = await setup();
       expect(await refusalOf(draft(s, { department_id }))).toBe(
         '404 ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND',
       );
@@ -99,7 +99,7 @@ describe('STRUCT-PROG-001 draft', () => {
   );
 
   it('refuses a programme_id that is not a programme of this school', async () => {
-    const s = setup();
+    const s = await setup();
     const over = {
       organization_id: SCHOOL_B,
       department_id: DEPT_B,
@@ -126,7 +126,7 @@ describe('STRUCT-PROG-001 draft', () => {
   });
 
   it('refuses another code or department for an existing programme', async () => {
-    const s = setup();
+    const s = await setup();
     s.data.academic_departments.push({
       id: 'dept-a2',
       tenant_id: T1,
@@ -142,7 +142,7 @@ describe('STRUCT-PROG-001 draft', () => {
   });
 
   it('refuses a new programme with a code the institution uses', async () => {
-    const s = setup();
+    const s = await setup();
     expect(await refusalOf(draft(s, { code: 'BSC-LEG' }))).toBe(
       '409 ACADEMIC_PROGRAMME_CODE_TAKEN',
     );
@@ -151,7 +151,7 @@ describe('STRUCT-PROG-001 draft', () => {
 
 describe('STRUCT-PROG-002 publish and supersede', () => {
   it('creates the programme record under the drafted id, inventing nothing', async () => {
-    const s = setup();
+    const s = await setup();
     const made = await draft(s);
     const version = await publish(s, made.id);
     expect(version).toMatchObject({
@@ -179,7 +179,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('never lets the drafter publish', async () => {
-    const s = setup();
+    const s = await setup();
     const made = await draft(s);
     expect(await refusalOf(publish(s, made.id, 'p-1', drafter))).toBe(
       '403 ACADEMIC_PROGRAMME_SELF_PUBLISH_REFUSED',
@@ -188,7 +188,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('refuses a person nobody named, and everyone by default', async () => {
-    const s = setup();
+    const s = await setup();
     const made = await draft(s);
     const stranger = { userId: 'someone-else', tenantId: T1 };
     expect(await refusalOf(publish(s, made.id, 'p-1', stranger))).toBe(
@@ -212,7 +212,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('does not find a draft of another school or tenant', async () => {
-    const s = setup();
+    const s = await setup();
     const made = await draft(s);
     expect(
       await refusalOf(publish(s, made.id, 'p-1', approver, SCHOOL_B)),
@@ -225,7 +225,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('supersedes by a higher version and never edits the record or a version', async () => {
-    const s = setup();
+    const s = await setup();
     const first = await draft(s);
     await publish(s, first.id);
     const before = { ...s.data.academic_programs[1] };
@@ -246,7 +246,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('refuses a stale base, a second publication and a reused key', async () => {
-    const s = setup();
+    const s = await setup();
     const a = await draft(s, { programme_id: LEGACY, code: 'BSC-LEG' }, 'a');
     const b = await draft(
       s,
@@ -268,7 +268,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('adopts an existing programme without touching its row, only when effective', async () => {
-    const s = setup();
+    const s = await setup();
     const before = { ...s.data.academic_programs[0] };
     const legacy = { programme_id: LEGACY, code: 'BSC-LEG' };
     const later = await draft(
@@ -285,13 +285,13 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('rechecks the department and the code when the record is created', async () => {
-    const moved = setup();
+    const moved = await setup();
     const m = await draft(moved);
     moved.data.academic_departments[0].faculty_id = 'fb';
     expect(await refusalOf(publish(moved, m.id))).toBe(
       '404 ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND',
     );
-    const taken = setup();
+    const taken = await setup();
     const t = await draft(taken);
     taken.data.academic_programs.push({
       id: 'x',
@@ -305,7 +305,7 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('refuses a publication whose programme no longer matches the draft', async () => {
-    const s = setup();
+    const s = await setup();
     const made = await draft(s, { programme_id: LEGACY, code: 'BSC-LEG' });
     s.data.academic_programs[0].code = 'BSC-OTHER';
     expect(await refusalOf(publish(s, made.id))).toBe(
@@ -315,15 +315,13 @@ describe('STRUCT-PROG-002 publish and supersede', () => {
   });
 
   it('gives the loser of a concurrent write a stable conflict', async () => {
-    const s = setup();
+    const s = await setup();
     const made = await draft(s);
     const clash = new Prisma.PrismaClientKnownRequestError('unique', {
       code: 'P2002',
       clientVersion: 'spec',
     });
-    (
-      s.prisma.academic_programme_versions.create as jest.Mock
-    ).mockRejectedValueOnce(clash);
+    s.tables.academic_programme_versions.create.mockRejectedValueOnce(clash);
     expect(await refusalOf(publish(s, made.id))).toBe(
       '409 ACADEMIC_PROGRAMME_CHANGED_CONCURRENTLY',
     );

@@ -1,4 +1,4 @@
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 
 export const T1 = '11111111-1111-4111-8111-111111111111';
 export const T2 = '22222222-2222-4222-8222-222222222222';
@@ -74,7 +74,7 @@ function table(rows: Row[], clock: () => Date) {
   };
 }
 
-export function catalogueDb(seed: Record<string, Row[]> = {}) {
+export async function catalogueDb(seed: Record<string, Row[]> = {}) {
   let tick = 0;
   const clock = () => new Date(Date.UTC(2026, 0, 1, 0, 0, tick++));
   const data: Record<string, Row[]> = {
@@ -97,17 +97,19 @@ export function catalogueDb(seed: Record<string, Row[]> = {}) {
     subject_catalogue_versions: [],
     ...seed,
   };
-  const prisma = Object.fromEntries(
+  const tables = Object.fromEntries(
     Object.entries(data).map(([name, rows]) => [name, table(rows, clock)]),
   );
   const client = {
-    ...prisma,
+    ...tables,
     $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
       work(client),
   };
   return {
     data,
+    /** The table doubles, typed as mocks. */
+    tables,
     client,
-    prisma: asPrisma(client),
+    prisma: await prismaStub(client),
   };
 }

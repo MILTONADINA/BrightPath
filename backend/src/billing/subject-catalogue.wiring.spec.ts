@@ -46,7 +46,7 @@ const user = (sub: string) => ({ sub, tenant_id: TENANT });
 /** ADMIN drafts and is also named: only the never-your-own-draft rule stops them. */
 async function setup() {
   const approvers = world();
-  const catalogue = catalogueDb({
+  const catalogue = await catalogueDb({
     subjects: [{ id: 's1', tenant_id: TENANT, code: 'MATH', is_active: true }],
   });
   let inTransaction = false;

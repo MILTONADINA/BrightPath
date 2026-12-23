@@ -1,4 +1,5 @@
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
+import type { PrismaService } from '../prisma/prisma.service';
 import {
   FIRST,
   legalHoldScenarios,
@@ -16,14 +17,16 @@ jest.setTimeout(600_000);
 /** J128 against the real schema: every committed migration, real Prisma, real services. */
 describe('J128 legal hold lifecycle on the migration chain', () => {
   let db: LifecycleDatabase;
+  let prisma: PrismaService;
   beforeAll(async () => {
     db = await startLifecycleDatabase();
+    prisma = await prismaStub(db.prisma);
     await db.seedPeople([STAFF, FIRST, SECOND, UNNAMED]);
   });
   afterAll(() => db?.stop());
 
   legalHoldScenarios(
-    () => asPrisma(db.prisma),
+    () => prisma,
     (tenantId) => db.seedSchool(tenantId),
   );
 

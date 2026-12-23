@@ -3,13 +3,13 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { asTx } from '../common/testing/prisma-double.spec-helper';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CONTROL_PLANE_AUTHORITY,
   NAMED_APPROVER,
   NoControlPlaneAuthority,
-  NoNamedApprover,
 } from './locale-policy-authority.ports';
 import { liftHold } from './locale-policy-legal-hold.helper';
 import { mapLifecycleRace } from './locale-policy-lifecycle.helper';
@@ -58,7 +58,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     },
   );
 
-  it('[AC2] the module binds every authority port to its refusing default', async () => {
+  it('[AC2] the control-plane port keeps its refusing default and a legal hold asks the school-named approver grant', async () => {
     const module = await Test.createTestingModule({
       imports: [LocalePolicyLifecycleModule],
     })
@@ -68,7 +68,9 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     expect(module.get(CONTROL_PLANE_AUTHORITY)).toBeInstanceOf(
       NoControlPlaneAuthority,
     );
-    expect(module.get(NAMED_APPROVER)).toBeInstanceOf(NoNamedApprover);
+    await expect(module.resolve(NAMED_APPROVER)).resolves.toBeInstanceOf(
+      NamedApproverService,
+    );
     await module.close();
   });
 
@@ -87,7 +89,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     ).rejects.toBe(other);
   });
 
-  const lift = (released: number, after: object | null) => {
+  const lift = async (released: number, after: object | null) => {
     const hold = {
       id: randomUUID(),
       created_by: 'placer',
@@ -107,7 +109,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
       audit_logs: { create: jest.fn() },
     };
     return liftHold(
-      asTx(tx),
+      await prismaStub(tx),
       { tenantId: 't', organizationId: 'o', actorId: 'lifter' },
       { isNamedApprover: () => Promise.resolve(true) },
       hold.id,
@@ -136,7 +138,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     };
     memory.rowsOf('jurisdiction_profile_drafts').push(row);
     memory.rowsOf('jurisdiction_profile_publications').push({ ...row });
-    const tx = asTx(memory.db);
+    const tx = await prismaStub(memory.db);
     await expect(readJurisdictionDraft(tx, id, mine)).resolves.toMatchObject({
       id,
     });
@@ -161,7 +163,12 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
       },
     };
     await expect(
-      publishVariantDraft(asTx(tx), 'operator', randomUUID(), 'DEC'),
+      publishVariantDraft(
+        await prismaStub(tx),
+        'operator',
+        randomUUID(),
+        'DEC',
+      ),
     ).rejects.toMatchObject({ status: 404 });
   });
 });

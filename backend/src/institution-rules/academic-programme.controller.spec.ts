@@ -28,12 +28,12 @@ const BASE = '/university/programmes';
 
 describe('STRUCT-PROG-001/002 routes', () => {
   let app: INestApplication;
-  let db: ReturnType<typeof programmeDb>;
+  let db: Awaited<ReturnType<typeof programmeDb>>;
   let actor = DRAFTER;
   let capabilities: string[] = [];
 
   beforeEach(async () => {
-    db = programmeDb();
+    db = await programmeDb();
     actor = DRAFTER;
     capabilities = [
       'university.curriculum_rule.version',

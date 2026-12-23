@@ -42,7 +42,7 @@ const publisher = (sub: string) => ({
 
 async function setup() {
   const approvers = world();
-  const programmes = programmeDb({
+  const programmes = await programmeDb({
     faculties: [{ id: 'fa', tenant_id: TENANT, organization_id: SCHOOL }],
     academic_departments: [{ id: DEPT_A, tenant_id: TENANT, faculty_id: 'fa' }],
     academic_programs: [],
@@ -54,7 +54,7 @@ async function setup() {
     return Promise.resolve(1);
   });
   const database: Record<string, unknown> = {
-    ...programmes.prisma,
+    ...programmes.client,
     ...approvers.db,
     $transaction: async (work: (tx: object) => Promise<unknown>) => {
       inTransaction = true;

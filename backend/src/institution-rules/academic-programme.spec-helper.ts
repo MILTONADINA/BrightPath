@@ -1,4 +1,4 @@
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 
 /** In-memory tables for the academic-programme specs (STRUCT-PROG-001..004). */
 
@@ -117,7 +117,7 @@ const school = (id: string, tenant_id: string) => ({
   type: 'school',
 });
 
-export function programmeDb(seed: Data = {}) {
+export async function programmeDb(seed: Data = {}) {
   const data: Data = {
     organizations: [
       school(SCHOOL_A, T1),
@@ -153,15 +153,16 @@ export function programmeDb(seed: Data = {}) {
     academic_programme_versions: [],
     ...seed,
   };
-  const client = Object.fromEntries(
+  const tables = Object.fromEntries(
     Object.keys(data).map((name) => [name, table(data, name)]),
   );
-  const prisma = {
-    ...client,
+  const client = {
+    ...tables,
     $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
-      work(prisma),
+      work(client),
   };
-  return { data, prisma: asPrisma(prisma) };
+  /** `tables` are the same doubles, typed as mocks. */
+  return { data, tables, client, prisma: await prismaStub(client) };
 }
 
 export const draftDto = (over: object = {}) => ({

@@ -243,6 +243,15 @@ These clauses narrow FR-041, FR-043, FR-044, FR-049, FR-050, FR-051, FR-053, FR-
 - **AS-R4-AC7**: A sequence 1000 above the mark is recorded and 1001 above is not; after the largest integer is offered, the next roster is still admitted; a stranger moves no mark; the nomination port receives the tenant id; a named ethics officer revokes a project that stores no drafter.
 - **AS-R4-AC8**: A granted holder who names their own staff row or account id, in any letter case, as examiner or supervisor is refused with no appointment and one denial record; the supervisor written in capitals is still refused as examiner; another person is admitted.
 
+### School nomination binding (FR-070)
+
+Added 2026-12-23: the port of FR-041 was built with a default that answers nothing, so no school-named capability could be held outside a test that injected a source.
+
+- **FR-070 (nomination record)**: The school-nomination port MUST be bound, in the module that owns the source, to the stored school approver nominations (FR-020 to FR-039). A capability is read under its listed family (FR-029): `research.ethics.approve` is `university.research_ethics`. It is held only while the approval check of FR-022, FR-026 and FR-037 answers for that school, family and person. The namer's school is the nomination's school, because only a current administrator of that exact school can write one (FR-020). A capability with no family written here answers nothing: `research.supervisor.assign`, `research.result.issue`, `research.examiner.appoint` and `research.grant.issue` have none yet.
+- **AS-R5-AC1**: Through the university module's own providers, a school member named by the school's administrator records and revokes an ethics approval of a project of that school.
+- **AS-R5-AC2**: On both routes, a member not named, one named for another family or for a sibling school only, one whose nomination was withdrawn and one who left the school are refused with `RESEARCH.AUTHORITY.MISSING`, and no approval is written or changed.
+- **AS-R5-AC3**: A school-named capability with no family is refused, with no read of the nominations and no other error.
+
 ## Success Criteria
 
 - **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.

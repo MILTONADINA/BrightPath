@@ -20,6 +20,7 @@ import {
 } from './conversation-send-policy.helper';
 import { conversationMatrixVerdict } from './conversation-send-matrix.helper';
 import {
+  admitConversationRecipients,
   assertNoThirdParty,
   assertRecipientsInTenant,
 } from './conversation-audience.helper';
@@ -123,6 +124,12 @@ export class ConversationSendPolicyService {
           distinct: ['user_id', 'role'],
         })
       : [];
+    // FR-027: deny by default, before any settings or relationship read.
+    const guardianTargets = admitConversationRecipients(
+      senderRows,
+      targets,
+      recipientRows,
+    );
     const relationships = classifyConversationRelationshipTargets(
       senderRows,
       recipientRows,
@@ -136,6 +143,7 @@ export class ConversationSendPolicyService {
 
     const relationshipTargets = [
       ...new Set([
+        ...guardianTargets,
         ...relationships.parentToEducator,
         ...relationships.educatorToParent,
       ]),

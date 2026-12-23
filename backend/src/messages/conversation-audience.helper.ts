@@ -1,6 +1,12 @@
 import { ForbiddenException } from '@nestjs/common';
+import { UserRole } from '../auth/roles.decorator';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { USER_BLOCK_RECIPIENT_UNAVAILABLE } from '../communication/user-block-rules.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  canonicalAssignedRoles,
+  type ConversationRecipientRoleRow,
+} from './conversation-send-policy.helper';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
 
 /**
@@ -48,4 +54,35 @@ export async function assertRecipientsInTenant(
     tenantId,
   );
   if (known.length !== recipientIds.length) throw unavailable();
+}
+
+const isStudentOnly = (roles: readonly string[]): boolean =>
+  roles.length > 0 && roles.every((role) => role === UserRole.STUDENT);
+
+const isGuardianOnly = (roles: readonly string[]): boolean =>
+  roles.includes(UserRole.PARENT) &&
+  roles.every((role) => role === UserRole.PARENT || role === UserRole.STUDENT);
+
+/**
+ * Who may be addressed at all. Where the spec rows are silent, deny: a
+ * recipient needs a live role in this tenant, no row names a student pair, and
+ * a guardian addresses only staff linked to their own children. Returns the
+ * recipients the relationship directory must therefore authorise.
+ */
+export function admitConversationRecipients(
+  senderRows: readonly ActorRoleRow[],
+  recipientIds: readonly string[],
+  recipientRows: readonly ConversationRecipientRoleRow[],
+): string[] {
+  const senderRoles = canonicalAssignedRoles(senderRows.map((row) => row.role));
+  if (isStudentOnly(senderRoles)) throw unavailable();
+  for (const recipientId of recipientIds) {
+    const roles = canonicalAssignedRoles(
+      recipientRows
+        .filter((row) => row.user_id === recipientId)
+        .map((row) => row.role),
+    );
+    if (roles.length === 0 || isStudentOnly(roles)) throw unavailable();
+  }
+  return isGuardianOnly(senderRoles) ? [...recipientIds] : [];
 }

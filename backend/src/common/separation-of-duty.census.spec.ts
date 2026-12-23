@@ -196,6 +196,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // these two shell prerequisites only read it, with no second actor.
   'identity.self.roles.read',
   'identity.self.password_status.read',
+  'identity.self.profile.read',
+  'identity.self.capabilities.read',
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',
   // Amendment 4 OD-RUNTIME-4: purpose-bound prerequisites and platform

@@ -16,6 +16,12 @@ import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import type { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
+import { UxJourneysCapabilitiesController } from '../ux-journeys/ux-journeys-capabilities.controller';
+import { UxJourneysCapabilitiesService } from '../ux-journeys/ux-journeys-capabilities.service';
+import {
+  UX_OPERATION_GRANTS,
+  UX_RELEASE_CATALOGUE,
+} from '../ux-journeys/release-catalogue.port';
 import { ReleaseCatalogueGateService } from './release-catalogue-gate.service';
 import type { ReleaseCatalogueAdmissionService } from './release-catalogue-admission.service';
 import { discoverReleaseControllers } from './adr007-release-inventory.helper';
@@ -34,6 +40,9 @@ const routes = [
     'GET /api/v1/users/me/password-status',
     'identity.self.password_status.read',
   ],
+  // features/feature-21 OP-5 and features/feature-41 CR-1 (PROVISIONAL).
+  ['GET /api/v1/users/me/profile', 'identity.self.profile.read'],
+  ['GET /api/v1/me/capabilities', 'identity.self.capabilities.read'],
 ] as const;
 const entries = RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
   routes.some(([binding]) => binding === entry.binding),
@@ -48,7 +57,7 @@ afterAll(() => {
 });
 
 it('release-restricted school shell reads return only the authenticated subject and require exact profile admission', async () => {
-  expect(entries).toHaveLength(2);
+  expect(entries).toHaveLength(4);
   const profiles = [
     { id: 'user-a', tenant_id: 'tenant-a', must_change_password: true },
     { id: 'user-a2', tenant_id: 'tenant-a', must_change_password: false },
@@ -84,6 +93,22 @@ it('release-restricted school shell reads return only the authenticated subject 
   const findUnique = jest.fn(({ where }: { where: { id: string } }) =>
     Promise.resolve(profiles.find((row) => row.id === where.id) ?? null),
   );
+  const published = jest.fn((_tenantId: string) =>
+    Promise.resolve({
+      releaseState: 'ADMITTED' as const,
+      published: [
+        { operationId: 'BP-GRADE-PUBLISH-001', surfaces: ['portal' as const] },
+      ],
+    }),
+  );
+  const granted = jest.fn((_tenantId: string, _userId: string) =>
+    Promise.resolve(new Set(['BP-GRADE-PUBLISH-001'])),
+  );
+  const touched = () =>
+    query.mock.calls.length +
+    findUnique.mock.calls.length +
+    published.mock.calls.length +
+    granted.mock.calls.length;
   const prisma = asPrisma({
     profiles: { findUnique },
     access_grants: { findMany: () => Promise.resolve([]) },
@@ -92,6 +117,7 @@ it('release-restricted school shell reads return only the authenticated subject 
   const controllers = discoverReleaseControllers([
     AuthController,
     UsersController,
+    UxJourneysCapabilitiesController,
   ]);
   let admission = signedGate(
     SCHOOL_SCOPE,
@@ -101,8 +127,15 @@ it('release-restricted school shell reads return only the authenticated subject 
   let current = snapshot();
   let bff = bffFixture(principal(current.subjectId, current.tenantId));
   const module = await Test.createTestingModule({
-    controllers: [AuthController, UsersController],
+    controllers: [
+      AuthController,
+      UsersController,
+      UxJourneysCapabilitiesController,
+    ],
     providers: [
+      UxJourneysCapabilitiesService,
+      { provide: UX_RELEASE_CATALOGUE, useValue: { current: published } },
+      { provide: UX_OPERATION_GRANTS, useValue: { grantedOperations: granted } },
       UsersService,
       UsersProfileService,
       { provide: PrismaService, useValue: prisma },
@@ -205,14 +238,37 @@ it('release-restricted school shell reads return only the authenticated subject 
       );
       expect(roles.body.authorityVersion).toMatch(/^v1:[0-9a-f]{64}$/);
       expect(roles.body.grant_schools).toEqual([]);
+      const own = await request(app.getHttpServer())
+        .get('/api/v1/users/me/profile')
+        .set(bff.headers)
+        .query({ userId: 'victim', tenant_id: 'foreign' })
+        .expect(200);
+      expect(own.body).toMatchObject({
+        id: profile.id,
+        tenant_id: profile.tenant_id,
+      });
+      const projection = await request(app.getHttpServer())
+        .get('/api/v1/me/capabilities')
+        .set(bff.headers)
+        .query({ surface: 'portal' })
+        .expect(200);
+      expect(projection.body).toMatchObject({
+        release_state: 'ADMITTED',
+        pagination: 'LIVE_KEYSET',
+        items: [{ operation_id: 'BP-GRADE-PUBLISH-001' }],
+      });
+      expect(published).toHaveBeenLastCalledWith(profile.tenant_id);
+      expect(granted).toHaveBeenLastCalledWith(
+        profile.tenant_id,
+        profile.id,
+        'portal',
+      );
     }
     for (const [binding] of routes) {
       const path = binding.slice(4);
-      const reads = query.mock.calls.length + findUnique.mock.calls.length;
+      const reads = touched();
       await request(app.getHttpServer()).get(path).expect(401);
-      expect(query.mock.calls.length + findUnique.mock.calls.length).toBe(
-        reads,
-      );
+      expect(touched()).toBe(reads);
       admission = signedGate(
         SCHOOL_SCOPE,
         RELEASE_CATALOGUE_ENTRIES,
@@ -220,9 +276,7 @@ it('release-restricted school shell reads return only the authenticated subject 
         `backend:${binding}`,
       ).gate;
       await request(app.getHttpServer()).get(path).set(bff.headers).expect(503);
-      expect(query.mock.calls.length + findUnique.mock.calls.length).toBe(
-        reads,
-      );
+      expect(touched()).toBe(reads);
     }
     current = snapshot('user-a', {
       tenantId: 'tenant-b',

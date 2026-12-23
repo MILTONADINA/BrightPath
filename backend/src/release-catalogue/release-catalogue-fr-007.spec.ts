@@ -20,6 +20,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
   'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
+  'identity.self.profile.read': 'GET /api/v1/users/me/profile',
+  'identity.self.capabilities.read': 'GET /api/v1/me/capabilities',
   'platform.tenant.restrict':
     'POST /api/v1/platform/tenants/:tenantId/restrictions',
   'platform.tenant.restriction_lift':

@@ -18,8 +18,6 @@ import {
 } from './release-catalogue-gate.helper';
 
 const excluded = [
-  'GET /api/v1/me/capabilities',
-  'GET /api/v1/users/me/profile',
   'PATCH /api/v1/users/me/profile',
   'GET /api/v1/auth/roles/:userId/contexts',
   'GET /api/v1/auth/roles/:userId/effective',
@@ -53,8 +51,7 @@ it.each(excluded)(
   },
 );
 
-// The read is effect-free (feature 21 OP-1); it stays unlisted until the owner
-// puts its operation on a release list.
+// The read is effect-free (feature 21 OP-1), which is what lets it be listed.
 it('records that GET profile writes nothing for a person without a row', async () => {
   const prisma = {
     profiles: {

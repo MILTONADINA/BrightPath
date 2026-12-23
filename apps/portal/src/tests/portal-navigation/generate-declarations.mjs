@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catalogueRequirements, publishedOperations, screenOperations } from './screen-operations.mjs';
+import { catalogueRequirements, publishedOperations, routeCapabilities, screenOperations } from './screen-operations.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 const OUT = resolve(ROOT, 'apps/portal/src/components/navigation/capability-projection');
@@ -74,6 +74,7 @@ const groups = [
 const key = (name) => (/^[A-Za-z_]\w*$/.test(name) ? name : `'${name.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`);
 const published = publishedOperations(ROOT);
 const requirementOf = catalogueRequirements(ROOT);
+const acceptedBy = routeCapabilities(ROOT);
 
 for (const [file, constant, title, screens] of groups) {
   const body = Object.entries(screens).map(([route, [screen, opens]]) => {
@@ -86,7 +87,14 @@ for (const [file, constant, title, screens] of groups) {
     });
     const openers = opens.map((name) => `      '${name}',`).join('\n');
     const list = openers === '' ? '[]' : `[\n${openers}\n    ]`;
-    return `  '${route}': {\n    screen: '${screen}',\n    opens: ${list},\n    operations: {\n${rows.join('\n')}\n    },\n  },`;
+    // An opener's route may accept more than its catalogue requirement (any one suffices).
+    const others = opens.flatMap((name) => {
+      const requirement = requirementOf(name);
+      const rest = requirement === null ? [] : (acceptedBy(name) ?? []).filter((c) => c !== requirement);
+      return rest.length === 0 ? [] : [`      ${key(name)}: [${rest.map((c) => `'${c}'`).join(', ')}],`];
+    });
+    const alternatives = others.length === 0 ? '' : `    alternatives: {\n${others.join('\n')}\n    },\n`;
+    return `  '${route}': {\n    screen: '${screen}',\n    opens: ${list},\n    operations: {\n${rows.join('\n')}\n    },\n${alternatives}  },`;
   });
   writeFileSync(resolve(OUT, `teacherDeclarations.${file}.ts`), `/** P1-56: ${title}
  * Each name is an operation the screen can call, with the requirement the release

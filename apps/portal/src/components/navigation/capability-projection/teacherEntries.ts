@@ -36,16 +36,27 @@ export const ROUTE_DECLARATIONS: EntryDeclarations = Object.freeze({
 const declared = (declarations: EntryDeclarations, href: string) =>
   Object.prototype.hasOwnProperty.call(declarations, href);
 
-/** Every opening operation has a requirement and that requirement is granted. */
-const opensOn = (declaration: EntryDeclaration, granted: ReadonlySet<string>) =>
+/**
+ * Every opening operation has a requirement, and that requirement is granted or,
+ * where `alternatives` are passed, another capability its route accepts is.
+ * An operation with no requirement never counts.
+ */
+const opensOn = (
+  declaration: EntryDeclaration,
+  granted: ReadonlySet<string>,
+  alternatives: EntryDeclaration['alternatives'] = {},
+) =>
   declaration.opens.every((name) => {
     const requirement = declaration.operations[name];
-    return typeof requirement === 'string' && granted.has(requirement);
+    if (typeof requirement !== 'string') return false;
+    return granted.has(requirement) || (alternatives[name] ?? []).some((other) => granted.has(other));
   });
 
 /** Does the admitted set open this screen? An undeclared screen stays closed. */
 export function entryAdmitted(href: string, admitted: ReadonlySet<string>): boolean {
-  return declared(ROUTE_DECLARATIONS, href) && opensOn(ROUTE_DECLARATIONS[href], admitted);
+  if (!declared(ROUTE_DECLARATIONS, href)) return false;
+  const declaration = ROUTE_DECLARATIONS[href];
+  return opensOn(declaration, admitted, declaration.alternatives);
 }
 
 const profileRequirements = (): ReadonlySet<string> =>
@@ -77,6 +88,7 @@ export function declaredEntryInRelease(href: string, options: DeclaredEntryOptio
   const declarations = options.declarations ?? TEACHER_NAV_DECLARATIONS;
   // A shared screen nobody declared is not a teacher entry.
   if (!declared(declarations, href)) return !teaching;
+  // The release list enables operations by their catalogue requirement; alternatives are a caller's matter.
   return opensOn(declarations[href], options.enabled ?? profileRequirements());
 }
 

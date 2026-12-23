@@ -6,6 +6,8 @@ export interface EntryDeclaration {
   opens: readonly string[];
   /** Operation name to release-catalogue requirement; null is uncatalogued. */
   operations: Readonly<Record<string, string | null>>;
+  /** Opening operation to the other capabilities its route accepts beside that requirement (any one suffices). */
+  alternatives?: Readonly<Record<string, readonly string[]>>;
 }
 
 export type EntryDeclarations = Readonly<Record<string, EntryDeclaration>>;

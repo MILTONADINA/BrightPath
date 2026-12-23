@@ -77,6 +77,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
       OrganizationDetailController_getDetailedConfig: null,
       UxJourneysCapabilitiesController_project: null,
     },
+    alternatives: {
+      AttendancePolicyController_current: ['BP-ATTENDANCE-PROJECTION-001'],
+    },
   },
   '/teacher/assessments': {
     screen: 'pages/teacher/TeacherAssessments.tsx',

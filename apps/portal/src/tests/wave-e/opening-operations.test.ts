@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DETAIL_DECLARATIONS,
   TEACHER_NAV_DECLARATIONS,
+  declaredEntryInRelease,
   entryAdmitted,
 } from '@/components/navigation/capability-projection/teacherEntries';
 import { routeCapabilities, screenOperations } from '../portal-navigation/screen-operations.mjs';
@@ -73,4 +74,14 @@ describe('opening operations', () => {
     });
     expect(declared).toEqual(expected);
   }, 60_000);
+
+  it('does not let an alternative stand in for the requirement on the release screen list', () => {
+    const declarations = {
+      '/teacher/x': { screen: 'x', opens: ['Read'], operations: { Read: 'BP-A' }, alternatives: { Read: ['BP-B'] } },
+    };
+    const offered = (enabled: string) =>
+      declaredEntryInRelease('/teacher/x', { mode: 'production', declarations, enabled: new Set([enabled]) });
+    expect(offered('BP-A')).toBe(true);
+    expect(offered('BP-B')).toBe(false);
+  });
 });

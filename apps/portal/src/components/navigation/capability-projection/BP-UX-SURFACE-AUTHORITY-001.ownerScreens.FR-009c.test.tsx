@@ -183,6 +183,18 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     expect(state.get).not.toHaveBeenCalledWith('/organization/school-topology', expect.anything());
   });
 
+  it('AS-UX9c-1 asks to confirm again, not "no access", once the step-up has lapsed', async () => {
+    backend(OWNER_IDS, [STANDALONE]);
+    state.requestStepUp.mockImplementationOnce(async () => true);
+    open(TOPOLOGY);
+    // The ceremony answered, yet the server does not hold the elevation any more.
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm identity' }));
+    expect(await screen.findByText(/Confirm it is you/)).toBeInTheDocument();
+    expect(screen.queryByText('This action is not available for your account.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm identity' }));
+    expect(await screen.findByRole('button', { name: 'Rename Alpha School' })).toBeInTheDocument();
+  });
+
   it('AS-UX9c-1 shows an administrator who is not the owner no entry and no screen', async () => {
     backend(['BP-GRANT-REVOKE-001'], [STANDALONE]);
     open(TOPOLOGY);

@@ -1,0 +1,78 @@
+{
+  "verdict": "ACCEPT",
+  "head": "3df79dacdc071727e7dcc63f14f873cd21ba411f",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/fr-020-no-direct-secret-env.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       8 passed, 8 total",
+      "red_when_removed": "Assignment of process.env.ENCRYPTION_KEY put back inline in the repo-contract test: Tests: 2 failed, 6 passed, 8 total. The guard spec and backend/src/common are unchanged from ccb6907a; KNOWN_DIRECT_READS was not edited. The earlier report's failed criterion 'covering suites green apart from declared wiring reds' is closed by this."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       45 passed, 45 total",
+      "red_when_removed": "The 'decisionKinds.length === 0' refusal removed: both new AC3 cases fail with expected 422, got 200 (Tests: 2 failed, 43 passed, 45 total). The refusal sits after the scope, policy, learner and status gates. A published policy with no kinds still answers 409 not configured (loadPublishedPolicy returns null). See the first follow-up."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       45 passed, 45 total",
+      "red_when_removed": "Tenant removed from the cursor binding: only 'binds the cursor to the tenant it was minted for' fails (400 expected, got 409; 1 failed, 44 passed). Both school bindings removed: only 'binds the cursor to the school it was minted for' fails (same line). Removing filter.organizationId alone stays 45/45 because schoolIds also carries the school, as the repair report states."
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       3 passed, 3 total",
+      "red_when_removed": "tenant_id predicate removed from findMany: Tests: 1 failed, 2 passed, 3 total. organization_id predicate removed: Tests: 1 failed, 2 passed, 3 total. Both times the new test is the one that fails. session_replication_role = replica is SET LOCAL inside one transaction in test code only."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "line": 434,
+      "severity": "low",
+      "what": "In the 'learner holds no record' case the title says the list refuses as create does, but it compares with create's answer for a record that is then deleted. Probed (temporary edit, restored): with no record create answers 409 ENROLMENT_PREREQUISITE_NOT_AUTHORIZED, the list answers 422 ENROLMENT_APPLICATION_DECISION_REQUIRED. Both are refusals, so nothing is admitted and no empty page appears; but the 422 message speaks of a submitted or scored application that this learner may not hold, when the cause is the school's published policy."
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-kind-reads.service.ts",
+      "line": 30,
+      "severity": "info",
+      "what": "The kinds read returns every published kind, including undecided ones that create always refuses (AC4 asks for the published version). A client should not offer these as a usable basis."
+    },
+    {
+      "file": "backend/src/enrolment-create/enrolment-side-effect.guard.ts",
+      "line": 68,
+      "severity": "low",
+      "what": "Outside this piece: assertPrerequisiteIsDecision is called only when enrolment consumes a record, so a policy naming only undecided kinds can still be published. Already listed under the repair report's owner_must_add."
+    },
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 0,
+      "severity": "low",
+      "what": "No clause states these two reads yet (outside the builder's lane). Proposed text is in the repair report's owner_must_add."
+    }
+  ],
+  "regression": {
+    "named_files": "52 files, one process each, --maxWorkers=2: 51 exit 0, 1 exit 1. Includes the folder's HTTP spec (45/45) and repo-contract test (3/3), the FR-020 guard, response-projection-route-wide, the release-operation-disabled census, 5 separation-of-duty specs, every spec and repo-contract test under src/release-catalogue, and the three preflight_g3_4 files (319 pass, 0 fail).",
+    "declared_reds": [
+      "src/common/validation/openapi-projected-response.spec.ts: Tests: 1 failed, 2 passed, 3 total. With the module registered and OpenAPI exported in place (both restored byte for byte) it gave 3 passed, 3 total, and response-projection-route-wide 3 passed.",
+      "node scripts/generate-operation-catalogue.mjs --check: STALE, exit 1. Regenerating adds exactly the two new GET routes (3326 to 3328); restored."
+    ],
+    "extra_source_scanning": "216 specs that read the source tree: Test Suites: 1 failed, 215 passed (Tests: 1 failed, 3784 passed, 3785 total), the failure being the first declared red. 17 source-scanning repo-contract suites: 44 passed, 44 total. Selected by this verifier's own text match, so not the same list as the builder's 98 and 20.",
+    "types_and_lint": "tsc --noEmit --incremental false (8 GB): exit 0; tsconfig.json excludes spec and repo-contract files, which were not type-checked here. eslint src/enrolment-prerequisite-reads: exit 0.",
+    "integrity": "ccb6907a..3df79dac removes no expectation and adds no skip, only, todo, cast or suppression. The only removed code lines are the moved key assignment and the refactored kind filter, with its import and comment. No baseline, floor, pin, script or generated file changed."
+  },
+  "next_round_section": "The repair brief has none.",
+  "not_done": [
+    "real multi-connection PostgreSQL regression (no Docker); PGlite is one connection",
+    "the whole backend suite, the whole repo-contract suite, scripts/ci-local-gates.sh and the semgrep ratchet",
+    "type check of the spec and repo-contract files of the folder",
+    "staging, device or hosted-service checks; the routes are not registered in app.module on this head"
+  ]
+}

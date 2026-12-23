@@ -276,6 +276,47 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // Wiring wave a2: twenty-four immutable bindings, all disabled.
+  'locale.schema_variant.draft':
+    'POST /api/v1/platform/institution-schema-variants/drafts',
+  'locale.schema_variant.publish':
+    'POST /api/v1/platform/institution-schema-variants/drafts/:id/publish',
+  'locale.schema_variant.draft_list':
+    'GET /api/v1/platform/institution-schema-variants/drafts',
+  'locale.schema_variant.list':
+    'GET /api/v1/platform/institution-schema-variants',
+  'locale.jurisdiction_profile.draft':
+    'POST /api/v1/platform/jurisdiction-profiles/drafts',
+  'locale.jurisdiction_profile.publish':
+    'POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish',
+  'locale.jurisdiction_profile.draft_list':
+    'GET /api/v1/platform/jurisdiction-profiles/drafts',
+  'locale.jurisdiction_profile.list':
+    'GET /api/v1/platform/jurisdiction-profiles',
+  'privacy.legal_hold.draft': 'POST /api/v1/privacy/legal-holds/drafts',
+  'privacy.legal_hold.publish':
+    'POST /api/v1/privacy/legal-holds/drafts/:id/publish',
+  'privacy.legal_hold.lift': 'POST /api/v1/privacy/legal-holds/:id/lift',
+  'privacy.legal_hold.draft_list': 'GET /api/v1/privacy/legal-holds/drafts',
+  'privacy.legal_hold.list': 'GET /api/v1/privacy/legal-holds',
+  'academic.subject_catalogue.draft': 'POST /api/v1/subject-catalogue/drafts',
+  'academic.subject_catalogue.publish':
+    'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
+  'academic.subject_catalogue.draft_list':
+    'GET /api/v1/subject-catalogue/drafts',
+  'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
+  'university.programme.publish':
+    'POST /api/v1/university/programmes/drafts/:draftId/publish',
+  'university.programme.draft_list': 'GET /api/v1/university/programmes/drafts',
+  'university.programme.list': 'GET /api/v1/university/programmes',
+  'analytics.participation_definition.draft':
+    'POST /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.publish':
+    'POST /api/v1/analytics/participation/definition-drafts/:draftId/publication',
+  'analytics.participation_definition.draft_list':
+    'GET /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.version_list':
+    'GET /api/v1/analytics/participation/definition-versions',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

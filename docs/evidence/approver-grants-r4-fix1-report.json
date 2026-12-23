@@ -1,18 +1,12 @@
 {
-  "out_of_lane_still_open": [
-    "READ FIRST: the reverse duty order is only HALF closed. issueGrantIn still ISSUES a tenant-wide grant forbidden beside a school nomination. Only the approval is barred (the check refuses that person).",
-    "MUST TAKE lockPersonDuties: backend/src/auth/principal-grant-issue.helper.ts issueGrantIn, before findLiveGrantSet (line 60). It must also read the person's school grants and nominations across ALL schools for a TENANT grant (revoked excluded) and judge the tenant-wide pairs plus each school's pairs. Probe: docs/evidence/approver-grants-reverse-order.probe.spec.ts.txt ('Received promise resolved instead of rejected').",
-    "MUST TAKE lockPersonDuties: backend/src/auth/principal-grant.store.ts createPrismaGrantStore (findLiveGrantSet, the read every store-based writer uses); it also needs to give the transition service a way to lock, since transaction() yields no database handle.",
-    "MUST TAKE lockPersonDuties: backend/src/auth/role-grants/role-grant-issue.helper.ts writeRoleGrant, after lockSchoolGrants. It checks conflicting school ROLES only (assertNoDuplicateOrDutyConflict), not the recorded operation pairs. Wave d adds readHeldGrants there, which takes this key.",
-    "MUST TAKE lockPersonDuties: backend/src/auth/principal-grant-transitions.service.ts reinstate. In my lane, duty check added, lock NOT taken for the reason above.",
-    "Not needed: principal-grant-transition.helper.ts applyNarrowing creates a subset of a grant already held. Platform and release-owner grant writers have no tenant, so no tenant pair applies.",
-    "backend/src/auth/principal-grant.store.ts findLiveGrantSet: the cap still counts rows ended by a revocation fact. principal-capabilities.service.ts:66 and principal-grant-issue.helper.ts:60 refuse a cut read, so a person with 200 withdrawn nominations at a school cannot be issued a grant there and has nothing delegable. Fails closed.",
-    "backend/src/auth/role-grants/role-grant-rules.helper.ts lockSchoolGrants builds its key from the ids as given. Approver paths pass lower case; whether every other caller does was not checked."
+  "open_first": [
+    "WAVE D MUST check recorded duty pairs in writeRoleGrant under this lock. It takes the person lock now; it still checks conflicting school ROLES only, not access_duty_conflicts. The check inside an approval refuses such a person, the role grant itself is admitted.",
+    "Fails closed, listed: the store's live read (findLiveGrantSet) does not drop rows ended by a revocation fact. So (a) after a nomination is WITHDRAWN, the forbidden school grant is still refused at that school (probed); (b) with 200 such rows at a school a person cannot be issued a grant there and has nothing delegable."
   ],
   "verdict": "REPAIRED",
   "branch": "feature/approver-grants-20261222",
   "base_of_round": "fe42af5a16",
-  "code_head": "cf571ab67b",
+  "code_head": "93e557ad8b",
   "commits": [
     "87262d3253 spec FR-034, FR-035, FR-036",
     "2ccecc81b0 finding 4, first repair",
@@ -20,162 +14,171 @@
     "8ad88626dc spec FR-037",
     "ec5c1bb821 finding 4, first review note",
     "8886ce6578 finding 2, second review note",
-    "c944c3e599 first version of this report",
+    "c944c3e599 first report",
     "04360d25da spec FR-037 lock order and reinstatement",
-    "fb9e9d4bba finding 2, third review note: shared person lock",
-    "cf571ab67b reinstatement duty check"
+    "fb9e9d4bba third review note: shared person lock",
+    "cf571ab67b reinstatement duty check",
+    "43f75e86ff second report",
+    "65ce0b6b3d spec FR-038",
+    "93e557ad8b reverse order closed at every grant writer"
   ],
+  "closed_in_this_pass": {
+    "reverse_order": "Closed for issueGrantIn and reinstate, tenant-wide and school. writeRoleGrant takes the lock only, as directed.",
+    "lane_used": "issueGrantIn (with one exported function beside it, assertNoHeldDutyConflict), createPrismaGrantStore and the GrantStore interface, writeRoleGrant, reinstate, and their spec files",
+    "A_tenant_reinstatement_read_one_school": {
+      "judgement": "Real. Fixed.",
+      "test": "backend/src/auth/principal-grant-transitions.service.nomination.spec.ts 'refuses a tenant-wide one beside a nomination' (live tenant-wide pair, school pair, another school, scheduled)",
+      "red": "with the held-duty check removed: 4 of 4 'Received promise resolved instead of rejected'",
+      "green": "14 passed",
+      "how": "findHeldDuties reads every ACTIVE grant of the person, all schools and tenant-wide, future starts included, revoked excluded. It pages to the end, so it has no cap to reach; the live read's completeness check stays."
+    },
+    "B_truncated_rule_read": {
+      "judgement": "Real. Fixed in the store, so both callers and the approver check get it.",
+      "test": "principal-grant.store.spec.ts 'a duty-rule read past its cap refuses'; principal-grant-issue.person-duty.spec.ts 'refuses an issue' and 'refuses a reinstatement'",
+      "red": "all three failed before: the store returned the first 200 pairs",
+      "green": "passed",
+      "how": "dutyConflicts reads 201 and refuses ACCESS.GRANT.DUTY_CONFLICT"
+    },
+    "C_real_writers_in_the_two_connection_proof": {
+      "judgement": "Done.",
+      "test": "docs/evidence/approver-grants-person-lock.test.mjs: real PrincipalCapabilitiesService.issue, real reinstate, real writeRoleGrant and real nomination on real PostgreSQL; a gate connection holds the lock until both writers queue, which fixes their order",
+      "cases": "naming then issue; issue then naming; naming then reinstatement; reinstatement then naming; role grant then a check inside a write",
+      "green": "5 of 5",
+      "mutant": "lock removed from issueGrantIn: both issue races fail; from reinstate: both reinstatement races fail; from writeRoleGrant: the role race fails ('both writers must wait on the lock')"
+    },
+    "reverse_order_tests": {
+      "test": "backend/src/auth/principal-grant-issue.person-duty.spec.ts",
+      "red": "10 failed, 6 passed before the fix",
+      "green": "16 passed",
+      "mutant": "held-duty check removed from issueGrantIn: 7 fail"
+    }
+  },
+  "lock": {
+    "helper": "backend/src/auth/person-duty-lock.helper.ts lockPersonDuties; store users call GrantStore.lockPerson",
+    "order": "1 school grant lock (access-role-grants:<tenant>:<school>), 2 person lock (access-duty:<tenant>:<person>). No writer takes them the other way round.",
+    "takes_both": [
+      "approver-grants-store.helper.ts nominationAuthority (school), then issueGrantIn and findLiveGrantSet (person): naming",
+      "named-approver.service.ts decision, only with a transaction: the check inside a write",
+      "auth/role-grants/role-grant-issue.helper.ts writeRoleGrant"
+    ],
+    "takes_person_only": [
+      "auth/principal-grant-issue.helper.ts issueGrantIn (when not a nomination)",
+      "auth/principal-grant-transitions.service.ts reinstate"
+    ],
+    "takes_school_only": [
+      "approver-grants-ending.helper.ts endNominations (removes authority)",
+      "auth/role-grants/role-grant-revoke.helper.ts (removes authority)",
+      "finance-adjustments/finance-effect-fence-helper.ts (grants nothing)"
+    ],
+    "separate": "platform-grant-revoke.helper.ts uses access-role-grants:platform. Platform and release-owner writers have no tenant, so no tenant pair applies. applyNarrowing only keeps a subset of a grant already held."
+  },
   "findings": [
     {
-      "id": "1 HIGH letter case (rounds 1-3 F4)",
-      "test": "backend/src/approver-grants/approver-grants-ids.spec.ts; approver-nominations.http.spec.ts 'ids in capitals over HTTP'",
+      "id": "1 HIGH letter case",
+      "test": "approver-grants-ids.spec.ts; approver-nominations.http.spec.ts 'ids in capitals over HTTP'",
       "red": [
-        "one spelling for every id (FR-034) > writes no second nomination for the same person in capitals (file: 16 failed, 9 passed)",
+        "writes no second nomination for the same person in capitals (file: 16 failed, 9 passed)",
         "names once, withdraws, and lists under either spelling: expected 409 \"Conflict\", got 404 \"Not Found\""
       ],
-      "green": "ids spec 26 passed; http spec 41 passed; verifier probe V4 red to green on real PostgreSQL",
+      "green": "passed; verifier probe V4 red to green",
       "mutant": "person id not lower-cased in issue(): 3 tests fail",
       "commit": "c8bee6c46e"
     },
     {
-      "id": "2 HIGH tenant-scope duty (F5)",
-      "test": "backend/src/approver-grants/approver-grants-duty-rules.spec.ts",
-      "red": "refuses a nomination against a duty held tenant-wide (file: 3 failed, 8 passed)",
-      "green": "file passed; verifier probe V5 red to green on real PostgreSQL",
-      "mutant": "tenant duties dropped from the read: 2 tests fail",
-      "commit": "c8bee6c46e",
-      "note_reverse_order": {
-        "judgement": "Correct. My half is fixed; the grant itself is out of lane (top of this report).",
-        "red": [
-          "stops admitting the person under a tenant-wide pair: Expected: false Received: true",
-          "stops admitting the person under a pair recorded for the school: Expected: false Received: true"
-        ],
-        "green": "passed",
-        "mutant": "not-yet-started filter removed: 1 test fails; lock moved below the duty reads: 1 test fails",
-        "commit": "8886ce6578"
-      },
-      "note_every_writer_takes_the_lock": {
-        "judgement": "Correct. Taken by both writers I own; the others are named at the top.",
-        "helper": "backend/src/auth/person-duty-lock.helper.ts lockPersonDuties",
-        "lock_order": "1 the school grant lock (access-role-grants:<tenant>:<school>), 2 the person lock (access-duty:<tenant>:<person>), then the database clock and the reads. The same order as wave d's role-grant path.",
-        "takes_both": [
-          "approver-grants-store.helper.ts nominationAuthority (school) then findLiveGrantSet (person): naming",
-          "named-approver.service.ts decision, only with a transaction: the check inside a write"
-        ],
-        "takes_school_only": [
-          "approver-grants-ending.helper.ts endNominations (removes authority)",
-          "auth/role-grants/role-grant-issue.helper.ts writeRoleGrant (MUST add the person lock)",
-          "auth/role-grants/role-grant-revoke.helper.ts (removes authority)",
-          "finance-adjustments/finance-effect-fence-helper.ts (grants nothing)"
-        ],
-        "separate_lock": "platform-grant-revoke.helper.ts uses access-role-grants:platform",
-        "red": [
-          "a check inside a write takes the school lock, the person lock, then the clock: only the school lock was taken",
-          "two connections: the check did not wait for the person lock"
-        ],
-        "green": "docs/evidence/approver-grants-person-lock.test.mjs 2 of 2 on real PostgreSQL",
-        "mutant": "naming without the person lock: 'the naming did not wait for the person lock'",
-        "proof_limit": "The other connection stands in for a writer that takes the lock. No real writer outside approver-grants takes it on this branch, so no race against one is proven.",
-        "commit": "fb9e9d4bba"
-      },
-      "found_on_the_way_reinstatement": {
-        "what": "reinstate gave duties back without reading any pair.",
-        "red": "refuses under a pair tenant-wide / recorded for the school: Received promise resolved instead of rejected",
-        "green": "9 passed",
-        "mutant": "cut read ignored: 1 test fails",
-        "limit": "A tenant-scope reinstatement reads TENANT rows only, the same gap as issueGrantIn. The check refuses the approval.",
-        "commit": "cf571ab67b"
-      }
+      "id": "2 HIGH tenant-scope duty",
+      "test": "approver-grants-duty-rules.spec.ts and the reverse-order tests above",
+      "red": "refuses a nomination against a duty held tenant-wide; stops admitting the person under a tenant-wide pair: Expected: false Received: true",
+      "green": "passed; verifier probe V5 red to green",
+      "mutant": "tenant duties dropped: 2 fail; not-yet-started filter removed: 1 fails; lock moved below the duty reads: 1 fails",
+      "commit": "c8bee6c46e, 8886ce6578, fb9e9d4bba, cf571ab67b, 93e557ad8b"
     },
     {
-      "id": "3 HIGH latent undefined school (F1)",
-      "test": "backend/src/approver-grants/approver-grants-ids.spec.ts 'an id that is no id refuses and widens nothing'",
-      "red": "the check never admits for a school of undefined; naming and withdrawing refuse an id of undefined and write nothing; an ending with an empty school refuses before any read",
-      "green": "ids spec passed; verifier probe V1 red to green on real PostgreSQL",
-      "mutant": "school no longer required by checkedIds: the undefined case fails",
+      "id": "3 HIGH latent undefined school",
+      "test": "approver-grants-ids.spec.ts 'an id that is no id refuses and widens nothing'",
+      "red": "the check never admits for a school of undefined; naming and withdrawing refuse an id of undefined; an ending with an empty school refuses before any read",
+      "green": "passed; verifier probe V1 red to green",
+      "mutant": "school no longer required: the undefined case fails",
       "commit": "c8bee6c46e",
-      "departure_from_verifier_repair": "endNominations requires the person id PRESENT, not a uuid: the existing erasure specs use 'subject-1' and may only change by additions. A school id must be a uuid; a malformed person id still fails at the uuid column."
+      "departure_from_verifier_repair": "endNominations requires the person id PRESENT, not a uuid: the existing erasure specs use 'subject-1'. A school id must be a uuid; a malformed person id still fails at the uuid column."
     },
     {
       "id": "4 MEDIUM withdrawn nominations stop the exit",
-      "test": "backend/src/auth/principal-exit-fence.nomination.spec.ts; docs/evidence/approver-grants-persistence.test.mjs",
-      "red": "completes for a leaver with 200 withdrawn nominations, and ends the role grant: Expected: \"DONE\" Received: \"FAILED\"",
-      "green": "file passed",
-      "mutant": "return the capped read: that test fails",
-      "commit": "2ccecc81b0",
-      "note_fallback_window": {
-        "judgement": "Correct. My first repair could end nothing on any run.",
-        "red": [
-          "ends more role grants on every run behind a long history, and completes: Expected: 1 Received: 201",
-          "is not held up by grants the exit keeps: Expected: \"DONE\" Received: \"FAILED\""
-        ],
-        "green": "7 passed; capped-read spec (unchanged) 8 passed; replay of the whole migration chain 8 of 8, 200 grants ended on run one and the last on run two",
-        "choice": "The second form suggested: slice to 200 with KEEP grants left out. The first would break the existing 201-grant spec.",
-        "commit": "ec5c1bb821"
-      }
+      "test": "principal-exit-fence.nomination.spec.ts; docs/evidence/approver-grants-persistence.test.mjs",
+      "red": "Expected: \"DONE\" Received: \"FAILED\"; then, after my first repair, ends more role grants on every run: Expected: 1 Received: 201",
+      "green": "passed; replay of the whole migration chain 8 of 8",
+      "mutant": "return the capped read: fails",
+      "commit": "2ccecc81b0, ec5c1bb821"
     }
   ],
+  "notes_for_wave_joins": [
+    "Non-uuid tenant, school or person ids answer 'not named'. The wave b, c2 and f adapter specs and lms-approver-transaction use uuid constants; the other LMS specs were not checked.",
+    "A check inside a write holds the school lock and then the person lock. After it, a caller must not take another school's lock. The same school's lock is already held.",
+    "Wave d must check recorded duty pairs in writeRoleGrant under this lock.",
+    "Wave d's store has findHeldGrants; this branch adds findHeldDuties and lockPerson. Keep one held-duty read at the join. Every GrantStore implementation needs both new methods.",
+    "The shared approver spec double now orders findMany by id: a spec that seeds random ids and asserts row order can flake."
+  ],
+  "behaviour_changes": [
+    "An issue and a reinstatement are now refused beside a duty that is only SCHEDULED, any grant, not only nominations.",
+    "A tenant-wide issue and reinstatement are now judged against duties held at every school.",
+    "A tenant with more than 200 duty pairs can issue nothing until pairs are removed; before, the check silently used part of them.",
+    "Reinstating a grant can now answer the duty conflict refusal."
+  ],
+  "picks_for_the_owner": [
+    "A named person barred by a duty gets APPROVER_NOT_NAMED, the same code as someone never named.",
+    "A duty rule recorded later disables existing approvers with no distinct code and no invite prompt."
+  ],
   "wave_reports": {
-    "wave_d_F1": "A separate hole from finding 2: it is the read of the duty RULES, finding 2 is the read of duties HELD. Rules read closed in 7d92e2b25f and the verifier found that repair holds.",
-    "wave_c2_self_comparison": "Same class as finding 1, closed there: assertNominee now only receives ids in one spelling.",
-    "wave_c2_patch": "NOT applied. It changes named-approver-check.helper.ts, which is not on this branch. My refusal already carries the invite prompt in its message; the patch also sends next_action and family through details with provenNoEffect. Left to the join."
+    "wave_d_F1": "A separate hole from finding 2: the read of the duty RULES. Closed in 7d92e2b25f.",
+    "wave_c2_self_comparison": "Same class as finding 1, closed there.",
+    "wave_c2_patch": "NOT applied: it changes named-approver-check.helper.ts, which is not on this branch. It also sends next_action and family through details with provenNoEffect. Left to the join."
   },
   "sweep": {
     "changed": [
-      "issue and revoke: actor tenant and principal, school, person, intent, superseded and grant ids, one spelling and required",
-      "decision: tenant, school, person; requireNamedApproverForWork: approver id; requireNamedApproverInTransaction: tenant comparison",
-      "lock keys: lockApproverSchool lower-cases the tenant too; the person lock is lower-cased",
-      "endNominations: tenant, person, actor, school; a scheduled exit must name its school",
-      "nominations, activePerson, schoolMember: an absent id refuses instead of dropping the predicate",
-      "HTTP list, name, withdraw: school path id",
-      "TENANT scope: duties held tenant-wide are read at naming and at check",
-      "caps: approver reads and tenant-duty reads page past revoked rows before applying 200"
+      "every tenant, school, person, grant and intent id reaching a naming, withdrawal, check, ending or list: one spelling, absent refuses",
+      "lock keys lower-cased",
+      "duties held tenant-wide and at schools read at naming, at check, at issue and at reinstatement",
+      "approver reads, tenant-duty reads and the exit fence page past revoked rows before applying a cap"
     ],
     "checked_unchanged": [
       "parent, existing-nomination and self-revoke comparisons: canonical input against database rows",
-      "nomination reads are SCHOOL-only by design",
-      "who may name is the school administrator at that school (FR-020): a tenant-wide grant does not give it, by intent",
-      "list cursor goes straight to a uuid column"
+      "nomination reads are school-only by design",
+      "who may name is the school administrator at that school (FR-020)",
+      "lockSchoolGrants builds its key from ids as given; approver paths pass lower case, other callers were not checked"
     ]
   },
-  "picks_for_the_owner": [
-    "A named person barred by a duty gets APPROVER_NOT_NAMED, the same code as someone never named.",
-    "A duty rule recorded later disables existing approvers with no distinct code and no invite prompt, even when the barred person is the only nominee."
-  ],
-  "behaviour_changes_for_consumers": [
-    "The check answers APPROVER_NOT_NAMED for a tenant, school or person id that is not a uuid.",
-    "A check inside a write now takes the school lock and then the person lock. A consumer must not take a school grant lock after calling it.",
-    "The check now reads access_duty_conflicts, and for a family with a recorded pair also the person's grants. Wave c2's own double returns empty for any table, by reading its code; its specs were not run.",
-    "The shared spec double now orders findMany by id: a wave spec that seeds random ids and asserts row order can flake after the join.",
-    "Only the wave b, c2 and f adapter specs and lms-approver-transaction were resolved to uuid ids. The other LMS specs were not.",
-    "Reinstating a grant can now answer the duty conflict refusal."
-  ],
-  "also_closed": "Verifier follow-ups F6 (withdrawal without a grant id, probe V6) and F7 (withdrawn rows counted against the lookup cap, probe V7).",
-  "still_open": [
-    "V8 / F10: a retried intent after the nominee left refuses APPROVER_PERSON_NOT_IN_SCHOOL instead of replaying. Fails closed.",
-    "V9: an intent id reused at another school surfaces as a raw database unique violation (500 over HTTP), because findGrantByIntent is scoped to the school and the unique key to the tenant. Writes nothing.",
-    "F8 and F9 of the verifier report: not addressed.",
-    "Out of this round by instruction: mounting the nomination routes and their catalogue entries, regeneration, pins."
+  "follow_ups_listed": [
+    "V8: a retried naming after the nominee left refuses instead of replaying.",
+    "V9: an intent id reused at another school surfaces as a raw unique violation (500). Writes nothing.",
+    "F8, F9 of the verifier report.",
+    "The long-history refusal and the withdrawn-nomination refusal in the live read (top of this report).",
+    "Two tenant-wide grants with a pair recorded only for a school where the person holds no school grant are not judged against that pair (predates this round).",
+    "A tenant-scope check inside an approval reads live duties only, by design.",
+    "Mounting the nomination routes and their catalogue entries, regeneration, pins: out of this round."
   ],
   "checks_on_code_head": {
-    "jest_file_order": "90 suites, 1040 of 1040 passed: approver-grants, exit, grant, erasure, capabilities, access admin, opacity, role revoke and scheduled control plane paths",
+    "jest_main": "auth, approver-grants, gdpr, identity: 480 suites, 5943 of 5944; the one failure is inherited (below)",
+    "jest_other_store_users": "attendance, sync, tenancy, graph policy, scheduled control plane, ux-journeys and others: 294 suites, 2876 of 2878 plus one suite that does not load; all three inherited (below)",
     "tsc": "whole backend, exit 0",
-    "eslint": "changed paths, exit 0",
+    "eslint": "changed files, exit 0",
     "check_specs": "problems 0",
-    "censuses": "raw SQL (3 files, 48 tests) passed; security inventories current; tenancy 114 current of 114 recorded identities",
+    "censuses": "raw SQL 48 passed; security inventories current; tenancy 114 current of 114 recorded identities",
     "replay_proof": "8 of 8",
-    "two_connection_proof": "2 of 2",
-    "verifier_probes": "10 of 12 (V8, V9 open). Taken from origin/feature/cloud-verify-approver-grants-20261222 into the checkout for each run and moved to the trash after; not committed."
+    "two_connection_proof": "5 of 5",
+    "verifier_probes": "10 of 12 (V8, V9 open). From origin/feature/cloud-verify-approver-grants-20261222, run in the checkout and moved to the trash; not committed."
   },
-  "reds_not_from_this_work": [
-    "semgrep ratchet: 2 findings over baseline 0, both brightpath-portal-export-owner in apps/portal BackupRestore*.test.tsx, last changed by 4fd4b0f218 (2026-12-21). No portal file is touched here.",
-    "release-authority/scheduled-control-plane.practice.spec.ts under --randomize --seed=-472249548: 5 of 60 fail alone with that seed, 60 of 60 pass in file order. The assertion expects three audit facts per job and receives more because another test in the file already ran that job. The spec was last changed 2026-12-13, before any approver commit."
+  "inherited_reds": [
+    "auth/role-grants/role-grant-rebinding.spec.ts ratchet: finance/finance-students.controller.ts is label-gated; last changed add9d4ba7a (2026-12-21), before the first approver commit.",
+    "common/tenancy/G3.3.first-half-operations.spec.ts: finance.refund.request has no resolved guard (2 tests). The spec uses none of this code and no commit since the approver work began touches finance or tenancy.",
+    "common/tenancy/G6.3.two-tenant-sibling-school.spec.ts does not load: an unhandled NotFoundException from finance/payments-scoped-read (last changed 2026-12-21) kills the worker, with or without the new lock line. Its 11 role-grant and acceptance cases pass when run by name; the other 30 did not run.",
+    "semgrep ratchet: 2 findings over baseline 0 in portal BackupRestore*.test.tsx (4fd4b0f218).",
+    "release-authority/scheduled-control-plane.practice.spec.ts: order dependent under --randomize; passes in file order."
   ],
-  "not_run": "canonical Docker backend run, full repo-contract suite, independent gatekeeper review. Nothing is claimed closed.",
+  "not_run": "canonical Docker backend run, full repo-contract suite, independent gatekeeper review. None of the inherited reds was run on the base commit. Nothing is claimed closed.",
   "lessons": [
-    "A keyset read proven on an in-memory double needs a case on the replayed schema: the double hid a transport limit and could not show ordering.",
-    "A fallback to a capped window after a complete read is the bug the complete read was written to avoid.",
     "A lock only one writer takes serialises nothing: list every writer when adding one.",
-    "Real PostgreSQL is available to builders without Docker (initdb, pg_ctl); use it for lock and race claims."
+    "A rule checked on one write path needs the other order tested.",
+    "Restore each mutant before starting the next; one was left in and a test caught it.",
+    "A red that fails for another reason proves nothing: read the received value.",
+    "Real PostgreSQL is available to builders without Docker (initdb, pg_ctl)."
   ]
 }

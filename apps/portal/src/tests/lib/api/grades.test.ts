@@ -70,7 +70,6 @@ import {
   fetchAssessmentGradeScores,
   fetchAssessmentsWithRelations,
   fetchAssessmentWorkflowStats,
-  fetchGradesWithRelations,
   saveGradeScaleSettings,
   updateAssessmentWorkflow,
   fetchStudentByProfileId,
@@ -78,6 +77,7 @@ import {
   rejectAssessmentWithNotification,
   gradeToPoints,
 } from '@/lib/api/grades';
+import * as gradesApi from '@/lib/api/grades';
 import { AxiosError, AxiosHeaders } from 'axios';
 
 /** Build an axios error recognised by `axios.isAxiosError` with the given status. */
@@ -1256,14 +1256,11 @@ describe('grades API', () => {
     });
   });
 
-  describe('fetchGradesWithRelations', () => {
-    it('should GET /grades/list with optional search', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-
-      await fetchGradesWithRelations('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/list', {
-        params: { search: 's1' },
-      });
+  // FR-019: the grade list reads the published projection; nothing in this
+  // module still reads the retired GET /grades/list.
+  describe('retired grade list read', () => {
+    it('exposes no reader of GET /grades/list', () => {
+      expect(Object.keys(gradesApi)).not.toContain('fetchGradesWithRelations');
     });
   });
 

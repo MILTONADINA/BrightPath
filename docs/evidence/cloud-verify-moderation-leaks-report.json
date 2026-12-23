@@ -1,0 +1,85 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the start of a restricted message is still readable from the stored notification, by its recipient and, through the data export, by an admin or principal.",
+  "head": "d335b82a04bebe5e8f48c63f3edbe0836d483772",
+  "verified_branch": "feature/cloud-moderation-leaks-20261222",
+  "base_of_build": "5e4c37e8127165ac0093d06c53676dcf546e93a7",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-moderation-leaks.md. The filename says held; the session was told to do this brief by name, and its text carries no HELD mark.",
+  "gates_on_head": {
+    "own_tests": "pnpm --filter backend exec jest src/messages/restricted-message-readers.spec.ts --maxWorkers=2 => Tests: 27 passed, 27 total",
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false => exit 0, no output",
+    "[36]": "PASS: 7170 backend suites, 0 orphans (marketing 10, Flutter 627, 0 orphans); classifier selftest PASS; exit 0",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8567 files; PASS",
+    "[44]": "check-behavioural-proofs: PASS; check-cross-surface-source-proofs: PASS; both selftests PASS",
+    "unbounded-queries": "PASS: 8275 backend files, 1695 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "criteria": [
+    {
+      "n": 1,
+      "criterion": "Parent-teacher list returns no text and no file id to the other participant; the test fails without the repair",
+      "result": "MET",
+      "evidence": "Head: passes (27/27). At the failing-first commit fcae4f31a9 (tests and spec text only, no product change) in a throwaway worktree: Tests: 17 failed, 7 passed, 24 total, including all four 'restricted message: parent-teacher list' restricted cases. Later changes to that spec file add three replay-view tests and drop one import; no assertion was weakened. Code: backend/src/messages/conversations-parent-teacher.service.ts:83-106 and message-restricted-view.helper.ts (lastMessagePreviews)."
+    },
+    {
+      "n": 2,
+      "criterion": "Same-key resend and retried edit return no restricted text or file id; nothing is sent twice",
+      "result": "MET",
+      "evidence": "Both send routes, PATCH /conversations/messages/:messageId and POST /messages/:messageId/versions carry @ReplayedThrough; these are all the write routes in backend/src/messages that return message content. A failed lookup answers 500, not the stored body. create/update/edit call counts stay 1 in the spec. clientMessageId replays (messages-send.service.ts) are projected too."
+    },
+    {
+      "n": 3,
+      "criterion": "Author and a capable moderator see what the spec allows and no more; nobody else does",
+      "result": "NOT MET (nobody-else clause only, by finding F1)",
+      "evidence": "Author and moderator part holds on the conversation routes: both get the withheld view, and no role widens it. The FR-004 evidence read is unchanged by the branch: it requires communication.evidence.read before any row is read (communication/evidence-hold.service.ts:52-67) and predicates tenant_id (evidence-hold-rules.helper.ts:164-186). The spec's 'participant who moderates' is just another viewer id with no capability, and no test run here exercises the capable moderator's allowed read."
+    },
+    {
+      "n": 4,
+      "criterion": "Sweep: search, notifications, exports, unread previews, other last-message lists, cached responses; name every reader the builder missed",
+      "result": "NOT MET",
+      "evidence": "Missed reader: the data export (F1). Open reader the builder named: the notification list (F1). Checked and clean: conversation list and detail previews, legacy history, unread counts (counts only, no content selected), sender and participant version history, retract/delete/mark-read answers, outbox dispatch (refuses a restricted message at accept and again before the effect; outbox list returns no body), realtime event payload (conversation id only). Direct database reads: the 2026-08-22 grant of SELECT on conversation_messages and notifications to authenticated is revoked, its policies dropped and the realtime publication emptied by supabase/migrations/20260904220000_emergency_supabase_boundary_containment.sql; no later migration grants them again (repository state only)."
+    },
+    {
+      "n": 5,
+      "criterion": "Own tests, type check, [36], [43], [44]",
+      "result": "MET",
+      "evidence": "See gates_on_head."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH, blocking",
+      "title": "The first 50 characters of a restricted message are stored in the notification and read back with no restriction check",
+      "pre_existing": true,
+      "write": "backend/src/messages/messages-send-suppression.helper.ts:59 (content.slice(0, 50)), :67 (message: preview), :70 (data carries conversationId only, no messageId); stored at notifications/notification-delivery.service.ts:98. A message of 50 characters or fewer is stored whole.",
+      "readers": [
+        "GET /api/v1/notifications, the recipient: notifications/notification-records.service.ts:44 (message: n.body); controller notification.controller.ts:60. Named by the builder.",
+        "POST /api/v1/gdpr/me/data-export, the recipient: gdpr/gdpr-data.service.ts:112 reads the rows, :172 (body: n.body), :198 returns them. Missed.",
+        "POST /api/v1/gdpr/data-export, ADMIN or PRINCIPAL exporting the recipient: same service; gdpr/gdpr.controller.ts:96-98. Missed. These roles get message text here with no evidence-read capability."
+      ],
+      "how_shown": "Static trace of the code at head. Not run against a database.",
+      "why_it_blocks": "Restricted text reaches someone the spec does not allow (FR-006: unauthorized viewers see only the permitted projection). The new paragraph 'Not closed by this rule' in features/feature-09-communication-moderation.md was written by the build and records the gap; it does not authorize it.",
+      "repair": [
+        "Stop writing body text into a conversation-message notification: a fixed text such as 'New message' at messages-send-suppression.helper.ts:59-67. This is inside the build's lane and covers every later reader. It also changes unrestricted notifications, so it is an owner question; the generic text is the safest default and can be changed later.",
+        "Rows already stored keep their preview: in both readers (notification-records.service.ts and gdpr-data.service.ts) answer the same fixed text for rows whose metadata.type is 'message'. Nothing stored is rewritten.",
+        "The builder's join step alone (add messageId, filter the notification list) would leave the two export routes and every earlier row open.",
+        "Test first: restrict a sent message, then assert that the list and both exports carry none of its text."
+      ]
+    }
+  ],
+  "follow_ups": [
+    "Builder report: notifications-system.service.ts:102 is not a reader of this preview. It selects type 'system' (:106, :128) and message notifications are type 'info'. Its sweep also says exports have no reader, which misses F1.",
+    "File reads by id (GET /files/:id, /files/:id/content) have no message-restriction check. Both are refused today (FILES_USE_PROFILE_OWNER_FILE_001 has read: false; FILE_PROXY_PROFILE_SOURCE is disabledFileProxyProfileSource). Add the check before file reads are admitted: the sender and the parent-teacher list expose the file id before a restriction.",
+    "A retracted or deleted (not restricted) message can still be answered from a same-key or clientMessageId replay. Named by the builder; present before this branch.",
+    "An attachment URL signed before the restriction works until it expires, and a delivered push cannot be recalled. Named by the builder.",
+    "The stored idempotent response still holds the body at rest; only the answer is projected.",
+    "listParentTeacher applies no block or revoked-relationship filter to counterparts (FR-001). Named by the builder."
+  ],
+  "not_done": [
+    "No database, Docker, browser, integration or e2e run; hosted database grants and publication were not checked.",
+    "Only the piece's own spec file was run; the six existing specs the build edited (test doubles only) were not rerun.",
+    "Client-side caches in the portal and Flutter app were not checked.",
+    "The evidence-hold read was judged by reading the code; its tests were not run."
+  ]
+}

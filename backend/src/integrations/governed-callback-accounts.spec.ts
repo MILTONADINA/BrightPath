@@ -223,6 +223,21 @@ describe('J139 governed provider callback accounts', () => {
     ).toBe('CALLBACK_ACCOUNT_SCOPE_UNKNOWN');
   });
 
+  it('GR-05 two tenants draft one route: only the first publication takes it', async () => {
+    const s = setup();
+    const first = await s.service.draft(DRAFTER, randomUUID(), body());
+    const second = await s.service.draft(
+      DRAFTER,
+      randomUUID(),
+      body({ tenantId: TENANT_B, organizationId: undefined }),
+    );
+    await s.service.publish(APPROVER, randomUUID(), first.id);
+    expect(
+      await code(s.service.publish(APPROVER, randomUUID(), second.id)),
+    ).toBe('CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT');
+    expect((await routes(s))[0].tenantId).toBe(TENANT_A);
+  });
+
   it('GR-05 a legacy row of another tenant also holds its route; unknown operation and tenant are refused', async () => {
     const s = setup();
     s.db.provider_callback_accounts.rows.push({

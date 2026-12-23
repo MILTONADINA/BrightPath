@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BINDING_TABLE, census, endpointReaders } from '../../../../../scripts/portal-capability-id-census.mjs';
+import { census, endpointReaders } from '../../../../../scripts/portal-capability-id-census.mjs';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import generated from '../support/capability-ids.generated.json';
 import { EMITTABLE_CAPABILITY_IDS, stagingFor } from '../support/capability-stand-in';
@@ -19,8 +19,7 @@ const SRC = path.resolve(__dirname, '../..');
 /** Asks whose id arrives from a caller, and what covers that caller. */
 const PASSED_THROUGH: Record<string, string> = {
   'components/corrections/CorrectWithReason.tsx props.correctionOperationId': 'CorrectWithReason props',
-  'components/navigation/capability-projection/filterNavigation.ts operationIdOf()': 'the table and entry ids',
-  'components/navigation/capability-projection/grantRouting.ts operationId': BINDING_TABLE,
+  'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
   'pages/academic/versions/VersionTransitionAction.tsx props.operation': 'VersionTransitionAction props',
   'pages/admin/role-grants/grant-access.ts operation': 'projectionAdmits calls',

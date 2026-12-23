@@ -92,7 +92,8 @@
     {
       "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
       "old": "double had no comm_message_reports; two replay tests threw TypeError",
-      "new": "added comm_message_reports.findMany returning []; no assertion changed"
+      "new": "added comm_message_reports.findMany returning []; no assertion changed",
+      "lane_overlap": "For the integrator: docs/evidence/cloud-tasks/lead-direct-message-proof.md also lists backend/src/messages/FR-027.* in its lane, and the rules say not to touch a test listed in another brief's lane. This brief's own lane (backend/src/messages/**) covers the file, and without the two added lines two tests fail. Found after the edit was committed. A dry-run merge with feature/cloud-direct-message-proof-fix1-20261222 is clean; the merged tests were not run."
     },
     {
       "file": "backend/src/messages/FR-028.BP-MESSAGE-DIRECT-001.spec.ts",
@@ -115,10 +116,10 @@
   ],
   "gates": {
     "how": "Each section was run with its own text extracted from scripts/ci-local-gates.sh, not the whole script.",
-    "pass": "1, 2, 5, 5a, 8, 10, 11, 15a, 34b, 36, 37, 42, 43, 44, 46, 52, 53, 54, 64, 89, 90, 91, 92, 94, 99",
+    "pass": "1, 2, 5, 5a, 8, 10, 11, 15a, 34b, 36, 37, 42, 43, 44, 46, 48, 52, 53, 54, 64, 67, 68, 89, 90, 91, 92, 94, 99",
     "notes": "8 used semgrep 1.172.0 (the CI pin) in a scratch virtualenv: 0 findings. 94 reports no allowlisted file changed. No baseline or allow entry was added.",
     "fail": [
-      "6: the backend production build passed; four sub-checks failed on binaries this container lacks (initdb and pg_ctl for the hosted operator lock test; /usr/bin/ssh-keygen for the ADR-007 signing, owner signature receipt and owner-cells tests). Not re-run on the untouched base.",
+      "6: the backend production build passed; four sub-checks failed on binaries this container lacks (initdb and pg_ctl for the hosted operator lock test; /usr/bin/ssh-keygen for the ADR-007 signing, owner signature receipt and owner-cells tests). `which initdb pg_ctl ssh-keygen` finds none of them. Not re-run on the untouched base.",
       "98: needs Docker, so outside this run."
     ]
   },

@@ -2,34 +2,174 @@
   "verdict": "FIX",
   "head": "fe42af5a16b8e4a909504cc7c159221f2a8c93b4",
   "criteria": [
-    { "point": "1 families on the closed list (additive)", "result": "PASS", "command": "python3 -I <scratch>/families.py (list at 97bfc55314 against HEAD and the brief's table); jest src/approver-grants/approver-grants-families.spec.ts", "last_line": "base 44, head 86, added 42, removed [], duplicates 0, 38 table names missing []; 4 extra (quiz.*, FINANCE_*). Tests: 75 passed. Mutant 'one family removed': 2 failed. The port strings on the other branches were not re-read." },
-    { "point": "1 each family survives the real issuing write", "result": "PASS", "command": "node --test docs/evidence/approver-grants-persistence.test.mjs", "last_line": "PASS family persistence: 86 closed families through the canonical issuer; pass 7, fail 0" },
-    { "point": "1 unknown family refused before any read", "result": "PASS", "command": "jest src/approver-grants/approver-family-census.spec.ts, with the guard removed from named-approver.service.ts", "last_line": "mutant: 1 failed, 7 passed ('the adapter itself refuses an unlisted family before any read'); unmutated 8 passed" },
-    { "point": "1 exit and erasure end a nomination by appending, never update", "result": "PASS", "command": "jest src/auth/principal-exit-fence.nomination.spec.ts; jest src/gdpr/gdpr-canonical-membership.helper.nomination.spec.ts; node persistence proof", "last_line": "4 passed; 2 passed; PASS exit and PASS erasure on the replayed chain. Mutants (nomination filter removed; fence never ends; erasure never ends) all killed. The history cap is judged under point 3." },
-    { "point": "1 revoke or narrow aimed at a nomination id is a stable refusal", "result": "PASS", "command": "jest src/auth/principal-grant-transitions.service.nomination.spec.ts", "last_line": "Tests: 5 passed; both refusal mutants (passing authorization, ceiling) killed" },
-    { "point": "1 census spec", "result": "PASS", "command": "plant backend/src/zz-r4-census-plant.ts (unlisted family via requireNamedApproverInTransaction, requireNamedApproverForWork, decision, and a string variable), jest the census spec, remove the plant", "last_line": "1 failed, 7 passed: all four planted sites reported (3 unlisted, 1 cannot be resolved)" },
-    { "point": "1 HTTP routes: nobody names themselves", "result": "PASS", "command": "jest src/approver-grants/approver-grants.spec.ts (mutants self-naming, self-withdrawal); real-PostgreSQL HTTP probe", "last_line": "both mutants killed. Own id in upper case is stopped only by the database, as 500 INTERNAL_SERVER_ERROR (part of F4)" },
-    { "point": "1 HTTP routes: one school and one family, tenant and school isolation", "result": "PASS", "command": "HTTP probe on PostgreSQL 16 with the whole chain, production pipe and filter, real RecentReauthGuard; only SupabaseGuard stubbed", "last_line": "sibling school 403, other tenant's school 404, foreign nomination id 403, role-grant id on withdrawal 403, other family 403, body tenant_id/organization_id 400, own list shows 1 own row. Mutants (list tenant, list school, list admin, issuer admin) killed" },
-    { "point": "1 HTTP routes: append-only with withdrawal, validated, paginated, idempotent", "result": "PASS", "command": "jest src/approver-grants/approver-nominations.http.spec.ts; HTTP probe", "last_line": "Tests: 40 passed; name 201 ACTIVE, withdraw 201 WITHDRAWN, check true then false. The one-live-nomination rule fails on an upper-case id: see F4" },
-    { "point": "1 HTTP routes: refused in a release runtime until catalogued", "result": "PASS", "command": "jest src/approver-grants/approver-nominations.http.spec.ts, controller mutated to @ReleaseAuthorityProbe()", "last_line": "mutant: 3 failed, 37 passed ('claims no admission: both global release guards refuse it')" },
-    { "point": "1 the check inside the caller's transaction", "result": "PASS", "command": "jest src/approver-grants/approver-grants-write-path.spec.ts; node --test docs/evidence/approver-grants-lock-race.test.mjs on PostgreSQL 16", "last_line": "6 passed, mutants (no transaction assert, other tenant accepted, transaction dropped) killed; lock race tests 5, pass 5" },
-    { "point": "1 school isolation of the check itself", "result": "FAIL", "command": "HTTP probe H6: decision(undefined, family, person) for a person named at one of two schools", "last_line": "decision(undefined)=NAMED_APPROVER; requireNamedApprover(undefined)=ADMITTED; the in-transaction form throws TypeError (F1)" },
-    { "point": "2 a published duty rule stops a nomination it forbids", "result": "FAIL", "command": "HTTP probe H4a/H4b with a duty conflict between a held duty and school.named_approver.university.research_panels; jest approver-grants-duty-rules.spec.ts", "last_line": "duty held at SCHOOL scope: 409 ACCESS.GRANT.DUTY_CONFLICT; same duty held at TENANT scope: 201 ACTIVE, admitted as approver (F5). Delegation to the grant store's rule read is proven (mutant: 1 failed, 2 passed)" },
-    { "point": "3 c2 F1: a person holding a nomination can be exited or erased", "result": "PASS", "command": "node persistence proof; earlier probe cases V2, V2b, V3 on PostgreSQL 16", "last_line": "ok V2, ok V2b, ok V3. Holds below the history cap only: see the next line" },
-    { "point": "3 exit of a person with a long nomination history", "result": "FAIL", "command": "HTTP probe H7a/H7b: teacher grant plus N withdrawn nominations, then runExitFence twice", "last_line": "N=5: GRANTS DONE, SESSIONS DONE, role revoked. N=200: GRANTS FAILED, SESSIONS PENDING on both runs, role not revoked" },
-    { "point": "3 c2 F2: the invite-and-name prompt survives the production error filter", "result": "PASS", "command": "jest src/approver-grants/approver-grants-wire.spec.ts, with the prompt sentence removed", "last_line": "mutant: 1 failed, 1 total; unmutated passes. Covers this branch's own refusal only; c2's namedApproverRefused is not on this branch" },
-    { "point": "4 browser step-up on the nomination routes (builder's UNCONFIRMED)", "result": "PASS", "command": "node <scratch>/elevation.probe.cjs (real route map and real requirePurposeElevation); git grep for writers of session_reauth_proofs", "last_line": "name and withdraw: purpose=null -> refused 403 AUTH.ELEVATION.REQUIRED. Browser elevation writes no session reauth proof (only the identity re-auth path does, auth-identity.helpers.ts:166); the nomination routes do not need one, they take the BFF channel behind the guard. Bearer without proof: 403 AUTH.REAUTH.REQUIRED. A browser request with a live ROLE_GRANT elevation was not run against the real elevation store (the route is unmapped)" },
-    { "point": "5 rounds 1-3 F1 undefined school admits", "result": "FAIL", "state": "open, blocking", "command": "node --test <copy of approver-grants-findings.verifier.test.mjs>", "last_line": "not ok 2 - V1 an undefined school never admits (FR-026)" },
-    { "point": "5 rounds 1-3 F2 exit fence", "result": "PASS", "state": "closed", "command": "same", "last_line": "ok 3 - V2; ok 9 - V2b" },
-    { "point": "5 rounds 1-3 F3 erasure", "result": "PASS", "state": "closed", "command": "same", "last_line": "ok 4 - V3 data erasure completes for a person with a live nomination" },
-    { "point": "5 rounds 1-3 F4 letter case of ids", "result": "FAIL", "state": "open, blocking", "command": "same; HTTP probe H2, H3", "last_line": "not ok 5 - V4; over HTTP: second nomination 201, still an approver after withdrawal=true" },
-    { "point": "5 rounds 1-3 F5 tenant-scope duty not compared", "result": "FAIL", "state": "open, blocking", "command": "same; HTTP probe H4b", "last_line": "not ok 6 - V5; over HTTP: 201 ACTIVE" },
-    { "point": "5 rounds 1-3 F6 withdrawal without a grant id", "result": "PASS", "state": "open, not a blocking kind", "command": "same", "last_line": "not ok 7 - V6: Missing expected rejection. Not reachable over HTTP (ParseUUIDPipe); it only removes authority" },
-    { "point": "5 rounds 1-3 F7 201 withdrawals stop checks", "result": "PASS", "state": "open, not a blocking kind", "command": "same", "last_line": "not ok 8 - V7: Conflict Exception (fails closed)" },
-    { "point": "5 rounds 1-3 F8 guards with no failing test", "result": "PASS", "state": "open, not a blocking kind", "command": "python3 -I <scratch>/mutate.py, one mutant at a time, one spec file per jest command, all 11 approver-grants specs before SURVIVED", "last_line": "12 mutants: 10 survived, 2 killed (recorded-pair tenant-wide arm, ending revocation tenant)" },
-    { "point": "5 rounds 1-3 F9 migration has no gated test", "result": "PASS", "state": "open, not a blocking kind", "command": "git grep -n approver-grants-persistence -- scripts .github package.json backend/package.json backend/jest*", "last_line": "no hit (exit 1); the database proofs are in no gate. The 23 SQL mutants were not rerun" },
-    { "point": "5 rounds 1-3 F10 retried intent after the nominee left", "result": "PASS", "state": "open, not a blocking kind", "command": "earlier probe", "last_line": "not ok 10 - V8: Forbidden Exception (fails closed)" },
-    { "point": "5 rounds 1-3 F11 intent id reused at another school", "result": "PASS", "state": "open, not a blocking kind", "command": "earlier probe", "last_line": "not ok 11 - V9 (refused, without the stable code)" }
+    {
+      "point": "1 families on the closed list (additive)",
+      "result": "PASS",
+      "command": "python3 -I <scratch>/families.py (list at 97bfc55314 against HEAD and the brief's table); jest src/approver-grants/approver-grants-families.spec.ts",
+      "last_line": "base 44, head 86, added 42, removed [], duplicates 0, 38 table names missing []; 4 extra (quiz.*, FINANCE_*). Tests: 75 passed. Mutant 'one family removed': 2 failed. The port strings on the other branches were not re-read."
+    },
+    {
+      "point": "1 each family survives the real issuing write",
+      "result": "PASS",
+      "command": "node --test docs/evidence/approver-grants-persistence.test.mjs",
+      "last_line": "PASS family persistence: 86 closed families through the canonical issuer; pass 7, fail 0"
+    },
+    {
+      "point": "1 unknown family refused before any read",
+      "result": "PASS",
+      "command": "jest src/approver-grants/approver-family-census.spec.ts, with the guard removed from named-approver.service.ts",
+      "last_line": "mutant: 1 failed, 7 passed ('the adapter itself refuses an unlisted family before any read'); unmutated 8 passed"
+    },
+    {
+      "point": "1 exit and erasure end a nomination by appending, never update",
+      "result": "PASS",
+      "command": "jest src/auth/principal-exit-fence.nomination.spec.ts; jest src/gdpr/gdpr-canonical-membership.helper.nomination.spec.ts; node persistence proof",
+      "last_line": "4 passed; 2 passed; PASS exit and PASS erasure on the replayed chain. Mutants (nomination filter removed; fence never ends; erasure never ends) all killed. The history cap is judged under point 3."
+    },
+    {
+      "point": "1 revoke or narrow aimed at a nomination id is a stable refusal",
+      "result": "PASS",
+      "command": "jest src/auth/principal-grant-transitions.service.nomination.spec.ts",
+      "last_line": "Tests: 5 passed; both refusal mutants (passing authorization, ceiling) killed"
+    },
+    {
+      "point": "1 census spec",
+      "result": "PASS",
+      "command": "plant backend/src/zz-r4-census-plant.ts (unlisted family via requireNamedApproverInTransaction, requireNamedApproverForWork, decision, and a string variable), jest the census spec, remove the plant",
+      "last_line": "1 failed, 7 passed: all four planted sites reported (3 unlisted, 1 cannot be resolved)"
+    },
+    {
+      "point": "1 HTTP routes: nobody names themselves",
+      "result": "PASS",
+      "command": "jest src/approver-grants/approver-grants.spec.ts (mutants self-naming, self-withdrawal); real-PostgreSQL HTTP probe",
+      "last_line": "both mutants killed. Own id in upper case is stopped only by the database, as 500 INTERNAL_SERVER_ERROR (part of rounds 1-3 F4)"
+    },
+    {
+      "point": "1 HTTP routes: one school and one family, tenant and school isolation",
+      "result": "PASS",
+      "command": "HTTP probe on PostgreSQL 16 with the whole chain, production pipe and filter, real RecentReauthGuard; only SupabaseGuard stubbed",
+      "last_line": "sibling school 403, other tenant's school 404, foreign nomination id 403, role-grant id on withdrawal 403, other family 403, body tenant_id/organization_id 400, own list shows 1 own row. Mutants (list tenant, list school, list admin, issuer admin) killed"
+    },
+    {
+      "point": "1 HTTP routes: append-only with withdrawal, validated, paginated, idempotent",
+      "result": "PASS",
+      "command": "jest src/approver-grants/approver-nominations.http.spec.ts; HTTP probe",
+      "last_line": "Tests: 40 passed; name 201 ACTIVE, withdraw 201 WITHDRAWN, check true then false. The one-live-nomination rule fails on an upper-case id: see rounds 1-3 F4"
+    },
+    {
+      "point": "1 HTTP routes: refused in a release runtime until catalogued",
+      "result": "PASS",
+      "command": "jest src/approver-grants/approver-nominations.http.spec.ts, controller mutated to @ReleaseAuthorityProbe()",
+      "last_line": "mutant: 3 failed, 37 passed ('claims no admission: both global release guards refuse it')"
+    },
+    {
+      "point": "1 the check inside the caller's transaction",
+      "result": "PASS",
+      "command": "jest src/approver-grants/approver-grants-write-path.spec.ts; node --test docs/evidence/approver-grants-lock-race.test.mjs on PostgreSQL 16",
+      "last_line": "6 passed, mutants (no transaction assert, other tenant accepted, transaction dropped) killed; lock race tests 5, pass 5"
+    },
+    {
+      "point": "1 school isolation of the check itself",
+      "result": "FAIL",
+      "command": "HTTP probe H6: decision(undefined, family, person) for a person named at one of two schools",
+      "last_line": "decision(undefined)=NAMED_APPROVER; requireNamedApprover(undefined)=ADMITTED; the in-transaction form throws TypeError (rounds 1-3 F1). Same single defect as the point 5 rounds 1-3 F1 line"
+    },
+    {
+      "point": "2 a published duty rule stops a nomination it forbids",
+      "result": "FAIL",
+      "command": "HTTP probe H4a/H4b with a duty conflict between a held duty and school.named_approver.university.research_panels; jest approver-grants-duty-rules.spec.ts",
+      "last_line": "duty held at SCHOOL scope: 409 ACCESS.GRANT.DUTY_CONFLICT; same duty held at TENANT scope: 201 ACTIVE, admitted as approver. The wave d F1 repair (delegating the rule read) holds; this FAIL is the held-duty read of rounds 1-3 F5, one defect, also on its own point 5 line. Delegation to the grant store's rule read is proven (mutant: 1 failed, 2 passed)"
+    },
+    {
+      "point": "3 c2 F1: a person holding a nomination can be exited or erased",
+      "result": "PASS",
+      "command": "node persistence proof; earlier probe cases V2, V2b, V3 on PostgreSQL 16",
+      "last_line": "ok V2, ok V2b, ok V3. Holds below the history cap only: see the next line"
+    },
+    {
+      "point": "3 exit of a person with a long nomination history",
+      "result": "FAIL",
+      "command": "HTTP probe H7a/H7b: teacher grant plus N withdrawn nominations, then runExitFence twice",
+      "last_line": "N=5: GRANTS DONE, SESSIONS DONE, role revoked. N=200: GRANTS FAILED, SESSIONS PENDING on both runs, role not revoked"
+    },
+    {
+      "point": "3 c2 F2: the invite-and-name prompt survives the production error filter",
+      "result": "PASS",
+      "command": "jest src/approver-grants/approver-grants-wire.spec.ts, with the prompt sentence removed",
+      "last_line": "mutant: 1 failed, 1 total; unmutated passes. Covers this branch's own refusal only; c2's namedApproverRefused is not on this branch"
+    },
+    {
+      "point": "4 browser step-up on the nomination routes (builder's UNCONFIRMED)",
+      "result": "PASS",
+      "command": "node <scratch>/elevation.probe.cjs (real route map and real requirePurposeElevation); grep for callers of recordReauth, recordSessionReauthOnUserSession and consumeFreshReauthProof",
+      "last_line": "name and withdraw: purpose=null -> refused 403 AUTH.ELEVATION.REQUIRED. Browser elevation writes no session reauth proof (by reading: the one writer chain is auth-identity.controller.ts:139 > consumeFreshReauthProof > recordReauth; nothing in web-ceremonies or web-credentials calls it); the nomination routes do not need one, they take the BFF channel behind the guard. Bearer without proof: 403 AUTH.REAUTH.REQUIRED. A browser request with a live ROLE_GRANT elevation was not run against the real elevation store (the route is unmapped)"
+    },
+    {
+      "point": "5 rounds 1-3 F1 undefined school admits",
+      "result": "FAIL",
+      "command": "node --test <copy of approver-grants-findings.verifier.test.mjs>",
+      "last_line": "OPEN, BLOCKING. not ok 2 - V1 an undefined school never admits (FR-026)"
+    },
+    {
+      "point": "5 rounds 1-3 F2 exit fence",
+      "result": "PASS",
+      "command": "same",
+      "last_line": "CLOSED. ok 3 - V2; ok 9 - V2b"
+    },
+    {
+      "point": "5 rounds 1-3 F3 erasure",
+      "result": "PASS",
+      "command": "same",
+      "last_line": "CLOSED. ok 4 - V3 data erasure completes for a person with a live nomination"
+    },
+    {
+      "point": "5 rounds 1-3 F4 letter case of ids",
+      "result": "FAIL",
+      "command": "same; HTTP probe H2, H3",
+      "last_line": "OPEN, BLOCKING. not ok 5 - V4; over HTTP: second nomination 201, still an approver after withdrawal=true"
+    },
+    {
+      "point": "5 rounds 1-3 F5 tenant-scope duty not compared",
+      "result": "FAIL",
+      "command": "same; HTTP probe H4b",
+      "last_line": "OPEN, BLOCKING. not ok 6 - V5; over HTTP: 201 ACTIVE"
+    },
+    {
+      "point": "5 rounds 1-3 F6 withdrawal without a grant id",
+      "result": "PASS",
+      "command": "same",
+      "last_line": "OPEN, NOT A BLOCKING KIND. not ok 7 - V6: Missing expected rejection. Not reachable over HTTP (ParseUUIDPipe); it only removes authority"
+    },
+    {
+      "point": "5 rounds 1-3 F7 201 withdrawals stop checks",
+      "result": "PASS",
+      "command": "same",
+      "last_line": "OPEN, NOT A BLOCKING KIND. not ok 8 - V7: Conflict Exception (fails closed)"
+    },
+    {
+      "point": "5 rounds 1-3 F8 guards with no failing test",
+      "result": "PASS",
+      "command": "python3 -I <scratch>/mutate.py, one mutant at a time, one spec file per jest command, all 11 approver-grants specs before SURVIVED",
+      "last_line": "OPEN, NOT A BLOCKING KIND. 12 mutants: 10 survived, 2 killed (recorded-pair tenant-wide arm, ending revocation tenant)"
+    },
+    {
+      "point": "5 rounds 1-3 F9 migration has no gated test",
+      "result": "PASS",
+      "command": "git grep -n approver-grants-persistence -- scripts .github package.json backend/package.json backend/jest*",
+      "last_line": "OPEN, NOT A BLOCKING KIND. no hit (exit 1); the database proofs are in no gate. The 23 SQL mutants were not rerun"
+    },
+    {
+      "point": "5 rounds 1-3 F10 retried intent after the nominee left",
+      "result": "PASS",
+      "command": "earlier probe",
+      "last_line": "OPEN, NOT A BLOCKING KIND. not ok 10 - V8: Forbidden Exception (fails closed)"
+    },
+    {
+      "point": "5 rounds 1-3 F11 intent id reused at another school",
+      "result": "PASS",
+      "command": "earlier probe",
+      "last_line": "OPEN, NOT A BLOCKING KIND. not ok 11 - V9 (refused, without the stable code)"
+    }
   ],
   "findings": [
     {
@@ -58,18 +198,58 @@
       "file": "backend/src/auth/principal-exit-fence.helper.ts",
       "line": 278,
       "severity": "medium (needs about 200 nomination rows of one person at one school inside their windows)",
-      "what": "New with this round's fence repair. Withdrawn nominations keep status ACTIVE and count against the capped live read (auth/principal-grant.store.ts:116 and :161, complete = rows < 200). With 200 withdrawn nominations the exit never completes: GRANTS FAILED on every run, SESSIONS stays PENDING, and a role grant sorting past the cap stays unrevoked. One school administrator can create that history through the new route (each write route allows 20 a minute), or it accumulates over 86 families with renewals. The builder lists it as a known limit. Before this round any one nomination failed the exit, so this is much narrower, but sessions of an exited person are still never ended. Repair: exclude nomination rows (or rows with a revocation fact) from the capped read before the cap."
+      "what": "Residue left after this round's fence repair (the 200 cap in auth/principal-grant.store.ts:116 and :161 is from before the round; this is not a regression). Precondition: 200 rows with status ACTIVE and an unexpired window for one person at one school, withdrawn nominations included, since a withdrawn row stays ACTIVE. The live read is then incomplete (complete = rows < 200), so the exit never completes: GRANTS FAILED on every run, SESSIONS stays PENDING, and a role grant sorting past the cap stays unrevoked. The probe made a teacher grant and 200 withdrawn nominations, and forced the role grant's id to sort last. One school administrator can create that history through the new route (each write route allows 20 a minute), or it can accumulate over 86 families with renewals. The builder lists it as a known limit. Before this round any one nomination failed the exit. This is the most arguable of the four as a bypass, and the verdict does not depend on it. Repair: leave rows with a revocation fact out of the capped read, before the cap."
     }
   ],
   "follow_ups": [
-    { "file": "backend/src/approver-grants/approver-grants-store.helper.ts", "line": 182, "severity": "low", "what": "Own id in upper case answers 500 INTERNAL_SERVER_ERROR, not APPROVER_SELF_NAMING (closed by the F4 repair)." },
-    { "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts", "line": 150, "severity": "low", "what": "F6: revoke() called in-process with no grantId withdraws whichever nomination the query returns first." },
-    { "file": "backend/src/approver-grants/approver-grants-read.helper.ts", "line": 78, "severity": "medium", "what": "F7: the 200 cap counts withdrawn nominations, so after enough withdrawals every check and naming for that family and school refuses APPROVER_LOOKUP_INCOMPLETE. Now reachable through the HTTP routes. Fails closed." },
-    { "file": "backend/src/approver-grants/approver-grants-store.helper.ts", "line": 37, "severity": "medium", "what": "F8: still no test fails when removed: assertLeafSchool, activePerson archived_at, usable-nominee archived_at, ending clock-after-lock order; also the redundant-defence predicates (grantee tenant, usable tenant, ending role null and status, withdraw-retry grant id, target role null)." },
-    { "file": "supabase/migrations/20261222171000_school_named_approver_grants.sql", "line": 1, "severity": "medium", "what": "F9 and the FR-025/FR-026 NODE-CASE citations: docs/evidence/approver-grants-*.test.mjs run in no gate." },
-    { "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts", "line": 66, "severity": "low", "what": "F10: a retried intent after the nominee left is refused instead of returning the first result (assertNominee runs before the intent lookup)." },
-    { "file": "backend/src/approver-grants/approver-grants-store.helper.ts", "line": 136, "severity": "low", "what": "F11: an intent id reused at a second school surfaces the unique violation instead of APPROVER_INTENT_CONFLICT." },
-    { "file": "backend/src/approver-grants/named-approver.service.ts", "line": 191, "severity": "low", "what": "At the wave c2 join, confirm namedApproverRefused carries the invite-and-name sentence; this branch cannot prove it." }
+    {
+      "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+      "line": 182,
+      "severity": "low",
+      "what": "Own id in upper case answers 500 INTERNAL_SERVER_ERROR, not APPROVER_SELF_NAMING (closed by the rounds 1-3 F4 repair)."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+      "line": 150,
+      "severity": "low",
+      "what": "Rounds 1-3 F6: revoke() called in-process with no grantId withdraws whichever nomination the query returns first."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+      "line": 78,
+      "severity": "medium",
+      "what": "Rounds 1-3 F7: the 200 cap counts withdrawn nominations, so after enough withdrawals every check and naming for that family and school refuses APPROVER_LOOKUP_INCOMPLETE. Now reachable through the HTTP routes. Fails closed."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+      "line": 37,
+      "severity": "medium",
+      "what": "Rounds 1-3 F8: still no test fails when removed: assertLeafSchool, activePerson archived_at, usable-nominee archived_at, ending clock-after-lock order; also the redundant-defence predicates (grantee tenant, usable tenant, ending role null and status, withdraw-retry grant id, target role null)."
+    },
+    {
+      "file": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+      "line": 1,
+      "severity": "medium",
+      "what": "Rounds 1-3 F9 and the FR-025/FR-026 NODE-CASE citations: docs/evidence/approver-grants-*.test.mjs run in no gate."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+      "line": 66,
+      "severity": "low",
+      "what": "Rounds 1-3 F10: a retried intent after the nominee left is refused instead of returning the first result (assertNominee runs before the intent lookup)."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+      "line": 136,
+      "severity": "low",
+      "what": "Rounds 1-3 F11: an intent id reused at a second school surfaces the unique violation instead of APPROVER_INTENT_CONFLICT."
+    },
+    {
+      "file": "backend/src/approver-grants/named-approver.service.ts",
+      "line": 191,
+      "severity": "low",
+      "what": "At the wave c2 join, confirm namedApproverRefused carries the invite-and-name sentence; this branch cannot prove it."
+    }
   ],
   "not_done": [
     "Published platform and school duty rules end to end: their tables are not on this branch. Recorded pairs stand in; rerun the tenant-scope case at the wave d join.",
@@ -77,6 +257,7 @@
     "Port strings on the other branches, the builder's coverage, tsc, eslint and census reds (release-catalogue, operation catalogue): not rechecked, they are outside the fixed list.",
     "A browser request with a real ROLE_GRANT elevation: the routes are unmapped, so only the refusal was run.",
     "Real concurrent HTTP writers beyond the lock-race proof: not run.",
-    "The HTTP, fence and elevation probes are scratch files and are not on this branch (it holds only this report); the F1, F4 and F5 cases also reproduce with docs/evidence/approver-grants-findings.verifier.test.mjs from feature/cloud-verify-approver-grants-20261222."
+    "The HTTP, fence and elevation probes are scratch files and are not on this branch (it holds only this report); the rounds 1-3 F1, F4 and F5 cases also reproduce with docs/evidence/approver-grants-findings.verifier.test.mjs from feature/cloud-verify-approver-grants-20261222.",
+    "Command form: the mutants were driven by a scratch Python loop (one at a time, one spec file per jest command, bytes restored and the tree checked after each), and several steps used chained commands or heredocs, against the one-plain-command-per-step rule."
   ]
 }

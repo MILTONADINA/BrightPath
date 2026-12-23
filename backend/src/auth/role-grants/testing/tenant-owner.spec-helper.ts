@@ -5,7 +5,10 @@
  */
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { InitializeOrgDto, SetupType } from '../../../organization/dto/initialize-org.dto';
+import {
+  InitializeOrgDto,
+  SetupType,
+} from '../../../organization/dto/initialize-org.dto';
 import { OrganizationInitService } from '../../../organization/organization-init.service';
 import { OrganizationOnboardingService } from '../../../organization/organization-onboarding.service';
 import type { PrismaService } from '../../../prisma/prisma.service';

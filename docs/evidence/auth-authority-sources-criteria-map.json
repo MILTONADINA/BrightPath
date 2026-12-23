@@ -278,6 +278,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
         "test_title": "AS-R3-AC1 POST organization/schools/:id/name-versions (school.rename) admits the recorded owner after the owner step-up",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 POST organization/schools/:id/name-versions (school.rename) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J033 school.rename: stores the new name"
       }
     ]
   },
@@ -302,6 +308,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts",
         "test_title": "AS-R2-AC2 cancellation (tenant.cancel) admits the recorded owner for their own tenant",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.tenant-routes.spec.ts :: AS-R2-AC2 cancellation (tenant.cancel) admits the recorded owner for their own tenant"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J035 tenant.cancel: records the cancellation"
       }
     ]
   },
@@ -320,6 +332,12 @@
         "test_file": "backend/src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts",
         "test_title": "AS-R4-AC1 lifecycle timeline gives the owner no other actor's id and no operator reason",
         "last_passing_line": "PASS backend/src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts :: AS-R4-AC1 lifecycle timeline gives the owner no other actor's id and no operator reason"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J036 tenant.lifecycle.read: answers the recorded events"
       }
     ]
   },
@@ -332,6 +350,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
         "test_title": "AS-R3-AC1 GET organization/school-topology (move) (school.move) admits the recorded owner after the owner step-up",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 GET organization/school-topology (move) (school.move) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J037 school.move: moves the school to the other group"
       }
     ]
   },
@@ -344,6 +368,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
         "test_title": "AS-R3-AC1 GET organization/school-topology (transfer) (staff.school.transfer) admits the recorded owner after the owner step-up",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 GET organization/school-topology (transfer) (staff.school.transfer) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J038 staff.school.transfer: moves the staff member"
       }
     ]
   },
@@ -356,6 +386,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
         "test_title": "AS-R2-AC1 POST organization/schools (school.create) admits the granted holder with a fresh step-up",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST organization/schools (school.create) admits the granted holder with a fresh step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J039 school.create: stores the new school"
       }
     ]
   },
@@ -368,6 +404,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.route-step-up.spec.ts",
         "test_title": "AS-R2-AC1 POST organization/schools/:id/archive (school.archive) admits the granted holder with a fresh step-up",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.route-step-up.spec.ts :: AS-R2-AC1 POST organization/schools/:id/archive (school.archive) admits the granted holder with a fresh step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J040 school.archive: archives the school"
       }
     ]
   },
@@ -380,6 +422,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
         "test_title": "AS-R3-AC1 POST .../slug-claims (tenant.slug.claim) admits the recorded owner after the owner step-up",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 POST .../slug-claims (tenant.slug.claim) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J041 tenant.slug.claim: reserves the slug"
       }
     ]
   },
@@ -392,6 +440,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.owner-routes.spec.ts",
         "test_title": "AS-R3-AC1 POST .../domain-claims (tenant.domain.claim) admits the recorded owner after the owner step-up",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.owner-routes.spec.ts :: AS-R3-AC1 POST .../domain-claims (tenant.domain.claim) admits the recorded owner after the owner step-up"
+      },
+      {
+        "criterion": "founder recorded at sign-up is admitted, real outcome",
+        "test_file": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts",
+        "test_title": "FR-042 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge",
+        "last_passing_line": "PASS backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts :: FR-042 AS-R5-AC4 the founder recorded by sign-up J042 tenant.domain.claim: records the claim and its challenge"
       }
     ]
   },

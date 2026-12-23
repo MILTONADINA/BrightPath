@@ -160,10 +160,7 @@ async function platformInvite(
   return new URLSearchParams(new URL(link).hash.slice(1)).get('t') ?? '';
 }
 
-async function accept(
-  token: string,
-  email: string,
-): Promise<string> {
+async function accept(token: string, email: string): Promise<string> {
   const person = await providerSubject(prisma, email);
   await profileFor(person);
   await acceptIdentityInvitation(

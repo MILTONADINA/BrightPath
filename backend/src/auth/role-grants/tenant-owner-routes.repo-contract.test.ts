@@ -71,8 +71,7 @@ beforeAll(async () => {
     context: {
       policy: { sessionHandle: () => 'handle' },
       store: {
-        load: () =>
-          Promise.resolve({ binding: { ...acting, generation: 1 } }),
+        load: () => Promise.resolve({ binding: { ...acting, generation: 1 } }),
       },
       crypto: { digestHandle: () => 'digest' },
     },
@@ -448,8 +447,6 @@ describe('FR-070 AS-R5-AC3 who is refused', () => {
   it('an administrator or owner label without the record is refused', async () => {
     const who = await founderOfGroup();
     const request = await labelled(who.tenantId);
-    await expect(reserve(who.tenantId, request)).rejects.toMatchObject(
-      REFUSED,
-    );
+    await expect(reserve(who.tenantId, request)).rejects.toMatchObject(REFUSED);
   });
 });

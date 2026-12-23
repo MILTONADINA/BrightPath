@@ -76,36 +76,39 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-041',
   },
   // PENDING REGISTRATION: the cohort-to-section link (feature 96 FR-013.a), one
-  // requirement. Reason: supervisor ruling 2026-12-23, owner confirms before
-  // main; review file: to be named after the rule 1 look. No release selector
-  // reads a disabled marker, so a list A requirement would enable these rows.
+  // requirement. Reason:
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
+  // Ledger BM-147 (the selector finding), which replaces the ruling in BM-133:
+  // no release selector reads a disabled marker, so a list A requirement would
+  // enable these rows.
   {
     operation: 'enrolment.cohort_section_link.draft',
     requirement: 'BP-ENROLMENT-SECTION-LINK-001',
     binding:
       'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
-    ledger: 'BM-133',
+    ledger: 'BM-147',
   },
   {
     operation: 'enrolment.cohort_section_link.publish',
     requirement: 'BP-ENROLMENT-SECTION-LINK-001',
     binding:
       'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
-    ledger: 'BM-133',
+    ledger: 'BM-147',
   },
   {
     operation: 'enrolment.cohort_section_link.list',
     requirement: 'BP-ENROLMENT-SECTION-LINK-001',
     binding:
       'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links',
-    ledger: 'BM-133',
+    ledger: 'BM-147',
   },
   {
     operation: 'enrolment.cohort_section_link.section_options',
     requirement: 'BP-ENROLMENT-SECTION-LINK-001',
     binding:
       'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
-    ledger: 'BM-133',
+    ledger: 'BM-147',
   },
 ] as const;
 

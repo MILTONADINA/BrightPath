@@ -1,8 +1,11 @@
 /**
  * Catalogue rows of the four cohort-to-section link routes (feature 96 FR-013).
- * PENDING REGISTRATION (ledger BM-133): they cite their own id, which no release
- * list names, because no selector reads a disabled marker. No row has a boot
- * rule, so the release admission gate refuses each one in a restricted runtime.
+ * PENDING REGISTRATION (ledger BM-147, which replaces the ruling in BM-133): they
+ * cite their own id, which no release list names, because no selector reads a
+ * disabled marker. No row has a boot rule, so the release admission gate refuses
+ * each one in a restricted runtime.
+ * supervisor ruling 2026-12-23, owner confirms before main
+ * Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
  * release-catalogue.entries.ts carries the same rows, because the build checks
  * evaluate that file alone and cannot follow an import;
  * cohort-section-links.entries.spec.ts keeps the two equal. Literal data only.

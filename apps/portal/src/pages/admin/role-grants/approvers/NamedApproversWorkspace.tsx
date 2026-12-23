@@ -11,12 +11,13 @@ import { fetchGrantCandidates } from '../grants-api';
 import { GrantRequestStatus } from '../GrantRequestStatus';
 import {
   approverError,
+  EMPTY_NAMING,
   fetchNominations,
   isDefiniteApproverRefusal,
   sendApproverRequest,
   type ApproverRequest,
 } from './approvers-api';
-import { EMPTY_NAMING, NameApproverForm } from './NameApproverForm';
+import { NameApproverForm } from './NameApproverForm';
 import { NominationList } from './NominationList';
 
 export function NamedApproversWorkspace({

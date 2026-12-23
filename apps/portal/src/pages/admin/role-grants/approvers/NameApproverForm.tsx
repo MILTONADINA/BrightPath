@@ -2,10 +2,7 @@ import { Button, Stack, TextField, Typography } from '@mui/material';
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
 import type { GrantStaff } from '../grant-staff';
 import { APPROVER_FAMILIES, type ApproverFamily } from './approver-families';
-import type { NameBody } from './approvers-api';
-
-export const EMPTY_NAMING = { personId: '', family: '', endsAt: '', reason: '' };
-export type NamingDraft = typeof EMPTY_NAMING;
+import type { NameBody, NamingDraft } from './approvers-api';
 
 export function NameApproverForm({
   people,

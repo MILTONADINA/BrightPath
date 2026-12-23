@@ -26,6 +26,9 @@ export interface NameBody {
   effective_to: string;
   reason: string;
 }
+export const EMPTY_NAMING = { personId: '', family: '', endsAt: '', reason: '' };
+export type NamingDraft = typeof EMPTY_NAMING;
+
 export type ApproverRequest =
   | { kind: 'name'; body: NameBody }
   | { kind: 'withdraw'; id: string; body: { intent_id: string; family: string; reason: string } };
@@ -112,5 +115,7 @@ export function isDefiniteApproverRefusal(error: unknown): boolean {
   if (error instanceof Error && error.message === 'VERIFICATION_CANCELLED') return true;
   const { code } = refusalOf(error);
   if (code?.startsWith('RELEASE.')) return true;
-  return !isSaveOutcomeUnknown(error) && !!code && Object.hasOwn(DENIALS, code);
+  return (
+    !isSaveOutcomeUnknown(error) && !!code && Object.prototype.hasOwnProperty.call(DENIALS, code)
+  );
 }

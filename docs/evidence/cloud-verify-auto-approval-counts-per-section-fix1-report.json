@@ -1,0 +1,100 @@
+{
+  "verdict": "FIX",
+  "head": "f419ea38c7c9f69373bcda155bfb09995c051eb7",
+  "summary": "F2, F4, F5 and F6 are fixed. F1 (high) is not: the repair committed a portal patch file and did not apply it, so on this head the principal dashboard still reads 'Pending Actions 0, All clear' when expenses and leave were never counted. F3 (low) is not: openapi.json does not publish PrincipalApprovalCountsDto. No new money, tenant or sign-in/permission finding.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verify-f1.tmp.test.tsx --no-coverage --maxWorkers=2 (temporary, deleted: real usePrincipalDashboard, principalPortalService and PrincipalStatsGrid; backendApi.get and unrelated data hooks mocked)",
+      "last_line": "Tests  2 failed (2) ; AssertionError: expected 'Pending Actions0All clear' to contain 'Unavailable' ; with {assessments:4, expenses:2, leaveRequests:null} the tile reads 'Pending Actions6Needs attention'"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "jest src/principal/principal-approvals-counts.http.spec.ts, one mutant at a time: (a) the route calls expensesCount(await this.tenant(req)) again; (b) the guard 'if (!scope.tenantWide)' becomes 'if (!scope)'",
+      "last_line": "(a) Expected: 403 Received: 200 ; Tests: 2 failed, 4 passed, 6 total. (b) Tests: 1 failed, 5 passed, 6 total. Unmutated: 6 passed, 6 total"
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2 ; grep -c PrincipalApprovalCountsDto backend/openapi.json",
+      "last_line": "Tests: 1 failed, 2 passed, 3 total ; grep prints 0. Against 9b3cb2198b the branch adds exactly one missing schema name: PrincipalApprovalCountsDto"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "git grep -nE \"asPrisma|as never| as [A-Z]\" <rev> -- src/principal/principal-approvals-sections.spec.ts at 800cc367 and at HEAD ; mutant restoring the uncounted expense zero, jest principal-approvals-sections.spec.ts",
+      "last_line": "800cc367 prints lines 4, 49, 50 and 79; HEAD prints nothing. Mutant: Tests: 2 failed, 10 passed, 12 total. Unmutated: 12 passed, 12 total"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "read features/feature-43-work-and-leave.md DLP-3 against DLP-4 and countsForUser ; mutant 'if (leave.tenantId && scope.tenantId !== leave.tenantId)', jest principal-approvals-sections.spec.ts",
+      "last_line": "DLP-3 now agrees with DLP-4 and with the code. Mutant: Received promise resolved instead of rejected ; Tests: 1 failed, 11 passed, 12 total. The behaviour test predates the repair; the finding was wording only"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "jest src/principal/principal-approvals.service.spec.ts, four mutants one at a time: the no-tenant zero put back in assessmentsCount, expensesCount, leaveRequestsCount, counts",
+      "last_line": "each: Received promise resolved instead of rejected ; Tests: 1 failed, 16 passed, 17 total. Unmutated: 17 passed, 17 total"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "apps/portal/src/hooks/usePrincipalDashboard.ts",
+      "line": 103,
+      "severity": "high",
+      "what": "F1. pendingCount still sums the sections with '?? 0' (lines 103-107); no portal file changed on this branch and no test on it covers a null section. docs/evidence/approval-counts-portal-f1.patch does close it: applied temporarily it passes 'git apply --check', the hook test passes 15 of 15 and the probe 2 of 2; with only the hook hunk reversed its two new tests fail (expected +0 to be null; expected 6 to be null). The tree was restored. Apply it on this branch, or join it in the same merge."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/openapi.json",
+      "line": 0,
+      "severity": "low",
+      "what": "F3. PrincipalApprovalCountsDto is unpublished and the shared and Dart projections are not regenerated. The file is generated and outside the builder's lane, so only the assembly or wiring step can close it (npm run swagger:export, then the projection generators)."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "scripts/tenancy-blindspot-triage.md",
+      "line": 357,
+      "severity": "low",
+      "what": "check-tenancy-invariants.mjs fails on this head: row TENANCY-001 cites principal-approvals.service.ts:32, the query is at line 49. It is at line 52 on 9b3cb2198b, so the failure is inherited. Change :32 to :49 at the join."
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "3 of 6 tests fail on this head: compiled bindings exceed the pin by 5. The piece adds no route decorator (diff 9b3cb2198b..HEAD), so it is treated as inherited; the spec was not run on a base checkout."
+    },
+    {
+      "file": "apps/portal/src/lib/api/principal-portal/dashboard.ts",
+      "line": 66,
+      "severity": "low",
+      "what": "The fallback still reads 'count ?? 0' for all three single counts, so a malformed answer is shown as zero. Disclosed by the builder; the F1 patch does not change it. By code reading."
+    },
+    {
+      "file": "backend/src/principal/principal.controller.ts",
+      "line": 55,
+      "severity": "low",
+      "what": "Pre-existing: recipient-counts passes only the tenant, so a school-scoped principal gets tenant-wide audience counts. Needs its own clause. Disclosed in the repair report's sibling sweep. By code reading."
+    }
+  ],
+  "regression": [
+    "backend jest, one file per command, --maxWorkers=2: all 25 spec files under src/principal pass, 195 tests.",
+    "response-projection-route-wide 3, separation-of-duty.census 6, platform-admin-school-content-denial 241, fr-002-operator-content-denied 185, assessment-delete-responses.decorator 71, FR-006.grade-max-exact 10: all pass. jest.repo-contract: wire-contract-roundtrip 6, principal 1: pass.",
+    "Red, as the reports say: openapi-projected-response 1 of 3 (F3); release-operation-disabled.census.G5.5 3 of 6 (follow_ups).",
+    "portal vitest, one file per command: usePrincipalDashboard 12, principal-portal 37, principal 16, usePrincipal 11, PrincipalStatsGrid 14, PrincipalDashboard 5: all pass.",
+    "backend tsc --noEmit --incremental false: exit 0. eslint --max-warnings=0 on the 6 backend .ts files the repair changed: exit 0. Controller 150 lines, service 195.",
+    "Repair diff 800cc367..HEAD: no new cast, suppression, skip or only (controller spec holds 8 'as never' before and after); no script, workflow, migration, package, portal or openapi change. The 6 changed assertions match the report's list and each follows a behaviour change."
+  ],
+  "not_done": [
+    "Real PostgreSQL, Docker, staging and devices: not run.",
+    "Canonical whole-backend verification and coverage: not run.",
+    "Operation-catalogue, security-inventory and release-catalogue checks: not re-run.",
+    "Patch applicability to feature/cloud-wave-e-portal-r2-20261222 and the builder's portal typecheck of the patched tree: not re-checked.",
+    "The advisor review was unavailable (rate limited); no second reviewer read these findings."
+  ]
+}

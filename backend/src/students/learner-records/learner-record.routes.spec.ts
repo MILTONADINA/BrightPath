@@ -3,6 +3,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { world } from '../../approver-grants/approver-grants.spec-helper';
+import { compileForRequest } from '../../departments/school-records/approver-binding.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { StudentsRecordsController } from '../students-records.controller';
 import { LearnerRecordReader } from './learner-record-reader';
@@ -291,14 +293,10 @@ describe('learner record wiring', () => {
   });
 
   it('builds the module with every authority refusing', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [LearnerRecordsModule],
-    })
-      .overrideProvider(PrismaService)
-      .useValue({})
-      .compile();
-    // Request-scoped since the approver grant is bound: resolve, not get.
-    const authority = await moduleRef.resolve<LearnerRecordAuthorityPort>(
+    // The approver check reads the request, so one is registered.
+    const scoped = await compileForRequest(LearnerRecordsModule, world().db);
+    // Request-scoped since the approver grant is bound: resolved per request.
+    const authority = await scoped.resolve<LearnerRecordAuthorityPort>(
       LEARNER_RECORD_AUTHORITY,
     );
     await expect(
@@ -307,7 +305,7 @@ describe('learner record wiring', () => {
     await expect(
       authority.isNamedApprover('s', 'student-achievement', 'p'),
     ).resolves.toBe(false);
-    expect(moduleRef.get(LearnerRecordReader)).toBeInstanceOf(
+    expect(scoped.moduleRef.get(LearnerRecordReader)).toBeInstanceOf(
       LearnerRecordReader,
     );
   });

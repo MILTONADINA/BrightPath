@@ -1,6 +1,8 @@
 /** feature-62 SR-002, SR-003, SR-007 at the department membership routes. */
 import { Test } from '@nestjs/testing';
 import { ForbiddenException, type Type } from '@nestjs/common';
+import { world } from '../../approver-grants/approver-grants.spec-helper';
+import { compileForRequest } from './approver-binding.spec-helper';
 import {
   RESPONSE_DTO_KEY,
   projectResponse,
@@ -179,16 +181,13 @@ describe('department membership routes', () => {
     await expect(held.draftingSchools(W.tenant, uuid(1))).resolves.toEqual([
       W.schoolA,
     ]);
-    const moduleRef = await Test.createTestingModule({
-      imports: [DepartmentMembershipModule, PrismaModule],
-    })
-      .overrideProvider(PrismaService)
-      .useValue({})
-      .overrideGuard(SupabaseGuard)
-      .useValue({ canActivate: () => true })
-      .compile();
-    // Request-scoped since the approver grant is bound: resolve, not get.
-    const service = await moduleRef.resolve(DepartmentMembershipService);
+    // The approver check reads the request, so one is registered.
+    const scoped = await compileForRequest(
+      DepartmentMembershipModule,
+      world().db,
+    );
+    // Request-scoped since the approver grant is bound: resolved per request.
+    const service = await scoped.resolve(DepartmentMembershipService);
     await expect(
       service.publish({ tenantId: W.tenant, userId: uuid(1) }, uuid(2), {
         school_id: W.schoolA,

@@ -1,6 +1,6 @@
 /** feature-62 SR-002, SR-003, SR-007 at the milestone definition routes. */
-import { Test } from '@nestjs/testing';
-import { SupabaseGuard } from '../../../auth/supabase.guard';
+import { world } from '../../../approver-grants/approver-grants.spec-helper';
+import { compileForRequest } from '../../../departments/school-records/approver-binding.spec-helper';
 import type { ActorRequest } from '../../../departments/school-records/school-record-actor.helper';
 import {
   releaseAnswer,
@@ -11,8 +11,6 @@ import {
   W,
   uuid,
 } from '../../../departments/school-records/school-record-world.spec-helper';
-import { PrismaModule } from '../../../prisma/prisma.module';
-import { PrismaService } from '../../../prisma/prisma.service';
 import { MilestoneDefinitionController } from './milestone-definition.controller';
 import { MilestoneDefinitionDraftDto } from './milestone-definition.dto';
 import { MilestoneDefinitionModule } from './milestone-definition.module';
@@ -65,16 +63,13 @@ describe('milestone definition routes', () => {
   ]);
 
   it('SR-AC2 takes the actor from the principal and refuses where nothing is granted', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [MilestoneDefinitionModule, PrismaModule],
-    })
-      .overrideProvider(PrismaService)
-      .useValue({})
-      .overrideGuard(SupabaseGuard)
-      .useValue({ canActivate: () => true })
-      .compile();
-    // Request-scoped since the approver grant is bound: resolve, not get.
-    const controller = await moduleRef.resolve(MilestoneDefinitionController);
+    // The approver check reads the request, so one is registered.
+    const scoped = await compileForRequest(
+      MilestoneDefinitionModule,
+      world().db,
+    );
+    // Request-scoped since the approver grant is bound: resolved per request.
+    const controller = await scoped.resolve(MilestoneDefinitionController);
     const req: ActorRequest = {
       user: {
         sub: W.drafterUser,

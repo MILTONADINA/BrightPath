@@ -42,7 +42,7 @@
         },
         {
           "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 93,
+          "line": 87,
           "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1034,7 +1034,7 @@
         },
         {
           "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 90,
+          "line": 84,
           "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1232,15 +1232,8 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart",
-          "line": 179,
+          "line": 138,
           "feature": "clinic",
-          "transport": "RAW_OR_DELEGATED",
-          "operation": null
-        },
-        {
-          "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 81,
-          "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
         }
@@ -1634,7 +1627,7 @@
         },
         {
           "file": "apps/flutter/lib/offline/legacy_replay_gate.dart",
-          "line": 87,
+          "line": 81,
           "feature": "offline/legacy_replay_gate.dart",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1897,7 +1890,7 @@
     },
     {
       "file": "apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart",
-      "line": 91,
+      "line": 78,
       "expression": "post(path)"
     },
     {

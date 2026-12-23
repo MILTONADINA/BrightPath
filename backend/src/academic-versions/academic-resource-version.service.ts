@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
@@ -6,7 +7,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   byIntent,
   guarded,
-  planFirst,
   school,
   supersedeCurrent,
   tenantToday,
@@ -16,14 +16,12 @@ import type {
   AcademicResourceSupersedeDto,
 } from './academic-resource-version-facility.dto';
 import {
+  assertSchoolFacility,
   FACILITY_LINK_MIGRATION,
   LinkedResourceRow,
   toLinkedView,
 } from './academic-resource-version-facility.helper';
-import {
-  revalidationFor,
-  revalidationOfChange,
-} from './academic-resource-version-revalidation.helper';
+import { revalidationFor } from './academic-resource-version-revalidation.helper';
 import {
   assertResourceValues,
   listResources,
@@ -57,7 +55,16 @@ export class AcademicResourceVersionService {
       tenantId,
       scope,
       dto,
-      (tx, org) => planFirst(tx, tenantId, org, dto.facility_id),
+      async (tx, org) => ({
+        key: randomUUID(),
+        versionNo: 1,
+        facilityId: await assertSchoolFacility(
+          tx,
+          tenantId,
+          org,
+          dto.facility_id ?? null,
+        ),
+      }),
       (row, _org, today) => Promise.resolve(toLinkedView(row, today)),
     );
   }
@@ -81,25 +88,6 @@ export class AcademicResourceVersionService {
         revalidation: await revalidationFor(this.prisma, tenantId, org, row),
       }),
     );
-  }
-
-  /** A further page of what one superseding version invalidated (FR-038). */
-  invalidatedBookings(
-    actorId: string,
-    tenantId: string,
-    scope: ActorOrganizationScope,
-    resourceKey: string,
-    versionNo: number,
-    cursor?: string,
-  ) {
-    return guarded(async () => {
-      const org = await school(this.prisma, actorId, tenantId, scope);
-      return revalidationOfChange(this.prisma, tenantId, org, {
-        resourceKey,
-        versionNo,
-        cursor,
-      });
-    }, FACILITY_LINK_MIGRATION);
   }
 
   list(

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { attendanceSchoolScope } from '../attendance/attendance-configured-session-read.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -18,25 +17,7 @@ import {
   assertSameIntentDigest,
 } from './academic-version-common.helper';
 
-/** Replay, clock, school-scope and write plans of AcademicResourceVersionService. */
-export async function planFirst(
-  tx: Prisma.TransactionClient,
-  tenantId: string,
-  org: string,
-  facilityId?: string,
-) {
-  return {
-    key: randomUUID(),
-    versionNo: 1,
-    facilityId: await assertSchoolFacility(
-      tx,
-      tenantId,
-      org,
-      facilityId ?? null,
-    ),
-  };
-}
-
+/** Replay, clock, school-scope and supersede steps of AcademicResourceVersionService. */
 export async function supersedeCurrent(
   tx: Prisma.TransactionClient,
   tenantId: string,

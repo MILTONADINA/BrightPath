@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   ParseUUIDPipe,
   Post,
   Query,
@@ -15,6 +14,7 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -36,15 +36,11 @@ import {
   RecordBoundaryResourceViewDto,
 } from './dto/record-boundary-resource.dto';
 import {
+  AcademicResourceChangeViewDto,
+  AcademicResourceLinkedViewDto,
   AcademicResourcePublishDto,
-  AcademicResourceRevalidationQueryDto,
   AcademicResourceSupersedeDto,
 } from './academic-resource-version-facility.dto';
-import {
-  ApiResourceBookingsOk,
-  ApiResourceChangeCreated,
-  ApiResourcePublishCreated,
-} from './academic-resource-version-docs.helper';
 import { ApiResourcePageOk } from './academic-versions-docs.helper';
 
 /** Room/resource definitions (BP-ACADEMIC-RESOURCE-VERSION-001, FR-037, FR-038). */
@@ -59,7 +55,13 @@ export class AcademicResourceVersionController {
 
   @Post()
   @Roles(...ACADEMIC_VERSION_PUBLISH_ROLES)
-  @ApiResourcePublishCreated()
+  @ApiOperation({
+    summary:
+      'Define a resource (no booking, access or safety certification); idempotent by intent_id',
+  })
+  @ApiResponse({ status: 201, type: AcademicResourceLinkedViewDto })
+  @ApiResponse({ status: 409, description: 'ACADEMIC_VERSION_INTENT_REUSED' })
+  @ApiResponse({ status: 422, description: 'ACADEMIC_RESOURCE_VALUE_INVALID' })
   publish(
     @Req() req: RoleScopedRequest,
     @Body() dto: AcademicResourcePublishDto,
@@ -74,7 +76,17 @@ export class AcademicResourceVersionController {
 
   @Post(':resourceKey/supersede')
   @Roles(...ACADEMIC_VERSION_PUBLISH_ROLES)
-  @ApiResourceChangeCreated()
+  @ApiOperation({
+    summary:
+      'Append the next version of a resource; earlier versions stay referenceable. ' +
+      'Reports the future bookings the change invalidates; rewrites none.',
+  })
+  @ApiResponse({ status: 201, type: AcademicResourceChangeViewDto })
+  @ApiResponse({
+    status: 409,
+    description: 'ACADEMIC_VERSION_STALE or ACADEMIC_VERSION_INTENT_REUSED',
+  })
+  @ApiResponse({ status: 422, description: 'ACADEMIC_RESOURCE_VALUE_INVALID' })
   supersede(
     @Req() req: RoleScopedRequest,
     @Param('resourceKey', ParseUUIDPipe) resourceKey: string,
@@ -86,25 +98,6 @@ export class AcademicResourceVersionController {
       requestRoleScope(req),
       resourceKey,
       dto,
-    );
-  }
-
-  @Get(':resourceKey/versions/:versionNo/invalidated-bookings')
-  @Roles(...ACADEMIC_VERSION_PUBLISH_ROLES)
-  @ApiResourceBookingsOk()
-  invalidatedBookings(
-    @Req() req: RoleScopedRequest,
-    @Param('resourceKey', ParseUUIDPipe) resourceKey: string,
-    @Param('versionNo', ParseIntPipe) versionNo: number,
-    @Query() query: AcademicResourceRevalidationQueryDto,
-  ) {
-    return this.resources.invalidatedBookings(
-      requestActorId(req),
-      requestTenantId(req),
-      requestRoleScope(req),
-      resourceKey,
-      versionNo,
-      query.cursor,
     );
   }
 

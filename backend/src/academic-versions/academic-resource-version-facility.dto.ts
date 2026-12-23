@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, Matches, ValidateIf } from 'class-validator';
+import { IsUUID, ValidateIf } from 'class-validator';
 import {
   RecordBoundaryResourcePublishDto,
   RecordBoundaryResourceSupersedeDto,
@@ -56,17 +56,6 @@ export class AcademicResourceBookingDto {
   reasons!: RevalidationReason[];
 }
 
-/** Where a page ends: the start of its last booking and that reservation. */
-const CURSOR =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-
-export class AcademicResourceRevalidationQueryDto {
-  @ApiPropertyOptional({ description: 'next_cursor of the previous page' })
-  @ValidateIf(omitted)
-  @Matches(CURSOR)
-  cursor?: string;
-}
-
 /**
  * `NOT_DETERMINABLE` carries only `code`; `DETERMINED` carries the other
  * fields. An empty `bookings` means the change invalidates nothing.
@@ -81,8 +70,6 @@ export class AcademicResourceRevalidationDto {
   as_of?: string;
   @ApiPropertyOptional({ type: 'integer' }) limit?: number;
   @ApiPropertyOptional() has_more?: boolean;
-  @ApiPropertyOptional({ description: 'Present when has_more: the next page' })
-  next_cursor?: string;
   @ApiPropertyOptional({ type: [AcademicResourceBookingDto] })
   bookings?: AcademicResourceBookingDto[];
 }

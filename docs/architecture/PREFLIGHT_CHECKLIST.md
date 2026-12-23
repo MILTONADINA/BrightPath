@@ -301,7 +301,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G1.2 | PENDING | No per-criterion activation check that rejects a family label used as a release switch. | `docs/evidence/preflight-v1-classification-20261217.md:62` | record | ENG |
 | G1.3 | PENDING | 126 reconciled PENDING cells, 3 of them settled since by a signed receipt: 123 open. | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21` | source | OWNER |
 | G1.4 | PENDING | No independent span-bound review of the Blueprint reconciliation. | `docs/architecture/BLUEPRINT_RECONCILIATION.md:7` | source | REVIEW |
-| G1.5 | PENDING | Agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit. | `docs/evidence/preflight-v1-classification-20261217.md:65` | record | REVIEW |
+| G1.5 | PENDING | Stale-example fixtures are not extended, and agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit. | `docs/evidence/preflight-v1-classification-20261217.md:65` | record | ENG |
 | G1.6 | PENDING | The duty census lists 5 open findings that do not prove distinct actors; the vocabulary is unsigned (PROFILE-R2). | `backend/src/common/separation-of-duty.census.spec.ts:152` | source | ENG |
 | G1.7 | PENDING | The Blueprint reconciliation data delta is not reviewed. | `docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18` | source | REVIEW |
 | G2.1 | PENDING | 3066 route bindings are unmapped (refused in a release runtime); the mapped graph has no independent review. | `backend/release-catalogue-unmapped.baseline:1` | source | ENG |
@@ -313,9 +313,9 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G3.1 | PENDING | No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained. | `docs/evidence/preflight-v1-classification-20261217.md:74` | record | DOCKER |
 | G3.2 | PENDING | No enrolled-factor rehearsal against the auth provider of the local stack. | `docs/evidence/preflight-v1-classification-20261217.md:75` | record | DOCKER |
 | G3.3 | PENDING | Positive, negative and revocation-between-requests proofs do not cover every enabled operation. | `backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:779` | source | ENG |
-| G3.4 | PENDING | No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed. | `docs/evidence/preflight-v1-classification-20261217.md:77` | record | REVIEW |
+| G3.4 | PENDING | No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed. | `docs/evidence/preflight-v1-classification-20261217.md:77` | record | ENG |
 | G3.5 | PENDING | The abuse budget is not approved and the load harness has not run. | `backend/src/common/abuse-budget/abuse-budget.config.ts:50` | source | OWNER |
-| G3.6 | PENDING | The two hand-written sanitizers have no independent review or parser-differential test. | `docs/evidence/preflight-v1-classification-20261217.md:79` | record | REVIEW |
+| G3.6 | PENDING | The two hand-written sanitizers have no independent review or parser-differential test. | `docs/evidence/preflight-v1-classification-20261217.md:79` | record | ENG |
 | G3.7 | PENDING | No real-ingress header capture and no owned domain for the HSTS scope. | `docs/product/owner-decisions/LB-28-HOSTING.md:7` | source | HOST |
 | G3.8 | PENDING | No invalid-certificate or hostname rejection run against a selected deployment. | `docs/evidence/preflight-v1-classification-20261217.md:81` | record | HOST |
 | G3.9 | PENDING | No counsel-approved legal and data-class matrix, notices, retention or agreements. | `docs/ops/LAUNCH_PACKET.md:55` | record | OWNER |

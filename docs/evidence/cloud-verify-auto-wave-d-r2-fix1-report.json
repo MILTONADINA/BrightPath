@@ -120,7 +120,7 @@
       "finding": "gate [6]",
       "result": "FAIL",
       "command": "section [6] of scripts/ci-local-gates.sh, run verbatim",
-      "last_line": "release-catalogue: UNRECOGNIZED_BINDING communication.quiet_hours.list -> GET /api/v1/communication/quiet-hours-policies | Piece-caused part, on the owner list: the catalogue inventory is stale (UNRECOGNIZED_BINDING, 11/12). Other reds (operator contention test run as root; two signing-script suites) are NOT compared on the merge base; the piece changes nothing under scripts/."
+      "last_line": "release-catalogue: UNRECOGNIZED_BINDING communication.quiet_hours.list -> GET /api/v1/communication/quiet-hours-policies | Compared on the merge base. PIECE-CAUSED, red only on head: production build, catalogue inventory 11/12, catalogue completeness 22/24, unmapped ratchet 8/10 (all four pass after regenerating operation-catalogue.json in a scratch worktree: owner list), release artifact HTTP census 3/5 (pin 158, built 184) and portal release-call census 20/21 (stale committed inventory, 176 against 202 entries); the last two stay red after regeneration and are not on the owner list. Four other reds are identical on the merge base (this container has no ssh-keygen; initdb runs as root)."
     },
     {
       "finding": "gate [7]",
@@ -435,6 +435,12 @@
       "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write | Piece-caused, on the owner list (regenerate crypto-inventory.json). Merge base PASS."
     },
     {
+      "finding": "whole backend unit suite (extra, not asked by the brief)",
+      "result": "FAIL",
+      "command": "pnpm --filter backend run test --maxWorkers=2",
+      "last_line": "Test Suites: 10 failed, 7060 passed, 7070 total; Tests: 25 failed, 75251 passed, 75276 total. 7 suites on the owner list; SEC-F18 inherited; progression-batch-run-ceiling lost its worker to out-of-memory (passes alone on head and on the merge base); openapi-nullable-string-contract is piece-caused (see follow_ups; 2/2 on the merge base)."
+    },
+    {
       "finding": "gate [17] portable migration suites",
       "result": "FAIL",
       "command": "node --test on the 191 migration test files that need no PostgreSQL server or Docker",
@@ -465,6 +471,24 @@
     }
   ],
   "follow_ups": [
+    {
+      "file": "backend/src/auth/duty-conflicts/dto/duty-rules-response.dto.ts",
+      "line": 81,
+      "severity": "medium",
+      "what": "New, on nobody's list, product file: next_cursor is declared @ApiProperty({ format: 'uuid', nullable: true }) with no type: String, so openapi-nullable-string-contract.spec.ts fails (1 of 2; 2/2 on the merge base). Fix before openapi.json and the client projections are regenerated."
+    },
+    {
+      "file": "scripts/release-artifact-http-census.test.mjs",
+      "line": 128,
+      "severity": "low",
+      "what": "Missing from the owner list: TYPED_CATALOGUE_BINDINGS is 158 and the built artifact has 184. The merge base passes 5/5."
+    },
+    {
+      "file": "scripts/check-portal-release-calls.test.mjs",
+      "line": 259,
+      "severity": "low",
+      "what": "Missing from the owner list: the committed portal release-call inventory is stale (catalogue_entry_count 176, now 202), still red after regenerating the operation catalogue. The merge base passes 21/21, so the builder report's 'not caused by these rows' does not hold."
+    },
     {
       "file": "backend/src/approver-grants/approver-grants-ending.helper.ts",
       "line": 104,
@@ -511,8 +535,6 @@
   "not_done": [
     "Gate [17] suites that need a PostgreSQL server or Docker, gate [28], gate [60], gate [98] against a real limiter, the Dart parts of gate [27].",
     "Canonical backend verification, coverage, real-PostgreSQL migration proofs, any staging or hosted check.",
-    "Gates the piece's changed files do not feed: 3, 4, 9, 12, 18-25, 29, 30, 32, 33, 38-40, 45, 48-50, 58, 59, 65, 66, 70, 71, 74, 76-81, 86, 95.",
-    "Merge-base comparison of gate [6]'s signing-script and operator-contention reds: still running when this was written.",
-    "Whole backend unit suite (not asked by the brief): still running when this was written."
+    "Gates the piece's changed files do not feed: 3, 4, 9, 12, 18-25, 29, 30, 32, 33, 38-40, 45, 48-50, 58, 59, 65, 66, 70, 71, 74, 76-81, 86, 95."
   ]
 }

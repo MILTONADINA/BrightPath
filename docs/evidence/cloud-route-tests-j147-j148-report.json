@@ -1,0 +1,57 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-build-route-tests-j147-j148.md: one successful write through the route for J147 and J148",
+  "base": "e6a74c638adff7d4c3b5d3fb912debf86aa27fde (feature/cloud-wave-f-route-tests-20261222)",
+  "merged": "897a851405dde1ed51924da2549cdcd9dc429136 (origin/dev), merge commit 266fc5f35c61ba1348a0d7e382fb640d8cf03729, no conflicts",
+  "branch": "feature/cloud-route-tests-j147-j148-20261222",
+  "head": "7d507c2a (last code commit; only this report changes after it)",
+  "spec_map": [
+    {
+      "criterion": "J147 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-GRANT",
+      "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts: J147 a stored nomination admits its holder, who grants another person one capability",
+      "red": "on the base head e6a74c638, before the dev merge: Expected: 201 / Received: 409 (spec line 242)",
+      "green": "Tests:       2 passed, 2 total",
+      "code": "backend/src/attendance/tertiary-capability-grants.controller.ts:83; backend/src/attendance/tertiary-grant-lifecycle.service.ts:44-121; backend/src/tertiary-attendance/school-named-attendance-approvers.ts:35; backend/src/approver-grants/approver-families.ts:87"
+    },
+    {
+      "criterion": "J148 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-RULE",
+      "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts: J148 a stored nomination admits its holder, who records a numbered rule draft",
+      "red": "on the base head e6a74c638, before the dev merge: Expected: 201 / Received: 409 (spec line 291)",
+      "green": "Tests:       2 passed, 2 total",
+      "code": "backend/src/attendance/tertiary-policy-rules.controller.ts:78; backend/src/attendance/tertiary-rule-lifecycle.service.ts:41-95; backend/src/approver-grants/approver-families.ts:88"
+    }
+  ],
+  "missing_bindings": [],
+  "changed_assertions": [],
+  "commits": [
+    "266fc5f35c61ba1348a0d7e382fb640d8cf03729 Merge remote-tracking branch 'origin/dev'",
+    "7d507c2a test(wave-f): J147 grant and J148 rule draft through the real routes",
+    "the report commit that follows"
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "unbounded_queries": "PASS: 8472 backend files, 1739 findMany calls, zero unbounded",
+    "god_files": "PASS: 8330 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "One new spec file holds both tests, so no existing spec is edited and the database double is written once.",
+    "Only PrismaService is replaced. The feature 86 module, its guards, SupabaseStrategy, SchoolNamedAttendanceApprovers and NamedApproverService are the product ones.",
+    "The admitting record is one seeded access_grants row (school scope, active, the family's single operation). Each test first gets 409 TERTIARY.POLICY.MISSING with nothing stored, then 201 once that row is stored.",
+    "For J148 the successful write is the draft. Publication needs a second named person and is not sent."
+  ],
+  "limits": [
+    "The nomination row is seeded, not created through the nomination route.",
+    "The database is a double: raw SQL is not executed. The clock, isolation level, school lock and membership statements get fixed or stored answers, and the advisory locks do nothing.",
+    "The app-wide guards and interceptors registered in AppModule (release admission, subscription, MFA, throttling and the rest) are not mounted. The controllers' own guards and configureApp are.",
+    "The routes answer only where the runtime names itself development or test (TertiaryLifecycleRuntimeGuard); nothing here admits them anywhere else.",
+    "Rule publication (POST policy-rules/:ruleId/publication) has no route test here."
+  ],
+  "outside_this_piece": [
+    "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:13-14: the comment still says no attendance family is on the closed list; both of these now are. Not edited (the brief changes no product code)."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "not_done": []
+}

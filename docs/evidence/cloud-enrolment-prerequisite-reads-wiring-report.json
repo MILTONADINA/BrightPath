@@ -3,7 +3,7 @@
   "summary": "The module is registered, its two routes have DISABLED catalogue entries, and both checks the brief names pass. PARTIAL because \"nothing is admitted\" holds at request time but not at the build layer: the two handlers join the hosted first-school build allowlist (see open_criteria). Also red: 11 tests in 7 spec files and one G3.4 migration pin (10 of those tests are pins the joiner moves; 1 was already red on the base), and the packages/shared projection is stale.",
   "base": "3df79dacdc071727e7dcc63f14f873cd21ba411f",
   "branch": "feature/cloud-enrolment-prerequisite-reads-wiring-20261222",
-  "code_head": "the last commit before the one carrying this report",
+  "code_head": "a24e6f5f9 (the report commits follow it)",
   "spec_map": [
     {
       "criterion": "AC1: the projected-response DTOs are published",
@@ -93,7 +93,9 @@
     "f634873b1 chore(contract): regenerate openapi for the prerequisite list paging mode",
     "dec9630cc test(enrolment): prove release refusal of the listed reads through the admission guard",
     "56ef4fc59 docs(evidence): report the enrolment prerequisite reads wiring (first version, verdict DONE, superseded)",
-    "then a fragment-header correction and the commit carrying this report"
+    "a24e6f5f9 docs(enrolment): correct what admits the prerequisite reads in the fragment header",
+    "1cb525973 docs(evidence): report PARTIAL, the hosted build includes both prerequisite reads",
+    "then one commit correcting this bookkeeping"
   ],
   "generated_diffs": [
     "backend/operation-catalogue.json: the two GET routes; count 3326 -> 3328; digest",
@@ -101,7 +103,7 @@
   ],
   "owner_must_add": [
     "All new values below were measured in untracked copies of the specs, which passed and were then deleted. Move them in one commit.",
-    "backend/src/common/validation/dto-authority-fields-baseline.json, after line 41 (the line is red on the base 3df79dac too): \"enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts::ListEnrolmentPrerequisiteRecordsQueryDto.organization_id\", \"enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts::PublishedPrerequisiteKindsQueryDto.organization_id\",. It is the selected-school field the sibling enrolment-create DTOs already list there.",
+    "backend/src/common/validation/dto-authority-fields-baseline.json, after line 41 (the line is red on the base 3df79dac too): \"enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts::ListEnrolmentPrerequisiteRecordsQueryDto.organization_id\", \"enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts::PublishedPrerequisiteKindsQueryDto.organization_id\". It is the selected-school field the sibling enrolment-create DTOs already list there.",
     "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:221 PINNED, add: 'enrolment.prerequisite-policy.published-kinds': 'GET /api/v1/enrolment-prerequisite-policies/published-kinds', and 'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',",
     "backend/src/common/separation-of-duty.census.spec.ts:288 SINGLE_ACTOR_ENTRIES, add: 'enrolment.prerequisite-policy.published-kinds', 'enrolment.prerequisite.list',",
     "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 COMPILED_BINDINGS 3241 -> 3243; :82 TYPED_CATALOGUE_BINDINGS 169 -> 171",
@@ -127,7 +129,9 @@
     "check-openapi-freshness: PASS; generate-operation-catalogue --check: current; check-release-catalogue: entries=178 failures=0 unmapped_new=0; check-tenancy-invariants: 114 current / 114 recorded identities; security-inventories --check: current; check-backend-jest-mount-scope: PASS; check-openapi-response-schemas: PASS; check-openapi-breaking: PASS; check-openapi-dart-name-collisions: PASS"
   ],
   "deviations": [
-    "The two spec sweeps ran many files in one command (via xargs), not one file per command; a few other commands were chained.",
+    "The spec sweeps ran many files in one command (via xargs), not one file per command.",
+    "Many other steps were chained in one command, including commit and push.",
+    "The connecting lines are not the last commit: two regeneration commits, a fix commit and test and report commits follow them.",
     "The repository's bash guard refused 'git checkout -b'; the branch was created with 'git switch -c' on a clean tree."
   ],
   "not_done": [

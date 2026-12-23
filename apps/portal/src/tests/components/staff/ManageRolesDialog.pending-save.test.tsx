@@ -53,6 +53,7 @@ vi.mock('@/lib/backend-api', () => ({
 
 import { StaffTable } from '@/components/staff/StaffTable';
 import { backendApi } from '@/lib/backend-api';
+import { queryClient as appQueryClient } from '@/lib/queryClient';
 import { toast } from 'sonner';
 
 const TEACHER = 'Subject Teacher';
@@ -61,7 +62,8 @@ const HOD = 'Head of Department';
 const EXAMS = 'Examination Officer';
 
 function renderTable() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // The app's own defaults (refetchOnMount: false), so a reopen behaves as shipped.
+  const client = new QueryClient({ defaultOptions: appQueryClient.getDefaultOptions() });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>

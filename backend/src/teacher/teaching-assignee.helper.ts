@@ -1,8 +1,8 @@
 /**
- * Feature 31 FR-001 (PROVISIONAL, BM-066): a teaching assignment may name a
- * person with no staff row. That person teaches at a school only while they
- * hold a live staff role grant there; once it ends or is revoked the
- * assignment is stale. A person with a staff row is decided as before.
+ * Feature 31 FR-001 (PROVISIONAL, BM-066): a teaching assignment at a school
+ * counts only while the person has a staff row AT THAT SCHOOL or holds a live
+ * staff role grant there. Decided per school: a staff row at a sibling school
+ * keeps nothing alive here.
  *
  * Every `class_subjects` reader that answers what a person may do, or who
  * teaches a class, goes through one of the functions below.
@@ -16,24 +16,26 @@ import {
 export type AssignmentReaderClient = CapabilityHoldingClient &
   Pick<Prisma.TransactionClient, 'staff'>;
 
-/** More grant schools than this are not examined, so none counts. */
+/** More grant or staff rows than this are not examined, so none counts. */
 const SCHOOL_BOUND = 200;
 
-/**
- * For a person with no staff row, the schools where their staff grant is live.
- * `null` for a person with a staff row: nothing narrows their assignments.
- */
-export async function grantOnlyTeachingSchools(
+/** The schools where the person's assignments count now. */
+export async function teachingSchoolsOf(
   db: AssignmentReaderClient,
   tenantId: string,
   userId: string,
   now: Date = new Date(),
-): Promise<string[] | null> {
-  const staff = await db.staff.findFirst({
-    where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
+): Promise<string[]> {
+  const staff = await db.staff.findMany({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { organization_id: true },
+    take: SCHOOL_BOUND,
   });
-  if (staff) return null;
+  const schools = new Set(staff.map((row) => row.organization_id));
   const rows = await db.access_grants.findMany({
     where: {
       tenant_id: tenantId,
@@ -45,31 +47,26 @@ export async function grantOnlyTeachingSchools(
     distinct: ['organization_id'],
     take: SCHOOL_BOUND + 1,
   });
-  if (rows.length > SCHOOL_BOUND) return [];
-  const live: string[] = [];
+  if (rows.length > SCHOOL_BOUND) return [...schools];
   for (const { organization_id: school } of rows) {
-    if (
-      school &&
-      (await isStaffMemberOfSchool(tenantId, school, userId, now, db))
-    ) {
-      live.push(school);
+    if (!school || schools.has(school)) continue;
+    if (await isStaffMemberOfSchool(tenantId, school, userId, now, db)) {
+      schools.add(school);
     }
   }
-  return live;
+  return [...schools];
 }
 
 /**
- * Spread into a `class_subjects` filter about one person: it adds nothing for a
- * person with a staff row, and otherwise keeps only the sections of schools
- * where their staff grant is live.
+ * Spread into a `class_subjects` filter about one person: keeps only the
+ * sections of schools where their assignments count.
  */
 export async function liveAssignmentOnly(
   db: AssignmentReaderClient,
   tenantId: string,
   userId: string,
 ): Promise<Pick<Prisma.class_subjectsWhereInput, 'AND'>> {
-  const schools = await grantOnlyTeachingSchools(db, tenantId, userId);
-  if (schools === null) return {};
+  const schools = await teachingSchoolsOf(db, tenantId, userId);
   return {
     AND: [
       {
@@ -93,19 +90,19 @@ export async function assigneesCountingAt(
   now: Date = new Date(),
 ): Promise<ReadonlySet<string>> {
   const asked = [...new Set(userIds)];
-  if (asked.length === 0) return new Set();
+  if (asked.length === 0 || !schoolId) return new Set();
+  const employed = await db.staff.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: schoolId,
+      deleted_at: null,
+      OR: [{ user_id: { in: asked } }, { profile_id: { in: asked } }],
+    },
+    select: { user_id: true, profile_id: true },
+    take: asked.length * 2,
+  });
   const withStaff = new Set(
-    (
-      await db.staff.findMany({
-        where: {
-          tenant_id: tenantId,
-          user_id: { in: asked },
-          deleted_at: null,
-        },
-        select: { user_id: true },
-        take: asked.length,
-      })
-    ).map((row) => row.user_id),
+    employed.flatMap((row) => [row.user_id, row.profile_id]),
   );
   const counting = new Set<string>();
   for (const userId of asked) {

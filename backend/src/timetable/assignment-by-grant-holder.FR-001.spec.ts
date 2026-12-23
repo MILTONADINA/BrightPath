@@ -159,6 +159,28 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
     );
   });
 
+  it('a later staff row at a sibling school does not keep a revoked assignment live', async () => {
+    teacherGrant = teaches(SCHOOL);
+    await expect(assign()).resolves.toBe(201);
+    world.rows('staff').push({
+      id: 'hired-at-sibling',
+      tenant_id: TENANT,
+      organization_id: SIBLING,
+      user_id: ASSIGNEE,
+      profile_id: null,
+      deleted_at: null,
+    });
+    // Still live here while the grant here is live.
+    await expect(mayTake()).resolves.toBe(SCHOOL);
+    world.revoke(teacherGrant);
+    await expect(mayTake()).rejects.toThrow(
+      'You can only take attendance for a class you are assigned to',
+    );
+    await expect(mayDraft()).rejects.toThrow(
+      'You have no current assignment for this class and subject',
+    );
+  });
+
   it('moves the subject to another person after the grant is gone', async () => {
     teacherGrant = teaches(SCHOOL);
     await expect(assign()).resolves.toBe(201);

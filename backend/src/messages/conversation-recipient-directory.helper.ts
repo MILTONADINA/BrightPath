@@ -16,7 +16,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assigneesCountingAt,
-  grantOnlyTeachingSchools,
+  teachingSchoolsOf,
 } from '../teacher/teaching-assignee.helper';
 
 export interface ConversationRecipient {
@@ -450,12 +450,11 @@ async function recipientsForHod(
   `);
 }
 
-/** The teacher's scope, cut to `schools` for a person with no staff row. */
+/** The teacher's scope, cut to the schools where they teach now. */
 function narrowedTo(
   scope: ActorOrganizationScope,
-  schools: string[] | null,
+  schools: string[],
 ): ActorOrganizationScope {
-  if (schools === null) return scope;
   return {
     tenantWide: false,
     organizationIds: scope.tenantWide
@@ -510,12 +509,11 @@ async function relationshipRecipientRows(
       ).then((found) => teachersStillAssigned(prisma, tenantId, found)),
     );
   }
-  // Feature 31 FR-001: a person with no staff row teaches only where their
-  // staff grant is live.
+  // Feature 31 FR-001: a teacher counts only where they are staff now.
   const liveSchools = teacherScope
-    ? await grantOnlyTeachingSchools(prisma, tenantId, actorUserId)
-    : null;
-  if (teacherScope && liveSchools?.length !== 0) {
+    ? await teachingSchoolsOf(prisma, tenantId, actorUserId)
+    : [];
+  if (teacherScope && liveSchools.length > 0) {
     queries.push(
       recipientsForTeacher(
         prisma,

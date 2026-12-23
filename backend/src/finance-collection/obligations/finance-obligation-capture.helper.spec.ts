@@ -35,6 +35,13 @@ const row = (over: Record<string, unknown> = {}) => ({
 const txWith = (r: unknown) =>
   ({
     fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(r) },
+    finance_fee_items: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'fi', cohort_grade_level_id: 'g1', term_id: null },
+        ]),
+    },
   }) as never;
 
 describe('loadPublishedVersion', () => {
@@ -61,11 +68,23 @@ describe('loadPublishedVersion', () => {
         {
           fee_structure_id: 'fs',
           fee_item_id: 'fi',
+          grade_level_id: 'g1',
+          term_id: null,
           name: 'Tuition',
           amount: '100.50',
         },
       ],
     });
+  });
+
+  it('refuses a version whose item line has no readable fee item', async () => {
+    const tx = {
+      fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(row()) },
+      finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
+    } as never;
+    await expect(
+      loadPublishedVersion(tx, 't1', scope, 'v1'),
+    ).rejects.toMatchObject({ code: 'FINANCE.FEE_VERSION.UNPUBLISHED' });
   });
 
   it('nulls a malformed currency and non-string line refs', async () => {
@@ -172,9 +191,9 @@ const version = (over: Partial<PublishedVersion> = {}): PublishedVersion => ({
 describe('captureCohort', () => {
   it('scopes the enrolment read, groups by learner and drops ambiguous enrolments', async () => {
     const findMany = jest.fn().mockResolvedValue([
-      { id: 'e3', student_id: 'b' },
-      { id: 'e1', student_id: 'a' },
-      { id: 'e2', student_id: 'a' },
+      { id: 'e3', student_id: 'b', grade_level_id: 'g1' },
+      { id: 'e1', student_id: 'a', grade_level_id: 'g1' },
+      { id: 'e2', student_id: 'a', grade_level_id: 'g1' },
     ]);
     const members = await captureCohort(
       { student_enrollments: { findMany } } as never,
@@ -183,8 +202,8 @@ describe('captureCohort', () => {
       'term-1',
     );
     expect(members).toEqual([
-      { student_id: 'a', enrollment_id: null },
-      { student_id: 'b', enrollment_id: 'e3' },
+      { student_id: 'a', enrollment_id: null, grade_level_id: null },
+      { student_id: 'b', enrollment_id: 'e3', grade_level_id: 'g1' },
     ]);
     const where = findMany.mock.calls[0][0].where;
     expect(where).toMatchObject({

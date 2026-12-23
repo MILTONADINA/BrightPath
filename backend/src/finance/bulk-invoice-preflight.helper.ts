@@ -189,6 +189,9 @@ export async function resolveFrozenFeeVersion(
         ? { not: null }
         : { in: scope.organizationIds },
       fee_structure_ids: { hasEvery: args.feeIds },
+      // This route bills structures only, so a version that also holds items
+      // would be under-billed here (features/feature-19 FR-019.a).
+      fee_item_ids: { isEmpty: true },
     },
     orderBy: [{ policy_id: 'asc' }, { version_no: 'desc' }],
     take: 50,

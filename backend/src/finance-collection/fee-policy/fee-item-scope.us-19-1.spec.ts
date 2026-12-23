@@ -210,6 +210,7 @@ describe('BP-FEE-ITEM-001 BP-FEE-POLICY-DRAFT-001 US-19.1 fee items and drafts u
       due_offset: 30,
       discount_precedence: ['sibling', 'SIBLING'],
       fee_structure_ids: ['f1'],
+      fee_item_ids: [],
     };
     const draft = {
       id: 'd1',

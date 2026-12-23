@@ -34,6 +34,12 @@ export class FeePolicyVersionResponseDto {
     items: { type: 'string', format: 'uuid' },
   })
   fee_structure_ids!: string[];
+  @ApiProperty({
+    type: [String],
+    maxItems: 100,
+    items: { type: 'string', format: 'uuid' },
+  })
+  fee_item_ids!: string[];
   @ApiProperty({ type: 'array', items: { type: 'object' } })
   lines!: Record<string, unknown>[];
   @ApiProperty({ format: 'uuid' }) created_by!: string;

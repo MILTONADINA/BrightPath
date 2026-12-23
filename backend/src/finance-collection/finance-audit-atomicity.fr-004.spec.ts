@@ -731,6 +731,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
       due_offset: 30,
       discount_precedence: ['sibling', 'staff_child'],
       fee_structure_ids: ['f1'],
+      fee_item_ids: [],
       lines: [],
       created_by: 'preparer',
       updated_by: 'preparer',
@@ -875,10 +876,19 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
           }),
         },
         terms: { findFirst: jest.fn() },
+        finance_fee_items: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { id: 'fi1', cohort_grade_level_id: 'g1', term_id: null },
+            ]),
+        },
         student_enrollments: {
           findMany: jest
             .fn()
-            .mockResolvedValue([{ id: 'e1', student_id: 's-a' }]),
+            .mockResolvedValue([
+              { id: 'e1', student_id: 's-a', grade_level_id: 'g1' },
+            ]),
         },
         audit_logs: { create: jest.fn().mockResolvedValue({}) },
         ...auditFactsTableFake(),

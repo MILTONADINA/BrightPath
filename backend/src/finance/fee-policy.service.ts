@@ -22,6 +22,7 @@ import {
   feePolicyWriteScopeWhere,
   loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
+import { loadUsableFeeItems } from './fee-policy-items.helper';
 import {
   feePolicyRevisionConflict,
   writeFeePolicyAudit,
@@ -65,11 +66,15 @@ export class FeePolicyService {
 
     const shape = draftShapeFromCreate(dto);
     assertFeePolicyDraftShape(shape);
-    await loadUsableFeeStructures(this.prisma, tenantId, {
+    const feeScope = {
       academic_year_id: dto.academic_year_id,
       organization_id: organizationId,
+    };
+    await loadUsableFeeStructures(this.prisma, tenantId, {
+      ...feeScope,
       fee_structure_ids: shape.fee_structure_ids,
     });
+    await loadUsableFeeItems(this.prisma, tenantId, feeScope, shape);
 
     const id = randomUUID();
     return this.prisma.$transaction(async (tx) => {
@@ -159,6 +164,8 @@ export class FeePolicyService {
         fee_structure_ids: merged.fee_structure_ids,
       });
     }
+    // Any edit can break the item rule, so the merged draft is checked whole.
+    await loadUsableFeeItems(this.prisma, tenantId, draft, merged);
 
     await this.prisma.$transaction(async (tx) => {
       // Optimistic check: the revision predicate makes a concurrent edit lose.

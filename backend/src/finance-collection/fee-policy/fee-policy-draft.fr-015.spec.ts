@@ -30,6 +30,7 @@ const COMPLETE: FeePolicyDraftShape = {
   due_offset: 30,
   discount_precedence: ['sibling', 'staff_child'],
   fee_structure_ids: ['f1'],
+  fee_item_ids: [],
 };
 
 function draftRow(overrides: Partial<Record<string, unknown>> = {}) {

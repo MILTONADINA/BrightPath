@@ -19,6 +19,9 @@ const COHORT_CEILING = 5_000;
 export interface FrozenFeeLine {
   fee_structure_id: string | null;
   fee_item_id: string | null;
+  /** The item's cohort grade and term; null on a structure line (FR-019.a). */
+  grade_level_id: string | null;
+  term_id: string | null;
   name: string;
   amount: string;
 }
@@ -60,10 +63,82 @@ function parseLines(raw: Prisma.JsonValue): FrozenFeeLine[] {
           : null,
       fee_item_id:
         typeof line.fee_item_id === 'string' ? line.fee_item_id : null,
+      grade_level_id: null,
+      term_id: null,
       name,
       amount,
     };
   });
+}
+
+/**
+ * FR-019.a: each item line takes its grade and term from the exact item row it
+ * froze (that row never changes them; a change is a new row). A line whose
+ * item cannot be read in the school cannot be charged.
+ */
+async function withItemScopes(
+  tx: Tx,
+  tenantId: string,
+  organizationId: string,
+  lines: FrozenFeeLine[],
+): Promise<FrozenFeeLine[]> {
+  const ids = lines.flatMap((line) => line.fee_item_id ?? []);
+  if (ids.length === 0) return lines;
+  const items = await tx.finance_fee_items.findMany({
+    where: {
+      id: { in: ids },
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
+    select: { id: true, cohort_grade_level_id: true, term_id: true },
+    take: ids.length,
+  });
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return lines.map((line) => {
+    if (!line.fee_item_id) return line;
+    const item = byId.get(line.fee_item_id);
+    if (!item) throw unpublished('A frozen fee line has no readable fee item');
+    return {
+      ...line,
+      grade_level_id: item.cohort_grade_level_id,
+      term_id: item.term_id,
+    };
+  });
+}
+
+/** A term-bound item line is charged only by a batch for its own term. */
+export function assertLinesMatchTerm(
+  lines: readonly FrozenFeeLine[],
+  termId: string | null,
+): void {
+  if (lines.some((line) => line.term_id && line.term_id !== termId)) {
+    throw new DomainException(
+      ErrorCode.FINANCE_SCOPE_INVALID,
+      'This fee-policy version has a term fee: issue it for that term',
+    );
+  }
+}
+
+/** The ids of the item lines a learner of this grade is charged. */
+export function itemIdsForGrade(
+  lines: readonly FrozenFeeLine[],
+  gradeLevelId: string | null,
+): string[] {
+  return lines.flatMap((line) =>
+    line.fee_item_id && line.grade_level_id === gradeLevelId
+      ? [line.fee_item_id]
+      : [],
+  );
+}
+
+/** The structure lines (whole cohort) and the learner's captured item lines. */
+export function applicableLines(
+  lines: readonly FrozenFeeLine[],
+  itemIds: readonly string[],
+): FrozenFeeLine[] {
+  return lines.filter(
+    (line) => !line.fee_item_id || itemIds.includes(line.fee_item_id),
+  );
 }
 
 /**
@@ -106,7 +181,12 @@ export async function loadPublishedVersion(
         : null,
     dueRule: row.due_rule,
     dueOffset: row.due_offset,
-    lines: parseLines(row.lines),
+    lines: await withItemScopes(
+      tx,
+      tenantId,
+      row.organization_id,
+      parseLines(row.lines),
+    ),
   };
 }
 
@@ -142,6 +222,8 @@ export function computeDueDate(
 export interface CohortMember {
   student_id: string;
   enrollment_id: string | null;
+  /** The captured enrolment's grade; null when the learner has no single one. */
+  grade_level_id: string | null;
 }
 
 /**
@@ -175,24 +257,25 @@ export async function captureCohort(
             deleted_at: null,
           },
         },
-        select: { id: true, student_id: true },
+        select: { id: true, student_id: true, grade_level_id: true },
         orderBy: { id: 'asc' },
         take,
         ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
       }),
     { pageSize: 500, ceiling: COHORT_CEILING },
   );
-  const byStudent = new Map<string, string[]>();
+  const byStudent = new Map<string, (typeof rows)[number][]>();
   for (const row of rows) {
     const list = byStudent.get(row.student_id) ?? [];
-    list.push(row.id);
+    list.push(row);
     byStudent.set(row.student_id, list);
   }
   return [...byStudent.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([student_id, ids]) => ({
+    .map(([student_id, held]) => ({
       student_id,
-      enrollment_id: ids.length === 1 ? ids[0] : null,
+      enrollment_id: held.length === 1 ? held[0].id : null,
+      grade_level_id: held.length === 1 ? held[0].grade_level_id : null,
     }));
 }
 

@@ -77,6 +77,7 @@ const draftRow = (overrides: Record<string, unknown> = {}) => ({
   due_offset: 10,
   discount_precedence: ['sibling'],
   fee_structure_ids: [FEE_ID],
+  fee_item_ids: [],
   lines: [],
   created_by: DRAFTER,
   updated_by: DRAFTER,

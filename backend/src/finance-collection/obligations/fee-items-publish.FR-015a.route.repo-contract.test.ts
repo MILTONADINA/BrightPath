@@ -1,0 +1,680 @@
+import {
+  createHash,
+  generateKeyPairSync,
+  randomBytes,
+  randomUUID,
+  sign as signBytes,
+} from 'node:crypto';
+import { rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import { sign } from 'jsonwebtoken';
+import request from 'supertest';
+import { mkdtempSync } from '../../../test/temp-root';
+import { configureApp } from '../../app-setup';
+import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
+import { resolveFrozenFeeVersion } from '../../finance/bulk-invoice-preflight.helper';
+import { PrismaService } from '../../prisma/prisma.service';
+import { canonicalJson } from '../../release-authority/staging-boot-policy.loader';
+import {
+  type ReleaseAuthorityDb,
+  startReleaseAuthorityDb,
+} from '../../release-authority/testing/release-authority-pglite.fixtures';
+import { SearchService } from '../../search/search.service';
+
+/**
+ * features/feature-19 FR-015.a and FR-019.a through the shipped wiring: the
+ * complete AppModule, every global and route guard, the validation pipe and the
+ * real Prisma client over the whole migration chain (PGlite). The preparer and
+ * the approver hold access_grants rows only: no user_roles row exists. The
+ * finance rows are admitted by the real staging boot policy loader reading a
+ * manifest signed with a key generated for this run (ADR-007 section 2a). The
+ * only override is the external search service (no Meilisearch here).
+ */
+jest.setTimeout(300_000);
+
+const saved = { ...process.env };
+const configForRoot = ConfigModule.forRoot.bind(ConfigModule);
+jest
+  .spyOn(ConfigModule, 'forRoot')
+  .mockImplementation((options) =>
+    configForRoot({ ...options, ignoreEnvFile: true }),
+  );
+const generated = () => randomBytes(32).toString('base64url');
+const SECRET = generated();
+
+const ADMITTED = [
+  'BP-FEE-ITEM-001',
+  'BP-FEE-POLICY-DRAFT-001',
+  'BP-FEE-POLICY-PUBLISH-001',
+  'BP-INVOICE-ISSUE-001',
+];
+
+/** Writes a locally signed staging boot policy and returns its environment. */
+function stagingPolicy(dir: string) {
+  const keys = generateKeyPairSync('ed25519');
+  const cells = Object.fromEntries(
+    Array.from({ length: 13 }, (_, i) => [
+      String(i + 1).padStart(3, '0'),
+      'APPLIES',
+    ]),
+  );
+  const payload = {
+    schema: 'bp.profile-manifest.v1',
+    profile_id: 'local-profile',
+    environment_id: 'local-test',
+    admitted_requirements: ADMITTED,
+    cells: Object.fromEntries(ADMITTED.map((id) => [id, cells])),
+    not_after: new Date(Date.now() + 86_400_000).toISOString(),
+  };
+  const policy = JSON.stringify({
+    schema: 'bp.boot-policy.staging.v1',
+    environment_id: 'local-test',
+    keys: [
+      {
+        kid: 'root',
+        alg: 'Ed25519',
+        public_key_spki_b64: keys.publicKey
+          .export({ type: 'spki', format: 'der' })
+          .toString('base64'),
+      },
+    ],
+  });
+  const manifest = {
+    payload,
+    kid: 'root',
+    signature_b64: signBytes(
+      null,
+      Buffer.from(canonicalJson(payload)),
+      keys.privateKey,
+    ).toString('base64'),
+  };
+  writeFileSync(join(dir, 'policy.json'), policy);
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest));
+  return {
+    RELEASE_BOOT_POLICY_FILE: join(dir, 'policy.json'),
+    RELEASE_BOOT_POLICY_SHA256: createHash('sha256')
+      .update(policy)
+      .digest('hex'),
+    RELEASE_PROFILE_MANIFEST_FILE: join(dir, 'manifest.json'),
+    RELEASE_ENVIRONMENT_ID: 'local-test',
+  };
+}
+
+const testEnvironment = {
+  NODE_ENV: 'test',
+  SUPABASE_URL: 'https://test.supabase.co',
+  SUPABASE_ANON_KEY: generated(),
+  SUPABASE_SERVICE_ROLE_KEY: generated(),
+  SUPABASE_JWT_SECRET: SECRET,
+  AUTH_JWKS_VALIDATION: 'dual',
+  AUTH_HOOK_SECRET: generated(),
+  ENCRYPTION_KEY: generated(),
+  EVENT_FEED_CURSOR_SECRET: generated(),
+  FRONTEND_URL: 'http://localhost:8080',
+  CRON_SECRET: generated(),
+  // The journey sends many requests a second; the limits are configuration.
+  THROTTLE_SHORT: '1000',
+  THROTTLE_MEDIUM: '1000',
+  THROTTLE_LONG: '1000',
+};
+
+const tenant = randomUUID();
+const school = randomUUID();
+const sibling = randomUUID();
+const preparer = randomUUID();
+const approver = randomUUID();
+/** The batch route allows five issues a principal in ten minutes. */
+const secondPreparer = randomUUID();
+const year = randomUUID();
+const otherYear = randomUUID();
+const term1 = randomUUID();
+const term2 = randomUUID();
+const grade1 = randomUUID();
+const grade2 = randomUUID();
+const grade3 = randomUUID();
+const siblingGrade = randomUUID();
+/** One learner per grade of the school, enrolled for the year in term 1. */
+const learner1 = randomUUID();
+const learner2 = randomUUID();
+const learner3 = randomUUID();
+const structure = randomUUID();
+const levyStructure = randomUUID();
+/** A current item of the sibling school: never joinable to this school. */
+const siblingItem = randomUUID();
+
+let db: ReleaseAuthorityDb;
+let app: INestApplication;
+let store: PrismaService;
+let policyDir: string;
+
+beforeAll(async () => {
+  policyDir = mkdtempSync(join(tmpdir(), 'bp-fee-items-policy-'));
+  Object.assign(process.env, testEnvironment, stagingPolicy(policyDir));
+  process.env.MIGRATIONS_DIR = resolve(
+    __dirname,
+    '../../../../supabase/migrations',
+  );
+  process.env.PGLITE_REPLAY_MODULE = resolve(
+    __dirname,
+    '../../../../scripts/lib/pglite-whole-chain-replay.mjs',
+  );
+  process.env.PGLITE_MAX_CONNECTIONS = '10';
+  db = await startReleaseAuthorityDb('boot-sign-in');
+  await seed(db.prisma);
+  await db.prisma.$disconnect();
+
+  const { AppModule } =
+    jest.requireActual<typeof import('../../app.module')>('../../app.module');
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(SearchService)
+    .useValue({})
+    .compile();
+  app = module.createNestApplication({ rawBody: true, logger: false });
+  configureApp(app, { skipCors: true });
+  await app.init();
+  store = app.get(PrismaService);
+});
+
+afterAll(async () => {
+  await app?.close();
+  await db?.stop();
+  if (policyDir) rmSync(policyDir, { recursive: true, force: true });
+  process.env = { ...saved };
+});
+
+async function seed(sql: ReleaseAuthorityDb['prisma']) {
+  await sql.$executeRaw`INSERT INTO public.tenants
+    (id, name, type, slug, country_code, currency, timezone)
+    VALUES (${tenant}::uuid, 'Fee items', 'school', 'finance-fee-items',
+      'KE', 'KES', 'Africa/Nairobi')`;
+  for (const [id, name] of [
+    [school, 'Leaf one'],
+    [sibling, 'Leaf two'],
+  ]) {
+    await sql.$transaction(async (tx) => {
+      await tx.$executeRaw`INSERT INTO public.organizations
+        (id, tenant_id, name, type)
+        VALUES (${id}::uuid, ${tenant}::uuid, ${name}, 'school')`;
+      await tx.$executeRaw`INSERT INTO public.schools
+        (tenant_id, organization_id, name, type, level)
+        VALUES (${tenant}::uuid, ${id}::uuid, ${name}, 'k12', 'primary')`;
+    });
+  }
+  for (const id of [preparer, approver, secondPreparer]) {
+    await sql.$executeRaw`INSERT INTO auth.users (id) VALUES (${id}::uuid)`;
+    await sql.$executeRaw`INSERT INTO public.users
+      (id, tenant_id, email, first_name, last_name)
+      VALUES (${id}::uuid, ${tenant}::uuid, ${`${id}@example.test`},
+        'Synthetic', 'Staff')
+      ON CONFLICT (id) DO NOTHING`;
+    await sql.$executeRaw`INSERT INTO public.profiles
+      (id, tenant_id, organization_id)
+      VALUES (${id}::uuid, ${tenant}::uuid, ${school}::uuid)
+      ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id,
+        organization_id = EXCLUDED.organization_id`;
+  }
+  for (const [principal, role] of [
+    [preparer, 'finance_preparer'],
+    [approver, 'finance_approver'],
+    [secondPreparer, 'finance_preparer'],
+  ] as const) {
+    await sql.access_grants.create({
+      data: {
+        tenant_id: tenant,
+        scope_kind: 'SCHOOL',
+        organization_id: school,
+        principal_id: principal,
+        role,
+        operations: [...ROLE_CAPABILITIES[role]],
+        effective_from: new Date(Date.now() - 60_000),
+        status: 'ACTIVE',
+        granted_by: randomUUID(),
+        intent_id: randomUUID(),
+        request_digest: randomBytes(32).toString('hex'),
+        grant_key: randomBytes(32).toString('hex'),
+      },
+    });
+  }
+  await sql.$executeRaw`INSERT INTO public.tenant_subscription
+    (tenant_id, status) VALUES (${tenant}::uuid, 'active')`;
+  for (const [id, name, from, to] of [
+    [year, '2026', '2026-01-01', '2026-12-31'],
+    [otherYear, '2027', '2027-01-01', '2027-12-31'],
+  ]) {
+    await sql.$executeRaw`INSERT INTO public.academic_years
+      (id, tenant_id, name, start_date, end_date, is_current, status)
+      VALUES (${id}::uuid, ${tenant}::uuid, ${name}, ${from}::date, ${to}::date,
+        ${id === year}, 'active')`;
+  }
+  for (const [id, number] of [
+    [term1, 1],
+    [term2, 2],
+  ] as const) {
+    await sql.terms.create({
+      data: {
+        id,
+        tenant_id: tenant,
+        academic_year_id: year,
+        name: `Term ${number}`,
+        number,
+        start_date: new Date(`2026-0${number * 4}-01`),
+        end_date: new Date(`2026-0${number * 4}-28`),
+      },
+    });
+  }
+  for (const [id, organization, level] of [
+    [grade1, school, 1],
+    [grade2, school, 2],
+    [grade3, school, 3],
+    [siblingGrade, sibling, 1],
+  ] as const) {
+    await sql.grade_levels.create({
+      data: {
+        id,
+        tenant_id: tenant,
+        organization_id: organization,
+        name: `Grade ${level}`,
+        code: `G${level}`,
+        level,
+        education_level: 'primary',
+      },
+    });
+  }
+  for (const [student, grade, level] of [
+    [learner1, grade1, 1],
+    [learner2, grade2, 2],
+    [learner3, grade3, 3],
+  ] as const) {
+    await sql.$executeRaw`INSERT INTO public.students
+      (id, tenant_id, organization_id, admission_number, first_name, last_name)
+      VALUES (${student}::uuid, ${tenant}::uuid, ${school}::uuid,
+        ${`FI-${level}`}, 'Synthetic', ${`Learner ${level}`})`;
+    const section = await sql.class_sections.create({
+      data: {
+        tenant_id: tenant,
+        grade_level_id: grade,
+        academic_year_id: year,
+        name: `Section ${level}`,
+        code: `S${level}`,
+      },
+    });
+    await sql.student_enrollments.create({
+      data: {
+        tenant_id: tenant,
+        student_id: student,
+        academic_year_id: year,
+        term_id: term1,
+        grade_level_id: grade,
+        class_section_id: section.id,
+        status: 'enrolled',
+        enrollment_date: new Date('2026-01-10'),
+      },
+    });
+  }
+  for (const [id, name, amount] of [
+    [structure, 'Activity levy', '50.00'],
+    [levyStructure, 'Building levy', '40.00'],
+  ]) {
+    await sql.fee_structures.create({
+      data: {
+        id,
+        tenant_id: tenant,
+        organization_id: school,
+        academic_year_id: year,
+        name,
+        category: 'levy',
+        amount,
+        billing_frequency: 'annual',
+        is_active: true,
+      },
+    });
+  }
+  await sql.finance_fee_items.create({
+    data: {
+      id: siblingItem,
+      tenant_id: tenant,
+      organization_id: sibling,
+      item_key: randomUUID(),
+      version: 1,
+      academic_year_id: year,
+      cohort_grade_level_id: siblingGrade,
+      name: 'Sibling tuition',
+      category: 'tuition',
+      amount: '5.00',
+      currency: 'KES',
+      due_rule: 'days_after_issue',
+      due_offset: 14,
+      intent_id: randomUUID(),
+      semantic_digest: randomBytes(32).toString('hex'),
+      created_by: preparer,
+    },
+  });
+}
+
+const bearer = (principal: string) =>
+  `Bearer ${sign(
+    {
+      sub: principal,
+      role: 'authenticated',
+      email: `${principal}@example.test`,
+      session_id: randomUUID(),
+    },
+    SECRET,
+    {
+      algorithm: 'HS256',
+      audience: 'authenticated',
+      issuer: `${testEnvironment.SUPABASE_URL}/auth/v1`,
+      expiresIn: 600,
+    },
+  )}`;
+
+const server = () => app.getHttpServer() as Parameters<typeof request>[0];
+const post = (principal: string, path: string, body: object) =>
+  request(server())
+    .post(`/api/v1/finance/${path}`)
+    .set('Authorization', bearer(principal))
+    .set('Idempotency-Key', randomUUID())
+    .send(body);
+
+type Body<T> = { data: T };
+const data = <T>(response: request.Response) => (response.body as Body<T>).data;
+
+/** A fee item created by the preparer on the real route. */
+async function item(
+  name: string,
+  amount: string,
+  overrides: Record<string, string> = {},
+) {
+  const response = await post(preparer, 'fee-items', {
+    intent_id: randomUUID(),
+    organization_id: school,
+    academic_year_id: year,
+    cohort_grade_level_id: grade1,
+    currency: 'KES',
+    name,
+    category: 'tuition',
+    amount,
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+    ...overrides,
+  });
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  return data<{ id: string }>(response).id;
+}
+
+const draftBody = (overrides: object) => ({
+  name: `Policy ${randomUUID()}`,
+  academic_year_id: year,
+  organization_id: school,
+  cohort_all_grades: true,
+  currency: 'KES',
+  due_rule: 'days_after_issue',
+  due_offset: 30,
+  discount_precedence: ['sibling'],
+  ...overrides,
+});
+
+type Version = {
+  id: string;
+  revision: number;
+  fee_item_ids: string[];
+  fee_structure_ids: string[];
+  lines: Record<string, unknown>[];
+};
+
+async function draft(overrides: object) {
+  const response = await post(
+    preparer,
+    'fee-policy-drafts',
+    draftBody(overrides),
+  );
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  return data<Version>(response);
+}
+
+const publish = (version: Version, principal = approver) =>
+  post(principal, `fee-policy-drafts/${version.id}/publish`, {
+    expected_revision: version.revision,
+  });
+
+async function published(overrides: object) {
+  const response = await publish(await draft(overrides));
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  return data<Version>(response);
+}
+
+const issue = (version: Version, term?: string, principal = preparer) =>
+  post(principal, 'obligation-batches', {
+    intent_id: randomUUID(),
+    fee_policy_version_id: version.id,
+    ...(term ? { term_id: term } : {}),
+  });
+
+/** What one version billed: per learner the invoice total and its item lines. */
+async function billed(version: Version) {
+  const invoices = await store.invoices.findMany({
+    where: { tenant_id: tenant, fee_policy_version_id: version.id },
+    include: { invoiceItems: true },
+  });
+  return Object.fromEntries(
+    invoices.map((invoice) => [
+      invoice.student_id,
+      {
+        total: invoice.total_amount.toFixed(2),
+        lines: invoice.invoiceItems
+          .map((line) => [
+            line.source_fee_item_id ?? line.fee_structure_id,
+            line.amount?.toFixed(2),
+          ])
+          .sort(),
+      },
+    ]),
+  );
+}
+
+async function batchItems(batchId: string) {
+  const rows = await store.finance_obligation_batch_items.findMany({
+    where: { tenant_id: tenant, batch_id: batchId },
+  });
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.student_id,
+      {
+        outcome: row.outcome,
+        reason: row.refusal_reason,
+        items: row.source_fee_item_ids,
+      },
+    ]),
+  );
+}
+
+const draftCount = () =>
+  store.fee_policy_versions.count({ where: { tenant_id: tenant } });
+const publishedCount = () =>
+  store.fee_policy_versions.count({
+    where: { tenant_id: tenant, status: 'published' },
+  });
+
+it('FR-015.a BP-FEE-POLICY-DRAFT-001 BP-FEE-POLICY-PUBLISH-001 a grant-only preparer drafts from fee items alone and a different approver publishes exact frozen lines', async () => {
+  const one = await item('Tuition G1', '100.00');
+  const two = await item('Tuition G2', '200.50', {
+    cohort_grade_level_id: grade2,
+  });
+  const working = await draft({ fee_item_ids: [one, two] });
+  expect([working.fee_item_ids.sort(), working.fee_structure_ids]).toEqual([
+    [one, two].sort(),
+    [],
+  ]);
+  await publish(working, preparer).expect(403);
+
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  const version = data<Version>(response);
+  expect(version.fee_item_ids.sort()).toEqual([one, two].sort());
+  expect(
+    version.lines.sort((a, b) => String(a.name).localeCompare(String(b.name))),
+  ).toEqual([
+    { fee_item_id: one, name: 'Tuition G1', category: 'tuition', amount: '100.00' },
+    { fee_item_id: two, name: 'Tuition G2', category: 'tuition', amount: '200.50' },
+  ]);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 each item line is charged only to learners of its grade, a learner with no line is visibly refused, and each invoice line names its item', async () => {
+  const one = await item('Lab G1', '10.00', { name: 'Lab G1' });
+  const two = await item('Lab G2', '20.00', { cohort_grade_level_id: grade2 });
+  const version = await published({ fee_item_ids: [one, two] });
+
+  const response = await issue(version);
+  expect([response.status, response.body]).toMatchObject([
+    201,
+    { data: { counts: { issued: 2, refused: 1, pending: 0 } } },
+  ]);
+  expect(await billed(version)).toEqual({
+    [learner1]: { total: '10.00', lines: [[one, '10.00']] },
+    [learner2]: { total: '20.00', lines: [[two, '20.00']] },
+  });
+  expect(await batchItems(data<{ id: string }>(response).id)).toEqual({
+    [learner1]: { outcome: 'issued', reason: null, items: [one] },
+    [learner2]: { outcome: 'issued', reason: null, items: [two] },
+    [learner3]: { outcome: 'refused', reason: 'no_applicable_fee', items: [] },
+  });
+});
+
+it('FR-015.a BP-FEE-POLICY-DRAFT-001 a draft with a fee item of another school, currency, year or grade, a superseded item, or no currency is refused whole', async () => {
+  const good = await item('Good G1', '5.00', { name: 'Good G1' });
+  const dollars = await item('Dollar G1', '5.00', { currency: 'USD' });
+  const nextYear = await item('Next year G1', '5.00', {
+    academic_year_id: otherYear,
+  });
+  const otherGrade = await item('Other grade', '5.00', {
+    cohort_grade_level_id: grade2,
+  });
+  const retired = await item('Retired G1', '6.00', { name: 'Retired G1' });
+  await post(preparer, `fee-items/${retired}/supersede`, {
+    intent_id: randomUUID(),
+    expected_version: 1,
+    organization_id: school,
+    cohort_grade_level_id: grade1,
+    currency: 'KES',
+    name: 'Retired G1',
+    category: 'tuition',
+    amount: '7.00',
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+  }).expect(201);
+
+  // Control: the good item alone joins, so each refusal below is about its partner.
+  await draft({ fee_item_ids: [good] });
+  const before = await draftCount();
+  const refused = [
+    { fee_item_ids: [good, siblingItem] },
+    { fee_item_ids: [good, dollars] },
+    { fee_item_ids: [good, nextYear] },
+    { fee_item_ids: [good, retired] },
+    { fee_item_ids: [good, randomUUID()] },
+    {
+      fee_item_ids: [good, otherGrade],
+      cohort_all_grades: false,
+      cohort_grade_level_id: grade1,
+    },
+    { fee_item_ids: [good], currency: null },
+    { fee_item_ids: [good], cohort_all_grades: false },
+  ];
+  for (const overrides of refused) {
+    const response = await post(
+      preparer,
+      'fee-policy-drafts',
+      draftBody(overrides),
+    );
+    expect([overrides, response.status]).toEqual([overrides, 400]);
+  }
+  expect(await draftCount()).toBe(before);
+});
+
+it('FR-015.a BP-FEE-POLICY-PUBLISH-001 an item superseded after drafting refuses the publication, which freezes nothing', async () => {
+  const id = await item('Trip G1', '3.00', { name: 'Trip G1' });
+  const working = await draft({ fee_item_ids: [id] });
+  await post(preparer, `fee-items/${id}/supersede`, {
+    intent_id: randomUUID(),
+    expected_version: 1,
+    organization_id: school,
+    cohort_grade_level_id: grade1,
+    currency: 'KES',
+    name: 'Trip G1',
+    category: 'tuition',
+    amount: '4.00',
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+  }).expect(201);
+  const before = await publishedCount();
+  await publish(working).expect(400);
+  expect(await publishedCount()).toBe(before);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a term-bound item line is charged only by a batch for that term', async () => {
+  const id = await item('Exam G1 term 1', '8.00', { term_id: term1 });
+  const version = await published({ fee_item_ids: [id] });
+  await issue(version, undefined, secondPreparer).expect(422);
+  await issue(version, term2, secondPreparer).expect(422);
+  expect(await billed(version)).toEqual({});
+
+  const response = await issue(version, term1, secondPreparer);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  expect(await billed(version)).toEqual({
+    [learner1]: { total: '8.00', lines: [[id, '8.00']] },
+  });
+});
+
+it('FR-015.a BP-FEE-POLICY-PUBLISH-001 a legacy draft of fee structures still publishes and charges the whole cohort', async () => {
+  const version = await published({ fee_structure_ids: [structure] });
+  expect(version.fee_item_ids).toEqual([]);
+  await issue(version).expect(201);
+  const line = { total: '50.00', lines: [[structure, '50.00']] };
+  expect(await billed(version)).toEqual({
+    [learner1]: line,
+    [learner2]: line,
+    [learner3]: line,
+  });
+  await expect(
+    resolveFrozenFeeVersion(
+      store,
+      tenant,
+      { tenantWide: false, organizationIds: [school] },
+      { academicYearId: year, feeIds: [structure] },
+    ),
+  ).resolves.toMatchObject({ id: version.id });
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a mixed version charges the structure to everyone and the item to its grade, and the legacy bulk route cannot use it', async () => {
+  const id = await item('Mixed G1', '100.25', { name: 'Mixed G1' });
+  const version = await published({
+    fee_structure_ids: [levyStructure],
+    fee_item_ids: [id],
+  });
+  await issue(version).expect(201);
+  const levy = { total: '40.00', lines: [[levyStructure, '40.00']] };
+  expect(await billed(version)).toEqual({
+    [learner1]: {
+      total: '140.25',
+      lines: [
+        [id, '100.25'],
+        [levyStructure, '40.00'],
+      ].sort(),
+    },
+    [learner2]: levy,
+    [learner3]: levy,
+  });
+  await expect(
+    resolveFrozenFeeVersion(
+      store,
+      tenant,
+      { tenantWide: false, organizationIds: [school] },
+      { academicYearId: year, feeIds: [levyStructure] },
+    ),
+  ).rejects.toThrow('published fee-policy version');
+});

@@ -5,6 +5,7 @@ import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
 import {
+  applicableLines,
   linesTotal,
   type PublishedVersion,
 } from './finance-obligation-capture.helper';
@@ -32,6 +33,7 @@ type PendingItem = {
   item_intent_id: string;
   student_id: string;
   enrollment_id: string | null;
+  source_fee_item_ids: string[];
 };
 
 /**
@@ -85,7 +87,12 @@ async function refusalFor(
     },
     select: { id: true },
   });
-  return existing ? 'existing_obligation' : null;
+  if (existing) return 'existing_obligation';
+  // Never a zero invoice: a learner no line applies to is visibly refused.
+  return applicableLines(ctx.version.lines, item.source_fee_item_ids).length ===
+    0
+    ? 'no_applicable_fee'
+    : null;
 }
 
 /**
@@ -113,6 +120,7 @@ export async function decideBatchItem(
       item_intent_id: true,
       student_id: true,
       enrollment_id: true,
+      source_fee_item_ids: true,
       outcome: true,
     },
   });
@@ -135,7 +143,8 @@ export async function decideBatchItem(
     return 'refused';
   }
   const currency = ctx.batch.currency as string;
-  const total = linesTotal(ctx.version.lines);
+  const lines = applicableLines(ctx.version.lines, item.source_fee_item_ids);
+  const total = linesTotal(lines);
   const invoice = await tx.invoices.create({
     data: {
       id: item.item_intent_id,
@@ -158,10 +167,11 @@ export async function decideBatchItem(
       fee_policy_version_id: ctx.version.id,
       created_by: ctx.actorId,
       invoiceItems: {
-        create: ctx.version.lines.map((line) => ({
+        create: lines.map((line) => ({
           tenant_id: ctx.tenantId,
           description: line.name,
           fee_structure_id: line.fee_structure_id,
+          source_fee_item_id: line.fee_item_id,
           quantity: 1,
           unit_price: new Prisma.Decimal(line.amount),
           amount: new Prisma.Decimal(line.amount),

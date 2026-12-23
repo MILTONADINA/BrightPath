@@ -55,7 +55,20 @@ function setup(enrolments: Array<{ id: string; student_id: string }> = []) {
     },
     fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(versionRow) },
     terms: { findFirst: jest.fn() },
-    student_enrollments: { findMany: jest.fn().mockResolvedValue(enrolments) },
+    finance_fee_items: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'fi1', cohort_grade_level_id: 'g1', term_id: null },
+        ]),
+    },
+    student_enrollments: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          enrolments.map((row) => ({ grade_level_id: 'g1', ...row })),
+        ),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     ...auditFactsTableFake(),
   };

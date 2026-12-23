@@ -8,6 +8,7 @@ import {
   feePolicyRevisionConflict,
   publishedVersionData,
   snapshotFeeLines,
+  snapshotItemLines,
   writeFeePolicyAudit,
 } from './fee-policy-publish.helper';
 import {
@@ -19,6 +20,7 @@ import {
   feePolicyWriteScopeWhere,
   loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
+import { lockUsableFeeItems } from './fee-policy-items.helper';
 
 /**
  * BP-FEE-POLICY-PUBLISH-001: publishes one immutable version of a draft
@@ -139,6 +141,8 @@ export class FeePolicyPublishService {
       organization_id: draft.organization_id,
       fee_structure_ids: draft.fee_structure_ids,
     });
+    // FR-015.a: the item rule again, on the publishing transaction's own rows.
+    const items = await lockUsableFeeItems(tx, tenantId, draft, draft);
     const latest = await tx.fee_policy_versions.aggregate({
       where: {
         tenant_id: tenantId,
@@ -154,7 +158,7 @@ export class FeePolicyPublishService {
         draft,
         userId,
         (latest._max.version_no ?? 0) + 1,
-        snapshotFeeLines(fees),
+        [...snapshotFeeLines(fees), ...snapshotItemLines(items)],
       ),
     });
     await writeFeePolicyAudit(tx, {

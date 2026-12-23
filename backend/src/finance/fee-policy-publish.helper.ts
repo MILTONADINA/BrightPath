@@ -35,11 +35,10 @@ export function feePolicyRevisionConflict(): DomainException {
 
 /** A type alias (not an interface) so it is assignable to Prisma's JSON input type. */
 export type FeePolicyLine = {
-  fee_structure_id: string;
   name: string;
   category: string;
   amount: string;
-};
+} & ({ fee_structure_id: string } | { fee_item_id: string });
 
 /** Freezes each fee's name, category and exact amount into the published version. */
 export function snapshotFeeLines(
@@ -55,6 +54,23 @@ export function snapshotFeeLines(
     name: fee.name,
     category: fee.category,
     amount: fee.amount.toFixed(2),
+  }));
+}
+
+/** The same frozen copy of a fee item; its grade and term never change on that row. */
+export function snapshotItemLines(
+  items: ReadonlyArray<{
+    id: string;
+    name: string;
+    category: string;
+    amount: Prisma.Decimal;
+  }>,
+): FeePolicyLine[] {
+  return items.map((item) => ({
+    fee_item_id: item.id,
+    name: item.name,
+    category: item.category,
+    amount: item.amount.toFixed(2),
   }));
 }
 
@@ -84,6 +100,7 @@ export function publishedVersionData(
     due_offset: draft.due_offset,
     discount_precedence: draft.discount_precedence,
     fee_structure_ids: draft.fee_structure_ids,
+    fee_item_ids: draft.fee_item_ids,
     lines,
     created_by: draft.created_by,
     updated_by: approverId,

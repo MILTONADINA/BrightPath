@@ -6,6 +6,9 @@
 //   TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs
 //   ... --mutate=authorship   (drops the authorship guards: the proof must fail)
 //   ... --mutate=family       (drops the naming-family predicate: must fail)
+//   ... --mutate=school       (drops the author record's school predicate: must fail)
+//   ... --mutate=content      (drops the recorded-values predicate: must fail)
+//   ... --mutate=purpose-order (puts the list-order guard back: must fail)
 //
 // Needs initdb and pg_ctl (PG_BIN, default /usr/lib/postgresql/16/bin). As root
 // they run as the `postgres` user, which initdb requires.
@@ -76,7 +79,8 @@ const VALUES = {
   EXPIRY: { deadline_policy_ref: 'deadline-1' },
   CAPACITY: { programme_id: PROGRAMME, period_id: PERIOD, capacity: 3 },
 };
-const request = (sub) => ({ user: { tenant_id: T, sub } });
+const sessionOf = (sub) => `session-${sub}`;
+const request = (sub) => ({ user: { tenant_id: T, sub, sessionId: sessionOf(sub) } });
 
 try {
   run('initdb', ['-D', data, '-A', 'trust', '-U', 'postgres', '--no-locale', '-E', 'UTF8']);
@@ -111,6 +115,24 @@ try {
     await admin.query(body.replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION').replace(predicate, ''));
     console.log('MUTATION active: naming-family predicate dropped');
   }
+  const guardSql = (file) => {
+    const sql = readFileSync(`supabase/migrations/${file}`, 'utf8');
+    const start = sql.search(/CREATE (OR REPLACE )?FUNCTION public\.admission_publication_authorship_guard\(\)/);
+    return sql.slice(start, sql.indexOf('END $$;', start) + 'END $$;'.length)
+      .replace(/^CREATE (OR REPLACE )?FUNCTION/, 'CREATE OR REPLACE FUNCTION');
+  };
+  const weakenGuard = async (predicate, replacement) => {
+    const body = guardSql('20261223060301_admission_publication_authorship_purpose_set.sql');
+    assert(body.includes(predicate), 'the predicate to drop must exist');
+    await admin.query(body.replaceAll(predicate, replacement));
+    console.log(`MUTATION active: ${mutation}`);
+  };
+  if (mutation === 'school') await weakenGuard('AND a.organization_id = NEW.organization_id', '');
+  if (mutation === 'content') await weakenGuard('AND a.content @> published AND a.content <@ published', '');
+  if (mutation === 'purpose-order') {
+    await admin.query(guardSql('20261223060300_admission_publication_authorship.sql'));
+    console.log('MUTATION active: list-order guard restored');
+  }
 
   // Synthetic school: one administrator, two members.
   await admin.query(`INSERT INTO public.tenants (id,name,type,slug,country_code) VALUES ($1,'Wave j proof','school',$2,'KE')`, [T, `wave-j-${T.slice(0, 8)}`]);
@@ -134,6 +156,11 @@ try {
       [id, T, `${label}@example.test`, label],
     );
     await admin.query(`INSERT INTO public.user_roles (tenant_id,organization_id,user_id,role) VALUES ($1,$2,$3,'teacher')`, [T, S, id]);
+    // Each person has just re-authenticated in their own session.
+    await admin.query(
+      `INSERT INTO public.session_reauth_proofs (tenant_id,user_id,session_id,authenticated_at) VALUES ($1,$2,$3,now())`,
+      [T, id, sessionOf(id)],
+    );
   }
   await admin.query(
     `INSERT INTO public.access_grants (tenant_id,organization_id,scope_kind,principal_id,role,operations,delegable,effective_from,status,version,granted_by,intent_id,request_digest,grant_key)
@@ -148,7 +175,14 @@ try {
   const issuer = { tenantId: T, principalId: ADMIN, impersonated: false, mfaVerified: true };
   const publisherFor = (userId) =>
     new AdmissionsPolicyPublicationService(prisma, audit, new NamedApproverService(prisma, request(userId)), request(userId));
-  const authorshipFor = (userId) => new AdmissionsPublicationAuthorshipService(prisma, audit, request(userId));
+  const authorshipFor = (userId) =>
+    new AdmissionsPublicationAuthorshipService(prisma, audit, new NamedApproverService(prisma, request(userId)), request(userId));
+  const seedRecord = (tenant, school, kind, values, author) =>
+    admin.query(
+      `INSERT INTO public.admission_publication_authorships (tenant_id,organization_id,kind,content,authored_by,intent_id)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [tenant, school, kind, JSON.stringify(values), author, `seed-${randomUUID()}`],
+    );
   const actor = (userId) => ({ tenantId: T, userId });
 
   const nominate = async (personId, kind) => {
@@ -185,15 +219,27 @@ try {
   };
 
   const nominations = {};
+  const authorNominations = {};
   for (const kind of KINDS) {
     nominations[kind] = await nominate(APPROVER, kind);
     const dto = command(kind, nominations[kind]);
     await assert.rejects(publisherFor(APPROVER).publish(actor(APPROVER), dto), (e) => e.response?.code === 'APPROVER_WORK_AUTHOR_UNKNOWN');
     await assert.rejects(rawInsert(kind, nominations[kind], APPROVER, { version: 1 }), /no recorded author/);
+    // A sibling school's record, and this school's record of other values, never stand in.
+    await seedRecord(T, SIBLING, kind, VALUES[kind], AUTHOR);
+    await assert.rejects(rawInsert(kind, nominations[kind], APPROVER, { version: 1 }), /no recorded author/);
+    const other = kind === 'CAPACITY'
+      ? { ...VALUES[kind], capacity: 9 }
+      : { ...VALUES[kind], deadline_policy_ref: 'deadline-other' };
+    await seedRecord(T, S, kind, other, AUTHOR);
+    await assert.rejects(rawInsert(kind, nominations[kind], APPROVER, { version: 1 }), /no recorded author/);
     const record = { kind, ...VALUES[kind], organization_id: S, intent_id: `author-${kind}` };
+    // Named for the family first: no role label makes an author.
+    await assert.rejects(authorshipFor(AUTHOR).record(record), (e) => e.response?.code === 'APPROVER_NOT_NAMED');
+    authorNominations[kind] = await nominate(AUTHOR, kind);
     const first = await authorshipFor(AUTHOR).record(record);
     assert.equal((await authorshipFor(AUTHOR).record(record)).id, first.id);
-    const ownGrant = await nominate(AUTHOR, kind);
+    const ownGrant = authorNominations[kind];
     await assert.rejects(publisherFor(AUTHOR).publish(actor(AUTHOR), { ...dto, grant_id: ownGrant }), (e) => e.response?.code === 'APPROVER_OWN_WORK');
     await assert.rejects(rawInsert(kind, ownGrant, AUTHOR, { version: 1 }), /author cannot publish own values/);
     await assert.rejects(publisherFor(ADMIN).publish(actor(ADMIN), dto), (e) => e.response?.code === 'APPROVER_NOT_NAMED');
@@ -202,6 +248,12 @@ try {
     assert.equal((await publisherFor(APPROVER).publish(actor(APPROVER), dto)).id, row.id);
     console.log(`PASS ${kind}: author and un-named refused; named approver published; replay returned version 1`);
   }
+
+  // The purposes are a set: the signer's own record in another order still counts.
+  const reversed = [...VALUES.EVIDENCE_CRITERIA.allowed_evidence_purposes].reverse();
+  await seedRecord(T, S, 'EVIDENCE_CRITERIA', { ...VALUES.EVIDENCE_CRITERIA, allowed_evidence_purposes: reversed }, APPROVER);
+  await assert.rejects(rawInsert('EVIDENCE_CRITERIA', nominations.EVIDENCE_CRITERIA, APPROVER), /author cannot publish own values/);
+  console.log('PASS database guard: author school, recorded values and purpose set');
 
   // Direct SQL: only the matching family's nomination of the signer is consumable.
   for (const kind of KINDS) {

@@ -303,6 +303,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'lms-video-provider.recording.publish': { spec: '72:45', mfa: 'REQUIRED' },
   'lms-video-provider.recording.start': { spec: '72:45', mfa: 'REQUIRED' },
   'lms-video-provider.recording.stop': { spec: '72:45', mfa: 'REQUIRED' },
+  'lms.assignment.author': { spec: '65:129', mfa: 'NONE' },
   'lms.assignment.extend': { spec: '65:18', mfa: 'NONE' },
   'lms.assignment.lateness.decide': { spec: '64:48', mfa: 'NONE' },
   'lms.assignment.lateness.read': { spec: '64:48', mfa: 'NONE' },

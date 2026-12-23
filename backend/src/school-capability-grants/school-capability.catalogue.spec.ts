@@ -160,6 +160,8 @@ describe('FR-080 the closed school capability catalogue', () => {
     'lms.attempt.extend',
     'lms.attempt.reconcile',
     'lms.quiz.author',
+    // Feature 65 Creator authority: the assignment-authoring capability.
+    'lms.assignment.author',
     'communication.outbox.read',
     'staff.directory.read',
   ])('lists %s', (id) => {

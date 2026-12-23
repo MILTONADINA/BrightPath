@@ -15,6 +15,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { CanonicalId } from '../lms-canonical-id';
 import {
   LMS_EVIDENCE_REF_MAX,
   LMS_PAGE_MAX,
@@ -233,6 +234,7 @@ export class LmsUnlockingOverrideDto extends LmsDiscussionIntentDto {
     description: 'Learner profile (completion overrides only).',
   })
   @IsOptional()
+  @CanonicalId()
   @IsUUID()
   learner_id?: string;
 

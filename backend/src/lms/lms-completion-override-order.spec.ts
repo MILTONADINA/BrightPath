@@ -284,6 +284,21 @@ describe('FR-014 order of completion, revocation and override events', () => {
     expect(f.db.count('lms_unlock_overrides')).toBe(0);
   });
 
+  it('the learner cannot override their own revocation by typing their id in another case', async () => {
+    const f = fixture();
+    f.evidence(1, 'complete');
+    f.evidence(2, 'revoked');
+    await expect(
+      codeOf(
+        f.service.override(actorOf(learner), course, {
+          ...f.body(1),
+          learner_id: learner.toUpperCase(),
+        }),
+      ),
+    ).resolves.toBe('LMS.MODERATION.SEPARATION_OF_DUTIES');
+    expect(f.db.count('lms_unlock_overrides')).toBe(0);
+  });
+
   it('override naming a different version: a missing one is refused and a revoked one stays locked', async () => {
     const f = fixture();
     f.evidence(1, 'complete');

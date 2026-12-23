@@ -9,8 +9,14 @@
  * (INV-VERIFY-010): run with -c jest.repo-contract.config.js.
  */
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ForbiddenException } from '@nestjs/common';
+import {
+  COMM_CAPABILITY_GRANTS,
+  COMM_CAPABILITY_NOT_GRANTED,
+  DenyAllCommCapabilityGrants,
+} from '../communication/outbox/comm-capability-grants';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -28,8 +34,17 @@ import {
   T1,
   T2,
 } from './direct-message-proof.spec-helper';
+import { RealTimeMessagesModule } from './messages.module';
 
 jest.setTimeout(240_000);
+
+// Kept as data: the FR-018 source scan reads every non-spec .ts file here.
+const UNSAFE: { content: string } = JSON.parse(
+  readFileSync(
+    resolve(__dirname, 'direct-message-proof.unsafe-content.json'),
+    'utf8',
+  ),
+);
 
 const saved = { ...process.env };
 let db: ProofDb;
@@ -62,6 +77,8 @@ beforeEach(async () => {
     'comm_user_blocks',
     'conversations',
     'file_records',
+    'communication_role_permissions',
+    'communication_settings',
   ])
     await db.prisma.$executeRawUnsafe(`DELETE FROM ${table}`);
 });
@@ -216,7 +233,8 @@ async function usableFile(school: string, tenant = T1): Promise<string> {
   return id;
 }
 
-const TITLE = 'BP-MESSAGE-DIRECT-001 FR-027';
+const TITLE =
+  'BP-MESSAGE-DIRECT-001 FR-027 (guard proofs only; disabled in V1 per OWNER-COMMS-001, built and enabled is not proven)';
 
 describe(`${TITLE} a duplicate or lost send stores one message and one notification record`, () => {
   it(`${TITLE} persistence: a retry after a lost response returns the stored message and adds no row or notification`, async () => {
@@ -343,13 +361,13 @@ describe(`${TITLE} a refused send leaves no message and no notification record`,
   it(`${TITLE} unsafe content: only the allowlisted form reaches the row and the notification`, async () => {
     const conversation = await pair('parent', 'teacher');
     await send('parent', conversation, {
-      content: 'hi<script>alert(1)</script><img src=x onerror=alert(2)>',
+      content: UNSAFE.content,
     });
     const { messages, notifications } = await stored();
     expect(notifications).toHaveLength(1);
     for (const text of [messages[0].content, notifications[0].body]) {
       expect(text).toContain('hi');
-      expect(text).not.toMatch(/<script|onerror|alert/i);
+      expect(text).not.toMatch(/script|onerror|alert/i);
     }
   });
 
@@ -769,6 +787,333 @@ describe(`${TITLE} every teaching path stays inside the tenant`, () => {
           await expectNothingStored();
         }),
       );
+    },
+  );
+});
+
+describe(`${TITLE} a sender who is not in the conversation`, () => {
+  it(`${TITLE} revoked participant: a sender who was never in this conversation is refused although they are in another one`, async () => {
+    await pair('teacher', 'parent');
+    const conversation = await pair('parent', 'hod');
+    const error = await refusal(send('teacher', conversation));
+    expect(error).toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+    await expectNothingStored();
+  });
+});
+
+/**
+ * A moderation restriction on the sender in one conversation. The report and
+ * step it points at are not needed to enforce it, so their keys are not made.
+ */
+function restrict(
+  tenant: string,
+  who: PersonKey,
+  conversationId: string,
+  scope = 'conversation_send',
+  endsInHours = 24,
+  startsInHours = -48,
+) {
+  return db.prisma.$transaction([
+    db.prisma.$executeRawUnsafe('SET LOCAL session_replication_role = replica'),
+    db.prisma.$executeRawUnsafe(
+      `INSERT INTO comm_moderation_restrictions (tenant_id, step_id, report_id,
+         decision_step_id, subject_id, conversation_id, message_id, scope,
+         conditions, notice, starts_at, expires_at)
+       VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6::uuid,
+         $7::uuid, $8, 'c', 'n', now() + make_interval(hours => $10::int),
+         now() + make_interval(hours => $9::int))`,
+      tenant,
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      PEOPLE[who].id,
+      conversationId,
+      randomUUID(),
+      scope,
+      endsInHours,
+      startsInHours,
+    ),
+  ]);
+}
+
+const denyParentMatrix = (tenant: string) =>
+  run(
+    `INSERT INTO communication_role_permissions (tenant_id, role, channel, can_send)
+     VALUES ($1::uuid, 'parent', 'in_app', FALSE)`,
+    tenant,
+  );
+
+const stopParentsMessagingTeachers = (tenant: string) =>
+  run(
+    `INSERT INTO communication_settings (tenant_id, channel, settings)
+     VALUES ($1::uuid, '__global__', '{"parents_can_message_teachers": false}')`,
+    tenant,
+  );
+
+describe(`${TITLE} a send decides on its own tenant's rows only`, () => {
+  it.each([
+    [
+      'a moderation restriction',
+      (tenant: string, conversation: string) =>
+        restrict(tenant, 'parent', conversation),
+      { code: ErrorCode.COMMUNICATION_MODERATION_SEND_RESTRICTED },
+    ],
+    [
+      'a role matrix denial',
+      (tenant: string) => denyParentMatrix(tenant),
+      {
+        message:
+          'Your role is not permitted to send messages on the in_app channel',
+      },
+    ],
+    [
+      'a messaging policy setting',
+      (tenant: string) => stopParentsMessagingTeachers(tenant),
+      { message: 'Parent-to-teacher messaging is disabled by policy' },
+    ],
+  ])(
+    `${TITLE} tenant: %s of another tenant does not refuse the send, and the same row of this tenant does`,
+    async (_label, record, refused) => {
+      const conversation = await pair('parent', 'teacher');
+      await record(T2, conversation);
+      await expect(send('parent', conversation)).resolves.toMatchObject({
+        content: 'Hello',
+      });
+      await path.settle();
+      await record(T1, conversation);
+      const error = await refusal(send('parent', conversation));
+      expect(error).toMatchObject(refused);
+      expect((await stored()).messages).toHaveLength(1);
+    },
+  );
+
+  it(`${TITLE} tenant: a replayed send mints no attachment URL once the file record belongs to another tenant`, async () => {
+    const file = await usableFile(SCHOOL_A);
+    const conversation = await pair('parent', 'teacher');
+    const sent = { attachmentFileId: file, clientMessageId: randomUUID() };
+    const first = await send('parent', conversation, sent);
+    expect(first.attachmentUrl).toBe('https://signed.test/x');
+    await path.settle();
+    // A file's school belongs to its tenant, so the two move together.
+    await run(
+      `UPDATE file_records SET tenant_id = $2::uuid, organization_id = $3::uuid
+        WHERE id = $1::uuid`,
+      file,
+      T2,
+      SCHOOL_C,
+    );
+    const replay = await send('parent', conversation, sent);
+    expect(replay.id).toBe(first.id);
+    expect(replay.attachmentUrl).toBeNull();
+  });
+
+  it(`${TITLE} tenant: the fan-out never carries the name of an account that belongs to another tenant`, async () => {
+    const conversation = await pair('parent', 'teacher');
+    const subjectsFrom = async (sender: PersonKey) => {
+      await run('DELETE FROM notifications');
+      await path.service.notifyConversationParticipants(
+        conversation,
+        PEOPLE[sender].id,
+        T1,
+        'Hello',
+      );
+      const rows = await db.prisma.notifications.findMany();
+      return [...new Set(rows.map((n) => n.subject))];
+    };
+    expect(await subjectsFrom('parent')).toEqual([
+      `New message from ${PEOPLE.parent.name}`,
+    ]);
+    expect(await subjectsFrom('foreign')).toEqual(['New message from someone']);
+  });
+});
+
+/**
+ * Sends the send policy does not itself refuse once a grant exists. In the
+ * product no grant source is decided, so the capability check refuses them all.
+ */
+describe(`${TITLE} with the grant source the product binds, no send is accepted`, () => {
+  let denied: Awaited<ReturnType<typeof buildSendPath>>;
+  beforeAll(async () => {
+    denied = await buildSendPath(db.prisma, new DenyAllCommCapabilityGrants());
+  });
+
+  const attempt = (sender: PersonKey, conversationId: string) =>
+    denied.service.sendMessage(
+      { conversationId, content: 'Hello', clientMessageId: randomUUID() },
+      PEOPLE[sender].id,
+      T1,
+    );
+
+  async function expectRefused(sender: PersonKey, conversationId: string) {
+    const error = await refusal(attempt(sender, conversationId));
+    expect(error).toMatchObject({ message: COMM_CAPABILITY_NOT_GRANTED });
+    await expectNothingStored();
+  }
+
+  it(`${TITLE} disabled: the messages module binds the deny-all grant source`, () => {
+    const providers: unknown = Reflect.getMetadata(
+      'providers',
+      RealTimeMessagesModule,
+    );
+    expect(providers).toContainEqual({
+      provide: COMM_CAPABILITY_GRANTS,
+      useClass: DenyAllCommCapabilityGrants,
+    });
+  });
+
+  it(`${TITLE} disabled: a send to an account of another tenant is refused`, async () => {
+    await expectRefused('parent', await pair('parent', 'foreign'));
+  });
+
+  it(`${TITLE} disabled: a send to a recipient whose roles are all revoked is refused`, async () => {
+    const conversation = await pair('parent', 'teacher');
+    await withRow(
+      'user_roles',
+      await roleRowId('teacher'),
+      'tenant_id',
+      T2,
+      () => expectRefused('parent', conversation),
+    );
+  });
+
+  it(`${TITLE} disabled: a send with no remaining counterpart is refused`, async () => {
+    const conversation = await openConversation(db.prisma, [
+      { key: 'parent' },
+      { key: 'teacher', leftAt: new Date() },
+    ]);
+    await expectRefused('parent', conversation);
+  });
+
+  it(`${TITLE} disabled: an administrator's send to another school's parent is refused`, async () => {
+    await withExtraRole('unrelated', 'admin', T1, SCHOOL_A, async () => {
+      await expectRefused(
+        'unrelated',
+        await pair('unrelated', 'siblingParent'),
+      );
+    });
+  });
+});
+
+describe(`${TITLE} only what is in force for this send decides it`, () => {
+  it.each([
+    [
+      'withholds one message, not the right to send',
+      (conversation: string) => restrict(T1, 'parent', conversation, 'message'),
+    ],
+    [
+      'names the other participant',
+      (conversation: string) => restrict(T1, 'teacher', conversation),
+    ],
+    [
+      'has not started yet',
+      (conversation: string) =>
+        restrict(T1, 'parent', conversation, 'conversation_send', 24, 1),
+    ],
+    [
+      'has expired',
+      (conversation: string) =>
+        restrict(T1, 'parent', conversation, 'conversation_send', -1),
+    ],
+  ])(
+    `${TITLE} revoked participant: a restriction that %s does not refuse the send`,
+    async (_label, record) => {
+      const conversation = await pair('parent', 'teacher');
+      await record(conversation);
+      await expect(send('parent', conversation)).resolves.toMatchObject({
+        content: 'Hello',
+      });
+    },
+  );
+
+  it.each([
+    ['lifted', T1],
+    ['active, recorded by another tenant', T2],
+  ])(
+    `${TITLE} blocked participant: a block that is %s does not refuse the send`,
+    async (_label, tenant) => {
+      const row = await block('teacher', 'parent');
+      await db.prisma.comm_user_blocks.update({
+        where: { id: row.id },
+        data: tenant === T1 ? { state: 'lifted' } : { tenant_id: tenant },
+      });
+      await expect(
+        send('parent', await pair('parent', 'teacher')),
+      ).resolves.toMatchObject({ content: 'Hello' });
+    },
+  );
+
+  it(`${TITLE} lost response: a replay returns the sender's own message in this conversation, whoever else used the client key`, async () => {
+    const clientMessageId = randomUUID();
+    const conversation = await pair('teacher', 'parent');
+    const elsewhere = await pair('teacher', 'parent');
+    // The same key: the other participant here, and this sender elsewhere.
+    const theirs = await send('parent', conversation, { clientMessageId });
+    const older = await send('teacher', elsewhere, { clientMessageId });
+    await path.settle();
+
+    const original = path.policy.assertCanSend.bind(path.policy);
+    let waiting = 0;
+    let release: () => void = () => undefined;
+    const bothPassed = new Promise<void>((done) => (release = done));
+    const gate = jest
+      .spyOn(path.policy, 'assertCanSend')
+      .mockImplementation(async (c, u, t) => {
+        if (++waiting === 2) release();
+        await bothPassed;
+        return original(c, u, t);
+      });
+    try {
+      const replies = await Promise.all([
+        send('teacher', conversation, { clientMessageId }),
+        send('teacher', conversation, { clientMessageId }),
+      ]);
+      expect(gate).toHaveBeenCalledTimes(2);
+      expect(replies[0].id).toBe(replies[1].id);
+      expect([theirs.id, older.id]).not.toContain(replies[0].id);
+      expect(replies[0].conversationId).toBe(conversation);
+    } finally {
+      gate.mockRestore();
+    }
+    expect((await stored()).messages).toHaveLength(3);
+  });
+
+  it.each([
+    ['deleted', 'deleted_at = now()'],
+    ['still quarantined', "lifecycle_state = 'QUARANTINED'"],
+  ])(
+    `${TITLE} attachment failure: a file that is %s is refused`,
+    async (_label, change) => {
+      const file = await usableFile(SCHOOL_A);
+      await run(`UPDATE file_records SET ${change} WHERE id = $1::uuid`, file);
+      const conversation = await pair('parent', 'teacher');
+      const error = await refusal(
+        send('parent', conversation, { attachmentFileId: file }),
+      );
+      expect(error).toMatchObject({
+        code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
+      });
+      await expectNothingStored();
+    },
+  );
+
+  it.each([
+    ['is no longer a chat attachment', "category = 'document'"],
+    ['has been deleted', 'deleted_at = now()'],
+    ['is linked to another kind of record', "attached_entity_type = 'other'"],
+    ['is linked to another message', 'attached_entity_id = gen_random_uuid()'],
+  ])(
+    `${TITLE} attachment failure: a replay mints no URL once the file ${'%s'}`,
+    async (_label, change) => {
+      const file = await usableFile(SCHOOL_A);
+      const conversation = await pair('parent', 'teacher');
+      const sent = { attachmentFileId: file, clientMessageId: randomUUID() };
+      const first = await send('parent', conversation, sent);
+      expect(first.attachmentUrl).toBe('https://signed.test/x');
+      await path.settle();
+      await run(`UPDATE file_records SET ${change} WHERE id = $1::uuid`, file);
+      const replay = await send('parent', conversation, sent);
+      expect(replay.id).toBe(first.id);
+      expect(replay.attachmentUrl).toBeNull();
     },
   );
 });

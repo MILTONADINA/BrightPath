@@ -10,7 +10,10 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { Test } from '@nestjs/testing';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
-import { COMM_CAPABILITY_GRANTS } from '../communication/outbox/comm-capability-grants';
+import {
+  COMM_CAPABILITY_GRANTS,
+  type CommCapabilityGrantSource,
+} from '../communication/outbox/comm-capability-grants';
 import { ConsentQueuedRecheckService } from '../consents/consent-queued-recheck.service';
 import { FilesStorageService } from '../files/files-storage.service';
 import { NotificationDeliveryService } from '../notifications/notification-delivery.service';
@@ -330,7 +333,13 @@ export async function openConversation(
   return id;
 }
 
-export async function buildSendPath(prisma: PrismaService) {
+/** `grants` defaults to a grant stood in; pass the product's own to see it. */
+export async function buildSendPath(
+  prisma: PrismaService,
+  grants: CommCapabilityGrantSource = {
+    isGranted: () => Promise.resolve(true),
+  },
+) {
   const push = {
     sendPushNotification: jest.fn().mockResolvedValue(null),
   };
@@ -359,10 +368,7 @@ export async function buildSendPath(prisma: PrismaService) {
         },
       },
       { provide: ConsentQueuedRecheckService, useValue: {} },
-      {
-        provide: COMM_CAPABILITY_GRANTS,
-        useValue: { isGranted: () => Promise.resolve(true) },
-      },
+      { provide: COMM_CAPABILITY_GRANTS, useValue: grants },
     ],
   }).compile();
   const service = moduleRef.get(MessagesSendService);

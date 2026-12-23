@@ -1,0 +1,431 @@
+import { AcademicResourceVersionService } from './academic-resource-version.service';
+import {
+  Answer,
+  Booking,
+  CHANGE,
+  CHANGED_AT,
+  KEY,
+  NEW_ROOM,
+  OTHER_SCHOOL_OF_OTHER_TENANT,
+  ROOM,
+  SIBLING_ROOM,
+  Row,
+  booking,
+  bookingId,
+  storedVersion,
+  versionId,
+  world,
+} from './academic-resource-version-bookings.spec-helper';
+import {
+  ACTOR,
+  OTHER_TENANT,
+  SCHOOL_SCOPE,
+  SIBLING_SCHOOL,
+  TENANT,
+} from './academic-versions-fixture.spec-helper';
+
+jest.mock('../common/tenant-timezone.util', () => ({
+  resolveTenantLocalDate: jest.fn().mockResolvedValue('2027-02-01'),
+}));
+jest.setTimeout(120_000);
+
+/**
+ * BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: a resource change reports the future
+ * bookings it invalidates. 2027-03-08 is a Monday; the change is recorded at
+ * CHANGED_AT and every stored booking was made before it unless stated.
+ */
+const change = async (
+  w: ReturnType<typeof world>,
+  over: Row = {},
+): Promise<Answer> => {
+  const dto = { ...CHANGE, ...over };
+  return new AcademicResourceVersionService(w.db).supersede(
+    ACTOR,
+    TENANT,
+    SCHOOL_SCOPE,
+    KEY,
+    dto,
+  );
+};
+
+const listed = (answer: Answer) =>
+  (answer.revalidation?.bookings ?? []).map((b) => [
+    b.reservation_id,
+    b.reasons,
+  ]);
+
+const window = (starts_at: string, ends_at: string, weekday = 1) => ({
+  weekday,
+  starts_at,
+  ends_at,
+});
+
+/** Changes nothing but the capacity, which lists every booking in force. */
+const shrink = { capacity: 20 };
+
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a booking', () => {
+  it('availability: lists a booking outside the new windows with its version, slot and interval, and no other', async () => {
+    const w = world({
+      bookings: [
+        booking(1),
+        booking(2, '2027-03-08', '11:00', '12:00'),
+      ],
+    });
+    const answer = await change(w, {
+      availability: [window('10:00', '17:00')],
+    });
+    expect(answer.revalidation).toEqual({
+      state: 'DETERMINED',
+      as_of: CHANGED_AT,
+      limit: 100,
+      has_more: false,
+      bookings: [
+        {
+          reservation_id: bookingId(1),
+          timetable_version_id: versionId(1),
+          slot_no: 1,
+          facility_id: ROOM,
+          starts_at: '2027-03-08T05:00:00.000Z',
+          ends_at: '2027-03-08T06:00:00.000Z',
+          reasons: ['OUTSIDE_AVAILABILITY'],
+        },
+      ],
+    });
+  });
+
+  it('availability: the whole interval must fit; touching windows join and a gap does not', async () => {
+    const w = world({
+      bookings: [
+        booking(1, '2027-03-08', '08:00', '09:00'),
+        booking(2, '2027-03-08', '09:30', '10:30'),
+        booking(3, '2027-03-09', '08:00', '09:00'),
+      ],
+    });
+    const answer = await change(w, {
+      availability: [
+        window('08:30', '09:00'),
+        window('08:00', '08:30'),
+        window('09:30', '10:00'),
+        window('10:05', '11:00'),
+      ],
+    });
+    expect(listed(answer)).toEqual([
+      [bookingId(2), ['OUTSIDE_AVAILABILITY']],
+      [bookingId(3), ['OUTSIDE_AVAILABILITY']],
+    ]);
+  });
+
+  it('availability: a version that declares no window lists every booking as not judged', async () => {
+    const answer = await change(world({ bookings: [booking(1)] }), {
+      availability: [],
+    });
+    expect(listed(answer)).toEqual([
+      [bookingId(1), ['AVAILABILITY_NOT_DECLARED']],
+    ]);
+  });
+
+  it('capacity: a lower capacity lists every booking for revalidation', async () => {
+    const answer = await change(world({ bookings: [booking(1)] }), shrink);
+    expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
+  });
+
+  it('kind: a changed resource kind lists every booking for revalidation', async () => {
+    const answer = await change(world({ bookings: [booking(1)] }), {
+      resource_kind: 'classroom',
+    });
+    expect(listed(answer)).toEqual([[bookingId(1), ['KIND_CHANGED']]]);
+  });
+
+  it('safety: an unverified assertion lists every booking', async () => {
+    const answer = await change(world({ bookings: [booking(1)] }), {
+      safety_assertions: [{ kind: 'gas', expires_on: '2027-03-08' }],
+    });
+    expect(listed(answer)).toEqual([
+      [bookingId(1), ['SAFETY_ASSERTION_UNVERIFIED']],
+    ]);
+  });
+
+  it('safety: an assertion that expires before the booked day lists it as expired', async () => {
+    const answer = await change(
+      world({ bookings: [booking(1), booking(2, '2027-03-15')] }),
+      { safety_assertions: [{ kind: 'gas', expires_on: '2027-03-10' }] },
+    );
+    expect(listed(answer)).toEqual([
+      [bookingId(1), ['SAFETY_ASSERTION_UNVERIFIED']],
+      [bookingId(2), ['SAFETY_ASSERTION_EXPIRED']],
+    ]);
+  });
+
+  it('link: a moved link lists the bookings of the room left behind and of the new room', async () => {
+    const answer = await change(
+      world({
+        bookings: [
+          booking(1),
+          booking(2, '2027-03-09', '08:00', '09:00', { facility: NEW_ROOM }),
+        ],
+      }),
+      { facility_id: NEW_ROOM },
+    );
+    expect(listed(answer)).toEqual([
+      [bookingId(1), ['FACILITY_LINK_CHANGED']],
+      [bookingId(2), ['FACILITY_LINK_CHANGED']],
+    ]);
+  });
+
+  it('link: a first link lists the bookings the linked room already has', async () => {
+    const answer = await change(
+      world({
+        versions: [storedVersion({ facility_id: null })],
+        bookings: [booking(1)],
+      }),
+      { facility_id: ROOM },
+    );
+    expect(listed(answer)).toEqual([
+      [bookingId(1), ['FACILITY_LINK_CHANGED']],
+    ]);
+  });
+
+  it('compares with the superseded version of this tenant and school only', async () => {
+    const answer = await change(
+      world({
+        versions: [
+          storedVersion({ tenant_id: OTHER_TENANT, capacity: 1 }),
+          storedVersion({ organization_id: SIBLING_SCHOOL, capacity: 1 }),
+          storedVersion({ resource_key: ROOM, capacity: 1 }),
+          storedVersion(),
+        ],
+        bookings: [booking(1)],
+      }),
+      shrink,
+    );
+    expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
+  });
+
+  it('a change that invalidates nothing answers an empty list for a linked resource', async () => {
+    const answer = await change(world({ bookings: [booking(1)] }), {
+      name: 'Lab 1 renamed',
+      capacity: 40,
+    });
+    expect(answer.revalidation).toEqual({
+      state: 'DETERMINED',
+      as_of: CHANGED_AT,
+      limit: 100,
+      has_more: false,
+      bookings: [],
+    });
+  });
+
+  it('an unlinked resource is not determinable and never answers an empty list', async () => {
+    const w = world({
+      versions: [storedVersion({ facility_id: null })],
+      bookings: [booking(1)],
+    });
+    const answer = await change(w, shrink);
+    expect(answer.revalidation).toEqual({
+      state: 'NOT_DETERMINABLE',
+      code: 'ACADEMIC_RESOURCE_FACILITY_NOT_LINKED',
+    });
+    expect(answer.revalidation).not.toHaveProperty('bookings');
+    expect(w.$queryRaw).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: what counts as a future booking in force', () => {
+  const kept = booking(1);
+  const only = async (other: Booking, over: Row = {}) =>
+    (await change(world({ bookings: [kept, other] }), { ...shrink, ...over }))
+      .revalidation?.bookings?.map((b) => b.reservation_id);
+
+  it.each<[string, Booking]>([
+    ['a booking that had ended', booking(2, '2027-01-25')],
+    [
+      'a booking released before the change',
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        releasedAt: '2027-01-20T00:00:00Z',
+      }),
+    ],
+    [
+      'a booking made after the change',
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        createdAt: '2027-02-01T09:00:01Z',
+      }),
+    ],
+    [
+      'a booking withdrawn and effective before the change but not yet released',
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        withdrawal: {
+          recordedAt: '2027-01-20T00:00:00Z',
+          effectiveAt: '2027-01-21T00:00:00Z',
+        },
+      }),
+    ],
+    [
+      'a staff claim on the same id',
+      booking(2, '2027-03-09', '08:00', '09:00', { kind: 'staff' }),
+    ],
+    [
+      'a cohort claim on the same id',
+      booking(2, '2027-03-09', '08:00', '09:00', { kind: 'cohort' }),
+    ],
+    [
+      'a booking of another facility',
+      booking(2, '2027-03-09', '08:00', '09:00', { facility: SIBLING_ROOM }),
+    ],
+    [
+      "another tenant's booking",
+      booking(2, '2027-03-09', '08:00', '09:00', { tenant: OTHER_TENANT }),
+    ],
+    [
+      "another tenant's booking in its own school",
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        tenant: OTHER_TENANT,
+        school: OTHER_SCHOOL_OF_OTHER_TENANT,
+      }),
+    ],
+    [
+      "another school's booking",
+      booking(2, '2027-03-09', '08:00', '09:00', { school: SIBLING_SCHOOL }),
+    ],
+  ])('never lists %s', async (_label, other) => {
+    await expect(only(other)).resolves.toEqual([bookingId(1)]);
+  });
+
+  it('never lists a booking before the new version takes effect', async () => {
+    await expect(
+      only(booking(2, '2027-02-26'), { effective_from: '2027-03-01' }),
+    ).resolves.toEqual([bookingId(1)]);
+  });
+
+  it.each<[string, Booking]>([
+    [
+      'a resource claim on the linked facility',
+      booking(2, '2027-03-09', '08:00', '09:00', { kind: 'resource' }),
+    ],
+    [
+      'a booking released after the change',
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        releasedAt: '2027-02-02T00:00:00Z',
+      }),
+    ],
+    [
+      'a booking whose withdrawal is not effective yet',
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        withdrawal: {
+          recordedAt: '2027-01-20T00:00:00Z',
+          effectiveAt: '2027-04-01T00:00:00Z',
+        },
+      }),
+    ],
+    [
+      'a booking withdrawn only after the change',
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        withdrawal: {
+          recordedAt: '2027-02-02T00:00:00Z',
+          effectiveAt: '2027-01-21T00:00:00Z',
+        },
+      }),
+    ],
+    [
+      'a booking in progress when the change was recorded',
+      booking(2, '2027-02-01', '11:30', '12:30'),
+    ],
+  ])('lists %s', async (_label, other) => {
+    const ids = await only(other);
+    expect(ids).toHaveLength(2);
+    expect(ids).toContain(bookingId(2));
+  });
+
+  it('carries the tenant and school predicate on every table it reads', async () => {
+    const w = world({ bookings: [kept] });
+    await change(w, shrink);
+    const sql = (w.queries[0] ?? '').replace(/\s+/g, ' ');
+    for (const predicate of [
+      /av\.id = \$\d+::uuid/,
+      /av\.tenant_id = \$\d+::uuid/,
+      /av\.organization_id = \$\d+::uuid/,
+      /r\.tenant_id = \$\d+::uuid/,
+      /r\.organization_id = \$\d+::uuid/,
+      /tv\.tenant_id = r\.tenant_id/,
+      /tv\.organization_id = r\.organization_id/,
+      /w\.tenant_id = r\.tenant_id/,
+      /w\.organization_id = r\.organization_id/,
+    ]) {
+      expect(sql).toMatch(predicate);
+    }
+  });
+});
+
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: bound, replay and no rewrite', () => {
+  const many = (count: number, date = '2027-03-08') =>
+    Array.from({ length: count }, (_, i) => {
+      const at = (minute: number) =>
+        `${String(7 + Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+      return booking(i + 1, date, at(i), at(i + 1));
+    });
+
+  it('returns at most 100 bookings in start order and says there are more', async () => {
+    const answer = await change(world({ bookings: many(101) }), shrink);
+    expect(answer.revalidation).toMatchObject({ limit: 100, has_more: true });
+    expect(answer.revalidation?.bookings?.map((b) => b.slot_no)).toEqual(
+      Array.from({ length: 100 }, (_, i) => i + 1),
+    );
+  });
+
+  it('exactly 100 bookings are complete', async () => {
+    const answer = await change(world({ bookings: many(100) }), shrink);
+    expect(answer.revalidation).toMatchObject({ has_more: false });
+    expect(answer.revalidation?.bookings).toHaveLength(100);
+  });
+
+  it('finds an invalidated booking behind more than one read of fitting bookings', async () => {
+    const w = world({
+      bookings: [...many(520), booking(900, '2027-03-09')],
+    });
+    const answer = await change(w, {
+      availability: [window('07:00', '18:00')],
+    });
+    expect(listed(answer)).toEqual([
+      [bookingId(900), ['OUTSIDE_AVAILABILITY']],
+    ]);
+    expect(w.$queryRaw.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('a replay returns the same version and list after a later booking and a release', async () => {
+    const bookings = [booking(1), booking(2, '2027-03-09')];
+    const w = world({ bookings });
+    const first = await change(w, shrink);
+    bookings[0] = booking(1, '2027-03-08', '08:00', '09:00', {
+      releasedAt: '2027-02-03T00:00:00Z',
+    });
+    bookings.push(
+      booking(3, '2027-03-10', '08:00', '09:00', {
+        createdAt: '2027-02-04T00:00:00Z',
+      }),
+    );
+    const replay = await change(w, shrink);
+    expect(listed(first).map(([id]) => id)).toEqual([
+      bookingId(1),
+      bookingId(2),
+    ]);
+    expect(replay.revalidation).toEqual(first.revalidation);
+    expect(replay.version_no).toBe(first.version_no);
+    expect(w.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes no reservation, timetable version or slot and reads in a read-only transaction', async () => {
+    const w = world({ bookings: [booking(1)] });
+    const answer = await change(w, shrink);
+    expect(listed(answer)).toHaveLength(1);
+    const forbidden = Object.values(w.timetable).flatMap((model) =>
+      Object.values(model),
+    );
+    for (const write of [...forbidden, w.$executeRaw]) {
+      expect(write).not.toHaveBeenCalled();
+    }
+    expect(w.create).toHaveBeenCalledTimes(1);
+    expect(w.updateMany).toHaveBeenCalledTimes(1);
+    expect(w.queries.join(' ')).not.toMatch(
+      /\b(insert|update|delete|truncate|merge)\b/i,
+    );
+  });
+});

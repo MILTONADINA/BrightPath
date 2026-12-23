@@ -3,12 +3,33 @@ import { signupSafeguardSql } from './signup-safeguards-sql.helper';
 import { SignupApprovalBoundary } from './signup-approval-boundary.helper';
 import { UnconfiguredSchoolPayment } from '../tenancy-lifecycle/trial-lifecycle.port';
 import { SignupIntegrationModule } from './signup-integration.module';
+import {
+  refusingSignupAcceptedQuotes,
+  refusingSignupPaymentEvidence,
+  type SignupPaymentRecord,
+} from './signup-payment.port';
+import { SignupVerifiedPayment } from './signup-verified-payment.helper';
 import { signupTrialOffers } from './signup-published-trial-offer.helper';
 import {
   refusingSignupTrialTerms,
   SIGNUP_TRIAL_TERMS,
 } from './signup-trial-terms.port';
 
+const expected = {
+  tenantId: 'tenant-1',
+  schoolId: 'school-1',
+  paymentId: 'payment-1',
+  quoteId: 'quote-1',
+  currency: 'KES',
+  amountMinor: '800000',
+};
+const paid = (): SignupPaymentRecord => ({
+  expected,
+  provider: 'mpesa',
+  merchant: 'merchant-1',
+  binding: { providerRef: 'provider-1' },
+  status: 'paid',
+});
 describe('safeguard statements as one parameterized Prisma query', () => {
   it('binds every value, repeats a reused placeholder and casts uuid and jsonb targets', async () => {
     const queryRaw = jest.fn().mockResolvedValue([{ id: 'row' }]);
@@ -26,7 +47,7 @@ describe('safeguard statements as one parameterized Prisma query', () => {
   });
 });
 
-describe('delivered approver port bridge', () => {
+describe('delivered approver and verified-payment port bridges', () => {
   it('binds exact school/family/person and prompts only for the missing approver at an approval step', async () => {
     const decision = jest.fn().mockResolvedValue('APPROVER_NOT_NAMED_YET');
     const boundary = new SignupApprovalBoundary({ decision });
@@ -59,6 +80,82 @@ describe('delivered approver port bridge', () => {
     await expect(boundary.require(own)).rejects.toMatchObject({
       response: { code: 'SCHOOL_APPROVER_REQUIRED' },
     });
+  });
+  it('requires fresh conclusive evidence and accepted quote/offer/window before reopening', async () => {
+    const reserved = jest.fn().mockResolvedValue(paid());
+    const reconcile = jest.fn().mockResolvedValue(paid());
+    const billing = [
+      {
+        quoteId: 'quote-1',
+        offerId: 'offer-1',
+        offerVersion: 1,
+        amount: '8000',
+        currency: 'KES',
+        periodDurationMs: 1000,
+      },
+    ];
+    const read = jest.fn().mockResolvedValue(billing);
+    const port = new SignupVerifiedPayment({ reserved, reconcile }, { read });
+    expect(await port.verify(expected, 'payment-1')).toEqual({
+      tenantId: 'tenant-1',
+      schoolId: 'school-1',
+      quoteId: 'quote-1',
+      offerId: 'offer-1',
+      offerVersion: 1,
+      amount: '8000',
+      currency: 'KES',
+      periodDurationMs: 1000,
+      effectId: 'payment-1',
+      paymentRef: 'payment-1',
+      provider: 'mpesa',
+      merchantRef: 'merchant-1',
+    });
+    expect(reconcile).toHaveBeenCalledWith(
+      { tenantId: 'tenant-1', schoolId: 'school-1', paymentId: 'payment-1' },
+      'mpesa',
+    );
+    expect(read).toHaveBeenCalledWith(expected, {
+      quoteId: 'quote-1',
+      amountMinor: '800000',
+      currency: 'KES',
+    });
+    for (const patch of [
+      { status: 'pending' },
+      { binding: null },
+      { expected: { ...expected, tenantId: 'other' } },
+      { expected: { ...expected, schoolId: 'other' } },
+      { expected: { ...expected, paymentId: 'other' } },
+      { provider: 'stripe' },
+      { merchant: 'other' },
+    ]) {
+      read.mockClear();
+      reconcile.mockResolvedValue({ ...paid(), ...patch });
+      expect(await port.verify(expected, 'payment-1')).toBeNull();
+      expect(read).not.toHaveBeenCalled();
+    }
+    reconcile.mockResolvedValue(paid());
+    read.mockResolvedValue([]);
+    expect(await port.verify(expected, 'payment-1')).toBeNull();
+    read.mockResolvedValue([...billing, ...billing]);
+    expect(await port.verify(expected, 'payment-1')).toBeNull();
+    for (const periodDurationMs of [0, NaN, 1.5]) {
+      read.mockResolvedValue([{ periodDurationMs }]);
+      expect(await port.verify(expected, 'payment-1')).toBeNull();
+    }
+  });
+  it('verifies nothing while no payments owner is bound, never a permissive fallback', async () => {
+    const read = jest.spyOn(refusingSignupAcceptedQuotes, 'read');
+    await expect(
+      new SignupVerifiedPayment().verify(expected, 'payment-1'),
+    ).resolves.toBeNull();
+    expect(read).not.toHaveBeenCalled();
+    await expect(
+      refusingSignupPaymentEvidence.reconcile(expected, 'mpesa'),
+    ).rejects.toThrow('SIGNUP_PAYMENT_UNBOUND');
+    await expect(
+      refusingSignupAcceptedQuotes.read(expected, expected),
+    ).resolves.toEqual([]);
+    read.mockRestore();
   });
 });
 

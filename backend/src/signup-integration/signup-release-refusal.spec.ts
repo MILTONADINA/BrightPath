@@ -24,8 +24,10 @@ import {
 import { SearchService } from '../search/search.service';
 import { SignupPersonBffController } from './signup-person-bff.controller';
 import { SIGNUP_PERSON_BFF_RUNTIME } from './signup-person-bff.runtime';
-import { signupTrialOffers } from './signup-published-trial-offer.helper';
-import { SIGNUP_TRIAL_OFFERS } from './signup-trial-opening.helper';
+import {
+  SIGNUP_TRIAL_OFFERS,
+  type SignupTrialOffers,
+} from './signup-trial-opening.helper';
 import {
   refusingSignupTrialTerms,
   SIGNUP_TRIAL_TERMS,
@@ -116,14 +118,28 @@ describe('the sign-up modules in the booted application', () => {
       expect(held(controller)).toBeInstanceOf(controller);
     expect(held(SCHOOL_STANDING)).toBeInstanceOf(SchoolStanding);
     expect(held(SIGNUP_TRIAL_TERMS)).toBe(refusingSignupTrialTerms);
-    expect(held(SIGNUP_TRIAL_OFFERS)).toEqual(expect.any(Function));
-    expect(String(held(SIGNUP_TRIAL_OFFERS))).toBe(
-      String(signupTrialOffers(refusingSignupTrialTerms)),
-    );
     expect(held(SIGNUP_PERSON_BFF_RUNTIME)).toBeNull();
     expect(held(COMMERCIAL_POLICY_AUTHORITY)).toBeInstanceOf(
       RefusingCommercialPolicyAuthority,
     );
+  });
+
+  it('issues no trial offer through the bound factory', async () => {
+    const offers = app.get<SignupTrialOffers>(SIGNUP_TRIAL_OFFERS, {
+      strict: false,
+    });
+    const school = jest
+      .fn()
+      .mockResolvedValue([{ country_code: 'KE', currency: 'KES' }]);
+    await expect(
+      offers({ $queryRaw: school })({
+        tenantId: 'tenant-1',
+        schoolId: 'school-1',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE' },
+    });
+    expect(school).toHaveBeenCalledTimes(1);
   });
 
   it('has ten sign-up routes', () => {

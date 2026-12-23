@@ -53,8 +53,6 @@ import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registr
 export class AttendanceController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
-  // ============ QUERIES ============
-
   @Get('records')
   @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'List attendance records with optional filters' })

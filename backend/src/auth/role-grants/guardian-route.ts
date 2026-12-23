@@ -47,7 +47,9 @@ export async function admitGuardian(
     !identityRelationshipsEnabled()
   )
     return false;
-  const [studentId, ...others] = studentIdsOf(request);
+  const [studentId, ...others] = studentIdsOf(
+    context.switchToHttp().getRequest<Parameters<typeof studentIdsOf>[0]>(),
+  );
   if (!studentId || others.length > 0 || !UUID.test(studentId)) return false;
   const learner = await deps.prisma.students.findFirst({
     where: { id: studentId, tenant_id: tenantId, deleted_at: null },

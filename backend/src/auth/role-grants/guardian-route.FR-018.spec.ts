@@ -9,6 +9,8 @@ import {
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AttendanceController } from '../../attendance/attendance.controller';
@@ -20,7 +22,9 @@ import { StudentsRecordsController } from '../../students/students-records.contr
 import { StudentsService } from '../../students/students.service';
 import { TimetableStudentController } from '../../timetable/timetable-student.controller';
 import { TimetableStudentService } from '../../timetable/timetable-student.service';
+import type { RoleScopedRequest } from '../roles.guard';
 import { SupabaseGuard } from '../supabase.guard';
+import { admitGuardian } from './guardian-route';
 import {
   grantWorld,
   matches,
@@ -143,7 +147,6 @@ function world({
         period_number: 1,
       },
     ],
-    attendance_entries: [],
   });
   built.rows('access_grants').splice(0);
   // The legacy link read asks for a relation this world does not hold.
@@ -165,8 +168,30 @@ function world({
         enrolments.find((row) => row.student_id === where.student_id) ?? null,
       ),
   };
+  // The entry read filters through its register; stand in for that relation.
+  const marks: Row[] = [LEARNER, ANOTHER].map((studentId) => ({
+    id: studentId,
+    student_id: studentId,
+    status: 'present',
+    attendance_records: { date: PAST },
+  }));
+  const marksOf = ({ where }: { where: Row }) =>
+    marks.filter((row) => row.student_id === where.student_id);
+  built.db.attendance_entries = {
+    ...table(marks),
+    findMany: (args: { where: Row }) => Promise.resolve(marksOf(args)),
+    count: (args: { where: Row }) => Promise.resolve(marksOf(args).length),
+  };
   return built;
 }
+
+/** Reads of the learner and relationship tables made by the last request. */
+let learnerReads: jest.SpyInstance[] = [];
+const watch = (built: GrantWorld) =>
+  ['students', 'learner_relationships'].flatMap((name) => {
+    const rows = built.db[name] as ReturnType<typeof table>;
+    return [jest.spyOn(rows, 'findFirst'), jest.spyOn(rows, 'findMany')];
+  });
 
 let app: INestApplication;
 const saved = {
@@ -191,6 +216,7 @@ afterEach(async () => {
 
 async function ask(path: string, setup: Setup = {}, user: Row = {}) {
   const built = world(setup);
+  learnerReads = watch(built);
   app = (
     await Test.createTestingModule({ imports: [PrismaModule, LearnerRoutes] })
       .useMocker(() => ({}))
@@ -248,9 +274,13 @@ describe.each(routes(LEARNER))(
       expect(res.status).toBe(403);
     });
 
-    it('is refused to an impersonated session', async () => {
-      const res = await ask(path, {}, { impersonationSessionId: GUARDIAN });
+    it.each<[string, Row]>([
+      ['an impersonated session', { impersonationSessionId: GUARDIAN }],
+      ['a support actor', { actorSub: STRANGER }],
+    ])('is refused to %s, and reads nothing', async (_case, session) => {
+      const res = await ask(path, {}, session);
       expect(res.status).toBe(403);
+      for (const read of learnerReads) expect(read).not.toHaveBeenCalled();
     });
 
     it('stays closed in a release-restricted runtime', async () => {
@@ -266,6 +296,22 @@ describe.each(routes(LEARNER))(
 );
 
 describe('FR-018.a the relationship opens nothing else', () => {
+  it.each([
+    ['a second learner', `studentId=${ANOTHER}`],
+    ['another school', `organizationId=${SIBLING}`],
+  ])('refuses a request that also names %s', async (_case, query) => {
+    for (const [, path] of routes(LEARNER))
+      expect((await ask(`${path}?${query}`)).status).toBe(403);
+  });
+
+  it('returns the marks of that learner only', async () => {
+    const res = await ask(`/attendance/student/${LEARNER}/records`);
+    expect(res.body).toMatchObject({
+      data: [{ status: 'present', date: '2020-01-01' }],
+      meta: { total: 1 },
+    });
+  });
+
   it.each(routes(ANOTHER))(
     'refuses the %s of another learner',
     async (_name, path) => {
@@ -281,5 +327,50 @@ describe('FR-018.a the relationship opens nothing else', () => {
   it('lists the learner timetable entries', async () => {
     const res = await ask(`/timetables/student/${LEARNER}`);
     expect(res.body).toHaveLength(1);
+  });
+});
+
+// The parent and child link check refuses behind the admission as well, so the
+// admission's own conditions are read here without it.
+describe('FR-018.a the admission decision on its own', () => {
+  const decide = (setup: Setup, query: Record<string, string> = {}) => {
+    const asked = Object.assign({} as RoleScopedRequest, {
+      params: { studentId: LEARNER },
+      query,
+      body: {},
+    });
+    return admitGuardian(
+      {
+        reflector: new Reflector(),
+        prisma: Object.assign(new PrismaService(), world(setup).db),
+      },
+      new ExecutionContextHost(
+        [asked],
+        TimetableStudentController,
+        Object.getOwnPropertyDescriptor(
+          TimetableStudentController.prototype,
+          'getStudentSchedule',
+        )?.value as () => unknown,
+      ),
+      asked,
+      { userId: PERSON, tenantId: TENANT },
+    );
+  };
+
+  it('admits the guardian of the one learner named', async () => {
+    await expect(decide({})).resolves.toBe(true);
+  });
+
+  it('refuses without a live relationship', async () => {
+    await expect(decide({ relationship: null })).resolves.toBe(false);
+  });
+
+  it('refuses a request that names two learners', async () => {
+    await expect(decide({}, { student_id: ANOTHER })).resolves.toBe(false);
+  });
+
+  it('refuses while identity relationships are off', async () => {
+    delete process.env[flagName];
+    await expect(decide({})).resolves.toBe(false);
   });
 });

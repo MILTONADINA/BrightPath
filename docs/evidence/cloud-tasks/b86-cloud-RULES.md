@@ -55,6 +55,12 @@ identity provider. NOT ALLOWED (in a verdict it is a FIX): overriding `RolesGuar
 calling the controller directly; seeding a `user_roles` row for the admitted holder. Look also for service-level lookups that decide from
 label rows.
 
+## THREE RATCHETS BEFORE "BUILT" OR "JOINED" (CTO, 2026-12-23; binding for every builder and joiner)
+
+Before you report a head as built or joined, merge current `origin/dev` into it and run sections `[36]`, `[43]` and `[44]` of
+`scripts/ci-local-gates.sh` (read the script for each section's own commands and run exactly those; never edit a gate script or a baseline) and
+both required-check scripts. They take under a minute. Report each one's last line. A verdict treats a red one as a FIX.
+
 ## Delivery
 - Start from `chore/b85-cloud-base-20261222`. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`. If not, stop and report.
 - Cut ONE new branch with the name in your brief. Push only that branch.

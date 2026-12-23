@@ -1,0 +1,71 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "docs/evidence/cloud-tasks/lead-build-wave-c1-route-tests.md",
+  "base": "dca5ac96c6822388827c0514b295663d3e1ad9e3",
+  "branch": "feature/cloud-wave-c1-route-tests-20261222",
+  "summary": "No route test added. Through the real TvetModule both write routes refuse every caller with 404 RELEASE.OPERATION.DISABLED, before authentication and before any stored record is read. The brief says to name the missing binding and stop the item; both items are stopped. No product code and no test code is committed.",
+  "spec_map": [
+    {
+      "criterion": "J085: one route test with a successful write through the real wiring",
+      "clause": "feature 92 FR-018; family admission feature 61 FR-003 / US-61.1",
+      "test": "backend/src/tvet/tvet-placement-record.route.spec.ts, 'J085: a draft is written through the real route' (run, then removed; not committed)",
+      "red": "POST /tvet/placement-record-requests: expected status 201, received status 404, body code RELEASE.OPERATION.DISABLED. 'Tests:       1 failed, 1 total'",
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "J161: one route test with a successful write through the real wiring",
+      "clause": "feature 91 FR-022; family admission feature 61 FR-003 / US-61.1",
+      "test": "backend/src/tvet/tvet-assessor-qualification.route.spec.ts, 'J161: a draft is written through the real route' (run, then removed; not committed)",
+      "red": "POST /tvet/assessor-qualification-requests: expected status 201, received status 404, body code RELEASE.OPERATION.DISABLED. 'Tests:       1 failed, 1 total'",
+      "green": null,
+      "code": null
+    }
+  ],
+  "missing_binding": {
+    "applies_to": ["J085", "J161"],
+    "what": "An admitted BP-TERTIARY release family. It needs both an admissible register state and a signed active release profile that enables the family; neither exists.",
+    "where": [
+      "backend/src/tvet/tvet.module.ts:176-179 applies FamilyRouteAdmissionMiddleware to every TVET controller, both governed-record controllers included",
+      "backend/src/common/full-platform-coverage-register.ts:1382-1383 holds BP-TERTIARY as LATER_TRANCHE",
+      "backend/src/common/family-route-admission.helper.ts:46 admits only EVIDENCED or ENABLED_IN_PROFILE",
+      "backend/src/common/active-release-profile.ts:49-51 binds the unsigned empty profile, imported by tvet.module.ts:169"
+    ],
+    "note": "A signed test profile alone would not be enough: the existing case 'FR-003: a signed profile that enables BP-TERTIARY while its state is LATER_TRANCHE is still refused' in backend/src/common/family-route-admission.spec.ts states this (read, not run here)."
+  },
+  "read_not_run": [
+    "The approver side appears bound at this head: competency_assessor_qualifications and placement_records are in APPROVER_FAMILIES (backend/src/approver-grants/approver-families.ts:68-69) and TvetModule binds tvetProducerApprovers. The 'Blocked: approver family' note in docs/evidence/b86-wave-c1-report.json looks out of date.",
+    "Whether anything else refuses behind the admission middleware is not verified: no request got past it, and no stored-grant harness was built."
+  ],
+  "commands": [
+    "pnpm --filter backend exec jest src/tvet/tvet-placement-record.route.spec.ts --maxWorkers=2 -> Tests: 1 failed, 1 total",
+    "pnpm --filter backend exec jest src/tvet/tvet-assessor-qualification.route.spec.ts --maxWorkers=2 -> Tests: 1 failed, 1 total"
+  ],
+  "check_lines": {
+    "unbounded-queries": "PASS: 8355 backend files, 1711 findMany calls, zero unbounded",
+    "god-files": "PASS: 8247 source files scanned with four per-tree floors"
+  },
+  "type_check": "Not run: no TypeScript file is committed.",
+  "design_choices": [
+    "No register mock, no override of ACTIVE_RELEASE_PROFILE and no controllers-only test module: each would drop part of the real wiring or admit through an injected source, which the brief excludes.",
+    "The two failing specs are not committed, so the branch carries no red test."
+  ],
+  "owner_questions": [
+    {
+      "question": "While BP-TERTIARY is LATER_TRANCHE, how should a successful TVET write be proved through the route?",
+      "options": [
+        "Wait until the family is admitted by its evidence and a signed profile",
+        "Rule that a named test-only seam may supply the register state and a signed fixture profile",
+        "Accept a controllers-only test module with the real guards and services, without the family middleware"
+      ],
+      "default_taken": "Admit nobody: nothing was mocked, overridden or enabled."
+    }
+  ],
+  "changed_assertions": [],
+  "commits": ["This report is the only commit on the branch."],
+  "owner_must_add": [],
+  "not_done": [
+    "J085: successful publication through the route (stopped at the missing binding)",
+    "J161: successful publication through the route (stopped at the missing binding)"
+  ]
+}

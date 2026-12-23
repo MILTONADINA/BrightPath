@@ -33,3 +33,8 @@ The verdict line carries the state of [36], [43], [44] and the own tests on the 
 
 Also check that the piece stands alone against `origin/dev` (say how many commits and files it brings) and that its module
 is registered.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.

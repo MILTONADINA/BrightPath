@@ -96,3 +96,8 @@ After this round whatever is still open goes to the CTO; there is no third round
 Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
 ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
 The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.

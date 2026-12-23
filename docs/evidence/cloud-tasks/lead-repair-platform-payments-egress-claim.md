@@ -21,3 +21,14 @@ the built module imports, exposes and can reach at run time), and remove the sou
 - The outbound census entry in `scripts/lib/outbound-site-census.mjs` is the joiner's: do not touch it.
 
 Run only that spec file, the type check, and the two check scripts. Report head, last lines, what is not done.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
+`node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
+own commit. That is building, not testing.

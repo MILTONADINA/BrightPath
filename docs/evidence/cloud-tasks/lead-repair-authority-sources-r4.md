@@ -78,3 +78,8 @@ your report. A red the piece causes is a failure; add no baseline, allow or exce
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
 registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
 with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.

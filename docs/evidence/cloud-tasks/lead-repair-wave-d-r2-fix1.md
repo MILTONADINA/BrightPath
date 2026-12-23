@@ -83,3 +83,8 @@ with `pnpm --filter backend swagger:export`), in their own commit. Put the last 
 ## Added by the CTO (work a session left open)
 
 Also: apply the F1 and F6 patches the previous round's report gives under owner_must_add (docs/evidence/cloud-wave-d-r2-fix1-report.json); product code and tests, their own commit.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.

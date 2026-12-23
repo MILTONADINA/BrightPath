@@ -269,6 +269,8 @@ const RULES: Step[] = [
   enrolment('second-for-a-seat', { reservation_id: `'${SEAT_1}'` }),
   enrolment('no-origin', { aggregate_id: 'NULL' }),
   enrolment('unknown-offering', { offering_id: `'${uid(6, 99)}'` }),
+  // As the backend role, the one that writes these rows.
+  sql('scope-as-backend', 'SET ROLE service_role'),
   enrolment('foreign-offering', { offering_id: `'${FOREIGN_OFFERING}'` }),
   enrolment('foreign-learner', {
     student_id: `'${FOREIGN_LEARNER}'`,
@@ -281,6 +283,7 @@ const RULES: Step[] = [
     aggregate_id: SIDE_AGGREGATE,
     student_id: FOREIGN_LEARNER,
   }),
+  sql('scope-as-owner', 'RESET ROLE'),
   transition('add', uid(11, 4), 'add', O2),
   records('after-add'),
   transition('peer-drop', PEER_DROP, 'drop', O3, { student_id: PEER }),

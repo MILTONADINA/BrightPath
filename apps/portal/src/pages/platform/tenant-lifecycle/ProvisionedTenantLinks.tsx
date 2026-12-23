@@ -10,12 +10,22 @@ import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-proje
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { tenantLifecyclePath, tenantRestrictionPath } from '@/pages/platform/tenantLifecycleLinks';
 
-export function ProvisionedTenantLinks({ tenantId }: { tenantId: string }) {
+const INVITATIONS = '/platform-admin/administrator-invitations';
+
+export function ProvisionedTenantLinks({ tenantId, schoolIds }: { tenantId: string; schoolIds: string[] }) {
+  const mayInvite = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/administrator-invitations']);
   const mayActivate = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/tenants/:id/lifecycle']);
   const mayRestrict = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/tenants/:id/restriction']);
-  if (!mayActivate && !mayRestrict) return null;
+  if (!mayInvite && !mayActivate && !mayRestrict) return null;
   return (
     <Box component="nav" aria-label="This tenant" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+      {mayInvite && schoolIds.map((schoolId, index) => (
+        // The identifiers travel as navigation state: they are never in the address.
+        <Button key={schoolId} component={RouterLink} to={INVITATIONS} state={{ tenantId, schoolId }}
+          variant="contained" sx={{ minHeight: 48 }}>
+          {schoolIds.length > 1 ? `Invite the first administrator (school ${index + 1})` : 'Invite the first administrator'}
+        </Button>
+      ))}
       {mayActivate && (
         <Button component={RouterLink} to={tenantLifecyclePath(tenantId)} variant="outlined" sx={{ minHeight: 48 }}>
           Subscription and lifecycle

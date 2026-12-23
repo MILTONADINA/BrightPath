@@ -2,6 +2,11 @@
   "verdict": "DONE",
   "base": "8578a2ca799b476b91fc03ed8dd31d70248ca00c (dev)",
   "branch": "feature/cloud-build-p5-39-20261222",
+  "head": "0f6372f1565030d2dbea4744fd0ceccd0763e909 (last code commit; the report commits follow it)",
+  "how_to_run_the_row_checks": [
+    "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/clinic-visits/p5-39-row-titles.repo-contract.test.ts --maxWorkers=2  ->  Tests: 2 passed, 2 total",
+    "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/it-support/it-support-fr-008.repo-contract.test.ts --maxWorkers=2  ->  Tests: 1 passed, 1 total"
+  ],
   "items": {
     "P5#39": "CONNECTED: the 16 rows that the stated counting rule left open now have a titled proof (07 FR-009; 20 FR-001..FR-015). The external row counter is not in the repository and was not run; the census used here is a reconstruction of the rule in the brief."
   },

@@ -364,3 +364,202 @@ test('AC5: a late failure restores HEAD, tracked bytes and untracked files', () 
   assert.equal(s.git('rev-parse', 'HEAD^{tree}'), tree);
   assert.equal(s.git('status', '--porcelain=v1', '--untracked-files=all'), '');
 });
+
+// ---- AC8: the signed commit's own tree and parents (repair V1) -----------------------------
+/** A second throwaway key: a signature by it is not the owner's. */
+function stranger(s) {
+  const path = join(dirname(s.repo), 'stranger');
+  execFileSync('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'stranger', '-f', path], { env });
+  const fingerprint = execFileSync('/usr/bin/ssh-keygen', ['-l', '-E', 'sha256', '-f', `${path}.pub`],
+    { env, encoding: 'utf8' }).split(' ')[1];
+  return { publicKey: `${path}.pub`, fingerprint };
+}
+
+/** The three files ACCEPT writes, signed by the stranger. */
+function signedByStranger() {
+  let fingerprint;
+  const s = forged((f) => {
+    const key = stranger(f);
+    fingerprint = key.fingerprint;
+    f.git('config', 'user.signingkey', key.publicKey);
+    return ['-S'];
+  });
+  return { ...s, fingerprint };
+}
+
+/** Index plus `changes` as a tree, then the index and files back at HEAD. */
+function treeWith(s, changes) {
+  changes();
+  s.git('add', '-A');
+  const tree = s.git('write-tree');
+  s.git('reset', '-q', '--hard', 'HEAD');
+  return tree;
+}
+
+function neverVerifies(s, reason) {
+  for (const mode of ['gate', 'signed']) {
+    const out = verify(s, mode);
+    assert.doesNotMatch(out.stdout, /OWNER ACCEPT VERIFIED/, mode);
+    assert.equal(out.status, 1, out.stdout + out.stderr);
+    assert.match(out.stdout, reason, mode);
+  }
+}
+
+test('AC8: replace refs cannot lend a genuine signature of another commit to the receipt (repair V1)', () => {
+  const s = row17.row17Fixture();
+  const signed = s.base; // a real signed commit that has nothing to do with row 17
+  const madeUpDev = s.git('commit-tree', 'HEAD^{tree}', '-m', 'made-up dev commit');
+  const parentTree = treeWith(s, () => s.write(DRAFT,
+    s.read(DRAFT).replace(EVIDENCE_LINE, evidenceLine(STAND_IN, madeUpDev))));
+  const parent = s.git('commit-tree', parentTree, '-p', madeUpDev, '-m', 'made-up parent');
+  s.git('reset', '-q', '--hard', parent);
+  const forgedTree = treeWith(s, () => {
+    s.git('apply', PATCH);
+    s.write(RECEIPT, signedText(s));
+  });
+  const realParent = s.git('rev-parse', `${signed}^`);
+  const realTree = s.git('rev-parse', `${signed}^{tree}`);
+  s.git('replace', realParent, parent);
+  s.git('replace', realTree, forgedTree);
+  s.git('update-ref', '--no-deref', 'HEAD', signed);
+  s.git('reset', '-q', '--hard');
+  s.onDev(madeUpDev);
+  neverVerifies(s, /REFUSED: git show HEAD:.* failed/); // the real tree holds no receipt
+  refused(s, /REFUSED: git show HEAD:.* failed/);
+});
+
+test('AC8: any replace ref refuses, even over a genuinely accepted state (repair V1)', () => {
+  const s = accepted();
+  const blob = (text) => {
+    s.write('spare.txt', text);
+    return s.git('hash-object', '-w', 'spare.txt');
+  };
+  s.git('replace', blob('one\n'), blob('two\n'));
+  execFileSync('rm', [s.at('spare.txt')]);
+  neverVerifies(s, /REFUSED: this clone has replace refs/);
+  refused(s, /REFUSED: this clone has replace refs/);
+});
+
+/** A commit the owner key signed with a fourth file, and a sibling that already holds that file. */
+function signedWithFourthFile() {
+  const s = row17.row17Fixture();
+  const sibling = s.git('commit-tree', treeWith(s, () => s.write('extra.txt', 'x\n')), '-p', 'HEAD', '-m', 'sibling');
+  s.git('apply', PATCH);
+  s.write(RECEIPT, signedText(s));
+  s.write('extra.txt', 'x\n');
+  s.commit('signed with a fourth file', '-S');
+  s.git('update-ref', 'refs/heads/sibling', sibling);
+  return { s, signed: s.git('rev-parse', 'HEAD'), sibling };
+}
+
+const FOURTH_FILE = /REFUSED: the signing commit [0-9a-f]{12} must change exactly/;
+
+test('AC8: a graft cannot hide what the signed commit really changed (repair V1)', () => {
+  const { s, signed, sibling } = signedWithFourthFile();
+  s.write('.git/info/grafts', `${signed} ${sibling}\n`);
+  neverVerifies(s, FOURTH_FILE);
+  refused(s, FOURTH_FILE);
+});
+
+test('AC10: a forged commit-graph cannot hide what the signed commit really changed', () => {
+  const { s, signed, sibling } = signedWithFourthFile();
+  s.git('commit-graph', 'write', '--reachable');
+  // Point the signed commit's first parent in the graph (CDAT) at the sibling, and re-checksum.
+  const forge = `import hashlib, os, struct, sys
+path, commit, parent = sys.argv[1], bytes.fromhex(sys.argv[2]), bytes.fromhex(sys.argv[3])
+data = bytearray(open(path, 'rb').read()[:-20])
+chunks = {bytes(data[8+12*i:12+12*i]): struct.unpack('>Q', data[12+12*i:20+12*i])[0] for i in range(data[6])}
+count = struct.unpack('>I', data[chunks[b'OIDF']+1020:chunks[b'OIDF']+1024])[0]
+ids = [bytes(data[chunks[b'OIDL']+20*i:chunks[b'OIDL']+20*i+20]) for i in range(count)]
+at = chunks[b'CDAT'] + 36 * ids.index(commit) + 20
+data[at:at+4] = struct.pack('>I', ids.index(parent))
+os.chmod(path, 0o644)
+open(path, 'wb').write(bytes(data) + hashlib.sha1(data).digest())
+`;
+  execFileSync('python3', ['-I', '-c', forge, s.at('.git/objects/info/commit-graph'), signed, sibling], { env });
+  assert.equal(s.git('rev-list', '--parents', '-n', '1', signed), `${signed} ${sibling}`, 'the forgery took');
+  neverVerifies(s, FOURTH_FILE);
+  refused(s, FOURTH_FILE);
+});
+
+// ---- AC9: the code and the fingerprint come from the signing commit (repair V2) ------------
+const A4 = 'scripts/sign-adr007-amendment-4.py';
+const ACCEPT_1218 = 'scripts/owner-cells-accept.py';
+const NOT_OWNER_KEY = /REFUSED: the signing commit [0-9a-f]{12} is not signed by the owner key/;
+const withFingerprint = (s) => s.read(A4)
+  .replace(/^OWNER_FINGERPRINT = .+$/m, `OWNER_FINGERPRINT = "${s.fingerprint}"`);
+const ignore = (s, pattern) => s.write('.git/info/exclude', `${pattern}\n`);
+const cleanStatus = (s) => assert.equal(s.git('status', '--porcelain=v1', '--untracked-files=all'), '');
+
+test('AC9: ignored bytecode cannot replace the committed owner fingerprint (repair V2)', () => {
+  const s = signedByStranger();
+  ignore(s, '__pycache__/');
+  const source = join(dirname(s.repo), 'planted.py');
+  writeFileSync(source, withFingerprint(s));
+  execFileSync('python3', ['-c', `import importlib.util, py_compile, sys
+py_compile.compile(sys.argv[1], cfile=importlib.util.cache_from_source(sys.argv[2]),
+                   invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)`, source, s.at(A4)], { env });
+  cleanStatus(s);
+  neverVerifies(s, NOT_OWNER_KEY);
+  refused(s, NOT_OWNER_KEY);
+});
+
+test('AC9: an edited or later-committed fingerprint is not the one the signing commit holds (repair V2)', () => {
+  const edited = signedByStranger();
+  edited.write(A4, withFingerprint(edited));
+  neverVerifies(edited, NOT_OWNER_KEY);
+  refused(edited, NOT_OWNER_KEY);
+  const later = signedByStranger();
+  later.write(A4, withFingerprint(later));
+  later.commit('changes the fingerprint after the signature', '--no-gpg-sign');
+  neverVerifies(later, NOT_OWNER_KEY);
+  refused(later, NOT_OWNER_KEY);
+});
+
+const HIDE = ['--skip-worktree', '--assume-unchanged'];
+
+test('AC9: an index-hidden edit of the fingerprint, a module or the verifier changes nothing (repair V2)', () => {
+  const planted = {
+    [A4]: withFingerprint,
+    [ACCEPT_1218]: (s) => s.read(ACCEPT_1218)
+      .replace(/^(def owner_signed\(.*\n)/m, '$1    return\n'),
+    [VERIFIER]: () => "print('OWNER ACCEPT VERIFIED: planted')\n",
+  };
+  for (const flag of HIDE) {
+    for (const [path, plant] of Object.entries(planted)) {
+      const s = signedByStranger();
+      const text = plant(s);
+      assert.notEqual(text, s.read(path), `${path} was planted`);
+      s.git('update-index', flag, path);
+      s.write(path, text);
+      cleanStatus(s);
+      // The apply script runs the committed verifier, whatever the working tree holds.
+      refused(s, NOT_OWNER_KEY);
+      if (path !== VERIFIER) neverVerifies(s, NOT_OWNER_KEY);
+    }
+  }
+});
+
+test('AC9: an index-hidden entry refuses, even over a genuinely accepted state (repair V2)', () => {
+  for (const flag of HIDE) {
+    const s = accepted();
+    s.git('update-index', flag, A4);
+    const reason = /REFUSED: index entries are marked skip-worktree or assume-unchanged: scripts\/sign-adr007/;
+    neverVerifies(s, reason);
+    refused(s, reason);
+  }
+});
+
+test('AC9: the verifier refuses to run outside isolated mode, where ignored bytecode can shadow it', () => {
+  const s = forged(() => ['--no-gpg-sign']);
+  ignore(s, '*.pyc');
+  const source = join(dirname(s.repo), 'planted.py');
+  writeFileSync(source, "print('OWNER ACCEPT VERIFIED: planted')\nraise SystemExit(0)\n");
+  execFileSync('python3', ['-c', 'import py_compile, sys\npy_compile.compile(sys.argv[1], cfile=sys.argv[2])',
+    source, s.at(`${PACKET}/argparse.pyc`)], { env });
+  cleanStatus(s);
+  const out = spawnSync('python3', [s.at(VERIFIER), 'gate'], { cwd: s.repo, env, encoding: 'utf8' });
+  assert.doesNotMatch(out.stdout, /OWNER ACCEPT VERIFIED/);
+  assert.equal(out.status, 1, out.stdout + out.stderr);
+  assert.match(out.stderr, /REFUSED: run this verifier with python3 -I/);
+});

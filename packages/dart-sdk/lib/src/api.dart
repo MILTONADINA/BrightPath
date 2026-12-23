@@ -197,13 +197,18 @@ import 'package:brightpath_api/src/api/transport_api.dart';
 import 'package:brightpath_api/src/api/university_api.dart';
 import 'package:brightpath_api/src/api/university_appointments_api.dart';
 import 'package:brightpath_api/src/api/university_professional_registration_preparation_api.dart';
+import 'package:brightpath_api/src/api/university_qualification_evidence_api.dart';
+import 'package:brightpath_api/src/api/university_qualification_policies_api.dart';
+import 'package:brightpath_api/src/api/university_registration_policy_lifecycles_api.dart';
+import 'package:brightpath_api/src/api/university_research_panel_and_capability_decisions_api.dart';
+import 'package:brightpath_api/src/api/university_research_policy_lifecycles_api.dart';
 import 'package:brightpath_api/src/api/university_structure_versions_api.dart';
 import 'package:brightpath_api/src/api/user_roles_api.dart';
 import 'package:brightpath_api/src/api/users_api.dart';
 import 'package:brightpath_api/src/api/workflow_contract_api.dart';
 
 class BrightpathApi {
-  static const String basePath = r'http://localhost:3000';
+  static const String basePath = r'https://brightpath-backend-delta.vercel.app';
 
   final Dio dio;
   final Serializers serializers;
@@ -1394,6 +1399,39 @@ class BrightpathApi {
   UniversityProfessionalRegistrationPreparationApi
       getUniversityProfessionalRegistrationPreparationApi() {
     return UniversityProfessionalRegistrationPreparationApi(dio, serializers);
+  }
+
+  /// Get UniversityQualificationEvidenceApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityQualificationEvidenceApi getUniversityQualificationEvidenceApi() {
+    return UniversityQualificationEvidenceApi(dio, serializers);
+  }
+
+  /// Get UniversityQualificationPoliciesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityQualificationPoliciesApi getUniversityQualificationPoliciesApi() {
+    return UniversityQualificationPoliciesApi(dio, serializers);
+  }
+
+  /// Get UniversityRegistrationPolicyLifecyclesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityRegistrationPolicyLifecyclesApi
+      getUniversityRegistrationPolicyLifecyclesApi() {
+    return UniversityRegistrationPolicyLifecyclesApi(dio, serializers);
+  }
+
+  /// Get UniversityResearchPanelAndCapabilityDecisionsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityResearchPanelAndCapabilityDecisionsApi
+      getUniversityResearchPanelAndCapabilityDecisionsApi() {
+    return UniversityResearchPanelAndCapabilityDecisionsApi(dio, serializers);
+  }
+
+  /// Get UniversityResearchPolicyLifecyclesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  UniversityResearchPolicyLifecyclesApi
+      getUniversityResearchPolicyLifecyclesApi() {
+    return UniversityResearchPolicyLifecyclesApi(dio, serializers);
   }
 
   /// Get UniversityStructureVersionsApi instance, base route and serializer can be overridden by a given but be careful,

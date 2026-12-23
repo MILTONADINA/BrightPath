@@ -5625,6 +5625,39 @@ query inside each acceptance transaction and reject unconfirmed or mismatching
 addresses even when the token claim matches. Claim hints remain permitted only
 as pre-filters; the transaction's confirmed-address check is authoritative.
 
+### INV-AUTHZ-358 — Nobody MUST appoint themselves to a role that grants authority
+
+**Applies to:** backend.
+
+**Normative:** A write that appoints, nominates or records a person as
+supervisor, co-supervisor, examiner, reviewer, approver, or into any other role
+whose holder gains authority over other people or their records MUST refuse
+when that person is the caller, before any write, with
+`403 ACCESS.GRANT.SELF_ESCALATION`; where a feature requirement already names
+its own refusal code for that case (feature 77 FR-024:
+`RESEARCH.CONFLICT.OF_INTEREST`), that code stands. The appointer and the appointee MUST be
+compared as one canonical identity: every account the appointee's record links
+(for staff, `user_id` and `profile_id`), read inside the caller's tenant, and the
+session account, all lower-cased, so another spelling of an id is refused. A later edit that repeats a role already
+stored does not appoint it again, and MUST NOT rewrite or remove it. Moving a
+record that holds such a role to another subject (another student or enrolment)
+is a new appointment.
+
+**Falsified by:** a caller who is recorded in such a role by their own write; a
+refusal that an id in capital letters passes; an existing self-appointed record
+changed by an unrelated edit; an edit that moves the caller's own supervision to
+another student and succeeds.
+
+**Why:** an administrator, principal or head of department with a staff record
+could record themselves as the supervisor of any research project in their
+school (verifier follow-up F1, 2026-12-23), and so hold the supervisor's
+authority over that student with no second person.
+
+**Enforced by:**
+`backend/src/academic/research-projects.self-appointment.spec.ts` for research
+project records. Other writers of the same shape are separate pieces and are not
+yet proven by this clause.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

@@ -11,7 +11,7 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
@@ -44,7 +44,7 @@ export function grantHomeRoute(
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
     // A page about one record (a `:param` binding) is never a landing page.
-    if (portalRouteInBuild(route) && admitted.has(operationId) && !isPattern(route)) return route;
+    if (portalRouteInBuild(route) && opensRoute(route, operationId, admitted) && !isPattern(route)) return route;
   }
   return null;
 }
@@ -96,6 +96,6 @@ export function routeAdmittedByGrant(
   if (!admitted) return false;
   if (!portalRouteInBuild(path)) return false;
   return Object.entries(bindings).some(
-    ([route, operationId]) => admitted.has(operationId) && routeOwns(route, path),
+    ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path),
   );
 }

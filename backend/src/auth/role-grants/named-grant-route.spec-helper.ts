@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EncryptionService } from '../../common/encryption.service';
 import { SupabaseService } from '../../supabase/supabase.service';
 import { SupabaseGuard } from '../supabase.guard';
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
@@ -246,9 +247,14 @@ export async function moduleOver(
   const module = await Test.createTestingModule({ imports })
     // Application-wide services the route does not use (queue, encryption,
     // configuration): an empty double, never the binding under test.
-    .useMocker((token) =>
-      token === ConfigService ? { get: () => undefined } : {},
-    )
+    // Only missing classes are doubled; an optional injection token stays
+    // unset, so a runtime environment is read as the process has it.
+    .useMocker((token) => {
+      if (token === ConfigService) return { get: () => undefined };
+      return typeof token === 'function' ? {} : undefined;
+    })
+    .overrideProvider(EncryptionService)
+    .useValue({})
     .overrideProvider(PrismaService)
     .useValue(world.db)
     // No provider client is built: the routes under test send nothing.

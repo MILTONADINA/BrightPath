@@ -1,6 +1,6 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: the reads hold on every boundary tried, but the committed admitting case stands in SupabaseGuard, so it does not run the real guard chain.",
+  "summary": "The reads hold on every boundary tried, but the committed admitting case stands in SupabaseGuard, so it does not run the real guard chain.",
   "head": "4c4af65916 (pinned head, matched at the start). Judged: reads commit 7c5845f347. Its parent is d16b3cda; fb9cd088da and bda4527579 are ancestors of the head.",
   "head_moved_during_run": "feature/named-permissions-20261223 moved to ae1a0c4913 while this ran. The delta is portal product code only (8 files under apps/portal; no backend file). ae1a0c4913 was not judged. dev also moved, to d01e226abb; not judged.",
   "criteria": [
@@ -81,7 +81,7 @@
     { "id": "library.copy.write", "cite": "23:205", "result": "ok" },
     { "id": "mentorship.review", "cite": "45:169", "result": "ok" },
     { "id": "alumni.job.moderate", "cite": "47:168", "result": "ok" },
-    { "id": "CURRICULUM_EDIT", "cite": "88:90", "result": "PROMISES MORE", "why": "Label 'Edit and publish the curriculum'. feature-88 line 205 and FR-021 make editor (draft) and publisher distinct capabilities; CURRICULUM_EDIT gates course drafting (university/university-course-draft.service.ts)." }
+    { "id": "CURRICULUM_EDIT", "cite": "88:90", "result": "PROMISES MORE", "why": "Label 'Edit and publish the curriculum'. It matches the persona on the cited line 88:90 ('curriculum editor and publisher'); the excess is against the rest of the same spec and the code: feature-88 line 205 and FR-021 make editor (draft) and publisher distinct capabilities; CURRICULUM_EDIT gates course drafting (university/university-course-draft.service.ts)." }
   ],
   "findings": [
     {
@@ -95,8 +95,9 @@
   ],
   "follow_ups": [
     "Reword four labels in auth/role-grants/school-capability.labels.ts: payroll.recovery (:217, for example 'View started salary payments to reconcile them'), alumni.event.attendance (:115, 'Decide who attended alumni events'), CURRICULUM_EDIT (:33, 'Draft curriculum changes'), webhook.replay (:389, 'Resend failed webhook deliveries').",
-    "Pre-existing, in the untouched catalogue: some listed ids are operation ids, not capabilities (for example ict.ticket.status, ict.ticket.get, ict.ticket.list, ict.device.list, ict.service.update), so granting them admits nothing. 'Check support ticket status' also names an operation that CHANGES status and needs ict.ticket.close. The picker will offer these.",
-    "Pre-existing cite drift: academic.level.write cites 24:169 and academic.subject.write 24:171; at this head the rows are 170 and 172. Other cited lines were not swept.",
+    "Pre-existing, in the untouched catalogue: some listed ids are operation ids, not capabilities (for example ict.ticket.status, ict.ticket.get, ict.ticket.list, ict.device.list, ict.service.update), so granting them may admit nothing (seen in the ICT operation-to-capability map in common/capabilities/ict-support.capabilities.ts; the guards were not traced). 'Check support ticket status' also names an operation that CHANGES status and needs ict.ticket.close. The picker will offer these.",
+    "Cite drift: features/feature-24-locale-policy.md gained one line between dev bda4527579 and this head, so catalogue cites into feature-24 may now be one line short (seen: academic.level.write 24:169, row at 170; academic.subject.write 24:171, row at 172; privacy.erasure.execute 24:173 lands on the rights-case row). Other cites were not swept.",
+    "AS-CG4 names an administrator who is not staff; no committed case covers it. The administrator grant itself satisfies the staff role check, so the reachable forms are an inactive or archived profile; add one.",
     "Join step: backend/openapi.json and backend/operation-catalogue.json at 4c4af65916 carry none of the three reads (the commit says generated files were not regenerated).",
     "The tests and probe mount the controller guards only; the global APP_GUARDs (release admission, MFA policy and the rest) were not exercised for these routes."
   ],

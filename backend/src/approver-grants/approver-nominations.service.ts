@@ -2,13 +2,14 @@ import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import type { PrincipalActor } from '../auth/principal-capabilities.guard';
 import { findRecentSessionReauthProof } from '../auth/session-reauth-proof.helper';
+import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
 import { PrismaService } from '../prisma/prisma.service';
-import { databaseNow } from './approver-grants-clock.helper';
 import { ApproverGrantsService } from './approver-grants.service';
 import {
   assertNominationReader,
   nominationPage,
   presentNominations,
+  readingTime,
 } from './approver-nominations-read.helper';
 import type {
   ApproverNominationsQueryDto,
@@ -28,10 +29,12 @@ export class ApproverNominationsService {
     private readonly grants: ApproverGrantsService,
   ) {}
 
-  /** Identity and step-up freshness from the session; never a role claim. */
-  private async actorOf(
-    user: AuthenticatedRequest['user'],
-  ): Promise<PrincipalActor> {
+  /** Identity and step-up freshness from the session; never a role claim. A
+   * browser session steps up by purpose elevation, which RecentReauthGuard
+   * requires on both write routes and which leaves no session reauth proof.
+   */
+  private async actorOf(req: AuthenticatedRequest): Promise<PrincipalActor> {
+    const user = req.user;
     const tenantId = user?.tenant_id;
     const principalId = user?.sub;
     if (!tenantId || !principalId) {
@@ -49,27 +52,28 @@ export class ApproverNominationsService {
       tenantId,
       principalId,
       impersonated: Boolean(user.actorSub || user.impersonationSessionId),
-      mfaVerified: proof !== null,
+      mfaVerified:
+        deriveCredentialChannel(req) === 'BFF_SESSION' || proof !== null,
     };
   }
 
   async list(
-    user: AuthenticatedRequest['user'],
+    req: AuthenticatedRequest,
     organizationId: string,
     query: ApproverNominationsQueryDto,
   ) {
-    const actor = await this.actorOf(user);
+    const actor = await this.actorOf(req);
     const at = await assertNominationReader(this.prisma, actor, organizationId);
     const scope = { tenantId: actor.tenantId, organizationId };
     return nominationPage(this.prisma, scope, query, at);
   }
 
   async name(
-    user: AuthenticatedRequest['user'],
+    req: AuthenticatedRequest,
     organizationId: string,
     dto: NameApproverDto,
   ) {
-    const actor = await this.actorOf(user);
+    const actor = await this.actorOf(req);
     const grant = await this.grants.issue(actor, {
       organizationId,
       family: dto.family,
@@ -86,12 +90,12 @@ export class ApproverNominationsService {
   }
 
   async withdraw(
-    user: AuthenticatedRequest['user'],
+    req: AuthenticatedRequest,
     organizationId: string,
     grantId: string,
     dto: WithdrawApproverDto,
   ) {
-    const actor = await this.actorOf(user);
+    const actor = await this.actorOf(req);
     const grant = await this.grants.revoke(actor, {
       organizationId,
       family: dto.family,
@@ -107,7 +111,7 @@ export class ApproverNominationsService {
     organizationId: string,
     grant: Grant,
   ) {
-    const at = (await databaseNow(this.prisma)) ?? grant.effective_from;
+    const at = await readingTime(this.prisma);
     const scope = { tenantId: actor.tenantId, organizationId };
     return (await presentNominations(this.prisma, scope, [grant], at))[0];
   }

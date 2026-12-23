@@ -1,4 +1,4 @@
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { PrincipalActor } from '../auth/principal-capabilities.guard';
 import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
 import { assertLeafSchool } from '../auth/role-grants/role-grant-rules.helper';
@@ -31,25 +31,29 @@ export interface SchoolScope {
   organizationId: string;
 }
 
+/** The database time a state is read at; without one nothing is reported. */
+export async function readingTime(prisma: PrismaService): Promise<Date> {
+  const at = await databaseNow(prisma);
+  if (!at) throw new ConflictException({ code: 'APPROVER_CLOCK_UNAVAILABLE' });
+  return at;
+}
+
 /** The person FR-020 allows, without the step-up a read does not need. */
 export async function assertNominationReader(
   prisma: PrismaService,
   actor: PrincipalActor,
   organizationId: string,
 ): Promise<Date> {
-  const at = await databaseNow(prisma);
+  const at = await readingTime(prisma);
   await assertLeafSchool(prisma, actor.tenantId, organizationId);
-  const admins = at
-    ? await liveSchoolRoleGrants(prisma, {
-        tenantId: actor.tenantId,
-        organizationId,
-        principalId: actor.principalId,
-        roles: ['school_administrator'],
-        now: at,
-      })
-    : [];
+  const admins = await liveSchoolRoleGrants(prisma, {
+    tenantId: actor.tenantId,
+    organizationId,
+    principalId: actor.principalId,
+    roles: ['school_administrator'],
+    now: at,
+  });
   if (
-    !at ||
     actor.impersonated ||
     admins.length === 0 ||
     !(await activePerson(prisma, actor.tenantId, actor.principalId))

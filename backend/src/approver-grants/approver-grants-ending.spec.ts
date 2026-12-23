@@ -72,6 +72,20 @@ describe('the exit adapter ending (FR-025)', () => {
     expect(lockKeys(w)).toEqual([`access-role-grants:${TENANT}:${SCHOOL}`]);
   });
 
+  it('leaves rows of another tenant alone, and their withdrawal facts end nothing here', async () => {
+    const w = world();
+    const live = w.nominated({ version: 1 });
+    w.nominated({ tenant_id: FOREIGN });
+    // Another tenant's fact, and another school's, that name this row.
+    w.db.access_grant_revocations.rows.push(
+      { tenant_id: FOREIGN, organization_id: SCHOOL, grant_id: live.id },
+      { tenant_id: TENANT, organization_id: SIBLING, grant_id: live.id },
+    );
+    await expect(endNominations(w.tx, exit())).resolves.toEqual({
+      ended: [live.id],
+    });
+  });
+
   it('does nothing for a nomination that already ended, so a resumed run succeeds', async () => {
     const w = world();
     w.nominated({ version: 1 });

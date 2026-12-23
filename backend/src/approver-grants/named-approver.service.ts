@@ -145,6 +145,27 @@ export class NamedApproverService implements NamedApproverPort {
     );
   }
 
+  /** The form for a write that rests on the answer (feature-30 FR-033): it has
+   * no answer without the writing transaction.
+   */
+  async requireNamedApproverInTransaction(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    schoolOrInstitutionId: string,
+    family: string,
+    personId: string,
+  ) {
+    assertTransaction(tx);
+    if (tenantId !== this.request.user?.tenant_id)
+      this.refuse('APPROVER_NOT_NAMED', 'Named approver required');
+    await this.requireNamedApprover(
+      schoolOrInstitutionId,
+      family,
+      personId,
+      tx,
+    );
+  }
+
   private refuse(code: string, message: string): never {
     new Logger('NamedApprover').warn(`approval denied: ${code}`);
     throw new ForbiddenException({ code, message });

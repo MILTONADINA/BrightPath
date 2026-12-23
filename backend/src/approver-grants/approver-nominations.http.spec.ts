@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  ForbiddenException,
   Logger,
   ValidationPipe,
   type ExecutionContext,
@@ -26,6 +27,30 @@ import {
   TENANT,
   world,
 } from './approver-grants.spec-helper';
+
+/** A test request marks itself as a validated browser session by a header; the
+ * real intake binds that mark to the request object.
+ */
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  ...jest.requireActual<object>('../auth/bff-request-intake.guard'),
+  hasValidatedBffPrincipal: (req: { headers?: Record<string, string> }) =>
+    req.headers?.['x-test-channel'] === 'bff',
+}));
+/** Stands in for the elevation store; the route-to-purpose map is the wiring
+ * owner's, so the real check denies this unmapped controller.
+ */
+jest.mock('../auth/web-credentials/purpose-elevation.helper', () => ({
+  ...jest.requireActual<object>(
+    '../auth/web-credentials/purpose-elevation.helper',
+  ),
+  requirePurposeElevation: (
+    _runtime: unknown,
+    req: { headers: Record<string, string> },
+  ) =>
+    req.headers['x-test-elevated'] === 'yes'
+      ? Promise.resolve()
+      : Promise.reject(new ForbiddenException({ code: 'ELEVATION_NEEDED' })),
+}));
 
 type Caller = {
   sub?: string;
@@ -199,6 +224,18 @@ describe('naming and withdrawing an approver over HTTP (FR-030)', () => {
     expect(w.db.access_grant_revocations.rows).toHaveLength(0);
   });
 
+  it('serves a browser session that stepped up by purpose elevation, and no other', async () => {
+    // A browser step-up leaves no session reauth proof behind.
+    caller.sessionId = 'session-old';
+    const browser = (elevated: string) =>
+      name().set('x-test-channel', 'bff').set('x-test-elevated', elevated);
+    const refused = await browser('no').expect(403);
+    expect(refused.body.code).toBe('ELEVATION_NEEDED');
+    expect(named()).toHaveLength(0);
+    await browser('yes').expect(201);
+    expect(named()).toHaveLength(1);
+  });
+
   it('refuses a write without an Idempotency-Key or a UUID intent', async () => {
     const missingKey = await request(app.getHttpServer())
       .post(BASE)
@@ -294,6 +331,19 @@ describe("the school's list of nominations (FR-032)", () => {
     });
     w.nominated({ id: at('05'), organization_id: SIBLING });
     w.nominated({ id: at('06'), tenant_id: FOREIGN });
+    // Withdrawal facts of another tenant or school must not end a row here.
+    for (const [tenant_id, organization_id] of [
+      [FOREIGN, SCHOOL],
+      [TENANT, SIBLING],
+    ])
+      w.db.access_grant_revocations.rows.push({
+        id: randomUUID(),
+        tenant_id,
+        organization_id,
+        grant_id: at('01'),
+        revoked_at: NOW,
+        reason: 'Elsewhere',
+      });
     // Not a nomination: a capability grant of the same school.
     w.seed({ id: at('07'), role: null, operations: ['access.grant.read'] });
     return at;
@@ -333,6 +383,21 @@ describe("the school's list of nominations (FR-032)", () => {
     await list('?limit=101').expect(400);
     await list('?limit=0').expect(400);
     await list('?cursor=next').expect(400);
+  });
+
+  it('refuses rather than guess a state when the database gives no time', async () => {
+    seedRows();
+    w.db.$queryRaw.mockResolvedValueOnce([]);
+    const res = await list().expect(409);
+    expect(res.body.code).toBe('APPROVER_CLOCK_UNAVAILABLE');
+  });
+
+  it('refuses the list of a school the caller does not administer', async () => {
+    seedRows();
+    const res = await request(app.getHttpServer())
+      .get(`/access/schools/${SIBLING}/approvers`)
+      .expect(403);
+    expect(res.body.code).toBe('APPROVER_ISSUER_REQUIRED');
   });
 
   it('filters by one listed family', async () => {

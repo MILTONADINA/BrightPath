@@ -46,7 +46,7 @@ export class ApproverNominationsController {
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Query() query: ApproverNominationsQueryDto,
   ) {
-    return this.nominations.list(req.user, organizationId, query);
+    return this.nominations.list(req, organizationId, query);
   }
 
   @Post()
@@ -60,7 +60,7 @@ export class ApproverNominationsController {
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Body() dto: NameApproverDto,
   ) {
-    return this.nominations.name(req.user, organizationId, dto);
+    return this.nominations.name(req, organizationId, dto);
   }
 
   @Post(':id/withdrawals')
@@ -75,6 +75,6 @@ export class ApproverNominationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: WithdrawApproverDto,
   ) {
-    return this.nominations.withdraw(req.user, organizationId, id, dto);
+    return this.nominations.withdraw(req, organizationId, id, dto);
   }
 }

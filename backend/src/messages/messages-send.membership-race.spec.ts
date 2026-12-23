@@ -8,6 +8,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { advanceConversationReadWatermark } from './conversation-write-concurrency.helper';
 import { ContentType, CreateMessageDto } from './dto/create-message.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
@@ -17,10 +18,13 @@ import { MessagesSendService } from './messages-send.service';
  * are explicit. A removal, restriction or block that lands between the send
  * pre-check and the insert must be honoured by the insert transaction.
  *
- * The double models the two PostgreSQL behaviours the guarantee rests on: a
- * `FOR SHARE` / `FOR UPDATE` statement holds its rows until the transaction
- * ends, and an UPDATE of a held row waits. Writes made inside the transaction
- * are visible only if it commits.
+ * The double models the PostgreSQL behaviours the guarantee rests on:
+ * - a `FOR SHARE` / `FOR UPDATE` statement holds its rows until the transaction
+ *   ends, later share lockers are admitted, and an UPDATE of a held row waits;
+ * - a transaction advisory lock is queued: a new shared request waits behind a
+ *   waiting exclusive one;
+ * - the message insert trigger writes one realtime event per active member;
+ * - writes made inside a send transaction are visible only if it commits.
  */
 
 interface Participant {
@@ -51,6 +55,7 @@ interface Message {
   created_at: Date;
   updated_at: Date;
   users: null;
+  is_deleted?: boolean;
 }
 interface MessageWhere {
   conversation_id: string;
@@ -62,10 +67,26 @@ interface MessageWhere {
 interface Block {
   blocker_id: string;
   blockee_id: string;
+  tenant_id?: string;
 }
 type Side = string | { in: string[] } | undefined;
 interface BlockWhere {
+  tenant_id?: string;
   OR: Array<{ blocker_id: Side; blockee_id: Side }>;
+}
+interface RealtimeEvent {
+  tenant_id: string;
+  user_id: string;
+  event_type: string;
+  entity_type: string;
+  entity_id: string;
+}
+interface EventWhere {
+  tenant_id?: string;
+  user_id?: { in: string[] };
+  event_type?: string;
+  entity_type?: string;
+  entity_id?: string;
 }
 
 const sideMatches = (id: string, side: Side) =>
@@ -92,6 +113,47 @@ const matches = (row: Participant, where: ParticipantWhere) =>
   (where.left_at === undefined || row.left_at === null) &&
   (where.id === undefined || row.id > where.id.gt);
 
+/** PostgreSQL's queued lock: nobody is admitted ahead of an earlier waiter. */
+function advisoryLocks() {
+  interface Lock {
+    shared: number;
+    exclusive: boolean;
+    queue: Array<{ exclusive: boolean; grant: () => void }>;
+  }
+  const locks = new Map<string, Lock>();
+  const compatible = (lock: Lock, exclusive: boolean) =>
+    !lock.exclusive && (!exclusive || lock.shared === 0);
+  const take = (lock: Lock, exclusive: boolean) => {
+    if (exclusive) lock.exclusive = true;
+    else lock.shared += 1;
+  };
+
+  return async (key: string, exclusive: boolean): Promise<() => void> => {
+    const lock = locks.get(key) ?? {
+      shared: 0,
+      exclusive: false,
+      queue: [],
+    };
+    locks.set(key, lock);
+    if (lock.queue.length === 0 && compatible(lock, exclusive)) {
+      take(lock, exclusive);
+    } else {
+      await new Promise<void>((grant) =>
+        lock.queue.push({ exclusive, grant }),
+      );
+    }
+    return () => {
+      if (exclusive) lock.exclusive = false;
+      else lock.shared -= 1;
+      while (lock.queue[0] && compatible(lock, lock.queue[0].exclusive)) {
+        const next = lock.queue.shift()!;
+        take(lock, next.exclusive);
+        next.grant();
+      }
+    };
+  };
+}
+
 const settle = async () => {
   for (let i = 0; i < 20; i += 1) {
     await new Promise((resolve) => setImmediate(resolve));
@@ -110,6 +172,12 @@ async function buildWorld(initialBlocks: Block[] = []) {
   const links: string[] = [];
   const blocks: Block[] = [...initialBlocks];
   const restricted: string[] = [];
+  const moderated: string[] = [];
+  const events: RealtimeEvent[] = [];
+  const audienceReads: ParticipantWhere[] = [];
+  const advisory = advisoryLocks();
+  let stall: Promise<void> | null = null;
+  let extraAudience = 0;
   const log: string[] = [];
   const held = new Map<string, number>();
   const waiting: Array<() => void> = [];
@@ -129,21 +197,30 @@ async function buildWorld(initialBlocks: Block[] = []) {
   const findParticipants = async ({ where }: { where: ParticipantWhere }) =>
     participants.filter((row) => matches(row, where));
   const findBlocks = async ({ where }: { where: BlockWhere }) =>
-    blocks.filter((block) =>
-      where.OR.some(
-        (pair) =>
-          sideMatches(block.blocker_id, pair.blocker_id) &&
-          sideMatches(block.blockee_id, pair.blockee_id),
-      ),
+    blocks.filter(
+      (block) =>
+        (where.tenant_id === undefined ||
+          (block.tenant_id ?? TENANT) === where.tenant_id) &&
+        where.OR.some(
+          (pair) =>
+            sideMatches(block.blocker_id, pair.blocker_id) &&
+            sideMatches(block.blockee_id, pair.blockee_id),
+        ),
     );
   const findRestrictions = async ({
     where,
   }: {
-    where: { subject_id?: string };
-  }) =>
-    where.subject_id && restricted.includes(where.subject_id)
+    where: { subject_id?: string; message_id?: { in: string[] } };
+  }) => {
+    if (where.message_id) {
+      return where.message_id.in
+        .filter((id) => moderated.includes(id))
+        .map((id) => ({ report_id: 'r2', step_id: 's2', message_id: id }));
+    }
+    return where.subject_id && restricted.includes(where.subject_id)
       ? [{ report_id: 'r1', step_id: 's1', message_id: 'm0' }]
       : [];
+  };
   const findStored = async ({ where }: { where: MessageWhere }) =>
     messages.find(
       (row) =>
@@ -156,10 +233,43 @@ async function buildWorld(initialBlocks: Block[] = []) {
           row.client_message_id === where.attachments.equals),
     ) ?? null;
 
+  const updateParticipants = async ({
+    where,
+    data,
+  }: {
+    where: ParticipantWhere;
+    data: { left_at: Date };
+  }) => {
+    const locked = () =>
+      participants.some(
+        (row) => matches(row, where) && (held.get(row.id) ?? 0) > 0,
+      );
+    while (locked()) {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    }
+    const hit = participants.filter((row) => matches(row, where));
+    hit.forEach((row) => (row.left_at = data.left_at));
+    if (hit.length) log.push('removal-committed');
+    return { count: hit.length };
+  };
+
   const transaction = async (fn: (tx: unknown) => Promise<unknown>) => {
     const staged: Array<() => void> = [];
     const locked: string[] = [];
+    const releases: Array<() => void> = [];
+    const hints: RealtimeEvent[] = [];
+    let isSend = false;
     const tx = {
+      $executeRaw: async (query: Prisma.Sql) => {
+        const exclusive = /pg_advisory_xact_lock\(/.test(query.sql);
+        if (!exclusive) await statement();
+        if (/pg_advisory_xact_lock(_shared)?\(/.test(query.sql)) {
+          releases.push(
+            await advisory(JSON.stringify(query.values), exclusive),
+          );
+        }
+        return 1;
+      },
       $queryRaw: async (query: Prisma.Sql) => {
         await statement();
         if (!/FOR (SHARE|UPDATE)/.test(query.sql)) return [];
@@ -182,7 +292,34 @@ async function buildWorld(initialBlocks: Block[] = []) {
         },
         findMany: async (args: { where: ParticipantWhere }) => {
           await statement();
-          return findParticipants(args);
+          audienceReads.push(args.where);
+          const rows = await findParticipants(args);
+          return rows.concat(
+            Array.from({ length: extraAudience }, (_, i) =>
+              member(`bulk-${i}`),
+            ),
+          );
+        },
+        updateMany: updateParticipants,
+      },
+      realtime_events: {
+        deleteMany: async ({ where }: { where: EventWhere }) => {
+          await statement();
+          const hit = hints.filter(
+            (row) =>
+              (where.tenant_id === undefined ||
+                row.tenant_id === where.tenant_id) &&
+              (where.user_id === undefined ||
+                where.user_id.in.includes(row.user_id)) &&
+              (where.event_type === undefined ||
+                row.event_type === where.event_type) &&
+              (where.entity_type === undefined ||
+                row.entity_type === where.entity_type) &&
+              (where.entity_id === undefined ||
+                row.entity_id === where.entity_id),
+          );
+          hit.forEach((row) => hints.splice(hints.indexOf(row), 1));
+          return { count: hit.length };
         },
       },
       comm_user_blocks: {
@@ -225,7 +362,24 @@ async function buildWorld(initialBlocks: Block[] = []) {
             updated_at: new Date('2026-12-22T08:00:00Z'),
             users: null,
           };
+          isSend = true;
           staged.push(() => messages.push(row));
+          participants
+            .filter(
+              (p) =>
+                p.conversation_id === row.conversation_id &&
+                p.tenant_id === row.tenant_id &&
+                p.left_at === null,
+            )
+            .forEach((p) =>
+              hints.push({
+                tenant_id: row.tenant_id,
+                user_id: p.user_id,
+                event_type: 'new_message',
+                entity_type: 'conversation_message',
+                entity_id: row.id,
+              }),
+            );
           inserted();
           return row;
         },
@@ -233,6 +387,9 @@ async function buildWorld(initialBlocks: Block[] = []) {
       conversations: {
         update: async () => {
           await statement();
+          const gate = stall;
+          stall = null;
+          if (gate) await gate;
           return {};
         },
       },
@@ -258,43 +415,43 @@ async function buildWorld(initialBlocks: Block[] = []) {
       },
     };
     try {
-      await statement();
       const result = await fn(tx);
-      await statement();
-      staged.forEach((apply) => apply());
-      log.push('send-committed');
+      if (isSend) {
+        await statement();
+        staged.forEach((apply) => apply());
+        events.push(...hints);
+        log.push('send-committed');
+      }
       return result;
     } finally {
       for (const id of locked) held.set(id, (held.get(id) ?? 1) - 1);
       waiting.splice(0).forEach((wake) => wake());
+      releases.forEach((release) => release());
     }
   };
 
   const prisma = {
     $transaction: jest.fn(transaction),
+    /** The mark-read statement: it waits while the member's row is held. */
+    $executeRaw: jest.fn(async (query: Prisma.Sql) => {
+      const row = () =>
+        participants.find(
+          (p) =>
+            query.values.includes(p.conversation_id) &&
+            query.values.includes(p.user_id) &&
+            query.values.includes(p.tenant_id),
+        );
+      while ((held.get(row()?.id ?? '') ?? 0) > 0) {
+        await new Promise<void>((resolve) => waiting.push(resolve));
+      }
+      return row() ? 1 : 0;
+    }),
     conversation_participants: {
       findFirst: findParticipant,
       findMany: findParticipants,
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: ParticipantWhere;
-        data: { left_at: Date };
-      }) => {
-        const locked = () =>
-          participants.some(
-            (row) => matches(row, where) && (held.get(row.id) ?? 0) > 0,
-          );
-        while (locked()) {
-          await new Promise<void>((resolve) => waiting.push(resolve));
-        }
-        const hit = participants.filter((row) => matches(row, where));
-        hit.forEach((row) => (row.left_at = data.left_at));
-        if (hit.length) log.push('removal-committed');
-        return { count: hit.length };
-      },
+      updateMany: updateParticipants,
     },
+    comm_message_reports: { findMany: async () => [] },
     conversation_messages: { findFirst: findStored },
     conversations: { findFirst: async () => ({ created_by: 'creator' }) },
     profiles: {
@@ -361,11 +518,25 @@ async function buildWorld(initialBlocks: Block[] = []) {
     links,
     blocks,
     restricted,
+    moderated,
+    events,
+    audienceReads,
     log,
     notify,
     sign,
     send,
+    removals,
     steps: () => step,
+    /** Keeps the next send's transaction open until the returned call. */
+    holdNextSend: () => {
+      let release: () => void = () => undefined;
+      stall = new Promise<void>((resolve) => (release = resolve));
+      return release;
+    },
+    /** Makes the in-transaction audience read return this many more rows. */
+    growAudience: (count: number) => {
+      extraAudience = count;
+    },
     /** Runs `run` once the message row has been inserted, before commit. */
     onInserted: (run: () => void) => {
       inserted = run;
@@ -585,4 +756,278 @@ describe('FR-029 group send authority is re-decided inside the insert transactio
       w.send.sendMessage(dto(), 'parent-1', 't2'),
     ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
   });
+});
+
+/** Watches a promise without waiting for it. */
+const watch = (work: Promise<unknown>) => {
+  const seen = { done: false };
+  void work.then(
+    () => (seen.done = true),
+    () => (seen.done = true),
+  );
+  return seen;
+};
+
+const outcomeOf = (work: Promise<unknown>) =>
+  work.then(
+    () => 'stored',
+    (error: { code?: string }) => error.code ?? 'failed',
+  );
+
+describe('FR-029 repair: a removal is not held off by overlapping sends', () => {
+  it.each([
+    ['the removed member keeps sending', 'parent-1', 'parent-1'],
+    ['another member keeps sending', 'parent-2', 'parent-1'],
+  ])(
+    'F1: a waiting removal goes ahead of later sends when %s',
+    async (_label, author, removed) => {
+      const w = await buildWorld();
+      const release = w.holdNextSend();
+      const first = w.send.sendMessage(
+        dto({ clientMessageId: 'a' }),
+        author,
+        TENANT,
+      );
+      await settle();
+      const removal = w.remove(removed);
+      await settle();
+      const second = outcomeOf(
+        w.send.sendMessage(dto({ clientMessageId: 'b' }), author, TENANT),
+      );
+      await settle();
+      release();
+      await first;
+      await removal;
+      const outcome = await second;
+
+      expect(w.log.slice(0, 2)).toEqual([
+        'send-committed',
+        'removal-committed',
+      ]);
+      expect(outcome).toBe(
+        author === removed ? ErrorCode.OPERATION_NOT_PERMITTED : 'stored',
+      );
+      const later = w.messages.slice(1).map((m) => m.id);
+      expect(
+        w.events.filter(
+          (e) => e.user_id === removed && later.includes(e.entity_id),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it('F1: an open send in one group does not hold off a removal in another', async () => {
+    const w = await buildWorld();
+    w.participants.push(
+      { ...member('teacher-a', 'admin'), id: 'q1', conversation_id: 'g2' },
+      { ...member('parent-1'), id: 'q2', conversation_id: 'g2' },
+    );
+    const release = w.holdNextSend();
+    const open = w.send.sendMessage(dto(), 'parent-2', TENANT);
+    await settle();
+
+    const removal = watch(
+      w.removals.removeParticipant('g2', 'parent-1', 'teacher-a', TENANT),
+    );
+    await settle();
+
+    expect(removal.done).toBe(true);
+    release();
+    await open;
+  });
+
+  it('F4: an uninvolved member marks the group read while a send is open', async () => {
+    const w = await buildWorld();
+    const release = w.holdNextSend();
+    const open = w.send.sendMessage(dto(), 'parent-1', TENANT);
+    await settle();
+
+    const markRead = watch(
+      advanceConversationReadWatermark(
+        w.prisma as never,
+        CONVERSATION,
+        'parent-3',
+        TENANT,
+        new Date('2026-12-22T09:00:00Z'),
+      ),
+    );
+    await settle();
+
+    expect(markRead.done).toBe(true);
+    release();
+    await open;
+  });
+});
+
+describe('FR-029 repair: every tenant and conversation predicate is load-bearing', () => {
+  /** The sender leaves g1 mid-send but still has the row given by `other`. */
+  const removedFromThisGroupOnly = async (other: Partial<Participant>) => {
+    const w = await buildWorld();
+    w.participants.push({ ...member('parent-1'), id: 'q1', ...other });
+    w.during(0, () => w.remove('parent-1').then(() => undefined));
+    return w;
+  };
+
+  it.each([
+    ['another conversation', { conversation_id: 'g2' }],
+    ['another tenant', { tenant_id: 't2' }],
+  ])(
+    'F5: a membership row in %s does not let a removed sender send',
+    async (_label, other) => {
+      const w = await removedFromThisGroupOnly(other);
+
+      await expect(
+        w.send.sendMessage(dto(), 'parent-1', TENANT),
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+      expect(w.messages).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['another conversation', { conversation_id: 'g2' }],
+    ['another tenant', { tenant_id: 't2' }],
+  ])(
+    'F5: a departed sender with a row in %s gets no download capability on replay',
+    async (_label, other) => {
+      const w = await buildWorld();
+      const withFile = dto({ attachmentFileId: 'file-1' });
+      await w.send.sendMessage(withFile, 'parent-1', TENANT);
+      w.participants.push({ ...member('parent-1'), id: 'q1', ...other });
+      await w.remove('parent-1');
+      w.sign.mockClear();
+
+      const replay = await w.send.sendMessage(withFile, 'parent-1', TENANT);
+
+      expect(replay.attachmentUrl).toBeNull();
+      expect(w.sign).not.toHaveBeenCalled();
+    },
+  );
+
+  it("F5: another tenant's block does not make the send read the audience", async () => {
+    const w = await buildWorld([
+      { blocker_id: 'parent-1', blockee_id: 'teacher-a', tenant_id: 't2' },
+    ]);
+
+    await w.send.sendMessage(dto(), 'teacher-a', TENANT);
+
+    expect(w.audienceReads).toEqual([]);
+  });
+
+  it('F5: only this conversation and this tenant make up the audience that blocks apply to', async () => {
+    const w = await buildWorld([
+      { blocker_id: 'parent-3', blockee_id: 'teacher-a' },
+      { blocker_id: 'other-group', blockee_id: 'teacher-a' },
+      { blocker_id: 'other-tenant', blockee_id: 'teacher-a' },
+    ]);
+    w.participants.push(
+      { ...member('other-group'), conversation_id: 'g2' },
+      { ...member('other-tenant'), tenant_id: 't2' },
+    );
+
+    await w.send.sendMessage(dto(), 'teacher-a', TENANT);
+
+    expect(w.suppressions).toEqual(['parent-3']);
+  });
+
+  it('F5: an audience past the ceiling is refused and nothing is stored', async () => {
+    const w = await buildWorld([
+      { blocker_id: 'parent-3', blockee_id: 'teacher-a' },
+    ]);
+    w.growAudience(200_000);
+
+    await expect(
+      w.send.sendMessage(dto(), 'teacher-a', TENANT),
+    ).rejects.toThrow('materialisation ceiling');
+    await expectNothingStored(w);
+  });
+});
+
+describe('FR-001 / US-09.1: a blocked recipient gets no realtime event', () => {
+  const recipientsOfEvents = (w: World) =>
+    w.events.map((e) => e.user_id).sort();
+
+  it.each([
+    ['before the send', false],
+    ['between the check and the insert', true],
+  ])('F6: a block published %s', async (_label, inWindow) => {
+    const block = { blocker_id: 'parent-2', blockee_id: 'teacher-a' };
+    const w = await buildWorld(inWindow ? [] : [block]);
+    if (inWindow) w.during(0, () => void w.blocks.push(block));
+
+    await w.send.sendMessage(dto(), 'teacher-a', TENANT);
+
+    expect(recipientsOfEvents(w)).toEqual([
+      'parent-1',
+      'parent-3',
+      'teacher-a',
+    ]);
+  });
+
+  it('F6: events of earlier messages are left alone', async () => {
+    const w = await buildWorld();
+    await w.send.sendMessage(
+      dto({ clientMessageId: 'a' }),
+      'teacher-a',
+      TENANT,
+    );
+    w.blocks.push({ blocker_id: 'parent-2', blockee_id: 'teacher-a' });
+
+    await w.send.sendMessage(
+      dto({ clientMessageId: 'b' }),
+      'teacher-a',
+      TENANT,
+    );
+
+    expect(
+      w.events.filter((e) => e.user_id === 'parent-2').map((e) => e.entity_id),
+    ).toEqual(['m1']);
+  });
+});
+
+describe('FR-006: a replay never returns a withheld body', () => {
+  const sendThenLeave = async (world?: World) => {
+    const w = world ?? (await buildWorld());
+    const withFile = dto({ attachmentFileId: 'file-1' });
+    await w.send.sendMessage(withFile, 'parent-1', TENANT);
+    return { w, withFile };
+  };
+
+  it('F7: a departed sender gets the moderated projection of a restricted message', async () => {
+    const { w, withFile } = await sendThenLeave();
+    await w.remove('parent-1');
+    w.moderated.push('m1');
+
+    const replay = await w.send.sendMessage(withFile, 'parent-1', TENANT);
+
+    expect(replay).toMatchObject({
+      id: 'm1',
+      content: '',
+      contentType: 'moderated',
+      attachmentUrl: null,
+      clientMessageId: 'intent-1',
+    });
+  });
+
+  it.each([
+    ['a current member', false],
+    ['a departed sender', true],
+  ])(
+    'F7: %s gets no body and no file for a retracted message',
+    async (_label, leaves) => {
+      const { w, withFile } = await sendThenLeave();
+      if (leaves) await w.remove('parent-1');
+      w.messages[0].is_deleted = true;
+      w.sign.mockClear();
+
+      const replay = await w.send.sendMessage(withFile, 'parent-1', TENANT);
+
+      expect(replay).toMatchObject({
+        id: 'm1',
+        content: '',
+        attachmentUrl: null,
+        clientMessageId: 'intent-1',
+      });
+      expect(w.sign).not.toHaveBeenCalled();
+    },
+  );
 });

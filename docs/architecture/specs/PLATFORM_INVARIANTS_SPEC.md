@@ -8976,6 +8976,38 @@ name, ES-module `require`/`__dirname` and an inline `eslint-disable` over an
 undefined name fail, files outside `scripts/` and
 `deploy/` are not linted, and the gate step fails closed).
 
+### INV-STRUCT-013 — Each feature 24 record table MUST have one writer, its lifecycle
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** `institution_schema_variants` MUST be written only by
+`backend/src/locale-policy/locale-policy-variant-lifecycle.helper.ts`,
+`jurisdiction_profiles` only by
+`backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts` and
+`privacy_legal_holds` only by
+`backend/src/locale-policy/locale-policy-legal-hold.helper.ts` (feature 24
+LC-001). No other module, another lifecycle included, MUST call a Prisma
+create, upsert, update or delete on that table. The lifecycle service of each
+record, driven for real, MUST change no other lifecycle's record table.
+
+**Falsified by:** a Prisma write of one of the three tables from any other
+non-test file under `backend/src` that the rule of that table does not report;
+or a lifecycle run that changes a table outside its own set.
+
+**Why:** Product code reads all three as authority (schema variant in force,
+jurisdiction in force, active legal hold). A second writer skips the draft,
+the second person and the append-only evidence of the lifecycle. The rule
+replaces a unit test that read production source text, which gate `[44]`
+refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-single-writer-institution-schema-variants`,
+`brightpath-single-writer-jurisdiction-profiles` and
+`brightpath-single-writer-privacy-legal-holds`; and
+`backend/src/locale-policy/locale-policy-lifecycle.repo-contract.test.ts`
+(every table of the replayed schema is compared before and after each real
+lifecycle).
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-144 — Production configuration MUST be discoverable and absent cron authentication MUST NOT look ready

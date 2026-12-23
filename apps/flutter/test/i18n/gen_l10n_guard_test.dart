@@ -18,8 +18,11 @@ Directory _temp(String name) {
 
 /// Runs [script] from [from] with flutter pointing nowhere, so a run the guard
 /// lets through fails before it generates anything.
-ProcessResult _run(String script, String from,
-        [List<String> args = const []]) =>
+ProcessResult _run(
+  String script,
+  String from, [
+  List<String> args = const [],
+]) =>
     Process.runSync(
       'bash',
       [script, ...args],

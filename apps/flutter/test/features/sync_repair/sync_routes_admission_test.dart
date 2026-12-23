@@ -23,6 +23,7 @@ import 'package:brightpath/core/offline/sync_queue_lock.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
 import 'package:brightpath/core/router/app_router.dart';
+import 'package:brightpath/features/offline/presentation/screens/offline_section_entries.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_screen.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:brightpath/l10n/sync/sync_l10n.dart';
@@ -54,6 +55,16 @@ class _Wifi extends ConnectivityPlatform {
   @override
   Stream<List<ConnectivityResult>> get onConnectivityChanged =>
       const Stream.empty();
+}
+
+/// Lets the live count query of the Offline section answer.
+Future<void> _settleCounts(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 class _SignedOut extends AuthNotifier {
@@ -221,18 +232,22 @@ void main() {
       'signed in: /offline opens, calls nothing, says preload is not available '
       'and links nowhere refused', (tester) async {
     final api = RecordingBoundary();
+    final db = AppDatabase(NativeDatabase.memory());
+    // Closed after the container, which holds the live count query.
+    addTearDown(db.close);
     final container = await _pump(
       tester,
       auth: signedIn,
       queue: await _queue(),
       api: api,
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
     );
     await tester.pumpAndSettle();
     api.paths.clear();
 
     final router = container.read(routerProvider);
     router.go('/offline');
-    await tester.pumpAndSettle();
+    await _settleCounts(tester);
 
     expect(_location(container), '/offline');
     expect(api.paths, isEmpty);
@@ -248,6 +263,8 @@ void main() {
       ),
       findsNothing,
     );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
   });
 
   testWidgets(
@@ -317,15 +334,12 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         nativeOfflineBoundaryProvider
             .overrideWithValue(admitAllCatalogueBoundary),
+        // As the device queue above: this release replays what it admits.
+        offlineRecordReplayRuleProvider.overrideWithValue((_) => true),
       ],
     );
     container.read(routerProvider).go('/offline');
-    for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await _settleCounts(tester);
 
     expect(find.text('1 waiting to sync'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d{2} waiting')), findsNothing);

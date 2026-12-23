@@ -6,9 +6,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [{ role: 'owner' }] }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [{ role: 'owner' }],
+    hasRole: () => false,
+  }),
+}));
+
+vi.mock('@/hooks/useAdmin', () => ({
+  useTenantUsers: () => ({
+    data: [{ id: 'user1', full_name: 'Jane Teacher', email: 'jane@school.com', roles: [] }],
+    isLoading: false,
+    isError: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -20,6 +33,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: vi.fn(), put: vi.fn() } }));
 
 import { EditUserRoleDialog } from '@/components/admin/EditUserRoleDialog';
+import UsersRoles from '@/pages/admin/UsersRoles';
 import { backendApi } from '@/lib/backend-api';
 
 type Row = { role: string; organization_id: string | null };
@@ -63,6 +77,26 @@ describe('EditUserRoleDialog and the set it replaces (BM-064)', () => {
       .mockReset()
       .mockImplementation(() => Promise.resolve({ data: rows }));
     vi.mocked(backendApi.put).mockReset().mockResolvedValue({ data: {} });
+  });
+
+  it('is reached from Edit on the Users & Roles screen', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <UsersRoles />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await ready();
+    fireEvent.click(box('Administrator / Secretary'));
+    fireEvent.click(save());
+
+    await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(backendApi.put).mock.calls[0][1]).toMatchObject({
+      roles: ['teacher', 'admin'],
+      expected_roles: ['teacher'],
+    });
   });
 
   it('sends the tenant-wide set it read, not the mix of every school', async () => {

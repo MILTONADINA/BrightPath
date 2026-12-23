@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 179,
+  "catalogue_entry_count": 183,
   "counts": {
     "OK": 88,
-    "UNCATALOGUED": 4498,
-    "NOT-ENABLED": 621
+    "UNCATALOGUED": 4499,
+    "NOT-ENABLED": 625
   },
-  "failures": 5119,
+  "failures": 5124,
   "screens": [
     {
       "route": "/teacher/home",
@@ -579,7 +579,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 22
+      "call_sites": 27
     },
     {
       "route": "/students",
@@ -18367,7 +18367,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
@@ -18392,7 +18392,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
@@ -18417,7 +18417,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
         "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
@@ -18442,7 +18442,7 @@
       "expression": "backendApi.get('/academic/assignments', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/lib/api/academic-versions.ts:129"
       ],
       "allowlist_reason": null
@@ -18462,7 +18462,7 @@
       "expression": "backendApi.post('/academic/assignments', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/lib/api/academic-versions.ts:136"
       ],
       "allowlist_reason": null
@@ -18482,7 +18482,7 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
         "apps/portal/src/lib/api/academic-versions.ts:160"
       ],
@@ -18503,7 +18503,7 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
         "apps/portal/src/lib/api/academic-versions.ts:172"
       ],
@@ -18560,6 +18560,119 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "GET /api/v1/timetables/assign-teacher/options/class-sections",
+      "catalogue_id": "timetable.assign_teacher.class_sections_read",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/class-subject-teachers.ts:42",
+      "column": 26,
+      "source_path": "/timetables/assign-teacher/options/class-sections",
+      "expression": "backendApi.get(`${BASE}/${list}`, { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassSubjectTeachersSection.tsx:70",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:61",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:49",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:41"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "GET /api/v1/timetables/assign-teacher/options/subjects",
+      "catalogue_id": "timetable.assign_teacher.subjects_read",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/class-subject-teachers.ts:42",
+      "column": 26,
+      "source_path": "/timetables/assign-teacher/options/subjects",
+      "expression": "backendApi.get(`${BASE}/${list}`, { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassSubjectTeachersSection.tsx:70",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:61",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:49",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:41"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "GET /api/v1/timetables/assign-teacher/options/assignments",
+      "catalogue_id": "timetable.assign_teacher.assignments_read",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/class-subject-teachers.ts:42",
+      "column": 26,
+      "source_path": "/timetables/assign-teacher/options/assignments",
+      "expression": "backendApi.get(`${BASE}/${list}`, { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassSubjectTeachersSection.tsx:70",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:61",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:49",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:41"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "GET /api/v1/timetables/assign-teacher/options/teachers",
+      "catalogue_id": "timetable.assign_teacher.teachers_read",
+      "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/class-subject-teachers.ts:42",
+      "column": 26,
+      "source_path": "/timetables/assign-teacher/options/teachers",
+      "expression": "backendApi.get(`${BASE}/${list}`, { params })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassSubjectTeachersSection.tsx:70",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:61",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:49",
+        "apps/portal/src/lib/api/class-subject-teachers.ts:41"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "TimetableEntriesController_assignTeacher",
+      "binding": "POST /api/v1/timetables/assign-teacher",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/timetable/teachers.ts:29",
+      "column": 26,
+      "source_path": "/timetables/assign-teacher",
+      "expression": "backendApi.post<TimetableEntryWithDetails | null>('/timetables/assign-teacher', { userId, subjectId, classId, timetableId })",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:45",
+        "apps/portal/src/pages/academic/versions/ClassSubjectTeachersSection.tsx:70",
+        "apps/portal/src/lib/api/timetable/teachers.ts:28"
       ],
       "allowlist_reason": null
     },

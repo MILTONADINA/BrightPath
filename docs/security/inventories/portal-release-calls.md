@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=88 UNCATALOGUED=4498 NOT-ENABLED=621; unsuppressed failures=5119. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=88 UNCATALOGUED=4499 NOT-ENABLED=625; unsuppressed failures=5124. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -759,6 +759,11 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:176 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/timetables/assign-teacher/options/class-sections | timetable.assign_teacher.class_sections_read | no | NOT-ENABLED | apps/portal/src/lib/api/class-subject-teachers.ts:42 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/timetables/assign-teacher/options/subjects | timetable.assign_teacher.subjects_read | no | NOT-ENABLED | apps/portal/src/lib/api/class-subject-teachers.ts:42 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/timetables/assign-teacher/options/assignments | timetable.assign_teacher.assignments_read | no | NOT-ENABLED | apps/portal/src/lib/api/class-subject-teachers.ts:42 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET /api/v1/timetables/assign-teacher/options/teachers | timetable.assign_teacher.teachers_read | no | NOT-ENABLED | apps/portal/src/lib/api/class-subject-teachers.ts:42 |
+| StaffAssignmentsPage / /academic/staff-assignments | TimetableEntriesController_assignTeacher | POST /api/v1/timetables/assign-teacher | — | no | UNCATALOGUED | apps/portal/src/lib/api/timetable/teachers.ts:29 |
 | StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |

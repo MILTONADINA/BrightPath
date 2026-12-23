@@ -36,6 +36,7 @@ import {
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
 import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
+import ClassSubjectTeachersSection from './ClassSubjectTeachersSection';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUBJECT_CODE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -175,6 +176,7 @@ export default function StaffAssignmentsPage() {
           </Button>
         </Stack>
       </Box>
+      <ClassSubjectTeachersSection />
     </Box>
   );
 }

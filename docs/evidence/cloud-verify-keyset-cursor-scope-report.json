@@ -1,0 +1,108 @@
+{
+  "verdict": "FIX",
+  "item": "BM-062 / API-PAGE-AC-002: page cursors resolved inside the caller's scope",
+  "head": "1f956f0bbbe5f37e02e60cc1ed824b1799e9fa83",
+  "head_note": "fix/keyset-cursor-scope-20261223 moved from dc8d7138d04719540f8a63efd162d7a517f93287 during verification. The move changed two specs, one test double comment and the builder's report; no production file. The piece specs, census, mutation and check scripts were rerun at this head. The throwaway probes ran at dc8d7138, on identical production code. origin/dev was d01e226abb at the end; git merge-tree of dev and this head is clean.",
+  "summary": "The tenant and school boundary holds on the callers that go through the helper's Prisma path. Criterion 4 is not met: the helper drops a cursor whose row no longer satisfies the list's where, apart from top-level and AND deleted_at, is_active and status. When a product action changes the first unseen row by any other marker, the next page is empty with hasMore=false, where the base returned the remaining rows.",
+  "criteria": [
+    {
+      "criterion": "1. Foreign-tenant id and unknown id answer identically, at the helper and through two real routes; sibling school on a school-scoped list",
+      "result": "MET, with a limit on what the route specs show",
+      "evidence": "backend/src/common/keyset-cursor-scope.helper.ts:40-58 and :75 (a miss returns [], as Prisma does for an id naming no row). keyset-cursor-scope.helper.spec.ts 13/13; boarding/boarding-cursor-scope.route.spec.ts 3/3 (GET /boarding/dormitories); it-support/devices/ict-devices-cursor-scope.route.spec.ts 3/3 (GET /it-support/devices), each comparing status and body for another tenant and a sibling school against an unknown id; prisma/prisma-cursor-scope.wiring.spec.ts 2/2.",
+      "limit": "Both route specs override guards (boarding spec lines 65 and 77: SupabaseGuard, RolesGuard; ICT spec lines 79 and 81: IctDevicesReleaseGuard, SupabaseGuard) and use a Prisma double. They show controller, service and list behaviour, not the real guard chain."
+    },
+    {
+      "criterion": "2. Every caller of the helper passes its own scope",
+      "result": "MET for the Prisma findMany callers; the raw SQL users of the same cursor codec are wider and are in the builder's bypassing_callers",
+      "evidence": "createdAtCursorArgs hands the cursor to the list's own findMany, and the helper looks the row up under that query's where (keyset-cursor-scope.helper.ts:52-54), so the lookup cannot be wider than the list. An AST pass over the marked call sites found no marked findMany without a where; the clauses read carry the tenant and, where the list has one, the school or owner predicate. recruitment/recruitment-policies.service.ts lets the caller narrow organization_id only after assertSchoolInScope.",
+      "wider_but_excused_by_the_brief_note": [
+        "finance/finance-household-scope.helper.ts:74: cursor row looked up by tenant only while the list is school-visible",
+        "communication/moderation/comm-moderation-case-list.helper.ts:69: tenant only",
+        "platform/platform-support-ticket-page.helper.ts:46 and platform/platform-security-audit-pagination.helper.ts:65: by id only (platform lists)"
+      ]
+    },
+    {
+      "criterion": "3. No list route hands a caller's cursor to Prisma around the helper",
+      "result": "NOT MET; excused from the verdict by the brief's NOTE (bypassing callers go to a second branch)",
+      "evidence": "The open sites are those in the builder's bypassing_callers. A search for literal `cursor: {` lines fed by request-named values found no request-fed site outside that list. See not_done for what that search does not cover."
+    },
+    {
+      "criterion": "4. No row skipped or repeated when rows are deleted or share a timestamp; old cursor versions still behave",
+      "result": "NOT MET",
+      "evidence": "Deletion by top-level deleted_at, is_active or status: holds. Shared timestamps: seven notifications with one created_at, first unseen row soft-deleted between pages, returned 07,06,04,03,02,01 (no skip, no repeat). Old versions: keyset-pagination.helper.ts:88 and :92 mark versions 1, 2 and 3 alike; keyset-pagination.helper.spec.ts 13/13. Any other removal marker fails: see findings."
+    },
+    {
+      "criterion": "5. Remove the scope, watch the tests fail, restore",
+      "result": "MET",
+      "evidence": "keyset-cursor-scope.helper.ts:54 changed to `where: cursor`. helper spec 6 failed / 7 passed of 13; boarding route 2 failed of 3; ICT route 2 failed of 3; wiring 2 failed of 2. Restored; git status --porcelain was empty. The page-stability tests stayed green under this mutation, so it does not show that they can fail."
+    },
+    {
+      "criterion": "6. No gate, baseline or exemption moved; census and unbounded-queries pass",
+      "result": "MET",
+      "evidence": "git diff db162397a7..1f956f0bbb lists backend/src, API_DESIGN_SPEC.md and the builder's report only: no script, workflow, baseline, pin or generated file. release-catalogue-list-paging.census.spec.ts 17/17.",
+      "check_lines": [
+        "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+        "PASS: 8282 source files scanned with four per-tree floors"
+      ]
+    },
+    {
+      "criterion": "7. Foreign-id case on each of the seven reachable routes",
+      "result": "4 closed, 3 not closed",
+      "how": "Throwaway spec, not committed: HTTP through the real controller to the real list helper, PrismaService-equivalent wrappers over an in-memory Prisma double, guards stubbed. Each foreign id was compared by status and body with an unknown id, with an own-scope id as control.",
+      "routes": [
+        { "route": "GET /assessments", "closed": true, "cases": "foreign tenant, sibling school" },
+        { "route": "GET /enrollments/batches/options", "closed": false, "cases": "foreign tenant and sibling school ids both returned rows where an unknown id returned none", "code": "enrollments/learner-batch/learner-batch-options-helper.ts:56" },
+        { "route": "GET /finance/students/list-for-statements", "closed": true, "cases": "foreign tenant, sibling school" },
+        { "route": "GET /messages/conversations", "closed": true, "cases": "foreign tenant, another user in the tenant" },
+        { "route": "GET /notifications", "closed": true, "cases": "foreign tenant, another user; unreadOnly false and true" },
+        { "route": "GET /onboarding/state", "closed": false, "cases": "another user's id returned the caller's rows positioned by it; an unknown id returned none", "code": "onboarding/onboarding-list-page.helper.ts:19" },
+        { "route": "GET /onboarding/status", "closed": false, "cases": "same as state", "code": "onboarding/onboarding-list-page.helper.ts:19" }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "Regression introduced by this piece: a truncated list is presented as complete. Not a tenant, school, sign-in or permission boundary.",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:14, :28-37, :52 and :75",
+      "cause": "scopeOnly strips three field names at the top level and under AND only. is_archived, NOT { status }, and a deleted_at inside a relation filter stay in the lookup, so the cursor row is not found and the helper returns [].",
+      "reproduced": [
+        "GET /messages/conversations (one of the seven): where has is_archived: false (messages/messages-conversation-list-page.helper.ts:143). The close route (messages/conversations-parent-teacher.service.ts:166) sets is_archived: true. Page 1 = 01,02; close 03; page 2 = [] with hasMore=false, total=4. Base: 04,05.",
+        "GET /communications: where is NOT { status: 'deleted' } (communication/communications-pages.service.ts:25). DELETE /communications/:id sets status 'deleted' (communication/communications-compose.service.ts:142). Same result: page 2 = []; base 04,05.",
+        "Boarding exeat list (GET /boarding/leave-requests): students.deleted_at: null is a relation filter (boarding/boarding-operational-list.helper.ts, listExeatRequests). Soft-delete the first unseen row's student between pages: page 2 = []; base 04,05."
+      ],
+      "reproduction_basis": "Real list functions with applyCallerCursorScope against the same in-memory double without it (the base). The state change was applied to the row directly; the close, delete and student-removal routes were read, not called, and their admission in this runtime was not checked. Not run on PostgreSQL.",
+      "also_likely_by_reading_not_run": "Other lists with a relation or non-listed removal filter, for example disciplinary/conduct/conduct-case-list.service.ts (students.deleted_at), grades/grades-reads.service.ts:66 and academic/program-enrollments.service.ts:59.",
+      "spec": "API-PAGE-AC-002 as written in this piece says a cursor row that is soft-deleted or changes state between two pages still positions the next page and no row is skipped. The builder's not_done states the gap; the clause does not.",
+      "suggested_fix": "Have the lookup use only the tenant, school, resource and owner predicates, declared by the list, instead of deriving them by removing field names. A narrower fix that treats is_archived, NOT status and relation deleted_at as lifecycle also works if each affected list gets its own page-change test. Do not strip membership predicates such as left_at from the returned rows."
+    }
+  ],
+  "follow_ups": [
+    "Second branch: GET /enrollments/batches/options, GET /onboarding/state and GET /onboarding/status are still open.",
+    "Second branch: an eighth route is marked reachable in the reach table, GET /invitations (onboarding/onboarding-list-page.helper.ts:19 via invitations-list-page.helper.ts). It uses the same unchecked cursor; by code reading, not run. The reach table records nothing disclosed today.",
+    "Server loops that call decodeCreatedAtCursor(page.meta.nextCursor) are marked as caller cursors and looked up, contrary to the builder's design note and the clause's last-but-one sentence: hod/hod-headship.ts:88, grades/hod-department-guard.ts:67, university/university-leader-scope.helper.ts:45, transport/transport-driver-scope.helper.ts:81, hod/hod-department-staff.service.ts:112, platform/platform-hod-audit-pagination.helper.ts:39. By reading: one extra lookup per page, and a row changing mid-scan could end a scan early (fewer schools admitted, not more).",
+    "A hard-deleted first unseen row still yields an empty next page, as before this piece.",
+    "The builder's owner question stands: with deleted_at, is_active and status dropped, a caller holding the id of a hidden row in their own scope can position a page by it.",
+    "fee-policy-list.helper.ts: count and page are no longer read in one transaction."
+  ],
+  "six_points": {
+    "1_real_route_test": "holds for GET /boarding/dormitories and GET /it-support/devices, with guards stubbed",
+    "2_stored_holder_in_real_wiring": "not shown: route specs override the guards and use a Prisma double; the piece changes no binding or capability",
+    "3_to_6": "not applicable: no screen, capability id, way in or new record"
+  },
+  "owner_questions": [
+    {
+      "question": "Does the admitting-case rule (an overridden guard in a test is a FIX) apply to these two scope-only route specs?",
+      "default_taken": "Not counted as a separate finding: the piece admits nobody. Recorded as a limit under criterion 1. The verdict is FIX for F1 either way."
+    }
+  ],
+  "not_done": [
+    "Nothing was run on PostgreSQL or a real PrismaClient delegate; no Docker, browser or whole-suite run.",
+    "No type check: this branch changes no product file. The builder reports tsc exit 0.",
+    "Real guard chain with a grant-only holder: not run on any route. In the seven-route probes, assertLearnerBatchAuthority, the message visibility helpers and the notification preview helper were mocked, and the messages, notification and onboarding service facades were replaced by direct calls to their list helpers.",
+    "Cursor ids that reach Prisma through payrollCursorArgs, idCursorArgs, `...page` spreads, exams and university catalogue helpers were taken to be server loops from their shape and were not each traced to their callers.",
+    "The foreign-id probes used version 2 cursors or raw ids; no foreign-id run used a version 1 or 3 cursor.",
+    "Not every wrapper consumer's where clause was read individually."
+  ]
+}

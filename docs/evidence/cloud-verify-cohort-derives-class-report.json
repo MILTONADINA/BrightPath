@@ -3,6 +3,7 @@
   "verdict_line": "FIX: the commit turns one committed backend spec red (sync-helper.service.spec.ts, 1 of 41); no money, tenant/school-boundary or permission defect found.",
   "head": "e287477774",
   "judged": "commit e287477774 only, on branch feature/cohort-derives-class-20261223",
+  "base_moved": "After this report was first pushed, feature/cohort-derives-class-20261223 was found at 55a31414d2 (adds cf5dc716, a merge of the approver-school-member-by-grant work, and 55a31414, the FR-013.a cohort-to-section link routes). Product code differs, so those commits are NOT judged; the verdict covers e287477774 only. sync-helper.service.spec.ts, backend/src/classes and backend/src/academic-versions are unchanged between the two, so F1 should still apply (not rerun on 55a31414d2). U10 and six-point 6 describe e287477774, before the link routes.",
   "findings": [
     {
       "id": "F1",
@@ -90,10 +91,22 @@
     "6_record_producible": "Publication produces the class and section. A roster also needs the FR-013 cohort-to-section link; not checked through the product."
   },
   "mutants": [
-    { "mutant": "M1 school term of the section collision check (classes: school removed, derive helper :146)", "result": "SURVIVED, 8/8 pass" },
-    { "mutant": "M1b school term of the retire step (classes update, derive helper :97-101)", "result": "SURVIVED, 8/8 pass" },
-    { "mutant": "M2 derived-row write guard (class-scoped-write.helper.ts:60)", "result": "KILLED, 1 failed (label routes set only the teacher and room)" },
-    { "mutant": "M3 year term of the class lookup key (derive helper, findFirst and updateMany)", "result": "KILLED, 1 failed (supersede into another year)" }
+    {
+      "mutant": "M1 school term of the section collision check (classes: school removed, derive helper :146)",
+      "result": "SURVIVED, 8/8 pass"
+    },
+    {
+      "mutant": "M1b school term of the retire step (classes update, derive helper :97-101)",
+      "result": "SURVIVED, 8/8 pass"
+    },
+    {
+      "mutant": "M2 derived-row write guard (class-scoped-write.helper.ts:60)",
+      "result": "KILLED, 1 failed (label routes set only the teacher and room)"
+    },
+    {
+      "mutant": "M3 year term of the class lookup key (derive helper, findFirst and updateMany)",
+      "result": "KILLED, 1 failed (supersede into another year)"
+    }
   ],
   "tests": [
     "jest -c jest.repo-contract.config.js feature31-FR-005b.cohort-class.repo-contract.test.ts: Tests: 8 passed, 8 total",

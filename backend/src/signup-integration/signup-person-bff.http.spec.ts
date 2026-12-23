@@ -488,9 +488,10 @@ describe('served pre-school BFF transport', () => {
       for (const route of routes) {
         const agent = request(app.getHttpServer());
         const call = route.get ? agent.get(route.path) : agent.post(route.path);
-        const refused = await call.set(headers).send({}).expect(503);
+        // Pending registration: the disabled answer, never the authority's 503.
+        const refused = await call.set(headers).send({}).expect(404);
         expect(JSON.stringify(refused.body)).toContain(
-          'RELEASE_AUTHORITY_UNAVAILABLE',
+          'RELEASE.OPERATION.DISABLED',
         );
       }
       expect(f.query).not.toHaveBeenCalled();

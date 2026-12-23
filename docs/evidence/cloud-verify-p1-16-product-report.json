@@ -19,7 +19,7 @@
         "No money mutation sets a react-query retry. The timetable publish does (hooks/useTimetableDraft/mutations.ts:84). The retry fields in BillingTab.tsx and SubscriptionBillingTab.tsx are refetch callbacks.",
         "apps/portal/src/lib/api/backend-api-client.ts:145-148 pre-marks every unsafe request so the cold-start resend is skipped; packages/shared/src/api/client.ts resends an unsafe request after 401, CSRF rotation or timeout only with a generated replay policy, and no portal call sets one.",
         "Hand-rolled resend: pages/finance/collection/collection-online-only.ts:106-129 (collectionMutation) sends again up to 2 times when no response arrives and the browser says online, with the same intent id. It is used by the collection, adjustment, batch, reversal and fee-item APIs. Server honouring of that id was not read.",
-        "Read and found not to resend: finance-adjustments/client.ts call() sends once; payroll initiate sends once and keeps its intent id on a lost outcome (PayrollWorkspaceSteps.tsx:134-146). No caller was found for lib/error-types.ts retryAsync or the ErrorRecovery retryWithBackoff component.",
+        "Read and found not to resend: finance-adjustments/client.ts call() sends once; payroll initiate sends once and keeps its intent id on a lost outcome (PayrollWorkspaceSteps.tsx:134-146). No caller was found for lib/error-types.ts retryAsync, lib/error-recovery/recovery.ts:40,47 or the ErrorRecovery component (the only importer of lib/error-recovery, itself not imported).",
         "The portal registers no service worker (src/main.tsx:74-102 unregisters old ones) and purges the old offline queue. OfflineFormBoundary disables the control and queues nothing."
       ]
     },
@@ -48,7 +48,7 @@
         "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/offline/g53-offline-payment-not-replayed.test.tsx --no-coverage --maxWorkers=2 -> Tests 1 passed (1)",
         "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/g52-role-dialog-receipt.test.tsx --no-coverage --maxWorkers=2 -> Tests 14 passed (14)",
         "g53 proves, with the real app queryClient and API client, that an M-Pesa prompt started offline is tried once and not sent on reconnect. It does not prove a response lost after the send, the other payment screens, or a production browser build.",
-        "g52 keeps each dialog open. It does not close and reopen, so it cannot see F1 or F2."
+        "g52 keeps each dialog open. It does not close and reopen, so it cannot see P1 or P2."
       ]
     }
   ],
@@ -159,7 +159,7 @@
       "site": "lib/api/financial/finance-adjustments/client.ts:98 manual settlement",
       "key": "intentRequestConfig(intentId)",
       "held": "caller's intent id",
-      "server_dedupe": "not read"
+      "server_dedupe": "finance-adjustments/finance-settlements.service.ts:49 by intent_id; controller wiring not traced"
     },
     {
       "site": "pages/finance/collection (collection-api.ts:63, collection-reversal-api.ts:71, collection-adjustments-api.ts:14)",
@@ -238,8 +238,10 @@
   ],
   "not_done": [
     "M1, P1 and P2 were not executed: no new test or probe was written (owner order 2026-12-23 05:45), and there is no database run.",
-    "Server dedupe was not read for subscription payment initiation, refunds, settlements, collection and payroll writes; gateway initiate routes were not traced from controller to service.",
+    "Server dedupe was not read for subscription payment initiation, refunds, collection and payroll writes; gateway initiate routes were not traced from controller to service.",
     "Money writes that are not payments (invoices, fines, overage invoice) were not traced call site by call site.",
-    "No typecheck, other test file, gate section, Docker, browser or device run."
+    "No typecheck, other test file, gate section, Docker, browser or device run.",
+    "Database constraints and triggers on ledger_settlements were not read (M1).",
+    "F1 to F3 of the fix2 report (ledger documents and gates) were not re-judged here."
   ]
 }

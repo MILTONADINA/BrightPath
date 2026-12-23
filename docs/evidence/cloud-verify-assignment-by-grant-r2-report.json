@@ -1,0 +1,92 @@
+{
+  "verdict": "FIX",
+  "head": "e984a801f2a8e3c01b22128bfe969069d9acdc4e",
+  "base": {
+    "judged": "feature/assignment-by-grant-holder-20261223 at e984a801f2 (matches the brief)",
+    "diff_read": "Product and test-world changes since the first-round head dee8db1304; the readers and the write at this head.",
+    "dev": "origin/dev is d01e226abb. git merge-tree of this head and that dev reports no textual conflict. The merged tree is NOT judged."
+  },
+  "summary": "Product code: no tenant, school, sign-in or permission bypass found. FIX is test-only, for criterion 5: the school clause of both reader filters in teaching-assignee.helper.ts can be removed with all 13 spec tests still passing.",
+  "fix_items": [
+    {
+      "id": "T1",
+      "severity": "test gap on a school boundary; the product code is correct",
+      "where": "backend/src/timetable/assignment-by-grant-holder.FR-001.spec.ts:187-237 has no staff row at a sibling school and calls no liveAssignmentOnly reader",
+      "not_killed": [
+        "backend/src/teacher/teaching-assignee.helper.ts:100 'organization_id: schoolId' removed (assigneesCountingAt): Tests: 13 passed, 13 total",
+        "backend/src/teacher/teaching-assignee.helper.ts:78-79 school clause removed (liveAssignmentOnly): Tests: 13 passed, 13 total"
+      ],
+      "repair": "In the case 'no reader names a revoked assignee': (a) before world.revoke(teacherGrant), push a non-deleted staff row for ASSIGNEE at SIBLING; (b) add one liveAssignmentOnly reader to answers(), e.g. (await listLiveQuizAssignments(db, TENANT, SCHOOL, ASSIGNEE, new Date())).length, expected 1 before the revoke and 0 after.",
+      "repair_checked": "Applied temporarily: 13 passed on the head; 1 failed, 12 passed under each of the two mutants. Restored, not committed.",
+      "note": "The CTO-ruled update of the three filter pins would pin the shape of the liveAssignmentOnly clause in those specs. It would not cover assigneesCountingAt."
+    }
+  ],
+  "criteria": [
+    {
+      "id": 1,
+      "result": "HOLDS",
+      "write": "backend/src/timetable/timetable-teacher-assignment.helper.ts: tenant on every read; staff :45, section :53 and :90, subject :61 carry the guard's school scope; :100 names a staff member only when the staff row is at the section's school; otherwise :108-117 requires a live staff grant there, inside the writing transaction.",
+      "readers": [
+        "assigneesCountingAt (teaching-assignee.helper.ts:100, :114): assessment-definer-assignment.helper.ts:62, assessment-assignments-school.helper.ts:79, assessment-assignments-read.helper.ts:171, assessment-definition-actors.helper.ts:92, class-scoped-read.helper.ts:95, conversation-recipient-directory.helper.ts:475",
+        "liveAssignmentOnly (teaching-assignee.helper.ts:78-79): every other TypeScript class_subjects reader about one person; no call site overrides the AND key it adds",
+        "teachingSchoolsOf: teacher-effective-assignment.helper.ts:235, conversation-recipient-directory.helper.ts:514"
+      ],
+      "left_outside": "The header's list is accurate by reading: the subject count (students-profile.service.ts:102) names no teacher; head-of-department announcement and directory read class_subjects to find sections and learners; delete, cascade and backup guards answer nothing about a person. Not in the list, outside TypeScript: the timetable publication SQL (migration 20261110124354) matches staff-row teachers for staff-only slots."
+    },
+    {
+      "id": 2,
+      "result": "HOLDS, with one limit in follow_ups",
+      "detail": "Grant liveness is read on each call: isStaffMemberOfSchool at teaching-assignee.helper.ts:56 and :114 (status ACTIVE, window, revocations). A deleted staff row is excluded by deleted_at: null. class-scoped-read passes '' when a section has no school, which counts nobody. More than 200 grant schools keeps staff schools only (:53). No 'return null' or staff early return remains in the helper."
+    },
+    {
+      "id": 3,
+      "result": "HOLDS (by reading, plus the builder's 404 cases)",
+      "detail": "For a section found in the caller's scope, another school's staff id, another tenant's id and an unknown id all answer 404 'Staff profile not found'. For an unknown or out-of-scope section, 'Class section not found' answers only for a staff row inside the caller's own schools."
+    },
+    {
+      "id": 4,
+      "result": "HOLDS for the write route",
+      "detail": "The first-round F1 is repaired: named-grant-route.spec-helper.ts seeds no user_roles row, and only this spec imports it. Only SupabaseGuard is overridden (:275); SchoolCapabilityGuard runs for real over access_grants rows. The may-take and may-draft checks (spec :122, :132) call helpers with a hand-fed input, not routes."
+    },
+    {
+      "id": 5,
+      "result": "FAILS",
+      "mutants": [
+        "school clause, assigneesCountingAt: 13 passed (SURVIVES)",
+        "school clause, liveAssignmentOnly: 13 passed (SURVIVES)",
+        "grant liveness, teachingSchoolsOf (helper :56 replaced by 'if (now)'): 2 failed, 11 passed",
+        "grant liveness, assigneesCountingAt (helper :114 replaced by 'any grant row at the school'): 1 failed, 12 passed",
+        "write's other-school refusal (write :100 replaced by 'school && staff'): 1 failed, 12 passed"
+      ],
+      "detail": "Each mutant was one command and the source was restored after it. See T1."
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route": "holds for the assignment write; not shown for attendance commit or grade draft by the grant-only assignee",
+    "2_stored_holder_real_wiring": "holds for the write (real capability guard and grant read; authentication and database replaced)",
+    "3_screen_capability_ids": "not applicable, no screen in this piece",
+    "4_record_written_by_product_chain": "not shown, the test seeds grant rows",
+    "5_way_in": "does not hold: useAssignTeacherCourse (apps/portal/src/hooks/useTeacherCourses.ts:60) is used by no screen, only its tests",
+    "6_record_producible_on_the_chain": "not shown"
+  },
+  "spec_tests": "backend src/timetable/assignment-by-grant-holder.FR-001.spec.ts: Tests: 13 passed, 13 total",
+  "checks": {
+    "backend_tsc": "exit 0",
+    "unbounded_queries": "PASS: 8330 backend files, 1718 findMany calls, zero unbounded",
+    "god_files": "PASS: 8283 source files scanned with four per-tree floors"
+  },
+  "findings": [],
+  "follow_ups": [
+    "An employment exit that sets employment_status 'terminated' without deleted_at (staff/staff-offboarding.helper.ts:278) still counts as a staff row, so readers keep naming the person. This follows the spec wording 'non-deleted'. That exit ends user_roles, not access_grants, at this head; newer dev changes the exit and was not judged.",
+    "Messaging narrows a teacher's recipients by the student's school, not the section's (carried from the first round).",
+    "recipientsForParent selects DISTINCT (teacher, school) but keeps the old LIMIT, so a teacher at two schools can push another target out. A false denial, never an extra admission (carried from the first round, by reading).",
+    "Legacy subject_assignments branches decide by teacher_user_id with no per-school staff or grant condition. Older than this diff (carried from the first round, not re-read)."
+  ],
+  "not_done": [
+    "Only the piece's one spec file was run. The reader spec files and the known reds were not run.",
+    "No real database: the messaging SQL was not executed.",
+    "No HTTP-route run of attendance commit or grade draft by the grant-only assignee.",
+    "The test-only commit that follows this head, and the tree merged with current dev, were not judged.",
+    "Other test-file changes in e984a801f2 were not reviewed for weakened assertions; the brief gives the test-only work its own delta."
+  ]
+}

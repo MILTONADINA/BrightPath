@@ -1,0 +1,90 @@
+{
+  "verdict": "ACCEPT",
+  "head": "76c8b93981b4f10eb467c48297727ad69c0b3090",
+  "base_branch": "feature/j052-publisher-list-20261223",
+  "judged_commits": {
+    "already_accepted": "936ea7f11c",
+    "unseen": ["d9b8161d5c", "d423439007", "1aa7b09966", "76c8b93981"],
+    "dev_parent_of_merge": "d01e226abb"
+  },
+  "criteria": [
+    {
+      "criterion": "1. The 19-route proof runs the real guard chain with access_grants rows only.",
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/academic-publication/grade-chain-route-admission.spec.ts:101-102 overrides SupabaseGuard only; no authorization guard is replaced; no controller is called directly.",
+        "backend/src/academic-publication/grade-chain-route-admission.spec.ts:405 asserts user_roles is empty; :407 onwards asserts 19 lines, each with the holder 2xx and the impersonated session 403.",
+        "backend/src/academic-publication/grade-chain-on-definition.spec-helper.ts:66-67 sets user_roles = [] and stores only access_grants rows (teacher, school_administrator; SCHOOL; ACTIVE) for both schools.",
+        "backend/src/auth/role-grants/school-capability.guard.ts:65-131 and role-grants/school-capability-grants.helper.ts:92-152: the live grant read is predicated on tenant, principal, role, status, effective range, revocation and active school.",
+        "Sibling school: 404 on every route that names a record; 200 with rows=0 on the two lists; its one write is the draft of its own school's policy."
+      ],
+      "six_points": {
+        "1_real_route": "HOLDS",
+        "2_admits_stored_holder": "HOLDS with real guards over an in-memory Prisma stand-in, not Postgres",
+        "3_screen_capability_ids": "NOT APPLICABLE (backend proof)",
+        "4_designed_chain_writes_the_record": "HOLDS by shape: the grant rows are seeded in the form POST access/role-grants writes (role-grants.controller.ts:55,80; first-school-role.catalogue.ts:309); this proof does not itself issue them",
+        "5_way_in": "NOT APPLICABLE (backend proof)",
+        "6_records_producible_through_product": "NOT JUDGED for seeded prerequisites (teaching assignment, enrolments, term, class, definitions); outside this delta"
+      }
+    },
+    {
+      "criterion": "2. The nav merge dropped nothing from dev.",
+      "result": "HOLDS",
+      "evidence": [
+        "git show --remerge-diff 76c8b93981: two hand-resolved hunks only, in hooks/useRoleNavigation/nav-academic.ts and tests/routes/J052-J054.grade-lifecycle-route.test.tsx; both sides kept.",
+        "apps/portal/src/hooks/useRoleNavigation/nav-academic.ts:57-62 keeps the Grades entry and :68-73 keeps dev's Mean Scores entry; imports at :7 and :15.",
+        "git diff d01e226abb HEAD over apps/portal/src/hooks and components/navigation shows added lines only."
+      ],
+      "six_points": {
+        "1_routed_screen": "HOLDS for Grades (J052-J054 route test through RoleBasedLayout, 14 passed)",
+        "2_admits_stored_holder": "NOT APPLICABLE (no backend change)",
+        "3_screen_capability_ids": "HOLDS: BP-GRADE-PUBLISH-001 and BP-REPORT-VIEW-001 are in capability-ids.generated.json",
+        "4_designed_chain_writes_the_record": "NOT APPLICABLE",
+        "5_way_in": "HOLDS: both entries present and bound to a BP id",
+        "6_records_producible_through_product": "NOT APPLICABLE"
+      }
+    },
+    {
+      "criterion": "3. Stand-ins emit only what staging publishes.",
+      "result": "HOLDS against the generated emittable list; the signed staging manifest is not in the repository",
+      "evidence": [
+        "apps/portal/src/tests/support/capability-stand-in.ts:12 emittable() drops ids not in capability-ids.generated.json.",
+        "apps/portal/src/tests/routes/J052-J054.grade-lifecycle-route.test.tsx:119 answers /me/capabilities through emittable().",
+        "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx:62 does not use emittable(); it emits only BP-GRADE-DRAFT-001 and BP-GRADE-SUBMIT-001 (:38-39), both in the list. apps/portal/src/tests/routes/FR-019.grade-list-route.test.tsx:46 also does not; it emits only BP-GRADE-PUBLISH-001 and BP-GRADE-APPROVE-001 (:32, :168), both in the list."
+      ],
+      "six_points": {
+        "3_screen_capability_ids": "HOLDS",
+        "1_2_4_5_6": "NOT APPLICABLE (test stand-ins)"
+      }
+    }
+  ],
+  "also_checked": [
+    "d9b8161d5c: apps/portal/src/pages/grades/GradeEntry.tsx no longer calls fetchAssessmentById; the heading comes from the listed row, and the assessment id is only set together with that row. FR-022 test at :121 asserts no /assessments read.",
+    "1aa7b09966: the call inventory lost the class-entry AssessmentsReadController_findOne row (UNCATALOGUED 4502 to 4501, failures 5123 to 5122)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The 19-route proof boots no app.module global guard or interceptor, not only the release guards. Those inspected add refusals; none found admits on, or requires, a user_roles label for a grant-only holder (auth/mfa-policy.guard.ts:58-63 is stricter for grant holders).",
+    "The route spec asserts no holder row count on the two list routes; grade-chain-on-definition.journey.spec.ts:169 and :220 do. FakeAcademicDb treats OR/AND, lte/gte and relation filters as satisfied (academic-publication.spec-helper.ts:74-91), so the school predicates on those lists were also read in source.",
+    "19 routes is not every route the chain's screens can call. Appeals and bulk routes stay label-gated (a refusal, not a bypass); academic-assessment-assignments.controller.ts:64-67 has a label-gated read whose need for a grant-only administrator was not checked.",
+    "FR-019 and FR-022 stand-ins could pass through emittable() so that a future unpublished id cannot slip in.",
+    "apps/portal/src/pages/teacher/GradeEntryDetail.tsx:53 still calls the role-gated fetchAssessmentById (outside this delta)."
+  ],
+  "tests_run": {
+    "backend grade-chain-route-admission.spec.ts": "Tests: 1 passed, 1 total",
+    "backend grade-chain-on-definition.journey.spec.ts": "Tests: 1 passed, 1 total",
+    "portal FR-022.grade-entry-list.test.tsx": "Tests 3 passed (3)",
+    "portal J052-J054.grade-lifecycle-route.test.tsx": "Tests 14 passed (14)",
+    "portal portal-capability-id-census.test.ts": "Tests 4 passed (4)"
+  },
+  "pre_push": {
+    "unbounded-queries": "PASS: 8341 backend files, 1721 findMany calls, zero unbounded",
+    "god-files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No mutants or probes, whole suites, gate sections, Docker or browser run (owner order).",
+    "No type check: no product file changed.",
+    "Commits up to 936ea7f11c were not re-judged.",
+    "Whether an approve-only holder can reach the /grades/manager sidebar entry (bound to the publish id) was not examined."
+  ]
+}

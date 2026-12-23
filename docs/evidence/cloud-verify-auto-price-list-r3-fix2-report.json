@@ -1,0 +1,151 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F1, F2, F3, F4 and F6 are not fixed on this head. F5 (money) is fixed and has its own tests. No new blocking money, tenant, or sign-in or permission finding.",
+  "head": "d9c68165fbc100355b819141520686afc7675b4f",
+  "pinned_head": "8719f034c8b065e988e2015770a159bcaf01eec8",
+  "head_note": "The base branch moved past the pinned head. The delta is docs/evidence/cloud-price-list-r3-fix2-report.json and 17 added lines (one test) in docs/evidence/platform-price-list-lifecycle.test.mjs. No product code differs, so the current head was judged, per the rules' answer for a moved verification head.",
+  "changes_to_product": "none; this report is the only file the verifier branch adds",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "node scripts/check-migration-rls.mjs; node scripts/check-migration-review.mjs; node scripts/check-restore-note-dependencies.mjs --check; node scripts/generate-operation-catalogue.mjs --check; node --test scripts/check-migration-rls.test.mjs",
+      "last_line": "RLS lint FAIL (dynamic EXECUTE in 20261222135000; six pricing tables unclassified-no-tenant-id). Review FAIL (platform_price_approvals: SCOPE_INVALID is the last of six). 'FAIL: restore-note dependencies - 292 notes, 3 problems'. RLS tests '# tests 71 # pass 70 # fail 1' (not ok 47). Only the operation catalogue part passes: 'count=3332 unclassified=67 check'."
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "git grep -c platform-price-list -- scripts .github package.json backend/package.json",
+      "last_line": "no hit (exit 1): no gate, CI job or package script runs any of the three price list proofs"
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "read backend/src/tenancy-lifecycle/activation-offers.service.ts:64-66; git diff --stat fff39c4f HEAD -- backend/src/tenancy-lifecycle apps/portal packages backend/src/app.module.ts",
+      "last_line": "where: { eligible_tenant_id: tenantId, state: 'approved' } is unchanged and the diff is empty. 20261223211004 changes only price approval, so there is still no student recount, no check of a superseded price at activation and no maximum validity."
+    },
+    {
+      "finding": "F4",
+      "result": "FAIL",
+      "command": "grep OFFER_BILLING_PERIODS backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts; grep PERIOD_LABEL apps/portal/src/components/tenancy-lifecycle/TenantOffersPanel.tsx",
+      "last_line": "line 22 is still ['agreement', 'month', 'year']; PERIOD_LABEL still has no 'term'"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "node --test --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs; TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-lifecycle.test.mjs; pnpm --filter backend exec jest src/platform-pricing/price-list.service.spec.ts and price-list.controller.spec.ts, each --maxWorkers=2",
+      "last_line": "'# tests 30 # pass 30 # fail 0' (ok 10, 11, 12 are R2F5); '# tests 12 # pass 12 # fail 0'; 'Tests: 17 passed, 17 total'; 'Tests: 49 passed, 49 total'. Fails without the repair, judged by reading and not re-run: test 10 expects supersedes_not_stated from the three-argument call, which the 20261223211002 body answers ok:true; tests 11 and 12 call a four-argument function that did not exist; the controller spec posts a field forbidNonWhitelisted would reject."
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "grep -n PlatformPricingModule backend/src/app.module.ts; pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2",
+      "last_line": "no hit: the module is not registered, so no price list route exists in the running application. 'Tests: 1 failed, 2 passed, 3 total' (FR-008 publishes the schema of every @ProjectedResponse DTO; Received: undefined). The repair brief's 'Done means registered' rule is not met."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261222135000_platform_pricing.sql",
+      "line": 180,
+      "severity": "blocker",
+      "what": "F1. The migration RLS lint, the migration review, the restore-note check and one RLS lint test are still red. docs/evidence/platform-price-list-f1-owner.patch is committed but not applied."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/evidence/platform-price-list-repair.test.mjs",
+      "line": 1,
+      "severity": "medium",
+      "what": "F2. The SQL proofs that carry the money red/green lines, R2F5 included, are run by no gate. Needs scripts/ci-local-gates.sh."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/tenancy-lifecycle/activation-offers.service.ts",
+      "line": 65,
+      "severity": "low-medium",
+      "what": "F3. Unchanged: three parts wait for an owner decision; activation of an offer whose school was archived is outside the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts",
+      "line": 22,
+      "severity": "low-medium",
+      "what": "F4. 'term' is stored and returned but not declared in the read enum or labelled in the portal."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/app.module.ts",
+      "line": 0,
+      "severity": "join step",
+      "what": "F6. PlatformPricingModule is imported nowhere outside its own folder, and openapi.json lacks its DTOs, which leaves one backend spec red."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/platform-pricing/price-list-outcome.helper.ts",
+      "line": 57,
+      "severity": "medium",
+      "what": "Read, not run over HTTP: SAAS.OFFER.APPROVAL_CONFLICT has no entry in the error contract registry, and redactDetails keeps nothing for an unregistered code, so both reason and would_supersede are dropped from the response. The approval still fails closed, but FR-031 as amended ('states which versions it would replace') is met only at the service layer. The repair report's O9 (allowlist the keys) is not enough on its own: would_supersede is not in CALLER_SCOPED_DETAIL_KEYS (error-contract.redaction.ts), so redactValue would still turn each version UUID into '[redacted]'."
+    },
+    {
+      "file": "backend/src/platform-pricing/price-list.service.ts",
+      "line": 60,
+      "severity": "low",
+      "what": "New with this repair, read and not run: supersedes_version_ids: null passes @IsOptional, and the '= []' default applies only to undefined, so the bound value is 'null' and jsonb_array_elements_text raises on a scalar. Expect HTTP 500 instead of 400. Nothing is written."
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant-rebinding.spec.ts",
+      "line": 165,
+      "severity": "medium",
+      "what": "Ran: 'Tests: 2 failed, 11 passed, 13 total'. One failure is this piece's (DenyAllPriceListAuthority is not in DENY_ALL_INVENTORY; repair report O4). The other names finance/finance-students.controller.ts, which this piece does not touch."
+    },
+    {
+      "file": "backend/src/release-catalogue",
+      "line": 0,
+      "severity": "medium",
+      "what": "As reported by the builder and not re-run here: six unmapped pricing routes (O3), fifteen domain-persistence contract findings on gate [72] (O10) and the wire-contract inventory on gate [93] (O11) are red from this piece. The F1 patch does not clear [72] per the same report."
+    },
+    {
+      "file": "supabase/migrations/20261222135000_platform_pricing.sql",
+      "line": 0,
+      "severity": "join step",
+      "what": "origin/dev (a070271e) now holds 20261223016000 and 20261223016001, so this piece's 20261222135000 and 135001 sort before dev's newest migration. Seen by file listing; the migration order check was not run against current dev."
+    }
+  ],
+  "regression": [
+    { "command": "node --test --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs", "last_line": "# tests 30 # pass 30 # fail 0 # skipped 0" },
+    { "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-lifecycle.test.mjs", "last_line": "# tests 12 # pass 12 # fail 0 # skipped 0" },
+    { "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-persistence.test.mjs", "last_line": "# tests 26 # pass 26 # fail 0 # skipped 0" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list.service.spec.ts --maxWorkers=2", "last_line": "Tests: 17 passed, 17 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list.controller.spec.ts --maxWorkers=2", "last_line": "Tests: 49 passed, 49 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list-authority.spec.ts --maxWorkers=2", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/platform-pricing.service.spec.ts --maxWorkers=2", "last_line": "Tests: 10 passed, 10 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/platform-pricing.module.spec.ts --maxWorkers=2", "last_line": "Tests: 1 passed, 1 total" },
+    { "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2", "last_line": "Tests: 6 passed, 6 total" },
+    { "command": "pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2", "last_line": "Tests: 1 failed, 2 passed, 3 total (this piece, F6)" },
+    { "command": "pnpm --filter backend exec jest src/auth/role-grants/role-grant-rebinding.spec.ts --maxWorkers=2", "last_line": "Tests: 2 failed, 11 passed, 13 total (one from this piece, see follow_ups)" },
+    { "command": "node --test scripts/check-migration-rls.test.mjs", "last_line": "# tests 71 # pass 70 # fail 1 (this piece, F1)" }
+  ],
+  "regression_result": "Not clean: the piece causes the three red files above. The piece's own proofs and src/platform-pricing specs pass.",
+  "checks": {
+    "tsc": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8283 backend files, 1694 findMany calls, zero unbounded",
+    "god_files": "PASS: 8235 source files scanned with four per-tree floors"
+  },
+  "changed_expectations": "The repair's changed assertions follow the required behaviour: two SQL proofs now name the mistaken version with the same outcomes, the controller spec expects an undefined fourth argument and the service spec expects the bound '[]'. The added lines of the repair diff hold no skip, only, todo, cast or suppression, and no baseline, script, workflow or snapshot file changed.",
+  "join_checks": {
+    "stands_alone": "origin/dev..HEAD is 31 commits; origin/dev...HEAD is 43 files (+7364 -30). dev (a070271e) is 171 commits ahead; merge base 1ff0723bee. git merge-tree reports no conflict. No tests were run on a merged tree.",
+    "module_registered": "no (F6)"
+  },
+  "next_round_section": "The repair brief has none.",
+  "method": "The owner order of 05:45 and the brief's 'What to run' section were followed over the brief's older 'Gate sections' section: no gate sections, mutation scripts, removal runs or whole suites. The check scripts run under F1 are the finding's own commands.",
+  "not_done": [
+    "Removal (mutant) proofs not re-run, owner order: 'fails without the repair' for F5 rests on reading the tests against the pre-repair function",
+    "Gate sections, the ratchets [36], [43] and [44] included, not run, owner order",
+    "No Docker: no real PostgreSQL run and no multi-connection concurrency proof",
+    "No staging or hosted service; no HTTP end to end through AppModule (module not registered)",
+    "The F1 owner patch was not applied or re-tried",
+    "The files, finance and deployment-cron specs that the repair report names only as gate-section evidence were not run",
+    "No MCP tool, connector or documentation lookup was called"
+  ]
+}

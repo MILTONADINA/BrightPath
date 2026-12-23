@@ -1500,7 +1500,7 @@ hr; echo "[28] Canonical backend verification receipt is fail-closed and current
 pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath \
   src/auth/self-signup/signup-boundaries.spec.ts \
   src/auth/self-signup/signup-recovery.spec.ts \
-  src/auth/self-signup/signup.controller.spec.ts \
+  src/signup-integration/signup-ceremony-mount.spec.ts \
   src/auth/self-signup/signup.service.spec.ts \
   src/auth/self-signup/signup.store.spec.ts \
   src/school-signup/school-signup.spec.ts \

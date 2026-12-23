@@ -60,8 +60,8 @@ The candidate Nest module has a default null runtime. AppModule/AuthModule are u
 - backend/src/communication/email/system-email/resolvers/signup-person-confirmation.resolver.ts
 - backend/src/communication/email/system-email/resolvers/signup-person-confirmation.template.ts
 - backend/prisma/schema.prisma (50 additive lines, no deletions)
-- supabase/migrations/20261222131000_self_signup_person_registration.sql
-- supabase/migrations/20261222131001_self_signup_creation_recovery.sql
+- supabase/migrations/20261223221200_self_signup_person_registration.sql
+- supabase/migrations/20261223221300_self_signup_creation_recovery.sql
 - docs/evidence/signup-person-registration-persistence-20261222.mjs
 - docs/evidence/signup-person-registration-coverage-20261222.mjs
 - this report
@@ -236,7 +236,7 @@ Not executed: Docker/real-PostgreSQL R124 regression (explicit no-Docker constra
     "registration-bound SIGNUP_VERIFICATION_CODE system-mail source/child and practice transport authority; do not reuse onboarding verification admission"
   ],
   "module_registration_needed": ["backend/src/app.module.ts owner must compose the practice runtime and import SelfSignupModule.forPractice; no default production import"],
-  "migrations": ["20261222131000_self_signup_person_registration.sql", "20261222131001_self_signup_creation_recovery.sql"],
+  "migrations": ["20261223221200_self_signup_person_registration.sql", "20261223221300_self_signup_creation_recovery.sql"],
   "follow_ups": [
     "Canonical operation/OpenAPI/TS/Dart/mobile generation and exact reviewed release binding/pin integration",
     "Canonical crypto inventory regeneration/review; stale check is outstanding, not inherited",

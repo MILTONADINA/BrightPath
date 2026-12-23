@@ -65,7 +65,7 @@
     "Wire existing subscription guard and request authorization snapshot together; classify reads/exports through reviewed operation metadata, not raw HTTP method",
     "No first-school profile enablement or production registration"
   ],
-  "migrations": ["supabase/migrations/20261222134000_school_trial_lifecycle.sql"],
+  "migrations": ["supabase/migrations/20261223221700_school_trial_lifecycle.sql"],
   "follow_ups": [
     "The commits field is intentionally empty in this pre-commit artifact; the final response supplies the actual one-commit identity.",
     "Run the real PostgreSQL finance/schema regression and independent multi-connection race proofs in the owning job; this lane prohibits Docker.",

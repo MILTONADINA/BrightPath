@@ -30,7 +30,7 @@
       "clause": "INV-AUTHZ-555",
       "criterion": "A school reopens only on a server-verified payment, applied once to one school",
       "test": "backend/src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts :: 'a reference another school holds applies nothing to this one'; backend/src/signup-integration/signup-tables.repo-contract.test.ts",
-      "code": "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts, supabase/migrations/20261222134000_school_trial_lifecycle.sql",
+      "code": "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts, supabase/migrations/20261223221700_school_trial_lifecycle.sql",
       "missing": "A bound provider: the verified-payment port refuses until the payments branch binds it"
     },
     {
@@ -54,7 +54,7 @@
       "clause": "INV-AUTHZ-555, INV-TENANCY-030",
       "criterion": "Schools opened together stay isolated from creation",
       "test": "deploy/selfhost/practice/signup-integration/journey.test.mjs :: 'joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening'; backend/src/signup-integration/signup-tables.repo-contract.test.ts",
-      "code": "backend/src/school-signup/, supabase/migrations/20261222132000_school_signup_founder.sql",
+      "code": "backend/src/school-signup/, supabase/migrations/20261223221400_school_signup_founder.sql",
       "missing": "A multi-connection PostgreSQL concurrency run: PGlite holds one backend"
     },
     {

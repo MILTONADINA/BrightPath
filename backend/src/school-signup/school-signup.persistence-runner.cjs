@@ -40,7 +40,7 @@ async function main() {
   let db = replay.db;
   try {
     assert(
-      !replay.failures.some((f) => f.file.startsWith('20261222132')),
+      !replay.failures.some((f) => f.file.startsWith('202612232214')),
       'new migration must replay',
     );
     console.log(

@@ -52,7 +52,7 @@ Authority: the task's SUPERVISOR-20261222-0307 practice-only authorization and o
 - trial-lifecycle-payment.helper.ts: durable payment replay fence and atomic paid period/audit.
 - trial-lifecycle-reminders.helper.ts: in-app reminder materialization/read.
 - trial-lifecycle-state.spec.ts, trial-lifecycle.service.spec.ts, trial-lifecycle-storage.spec.ts and trial-lifecycle.spec-helper.ts: focused behavioral/transport/SQL unit proofs.
-- supabase/migrations/20261222134000_school_trial_lifecycle.sql: additive candidate tables, scoped foreign keys, owner/school uniqueness, RLS, browser grant revocation, immutable policy and append-only receipts/reminders.
+- supabase/migrations/20261223221700_school_trial_lifecycle.sql: additive candidate tables, scoped foreign keys, owner/school uniqueness, RLS, browser grant revocation, immutable policy and append-only receipts/reminders.
 - backend/prisma/schema.prisma: additive scalar models only. No generated client was hand-edited.
 - docs/evidence/trial-lifecycle-persistence-20261222.test.mjs: whole-chain PGlite proof executing the actual service and actual SQL; intentionally outside backend Jest's backend-only mount.
 - docs/evidence/trial-lifecycle-verification-20261222.mjs: structured coverage, Jest-result and inventory-delta verification.
@@ -210,7 +210,7 @@ In the practice composition root only, construct/export TrialLifecycleService, T
 
 ## migrations
 
-One new additive migration: supabase/migrations/20261222134000_school_trial_lifecycle.sql. No existing migration was edited or applied to a stack. The proof replay is in-process PGlite only. Additive Prisma models cover school_trial_lifecycle, school_trial_payments and school_trial_reminders.
+One new additive migration: supabase/migrations/20261223221700_school_trial_lifecycle.sql. No existing migration was edited or applied to a stack. The proof replay is in-process PGlite only. Additive Prisma models cover school_trial_lifecycle, school_trial_payments and school_trial_reminders.
 
 ## not_built and follow_ups
 

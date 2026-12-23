@@ -18,7 +18,7 @@
 --   signup_safeguard_audit            CONTROL_PLANE owner: platform sign-up audit
 -- signup_safeguard_trial_claims and signup_safeguard_sms_spends hold one school's
 -- rows only and are tenant tables, not a closed class (tenant_id NOT NULL; spends
--- gain theirs in 20261222133001).
+-- gain theirs in 20261223221600).
 BEGIN;
 
 CREATE TABLE public.signup_safeguard_policies (

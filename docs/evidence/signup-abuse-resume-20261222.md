@@ -77,8 +77,8 @@ Ports:
 
 New files only:
 
-1. supabase/migrations/20261222133000_signup_safeguards.sql
-2. supabase/migrations/20261222133001_signup_sms_scope.sql
+1. supabase/migrations/20261223221500_signup_safeguards.sql
+2. supabase/migrations/20261223221600_signup_sms_scope.sql
 
 No existing migration or Prisma schema was edited. A private signup_safeguards schema holds policies, budgets, reservations, registrations, continuations, trial_decisions, trial_claims, sms_spends and append-only audit. All tables enable RLS. Browser roles have neither schema access nor table grants. The service role has only the necessary table operations, with immutable policy/audit triggers and explicit tenant/school scope on bound transactional data. The migration comment names candidate PRE_PRINCIPAL and CONTROL_PLANE classes; this is not catalogue admission or independent authorization approval.
 

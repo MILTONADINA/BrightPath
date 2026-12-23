@@ -1,0 +1,74 @@
+{
+  "verdict": "ACCEPT",
+  "head": "018e94de30",
+  "base_branch": "feature/q-platform-operator-authority-20261223",
+  "delta_judged": "52c5d52da6..018e94de30",
+  "criteria": [
+    {
+      "criterion": "1. The commit touches only backend/src/auth/roles-permissions.controller.spec.ts",
+      "result": "HOLDS",
+      "evidence": "git diff --stat 52c5d52da6..018e94de30: that one file, 34 insertions, 7 deletions"
+    },
+    {
+      "criterion": "2a. The double applies the query; tenant-filed and global platform_admin rows are refused; a tenant owner row in the same store is answered",
+      "result": "HOLDS",
+      "evidence": "The double evaluates the query's user_id, OR tenant terms and role.in against the one stored row (spec lines 128-146). It ignores organization_id, which is absent from this query because the request is tenantWide. The owner control returns allowed:true, so the two refusals are not produced by a double that always says no. The replaced case could not fail: mockResolvedValue returned a row whatever was asked."
+    },
+    {
+      "criterion": "2b. Is that the rule (a platform label counts only as a global row)?",
+      "result": "THE TEST IS RIGHT; THE ONE-LINE PARAPHRASE IS INCOMPLETE",
+      "evidence": "INV-AUTHZ-350 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:19231) makes a global row necessary but not sufficient: the principal must also have no tenant, the row no school, and there must be a live platform_operator grant. This route answers inside one tenant and honours no platform label at all, global or not (backend/src/auth/roles-permissions.controller.ts:63-68). The test asserts that behaviour."
+    },
+    {
+      "criterion": "2c. Does the test fail if the query predicate is dropped? (one mutation, restored)",
+      "result": "YES, on the tenant-filed row. The global-row case stays green.",
+      "mutation": "roles-permissions.controller.ts:68 .filter((role) => !isPlatformLabel(role)) replaced by .filter((role) => Boolean(role))",
+      "red": "Tests: 3 failed, 13 passed, 16 total. Failed: 'scopes the user_roles lookup to the caller tenant + global rows' (Expected value: not \"platform_admin\"); 'INV-AUTHZ-350: a permission check for a target holding a tenant-filed platform_admin row' (Expected: false, Received: true); 'BP-BLUEPRINT-0417-AC-001 ...' (role list gained one entry).",
+      "restored": "git status --short and git diff HEAD --stat printed nothing after the restore; Tests: 16 passed, 16 total"
+    },
+    {
+      "criterion": "2d. Why is a GLOBAL row refused on this route?",
+      "result": "TWO INDEPENDENT REASONS",
+      "evidence": [
+        "backend/src/auth/roles-permissions.controller.ts:65-68: platform labels are removed from the permitted roles before the query (INV-AUTHZ-350), so role.in can never match a platform_admin row, whoever the target is.",
+        "backend/src/auth/roles-permissions-scope.helper.ts:16-23 (INV-TENANCY-013): a NULL-tenant row is searched only when the target is the caller. The test's target 'target-user' is not the caller 'admin-A', so the OR is [{ tenant_id: 't-A' }] and the global row is out of the query anyway."
+      ]
+    },
+    {
+      "criterion": "3. Run the spec file (16 of 16 expected)",
+      "result": "HOLDS",
+      "evidence": "pnpm --filter backend exec jest src/auth/roles-permissions.controller.spec.ts --maxWorkers=2 -> Tests: 16 passed, 16 total"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "low",
+      "blocking": false,
+      "where": "backend/src/auth/roles-permissions.controller.spec.ts:122",
+      "finding": "The 'global platform_admin row' case does not by itself prove the INV-AUTHZ-350 filter: with the filter removed it still passes, because the INV-TENANCY-013 tenant clause already excludes another user's global row. The behaviour it asserts is correct. By reading (not run), the self-target case where only the filter protects is backend/src/auth/roles-permissions-tenant-grant.spec.ts:94."
+    }
+  ],
+  "follow_ups": [
+    "Optional: in the global-row case, make the target the caller (userId 'admin-A' and a row held by 'admin-A'), so that the title INV-AUTHZ-350 is what the case measures.",
+    "Optional: the double reads where.OR and where.role unguarded, so removing either term from the controller would fail these three rows with a TypeError instead of an assertion (by reading, not run)."
+  ],
+  "six_point_bar": "Not claimed by this delta: it is a test correction, ships no item and admits nobody. The rewritten case calls the controller directly, in a module that already overrode SupabaseGuard and RolesGuard (spec lines 53-56, unchanged by this commit), and its owner row belongs to the target, not the caller. It proves the query logic only; it is not an admitting case and was not counted as one.",
+  "changed_assertions": [
+    {
+      "file": "backend/src/auth/roles-permissions.controller.spec.ts",
+      "old": "'still allows platform_admin when it is a tenant-global row in scope' expected { allowed: true }",
+      "new": "a global platform_admin row and a tenant-filed one both expect allowed:false; a tenant owner row expects allowed:true"
+    }
+  ],
+  "checks": {
+    "unbounded_queries": "exit 0 - PASS: 8295 backend files, 1704 findMany calls, zero unbounded",
+    "god_files": "exit 0 - PASS: 8273 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Nothing at or before 52c5d52da6 was judged (another session holds it).",
+    "Route admission (which callers pass the guards on POST /auth/roles/permissions/check) is outside this delta and was not judged.",
+    "No type check: no product or test file is changed on this branch.",
+    "Only the named spec file was run."
+  ],
+  "owner_questions": []
+}

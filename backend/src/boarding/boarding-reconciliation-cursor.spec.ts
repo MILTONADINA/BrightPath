@@ -60,7 +60,7 @@ function world(observations: FakeRow[], leaves: FakeRow[]) {
     const { leave_end: _end, students: _school, ...rest } = where;
     return rest;
   };
-  const prisma = applyCallerCursorScope({
+  const prisma: PrismaService = applyCallerCursorScope({
     boarding_placement_assignments: {
       findMany: async () => [
         {
@@ -100,7 +100,7 @@ function world(observations: FakeRow[], leaves: FakeRow[]) {
     },
     boarding_departures: { findMany: async () => [] },
     boarding_reconciliation_resolutions: { findMany: async () => [] },
-  }) as never as PrismaService;
+  }) as never;
   return {
     move: (learner: string) => placed.delete(learner),
     list: (after?: string) =>

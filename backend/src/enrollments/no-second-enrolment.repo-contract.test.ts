@@ -1,9 +1,13 @@
 /**
  * Feature 96 FR-017/FR-018: a learner the membership store holds is never
  * enrolled a second time through the stored legacy table, and capacity counts
- * the placed members. Whole migration chain; the batch route runs over HTTP
- * through the real capability guard with access_grants rows. Authentication is
- * a fixture guard.
+ * the placed members. Whole migration chain; the roster batch route runs over
+ * HTTP through the real capability guard with access_grants rows.
+ * Authentication is a fixture guard.
+ *
+ * The roster batch route is learner-only and writes no enrolment. Its
+ * stored-enrolment committer is reached by no route today, so it is driven
+ * directly, on batch rows the route itself wrote.
  */
 import { randomUUID } from 'node:crypto';
 import { type ExecutionContext, type INestApplication } from '@nestjs/common';
@@ -13,6 +17,8 @@ import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { EnrolmentPolicyController } from '../enrolment-create/enrolment-policy.controller';
+import { EnrolmentPolicyService } from '../enrolment-create/enrolment-policy.service';
 import {
   publishLink,
   seedCohort,
@@ -35,6 +41,7 @@ import { batchWithdrawActiveEnrollments } from './enrollment-batch-withdraw.help
 import { bulkEnrollRows } from './enrollment-bulk-enroll.helper';
 import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
+import { commitLearnerBatchItem } from './learner-batch/learner-batch-item-commit.helper';
 import { LearnerBatchController } from './learner-batch/learner-batch.controller';
 import { LearnerBatchService } from './learner-batch/learner-batch.service';
 
@@ -53,9 +60,11 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     prisma = db.prisma;
     audit = new AuditService(prisma);
     const module = await Test.createTestingModule({
-      controllers: [LearnerBatchController],
+      controllers: [LearnerBatchController, EnrolmentPolicyController],
       providers: [
         LearnerBatchService,
+        EnrolmentPolicyService,
+        AuditService,
         { provide: PrismaService, useValue: prisma },
       ],
     })
@@ -148,60 +157,136 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     tenant_id: s.tenantId,
   });
 
-  /** Create and commit a roster batch over HTTP; the outcome per learner. */
-  async function batch(w: World, learners: string[]) {
+  const signedIn = (w: World) => {
     session = {
       sub: w.actorId,
       tenant_id: w.s.tenantId,
       email: 'admin@example.test',
     };
+  };
+  const post = (path: string, body: object) =>
+    request(app.getHttpServer()).post(path).send(body);
+
+  /** Publish the school's prerequisite policy, which a commit requires. */
+  async function publishPolicy(w: World) {
+    signedIn(w);
+    const draft = await post('/enrolment-prerequisite-policies', {
+      organization_id: w.s.schoolId,
+      prerequisite_kinds: ['EXISTING_LEARNER'],
+      intent_id: randomUUID(),
+    });
+    expect(draft.status).toBe(201);
+    const published = await post(
+      `/enrolment-prerequisite-policies/${draft.body.id}/publish`,
+      { organization_id: w.s.schoolId, intent_id: randomUUID() },
+    );
+    expect(published.body.status).toBe('published');
+  }
+
+  /** A roster batch of these learners, validated over HTTP. */
+  async function validated(w: World, learners: string[]) {
+    signedIn(w);
     const rows = await prisma.students.findMany({
       where: { id: { in: learners } },
       select: { id: true, admission_number: true },
     });
     const numberOf = new Map(rows.map((r) => [r.id, r.admission_number]));
     const intent_id = randomUUID();
-    const created = await request(app.getHttpServer())
-      .post('/enrollments/batches')
-      .send({
-        intent_id,
-        organization_id: w.s.schoolId,
-        academic_year_id: w.s.yearId,
-        items: learners.map((id) => ({
-          learner_number: numberOf.get(id),
-          first_name: 'Learner',
-          last_name: 'Batch',
-          grade_level_id: w.s.gradeLevelId,
-          class_section_id: w.s.sectionId,
-          status: 'enrolled',
-        })),
-      });
+    const created = await post('/enrollments/batches', {
+      intent_id,
+      organization_id: w.s.schoolId,
+      academic_year_id: w.s.yearId,
+      items: learners.map((id) => ({
+        learner_number: numberOf.get(id),
+        first_name: 'Learner',
+        last_name: 'Batch',
+        grade_level_id: w.s.gradeLevelId,
+        class_section_id: w.s.sectionId,
+        status: 'enrolled',
+      })),
+    });
     expect(created.status).toBe(201);
-    const found = await prisma.learner_batches.findFirstOrThrow({
+    const batch = await prisma.learner_batches.findFirstOrThrow({
       where: { tenant_id: w.s.tenantId, intent_id },
       select: { id: true },
     });
-    const committed = await request(app.getHttpServer())
-      .post(`/enrollments/batches/${found.id}/commit`)
-      .send({ intent_id });
-    expect(committed.status).toBe(200);
+    return {
+      batchId: batch.id,
+      intent_id,
+      numbers: learners.map((id) => numberOf.get(id)),
+    };
+  }
+
+  /** Run the stored-enrolment committer on each item; outcome per learner. */
+  async function decide(w: World, learners: string[]) {
+    const { batchId, numbers } = await validated(w, learners);
+    const leaseOwner = randomUUID();
+    await prisma.learner_batches.update({
+      where: { id: batchId },
+      data: {
+        state: 'processing',
+        lease_owner: leaseOwner,
+        lease_expires_at: new Date(Date.now() + 600_000),
+      },
+    });
+    await prisma.learner_batch_items.updateMany({
+      where: { batch_id: batchId },
+      data: {
+        class_section_id: w.s.sectionId,
+        grade_level_id: w.s.gradeLevelId,
+      },
+    });
+    const pending = await prisma.learner_batch_items.findMany({
+      where: { batch_id: batchId },
+      select: { item_index: true },
+      orderBy: { item_index: 'asc' },
+    });
+    for (const { item_index } of pending) {
+      await prisma.$transaction((tx) =>
+        commitLearnerBatchItem(
+          tx,
+          {
+            tenantId: w.s.tenantId,
+            organizationId: w.s.schoolId,
+            academicYearId: w.s.yearId,
+            batchId,
+            leaseOwner,
+            actorId: w.actorId,
+            enrollmentDate: new Date(),
+          },
+          item_index,
+        ),
+      );
+    }
     const items = await prisma.learner_batch_items.findMany({
-      where: { batch_id: found.id },
+      where: { batch_id: batchId },
       select: { learner_number: true, outcome: true, error_code: true },
     });
-    return learners.map((id) => {
-      const item = items.find((i) => i.learner_number === numberOf.get(id));
+    return numbers.map((number) => {
+      const item = items.find((i) => i.learner_number === number);
       return [item?.outcome, item?.error_code];
     });
   }
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: the batch route refuses a placed learner and a withdrawn one, and enrols a free one', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-017: the roster batch route writes no stored enrolment for a placed learner', async () => {
+    const w = await world();
+    await publishPolicy(w);
+    const p = await placed(w);
+    const batch = await validated(w, [p.learner]);
+    const committed = await post(`/enrollments/batches/${batch.batchId}/commit`, {
+      intent_id: batch.intent_id,
+    });
+    expect(committed.status).toBe(200);
+    await expect(stored(p.learner)).resolves.toBe(0);
+  });
+
+  it('BP-ENROLMENT-CREATE-001 FR-017: the batch committer refuses a placed learner and a withdrawn one, and enrols a free one', async () => {
     const w = await world();
     const p = await placed(w);
     const gone = await withdrawn(w);
     const other = await free(w);
     await expect(
-      batch(w, [p.learner, gone.learner, other]),
+      decide(w, [p.learner, gone.learner, other]),
     ).resolves.toEqual([
       ['conflicted', EXISTS],
       ['conflicted', EXISTS],
@@ -211,18 +296,18 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     await expect(stored(gone.learner)).resolves.toBe(1);
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: the batch route counts placed members and not the old row of a withdrawn learner', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-017: the batch committer counts placed members and not the old row of a withdrawn learner', async () => {
     const full = await world();
     await placed(full);
     await capacity(full.s, 1);
-    await expect(batch(full, [await free(full)])).resolves.toEqual([
+    await expect(decide(full, [await free(full)])).resolves.toEqual([
       ['rejected', FULL],
     ]);
 
     const emptied = await world();
     await withdrawn(emptied);
     await capacity(emptied.s, 1);
-    await expect(batch(emptied, [await free(emptied)])).resolves.toEqual([
+    await expect(decide(emptied, [await free(emptied)])).resolves.toEqual([
       ['committed', null],
     ]);
   });

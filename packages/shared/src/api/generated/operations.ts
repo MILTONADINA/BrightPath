@@ -9255,31 +9255,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/video/webhooks/{accountRef}',
     tags: ['Integrations - Video'],
   },
-  LocalePolicyLegalHoldController_draft: {
-    method: 'POST',
-    path: '/api/v1/privacy/legal-holds/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_drafts: {
-    method: 'GET',
-    path: '/api/v1/privacy/legal-holds/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_lift: {
-    method: 'POST',
-    path: '/api/v1/privacy/legal-holds/{id}/lift',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_list: {
-    method: 'GET',
-    path: '/api/v1/privacy/legal-holds',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyLegalHoldController_publish: {
-    method: 'POST',
-    path: '/api/v1/privacy/legal-holds/drafts/{id}/publish',
-    tags: ['Locale Policy'],
-  },
   LocalePolicyLevelStructureController_create: {
     method: 'POST',
     path: '/api/v1/academic/level-structures',
@@ -13356,21 +13331,6 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/students/{id}/transcript-info',
     tags: ['Students'],
-  },
-  SubjectCatalogueController_draft: {
-    method: 'POST',
-    path: '/api/v1/subject-catalogue/drafts',
-    tags: ['Subject catalogue'],
-  },
-  SubjectCatalogueController_list: {
-    method: 'GET',
-    path: '/api/v1/subject-catalogue/drafts',
-    tags: ['Subject catalogue'],
-  },
-  SubjectCatalogueController_publish: {
-    method: 'POST',
-    path: '/api/v1/subject-catalogue/drafts/{draftId}/publish',
-    tags: ['Subject catalogue'],
   },
   SubjectsAdminController_create: {
     method: 'POST',

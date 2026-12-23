@@ -179,7 +179,6 @@ import 'package:brightpath_api/src/api/staff_leave_api.dart';
 import 'package:brightpath_api/src/api/staff_work_and_leave_api.dart';
 import 'package:brightpath_api/src/api/storage_api.dart';
 import 'package:brightpath_api/src/api/students_api.dart';
-import 'package:brightpath_api/src/api/subject_catalogue_api.dart';
 import 'package:brightpath_api/src/api/subjects_api.dart';
 import 'package:brightpath_api/src/api/subscription_api.dart';
 import 'package:brightpath_api/src/api/support_api.dart';
@@ -1288,12 +1287,6 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   StudentsApi getStudentsApi() {
     return StudentsApi(dio, serializers);
-  }
-
-  /// Get SubjectCatalogueApi instance, base route and serializer can be overridden by a given but be careful,
-  /// by doing that all interceptors will not be executed
-  SubjectCatalogueApi getSubjectCatalogueApi() {
-    return SubjectCatalogueApi(dio, serializers);
   }
 
   /// Get SubjectsApi instance, base route and serializer can be overridden by a given but be careful,

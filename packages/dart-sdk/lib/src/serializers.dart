@@ -1676,7 +1676,6 @@ import 'package:brightpath_api/src/model/domain_persistence_tenant_lifecycle_vie
 import 'package:brightpath_api/src/model/draft_academic_programme_dto.dart';
 import 'package:brightpath_api/src/model/draft_scan_result_dto.dart';
 import 'package:brightpath_api/src/model/draft_selection_dto.dart';
-import 'package:brightpath_api/src/model/draft_subject_catalogue_dto.dart';
 import 'package:brightpath_api/src/model/dunning_settings_dto.dart';
 import 'package:brightpath_api/src/model/durable_process_activation_receipt_dto.dart';
 import 'package:brightpath_api/src/model/durable_process_activation_summary_dto.dart';
@@ -2827,19 +2826,9 @@ import 'package:brightpath_api/src/model/lms_video_webhook_rejected_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_archive_subject_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_create_level_structure_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_create_subject_dto.dart';
-import 'package:brightpath_api/src/model/locale_policy_draft_legal_hold_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_erasure_action_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_erasure_work_item_dto.dart';
-import 'package:brightpath_api/src/model/locale_policy_intent_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_jurisdiction_dto.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_controller_draft201_response.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_controller_drafts200_response.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_controller_list200_response.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_controller_publish201_response.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_draft_dto.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_draft_page_dto.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_dto.dart';
-import 'package:brightpath_api/src/model/locale_policy_legal_hold_page_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_input_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_create201_response.dart';
@@ -2848,7 +2837,6 @@ import 'package:brightpath_api/src/model/locale_policy_level_structure_controlle
 import 'package:brightpath_api/src/model/locale_policy_level_structure_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_in_force_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_page_dto.dart';
-import 'package:brightpath_api/src/model/locale_policy_lift_legal_hold_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_open_rights_case_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_rights_case_dto.dart';
@@ -4074,15 +4062,6 @@ import 'package:brightpath_api/src/model/students_profile_controller_get_counsel
 import 'package:brightpath_api/src/model/students_records_controller_get_achievements200_response.dart';
 import 'package:brightpath_api/src/model/students_records_controller_get_certificates200_response.dart';
 import 'package:brightpath_api/src/model/students_transcript_controller_get_history200_response.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_controller_draft201_response.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_controller_list200_response.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_controller_publish201_response.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_draft_response_dto.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_list_item_dto.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_page_dto.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_page_meta_dto.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_school_dto.dart';
-import 'package:brightpath_api/src/model/subject_catalogue_version_response_dto.dart';
 import 'package:brightpath_api/src/model/submit_practice_test_result_dto.dart';
 import 'package:brightpath_api/src/model/submit_recruitment_application_dto.dart';
 import 'package:brightpath_api/src/model/submit_roll_call_dto.dart';
@@ -6960,7 +6939,6 @@ part 'serializers.g.dart';
   DraftAcademicProgrammeDto,
   DraftScanResultDto,
   DraftSelectionDto,
-  DraftSubjectCatalogueDto,
   DunningSettingsDto,
   DurableProcessActivationReceiptDto,
   DurableProcessActivationSummaryDto,
@@ -8111,19 +8089,9 @@ part 'serializers.g.dart';
   LocalePolicyArchiveSubjectDto,
   LocalePolicyCreateLevelStructureDto,
   LocalePolicyCreateSubjectDto,
-  LocalePolicyDraftLegalHoldDto,
   LocalePolicyErasureActionDto,
   LocalePolicyErasureWorkItemDto,
-  LocalePolicyIntentDto,
   LocalePolicyJurisdictionDto,
-  LocalePolicyLegalHoldControllerDraft201Response,
-  LocalePolicyLegalHoldControllerDrafts200Response,
-  LocalePolicyLegalHoldControllerList200Response,
-  LocalePolicyLegalHoldControllerPublish201Response,
-  LocalePolicyLegalHoldDraftDto,
-  LocalePolicyLegalHoldDraftPageDto,
-  LocalePolicyLegalHoldDto,
-  LocalePolicyLegalHoldPageDto,
   LocalePolicyLevelDto,
   LocalePolicyLevelInputDto,
   LocalePolicyLevelStructureControllerCreate201Response,
@@ -8132,7 +8100,6 @@ part 'serializers.g.dart';
   LocalePolicyLevelStructureDto,
   LocalePolicyLevelStructureInForceDto,
   LocalePolicyLevelStructurePageDto,
-  LocalePolicyLiftLegalHoldDto,
   LocalePolicyOpenRightsCaseDto,
   LocalePolicyPageMetaDto,
   LocalePolicyRightsCaseDto,
@@ -9358,15 +9325,6 @@ part 'serializers.g.dart';
   StudentsRecordsControllerGetAchievements200Response,
   StudentsRecordsControllerGetCertificates200Response,
   StudentsTranscriptControllerGetHistory200Response,
-  SubjectCatalogueControllerDraft201Response,
-  SubjectCatalogueControllerList200Response,
-  SubjectCatalogueControllerPublish201Response,
-  SubjectCatalogueDraftResponseDto,
-  SubjectCatalogueListItemDto,
-  SubjectCataloguePageDto,
-  SubjectCataloguePageMetaDto,
-  SubjectCatalogueSchoolDto,
-  SubjectCatalogueVersionResponseDto,
   SubmitPracticeTestResultDto,
   SubmitRecruitmentApplicationDto,
   SubmitRollCallDto,

@@ -75,6 +75,9 @@ function table(rows: Row[]) {
       .slice(0, args.take ?? rows.length);
   return {
     rows,
+    count: jest.fn((args: { where?: Row }) =>
+      Promise.resolve(pick({ where: args.where }).length),
+    ),
     findMany: jest.fn((args: { where?: Row; take?: number }) =>
       Promise.resolve(pick(args)),
     ),

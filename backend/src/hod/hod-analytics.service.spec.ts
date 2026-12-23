@@ -172,7 +172,13 @@ describe('HodAnalyticsService', () => {
         tenant_id: expect.any(String),
         deleted_at: null,
         OR: [
-          { organization_id: { in: ['school-1'] } },
+          {
+            organization_id: 'school-1',
+            OR: [
+              { class_section_id: null },
+              { classes: { organization_id: 'school-1' } },
+            ],
+          },
           {
             organization_id: null,
             classes: { organization_id: { in: ['school-1'] } },

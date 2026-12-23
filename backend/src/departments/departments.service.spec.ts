@@ -643,7 +643,13 @@ describe('DepartmentsService', () => {
         where: {
           tenant_id: 'tenant-1',
           OR: [
-            { organization_id: IN_SCOPE },
+            {
+              organization_id: 'school-1',
+              OR: [
+                { class_section_id: null },
+                { classes: { organization_id: 'school-1' } },
+              ],
+            },
             { organization_id: null, classes: { organization_id: IN_SCOPE } },
           ],
           is_published: true,

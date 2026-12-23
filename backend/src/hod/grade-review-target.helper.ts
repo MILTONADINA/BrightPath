@@ -145,7 +145,7 @@ export function assertAssessmentReviewable(
   assessmentId: string,
   reviewer: GradeReviewer,
   options: AssessmentReviewOptions = {},
-): Promise<void> {
+): Promise<string[]> {
   return assertAssessmentsReviewable(
     prisma,
     tenantId,
@@ -169,7 +169,7 @@ export async function assertAssessmentsReviewable(
   assessmentIds: readonly string[],
   reviewer: GradeReviewer,
   options: AssessmentReviewOptions & { notFound: () => Error },
-): Promise<void> {
+): Promise<string[]> {
   const ids = [...new Set(assessmentIds)];
   const schools = await requireGradeReviewSchools(
     prisma,
@@ -191,7 +191,23 @@ export async function assertAssessmentsReviewable(
     logGradeReviewDenial('uncovered_department');
     throw options.notFound();
   }
-  if (options.allowAuthor) return;
+  // The acts write grades, so every live grade must be one of these schools'.
+  const live = {
+    tenant_id: tenantId,
+    assessment_id: { in: ids },
+    deleted_at: null,
+  };
+  const [all, held] = await Promise.all([
+    prisma.grades.count({ where: live }),
+    prisma.grades.count({
+      where: { ...live, AND: [gradeAtSchools(schools)] },
+    }),
+  ]);
+  if (all !== held) {
+    logGradeReviewDenial('uncovered_department');
+    throw options.notFound();
+  }
+  if (options.allowAuthor) return schools;
   const own = await prisma.grades.findFirst({
     where: {
       tenant_id: tenantId,
@@ -202,4 +218,5 @@ export async function assertAssessmentsReviewable(
     select: { id: true },
   });
   if (own) throw gradeReviewRefusal('self_review');
+  return schools;
 }

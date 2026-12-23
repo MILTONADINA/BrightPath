@@ -21,12 +21,29 @@ export function gradeAtSchools(
   };
 }
 
-/** The same rule for an assessment (`class_section_id` names a class). */
+/**
+ * The same rule for an assessment (`class_section_id` names a class). Its
+ * stored school and the school of a linked class must agree, per school: a row
+ * whose two disagree is read by none.
+ */
 export function assessmentAtSchools(
   schools: readonly string[],
 ): Prisma.assessmentsWhereInput {
-  const at = { organization_id: { in: [...schools] } };
-  return { OR: [at, { organization_id: null, classes: at }] };
+  return {
+    OR: [
+      ...schools.map((school) => ({
+        organization_id: school,
+        OR: [
+          { class_section_id: null },
+          { classes: { organization_id: school } },
+        ],
+      })),
+      {
+        organization_id: null,
+        classes: { organization_id: { in: [...schools] } },
+      },
+    ],
+  };
 }
 
 /** The school of a grade read with its class; undefined when it has none. */

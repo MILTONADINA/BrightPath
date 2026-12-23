@@ -131,9 +131,7 @@ describe('department membership routes', () => {
     expect(service.draft).toHaveBeenCalledWith(who, body);
     expect(service.publish).toHaveBeenCalledWith(who, uuid(501), body);
     expect(service.list).toHaveBeenCalledWith(who, { school_id: W.schoolA });
-    expect(() => controller.list(body, {})).toThrow(
-      ForbiddenException,
-    );
+    expect(() => controller.list(body, {})).toThrow(ForbiddenException);
   });
 
   it('SR-AC3 the departments module serves the readers that see governed memberships', async () => {

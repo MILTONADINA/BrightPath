@@ -19,10 +19,7 @@ import { ProjectedResponse } from '../../common/validation/response-projection';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { DepartmentMembershipDraftDto } from './department-membership.dto';
 import { DepartmentMembershipService } from './department-membership.service';
-import {
-  requireActor,
-  type ActorRequest,
-} from './school-record-actor.helper';
+import { requireActor, type ActorRequest } from './school-record-actor.helper';
 import {
   SchoolRecordListQueryDto,
   SchoolRecordPageDto,

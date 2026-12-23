@@ -9,6 +9,7 @@
  * predicate open. Every store row has a sibling school's and another tenant's
  * twin, so a dropped school or tenant predicate changes the answer.
  */
+import type { Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -44,7 +45,7 @@ import {
   liveSnapshotPrisma,
   outcome,
   requireGuard,
-  requireHandler,
+  SESSION_ID,
   sessionRequest,
   type Extra,
   type Prover,
@@ -84,7 +85,18 @@ const TARGET_ID: Record<Target, string> = {
 };
 type Store = ReturnType<typeof deliveryStore>;
 
-function world(seed: (rows: Record<string, Rec[]>) => void) {
+/** The route must still be served by the handler this row proves. */
+function requireServed(
+  route: CompiledRoute,
+  controller: Type<object>,
+  method: string,
+): void {
+  if (route.controller !== controller || route.handler.name !== method)
+    throw new Error(`${route.binding}: the proven handler no longer serves it`);
+}
+
+/** One client per row: a database double is heavy, its rows are reseeded. */
+function world(store: Store, seed: (rows: Record<string, Rec[]>) => void) {
   const rows: Record<string, Rec[]> = {
     issues: [],
     links: [],
@@ -99,7 +111,8 @@ function world(seed: (rows: Record<string, Rec[]>) => void) {
     })),
   };
   seed(rows);
-  const store = deliveryStore(rows);
+  for (const [name, table] of Object.entries(store))
+    if (Array.isArray(table)) table.splice(0, table.length, ...rows[name]);
   const roles: Rec[] = [
     {
       user_id: PRINCIPAL_A1,
@@ -123,7 +136,7 @@ function world(seed: (rows: Record<string, Rec[]>) => void) {
 type World = ReturnType<typeof world>;
 
 interface Case {
-  readonly controller: CompiledRoute['controller'];
+  readonly controller: Type<object>;
   readonly method: string;
   readonly seed: (rows: Record<string, Rec[]>) => void;
   /** The handler arguments after the request. */
@@ -314,15 +327,13 @@ const CASES: Readonly<Record<string, Case>> = {
 
 const reflector = new Reflector();
 /** The shipped role lists are empty: this is the only thing a test role changes. */
-const withTestRole: Pick<Reflector, 'getAllAndOverride'> = {
-  getAllAndOverride: ((key: string, targets: never) =>
-    key === ROLES_KEY
-      ? [ROLE]
-      : reflector.getAllAndOverride(
-          key,
-          targets,
-        )) as Reflector['getAllAndOverride'],
-};
+const withTestRole = Object.assign(new Reflector(), {
+  getAllAndOverride: (
+    key: string,
+    targets: Parameters<Reflector['getAll']>[1],
+  ): unknown =>
+    key === ROLES_KEY ? [ROLE] : reflector.getAllAndOverride(key, targets),
+});
 
 async function call(
   route: CompiledRoute,
@@ -342,7 +353,7 @@ async function call(
     sessions,
     shippedRoles ? [] : [{ provide: Reflector, useValue: withTestRole }],
   );
-  const controller = await fromModule(row.controller as never, w.store.db, [
+  const controller = await fromModule(row.controller, w.store.db, [
     ReportCardDeliveryLifecycleService,
     ReportCardDeliveryReadService,
     {
@@ -357,9 +368,15 @@ async function call(
     who === 'impersonated'
       ? IMPERSONATED
       : who === 'sibling'
-        ? { user: { sub: SIBLING, tenant_id: TENANT_A } }
+        ? { user: { sub: SIBLING, tenant_id: TENANT_A, sessionId: SESSION_ID } }
         : who === 'foreignTenant'
-          ? { user: { sub: PRINCIPAL_A1, tenant_id: TENANT_B } }
+          ? {
+              user: {
+                sub: PRINCIPAL_A1,
+                tenant_id: TENANT_B,
+                sessionId: SESSION_ID,
+              },
+            }
           : {};
   const request = sessionRequest(route, extra);
   let result: unknown;
@@ -378,7 +395,45 @@ async function call(
 
 const DISABLED = `404 ${ErrorCode.RELEASE_OPERATION_DISABLED}`;
 
-const EXPECTED: Record<string, Record<string, string>> = {};
+const NOT_FOUND = '404 RECORD_BOUNDARY.RECORD.NOT_FOUND';
+const A1 = 'ADMIT:A:A1';
+
+/** Admitted at A1, refused once the caller's role row is gone. */
+const held = (admitted: string, rest: Record<string, string>) => ({
+  positive: admitted,
+  foreignTenant: NOT_FOUND,
+  // RolesGuard reads `sub` only: it decides for the impersonated subject.
+  impersonated: admitted,
+  beforeRevocation: admitted,
+  afterRevocation: '403',
+  ...rest,
+});
+const OTHER_RECORDS = {
+  siblingRecord: NOT_FOUND,
+  foreignRecord: NOT_FOUND,
+};
+const listedRows = held('ADMIT:own', { sibling: 'ADMIT:sibling' });
+const decided = held(A1, {
+  sibling: NOT_FOUND,
+  ownWork: '403',
+  notNamed: '403',
+  ...OTHER_RECORDS,
+});
+
+const EXPECTED: Record<string, Record<string, string>> = {
+  // The sibling school already holds this intent id for another request.
+  'reportcard.delivery.policy.draft.create': held(A1, {
+    sibling: '409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+  }),
+  'reportcard.delivery.policy.draft.read': listedRows,
+  'reportcard.delivery.policy.publish': decided,
+  'reportcard.delivery.policy.version.read': listedRows,
+  'reportcard.delivery.observation.record': decided,
+  'reportcard.delivery.observation.read': held('ADMIT:own', {
+    sibling: NOT_FOUND,
+    ...OTHER_RECORDS,
+  }),
+};
 
 /** The scenarios of one delivery row. */
 export const proveReportCardDelivery: Prover = async (route) => {
@@ -389,8 +444,9 @@ export const proveReportCardDelivery: Prover = async (route) => {
   if (!operationId || !row)
     throw new Error(`${route.binding}: no delivery case`);
   requireGuard(route, RolesGuard);
-  requireHandler(route, row.controller as never, row.method as never);
-  const fresh = () => world(row.seed);
+  requireServed(route, row.controller, row.method);
+  const store = deliveryStore();
+  const fresh = () => world(store, row.seed);
   const run = (w: World, who: Who = 'me', target: Target = 'own') =>
     call(route, row, w, who, target);
   const actual: Record<string, string> = {
@@ -420,7 +476,6 @@ export const proveReportCardDelivery: Prover = async (route) => {
   } finally {
     open.mockRestore();
   }
-  process.stdout.write("PROBE " + JSON.stringify([operationId, actual]) + "\n");
   return {
     actual,
     expected: {
@@ -435,13 +490,10 @@ export const proveReportCardDelivery: Prover = async (route) => {
  * The two routes that refuse everyone: the handler answers before any read or
  * write (the double holds no table, so a query would throw), whoever asks.
  */
-function refusesEveryone(
-  controller: CompiledRoute['controller'],
-  method: string,
-): Prover {
+function refusesEveryone(controller: Type<object>, method: string): Prover {
   return async (route) => {
-    requireHandler(route, controller as never, method as never);
-    const built = await fromModule(controller as never, {}, [
+    requireServed(route, controller, method);
+    const built = await fromModule(controller, {}, [
       OfflineBoundariesHelper,
       SyncRetainedReportService,
     ]);

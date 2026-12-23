@@ -4,16 +4,29 @@
  * services, over a store that applies the where the backend sends. Every list
  * is seeded with a sibling school's row and with another tenant's row under the
  * SAME school id, so a dropped school or tenant predicate changes the answer.
- * The shipped grant, appointment and pipeline sources grant nothing: each row
- * proves that refusal, then binds a test source to those ports only.
+ * Who is a named approver or collector is answered by the SHIPPED binding, the
+ * real NamedApproverService over the approver-grant store of its own specs. The
+ * capability, appointment and pipeline sources ship unbound: each row proves
+ * that refusal, then binds a test source to those ports only.
  */
 import type { Provider, Type } from '@nestjs/common';
+import { approverOperation } from '../../approver-grants/approver-families';
+import { world as approverStore } from '../../approver-grants/approver-grants.spec-helper';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
+import {
+  ABSENT_OPERATION_EVIDENCE_PIPELINE,
+  operationEvidenceCollectorsFrom,
+} from '../../audit/operation-evidence-collectors.helper';
 import { OperationEvidencePublicationReader } from '../../audit/operation-evidence-publication-reader.service';
 import { OperationEvidencePublicationService } from '../../audit/operation-evidence-publication.service';
 import { OperationEvidencePublicationsController } from '../../audit/operation-evidence-publications.controller';
 import { OPERATION_EVIDENCE_COLLECTORS } from '../../audit/operation-evidence-publication.helper';
 import { artifactDigest } from '../../audit/api-provider-observability.helper';
 import { FacilitySafetyDecisionsController } from '../../security-ops/facility-safety-decisions.controller';
+import {
+  roundApproversFrom,
+  schoolApproversFrom,
+} from '../../security-ops/security-approver-bindings.helper';
 import { SecurityActorService } from '../../security-ops/security-actor.service';
 import { SecurityEntryProceduresController } from '../../security-ops/security-entry-procedures.controller';
 import { SecurityGovernedController } from '../../security-ops/security-governed.controller';
@@ -47,11 +60,11 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { asPrisma } from '../testing/prisma-double.spec-helper';
 import {
   fromModule,
   outcome,
   requireGuard,
-  requireHandler,
   SESSION_ID,
   type Prover,
 } from './G3.3.row-kit.spec-helper';
@@ -65,6 +78,8 @@ const SIBLING = '00000000-0000-4000-8000-00000000c0a2';
 const SIBLING_COLLEAGUE = '00000000-0000-4000-8000-00000000c0b2';
 /** A third principal of A1: the officer a reassignment moves the round to. */
 const RELIEF = '00000000-0000-4000-8000-00000000c012';
+/** A person of another tenant whose profile names the same school id. */
+const OUTSIDER = '00000000-0000-4000-8000-00000000c0f1';
 const id = (n: number) =>
   `00000000-0000-4000-8000-0000000b${String(n).padStart(4, '0')}`;
 const OWN = id(1);
@@ -107,31 +122,108 @@ function userOf(who: Who) {
   };
 }
 
-/** The store and the three sources a school would name people in. */
-function world() {
+const FAMILIES = [
+  'security.entry_procedures',
+  'security.retention_policy',
+  'security.round_assignments',
+  'operation_evidence_collection',
+];
+/** Tables the approver checks and the actor resolution read, in one store. */
+const APPROVER_TABLES = new Set<string | symbol>([
+  'profiles',
+  'organizations',
+  'user_roles',
+  'access_grants',
+  'access_grant_revocations',
+  'access_grant_events',
+  'access_duty_conflicts',
+  'platform_grant_revocations',
+  '$queryRaw',
+  '$executeRaw',
+]);
+
+/** Where the acting principal is nominated: nowhere means a shipped school. */
+type Nomination = 'own' | 'none' | 'sibling' | 'foreignTenant';
+
+/**
+ * The records store beside the approver-grant store. `capable` says whether the
+ * acting principal also holds the capability grants and the appointment.
+ */
+function world(capable: boolean, nomination: Nomination = 'own') {
   const db = new GovernedFakeDb();
-  for (const [profile, school] of [
+  const people = approverStore();
+  const rows = (name: 'profiles' | 'organizations' | 'user_roles') =>
+    people.db[name].rows as Rec[];
+  const members: readonly (readonly [string, string])[] = [
     [PRINCIPAL_A1, LEAF_A1],
     [COLLEAGUE, LEAF_A1],
+    [RELIEF, LEAF_A1],
     [SIBLING, LEAF_A2],
     [SIBLING_COLLEAGUE, LEAF_A2],
-    [RELIEF, LEAF_A1],
-  ])
-    db.seed('profiles', {
-      id: profile,
+  ];
+  rows('profiles').splice(0);
+  rows('user_roles').splice(0);
+  rows('organizations').splice(0);
+  for (const [person, school] of members) {
+    rows('profiles').push({
+      id: person,
+      tenant_id: TENANT_A,
+      organization_id: school,
+      status: 'active',
+    });
+    rows('user_roles').push({
+      id: person,
+      user_id: person,
       tenant_id: TENANT_A,
       organization_id: school,
     });
-  const held = new Set([
-    `${LEAF_A1}:${PRINCIPAL_A1}`,
-    `${LEAF_A2}:${SIBLING}`,
-  ]);
-  const granted = new Set([PRINCIPAL_A1, SIBLING]);
+  }
+  rows('profiles').push({
+    id: OUTSIDER,
+    tenant_id: TENANT_B,
+    organization_id: LEAF_A1,
+    status: 'active',
+  });
+  for (const school of [LEAF_A1, LEAF_A2])
+    rows('organizations').push({
+      id: school,
+      tenant_id: TENANT_A,
+      type: 'school',
+      is_active: true,
+    });
+  const name = (person: string, tenant: string, school: string) =>
+    FAMILIES.map(
+      (family) =>
+        people.nominated({
+          tenant_id: tenant,
+          organization_id: school,
+          principal_id: person,
+          granted_by: COLLEAGUE,
+          operations: [approverOperation(family)],
+        }).id,
+    );
+  name(SIBLING, TENANT_A, LEAF_A2);
+  const mine =
+    nomination === 'none'
+      ? []
+      : nomination === 'sibling'
+        ? name(PRINCIPAL_A1, TENANT_A, LEAF_A2)
+        : name(
+            PRINCIPAL_A1,
+            nomination === 'foreignTenant' ? TENANT_B : TENANT_A,
+            LEAF_A1,
+          );
+  const appointed = new Set([`${LEAF_A2}:${SIBLING}`]);
+  const granted = new Set([SIBLING]);
+  if (capable) {
+    appointed.add(`${LEAF_A1}:${PRINCIPAL_A1}`);
+    granted.add(PRINCIPAL_A1);
+  }
   // Transactions run on this store: nothing here needs rollback or a lock.
   const prisma: object = new Proxy(db.client, {
     get(target, property) {
-      if (property === '$executeRaw' || property === '$queryRaw')
-        return () => Promise.resolve([]);
+      if (APPROVER_TABLES.has(property))
+        return Reflect.get(people.db, property) as unknown;
       if (property === '$transaction')
         return (work: (tx: unknown) => unknown) =>
           Promise.resolve(work(prisma));
@@ -141,35 +233,41 @@ function world() {
   return {
     db,
     prisma,
-    held,
+    appointed,
     granted,
     revoke() {
-      held.delete(`${LEAF_A1}:${PRINCIPAL_A1}`);
+      appointed.delete(`${LEAF_A1}:${PRINCIPAL_A1}`);
       granted.delete(PRINCIPAL_A1);
+      for (const id of mine)
+        people.db.access_grant_revocations.rows.push({
+          tenant_id: TENANT_A,
+          organization_id: LEAF_A1,
+          grant_id: id,
+        });
     },
   };
 }
 type World = ReturnType<typeof world>;
 
-const ABSENT = () => {
-  throw new Error('not reached in a shipped runtime');
-};
-
-/** `shipped` binds what production binds: nobody named, nothing granted. */
-function ports(w: World, shipped: boolean): Provider[] {
-  const named = (school: string, _family: string, person: string) =>
-    Promise.resolve(!shipped && w.held.has(`${school}:${person}`));
-  const approvers = { isNamedApprover: named };
+/** `shipped` leaves unbound what production leaves unbound. */
+function ports(w: World, who: Who, shipped: boolean): Provider[] {
+  const named = new NamedApproverService(asPrisma(w.prisma), {
+    user: userOf(who),
+  });
   const binding = {
     treeHash: 'a'.repeat(40),
     catalogueDigest: 'b'.repeat(64),
     environment: 'local-test',
   };
-  const collectors = {
-    isNamedApprover: named,
-    currentBinding: () => (shipped ? ABSENT() : binding),
-    validateEvidence: () => Promise.resolve('passed'),
-  };
+  const collectors = operationEvidenceCollectorsFrom(
+    named,
+    shipped
+      ? ABSENT_OPERATION_EVIDENCE_PIPELINE
+      : {
+          currentBinding: () => binding,
+          validateEvidence: () => Promise.resolve('passed' as const),
+        },
+  );
   const grants = {
     grantedCapabilities: (tenantId: string, person: string) =>
       Promise.resolve(
@@ -185,7 +283,7 @@ function ports(w: World, shipped: boolean): Provider[] {
       operation: string,
     ) =>
       Promise.resolve(
-        w.held.has(`${actor.schoolId}:${actor.userId}`)
+        w.appointed.has(`${actor.schoolId}:${actor.userId}`)
           ? {
               tenantId: actor.tenantId,
               schoolId: actor.schoolId,
@@ -200,8 +298,8 @@ function ports(w: World, shipped: boolean): Provider[] {
       ),
   };
   return [
-    { provide: SCHOOL_APPROVERS, useValue: approvers },
-    { provide: SECURITY_ROUND_APPROVERS, useValue: approvers },
+    { provide: SCHOOL_APPROVERS, useValue: schoolApproversFrom(named) },
+    { provide: SECURITY_ROUND_APPROVERS, useValue: roundApproversFrom(named) },
     { provide: OPERATION_EVIDENCE_COLLECTORS, useValue: collectors },
     ...(shipped
       ? []
@@ -231,6 +329,10 @@ interface Case {
   /** What an admitted call touched: rows answered, or rows written. */
   readonly label: (result: unknown, db: GovernedFakeDb) => string;
   readonly targets?: readonly Target[];
+  /** The operation also needs a capability grant or a school appointment. */
+  readonly capable?: true;
+  /** A school-named person decides: a nomination elsewhere must not admit. */
+  readonly approver?: true;
 }
 
 /** The rows one admitted call answered, by the school and tenant they were seeded in. */
@@ -254,15 +356,19 @@ function seedScoped(db: GovernedFakeDb, table: string, row: Rec): void {
     db.seed(table, { id: rowId, ...scope, ...row });
 }
 
-/** Another scope already used this intent id: an unscoped replay would find it. */
+/**
+ * Another tenant already used this intent id: a replay read without the tenant
+ * predicate would find its row and answer a conflict. A sibling school cannot
+ * be seeded so: (tenant, intent) is unique.
+ */
 function seedForeignIntent(db: GovernedFakeDb, table: string): void {
-  for (const [rowId, scope] of SCOPES.slice(1))
-    db.seed(table, {
-      id: rowId,
-      ...scope,
-      intent_id: INTENT,
-      request_digest: 'another-request',
-    });
+  const [, foreign] = SCOPES[2];
+  db.seed(table, {
+    id: FOREIGN_ROW,
+    ...foreign,
+    intent_id: INTENT,
+    request_digest: 'another-request',
+  });
 }
 
 const paging = () => [{}];
@@ -339,8 +445,17 @@ const workOrders = (db: GovernedFakeDb) =>
     completed_by: COLLEAGUE,
   });
 
+/** Whose evidence is collected: a producer outside the school is refused. */
+function producerOf(target: Target, who: Who): string {
+  if (target === 'ownWork') return PRINCIPAL_A1;
+  if (target === 'siblingRecord') return SIBLING_COLLEAGUE;
+  if (target === 'foreignRecord') return OUTSIDER;
+  return who === 'sibling' ? SIBLING_COLLEAGUE : COLLEAGUE;
+}
+
 const CASES: Readonly<Record<string, Case>> = {
   'security.entry_procedure.draft.create': {
+    capable: true,
     seed: (db) => seedForeignIntent(db, 'security_entry_procedure_drafts'),
     args: () => [
       {
@@ -353,6 +468,7 @@ const CASES: Readonly<Record<string, Case>> = {
     label: written('security_entry_procedure_drafts'),
   },
   'security.entry_procedure.publish': {
+    approver: true,
     seed: draftRows('security_entry_procedure_drafts', {
       required_fields: [],
       retention_class: 'standard',
@@ -363,21 +479,25 @@ const CASES: Readonly<Record<string, Case>> = {
     targets: PUBLISH,
   },
   'security.entry_procedure.draft.read': {
+    approver: true,
     seed: draftRows('security_entry_procedure_drafts', {}),
     args: paging,
     label: listed,
   },
   'security.entry_procedure.version.read': {
+    approver: true,
     seed: versionRows('security_entry_procedures', {}),
     args: paging,
     label: listed,
   },
   'security.entry_procedure.in_force.read': {
+    approver: true,
     seed: versionRows('security_entry_procedures', {}),
     args: () => [],
     label: inForce('procedure'),
   },
   'security.retention_policy.draft.create': {
+    capable: true,
     seed: (db) => seedForeignIntent(db, 'security_retention_policy_drafts'),
     args: () => [
       {
@@ -390,6 +510,7 @@ const CASES: Readonly<Record<string, Case>> = {
     label: written('security_retention_policy_drafts'),
   },
   'security.retention_policy.publish': {
+    approver: true,
     seed: draftRows('security_retention_policy_drafts', {
       record_kind: 'visitor_entry',
       retention_class: 'standard',
@@ -400,11 +521,13 @@ const CASES: Readonly<Record<string, Case>> = {
     targets: PUBLISH,
   },
   'security.retention_policy.draft.read': {
+    approver: true,
     seed: draftRows('security_retention_policy_drafts', {}),
     args: paging,
     label: listed,
   },
   'security.retention_policy.version.read': {
+    approver: true,
     seed: versionRows('security_retention_policies', {
       record_kind: 'visitor_entry',
     }),
@@ -412,6 +535,7 @@ const CASES: Readonly<Record<string, Case>> = {
     label: listed,
   },
   'security.retention_policy.in_force.read': {
+    approver: true,
     seed: versionRows('security_retention_policies', {
       record_kind: 'visitor_entry',
     }),
@@ -419,6 +543,7 @@ const CASES: Readonly<Record<string, Case>> = {
     label: inForce('policy'),
   },
   'facility.workorder_type.publish': {
+    capable: true,
     // Another school and tenant already hold version 5 of this type.
     seed: (db) => {
       for (const [rowId, scope] of SCOPES.slice(1))
@@ -440,6 +565,7 @@ const CASES: Readonly<Record<string, Case>> = {
     label: written('facility_work_order_types'),
   },
   'facility.workorder_type.read': {
+    capable: true,
     seed: (db) =>
       seedScoped(db, 'facility_work_order_types', {
         type_code: 'repair',
@@ -450,6 +576,7 @@ const CASES: Readonly<Record<string, Case>> = {
     label: listed,
   },
   'facility.workorder.safety.record': {
+    capable: true,
     seed: (db) => {
       workOrders(db);
       db.seed('facility_work_orders', {
@@ -460,11 +587,15 @@ const CASES: Readonly<Record<string, Case>> = {
         completed_by: COLLEAGUE,
       });
     },
-    args: (target) => [TARGET_ID[target], { id: NEW_ID, decision: 'site_safe' }],
+    args: (target) => [
+      TARGET_ID[target],
+      { id: NEW_ID, decision: 'site_safe' },
+    ],
     label: written('facility_work_order_safety_decisions'),
     targets: PUBLISH,
   },
   'facility.workorder.safety.read': {
+    capable: true,
     seed: (db) => {
       workOrders(db);
       // One order id, three scopes of history: only the caller's may answer.
@@ -478,21 +609,25 @@ const CASES: Readonly<Record<string, Case>> = {
     targets: BY_ID,
   },
   'security.round.assignment.issue': {
+    approver: true,
     args: (_target, who) => [assignment(who, id(300))],
     label: written('security_round_assignments'),
   },
   'security.round.assignment.read': {
+    approver: true,
     seed: assignmentRows,
     args: paging,
     label: listed,
   },
   'security.round.assignment.revoke': {
+    approver: true,
     seed: assignmentRows,
     args: (target) => [TARGET_ID[target], revocation],
     label: written('security_round_assignment_revocations'),
     targets: BY_ID,
   },
   'security.round.assignment.reassign': {
+    approver: true,
     seed: assignmentRows,
     args: (target) => [
       TARGET_ID[target],
@@ -505,6 +640,7 @@ const CASES: Readonly<Record<string, Case>> = {
     targets: BY_ID,
   },
   'audit.operation_evidence.publish': {
+    approver: true,
     args: (target, who) => [
       {
         id: NEW_ID,
@@ -517,12 +653,7 @@ const CASES: Readonly<Record<string, Case>> = {
           catalogueDigest: 'b'.repeat(64),
           environment: 'local-test',
         }),
-        producer_id:
-          target === 'ownWork'
-            ? PRINCIPAL_A1
-            : who === 'sibling'
-              ? SIBLING_COLLEAGUE
-              : COLLEAGUE,
+        producer_id: producerOf(target, who),
         reason_reference: 'reason-1',
         provenance_reference: 'provenance-1',
         effective_from: '2026-01-01T00:00:00Z',
@@ -530,9 +661,10 @@ const CASES: Readonly<Record<string, Case>> = {
       },
     ],
     label: written('operation_evidence_publications'),
-    targets: ['ownWork'],
+    targets: ['siblingRecord', 'foreignRecord', 'ownWork'],
   },
   'audit.operation_evidence.read': {
+    approver: true,
     seed: (db) =>
       seedScoped(db, 'operation_evidence_publications', {
         result: 'passed',
@@ -541,6 +673,16 @@ const CASES: Readonly<Record<string, Case>> = {
     label: listed,
   },
 };
+
+/** The route must still be served by the handler this row proves. */
+function requireServed(
+  route: CompiledRoute,
+  controller: Type<object>,
+  method: string,
+): void {
+  if (route.controller !== controller || route.handler.name !== method)
+    throw new Error(`${route.binding}: the proven handler no longer serves it`);
+}
 
 type Served = readonly [Type<object>, string];
 const family = (
@@ -594,6 +736,14 @@ const SERVED: Readonly<Record<string, Served>> = {
   ),
 };
 
+function operationOf(route: CompiledRoute): string {
+  const entry = RELEASE_CATALOGUE_ENTRIES.find(
+    (candidate) => candidate.binding === route.binding,
+  );
+  if (!entry) throw new Error(`${route.binding}: not catalogued`);
+  return entry.catalogue_operation_id;
+}
+
 /** The route as a request meets it: its capability guard, then its handler. */
 async function call(
   route: CompiledRoute,
@@ -611,17 +761,14 @@ async function call(
     query: {},
     body: {},
   };
-  const providers = [...SERVICES, ...ports(w, shipped)];
-  const controller = await fromModule(
-    route.controller as Type<object>,
-    w.prisma,
-    providers,
-  );
+  const providers = [...SERVICES, ...ports(w, who, shipped)];
+  const [served] = SERVED[operationOf(route)];
+  const controller = await fromModule(served, w.prisma, providers);
   const guard = routeGuards(route).includes(SecurityOperationsCapabilityGuard)
     ? await fromModule(
         SecurityOperationsCapabilityGuard,
         w.prisma,
-        ports(w, shipped),
+        ports(w, who, shipped),
       )
     : null;
   let result: unknown;
@@ -634,7 +781,140 @@ async function call(
   );
 }
 
-const EXPECTED: Record<string, Record<string, string>> = {};
+/** Refusals by their wire answer. */
+const NO_CAPABILITY = '403 SECURITY.CAPABILITY.REQUIRED';
+const NO_SCHOOL = '403 SECURITY.SCOPE.SCHOOL_REQUIRED';
+const NOT_FOUND = '404 SECURITY.RECORD.NOT_FOUND';
+const A1 = 'ADMIT:A:A1';
+const A2 = 'ADMIT:A:A2';
+
+/** A record another school or tenant holds is simply not there. */
+const OTHER_RECORDS = {
+  siblingRecord: NOT_FOUND,
+  foreignRecord: NOT_FOUND,
+};
+/** A nomination for another school, or in another tenant, admits nobody. */
+const ELSEWHERE = (refusal: string) => ({
+  namedElsewhere: refusal,
+  namedInForeignTenant: refusal,
+});
+const around = (
+  admitted: string,
+  refusal: string,
+  rest: Record<string, string>,
+) => ({
+  positive: admitted,
+  foreignClaim: NO_SCHOOL,
+  beforeRevocation: admitted,
+  afterRevocation: refusal,
+  ...rest,
+});
+
+/**
+ * A governed draft: the capability drafts. The actor resolution reads `sub`
+ * only, so under impersonation it decides for the subject (as the locale rows).
+ */
+const drafted = around(A1, NO_CAPABILITY, {
+  shipped: NO_CAPABILITY,
+  sibling: A2,
+  impersonated: A1,
+});
+/** A publication: only the named approver, never the drafter, never impersonated. */
+const published = around(A1, '403', {
+  shipped: '403',
+  sibling: NOT_FOUND,
+  impersonated: '403',
+  ownWork: '403',
+  ...OTHER_RECORDS,
+  ...ELSEWHERE('403'),
+});
+/** A governed read: the named approver (never impersonated) or a capability. */
+const governedRead = (own: string, sibling: string) =>
+  around(own, NO_CAPABILITY, {
+    shipped: NO_CAPABILITY,
+    sibling,
+    impersonated: NO_CAPABILITY,
+    ...ELSEWHERE(NO_CAPABILITY),
+  });
+const namedRead = around('ADMIT:own', '403', {
+  shipped: '403',
+  sibling: 'ADMIT:sibling',
+  impersonated: '403',
+  ...ELSEWHERE('403'),
+});
+const namedById = around(A1, '403', {
+  shipped: '403',
+  sibling: NOT_FOUND,
+  impersonated: '403',
+  ...OTHER_RECORDS,
+  ...ELSEWHERE('403'),
+});
+const versioned = {
+  'draft.create': drafted,
+  publish: published,
+  'draft.read': governedRead('ADMIT:own,self', 'ADMIT:sibling'),
+  'version.read': governedRead('ADMIT:own', 'ADMIT:sibling'),
+  'in_force.read': governedRead('ADMIT:version 1', 'ADMIT:version 2'),
+};
+const under = (prefix: string, rows: Record<string, Record<string, string>>) =>
+  Object.fromEntries(
+    Object.entries(rows).map(([suffix, row]) => [`${prefix}${suffix}`, row]),
+  );
+
+const EXPECTED: Record<string, Record<string, string>> = {
+  ...under('security.entry_procedure.', versioned),
+  ...under('security.retention_policy.', versioned),
+  'security.round.assignment.issue': around(A1, '403', {
+    shipped: '403',
+    sibling: A2,
+    impersonated: '403',
+    ...ELSEWHERE('403'),
+  }),
+  'security.round.assignment.read': namedRead,
+  'security.round.assignment.revoke': namedById,
+  'security.round.assignment.reassign': namedById,
+  'audit.operation_evidence.publish': around(A1, '403', {
+    shipped: '503',
+    sibling: A2,
+    impersonated: '403',
+    ownWork: '403',
+    siblingRecord: '403',
+    foreignRecord: '403',
+    ...ELSEWHERE('403'),
+  }),
+  'audit.operation_evidence.read': namedRead,
+  // The capability guard answers a foreign tenant claim before any actor read.
+  'facility.workorder_type.publish': {
+    ...drafted,
+    // The sibling school already holds version 5 of this type.
+    sibling: '409',
+    foreignClaim: NO_CAPABILITY,
+  },
+  'facility.workorder_type.read': {
+    ...around('ADMIT:own', NO_CAPABILITY, {
+      shipped: NO_CAPABILITY,
+      sibling: 'ADMIT:sibling',
+      impersonated: 'ADMIT:own',
+    }),
+    foreignClaim: NO_CAPABILITY,
+  },
+  'facility.workorder.safety.record': around(A1, '403', {
+    shipped: '503',
+    sibling: NOT_FOUND,
+    impersonated: A1,
+    ownWork: '403',
+    ...OTHER_RECORDS,
+  }),
+  'facility.workorder.safety.read': {
+    ...around('ADMIT:own', NO_CAPABILITY, {
+      shipped: NO_CAPABILITY,
+      sibling: NOT_FOUND,
+      impersonated: 'ADMIT:own',
+      ...OTHER_RECORDS,
+    }),
+    foreignClaim: NO_CAPABILITY,
+  },
+};
 
 /**
  * The scenarios of one security or evidence row. `positive` and `sibling` show
@@ -642,16 +922,13 @@ const EXPECTED: Record<string, Record<string, string>> = {};
  * another tenant's record and the caller's own work.
  */
 const prove: Prover = async (route) => {
-  const operationId = RELEASE_CATALOGUE_ENTRIES.find(
-    (entry) => entry.binding === route.binding,
-  )?.catalogue_operation_id;
-  const row = operationId ? CASES[operationId] : undefined;
-  if (!operationId || !row)
-    throw new Error(`${route.binding}: no security wave case`);
+  const operationId = operationOf(route);
+  const row = CASES[operationId];
+  if (!row) throw new Error(`${route.binding}: no security wave case`);
   const [controller, method] = SERVED[operationId];
-  requireHandler(route, controller, method as never);
-  const fresh = () => {
-    const w = world();
+  requireServed(route, controller, method);
+  const fresh = (nomination: Nomination = 'own') => {
+    const w = world(row.capable === true, nomination);
     row.seed?.(w.db);
     return w;
   };
@@ -662,7 +939,7 @@ const prove: Prover = async (route) => {
     shipped = false,
   ) => call(route, w, who, row.args(target, who), shipped, row.label);
   const actual: Record<string, string> = {
-    shipped: await run(fresh(), 'me', 'own', true),
+    shipped: await run(fresh('none'), 'me', 'own', true),
     positive: await run(fresh()),
     sibling: await run(fresh(), 'sibling'),
     foreignClaim: await run(fresh(), 'foreignClaim'),
@@ -670,11 +947,14 @@ const prove: Prover = async (route) => {
   };
   for (const target of row.targets ?? [])
     actual[target] = await run(fresh(), 'me', target);
+  if (row.approver) {
+    actual.namedElsewhere = await run(fresh('sibling'));
+    actual.namedInForeignTenant = await run(fresh('foreignTenant'));
+  }
   const w = fresh();
   actual.beforeRevocation = await run(w);
   w.revoke();
   actual.afterRevocation = await run(w);
-  process.stdout.write("PROBE " + JSON.stringify([operationId, actual]) + "\n");
   return { actual, expected: EXPECTED[operationId] };
 };
 

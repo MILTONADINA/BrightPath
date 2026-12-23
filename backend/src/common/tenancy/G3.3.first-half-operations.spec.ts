@@ -138,6 +138,17 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import {
+  proveEvidenceCollector,
+  proveNamedApprover,
+  proveRoundApprover,
+  proveSecurityCapability,
+} from './G3.3.security-wave-rows.spec-helper';
+import {
+  proveBoundaryPublicationRefusal,
+  proveReportCardDelivery,
+  proveRetainedReportRefusal,
+} from './G3.3.delivery-wave-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -161,6 +172,14 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  // Wiring wave b.
+  NAMED_APPROVER: proveNamedApprover,
+  ROUND_APPROVER: proveRoundApprover,
+  EVIDENCE_COLLECTOR: proveEvidenceCollector,
+  SECURITY_CAPABILITY: proveSecurityCapability,
+  REPORT_CARD_DELIVERY: proveReportCardDelivery,
+  BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
+  RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -376,6 +395,44 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
+  NAMED_APPROVER: [
+    'security.entry_procedure.draft.create',
+    'security.entry_procedure.publish',
+    'security.entry_procedure.draft.read',
+    'security.entry_procedure.version.read',
+    'security.entry_procedure.in_force.read',
+    'security.retention_policy.draft.create',
+    'security.retention_policy.publish',
+    'security.retention_policy.draft.read',
+    'security.retention_policy.version.read',
+    'security.retention_policy.in_force.read',
+  ],
+  ROUND_APPROVER: [
+    'security.round.assignment.issue',
+    'security.round.assignment.read',
+    'security.round.assignment.revoke',
+    'security.round.assignment.reassign',
+  ],
+  EVIDENCE_COLLECTOR: [
+    'audit.operation_evidence.publish',
+    'audit.operation_evidence.read',
+  ],
+  SECURITY_CAPABILITY: [
+    'facility.workorder_type.publish',
+    'facility.workorder_type.read',
+    'facility.workorder.safety.record',
+    'facility.workorder.safety.read',
+  ],
+  REPORT_CARD_DELIVERY: [
+    'reportcard.delivery.policy.draft.create',
+    'reportcard.delivery.policy.draft.read',
+    'reportcard.delivery.policy.publish',
+    'reportcard.delivery.policy.version.read',
+    'reportcard.delivery.observation.record',
+    'reportcard.delivery.observation.read',
+  ],
+  BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
+  RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */

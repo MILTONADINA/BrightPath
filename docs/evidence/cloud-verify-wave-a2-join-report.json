@@ -1,0 +1,18 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the joined head is red on authority-field-declaration-truth.spec.ts (3 failed, introduced by de6a762a), and the subject catalogue draft list takes a page cursor without resolving it in the caller's school.",
+  "head": "34454ac6da14b54ceef06aab041d279d4b1c147b (code head e580fdadde)",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "area": "tenant-scope declaration control; merge-blocking red",
+      "what": "The join rewrote the three jurisdiction tenant_id declarations to start with 'no route mounts this DTO'. AUTHFIELD-TRUTH-001 requires every check to start with '<file> <symbol>', so it reads 'no' as a file name and fails.",
+      "where": "backend/src/common/validation/authority-field-denylist.ts:981,987,993; asserted by backend/src/common/validation/authority-field-declaration-truth.spec.ts:61",
+      "introduced_by": "de6a762a39",
+      "proof": "jest src/common/validation/authority-field-declaration-truth.spec.ts src/auth/api-dto-errors-fr-004.spec.ts on the clean head: Tests: 3 failed, 254 passed, 257 total",
+      "fix": "Start each of the three checks with a real file and symbol (for example 'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts requireReader ...' or the matching approve/draft method), keeping the 'no route mounts this DTO' note after it, then rerun that spec."
+    }
+  ],
+  "not_done": ["report in progress: final criteria follow in the next commit"]
+}

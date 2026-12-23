@@ -9,6 +9,8 @@ import { Logger } from '@nestjs/common';
 import { recordBootstrapOwner } from '../../identity/identity-invitation-owner-record.helper';
 import { acceptIdentityInvitation } from '../../identity/identity-invitation-accept.helper';
 import { requireIdentityCeremonyConfig } from '../../identity/identity-ceremony.config';
+import type { InvitationPolicyPorts } from '../../identity/identity-invitation.ports';
+import type { DomainPersistenceProvisionTenantDto } from '../../domain-persistence/dto/domain-persistence-provision.dto';
 import { digestInvitationContact } from '../../identity/identity-invitation-token.helper';
 import { issuePlatformAdministratorInvitation } from '../../identity/platform-administrator-invitation.helper';
 import {
@@ -82,18 +84,12 @@ function profileFor(person: { id: string; email: string }) {
   });
 }
 
-function sandboxPorts(inApp = false) {
-  const tokens: string[] = [];
+function sandboxPorts(inApp = false): InvitationPolicyPorts {
   return {
-    tokens,
-    ports: {
-      ...roleGrantInvitationPorts(prisma),
-      deliver: (message: { token: string }) => {
-        tokens.push(message.token);
-        return Promise.resolve('sent' as const);
-      },
-      ...(inApp ? { inApp: true as const } : {}),
-    },
+    ...roleGrantInvitationPorts(prisma),
+    // Sandbox delivery: the existing port shape, no provider.
+    deliver: () => Promise.resolve('sent'),
+    ...(inApp ? { inApp: true } : {}),
   };
 }
 
@@ -101,13 +97,13 @@ function sandboxPorts(inApp = false) {
 async function provision(ownerEmail: string) {
   const intentId = randomUUID();
   const now = new Date();
-  const dto = {
+  const dto: DomainPersistenceProvisionTenantDto = {
     owner_contact_email: ownerEmail,
     country_code: 'KE',
-    institution_type: 'secondary' as const,
+    institution_type: 'secondary',
     institution_name: `Provisioned ${intentId.slice(0, 8)}`,
     legal_ack: true,
-    topology: 'STANDALONE' as const,
+    topology: 'STANDALONE',
     intent_id: intentId,
   };
   const intent = await createProvisioningIntent(prisma, {
@@ -118,7 +114,7 @@ async function provision(ownerEmail: string) {
     now,
   });
   const preset = await requireCountryPreset(prisma, 'KE');
-  const box = sandboxPorts();
+  const ports = sandboxPorts();
   const written = await prisma.$transaction(async (tx) => {
     const aggregate = await writeProvisioningAggregate(tx, {
       intentRowId: intent.id,
@@ -127,7 +123,7 @@ async function provision(ownerEmail: string) {
       preset,
     });
     const [organizationId] = aggregate.organizationIds;
-    const invitation = await writeOwnerInvitation(tx, box.ports, {
+    const invitation = await writeOwnerInvitation(tx, ports, {
       tenantId: aggregate.tenantId,
       organizationId,
       operatorId: operator,
@@ -147,7 +143,7 @@ async function platformInvite(
   email: string,
 ): Promise<string> {
   const issued = await issuePlatformAdministratorInvitation(
-    { prisma, ports: sandboxPorts(true).ports, linkOrigin: ORIGIN },
+    { prisma, ports: sandboxPorts(true), linkOrigin: ORIGIN },
     { principalId: operator, impersonated: false, aal2: true },
     target.tenantId,
     {
@@ -164,7 +160,7 @@ async function accept(token: string, email: string): Promise<string> {
   const person = await providerSubject(prisma, email);
   await profileFor(person);
   await acceptIdentityInvitation(
-    { prisma, ports: sandboxPorts().ports, refusalFloorMs: 0 },
+    { prisma, ports: sandboxPorts(), refusalFloorMs: 0 },
     {
       subjectId: person.id,
       tenantId: null,
@@ -178,31 +174,33 @@ async function accept(token: string, email: string): Promise<string> {
 
 const ownerEmail = () => `owner-${randomUUID()}@fixture.example`;
 
+const SIGN_UPS: [string, Parameters<typeof signUp>[1]][] = [
+  ['a school without an institution level', {}],
+  ['a school with an institution level', { institutionLevel: 'secondary' }],
+  ['a group', { setupType: SetupType.GROUP }],
+];
+
 describe('FR-071 AS-R5-AC1 sign-up records the founder', () => {
-  it.each([
-    ['a school without an institution level', {}],
-    [
-      'a school with an institution level',
-      { institutionLevel: 'secondary' as const },
-    ],
-    ['a group', { setupType: SetupType.GROUP }],
-  ])('%s: one live record, in the tenant transaction', async (_n, options) => {
-    const made = await signUp(prisma, options);
-    await expect(ownerRows(prisma, made.tenantId)).resolves.toEqual([
-      {
-        owner_person_id: made.founder,
-        source: 'SELF_SIGNUP',
-        ended_at: null,
-        with_tenant: true,
-      },
-    ]);
-    // The actor row that audit_logs.user_id references.
-    await expect(
-      prisma.public_users.count({
-        where: { id: made.founder, tenant_id: made.tenantId },
-      }),
-    ).resolves.toBe(1);
-  });
+  it.each(SIGN_UPS)(
+    '%s: one live record, in the tenant transaction',
+    async (_n, options) => {
+      const made = await signUp(prisma, options);
+      await expect(ownerRows(prisma, made.tenantId)).resolves.toEqual([
+        {
+          owner_person_id: made.founder,
+          source: 'SELF_SIGNUP',
+          ended_at: null,
+          with_tenant: true,
+        },
+      ]);
+      // The actor row that audit_logs.user_id references.
+      await expect(
+        prisma.public_users.count({
+          where: { id: made.founder, tenant_id: made.tenantId },
+        }),
+      ).resolves.toBe(1);
+    },
+  );
 
   it('writes no tenant when the record cannot be written', async () => {
     await prisma.$executeRawUnsafe(`
@@ -250,7 +248,7 @@ describe('FR-071 AS-R5-AC2 the bootstrap invitation records the owner', () => {
     // In-app delivery performs no effect, so the bootstrap row is withdrawn.
     await deliverOwnerInvitation(
       prisma,
-      sandboxPorts(true).ports,
+      sandboxPorts(true),
       {
         tenantId: tenant.tenantId,
         organizationId: tenant.organizationId,

@@ -1,0 +1,90 @@
+{
+  "verdict": "ACCEPT",
+  "head": "c12d2ffb974f087924210cf8d65de4a108b47dd2",
+  "point_checked": "A published platform or school duty rule stops a nomination (feature-30 FR-024; feature-82 FR-017, FR-019).",
+  "judgement": [
+    "backend/src/approver-grants/approver-grants-store.helper.ts:119-134: the nomination store returns the recorded pairs (refused past 200) plus the grant store's dutyConflicts, which reads the published platform version and this tenant and school's version (backend/src/auth/duty-conflicts/duty-rules-in-force.helper.ts:35-64).",
+    "Nomination and its correction path both go through issueGrantIn (approver-grants-lifecycle.helper.ts, issue), which runs assertGrantKeepsDutiesApart before any grant or event row. A retried intent returns the earlier grant without a new check.",
+    "The held-duty read is the store's own: the nominee's tenant-wide and same-school grants, scheduled ones included, revoked ones excluded, under the per-person advisory lock (duty-held-grants.helper.ts).",
+    "A published rule can name a nomination duty: the draft DTO's operation id pattern (duty-rules.dto.ts) accepts school.named_approver.<family>.",
+    "A missing rule table or an unreadable version throws; no rule is dropped.",
+    "No route calls ApproverGrantsService at this head, so no caller can reach a nomination yet."
+  ],
+  "criteria": [
+    {
+      "criterion": "published platform and school rules refuse; a sibling school's rule does not; an unreadable rule read refuses",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-published-rules.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 4 passed, 4 total"
+    },
+    {
+      "criterion": "FR-024 anchor (and FR-019 to FR-021)",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 39 passed, 39 total"
+    },
+    {
+      "criterion": "FR-026 anchor",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-clock.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 16 passed, 16 total"
+    },
+    {
+      "criterion": "FR-022, FR-023, FR-027, FR-028 anchors",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-refusals.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 23 passed, 23 total"
+    },
+    {
+      "criterion": "FR-025 anchor",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-ending.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "criterion": "FR-027 wire anchor",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-wire.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 1 passed, 1 total"
+    },
+    {
+      "criterion": "the published-rule read the nomination now calls, on a real schema (PGlite)",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/auth/duty-conflicts/duty-rules.pglite.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "criterion": "the surface compiles",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0"
+    },
+    {
+      "criterion": "unbounded queries",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8349 backend files, 1718 findMany calls, zero unbounded"
+    },
+    {
+      "criterion": "god files",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8250 source files scanned with four per-tree floors"
+    }
+  ],
+  "rulings": {
+    "writeRoleGrant_scope": "Met. Against origin/dev (merge base 7a0113f30a), role-grant-issue.helper.ts gains three imports and the duty-pair check only. This repair does not touch it.",
+    "writeRoleGrant_join_statement": "The join after approver grants must show that writeRoleGrant checks the recorded duty pairs under that lock. At this head the recorded and published pairs are checked after this piece's per-person lock (access-duty:<tenant>:<person>).",
+    "wave_rulings_i_to_iv": "This repair adds no catalogue entry, route, guard test or table."
+  },
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "docs/evidence/approver-grants-persistence.test.mjs",
+      "line": 88,
+      "severity": "medium",
+      "what": "Stale test transport, in no runner. 'node --test' at this head: 1 pass, 5 fail ('e.map is not a function'). It accepts Prisma.sql only, not tagged templates. The builder lists it as a join step. So the nomination write path has not been run end to end against a real schema at this head; only its rule read has (PGlite spec above)."
+    },
+    {
+      "file": "backend/src/auth/principal-grant.store.ts",
+      "line": 147,
+      "severity": "low",
+      "what": "Already on origin/dev, not this repair: the grant store reads at most 200 recorded duty pairs and does not refuse past the cap, so role grants and generic grant issue would ignore the rest. Nomination refuses past 200. No product code or migration was found that writes access_duty_conflicts, so this is latent."
+    }
+  ],
+  "not_done": [
+    "Red-before was not re-run: that needs a mutant, which the owner order forbids. By reading the diff, the pre-repair store read only access_duty_conflicts.",
+    "No gate section, sweep, mutant, probe, Docker or canonical backend run.",
+    "The other items of the earlier verifier's report were not re-checked: the brief limits this re-check to one point."
+  ]
+}

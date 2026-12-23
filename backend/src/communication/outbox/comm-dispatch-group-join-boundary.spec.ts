@@ -17,7 +17,7 @@ const row = {
   organization_id: 's-1',
   enqueued_by: 'sender',
   purpose: 'general',
-} as unknown as ClaimedOutboxRow;
+} as Partial<ClaimedOutboxRow> as ClaimedOutboxRow;
 
 function authorityFor(type: string, joinedAt: Date): Promise<boolean> {
   const prisma = {

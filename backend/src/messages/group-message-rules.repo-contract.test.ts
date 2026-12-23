@@ -11,6 +11,11 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import * as durableComms from '../common/capabilities/durable-process-release-comms.capabilities';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  MESSAGE_REPORT_PURPOSES,
+  MESSAGE_REPORT_REASONS,
+} from '../communication/dto/message-report.dto';
+import { MessageReportService } from '../communication/message-report.service';
 import { authorizedEventRows } from '../events/event-feed-authorization.helper';
 import {
   buildSendPath,
@@ -425,6 +430,30 @@ describe(`${TITLE} rule 2: a member sees only what was sent after joining`, () =
         versions.history(old.id, {}, actor('hod')),
       ).resolves.toMatchObject({ data: [] });
     });
+  });
+});
+
+describe(`${TITLE} rule 2: reporting`, () => {
+  it(`${TITLE} rule 2 report: a message sent before the join cannot be reported`, async () => {
+    const conversation = await group(['teacher', 'hod']);
+    const old = await earlier(conversation, 'teacher');
+    await add(conversation, 'unrelated');
+    // The capability has no grant source in the product; granted for this proof.
+    const reports = new MessageReportService(db.prisma, {
+      isGranted: () => Promise.resolve(true),
+    });
+    const report = (viewer: PersonKey) =>
+      reports.create(T1, id(viewer), {
+        intent_id: randomUUID(),
+        conversation_id: conversation,
+        message_id: old.id,
+        purpose: MESSAGE_REPORT_PURPOSES[0],
+        reason_code: MESSAGE_REPORT_REASONS[0],
+      });
+    await expect(report('unrelated')).rejects.toThrow(
+      'REPORT_MESSAGE_UNAVAILABLE',
+    );
+    await expect(report('hod')).resolves.toMatchObject({ message_id: old.id });
   });
 });
 

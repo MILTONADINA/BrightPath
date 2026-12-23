@@ -132,7 +132,6 @@ export class IdentityAccountService {
     throw operationDisabled();
   }
 
-  /** The whole effect of one allowed edge. Not routed yet (see above). */
   async applyStatusTransition(
     req: RoleScopedRequest,
     principalId: string,

@@ -25,7 +25,7 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { AdmitsGuardian } from '../auth/role-grants/guardian-route';
+import { AdmitsGuardian, readerOf } from '../auth/role-grants/guardian-route';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
@@ -89,7 +89,7 @@ export class AttendanceController {
       query.toDate ? new Date(query.toDate) : undefined,
       query.page ?? 1,
       query.limit ?? 25,
-      req.authorizedRoles ?? req.userRoles ?? [],
+      ...readerOf(req),
     );
   }
 

@@ -14,7 +14,7 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AttendanceController } from '../../attendance/attendance.controller';
-import { findStudentAttendanceRecords } from '../../attendance/attendance-record-read.helper';
+import { AttendanceRecordsService } from '../../attendance/attendance-records.service';
 import { AttendanceService } from '../../attendance/attendance.service';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -54,28 +54,9 @@ const PAST = new Date('2020-01-01T00:00:00Z');
   ],
   providers: [
     TimetableStudentService,
-    {
-      provide: AttendanceService,
-      inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => ({
-        findStudentRecords: (
-          userId: string,
-          studentId: string,
-          fromDate?: Date,
-          toDate?: Date,
-          page = 1,
-          limit = 25,
-          roles: string[] = [],
-        ) =>
-          findStudentAttendanceRecords(prisma, userId, studentId, {
-            fromDate,
-            toDate,
-            page,
-            limit,
-            roles,
-          }),
-      }),
-    },
+    // The real chain to the read, so the admitted school has to travel it.
+    AttendanceService,
+    AttendanceRecordsService,
     { provide: StudentsService, useValue: {} },
   ],
 })
@@ -169,14 +150,48 @@ function world({
       ),
   };
   // The entry read filters through its register; stand in for that relation.
-  const marks: Row[] = [LEARNER, ANOTHER].map((studentId) => ({
-    id: studentId,
+  // One register of each kind: the school's, a sibling school's, one with no
+  // school stamped, and one whose stamp disagrees with its class.
+  const mark = (
+    studentId: string,
+    status: string,
+    day: number,
+    stamped: string | null,
+    classSchool: string,
+  ): Row => ({
+    id: `${studentId}-${day}`,
     student_id: studentId,
-    status: 'present',
-    attendance_records: { date: PAST },
-  }));
+    status,
+    attendance_records: {
+      date: new Date(Date.UTC(2020, 0, day)),
+      tenant_id: TENANT,
+      organization_id: stamped,
+      classes: { organization_id: classSchool },
+    },
+  });
+  const marks: Row[] = [
+    mark(LEARNER, 'present', 1, SCHOOL, SCHOOL),
+    mark(LEARNER, 'absent', 2, SIBLING, SIBLING),
+    mark(LEARNER, 'late', 3, null, SCHOOL),
+    mark(LEARNER, 'excused', 4, SCHOOL, SIBLING),
+    mark(ANOTHER, 'present', 1, SCHOOL, SCHOOL),
+  ];
+  // The relation filter of the register, as the database applies it.
+  const inSchool = (register: Row, asked: Row) =>
+    Object.entries(asked).every(([key, value]) =>
+      key === 'classes'
+        ? matches(register.classes as Row, value as Row)
+        : register[key] === value,
+    );
   const marksOf = ({ where }: { where: Row }) =>
-    marks.filter((row) => row.student_id === where.student_id);
+    marks.filter(
+      (row) =>
+        row.student_id === where.student_id &&
+        inSchool(
+          row.attendance_records as Row,
+          where.attendance_records as Row,
+        ),
+    );
   built.db.attendance_entries = {
     ...table(marks),
     findMany: (args: { where: Row }) => Promise.resolve(marksOf(args)),
@@ -304,12 +319,32 @@ describe('FR-018.a the relationship opens nothing else', () => {
       expect((await ask(`${path}?${query}`)).status).toBe(403);
   });
 
-  it('returns the marks of that learner only', async () => {
+  it('returns the marks of that learner and that school only', async () => {
     const res = await ask(`/attendance/student/${LEARNER}/records`);
     expect(res.body).toMatchObject({
       data: [{ status: 'present', date: '2020-01-01' }],
       meta: { total: 1 },
     });
+    expect((res.body as { data: unknown[] }).data).toHaveLength(1);
+  });
+
+  const moved: Setup = {
+    learner: { organization_id: SIBLING },
+    relationship: relationship({ organization_id: SIBLING }),
+  };
+
+  it('returns the new school registers of a learner who moved', async () => {
+    const res = await ask(`/attendance/student/${LEARNER}/records`, moved);
+    expect(res.body).toMatchObject({
+      data: [{ status: 'absent', date: '2020-01-02' }],
+      meta: { total: 1 },
+    });
+  });
+
+  it('shows no timetable of the school the learner left', async () => {
+    const res = await ask(`/timetables/student/${LEARNER}`, moved);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
   });
 
   it.each(routes(ANOTHER))(

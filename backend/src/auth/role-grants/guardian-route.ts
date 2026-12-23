@@ -21,6 +21,23 @@ export type GuardianRequest = RoleScopedRequest & {
   guardianSchool?: string;
 };
 
+/** The one school a relationship admission was decided for, if that admitted. */
+export const onlySchool = (req: object): string | undefined =>
+  (req as GuardianRequest).guardianSchool;
+
+/**
+ * The roles that admitted a read and, only for a relationship admission, the
+ * school it is confined to: a label caller passes exactly what it did before.
+ */
+export const readerOf = (req: {
+  authorizedRoles?: string[];
+  userRoles?: string[];
+}): [roles: string[], onlySchool?: string] => {
+  const roles = req.authorizedRoles ?? req.userRoles ?? [];
+  const school = onlySchool(req);
+  return school ? [roles, school] : [roles];
+};
+
 /**
  * Feature 21 FR-018.a: where the role gate would refuse, a live guardian
  * relationship with the one learner the request names admits. Only on a handler

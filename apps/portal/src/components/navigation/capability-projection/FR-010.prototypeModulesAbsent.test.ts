@@ -150,6 +150,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
       // Feature 18 FR-019.a and feature 31 FR-033.a: the correction approver's own
       // page and the statements page, both list A operations (CTO order 2026-12-23).
+      // Ledger row: to be assigned (none for these entries yet).
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/adjustments/corrections/approvals', 'BP-FIN-CORRECTION-001:APPROVE'],
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
     ]);

@@ -73,6 +73,8 @@ export function consentMemory() {
       user_roles: delegate(roles),
       students: delegate([]),
       staff: delegate([]),
+      // The canonical-grant read of the school-authority guard: none here.
+      $queryRaw: () => Promise.resolve([]),
     },
   };
 }

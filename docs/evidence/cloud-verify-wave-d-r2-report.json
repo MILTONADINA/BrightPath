@@ -1,0 +1,282 @@
+{
+  "verdict": "FIX",
+  "head": "4a9815aab735f9a0e67b1a2160c4a36d88e61d15",
+  "criteria": [
+    {
+      "point": "1",
+      "result": "FAIL",
+      "command": "see 1.AC1 to 1.AC5",
+      "last_line": "AC1, AC2, AC3 proven red without the change and green with it; AC4 is not met (test code only); AC5 has no red/green test and its count was not re-measured"
+    },
+    {
+      "point": "1.AC1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest <each AC1 spec> --maxWorkers=2; mutant: assertGrantKeepsDutiesApart returns at once",
+      "last_line": "green 10/10, 9/9, 12/12, 9/9, 11/11, 25/25, 42/42, 21/21, 2/2, 4/4; mutant: every refusal spec red (role-grant-duty-rules 6 of 9, duty-held.issue 8 of 10, duty-held.reinstate 3 of 7, one test in each identity spec); base doubles on new code: confirmed-email 3 of 9 and tenant-provisioning 3 of 20 failed"
+    },
+    {
+      "point": "1.AC2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest dto-invariants, authority-field-declaration-truth, comm-audience.service, comm-quiet-hours-policy.service, cohort-membership-lifecycle.spec --maxWorkers=2; mutants: base denylist, then each named server check removed (9 runs)",
+      "last_line": "green 7/7, 257/257, 41/41, 24/24, 28/28; base denylist: 1 failed; each removed check: 2 or 3 failed"
+    },
+    {
+      "point": "1.AC3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest duty-rules.approver-binding.spec.ts / comm-approver.binding.spec.ts --maxWorkers=2; mutant: transaction argument dropped",
+      "last_line": "green 9/9 and 5/5; mutants: 3 of 9 and 2 of 5 failed"
+    },
+    {
+      "point": "1.AC4",
+      "result": "FAIL",
+      "command": "git diff 7a0113f30a -- backend/src, added lines searched for the forbidden strings and cast helpers",
+      "last_line": "added lines still call asRoot (role-grant-duty-rules.spec.ts 48, 51, 52), asPrisma and asTx (approver-grants.spec-helper.ts 165, 215); no forbidden string in product code"
+    },
+    {
+      "point": "1.AC5",
+      "result": "PASS",
+      "command": "not re-measured (needs folder runs)",
+      "last_line": "AC5 asks that coverage is reported and reds are listed: both are reported; the 1946/0 count is the builder's own, see not_done; the red list is incomplete, see point iv"
+    },
+    {
+      "point": "2",
+      "result": "FAIL",
+      "command": "see 2.F1 to 2.F7",
+      "last_line": "F2 to F7 closed; F1 open and of a blocking kind (separation-of-duty permission)"
+    },
+    {
+      "point": "2.F1",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/approver-grants/<temporary probe>.spec.ts --maxWorkers=2",
+      "last_line": "control (recorded pair) passed; \"a PUBLISHED platform rule must refuse the nomination\": Received promise resolved instead of rejected (1 failed, 1 passed)"
+    },
+    {
+      "point": "2.F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest duty-held-grants.lock.spec.ts --maxWorkers=2; mutant: .toLowerCase() removed",
+      "last_line": "green 1/1; mutant 1 failed"
+    },
+    {
+      "point": "2.F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js cohort-membership-lifecycle.repo-contract.test.ts --maxWorkers=2; mutant: the file as at f1784b4929^",
+      "last_line": "green 14/14 (two runs); old file: 1 failed, 13 passed"
+    },
+    {
+      "point": "2.F4",
+      "result": "PASS",
+      "command": "as 1.AC3",
+      "last_line": "both writers now ask on the writing transaction; the FR-028 self check is a follow-up"
+    },
+    {
+      "point": "2.F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest duty-rules-in-force.spec.ts and -c jest.repo-contract.config.js duty-rules-pending-migration --maxWorkers=2; mutant: requireAppliedSchema removed",
+      "last_line": "green 4/4 and 1/1; mutant 2 failed and 1 failed"
+    },
+    {
+      "point": "2.F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest duty-rules-in-force.spec.ts --maxWorkers=2; mutant: the $queryRaw skip restored",
+      "last_line": "green 4/4; mutant 1 of 4 failed"
+    },
+    {
+      "point": "2.F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest duty-rules.service.spec.ts --maxWorkers=2; mutant: assertStanding does nothing",
+      "last_line": "green 25/25; mutant 1 of 25 failed"
+    },
+    {
+      "point": "3",
+      "result": "FAIL",
+      "command": "judgement over b86-wave-d-r2-report.json and b86-wave-d-owner-list.json",
+      "last_line": "blocking: the ten changed release tests (point iii), F1 (point 2), the unmet AC4 (point 1). Everything else listed is a follow-up or the joiner's"
+    },
+    {
+      "point": "4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest wave-d.entries.spec.ts, wave-d.authority-gate.spec.ts, wave-d.wiring.module.spec.ts --maxWorkers=2; git grep of the 26 operation ids over the repository",
+      "last_line": "green 9/9, 3/3, 2/2; no manifest, boot policy, allowlist or prerequisite list names any of the 26 ids; no diff line enables or admits one"
+    },
+    {
+      "point": "i",
+      "result": "PASS",
+      "command": "read hosted-release-root.cjs, practice-root-core.cjs, gen-staging-release-root.mjs, finance-release-allowlist.ts against the wave rows",
+      "last_line": "none of BP-BLUEPRINT-0420-001, 0430-001, 0022-001, BP-RELEASE-TRUST-001, BP-COMMS-PROVIDER-CHANNEL-001 is admitted by any of them; no wave-d row uses BP-COMMS-REPORT-001"
+    },
+    {
+      "point": "ii",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest G3.3.catalogue-scope-census.spec.ts --maxWorkers=2; then read each of the 26 handlers to its decider",
+      "last_line": "10/10; the census reads TENANT_SCHOOL_RESOURCE rows only, so it lists none of the 26. Deciders: duty rules (8) DutyRulesService -> assertMayActOnDutyRules (school rows: tenant from session, school checked under it); release evidence (1) producer authority; profile cells and cohort (8) requireDrafter/Approver/Reader, platform scope; communication (9) requireCommSchool under the session tenant, then capability or named approver. Each runs before any write and any read of the records; default ports refuse"
+    },
+    {
+      "point": "iii",
+      "result": "FAIL",
+      "command": "read comm-route.spec-helper.ts, release-evidence-release-gate.spec.ts, wave-d.authority-gate.spec.ts; pnpm --filter backend exec jest <temporary probe with both global guards and the real gate> --maxWorkers=2",
+      "last_line": "no changed test meets the condition; the probe (audience draft, quiet-hours sign, release evidence record) passed 3/3, so the product refuses and admits correctly and the gap is in the tests"
+    },
+    {
+      "point": "iv",
+      "result": "FAIL",
+      "command": "sections of scripts/ci-local-gates.sh run one at a time from a verbatim copy, at head; reds compared with 7a0113f30a",
+      "last_line": "PASS: 1, 2, 8, 10, 11, 14, 16, 31, 34b, 37, 42, 43, 44, 46, 47, 52-57, 63, 64, 67, 68, 69, 85-88, 90-92, 94, 96, 97, backend lint:ci. RED, caused by the piece and not a joiner item: 5, 5a, 89 (green at base). Red joiner items: 62, 72, 93, 99, the traceability file in 41, the catalogue step of the build"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+      "line": 114,
+      "severity": "high",
+      "what": "Earlier F1 still open: nominationStore.dutyConflicts reads only access_duty_conflicts, so a PUBLISHED duty rule does not stop a named-approver nomination (FR-017, FR-019). A separation-of-duty permission bypass. Not reachable at head: no route, job or script calls ApproverGrantsService. Repair tried in place and restored: use readDutyConflicts(tx, tenantId, organizationId); the probe then passed 2/2."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/communication/audiences/comm-route.spec-helper.ts",
+      "line": 24,
+      "severity": "medium",
+      "what": "Ruling iii. The ten tests changed from RELEASE.OPERATION.DISABLED to NOT_ADMITTED plus 503 (audience 5, quiet hours 4, release evidence-release-gate.spec.ts:47) mount the catalogue gate and ReleaseAdmissionGuard only: no ReleaseOperationGuard, no real authority gate, no manifest that omits the route, no signed manifest that admits it. wave-d.authority-gate.spec.ts:150-172 has the real gate but no guards and no omitting-manifest case. Test gap only."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/cohort-profiles/cohort-membership-lifecycle.service.ts",
+      "line": 135,
+      "severity": "low",
+      "what": "Ruling iv, gate [5] red (both scanners): findMany without a literal top-level take here and at :152, profile-cell-lifecycle.service.ts:159 and :176, plus testing/cohort-lifecycle-db.spec-helper.ts:53. The reads are bounded at run time by ...keysetArgs(query); the scanner cannot see a spread. Not in the builder's red list or the owner list."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/communication/audiences/comm-audience-publish.service.ts",
+      "line": 163,
+      "severity": "low",
+      "what": "Ruling iv, gate [5a] red: new capped-count finding, member_count counts the rows of a read with take OUTBOX_AUDIENCE_LIMIT. The draft DTO caps members at the same 500, so no truncation is reachable through HTTP. Not listed by the builder."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/auth/duty-conflicts/duty-rules-standing.guard.ts",
+      "line": 13,
+      "severity": "low",
+      "what": "Ruling iv, gate [89] red: the new guard has no declared admission proof. Its behaviour is covered: a mutant that always refuses fails 4 tests of the duty-rules specs. Not listed by the builder."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/auth/role-grants/role-grant-duty-rules.spec.ts",
+      "line": 48,
+      "severity": "low",
+      "what": "Point 1, AC4: added test lines still go through cast helpers (asRoot here and :51, :52; asPrisma and asTx in approver-grants.spec-helper.ts). Test code only; by itself it would not meet the blocking rule."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "scripts/migration-rls-control-plane-allowlist.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [62] red on five new control-plane tables (RLS and policies are present). Counted as a classification, so the joiner's; in the owner list."
+    },
+    {
+      "file": "scripts/check-domain-persistence-contract.mjs",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [72] red, 8 NEW: five closed-class contracts to review and three unregistered JSON extensions (duty rule pairs twice, profile_cell_drafts.cells). Counted as classifications; if the coordinator reads the extension registrations as more than that, they fall under ruling iv. In the owner list."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 0,
+      "severity": "low",
+      "what": "Gate [93] red: stale generated inventory. Not in the owner list."
+    },
+    {
+      "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+      "line": 0,
+      "severity": "low",
+      "what": "Gate [41]: CHECK DRIFT at head (3/3 at base); generated, not in the owner list. The other gate [41] failures (detector contract, pinned reconciliation, K14) also fail at base."
+    },
+    {
+      "file": "docs/security/inventories/crypto-inventory.json",
+      "line": 0,
+      "severity": "low",
+      "what": "Gate [99] red: stale generated inventory; in the owner list."
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "line": 0,
+      "severity": "low",
+      "what": "pnpm --filter backend build fails at verify-build-catalogue (26 built routes not catalogued) until regeneration; nest build and verify-build-artifact pass."
+    },
+    {
+      "file": "backend/src/auth/role-grants/release-owner-grant.helper.ts",
+      "line": 117,
+      "severity": "medium",
+      "what": "Writes access_grants (also :280) with no duty-rule check; platform-grant-issue.helper.ts:169 the same. Unchanged by this diff, platform scope; FR-019 speaks of one check on every issue. In the owner list for release-owner-grant."
+    },
+    {
+      "file": "backend/src/auth/principal-grant.store.ts",
+      "line": 152,
+      "severity": "medium",
+      "what": "readDutyConflicts takes at most LIVE_GRANT_MAX recorded pairs and drops the rest silently; a duty deny list should refuse an incomplete read. The cap predates this diff and now also serves role grants."
+    },
+    {
+      "file": "backend/src/auth/web-credentials/elevation-purpose-routes.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "No purpose entry for school duty-rule draft, approve, publish: the BFF channel denies them (fails closed). In the owner list."
+    },
+    {
+      "file": "backend/src/approver-grants/approver-families.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "communication.audience and communication.quiet_hours are not listed, so no one can be named for them; comm-approver.binding.spec.ts mocks the list."
+    },
+    {
+      "file": "backend/src/communication/audiences/comm-approver.port.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "Duty and comm modules use their own self check, not requireNamedApproverForWork (FR-028). Self approval is still refused."
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant-rules.helper.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "lockSchoolGrants builds its lock key from the organisation id as received (the letter-case problem of F2)."
+    },
+    {
+      "file": "backend/src/release-catalogue/fragments/wave-d.entries.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "No deny_only marker, so ReleaseOperationGuard defers and ReleaseAdmissionGuard alone refuses (coordinator decision). Whether an execution boundary resolves once a manifest admits a row is unchecked; nothing admits one, so it fails closed."
+    },
+    {
+      "file": "backend/src/security/release-evidence/release-evidence.controller.ts",
+      "line": 33,
+      "severity": "low",
+      "what": "Comment says the route is in no release catalogue; the wave lists it. The required Idempotency-Key header (:65) is not used: dto.intent_id is the key."
+    },
+    {
+      "file": "backend/src/auth/duty-conflicts/injected-double.spec-helper.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "Doubles injected through useValue are not type-checked; plain type assertions remain on added lines, one in product code (profile-cell-publish.helper.ts)."
+    },
+    {
+      "file": "docs/evidence/b86-wave-d-owner-list.json",
+      "line": 0,
+      "severity": "low",
+      "what": "Deploy note: the migrations must be applied before this backend serves, or grant issue answers 503."
+    },
+    {
+      "file": "docs/evidence/auth-release-evidence-probe.test.mjs",
+      "line": 0,
+      "severity": "low",
+      "what": "Test lives under docs/evidence and is registered in no runner. In the owner list."
+    }
+  ],
+  "not_done": [
+    "Real-PostgreSQL proofs, two-session lock races and the migration replay (gate [60]); gates [17] and [98]: they need Docker.",
+    "Gate [73] mutation proof: 38/39 here because the clone is shallow; the migration review itself passed.",
+    "AC5 changed-statement coverage count not re-measured.",
+    "Whole backend suite, canonical Docker verification, preflight_g3_4 census, release artifact and adr007 release build script tests.",
+    "Gates for surfaces the new files do not feed (portal, Flutter, Edge, SDK and OpenAPI freshness) were not run.",
+    "The backend verification receipt (gate [28]) and any hosted or staging check."
+  ]
+}

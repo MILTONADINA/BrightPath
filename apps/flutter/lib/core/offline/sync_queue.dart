@@ -20,6 +20,7 @@ export 'sync_operation.dart'
 export 'sync_queue_persistence.dart'
     show SyncQueuePersistence, SyncQueueLoad, SyncQueueStore;
 
+part 'sync_queue_commit.dart';
 part 'sync_queue_payload_ops.dart';
 part 'sync_queue_scoped_ops.dart';
 
@@ -52,27 +53,32 @@ class SyncQueueManager extends ChangeNotifier {
   /// intents read the same source, so both queues fence on one authority.
   Future<String?> sessionGeneration() => _currentGeneration();
 
+  final _order = _PublishOrder();
+
+  Future<T> _commit<T>(Future<(List<SyncOperation>, T)> Function() action) =>
+      _order.commit(_lock, action, (list) => _queue = list);
+
   Future<void> init() async {
-    var changed = false;
-    await _lock.synchronized(() async {
+    final changed = await _commit(() async {
       // F-024: per-entry decode with salvage + quarantine + Sentry capture (in
       // SyncQueuePersistence.load) so one malformed entry never wipes the queue
       // and a corrupt blob can't crash-loop startup (init is awaited before run).
       final load = await _persistence.load();
-      _queue = List<SyncOperation>.of(load.operations); // growable copy
+      final list = List<SyncOperation>.of(load.operations); // growable copy
 
       // FLT-1 crash recovery: an op left `syncing` (app killed mid-drain) is
       // invisible to [pending] and orphaned forever. Re-queue it (upserts idempotent).
       // A fresh claim is still a live request in another engine, so only a legacy
       // unleased claim or one older than the documented safe lease is recovered.
       final now = DateTime.now().millisecondsSinceEpoch;
-      final recovered = SyncQueueStateMutations.recoverStaleClaims(_queue, now);
-      final rebased = SyncRateLimitMutations.rebaseClockRollback(_queue, now);
+      final recovered = SyncQueueStateMutations.recoverStaleClaims(list, now);
+      final rebased = SyncRateLimitMutations.rebaseClockRollback(list, now);
       // Re-persist on syncing recovery or per-entry salvage; a whole-blob reset
       // already deleted the key, so don't re-write an empty list.
       final salvaged = load.corruptCount > 0 && !load.wholeBlobReset;
-      changed = recovered || rebased || salvaged;
-      if (changed) await _persistence.persist(_queue);
+      final changed = recovered || rebased || salvaged;
+      if (changed) await _persistence.persist(list);
+      return (list, changed);
     });
     if (changed) {
       notifyListeners(); // FLT-3: badges/banner track the queue live
@@ -111,13 +117,12 @@ class SyncQueueManager extends ChangeNotifier {
   /// silently dropping a queued write). The residual sub-ms interleave previously
   /// left for the Drift migration is now closed by an OS cross-isolate file lock.
   Future<T> _mutate<T>(T Function(List<SyncOperation> q) mutate) async {
-    final result = await _lock.synchronized(() async {
+    final result = await _commit(() async {
       final fresh =
           List<SyncOperation>.of((await _persistence.load()).operations);
       final value = mutate(fresh); // may throw (e.g. queue full) → no persist
       await _persistence.persist(fresh);
-      _queue = fresh;
-      return value;
+      return (fresh, value);
     });
     notifyListeners(); // FLT-3: badges/banner track the queue live
     return result;
@@ -165,11 +170,11 @@ class SyncQueueManager extends ChangeNotifier {
       _queue.where((op) => op.status == SyncStatus.conflicted).length;
 
   Future<void> clearAll() async {
-    await _lock.synchronized(() async {
+    await _commit(() async {
       final cleared = <SyncOperation>[];
       // intentional whole-blob clear (logout / user switch)
       await _persistence.persist(cleared);
-      _queue = cleared;
+      return (cleared, null);
     });
     notifyListeners();
   }

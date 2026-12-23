@@ -12,25 +12,110 @@
       "title": "Tenant and school scope of every read and every write",
       "result": "Tenant scope holds on every statement. School scope is absent on three thesis reads (finding F1) and on three reads of the result route (replay, latest result, approved decision).",
       "reads": [
-        { "what": "theses in scope, list and count", "at": "backend/src/university/university-thesis-read.helper.ts:62,66", "tenant": "s.tenant_id = caller tenant; project, enrolment and student joins tied to it (:52,:54,:56)", "school": "submission version 1 organization_id in caller scope; empty list matches nothing; tenant-wide has no bound" },
-        { "what": "research_results exists (status, pending list, pending count)", "at": "university-thesis-read.helper.ts:40-42", "tenant": "yes", "school": "NONE (changed by this diff)" },
-        { "what": "examiner_appointments exists (status)", "at": "university-thesis-read.helper.ts:44-46", "tenant": "yes", "school": "NONE (changed by this diff)" },
-        { "what": "latest thesis submission version (date and ordering)", "at": "university-thesis-read.helper.ts:110-111", "tenant": "yes", "school": "NONE (changed by this diff)" },
-        { "what": "research_school_time_policies", "at": "university-thesis-read.helper.ts:115-117", "tenant": "yes", "school": "version 1 school" },
-        { "what": "tenants.timezone", "at": "university-thesis-read.helper.ts:108", "tenant": "yes (the row is the tenant)", "school": "not applicable" },
-        { "what": "guard: authorization snapshot, including user_roles", "at": "research-school-scope.guard.ts:59; auth/request-authorization-snapshot.helper.ts:243-247", "tenant": "user_id and the live profile tenant; guard also compares it with request.user.tenant_id (research-school-scope.guard.ts:39-40)", "school": "returns the caller's own school rows" },
-        { "what": "result route: project load", "at": "university-research-result.service.ts:53; university-research-project-scope.helper.ts", "tenant": "project, enrolment and programme", "school": "current programme school in caller scope, else 404" },
-        { "what": "result route: replay by intent_id", "at": "university-research-result.service.ts:55-57", "tenant": "yes", "school": "NONE; the digest binds the in-scope project id, so another project's row answers 409" },
-        { "what": "result route: capability grants", "at": "university-research-capability.service.ts:32-40", "tenant": "yes, plus user and capability", "school": "project's current school" },
-        { "what": "result route: latest result version", "at": "university-research-result.service.ts:92-93", "tenant": "yes, plus project", "school": "NONE (only the version number reaches the response)" },
-        { "what": "result route: approved proposal decision", "at": "university-research-result.service.ts:102-103", "tenant": "yes, plus project", "school": "NONE" },
-        { "what": "result route: capstone rule and completed steps", "at": "university-research-result.service.ts:153; university-research-capstone.helper.ts loadCapstoneRule, loadCompletedCapstoneSteps", "tenant": "yes", "school": "project's current school" }
+        {
+          "what": "theses in scope, list and count",
+          "at": "backend/src/university/university-thesis-read.helper.ts:62,66",
+          "tenant": "s.tenant_id = caller tenant; project, enrolment and student joins tied to it (:52,:54,:56)",
+          "school": "submission version 1 organization_id in caller scope; empty list matches nothing; tenant-wide has no bound"
+        },
+        {
+          "what": "research_results exists (status, pending list, pending count)",
+          "at": "university-thesis-read.helper.ts:40-42",
+          "tenant": "yes",
+          "school": "NONE (changed by this diff)"
+        },
+        {
+          "what": "examiner_appointments exists (status)",
+          "at": "university-thesis-read.helper.ts:44-46",
+          "tenant": "yes",
+          "school": "NONE (changed by this diff)"
+        },
+        {
+          "what": "latest thesis submission version (date and ordering)",
+          "at": "university-thesis-read.helper.ts:110-111",
+          "tenant": "yes",
+          "school": "NONE (changed by this diff)"
+        },
+        {
+          "what": "research_school_time_policies",
+          "at": "university-thesis-read.helper.ts:115-117",
+          "tenant": "yes",
+          "school": "version 1 school"
+        },
+        {
+          "what": "tenants.timezone",
+          "at": "university-thesis-read.helper.ts:108",
+          "tenant": "yes (the row is the tenant)",
+          "school": "not applicable"
+        },
+        {
+          "what": "guard: authorization snapshot, including user_roles",
+          "at": "research-school-scope.guard.ts:59; auth/request-authorization-snapshot.helper.ts:243-247",
+          "tenant": "user_id and the live profile tenant; guard also compares it with request.user.tenant_id (research-school-scope.guard.ts:39-40)",
+          "school": "returns the caller's own school rows"
+        },
+        {
+          "what": "result route: project load",
+          "at": "university-research-result.service.ts:53; university-research-project-scope.helper.ts",
+          "tenant": "project, enrolment and programme",
+          "school": "current programme school in caller scope, else 404"
+        },
+        {
+          "what": "result route: replay by intent_id",
+          "at": "university-research-result.service.ts:55-57",
+          "tenant": "yes",
+          "school": "NONE; the digest binds the in-scope project id, so another project's row answers 409"
+        },
+        {
+          "what": "result route: capability grants",
+          "at": "university-research-capability.service.ts:32-40",
+          "tenant": "yes, plus user and capability",
+          "school": "project's current school"
+        },
+        {
+          "what": "result route: latest result version",
+          "at": "university-research-result.service.ts:92-93",
+          "tenant": "yes, plus project",
+          "school": "NONE (only the version number reaches the response)"
+        },
+        {
+          "what": "result route: approved proposal decision",
+          "at": "university-research-result.service.ts:102-103",
+          "tenant": "yes, plus project",
+          "school": "NONE"
+        },
+        {
+          "what": "result route: capstone rule and completed steps",
+          "at": "university-research-result.service.ts:153; university-research-capstone.helper.ts loadCapstoneRule, loadCompletedCapstoneSteps",
+          "tenant": "yes",
+          "school": "project's current school"
+        }
       ],
       "writes": [
-        { "what": "row lock on the project", "at": "university-research-result.service.ts:91", "tenant": "yes, by id", "school": "none in the statement; the id was loaded in school scope" },
-        { "what": "audit_logs research.result.denied", "at": "university-research-result.service.ts:133", "tenant": "yes", "school": "school_id = project school" },
-        { "what": "research_results create", "at": "university-research-result.service.ts:154", "tenant": "yes", "school": "organization_id = project school" },
-        { "what": "audit row and fact research.result.issued", "at": "university-research-result.service.ts:171", "tenant": "yes", "school": "school_id = project school" }
+        {
+          "what": "row lock on the project",
+          "at": "university-research-result.service.ts:91",
+          "tenant": "yes, by id",
+          "school": "none in the statement; the id was loaded in school scope"
+        },
+        {
+          "what": "audit_logs research.result.denied",
+          "at": "university-research-result.service.ts:133",
+          "tenant": "yes",
+          "school": "school_id = project school"
+        },
+        {
+          "what": "research_results create",
+          "at": "university-research-result.service.ts:154",
+          "tenant": "yes",
+          "school": "organization_id = project school"
+        },
+        {
+          "what": "audit row and fact research.result.issued",
+          "at": "university-research-result.service.ts:171",
+          "tenant": "yes",
+          "school": "school_id = project school"
+        }
       ],
       "note": "The diff adds no write statement of its own. The guard and two controller lines make POST /university/research/:id/results reachable, so its statements are listed."
     },
@@ -52,7 +137,8 @@
         "Empty grant table: holds is false, and evaluateResearchResult refuses on authority before anything else (research-result-publication.helper.ts:59-61).",
         "Snapshot failure: 503, or 403 on subject mismatch (research-school-scope.guard.ts:58-69). Null snapshot: 403 (:39-42). Disabled profile, revoked session or inactive tenant: 401 (:43-44). A failed grant read throws before the transaction.",
         "No user id or impersonation: the guard publishes nothing (:36) and researchAuthorityContext / universityAuthorizationContext refuse.",
-        "Release: the family gate still answers RELEASE.OPERATION.DISABLED (postgres spec, FR-016 first case)."
+        "Release: the family gate still answers RELEASE.OPERATION.DISABLED (postgres spec, FR-016 first case).",
+        "Grant source: the route reads the module's own research_capability_grants store (university-research-capability.service.ts:32-40), not the shared named-grant reader of feature/shared-capability-grant-reader-20261223. The diff does not change that store or add one. PASS does not mean the shared reader is bound."
       ]
     },
     {
@@ -60,11 +146,27 @@
       "title": "The piece's spec tests pass",
       "result": "PASS",
       "runs": [
-        { "file": "backend/src/university/university-thesis-read.helper.spec.ts", "last_line": "Tests: 14 passed, 14 total" },
-        { "file": "backend/src/university/university-dvc-pending.helper.spec.ts", "last_line": "Tests: 4 passed, 4 total" },
-        { "file": "backend/src/university/university.service.spec.ts", "last_line": "Tests: 88 passed, 88 total" },
-        { "file": "backend/src/university/university-thesis-read.postgres.integration.spec.ts", "last_line": "Tests: 22 passed, 22 total", "note": "disposable local PostgreSQL 16 cluster (no Docker), 740 migrations replayed, cluster removed afterwards" },
-        { "file": "scripts/r122-verification-wiring.test.mjs", "last_line": "# pass 62 / # fail 0" }
+        {
+          "file": "backend/src/university/university-thesis-read.helper.spec.ts",
+          "last_line": "Tests: 14 passed, 14 total"
+        },
+        {
+          "file": "backend/src/university/university-dvc-pending.helper.spec.ts",
+          "last_line": "Tests: 4 passed, 4 total"
+        },
+        {
+          "file": "backend/src/university/university.service.spec.ts",
+          "last_line": "Tests: 88 passed, 88 total"
+        },
+        {
+          "file": "backend/src/university/university-thesis-read.postgres.integration.spec.ts",
+          "last_line": "Tests: 22 passed, 22 total",
+          "note": "disposable local PostgreSQL 16 cluster (no Docker), 740 migrations replayed, cluster removed afterwards"
+        },
+        {
+          "file": "scripts/r122-verification-wiring.test.mjs",
+          "last_line": "# pass 62 / # fail 0"
+        }
       ],
       "check_lines": [
         "PASS: 8319 backend files, 1710 findMany calls, zero unbounded",
@@ -83,12 +185,16 @@
       "against": "FR-022 (features/feature-77-research-supervision.md:153): every read carries tenant_id and the school predicate. loadResearchProjectInScope takes the project's school from its current programme and answers 404 outside it. This diff amends FR-025 to allow the cross-school facts.",
       "proof": "The piece's own postgres cases read school S5 rows with scope [S4] and pass (university-thesis-read.postgres.integration.spec.ts:313-333).",
       "suggested_fix": "Also require the project's current programme school to be in the caller's scope (join programs through e.program_id, tenant-bound), and keep the per-project fact reads. A moved thesis then leaves single-school A lists and is never shown there as stale pending; tenant-wide callers and callers of both schools still see it with its facts. This admits nobody new. Giving it to school B instead is an owner decision. The last sentence of FR-025 must say so too.",
-      "alternative": "If the CTO decides that the first submitting school keeps sight of a moved thesis, record that as an explicit FR-022 exception; no code change is then needed for this finding."
+      "alternative": "If the CTO decides that the first submitting school keeps sight of a moved thesis, record that as an explicit FR-022 exception; no code change is then needed for this finding.",
+      "move_paths": [
+        "Programme move: PATCH programs/:id (academic-programs-courses.controller.ts:115-131, admin role) with organization_id (academic/dto/academic.dto.ts:344-348); academic/programs.service.ts:152-178 requires the caller's admin scope to cover the old and the new school.",
+        "Re-anchor: academic/research-project-appointment.helper.ts:63,68-79 requires the caller's scope to cover the old and the new school; a submission already on the project does not stop it."
+      ]
     }
   ],
   "follow_ups": [
     "1. university-research-result.service.ts:55-61 returns a committed result before the capability check. The diff makes this reachable. It needs the client's intent_id (resultView does not return it) plus the same label and reasons, so it is not a practical bypass. Check the capability first, or require the same issuer.",
-    "2. Any caller with a role row covering the project's school, students and parents included, now reaches the result service: 404 versus 403 tells whether a project id exists there, and each refused call locks the project row and writes a denied audit row.",
+    "2. A caller with any role row covering the project's school, whatever its role (the guard publishes the rows unfiltered, research-school-scope.guard.ts:45-51), now reaches the result service: 404 versus 403 tells whether a project id exists there, and each refused call locks the project row and writes a denied audit row.",
     "3. Already in dev, not introduced here: the title and student name follow the project's current enrolment while scope follows the version 1 stamp (university-thesis-read.helper.ts:51-56, :62). The F1 fix closes it.",
     "4. research-school-scope.guard.ts:2 cites Feature 30 FR-071. Neither that clause nor research-capability-routes.FR-071.spec.ts from 05090f41c1 is on this branch. The guard and the two controller lines match that commit exactly. No case here covers the guard's 401, 403 or 503 branches.",
     "5. A result, examiner or later version can now come from another school while the time zone is still the version 1 school's policy (university-thesis-read.helper.ts:115-117)."

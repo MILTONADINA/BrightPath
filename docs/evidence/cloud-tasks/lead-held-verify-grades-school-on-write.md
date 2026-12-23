@@ -2,8 +2,8 @@
 
 > CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `fix/grades-school-on-write-20261223`, NOT the base the rules file names. `git rev-parse HEAD` must print `64389f970b` (short form); otherwise stop and
-> report. Deliver ONE new branch `feature/cloud-verify-grades-school-on-write-20261222` cut from that head, holding ONLY
+> Base branch: `fix/grades-school-on-write-20261223`, NOT the base the rules file names. `git rev-parse HEAD` must print `10f4fbb483` or `64389f970b` (short form; `10f4fbb483` adds two comment lines to one spec);
+> otherwise stop and report. Deliver ONE new branch `feature/cloud-verify-grades-school-on-write-20261222` cut from that head, holding ONLY
 > `docs/evidence/cloud-verify-grades-school-on-write-report.json`; push only that branch; open no pull request and comment on none; merge nothing.
 > Call no MCP tool.
 

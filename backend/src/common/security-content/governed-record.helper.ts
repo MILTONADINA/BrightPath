@@ -176,6 +176,7 @@ export function keysetAfter<K extends string, V extends Date | number>(
   };
 }
 
+/** A live keyset page states its mode (API_DESIGN_SPEC section 1). */
 export function governedPage<T extends { id: string }>(
   rows: T[],
   limit: number,
@@ -186,6 +187,7 @@ export function governedPage<T extends { id: string }>(
     data,
     has_more: more,
     next_cursor: more ? data[data.length - 1].id : null,
+    pagination: 'LIVE_KEYSET' as const,
   };
 }
 

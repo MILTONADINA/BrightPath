@@ -33,6 +33,11 @@ import {
 } from './report-card-delivery-store.spec-helper';
 
 const BASE = '/report-cards/deliveries';
+const emptyPage = {
+  items: [],
+  next_cursor: null,
+  pagination: 'LIVE_KEYSET',
+};
 const DRAFT = '60000000-0000-4000-8000-000000000001';
 const FUTURE = '2099-01-01T00:00:00.000Z';
 const words = {
@@ -299,7 +304,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
     await http.get(`${BASE}/observations?issue_id=${I}`).expect(404);
     for (const list of ['policy-drafts', 'policy-versions']) {
       const page = await http.get(`${BASE}/${list}`).expect(200);
-      expect(page.body).toMatchObject({ total: 0, items: [] });
+      expect(page.body).toEqual(emptyPage);
     }
     expect(store.policies).toHaveLength(1);
     expect(store.deliveries).toHaveLength(1);
@@ -325,7 +330,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
     const seen = await http
       .get(`${BASE}/observations?issue_id=${I}`)
       .expect(200);
-    expect(seen.body).toMatchObject({ total: 2 });
+    expect(seen.body.items).toHaveLength(2);
   });
 
   it.each([
@@ -412,16 +417,16 @@ describe('FR-045 and FR-046 delivery routes', () => {
     session = { sub: A, tenant_id: T };
     const page = await http.get(`${BASE}/policy-drafts`).expect(200);
     expect(page.body).toMatchObject({
-      total: 1,
-      page: 1,
-      page_size: 20,
+      next_cursor: null,
+      pagination: 'LIVE_KEYSET',
       items: [{ channels: ['email'], prepared_by: S }],
     });
+    expect(page.body.items).toHaveLength(1);
     // A caller of the other school sees none of it.
     roleScope = { tenantWide: false, organizationIds: [O2] };
     store.schools.push({ ...schoolRow, id: O2 });
     const theirs = await http.get(`${BASE}/policy-drafts`).expect(200);
-    expect(theirs.body).toMatchObject({ total: 0, items: [] });
+    expect(theirs.body).toEqual(emptyPage);
   });
 
   it("another preparer cannot take over a draft's intent", async () => {
@@ -448,42 +453,116 @@ describe('FR-045 and FR-046 delivery routes', () => {
     expect(store.deliveries).toHaveLength(0);
   });
 
-  it('lists only this school, newest version first, at most 100 a page', async () => {
+  const uuid = (n: number) => `70000000-0000-4000-8000-00000000000${n}`;
+  const ids = (body: { items: { id: string }[] }) =>
+    body.items.map((i) => i.id);
+  const observed = (n: number, at: string, extra: object = {}) => ({
+    tenant_id: T,
+    organization_id: O,
+    id: uuid(n),
+    issue_id: I,
+    channel: 'email',
+    state: 'PENDING',
+    failure_code: null,
+    recorded_at: new Date(at),
+    ...extra,
+  });
+
+  it('pages the versions of this school newest first by keyset', async () => {
     admitted();
     const rows = [1, 2, 3].map((version_no) => ({
       ...policyRow,
-      id: `v${version_no}`,
+      id: uuid(version_no),
       version_no,
     }));
+    const theirs = {
+      ...policyRow,
+      id: uuid(9),
+      organization_id: O2,
+      version_no: 9,
+    };
+    const http = await start({ policies: [...rows, theirs] });
+    const first = await http.get(`${BASE}/policy-versions?limit=2`).expect(200);
+    expect(ids(first.body)).toEqual([uuid(3), uuid(2)]);
+    expect(first.body).toMatchObject({
+      next_cursor: uuid(2),
+      pagination: 'LIVE_KEYSET',
+    });
+    expect(first.body.items[0]).not.toHaveProperty('intent_digest');
+    const rest = await http
+      .get(`${BASE}/policy-versions?limit=2&cursor=${uuid(2)}`)
+      .expect(200);
+    expect(ids(rest.body)).toEqual([uuid(1)]);
+    expect(rest.body.next_cursor).toBeNull();
+    // A row of another school and an unknown row are the same: no cursor.
+    for (const foreign of [uuid(9), uuid(8)])
+      await http
+        .get(`${BASE}/policy-versions?cursor=${foreign}`)
+        .expect(400)
+        .expect((res) =>
+          expect(JSON.stringify(res.body)).toContain('pagination cursor'),
+        );
+  });
+
+  it('pages observations recorded at one instant without a gap', async () => {
+    admitted();
     const http = await start({
-      policies: [
-        ...rows,
-        { ...policyRow, id: 'theirs', organization_id: O2, version_no: 9 },
-      ],
       deliveries: [
-        {
-          tenant_id: T,
-          organization_id: O,
-          id: D,
-          issue_id: I,
-          channel: 'email',
-          state: 'PENDING',
-          failure_code: null,
-          recorded_at: new Date(FUTURE),
-        },
-        { tenant_id: T2, organization_id: O, id: 'x', issue_id: I },
+        observed(1, FUTURE),
+        observed(2, FUTURE),
+        observed(3, '2098-01-01T00:00:00.000Z'),
+        observed(4, FUTURE, { tenant_id: T2 }),
       ],
     });
-    const page = await http
-      .get(`${BASE}/policy-versions?page=2&page_size=2`)
+    const list = `${BASE}/observations?issue_id=${I}&limit=1`;
+    const seen: string[] = [];
+    let cursor = '';
+    for (let page = 0; page < 3; page += 1) {
+      const answer = await http.get(`${list}${cursor}`).expect(200);
+      expect(answer.body.pagination).toBe('LIVE_KEYSET');
+      seen.push(...ids(answer.body));
+      cursor = `&cursor=${answer.body.next_cursor}`;
+    }
+    expect(seen).toEqual([uuid(2), uuid(1), uuid(3)]);
+    expect(cursor).toBe('&cursor=null');
+    await http.get(`${list}&cursor=${uuid(4)}`).expect(400);
+  });
+
+  it('pages drafts by keyset and refuses a cursor of another tenant', async () => {
+    admitted();
+    const draft = (n: number, at: string, extra: object = {}) => ({
+      ...theirDraft,
+      organization_id: O,
+      id: uuid(n),
+      prepared_at: new Date(at),
+      ...extra,
+    });
+    const http = await start({
+      drafts: [
+        draft(1, '2098-01-01T00:00:00.000Z'),
+        draft(2, FUTURE),
+        draft(3, FUTURE, { tenant_id: T2 }),
+      ],
+    });
+    const first = await http.get(`${BASE}/policy-drafts?limit=1`).expect(200);
+    expect(ids(first.body)).toEqual([uuid(2)]);
+    const rest = await http
+      .get(`${BASE}/policy-drafts?limit=1&cursor=${first.body.next_cursor}`)
       .expect(200);
-    expect(page.body).toMatchObject({ total: 3, page: 2, page_size: 2 });
-    expect(page.body.items.map((i: { id: string }) => i.id)).toEqual(['v1']);
-    expect(page.body.items[0]).not.toHaveProperty('intent_digest');
-    const seen = await http
-      .get(`${BASE}/observations?issue_id=${I}`)
-      .expect(200);
-    expect(seen.body).toMatchObject({ total: 1, page: 1, page_size: 20 });
-    await http.get(`${BASE}/policy-versions?page_size=101`).expect(400);
+    expect(ids(rest.body)).toEqual([uuid(1)]);
+    expect(rest.body.next_cursor).toBeNull();
+    await http.get(`${BASE}/policy-drafts?cursor=${uuid(3)}`).expect(400);
+  });
+
+  it.each([
+    'policy-drafts?page=2',
+    'policy-drafts?page_size=10',
+    'policy-versions?limit=101',
+    'policy-versions?cursor=not-an-id',
+    `observations?issue_id=${I}&limit=0`,
+  ])('refuses the list query %s', async (path) => {
+    admitted();
+    const http = await start();
+    await http.get(`${BASE}/${path}`).expect(400);
   });
 });

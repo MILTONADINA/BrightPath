@@ -90,6 +90,7 @@ export class OperationEvidencePublicationReader {
       data,
       has_more: more,
       next_cursor: more ? data[data.length - 1].id : null,
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 }

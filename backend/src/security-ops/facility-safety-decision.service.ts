@@ -77,7 +77,11 @@ export class FacilitySafetyDecisionService {
       rows.map((row) => ({ ...row, created_at: row.recorded_at })),
       limit,
     );
-    return { ...page, data: page.data.map(safetyView) };
+    return {
+      ...page,
+      data: page.data.map(safetyView),
+      pagination: 'LIVE_KEYSET' as const,
+    };
   }
 
   async record(

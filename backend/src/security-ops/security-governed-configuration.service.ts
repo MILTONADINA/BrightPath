@@ -132,6 +132,10 @@ export class SecurityGovernedConfigurationService {
       take: limit + 1,
     });
     const page = securityPage(rows, limit);
-    return { ...page, data: page.data.map(typeView) };
+    return {
+      ...page,
+      data: page.data.map(typeView),
+      pagination: 'LIVE_KEYSET' as const,
+    };
   }
 }

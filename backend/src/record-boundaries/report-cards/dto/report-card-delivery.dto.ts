@@ -118,21 +118,21 @@ export class RecordDeliveryObservationDto extends DeliveryDecisionBodyDto {
 }
 
 export class DeliveryPageQueryDto {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100000)
-  page: number = 1;
-
-  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
-  page_size: number = 20;
+  limit?: number;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'next_cursor of the page before',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
 }
 
 export class DeliveryObservationQueryDto extends DeliveryPageQueryDto {
@@ -166,26 +166,23 @@ export class DeliveryObservationDto {
   @ApiProperty({ format: 'date-time' }) recorded_at!: string;
 }
 
-export class DeliveryPolicyDraftPageDto {
-  @ApiProperty({ type: [DeliveryPolicyDraftDto] })
+/** One live keyset page; `next_cursor` is the id of its last row. */
+class DeliveryPageDto {
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}
+
+export class DeliveryPolicyDraftPageDto extends DeliveryPageDto {
+  @ApiProperty({ type: [DeliveryPolicyDraftDto], maxItems: 100 })
   items!: DeliveryPolicyDraftDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() page_size!: number;
 }
 
-export class DeliveryPolicyVersionPageDto {
-  @ApiProperty({ type: [DeliveryPolicyVersionDto] })
+export class DeliveryPolicyVersionPageDto extends DeliveryPageDto {
+  @ApiProperty({ type: [DeliveryPolicyVersionDto], maxItems: 100 })
   items!: DeliveryPolicyVersionDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() page_size!: number;
 }
 
-export class DeliveryObservationPageDto {
-  @ApiProperty({ type: [DeliveryObservationDto] })
+export class DeliveryObservationPageDto extends DeliveryPageDto {
+  @ApiProperty({ type: [DeliveryObservationDto], maxItems: 100 })
   items!: DeliveryObservationDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() page_size!: number;
 }

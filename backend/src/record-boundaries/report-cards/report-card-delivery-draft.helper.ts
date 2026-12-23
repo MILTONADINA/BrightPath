@@ -60,6 +60,9 @@ export async function saveDeliveryDraft(
       effective_from: input.effectiveFrom,
       effective_to: input.effectiveTo,
       prepared_by: actor.personId,
+      // The list is keyset-ordered by this column, so it carries the
+      // millisecond precision a cursor row is read back with.
+      prepared_at: now,
       reason: input.reason,
       evidence: input.evidence,
       provenance: input.provenance,

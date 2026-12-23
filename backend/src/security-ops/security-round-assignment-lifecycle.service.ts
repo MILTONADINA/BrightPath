@@ -57,7 +57,11 @@ export class SecurityRoundAssignmentLifecycleService {
       take: limit + 1,
     });
     const page = securityPage(rows, limit);
-    return { ...page, data: page.data.map(assignmentView) };
+    return {
+      ...page,
+      data: page.data.map(assignmentView),
+      pagination: 'LIVE_KEYSET' as const,
+    };
   }
 
   async issue(

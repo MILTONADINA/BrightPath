@@ -10,7 +10,8 @@ import type {
 } from './report-card-delivery-governance.helper';
 
 export type Row = Record<string, unknown>;
-type Query = { where: Row; orderBy?: Record<string, 'desc'> };
+type Order = Record<string, 'desc'>;
+type Query = { where: Row; orderBy?: Order | Order[] };
 type Page = { skip?: number; take?: number };
 
 export const T = '10000000-0000-4000-8000-000000000001';
@@ -108,11 +109,39 @@ function isRow(value: unknown): value is Row {
   );
 }
 
+/** `lt` of a keyset predicate: dates by time, numbers by value, ids by text. */
+function below(actual: unknown, bound: unknown): boolean {
+  if (bound instanceof Date)
+    return actual instanceof Date && actual.getTime() < bound.getTime();
+  if (typeof bound === 'number')
+    return typeof actual === 'number' && actual < bound;
+  return typeof actual === 'string' && actual < String(bound);
+}
+
+function compare(a: unknown, b: unknown): number {
+  if (typeof a === 'string' && typeof b === 'string') return a.localeCompare(b);
+  return Number(a) - Number(b);
+}
+
+/** Every `orderBy` term is descending, as every delivery read asks. */
+function sorted(rows: Row[], orderBy: Query['orderBy']): Row[] {
+  const fields = [orderBy ?? []].flat().flatMap((term) => Object.keys(term));
+  return rows.sort((a, b) =>
+    fields.reduce((order, f) => order || compare(b[f], a[f]), 0),
+  );
+}
+
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, wanted]) => {
     const actual = row[key];
     if (wanted === undefined) return true;
+    if (key === 'OR' && Array.isArray(wanted))
+      return wanted.some((one: Row) => matches(row, one));
+    // Date equality is by time, as the database compares it.
+    if (wanted instanceof Date)
+      return actual instanceof Date && actual.getTime() === wanted.getTime();
     if (!isRow(wanted)) return actual === wanted;
+    if ('lt' in wanted) return below(actual, wanted.lt);
     if (key === 'changes' && Array.isArray(wanted.path))
       return isRow(actual) && actual[String(wanted.path[0])] === wanted.equals;
     if (wanted.lte instanceof Date)
@@ -127,17 +156,16 @@ function matches(row: Row, where: Row): boolean {
 function table(delegate: object, rows: Row[]) {
   Reflect.set(delegate, 'findFirst', ({ where, orderBy }: Query) => {
     const found = rows.filter((row) => matches(row, where));
-    const [field] = Object.keys(orderBy ?? {});
-    if (field) found.sort((a, b) => Number(b[field]) - Number(a[field]));
-    return Promise.resolve(found[0] ?? null);
+    return Promise.resolve(sorted(found, orderBy)[0] ?? null);
   });
   Reflect.set(
     delegate,
     'findMany',
     ({ where, orderBy, skip, take }: Query & Page) => {
-      const found = rows.filter((row) => matches(row, where));
-      const [field] = Object.keys(orderBy ?? {});
-      if (field) found.sort((a, b) => Number(b[field]) - Number(a[field]));
+      const found = sorted(
+        rows.filter((row) => matches(row, where)),
+        orderBy,
+      );
       return Promise.resolve(found.slice(skip ?? 0, (skip ?? 0) + (take ?? 0)));
     },
   );

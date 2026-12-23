@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  pageByField,
+  type PageQuery,
+} from '../../common/security-content/governed-record.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertOfflineOperationAdmitted } from '../../offline/offline-boundaries.helper';
 import { withRecordSchema } from '../record-boundary-common.helper';
@@ -17,54 +21,66 @@ const MIGRATION = '20261222125000_report_card_delivery_policy_versions.sql';
 const DRAFTS_MIGRATION =
   '20261222125100_report_card_delivery_policy_drafts.sql';
 
-/** FR-046: the delivery lists, scoped to one school and paginated. */
+/** A cursor that is not a row of the caller's scope answers like no cursor. */
+function unknownCursor(): never {
+  throw new BadRequestException('Invalid pagination cursor');
+}
+
+/** FR-046: the delivery lists, scoped to one school, as live keyset pages. */
 @Injectable()
 export class ReportCardDeliveryReadService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async policyDrafts(caller: DeliveryCaller, page: number, size: number) {
+  async policyDrafts(caller: DeliveryCaller, query: PageQuery) {
     this.admit('report-card.delivery.policy.draft.list');
     const where = deliveryScope(
       await deliveryOwnSchoolActor(this.prisma, caller),
     );
-    return withRecordSchema(DRAFTS_MIGRATION, async () => {
-      const [rows, total] = await Promise.all([
-        this.prisma.report_card_delivery_policy_drafts.findMany({
-          where,
-          orderBy: { prepared_at: 'desc' },
-          skip: (page - 1) * size,
-          take: size,
-        }),
-        this.prisma.report_card_delivery_policy_drafts.count({ where }),
-      ]);
-      return { rows, total };
-    });
+    return withRecordSchema(DRAFTS_MIGRATION, () =>
+      pageByField(
+        query,
+        'prepared_at',
+        async (id) =>
+          (await this.prisma.report_card_delivery_policy_drafts.findFirst({
+            where: { ...where, id },
+          })) ?? unknownCursor(),
+        (after, orderBy, take) =>
+          this.prisma.report_card_delivery_policy_drafts.findMany({
+            where: { ...where, ...after },
+            orderBy,
+            take,
+          }),
+      ),
+    );
   }
 
-  async policyVersions(caller: DeliveryCaller, page: number, size: number) {
+  async policyVersions(caller: DeliveryCaller, query: PageQuery) {
     this.admit('report-card.delivery.policy.list');
     const where = deliveryScope(
       await deliveryOwnSchoolActor(this.prisma, caller),
     );
-    return withRecordSchema(MIGRATION, async () => {
-      const [rows, total] = await Promise.all([
-        this.prisma.report_card_delivery_policy_versions.findMany({
-          where,
-          orderBy: { version_no: 'desc' },
-          skip: (page - 1) * size,
-          take: size,
-        }),
-        this.prisma.report_card_delivery_policy_versions.count({ where }),
-      ]);
-      return { rows, total };
-    });
+    return withRecordSchema(MIGRATION, () =>
+      pageByField(
+        query,
+        'version_no',
+        async (id) =>
+          (await this.prisma.report_card_delivery_policy_versions.findFirst({
+            where: { ...where, id },
+          })) ?? unknownCursor(),
+        (after, orderBy, take) =>
+          this.prisma.report_card_delivery_policy_versions.findMany({
+            where: { ...where, ...after },
+            orderBy,
+            take,
+          }),
+      ),
+    );
   }
 
   async observations(
     caller: DeliveryCaller,
     issueId: string,
-    page: number,
-    size: number,
+    query: PageQuery,
   ) {
     this.admit('report-card.delivery.observation.list');
     const issue = await this.prisma.report_card_issues.findFirst({
@@ -73,16 +89,20 @@ export class ReportCardDeliveryReadService {
     });
     const { actor, record } = deliveryRecordActor(caller, issue);
     const where = { ...deliveryScope(actor), issue_id: record.id };
-    const [rows, total] = await Promise.all([
-      this.prisma.report_card_issue_deliveries.findMany({
-        where,
-        orderBy: { recorded_at: 'desc' },
-        skip: (page - 1) * size,
-        take: size,
-      }),
-      this.prisma.report_card_issue_deliveries.count({ where }),
-    ]);
-    return { rows, total };
+    return pageByField(
+      query,
+      'recorded_at',
+      async (id) =>
+        (await this.prisma.report_card_issue_deliveries.findFirst({
+          where: { ...where, id },
+        })) ?? unknownCursor(),
+      (after, orderBy, take) =>
+        this.prisma.report_card_issue_deliveries.findMany({
+          where: { ...where, ...after },
+          orderBy,
+          take,
+        }),
+    );
   }
 
   private admit(operation: string): void {

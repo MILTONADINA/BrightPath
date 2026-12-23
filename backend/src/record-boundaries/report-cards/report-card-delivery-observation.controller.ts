@@ -96,17 +96,15 @@ export class ReportCardDeliveryObservationController {
     @Req() req: RoleScopedRequest,
     @Query() query: DeliveryObservationQueryDto,
   ): Promise<DeliveryObservationPageDto> {
-    const { rows, total } = await this.reads.observations(
+    const page = await this.reads.observations(
       deliveryCallerOf(req),
       query.issue_id,
-      query.page,
-      query.page_size,
+      query,
     );
     return {
-      items: rows.map(observationView),
-      total,
-      page: query.page,
-      page_size: query.page_size,
+      items: page.data.map(observationView),
+      next_cursor: page.next_cursor,
+      pagination: page.pagination,
     };
   }
 }

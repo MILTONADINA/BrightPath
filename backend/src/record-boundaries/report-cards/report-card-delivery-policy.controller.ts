@@ -95,16 +95,11 @@ export class ReportCardDeliveryPolicyController {
     @Req() req: RoleScopedRequest,
     @Query() query: DeliveryPageQueryDto,
   ): Promise<DeliveryPolicyVersionPageDto> {
-    const { rows, total } = await this.reads.policyVersions(
-      deliveryCallerOf(req),
-      query.page,
-      query.page_size,
-    );
+    const page = await this.reads.policyVersions(deliveryCallerOf(req), query);
     return {
-      items: rows.map(versionView),
-      total,
-      page: query.page,
-      page_size: query.page_size,
+      items: page.data.map(versionView),
+      next_cursor: page.next_cursor,
+      pagination: page.pagination,
     };
   }
 }

@@ -1,0 +1,105 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-repair-attendance-correction.md",
+  "base": "d3a378682f93495fe3a07b3ab8bf55bc7d53a4c8",
+  "branch": "feature/cloud-attendance-correction-fix1-20261222",
+  "head_before_this_report": "eafd40b2",
+  "verdict": "DONE",
+  "closed": [
+    {
+      "item": "1 base_version_no does not see an in-place edit",
+      "clause": "features/feature-31-record-boundaries.md, correction rule 5",
+      "test": "backend/src/attendance/attendance-register-correction.http.spec.ts, describe 'an in-place edit cannot be outrun by a correction' (4 tests)",
+      "failing": [
+        "refuses a correction that does not say which mark the caller saw: expected 400 \"Bad Request\", got 201 \"Created\"",
+        "refuses a correction of the mark an in-place edit has replaced: expected 409 \"Conflict\", got 201 \"Created\"",
+        "refuses when an in-place edit lands between the read and the write: expected 409 \"Conflict\", got 201 \"Created\"",
+        "refuses the same intent restated against another seen mark: expected 409 \"Conflict\", got 201 \"Created\""
+      ],
+      "passing": "Tests: 45 passed, 45 total",
+      "code": "attendance-register-correction.service.ts (base_status compare); attendance-register-correction-write.helper.ts (register version predicate, replay compare); dto/attendance-register-correction.dto.ts (required base_status)",
+      "commits": ["c2f1b632", "a2d2641b"]
+    },
+    {
+      "item": "2 approval bypass: a reopened register goes to draft and a mark is overwritten with no reason and no prior value",
+      "clause": "features/feature-31-record-boundaries.md, correction rule 10 (added)",
+      "test": "same file, describe 'a reopened register cannot be overwritten without a reason and the prior value'",
+      "failing": [
+        "does not go back to draft ...: expected 409 \"Conflict\", got 200 \"OK\"",
+        "refuses to return a submitted register to draft: expected 409 \"Conflict\", got 200 \"OK\"",
+        "refuses to return a completed register to draft: expected 409 \"Conflict\", got 200 \"OK\"",
+        "refuses when the register is committed between the read and the draft save: expected 409 \"Conflict\", got 200 \"OK\"",
+        "refuses a sync push that returns it to draft: expect(received).rejects.toMatchObject(expected) failed"
+      ],
+      "passing": "Tests: 45 passed, 45 total",
+      "code": "attendance-register-update.helper.ts overwritableRegisterStatus, used by attendance-records.service.ts in the UPDATE; sync/sync-attendance-entries.ts returnsCommittedRegisterToDraft, used by sync/sync-upsert.runners.ts",
+      "commits": ["c2f1b632", "a2d2641b"]
+    },
+    {
+      "item": "2, second path (not in the verifier's report; found while reading the write path): a batch over several registers overwrote a stored mark with no reason",
+      "clause": "attendance-9; correction rule 10",
+      "test": "same file, 'keeps its mark when a batch over many registers passes the lookup cap'",
+      "failing": "Received promise resolved instead of rejected",
+      "passing": "Tests: 45 passed, 45 total",
+      "code": "attendance-entry-transaction.helper.ts: take 500 became distinct records x distinct students",
+      "commits": ["c208a5b6", "eafd40b2"]
+    }
+  ],
+  "not_closed": [],
+  "spec_tests_last_lines": {
+    "attendance-register-correction.http.spec.ts": "Tests: 45 passed, 45 total"
+  },
+  "other_specs_run_because_they_import_changed_attendance_files": {
+    "attendance-register-integrity.spec.ts": "Tests: 24 passed, 24 total",
+    "attendance-9.entry-correction.spec.ts": "Tests: 12 passed, 12 total",
+    "attendance-read-contract.spec.ts": "Tests: 3 passed, 3 total",
+    "attendance-bulk.service.spec.ts": "Tests: 26 passed, 26 total",
+    "FR-016.legacy-attendance-leaf.spec.ts": "Tests: 10 passed, 10 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "check_lines": [
+    "PASS: 8281 backend files, 1695 findMany calls, zero unbounded",
+    "PASS: 8233 source files scanned with four per-tree floors"
+  ],
+  "changed_assertions": [
+    "attendance-register-correction.http.spec.ts: the shared correction body now sends base_status 'present', and the version-3 case sends base_status 'absent'. A contract field was added; no expected result changed.",
+    "attendance-register-integrity.spec.ts: the register double honoured only status.not; it now also honours an equality status. The assertion is unchanged (it failed with 'Received promise resolved instead of rejected' for PATCH { status: 'draft' } on an approved register until the double was updated).",
+    "attendance-register-correction.spec-helper.ts (test double): adds students, enrolments, entry update and upsert, honours take, and recognises Dates returned by structuredClone."
+  ],
+  "design_choices": [
+    "Item 1: the caller names the mark it saw (required base_status) as well as base_version_no. The operation is disabled and in no generated client yet, so the field costs no consumer. Counting in-place edits into version_no was not chosen: it would make audit_logs the version source.",
+    "The correction's register bump now carries the updated_at read before the mark. Two corrections racing on one register, even for different learners, now end in one 409 and a retry.",
+    "A correction based on 'present' is accepted if the mark went present, excused, present: what the caller saw is what is stored.",
+    "Item 2: the draft refusal is in the two write paths (PATCH predicate and sync), not a database trigger, so the live paths do not depend on the unapplied migration. No database guard stops a direct write of status draft.",
+    "The sync refusal is the usual SYNC.CONFLICT. The PATCH refusal is the existing 409 with a message that names the draft case. The app pushes only 'submitted' and the portal PATCHes only 'submitted'."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should the reasoned in-place edit of a submitted or completed register (POST /attendance/entries and /bulk with correction_reason) be refused, as FR-010's 'nothing is overwritten in place' reads?",
+      "default_taken": "Kept. It is live, keeps the prior value in audit_logs, and the appended correction is disabled, so refusing it would leave no way to correct. Rule 5 now says this openly. Its prior value is not a version in attendance_entry_corrections."
+    },
+    {
+      "question": "May a submitted register that was never approved return to draft?",
+      "default_taken": "No. Every register that has left draft is refused, not only a reopened one: otherwise the unreasoned overwrite stays open for any submitted register. This changes behaviour that existed before this piece."
+    }
+  ],
+  "join_steps": [
+    "backend/openapi.json and the projections were already stale for the two new routes (the build's own join step). Regenerating them now also adds CorrectRegisterMarkDto.base_status: cd backend && pnpm swagger:export, then node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write.",
+    "No route was added or removed, and no gate file, baseline, pin or generated file was touched. The pins listed by the build and verifier reports are unchanged by this repair."
+  ],
+  "not_done": [
+    "Every other finding of the verifier's report (ledger rows, by the brief).",
+    "Phone guidance: 'keep mine' must now send base_status, the mark the teacher saw, with base_version_no.",
+    "Only the specs listed above were run. In particular the sync specs that import sync-upsert.runners, and the remaining specs that reach the entry write (mark service, attendance service, two-tenant), were not run.",
+    "No Docker, real PostgreSQL, gate section or Flutter run.",
+    "The feature-31 text was committed after the code, not before it."
+  ],
+  "commits": [
+    "c2f1b632 test(attendance): an in-place edit cannot be outrun and a committed register does not return to draft",
+    "a2d2641b fix(attendance): a correction names the mark it saw; a committed register never returns to draft",
+    "91554399 test(attendance): the integrity double honours an equality status predicate",
+    "9f942125 docs(attendance): a correction names the mark it saw; a register never returns to draft",
+    "c208a5b6 test(attendance): a large batch across registers must not hide a stored mark",
+    "eafd40b2 fix(attendance): bound the stored-mark lookup by the pairs it can match",
+    "plus the commit that adds this report"
+  ]
+}

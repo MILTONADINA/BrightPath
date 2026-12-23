@@ -1,12 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DomainException } from '../common/errors/domain.exception';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   byIntent,
+  committedIntent,
   guarded,
-  planFirst,
   school,
   supersedeCurrent,
   tenantToday,
@@ -16,6 +16,7 @@ import type {
   AcademicResourceSupersedeDto,
 } from './academic-resource-version-facility.dto';
 import {
+  assertSchoolFacility,
   FACILITY_LINK_MIGRATION,
   LinkedResourceRow,
   toLinkedView,
@@ -23,6 +24,7 @@ import {
 import {
   revalidationFor,
   revalidationOfChange,
+  type ChangePage,
 } from './academic-resource-version-revalidation.helper';
 import {
   assertResourceValues,
@@ -30,10 +32,7 @@ import {
   resourceHistory,
 } from './academic-resource-version.helper';
 import { appendVersion } from './academic-resource-version-write.helper';
-import {
-  academicIntentDigest,
-  rethrowAcademicWriteError,
-} from './academic-version-common.helper';
+import { academicIntentDigest } from './academic-version-common.helper';
 import { RecordBoundaryResourceListQueryDto } from './dto/record-boundary-resource.dto';
 
 /**
@@ -57,7 +56,16 @@ export class AcademicResourceVersionService {
       tenantId,
       scope,
       dto,
-      (tx, org) => planFirst(tx, tenantId, org, dto.facility_id),
+      async (tx, org) => ({
+        key: randomUUID(),
+        versionNo: 1,
+        facilityId: await assertSchoolFacility(
+          tx,
+          tenantId,
+          org,
+          dto.facility_id ?? null,
+        ),
+      }),
       (row, _org, today) => Promise.resolve(toLinkedView(row, today)),
     );
   }
@@ -88,17 +96,11 @@ export class AcademicResourceVersionService {
     actorId: string,
     tenantId: string,
     scope: ActorOrganizationScope,
-    resourceKey: string,
-    versionNo: number,
-    cursor?: string,
+    change: ChangePage,
   ) {
     return guarded(async () => {
       const org = await school(this.prisma, actorId, tenantId, scope);
-      return revalidationOfChange(this.prisma, tenantId, org, {
-        resourceKey,
-        versionNo,
-        cursor,
-      });
+      return revalidationOfChange(this.prisma, tenantId, org, change);
     }, FACILITY_LINK_MIGRATION);
   }
 
@@ -182,17 +184,14 @@ export class AcademicResourceVersionService {
           { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
       } catch (error) {
-        if (error instanceof DomainException) throw error;
-        // Retry after response loss: the committed version of this intent.
-        const winner = await byIntent(
+        row = await committedIntent(
           this.prisma,
           tenantId,
           org,
           dto.intent_id,
           digest,
+          error,
         );
-        if (!winner) return rethrowAcademicWriteError(error, 'The resource');
-        row = winner;
       }
       return respond(row, org, today);
     }, FACILITY_LINK_MIGRATION);

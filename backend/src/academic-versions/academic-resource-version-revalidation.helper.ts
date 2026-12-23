@@ -270,12 +270,19 @@ function pageStart(cursor?: string): { startsAt: string; id: string } {
   return { startsAt, id };
 }
 
+/** Which superseding version's list to read, and where the page starts. */
+export interface ChangePage {
+  resourceKey: string;
+  versionNo: number;
+  cursor?: string;
+}
+
 /** The change one superseding version made; version 1 superseded nothing. */
 export async function revalidationOfChange(
   db: PrismaService,
   tenantId: string,
   organizationId: string,
-  change: { resourceKey: string; versionNo: number; cursor?: string },
+  change: ChangePage,
 ): Promise<AcademicResourceRevalidationDto> {
   const { resourceKey, versionNo, cursor } = change;
   if (versionNo < 2 || versionNo > 2147483647) {

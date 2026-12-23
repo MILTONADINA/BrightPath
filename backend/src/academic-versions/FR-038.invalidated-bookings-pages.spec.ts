@@ -49,14 +49,11 @@ const page = (
   versionNo: number,
   cursor?: string,
 ) =>
-  service(w).invalidatedBookings(
-    ACTOR,
-    TENANT,
-    SCHOOL_SCOPE,
-    KEY,
+  service(w).invalidatedBookings(ACTOR, TENANT, SCHOOL_SCOPE, {
+    resourceKey: KEY,
     versionNo,
     cursor,
-  );
+  });
 
 const many = (count: number) =>
   Array.from({ length: count }, (_, i) => {
@@ -184,7 +181,7 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: the rest of a bounded list', 
       controller.invalidatedBookings(req as never, KEY, 2, { cursor }),
     ).resolves.toBe(answer);
     expect(invalidatedBookings.mock.calls).toEqual([
-      [ACTOR, TENANT, SCHOOL_SCOPE, KEY, 2, cursor],
+      [ACTOR, TENANT, SCHOOL_SCOPE, { resourceKey: KEY, versionNo: 2, cursor }],
     ]);
   });
 

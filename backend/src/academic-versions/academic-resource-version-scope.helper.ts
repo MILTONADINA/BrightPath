@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { attendanceSchoolScope } from '../attendance/attendance-configured-session-read.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { DomainException } from '../common/errors/domain.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicResourceSupersedeDto } from './academic-resource-version-facility.dto';
 import {
@@ -16,27 +16,10 @@ import {
   academicVersionNotFound,
   academicVersionStale,
   assertSameIntentDigest,
+  rethrowAcademicWriteError,
 } from './academic-version-common.helper';
 
-/** Replay, clock, school-scope and write plans of AcademicResourceVersionService. */
-export async function planFirst(
-  tx: Prisma.TransactionClient,
-  tenantId: string,
-  org: string,
-  facilityId?: string,
-) {
-  return {
-    key: randomUUID(),
-    versionNo: 1,
-    facilityId: await assertSchoolFacility(
-      tx,
-      tenantId,
-      org,
-      facilityId ?? null,
-    ),
-  };
-}
-
+/** Replay, clock, school-scope and supersede steps of AcademicResourceVersionService. */
 export async function supersedeCurrent(
   tx: Prisma.TransactionClient,
   tenantId: string,
@@ -93,6 +76,21 @@ export async function byIntent(
   if (!row) return null;
   assertSameIntentDigest(row.intent_digest, digest);
   return row;
+}
+
+/** Retry after response loss: the committed version of this intent, else the write error. */
+export async function committedIntent(
+  prisma: PrismaService,
+  tenantId: string,
+  org: string,
+  intentId: string,
+  digest: string,
+  error: unknown,
+) {
+  if (error instanceof DomainException) throw error;
+  const winner = await byIntent(prisma, tenantId, org, intentId, digest);
+  if (!winner) return rethrowAcademicWriteError(error, 'The resource');
+  return winner;
 }
 
 export function tenantToday(

@@ -2,16 +2,16 @@
   "verdict": "FIX",
   "head": "eb0b64aed6c078e02ea57ed14e9bf20c16b727d5",
   "head_note": "The brief pins eb0b64ae. The remote feature branch is now at b6977d0f, one commit later, touching only docs/evidence/account-status-effects-report.json and account-status-effects-spec.md. This branch was cut from eb0b64ae (git rev-parse HEAD printed it) and this verdict covers eb0b64ae only.",
-  "summary": "The builder's tests pass and most guards are load-bearing, but three defects in the effect function were reproduced on the full migration chain, and it adds a cross-tenant read that INV-TENANCY-001 does not sanction. Nothing is reachable over HTTP today: the route refuses every allowed edge and the production edge table is empty. FIX rather than REJECT: the one-transaction approach is sound, no tenant's row or effect crosses a tenant boundary, nothing is admitted, and each defect can be repaired in a further round.",
+  "summary": "The builder's tests pass and most guards are load-bearing, but three defects in the effect function were reproduced on the full migration chain (through the runner's stand-in client, not real Prisma), and it adds a cross-tenant read that INV-TENANCY-001 does not sanction. Nothing is reachable over HTTP today: the route refuses every allowed edge and the production edge table is empty. FIX rather than REJECT: the one-transaction approach is sound, no tenant's row or effect crosses a tenant boundary, nothing is admitted, and each defect can be repaired in a further round.",
   "findings": [
     {
       "file": "backend/src/identity/identity-account-status-transition.helper.ts",
       "line": 119,
       "clause": "Builder AC4; verifier check 5; feature-21 'restricted/compromised states cannot self-reactivate'",
-      "severity": "high",
+      "severity": "medium",
       "command": "probe P3 (see probe_method): a restricted admin calls applyAccountStatusTransition(restricted -> active) on itself, writing its own id without hyphens, then in braces",
       "last_line": "P3 SELF restricted -> active, own id written as no hyphens | APPLIED ... stored status now: active",
-      "what": "The self-reactivation rule compares two caller strings (actorId === subjectId, line 150), only lower-cased. PostgreSQL accepts other spellings of the same uuid, so both forms passed the rule and reactivated the account; the canonical spelling was refused. The profile read (line 135) does not select id. The builder's upper-case fix covers one spelling only. Not reachable over HTTP today: the method is unrouted, ParseUUIDPipe refuses both forms (checked), and the routed path compares the stored id. Repair: select id, and use the stored id for the self check, locks, digest and every effect."
+      "what": "The self-reactivation rule compares two caller strings (actorId === subjectId, line 150), only lower-cased. PostgreSQL accepts other spellings of the same uuid, so both forms passed the rule and reactivated the account; the canonical spelling was refused. The profile read (line 135) does not select id. The builder's upper-case fix covers one spelling only. Proof limits: P3 ran through the runner's stand-in client on PGlite. A separate check with the generated Prisma client and a capturing driver adapter showed all three spellings are sent to the database unchanged; real Prisma against a real server was not run. Not reachable over HTTP today: the method is unrouted, ParseUUIDPipe refuses both forms (checked), and the routed path compares the stored id. Repair: select id, and use the stored id for the self check, locks, digest and every effect."
     },
     {
       "file": "backend/src/identity/identity-account-status-transition.helper.ts",
@@ -38,7 +38,7 @@
       "severity": "high",
       "command": "read PLATFORM_INVARIANTS_SPEC.md:2371-2436; node scripts/check-tenancy-invariants.mjs",
       "last_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9292 tenant-scoped calls scanned",
-      "what": "grantsEverywhere is a new, fifth cross-tenant read that labels itself IDENTITY_LIFECYCLE. It is not one of the four named flows, is not in scripts/tenancy-identity-lifecycle-allowlist.json, and its result selects the response (assertNoReachElsewhere: EDGE_FORBIDDEN instead of success), which condition 1 forbids for this class. The builder's report says a Prisma version was flagged as new debt and the read was then written as raw SQL, which gate [91] does not judge; the green checker therefore does not cover it. The builder disclosed this as REVIEW FIRST. My review: the protective aim is right and only booleans leave other tenants, but it cannot merge on a comment. Repair: the invariant's owner amends the clause (naming this flow and its response rule) with a pinned allowlist entry, or the design changes. With the empty table both refusals are identical, so there is no live oracle."
+      "what": "grantsEverywhere is a new, fifth cross-tenant read that labels itself IDENTITY_LIFECYCLE. It is not one of the four named flows, is not in scripts/tenancy-identity-lifecycle-allowlist.json (searched for identity-account-status: no match), and its result selects the response (assertNoReachElsewhere: EDGE_FORBIDDEN instead of success), which condition 1 forbids for this class. The builder's report says a Prisma version was flagged as new debt and the read was then written as raw SQL, which gate [91] does not judge; the green checker therefore does not cover it. The builder disclosed this as REVIEW FIRST. My review: the protective aim is right and only booleans leave other tenants, but it cannot merge on a comment. Repair: the invariant's owner amends the clause (naming this flow and its response rule) with a pinned allowlist entry, or the design changes. With the empty table both refusals are identical, so there is no live oracle."
     },
     {
       "file": "backend/src/identity/identity-account-status-effects.helper.ts",
@@ -47,7 +47,7 @@
       "severity": "medium",
       "command": "probe P5: admin suspends another account with its id written without hyphens",
       "last_line": "P5 drain parse | REFUSED PROVIDER_SESSION_REVOKE_FAILED (the provider sessions are never revoked)",
-      "what": "Same root cause as the first finding. The change applies, but the owed provider revoke is queued with the non-canonical id, and parseOwedProviderRevoke (provider-session-revoke-owed.helper.ts) rejects that payload, so the drain can never end the provider sessions. The membership lock key also differs per spelling, so it no longer serializes with deprovision. Unrouted; the same stored-id repair fixes it."
+      "what": "Same root cause as the first finding. Proven through the runner's stand-in client, not real Prisma (see the first finding). The change applies, but the owed provider revoke is queued with the non-canonical id, and parseOwedProviderRevoke (provider-session-revoke-owed.helper.ts) rejects that payload, so the drain can never end the provider sessions. The membership lock key also differs per spelling, so it no longer serializes with deprovision. Unrouted; the same stored-id repair fixes it."
     },
     {
       "file": "backend/src/identity/identity-account-status-authority.helper.ts",
@@ -151,10 +151,11 @@
     "backend tsc --noEmit --incremental false exit 0; eslint exit 0 on the 10 changed .ts files; tenancy 114 current / 114 recorded",
     "No existing test was modified"
   ],
-  "probe_method": "A script outside the repository built from the committed identity-account-status.pglite-runner.cjs: its client() and seed() over the whole migration chain (PGlite), with new cases calling applyAccountStatusTransition and the runner's every-edge test table. P1-P5 are those cases. The mutants were applied one at a time and each file restored byte for byte; git status --porcelain was empty after each batch. Suites per mutant, stopping at the first red: transition.spec, identity-account.service.spec, account-rows.spec, PGlite repo-contract. 40 mutants; 34 red, 6 survived (T11, A2, A5, A6, A7, A8); none was a load failure.",
+  "probe_method": "A script outside the repository built from the committed identity-account-status.pglite-runner.cjs: its client() and seed() over the whole migration chain (PGlite), with new cases calling applyAccountStatusTransition and the runner's every-edge test table. P1-P5 are those cases. Rule deviation: the mutants and the 10 other importing specs were driven by Python loops, against the one-plain-command rule; each jest run had one spec file and --maxWorkers=2. The mutants were applied one at a time and each file restored byte for byte; git status --porcelain was empty after each batch. Suites per mutant, stopping at the first red: transition.spec, identity-account.service.spec, account-rows.spec, PGlite repo-contract. 40 mutants; 34 red, 6 survived (T11, A2, A5, A6, A7, A8); none was a load failure.",
   "not_done": [
     "No real PostgreSQL server, Docker canonical verification or scripts/run-r124-finance-postgres-regression.sh",
     "Lock contention and concurrent transitions: PGlite has one connection",
+    "Real Prisma with a real database for the non-canonical uuid spellings (findings 1 and 5)",
     "A native-bound session ended by this transition was not exercised",
     "Full backend suite, the builder's identity-module 908/908 claim, coverage figures, security inventories, semgrep and the gate script were not re-run",
     "Nothing hosted or staging was contacted"

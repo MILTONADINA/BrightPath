@@ -185,20 +185,21 @@ const SELECTED = [
 ];
 
 // Integration 4: rows of judged members that cite list-A requirements, so both
-// selectors take them. class_teacher.assign and class_teacher.clear are writes;
-// the rest are reads.
-// Reason: members reads 2b (87a23b6c71: the six year, staff, calendar, cohort
-// and assignment reads), class teacher (edb1da921a), J002 (4bab44a138: the two
+// selectors take them. Nothing here is signed or enabled by this pin.
+
+// Reads serving listed requirements (11).
+// Reason: the pickers and lists the screens of those requirements need, from
+// members reads 2b (87a23b6c71: year, staff, calendar, cohort and assignment
+// reads), class teacher (edb1da921a: its list), J002 (4bab44a138: the two
 // enrolment reads) and grade chain (76c8b93981: the two grade lists).
-// Ledger BM-172. Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// Ledger BM-172, BM-176.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
 // supervisor ruling 2026-12-23, owner confirms before main
-const INTEGRATION_4 = [
+const INTEGRATION_4_READS = [
   'academic.assignment.list',
   'academic.assignment.staff_choices',
   'academic.calendar.list',
   'academic.calendar.validation',
-  'academic.class_teacher.assign',
-  'academic.class_teacher.clear',
   'academic.class_teacher.list',
   'academic.cohort.list',
   'academic.year.list',
@@ -206,6 +207,18 @@ const INTEGRATION_4 = [
   'enrolment.prerequisite-policy.read',
   'publication.grade.awaiting.read',
   'publication.grade.draft.assessments.read',
+];
+
+// Writes ruled under a listed requirement, owner confirms (2).
+// Reason: member class teacher (edb1da921a); both cite
+// BP-ACADEMIC-ASSIGNMENT-001 (ruling BM-105). The owner confirms them or moves
+// them to a pending id before main.
+// Ledger BM-172, BM-176.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
+const INTEGRATION_4_WRITES = [
+  'academic.class_teacher.assign',
+  'academic.class_teacher.clear',
 ];
 
 const PROBES = ['meta.health.liveness', 'meta.health.readiness'];
@@ -267,7 +280,8 @@ function hostedSelection(): string[] {
 describe('BM-147 the operation ids a release root would take', () => {
   const practiceAllow = sorted([
     ...SELECTED,
-    ...INTEGRATION_4,
+    ...INTEGRATION_4_READS,
+    ...INTEGRATION_4_WRITES,
     ...COMMENTED_DISABLED,
   ]);
 

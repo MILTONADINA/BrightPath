@@ -37,6 +37,7 @@ import { LmsAttemptSubmitService } from './lms-attempt-submit.service';
 import { LmsAttemptLifecycleService } from './lms-attempt-lifecycle.service';
 import { LmsAttemptWithdrawService } from './lms-attempt-withdraw.service';
 import { requireIdempotencyKey } from './lms-idempotency-header.helper';
+import { OwnActNotImpersonatedGuard } from './request-school-capability.helper';
 
 /**
  * LmsSubmissionsController — the learner side of the assignment model. Student, tenant and
@@ -94,6 +95,7 @@ export class LmsSubmissionsController {
   }
 
   @Post('assignments/:id/attempts')
+  @UseGuards(OwnActNotImpersonatedGuard)
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
@@ -116,6 +118,7 @@ export class LmsSubmissionsController {
   }
 
   @Post('assignments/:id/attempts/:attemptId/withdraw')
+  @UseGuards(OwnActNotImpersonatedGuard)
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({

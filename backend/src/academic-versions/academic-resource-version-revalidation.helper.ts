@@ -50,11 +50,15 @@ function records(value: Prisma.JsonValue): Prisma.JsonObject[] {
   );
 }
 
+// A malformed stored time never covers a booking, so it cannot pass one.
+const text = (value: Prisma.JsonValue | undefined): string =>
+  typeof value === 'string' ? value : '';
+
 const windowsOf = (value: Prisma.JsonValue): Window[] =>
   records(value).map((w) => ({
     weekday: Number(w.weekday),
-    starts_at: String(w.starts_at),
-    ends_at: String(w.ends_at),
+    starts_at: text(w.starts_at),
+    ends_at: text(w.ends_at),
   }));
 
 const assertionsOf = (value: Prisma.JsonValue): Judged['safety'] =>

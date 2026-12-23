@@ -35,8 +35,6 @@ const EXEMPT = (rel: string): boolean =>
 const KNOWN_DIRECT_READS: Readonly<Record<string, string>> = Object.freeze({
   'auth/supabase-token-verification.helper.ts::SUPABASE_JWT_SECRET':
     'Legacy HS256 dual-validation window (FR-009); secret not in SERVER_SECRET_RULES yet',
-  'auth/auth.module.ts::SUPABASE_SERVICE_ROLE_KEY':
-    'Supabase admin client factory; pre-dates the validated accessor',
   'prisma/prisma.service.ts::DATABASE_URL':
     'Prisma connection string; DATABASE_URL not in SERVER_SECRET_RULES yet',
   'platform/platform-audit-jobs.service.ts::SUPABASE_SERVICE_ROLE_KEY':

@@ -382,13 +382,21 @@ export async function admit(
   req: object,
   prisma: PrismaService,
 ): Promise<void> {
-  const handler = Reflect.get(controller.prototype, method);
-  const guards: GuardType[] = [controller, handler].flatMap(
-    (target) => Reflect.getMetadata(GUARDS_METADATA, target) ?? [],
+  const prototype: unknown = controller.prototype;
+  const handler: unknown =
+    typeof prototype === 'object' && prototype
+      ? Reflect.get(prototype, method)
+      : undefined;
+  if (typeof handler !== 'function') throw new Error(`no handler ${method}`);
+  const reflector = new Reflector();
+  const guards = [controller, handler].flatMap(
+    (target) =>
+      reflector.get<GuardType[] | undefined, string>(GUARDS_METADATA, target) ??
+      [],
   );
   const context = new ExecutionContextHost([req], controller, handler);
   for (const guard of guards) {
     if (guard.name === SupabaseGuard.name) continue;
-    await new guard(new Reflector(), prisma).canActivate(context);
+    await new guard(reflector, prisma).canActivate(context);
   }
 }

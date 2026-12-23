@@ -1,0 +1,58 @@
+/**
+ * Every route this group added has exactly one complete catalogue entry. An
+ * entry admits and enables nothing: that takes an activated manifest.
+ */
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { OperatorDraftsController } from '../../cohort-profiles/operator-drafts.controller';
+import {
+  validateCatalogue,
+  validateCatalogueEntry,
+} from '../../common/release-operation-catalogue.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
+import { AUTHORITY_SOURCES_CATALOGUE_ENTRIES } from './authority-sources.entries';
+
+const routes = Object.getOwnPropertyNames(OperatorDraftsController.prototype)
+  .filter((name) => name !== 'constructor')
+  .map((name) => {
+    const handler = Object.getOwnPropertyDescriptor(
+      OperatorDraftsController.prototype,
+      name,
+    )?.value as object;
+    const method = Reflect.getMetadata(METHOD_METADATA, handler) as number;
+    const path = Reflect.getMetadata(PATH_METADATA, handler) as string;
+    return `${RequestMethod[method]} /api/v1/${path}`;
+  });
+
+describe('authority-sources catalogue entries', () => {
+  it('map exactly the routes this group added', () => {
+    expect(routes).toHaveLength(3);
+    expect(
+      AUTHORITY_SOURCES_CATALOGUE_ENTRIES.map((e) => e.binding).sort(),
+    ).toEqual([...routes].sort());
+  });
+
+  it('are complete, unique and collide with nothing already catalogued', () => {
+    expect(
+      AUTHORITY_SOURCES_CATALOGUE_ENTRIES.flatMap(validateCatalogueEntry),
+    ).toEqual([]);
+    const all = [
+      ...RELEASE_CATALOGUE_ENTRIES,
+      ...AUTHORITY_SOURCES_CATALOGUE_ENTRIES,
+    ];
+    const ids = new Set(
+      AUTHORITY_SOURCES_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id),
+    );
+    const mine = validateCatalogue(
+      all,
+      all.map((e) => ({
+        binding: e.binding,
+        artifact_member: e.artifact_member,
+      })),
+      ['backend'],
+    ).findings.filter(
+      (finding) => ids.has(finding.subject) || routes.includes(finding.subject),
+    );
+    expect(mine).toEqual([]);
+  });
+});

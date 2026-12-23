@@ -7423,6 +7423,7 @@
 "backend/src/counseling/welfare-records-page.helper.ts",
 "backend/src/counseling/welfare-records.controller.ts",
 "backend/src/counseling/welfare-records.service.ts",
+"backend/src/course-enrolments/offering-registrations.ts",
 "backend/src/departments/department-audit.helper.ts",
 "backend/src/departments/department-capability.guard.ts",
 "backend/src/departments/department-delete-guard.ts",

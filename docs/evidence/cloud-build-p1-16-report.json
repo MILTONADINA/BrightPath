@@ -110,7 +110,7 @@
   ],
   "not_done": [
     "AC1's 'one test per listed row' as a row proof: no row is proven. Checklist rows carry no requirement id of their own, and proofs would need files outside this lane, Docker, a browser, a reviewer, a host, a device or an owner.",
-    "54 rows have no test title holding the row label and a BP- or API- requirement id; G2.6, G4.2, G4.3 and G4.4 have one and are still PENDING. The title scan is a static regex and can miss generated titles.",
+    "52 rows have no test title holding the row label and a BP- or API- requirement id; G2.5, G2.6, G4.2, G4.3, G4.4 and G5.2 have one and are still PENDING. The title scan is a static regex and can miss generated titles.",
     "Not run: k14 reconcile.py --check (FileNotFoundError: /usr/bin/ssh-keygen), so the 123 open cells in G1.3 come from the committed reconciliation and the signed receipt.",
     "Not run: scripts/ci-local-gates.sh. Sections [36], [43] and [44] do not apply: nothing under backend/src changed.",
     "features/check_specs.py exits 1 with 19 problems, the same count before and after this change.",

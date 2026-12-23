@@ -12,13 +12,13 @@
       "point": "1.AC2",
       "result": "FAIL",
       "command": "cd backend && pnpm exec jest src/enrolment-read ; then cd backend && pnpm exec jest -c jest.repo-contract.config.js src/enrolment-read --maxWorkers=2 (once per mutant, file restored after each)",
-      "last_line": "Unplaced exception, exclusion and dated read are killed. Removing \"status: published\" (membership-facts.helper.ts:121) SURVIVED: \"Tests: 29 passed\" and \"56 passed\". The brief requires each rule to have a failing test."
+      "last_line": "Unplaced exception, exclusion and dated read are killed. Removing \"status: published\" (membership-facts.helper.ts:121) SURVIVED: \"Tests: 29 passed\" and \"56 passed\". The brief requires each rule to have a failing test. It also survived every related unit spec."
     },
     {
       "point": "1.AC3",
       "result": "FAIL",
       "command": "cd backend && pnpm exec jest src/enrolment-read ; then cd backend && pnpm exec jest -c jest.repo-contract.config.js src/enrolment-read --maxWorkers=2 (once per mutant, file restored after each)",
-      "last_line": "Predicates removed one at a time: findMembershipEnd school, openMembershipIds school, schoolOfClass tenant, unspokenFor school, fee term tenant, student-list legacy school and students tenant all SURVIVED. The other predicate mutants were killed. No predicate is missing on the head."
+      "last_line": "Predicates removed one at a time: findMembershipEnd school, openMembershipIds school, schoolOfClass tenant, unspokenFor school, fee term tenant, student-list legacy school and students tenant all SURVIVED. The other predicate mutants were killed. No predicate is missing on the head. The survivors also survived every related unit spec."
     },
     {
       "point": "1.AC4",
@@ -102,25 +102,19 @@
       "point": "3.AC7",
       "result": "PASS",
       "command": "git diff 7a0113f30a..5be6aefcd2 (stat, casts, suppressions, scripts, generated files)",
-      "last_line": "No cast or suppression in product code, no deleted or edited assertion, nothing under scripts/, deploy/, packages/ or openapi.json. Files outside the first lanes are disclosed in the report as ruled extensions; the ruling text was not available to check."
+      "last_line": "No cast or suppression in product code, no deleted or edited assertion, nothing under scripts/, deploy/, packages/ or openapi.json. Files outside the first lanes are disclosed in the report as ruled extensions; the ruling text was not available to check. Changed product files: backend/src/academic-publication/grade-draft-cohort.helper.ts, backend/src/academic-publication/grade-target.helper.ts, backend/src/attendance/attendance-configured-session.helper.ts, backend/src/attendance/attendance-entries-enrollment.helper.ts, backend/src/common/student-list-scope.helper.ts, backend/src/common/student-taught-by-staff.helper.ts, backend/src/enrollments/enrollment-write-scope.guard.ts, backend/src/enrollments/enrolment-exit-scope.helper.ts, backend/src/enrollments/enrolment-exit-write.helper.ts, backend/src/enrolment-create/enrolment-create.module.ts, backend/src/enrolment-read/cohort-section-link.service.ts, backend/src/enrolment-read/current-enrolments.helper.ts, backend/src/enrolment-read/fee-roster.helper.ts, backend/src/enrolment-read/membership-exit.helper.ts, backend/src/enrolment-read/membership-facts.helper.ts, backend/src/enrolment-read/membership-roster.helper.ts, backend/src/enrolment-read/membership-store.ts, backend/src/enrolment-read/section-link-approvers.port.ts, backend/src/enrolment-read/student-list.helper.ts, backend/src/enrolment-read/superseded.helper.ts, backend/src/finance-collection/obligations/finance-obligation-capture.helper.ts, backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts, backend/src/guardians/guardians-teacher-relationship.helper.ts, backend/src/students/students-list-page.helper.ts; backend/prisma/schema.prisma; supabase/migrations/20261223015000_cohort_section_link_versions.sql and 20261223015001_enrolment_membership_ends.sql; features/feature-96-workflow-identity-enrolment.md."
     },
     {
       "point": "3.AC8",
       "result": "FAIL",
       "command": "cd backend && pnpm exec jest src/enrolment-read ; then cd backend && pnpm exec jest -c jest.repo-contract.config.js src/enrolment-read --maxWorkers=2 (once per mutant, file restored after each)",
-      "last_line": "73 valid mutants: 56 killed, 17 survived, 0 invalid. A guard with no failing test is a finding under this point."
+      "last_line": "73 valid mutants: 56 killed, 17 survived, 0 invalid. The 17 survivors were run again with \"jest --findRelatedTests <mutated file>\" over all related unit specs (798 to 6914 tests each) and all still survived. A guard with no failing test is a finding under this point."
     },
     {
       "point": "3.AC9",
       "result": "PASS",
       "command": "cd backend && pnpm exec jest -c jest.repo-contract.config.js src/enrolment-read/zz-probe-* (temporary file, not committed) --maxWorkers=2",
       "last_line": "More than eight doubts tested; see \"doubts\". The ones that failed are counted under point 2."
-    },
-    {
-      "point": "3.coverage",
-      "result": "FAIL",
-      "command": "same run as 3.AC3, coverage-final.json against the changed lines",
-      "last_line": "\"Statements 99.33% (898/904)\". Uncovered changed statements: membership-facts.helper.ts:188 and student-list.helper.ts:96, with no reason named. Related unit specs only, not the whole module."
     },
     {
       "point": "4.section-43",
@@ -132,7 +126,7 @@
       "point": "4.new-table",
       "result": "PASS",
       "command": "node scripts/check-new-table.mjs --base 7a0113f30a",
-      "last_line": "Both new tables pass S1-S7, [62], [73], [72], [47], [88], [16], [91], [55], [31], [43], [52], [60], [84]. Its three other failures: CHECKLIST STALE is inherited (same line on the base 7a0113f30a); [69] rc=2 is this wrapper lacking a base ref, and passes when run with --base; [17] is the census pin below (joiner)."
+      "last_line": "Both new tables pass S1-S7, [62], [73], [72], [47], [88], [16], [91], [55], [31], [43], [52], [60], [84]. Its three other failures: CHECKLIST STALE is inherited (same line on the base 7a0113f30a); [69] shows exit 2 (cannot run) inside this wrapper, while the gate's own checker passes with --base; [17] is the census pin below (joiner)."
     },
     {
       "point": "4.section-17",
@@ -152,43 +146,36 @@
       "kind": "money",
       "file": "backend/src/enrolment-read/membership-facts.helper.ts",
       "line": 237,
-      "severity": "high",
-      "what": "A term fee run silently drops a learner. supersededYears ignores the term: a placed membership that begins after the term ended still hides the term-tagged legacy row of the same year, and feeRoster (fee-roster.helper.ts:37) then leaves that membership out of the term. Scenario: legacy row for term 1 (ends 04-30), membership effective 05-04, link published, term-1 run returns no line at all; the same run bills them while the cohort is unlinked (P1, P1b, P1c). Preconditions: a stored legacy row carrying term_id (no backend writer found sets it) and a published link (no route or approver yet), so it goes live when the link is wired. Smallest repair: in a term run treat a membership that starts after the term end as not yet effective, as the dated read does at line 234, and add this case to the fee-run test."
+      "severity": "medium",
+      "what": "A term fee run silently drops a learner. supersededYears ignores the term: a placed membership that begins after the term ended still hides the term-tagged legacy row of the same year, and feeRoster (fee-roster.helper.ts:37) then leaves that membership out of the term. Scenario: legacy row for term 1 (ends 04-30), membership effective 05-04, link published, term-1 run returns no line at all; the same run bills them while the cohort is unlinked (P1, P1b, P1c). Preconditions: (1) an already stored legacy row carrying term_id. Checked: none of the seven student_enrollments writers, the selfhost seeds or the migrations sets it, and a base term run bills no legacy row with a null term. (2) A published link, which has no route or approver yet. So it is not reachable through catalogued operations today. Smallest repair: in a term run treat a membership that starts after the term end as not yet effective, as the dated read does at line 234, and add this case to the fee-run test."
     },
     {
       "kind": "money",
       "file": "backend/src/enrolment-read/membership-facts.helper.ts",
       "line": 237,
       "severity": "medium",
-      "what": "An ended membership hides a later legacy readmission of the same year, with no refusal line. Scenario: membership withdrawn, legacy row added for term 2, term-2 run returns [] (P4). It matches the FR-015 sentence written on this branch and the report discloses it, but the learner is current and is not billed. The legacy create route is not in the release catalogue, which limits reach; the same cohort version refuses a new membership (P9). Smallest repair: supersede only legacy rows created before the end fact, or record the refused item for such a learner."
+      "what": "An ended membership hides a later legacy readmission of the same year, with no refusal line. Scenario: membership withdrawn, legacy row added for term 2, term-2 run returns [] (P4). It matches the FR-015 sentence written on this branch and the report discloses it, but the learner is current and is not billed. The legacy create route is not in the release catalogue, which limits reach; the same cohort version refuses a new membership (P9). Smallest repair: supersede only legacy rows created before the end fact, or record the refused item for such a learner. In an all-year run the term tag does not matter, because the exclusion is by learner and year only (superseded.helper.ts)."
     },
     {
       "kind": "not-fixed",
       "file": "backend/src/enrolment-read/membership-facts.helper.ts",
       "line": 121,
       "severity": "medium",
-      "what": "No test fails when the \"published links only\" filter is removed. Without it a draft link would place learners, bypassing the second-person approval. The head filters correctly (P10)."
+      "what": "No test fails when the \"published links only\" filter is removed. Without it a draft link would place learners, bypassing the second-person approval. The head filters correctly (P10). Survives the branch's tests and all related unit specs."
     },
     {
       "kind": "not-fixed",
       "file": "backend/src/enrolment-read/membership-exit.helper.ts",
       "line": 86,
       "severity": "medium",
-      "what": "Tenant/school predicates with no failing test: membership-exit.helper.ts:86 and :101, membership-roster.helper.ts:41, fee-roster.helper.ts:30 and :82, student-list.helper.ts:79 and :103. All are present on the head; no boundary crossing was found."
+      "what": "Tenant/school predicates with no failing test: membership-exit.helper.ts:86 and :101, membership-roster.helper.ts:41, fee-roster.helper.ts:30 and :82, student-list.helper.ts:79 and :103. All are present on the head; no boundary crossing was found. Survives the branch's tests and all related unit specs."
     },
     {
       "kind": "not-fixed",
       "file": "backend/src/enrollments/enrolment-exit-write.helper.ts",
       "line": 114,
       "severity": "medium",
-      "what": "Other guards with no failing test: a legacy withdrawal ending only memberships of its own year (:114), the learner end lock (:151), grade assert exclusion (grade-target.helper.ts:158), fee issue exclusion (finance-obligation-issue.helper.ts:78), removed-learner filters (membership-roster.helper.ts:28, membership-facts.helper.ts:259), unplaced-year filter (fee-roster.helper.ts:55), teacher current-year filter (student-taught-by-staff.helper.ts:91), membership withdraw learner scope (enrollment-write-scope.guard.ts:173; on this route the capability guard sets no role rows, so it adds only the school and removed-learner check)."
-    },
-    {
-      "kind": "not-fixed",
-      "file": "backend/src/enrolment-read/membership-facts.helper.ts",
-      "line": 188,
-      "severity": "low",
-      "what": "Changed statements not covered by the related unit specs, with no named reason: membership-facts.helper.ts:188 and student-list.helper.ts:96."
+      "what": "Other guards with no failing test: a legacy withdrawal ending only memberships of its own year (:114), the learner end lock (:151), grade assert exclusion (grade-target.helper.ts:158), fee issue exclusion (finance-obligation-issue.helper.ts:78), removed-learner filters (membership-roster.helper.ts:28, membership-facts.helper.ts:259), unplaced-year filter (fee-roster.helper.ts:55), teacher current-year filter (student-taught-by-staff.helper.ts:91), membership withdraw learner scope (enrollment-write-scope.guard.ts:173; on this route the capability guard sets no role rows, so it adds only the school and removed-learner check). Survives the branch's tests and all related unit specs."
     }
   ],
   "follow_ups": [
@@ -202,7 +189,7 @@
       "file": "backend/src/enrollments/enrolment-exit-write.helper.ts",
       "line": 151,
       "severity": "medium",
-      "what": "Withdrawal by membership id leaves the legacy row \"enrolled\": the five moved journeys drop the learner, old-store readers (including legacy bulk invoicing) still see them (P5). Owner decision."
+      "what": "Withdrawal by membership id leaves the legacy row \"enrolled\": the five moved journeys drop the learner, old-store readers (including legacy bulk invoicing) still see them (P5). Owner decision. This is the only dropped-learner case found that today's catalogued operations (membership create, withdraw, fee run) reach, on a learner with a stored legacy row; not billing a withdrawn learner is intended."
     },
     {
       "file": "supabase/migrations/20261110122500_enrolment_create_boundaries.sql",
@@ -245,6 +232,18 @@
       "line": 239,
       "severity": "medium",
       "what": "Still on the old store and grants access (by name and query, not each traced): this file, parents/parents-access-scope.helper.ts:151, grades/grades-read-authorization.helper.ts:84, attendance/attendance-read-scope.helper.ts:277, communication/announcement-audience.guard.ts:185, teacher/teacher-grade-refs.guard.ts, assignments/assignment-grade-authz.ts, academic/report-cards/report-card-class-authz.helper.ts. Slice 2."
+    },
+    {
+      "file": "backend/src/enrolment-read/membership-facts.helper.ts",
+      "line": 188,
+      "severity": "low",
+      "what": "Changed statements not covered by the related unit specs, with no named reason: membership-facts.helper.ts:188 and student-list.helper.ts:96. Measured with unit specs only; the database (repo-contract) tests may cover them but are outside the coverage gate."
+    },
+    {
+      "file": "supabase/migrations/20261223015001_enrolment_membership_ends.sql",
+      "line": 54,
+      "severity": "low",
+      "what": "The report states that removing this REVOKE survives its test, because privileges are revoked earlier in the chain. Not re-tested here; gate [88] passes, so no exposure was found."
     }
   ],
   "mutants": {
@@ -273,6 +272,8 @@
     "Base-versus-head whole-module coverage comparison not run; only related unit specs with coverage on the head.",
     "scripts/ci-local-gates.sh not run as a whole; only the sections named in criteria.",
     "Portal and Flutter handling of a membership id in GET /students student_enrollments[] not checked.",
-    "Concurrent withdrawals (the lock) and more than 32767 memberships in one school not tested."
+    "Concurrent withdrawals (the lock) and more than 32767 memberships in one school not tested.",
+    "The CTO ruling that extended the lanes to the guard, teacher-scope and caller files was not available; 3.AC7 relies on the report's account of it.",
+    "Survivor mutants were not run against repo-contract tests outside src/enrolment-read."
   ]
 }

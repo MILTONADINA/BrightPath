@@ -17,10 +17,13 @@ const ORG = '70000000-0000-4000-8000-000000000024';
 const VARIANT = '70000000-0000-4000-8000-0000000000aa';
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+// The supersede actions go through `request`.
+const mockRequest = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
+    request: (...args: unknown[]) => mockRequest(...args),
   },
 }));
 // The row actions render for an admitted operation only: the staging stand-in.
@@ -118,6 +121,7 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
   beforeEach(() => {
     mockGet.mockReset();
     mockPost.mockReset();
+    mockRequest.mockReset();
     admission.operations = new Set(['BP-ACADEMIC-SUBJECT-001']);
     localStorage.clear();
     sessionStorage.clear();
@@ -413,7 +417,7 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
   it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a supersede is indeterminate, never "refused", and read again', async () => {
     const user = userEvent.setup();
     reads([SUBJECT]);
-    mockPost.mockRejectedValueOnce(refusal(503, 'INTERNAL'));
+    mockRequest.mockRejectedValueOnce(refusal(503, 'INTERNAL'));
     renderScreen();
     await user.click(await screen.findByRole('button', { name: 'Supersede subject MATH' }));
     await user.type(screen.getByLabelText('New effective from (YYYY-MM-DD)'), '2028-01-01');
@@ -422,6 +426,7 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
     expect(await screen.findByText(/We could not confirm the new version/)).toBeInTheDocument();
     expect(screen.queryByText(/was refused/)).not.toBeInTheDocument();
     await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+    expect(mockRequest).toHaveBeenCalledTimes(1);
   });
 
   it.each([

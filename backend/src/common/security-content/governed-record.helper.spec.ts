@@ -1,6 +1,11 @@
 import { securityIntentConflict } from '../../security-ops/security-governance-conflict.helper';
 import { refusalOf } from './governed-fake-db.spec-helper';
-import { applyOnce, intentConflict } from './governed-record.helper';
+import {
+  applyOnce,
+  intentConflict,
+  requireNamedApprover,
+  requirePlatformOperator,
+} from './governed-record.helper';
 
 const lost = () =>
   Promise.reject(Object.assign(new Error('lost'), { code: 'P2002' }));
@@ -64,6 +69,43 @@ describe('feature 33 FR-016 one write is applied once', () => {
         code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
         status: 409,
       });
+    },
+  );
+});
+
+describe('feature 33 FR-016 only a plain true admits (F7)', () => {
+  // A binding over an untyped source can answer anything at run time.
+  const answer = (json: string) => () => Promise.resolve(JSON.parse(json));
+
+  it.each(['"false"', '"no"', '1', '{}'])(
+    'refuses a school approver port that answers %s',
+    async (json) => {
+      expect(
+        await refusalOf(
+          requireNamedApprover(
+            { isNamedApprover: answer(json) },
+            'school',
+            'security.entry_procedure',
+            'person',
+          ),
+        ),
+      ).toMatchObject({ code: 'SECURITY.VERSION.APPROVER_REQUIRED' });
+    },
+  );
+
+  it.each(['draft', 'approve'] as const)(
+    'refuses an operator port that answers a string at the %s step',
+    async (step) => {
+      expect(
+        await refusalOf(
+          requirePlatformOperator(
+            { mayDraft: answer('"no"'), mayApprove: answer('"no"') },
+            step,
+            'platform.redirect_allowlist',
+            'person',
+          ),
+        ),
+      ).toMatchObject({ code: 'SECURITY.VERSION.OPERATOR_REQUIRED' });
     },
   );
 });

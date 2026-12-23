@@ -210,6 +210,15 @@ describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
     },
   );
 
+  it('AC2 refuses a read when the approver port answers a string (F7)', async () => {
+    const { service } = build({
+      isNamedApprover: () => Promise.resolve(JSON.parse('"no"')),
+    });
+    expect(
+      await refusalOf(service.listDrafts(actorOf('stranger'), {})),
+    ).toMatchObject({ code: 'SECURITY.CAPABILITY.REQUIRED' });
+  });
+
   it('AC4 another school or tenant reads nothing and publishes nothing', async () => {
     const { db, service, publish } = build();
     await publish(1);

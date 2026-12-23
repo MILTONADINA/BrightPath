@@ -233,6 +233,16 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
     }
   });
 
+  it('AC2 refuses a read when the operator port answers a string (F7)', async () => {
+    const { service } = build({
+      mayDraft: () => Promise.resolve(false),
+      mayApprove: () => Promise.resolve(JSON.parse('"no"')),
+    });
+    expect(
+      await refusalOf(service.listDrafts('approver', 'portal', {})),
+    ).toMatchObject({ code: 'SECURITY.VERSION.OPERATOR_REQUIRED' });
+  });
+
   it('refuses stale, repeated and unknown publications; a replay applies once', async () => {
     const { db, service, approve } = build();
     const older = await service.draft('drafter', content(1, []));

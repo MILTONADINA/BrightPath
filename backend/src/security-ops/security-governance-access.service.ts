@@ -50,7 +50,7 @@ export class SecurityGovernanceAccess {
       family,
       actor.userId,
     );
-    if (!named) await this.requireCapability(actor, capabilities);
+    if (named !== true) await this.requireCapability(actor, capabilities);
   }
 
   requirePublisher(

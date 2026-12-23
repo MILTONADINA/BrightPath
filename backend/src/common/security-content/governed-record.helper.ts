@@ -15,6 +15,11 @@ export type SchoolRecordFamily =
 export type PlatformRecordFamily =
   'platform.security_profile' | 'platform.redirect_allowlist';
 
+/**
+ * Every port answer is compared with `true`: a binding that answers anything
+ * else, such as the string "false", admits nobody.
+ */
+
 /** Who the school named to publish a family. Names and rank never grant. */
 export interface SchoolApproverPort {
   isNamedApprover(
@@ -75,7 +80,8 @@ export async function requireNamedApprover(
   family: SchoolRecordFamily,
   personId: string,
 ): Promise<void> {
-  if (await approvers.isNamedApprover(schoolId, family, personId)) return;
+  const named = await approvers.isNamedApprover(schoolId, family, personId);
+  if (named === true) return;
   throw versionRefusal(
     'APPROVER_REQUIRED',
     'Only a person the school named for this record may publish it',
@@ -102,12 +108,13 @@ export async function requirePlatformOperator(
   family: PlatformRecordFamily,
   personId: string | undefined,
 ): Promise<string> {
-  const allowed =
-    !!personId &&
-    (step === 'draft'
-      ? await operators.mayDraft(family, personId)
-      : await operators.mayApprove(family, personId));
-  if (personId && allowed) return personId;
+  if (personId) {
+    const allowed =
+      step === 'draft'
+        ? await operators.mayDraft(family, personId)
+        : await operators.mayApprove(family, personId);
+    if (allowed === true) return personId;
+  }
   throw versionRefusal(
     'OPERATOR_REQUIRED',
     'A named platform operator is required for this step',

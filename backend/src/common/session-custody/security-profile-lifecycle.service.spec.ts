@@ -122,6 +122,16 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
     expect(closed.db.calls).toEqual([]);
   });
 
+  it('AC2 refuses a read when the operator port answers a string (F7)', async () => {
+    const { service } = build({
+      mayDraft: () => Promise.resolve(false),
+      mayApprove: () => Promise.resolve(JSON.parse('"no"')),
+    });
+    expect(
+      await refusalOf(service.listDrafts('approver', PROFILE, {})),
+    ).toMatchObject({ code: 'SECURITY.VERSION.OPERATOR_REQUIRED' });
+  });
+
   it.each([
     [
       'a widened range',

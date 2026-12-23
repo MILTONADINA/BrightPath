@@ -175,7 +175,7 @@ export class RedirectAllowlistLifecycleService {
   private async requireReader(personId: string | undefined): Promise<void> {
     const approves =
       !!personId && (await this.operators.mayApprove(FAMILY, personId));
-    if (approves) return;
+    if (approves === true) return;
     await requirePlatformOperator(this.operators, 'draft', FAMILY, personId);
   }
 }

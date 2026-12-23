@@ -3,7 +3,6 @@
  * administrator granted it" rests on this module being the only writer of a
  * role-less, non-delegable school row that names a catalogue capability.
  */
-// INV-VERIFY-024-CLASS: Enumerates every backend source file for one rule, who may write a grant row.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { assertCataloguedOperations } from '../auth/principal-capabilities.helper';
@@ -12,6 +11,7 @@ import {
   SCHOOL_CAPABILITIES,
   isSchoolCapability,
 } from '../auth/role-grants/school-capability.catalogue';
+import { grantRowWriters } from './testing/grant-row-writer-census';
 
 const root = resolve(__dirname, '..');
 const ids = Object.keys(SCHOOL_CAPABILITIES);
@@ -24,12 +24,7 @@ const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
     file: relative(root, join(root, file)).split(sep).join('/'),
     text: readFileSync(join(root, file), 'utf8'),
   }));
-
-const filesWith = (pattern: RegExp) =>
-  sources
-    .filter(({ text }) => pattern.test(text))
-    .map(({ file }) => file)
-    .sort();
+const census = grantRowWriters(sources);
 
 describe('FR-081 no other writer makes a capability grant', () => {
   it('the generic issue route refuses every capability id', () => {
@@ -46,12 +41,29 @@ describe('FR-081 no other writer makes a capability grant', () => {
     );
   });
 
+  it('the census reports each planted writer', () => {
+    const planted = [
+      {
+        file: 'a.ts',
+        text: 'await tx.access_grants.createManyAndReturn({ data: [] });',
+      },
+      { file: 'b.ts', text: 'data: { access_grants: { create: row } }' },
+      { file: 'c.ts', text: 'insert into public.access_grants (id) values' },
+      { file: 'd.ts', text: 'tx.access_grants.updateManyAndReturn({})' },
+      { file: 'e.ts', text: 'await store.createGrant(row);' },
+      { file: 'f.ts', text: 'return issueGrantIn(deps, store);' },
+      { file: 'g.ts', text: 'tx.privacy_incident_access_grants.create({})' },
+    ];
+    expect(grantRowWriters(planted)).toEqual({
+      inserts: ['a.ts', 'b.ts', 'c.ts'],
+      updates: ['d.ts'],
+      storeCreates: ['e.ts'],
+      issues: ['f.ts'],
+    });
+  });
+
   it('grant rows are inserted only by these files', () => {
-    expect(
-      filesWith(
-        /\baccess_grants\s*\.\s*(create|createMany|upsert)\b|INSERT INTO\s+(public\.)?access_grants\b/i,
-      ),
-    ).toEqual([
+    expect(census.inserts).toEqual([
       // The grant store: every role-less row goes through it.
       'auth/principal-grant.store.ts',
       // Role grants only: each writes a role.
@@ -63,11 +75,7 @@ describe('FR-081 no other writer makes a capability grant', () => {
   });
 
   it('grant rows are updated only by these files', () => {
-    expect(
-      filesWith(
-        /\baccess_grants\s*\.\s*(update|updateMany)\b|UPDATE\s+(public\.)?access_grants\b/i,
-      ),
-    ).toEqual([
+    expect(census.updates).toEqual([
       // Revoke, reinstate and narrow. The generic routes refuse a grant with an
       // operation the actor cannot delegate, and nobody delegates a capability.
       'auth/principal-grant.store.ts',
@@ -77,7 +85,7 @@ describe('FR-081 no other writer makes a capability grant', () => {
   });
 
   it('the grant store is asked to create only by these files', () => {
-    expect(filesWith(/\.createGrant\(/)).toEqual([
+    expect(census.storeCreates).toEqual([
       // The approver-naming store, which the capability route writes through.
       'approver-grants/approver-grants-store.helper.ts',
       'auth/principal-grant-issue.helper.ts',
@@ -89,7 +97,7 @@ describe('FR-081 no other writer makes a capability grant', () => {
   });
 
   it('and the issue helper is called only by these three', () => {
-    expect(filesWith(/(?<!function )\bissueGrantIn\(/)).toEqual([
+    expect(census.issues).toEqual([
       // Approver naming: operations are school.named_approver.<family>.
       'approver-grants/approver-grants-lifecycle.helper.ts',
       // The generic route: refuses a capability id before any read (above).

@@ -16,6 +16,7 @@ import type { Request, Response } from 'express';
 import { SignupRefusalInterceptor } from './signup-refusal.interceptor';
 import { Public } from '../auth/public.decorator';
 import { BffRoute } from '../auth/bff-route-mode.decorator';
+import { ReleasePendingRegistration } from '../common/decorators/release-pending-registration.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { CredentialChannels } from '../common/guards/credential-channel.decorator';
@@ -39,6 +40,7 @@ import {
 } from './signup-person-bff-http.helper';
 
 @ApiTags('Practice signup')
+@ReleasePendingRegistration()
 @Public()
 @SkipSubscription()
 @SkipIdempotency()

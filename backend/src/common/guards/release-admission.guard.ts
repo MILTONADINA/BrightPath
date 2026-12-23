@@ -10,6 +10,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
 import { RELEASE_OPERATION_DISABLED_KEY } from '../decorators/release-operation-disabled.decorator';
+import { RELEASE_PENDING_REGISTRATION_KEY } from '../decorators/release-pending-registration.decorator';
 import {
   RELEASE_OPERATION_ADMITTER,
   type ReleaseOperationAdmitter,
@@ -83,14 +84,7 @@ export class ReleaseAdmissionGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (disabledOperation !== undefined) {
-      throw new NotFoundException({
-        statusCode: 404,
-        error: 'Not Found',
-        code: 'RELEASE.OPERATION.DISABLED',
-        message: 'This operation is not available in this release.',
-      });
-    }
+    if (disabledOperation !== undefined) throw operationNotInRelease();
 
     if (!isReleaseRestrictedRuntime(process.env)) return true;
 
@@ -100,6 +94,16 @@ export class ReleaseAdmissionGuard implements CanActivate {
       targets,
     );
     if (isProbe === true) return true;
+
+    // INV-AUTHZ-566: a route waiting for its register row has no success path
+    // here, whatever a manifest names, so no authority is consulted for it.
+    if (
+      this.reflector.getAllAndOverride<boolean>(
+        RELEASE_PENDING_REGISTRATION_KEY,
+        targets,
+      ) === true
+    )
+      throw operationNotInRelease();
 
     const journeyId = this.reflector.getAllAndOverride<string | undefined>(
       RELEASE_JOURNEY_KEY,
@@ -169,6 +173,16 @@ export class ReleaseAdmissionGuard implements CanActivate {
 
 // releaseAuthorityUnavailable lives in the decorator-free preprincipal-unavailable.helper (re-exported above),
 // so session-store code can use the one registered refusal without loading this decorated guard.
+
+/** The one disabled-operation answer this guard gives (O-53-4). */
+function operationNotInRelease(): NotFoundException {
+  return new NotFoundException({
+    statusCode: 404,
+    error: 'Not Found',
+    code: 'RELEASE.OPERATION.DISABLED',
+    message: 'This operation is not available in this release.',
+  });
+}
 
 /** Exported for exhaustive environment-boundary tests. */
 export function isReleaseRestrictedRuntime(

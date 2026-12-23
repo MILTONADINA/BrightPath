@@ -70,6 +70,16 @@ const ROUTES = discoverReleaseControllers(CONTROLLERS)
   )
   .sort();
 
+/** The pending-registration ceremony: the disabled 404, never a 503. */
+const CEREMONY: ReadonlySet<string> = new Set(
+  discoverReleaseControllers([SignupPersonBffController]).flatMap(
+    (controller) =>
+      controller.handlers.flatMap((handler) =>
+        handlerBindings(controller.metatype, handler),
+      ),
+  ),
+);
+
 const queried = jest.fn().mockResolvedValue([]);
 function prismaFake(): object {
   const delegate = {
@@ -177,10 +187,11 @@ describe('the sign-up modules in the booted application', () => {
       ? server.get(path)
       : server.post(path).send({}));
     env.restore();
-    expect([refused.status, refused.body.error?.code]).toEqual([
-      503,
-      'RELEASE_AUTHORITY_UNAVAILABLE',
-    ]);
+    expect([refused.status, refused.body.error?.code]).toEqual(
+      CEREMONY.has(binding)
+        ? [404, 'RELEASE.OPERATION.DISABLED']
+        : [503, 'RELEASE_AUTHORITY_UNAVAILABLE'],
+    );
     // The pre-gate rate limiter counts the caller; nothing else is read.
     const statements = queried.mock.calls.map((call) =>
       String((call[0] as { strings?: string[] }).strings),

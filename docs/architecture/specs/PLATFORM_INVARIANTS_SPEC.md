@@ -5978,18 +5978,23 @@ admitted; a row whose requirement is registered MUST be removed; the list MUST b
 which the ledger row carries, not a test.
 
 No admission step reads the register: a signed manifest that names an operation admits it whatever it
-cites, pending ones included. That is why this is checked where the list and the catalogue are
-written and why a pending row blocks main.
+cites. That is why this is checked where the list and the catalogue are written and why a pending row
+blocks main. The five sign-up ceremony routes carry `ReleasePendingRegistration`: a release-restricted
+runtime MUST answer each with the disabled 404 before any release authority is consulted, whatever a
+manifest names (supervisor ruling 2026-12-23, owner confirms before main).
 
 **Falsified by:** a list A id that is no register row or is not on list A; a catalogue entry citing an
 unregistered id and not on the pending list; an entry a root can enable citing an unlisted or disabled
-row; a pending operation served without admission in a release-restricted runtime.
+row; a pending operation served without admission in a release-restricted runtime; a sign-up ceremony
+route answering anything but the disabled 404 there.
 
 **Why:** A requirement nobody registered and listed has had no review, and the release builders select
 operations from hand-written lists and dependencies, not from the register.
 
 **Enforced by:**
-`backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
+`backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`;
+`backend/src/release-authority/production-mode-admission-census.spec.ts` and
+`backend/src/signup-integration/signup-release-refusal.spec.ts` (the ceremony's disabled answer).
 
 ## INV-CONTRACT — agreement between two surfaces
 

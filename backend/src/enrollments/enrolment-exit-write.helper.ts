@@ -16,6 +16,17 @@ import type {
   StoredExit,
 } from './enrolment-exit-scope.helper';
 import type { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
+import { intentReused } from '../domain-persistence/domain-persistence-identity.helper';
+import {
+  appendMembershipEnd,
+  findMembershipEnd,
+  lockLearnerEnds,
+  membershipExitOf,
+  openMembershipIds,
+} from '../enrolment-read/membership-exit.helper';
+import { loadMembershipFacts } from '../enrolment-read/membership-facts.helper';
+import { hasMembershipStore } from '../enrolment-read/membership-store';
+import { excludingSuperseded } from '../enrolment-read/superseded.helper';
 
 export interface EnrolmentExitWrite {
   ctx: EnrolmentExitCtx;
@@ -67,7 +78,120 @@ export const WITHDRAWAL_TX_MODELS = [
   'transport_assignments',
   'enrolment_exits',
   'membership_end_events',
+  'enrolment_membership_ends',
+  // Read only, to decide what a withdrawal ends (feature 96 FR-014).
+  'enrolment_memberships',
+  'academic_calendar_versions',
+  'cohort_section_link_versions',
+  'class_sections',
+  'students',
 ] as const;
+
+/** The academic year of the legacy row being withdrawn. */
+async function legacyYear(
+  tx: Prisma.TransactionClient,
+  ctx: EnrolmentExitCtx,
+): Promise<string | undefined> {
+  const row = await tx.student_enrollments.findFirst({
+    where: { id: ctx.enrolmentId, tenant_id: ctx.tenantId },
+    select: { academic_year_id: true },
+  });
+  return row?.academic_year_id;
+}
+
+/**
+ * FR-014: a legacy withdrawal also ends the learner's open memberships of that
+ * academic year, so the learner does not stay current through the other store.
+ */
+async function endMembershipsOfLegacyExit(
+  tx: Prisma.TransactionClient,
+  w: EnrolmentExitWrite,
+): Promise<string[]> {
+  if (!hasMembershipStore(tx)) return [];
+  await lockLearnerEnds(tx, w.ctx, w.ctx.studentId);
+  const year = await legacyYear(tx, w.ctx);
+  if (!year) return [];
+  const ids = await openMembershipIds(tx, w.ctx, w.ctx.studentId, year);
+  for (const membershipId of ids) {
+    await appendMembershipEnd(tx, {
+      ...endFactOf(w),
+      membershipId,
+      closedRecords: [],
+    });
+  }
+  return ids;
+}
+
+function endFactOf(w: EnrolmentExitWrite) {
+  return {
+    tenantId: w.ctx.tenantId,
+    organizationId: w.ctx.organizationId,
+    endedOn: w.effectiveDay,
+    effectiveAt: w.effectiveAt,
+    reasonCode: w.dto.reason_code,
+    reasonText: w.dto.reason_text ?? null,
+    intentId: w.dto.intent_id,
+    digest: w.digest,
+    actorId: w.ctx.actorId,
+  };
+}
+
+/**
+ * Withdrawal of a membership: one appended end fact, never an update of the
+ * membership. A replay of the same intent returns the stored fact.
+ */
+async function writeMembershipExit(
+  tx: Prisma.TransactionClient,
+  audit: AuditService,
+  w: EnrolmentExitWrite,
+): Promise<{ exit: StoredExit; events: StoredEndEvent[] }> {
+  if (!hasMembershipStore(tx)) throw new Error('membership store unavailable');
+  await lockLearnerEnds(tx, w.ctx, w.ctx.studentId);
+  const prior = await findMembershipEnd(tx, w.ctx, {
+    intent_id: w.dto.intent_id,
+  });
+  if (prior) {
+    if (
+      prior.membership_id !== w.ctx.enrolmentId ||
+      prior.request_digest !== w.digest
+    ) {
+      throw intentReused();
+    }
+    const stored = membershipExitOf(prior);
+    return { exit: stored, events: stored.events };
+  }
+  if (
+    await findMembershipEnd(tx, w.ctx, { membership_id: w.ctx.enrolmentId })
+  ) {
+    throw new DomainException(
+      ErrorCode.ENROLMENT_EXIT_NOT_ACTIVE,
+      'Enrollment already has a recorded exit',
+    );
+  }
+  const { close } = partitionWithdrawal(await activeMembershipFacts(tx, w.ctx));
+  const holdings = close.filter((record) => record.kind !== 'enrolment');
+  for (const record of holdings) {
+    await closeMembership(tx, w, record.kind as MembershipKind, record.id);
+  }
+  const end = await appendMembershipEnd(tx, {
+    ...endFactOf(w),
+    membershipId: w.ctx.enrolmentId,
+    closedRecords: holdings.map((record) => ({
+      membership_kind: record.kind,
+      membership_id: record.id,
+    })),
+  });
+  await auditStatus(
+    audit,
+    tx,
+    w.ctx.tenantId,
+    w.ctx.enrolmentId,
+    'withdrawn',
+    w.ctx.actorId,
+  );
+  const stored = membershipExitOf(end);
+  return { exit: stored, events: stored.events };
+}
 
 /**
  * Bed and transport memberships close only when this enrolment is the
@@ -80,16 +204,42 @@ async function activeMembershipFacts(
   const facts: LearnerRecordFact[] = [
     { kind: 'enrolment', id: ctx.enrolmentId, active: true },
   ];
+  const superseded =
+    ctx.store === 'membership'
+      ? (
+          await loadMembershipFacts(tx, {
+            ...ctx,
+            learnerIds: [ctx.studentId],
+          })
+        ).superseded
+      : [];
   const otherActive = await tx.student_enrollments.count({
-    where: {
-      tenant_id: ctx.tenantId,
-      student_id: ctx.studentId,
-      id: { not: ctx.enrolmentId },
-      deleted_at: null,
-      status: { in: ENROLLED_STATUSES },
-    },
+    where: excludingSuperseded(
+      {
+        tenant_id: ctx.tenantId,
+        student_id: ctx.studentId,
+        id: { not: ctx.enrolmentId },
+        deleted_at: null,
+        status: { in: ENROLLED_STATUSES },
+      },
+      superseded,
+    ),
   });
   if (otherActive > 0) return facts;
+  // Another membership still open keeps the learner's bed and seat.
+  if (hasMembershipStore(tx)) {
+    const open = await openMembershipIds(tx, ctx, ctx.studentId);
+    const ending =
+      ctx.store === 'membership'
+        ? [ctx.enrolmentId]
+        : await openMembershipIds(
+            tx,
+            ctx,
+            ctx.studentId,
+            await legacyYear(tx, ctx),
+          );
+    if (open.some((id) => !ending.includes(id))) return facts;
+  }
   const learner = { tenant_id: ctx.tenantId, student_id: ctx.studentId };
   const beds = await tx.bed_allocations.findMany({
     where: { ...learner, status: 'occupied' },
@@ -149,10 +299,12 @@ export async function writeEnrolmentExit(
   audit: AuditService,
   w: EnrolmentExitWrite,
 ): Promise<{ exit: StoredExit; events: StoredEndEvent[] }> {
+  if (w.ctx.store === 'membership') return writeMembershipExit(tx, audit, w);
   const { close } = partitionWithdrawal(await activeMembershipFacts(tx, w.ctx));
   for (const record of close) {
     await closeMembership(tx, w, record.kind as MembershipKind, record.id);
   }
+  const ended = await endMembershipsOfLegacyExit(tx, w);
   const scope = {
     tenant_id: w.ctx.tenantId,
     organization_id: w.ctx.organizationId,
@@ -170,11 +322,16 @@ export async function writeEnrolmentExit(
       actor_id: w.ctx.actorId,
     },
   });
-  const events: StoredEndEvent[] = close.map((record) => ({
-    membership_kind: record.kind,
-    membership_id: record.id,
-    ended_at: w.effectiveAt,
-  }));
+  const events: StoredEndEvent[] = [
+    ...close.map((record) => ({
+      membership_kind: record.kind,
+      membership_id: record.id,
+    })),
+    ...ended.map((id) => ({
+      membership_kind: 'enrolment',
+      membership_id: id,
+    })),
+  ].map((event) => ({ ...event, ended_at: w.effectiveAt }));
   if (events.length > 0) {
     await tx.membership_end_events.createMany({
       data: events.map((event) => ({

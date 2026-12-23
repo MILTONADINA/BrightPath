@@ -8,7 +8,8 @@
       "result": "FAIL",
       "command": "temporary probe runner over the replayed migration chain (737 migrations), real billing service, stand-in canonical services; removed afterwards",
       "last_line": "PROBE F1 {\"early\":\"BILLING_TERM_CALENDAR_UNPUBLISHED\",\"tick\":\"BILLING_TERM_CALENDAR_UNPUBLISHED\",\"periods\":0,\"standing\":\"read_only\"}",
-      "proof": "Not fixed. A KE school with a published calendar and a mid-term trial end still cannot be billed. Only the sibling part (tick delivers a standing) is repaired and tested. No test for billing such a school."
+      "proof": "Not fixed. A KE school with a published calendar and a mid-term trial end still cannot be billed. Only the sibling part (tick delivers a standing) is repaired and tested. No test for billing such a school.",
+      "checkable_source": "git show 889e1de1:docs/evidence/cloud-billing-periods-r2-fix1-report.json : findings, id F1 has status left"
     },
     {
       "finding": "F2",
@@ -29,7 +30,8 @@
       "result": "FAIL",
       "command": "temporary probe runner over the replayed migration chain (737 migrations), real billing service, stand-in canonical services; removed afterwards",
       "last_line": "PROBE F4 {\"samePeriod\":true,\"frozenCount\":1,\"chargedMinor\":\"10000\",\"atCurrentRosterMinor\":\"400000\"}",
-      "proof": "Not fixed. Count and price are still frozen by preparing the trial payment. No test."
+      "proof": "Not fixed. Count and price are still frozen by preparing the trial payment. No test.",
+      "checkable_source": "git show 889e1de1:docs/evidence/cloud-billing-periods-r2-fix1-report.json : findings, id F4 has status left"
     },
     {
       "finding": "F5",
@@ -43,7 +45,8 @@
       "result": "FAIL",
       "command": "temporary probe runner over the replayed migration chain (737 migrations), real billing service, stand-in canonical services; removed afterwards",
       "last_line": "PROBE F6 {\"open2\":\"BILLING_SCHOOL_SUBSCRIPTION_CONFLICT\",\"standing2\":\"BILLING_SCHOOL_SUBSCRIPTION_CONFLICT\"}",
-      "proof": "Not fixed. A second school of a tenant is still never billed. No test."
+      "proof": "Not fixed. A second school of a tenant is still never billed. No test.",
+      "checkable_source": "git show 889e1de1:docs/evidence/cloud-billing-periods-r2-fix1-report.json : findings, id F6 has status left"
     },
     {
       "finding": "F7",
@@ -64,21 +67,25 @@
       "result": "FAIL",
       "command": "temporary spec built on billing-canonical-handoff.spec.ts; removed afterwards",
       "last_line": "PROBE F9 {\"second\":true,\"afterNewer\":\"2026-03-01T00:00:00.000Z\",\"afterOlder\":\"2026-02-01T00:00:00.000Z\"}",
-      "proof": "Not fixed. Real feature-93 services over their in-memory fixture: paying period 2 then period 1 moves current_period_end backwards (saas-collection.service.ts:165). No test."
+      "proof": "Not fixed. Real feature-93 services over their in-memory fixture: paying period 2 then period 1 moves current_period_end backwards (saas-collection.service.ts:165). No test.",
+      "checkable_source": "git show 889e1de1:docs/evidence/cloud-billing-periods-r2-fix1-report.json : findings, id F9 has status left"
     },
     {
       "finding": "F10",
       "result": "FAIL",
       "command": "temporary probe runner over the replayed migration chain (737 migrations), real billing service, stand-in canonical services; removed afterwards",
       "last_line": "PROBE F10 {\"periods\":2,\"paidCurrent\":\"resolved\",\"standing\":\"read_only\"}",
-      "proof": "Not fixed. A lapsed trial school that pays the current period stays read-only. No test."
+      "proof": "Not fixed. A lapsed trial school that pays the current period stays read-only. No test.",
+      "checkable_source": "git show 889e1de1:docs/evidence/cloud-billing-periods-r2-fix1-report.json : findings, id F10 has status left"
     },
     {
       "finding": "F11",
       "result": "PASS",
-      "command": "pnpm --filter backend exec jest src/platform-billing/billing-period-repair.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-repair.repo-contract.test.ts --maxWorkers=2",
-      "last_line": "Tests: 23 (12 + 11) passed, 23 (12 + 11) total",
-      "proof": "Each of the 12 listed guards removed alone makes a named R-AC8 test fail: FOR UPDATE, school type, is_active, archived_at, price cadence, tax status, tax rate, calendar published_at, due started filter, empty invoice number, lock before renewal_linked, lock before paid. FOR UPDATE is pinned at statement level only (not_done)."
+      "command": "pnpm --filter backend exec jest src/platform-billing/billing-period-repair.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 12 passed, 12 total",
+      "proof": "Each of the 12 listed guards removed alone makes a named R-AC8 test fail: FOR UPDATE, school type, is_active, archived_at, price cadence, tax status, tax rate, calendar published_at, due started filter, empty invoice number, lock before renewal_linked, lock before paid. FOR UPDATE is pinned at statement level only (not_done).",
+      "second_command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-repair.repo-contract.test.ts --maxWorkers=2",
+      "second_last_line": "Tests: 11 passed, 11 total"
     },
     {
       "finding": "F12",
@@ -143,7 +150,7 @@
       "file": "backend/src/platform-billing/billing-payment.helper.ts",
       "line": 37,
       "severity": "MEDIUM",
-      "what": "NEW, introduced by the F2 repair. If the billed intent is already settled with no provider_ref (the operator reconcile DTO makes provider_ref optional), the adapter reads null (saas-billing-lifecycle.adapter.ts:93), so the verified charge is stored as excess and refused BILLING_EXCESS_CHARGE on every retry, no paid event is ever written and the school turns read_only. Probe with the real feature-93 services: {\"first\":\"BILLING_EXCESS_CHARGE\",\"again\":\"BILLING_EXCESS_CHARGE\",\"paid\":0,\"excess\":1,\"standing\":\"read_only\"}; with only the new comparison removed: {\"first\":\"resolved\",\"again\":\"resolved\",\"paid\":1,\"excess\":0,\"standing\":\"full\"}. Needs an operator reconcile before the verified charge arrives; nothing is wired or admitted today. Repair direction: a null held reference is not proof of a second charge; do not classify it as excess (or require provider_ref when a billed term is settled by an operator), and record the period as paid whenever its canonical intent is settled."
+      "what": "Asserted case: an operator settles the SAME provider charge by hand through canonical collection (for example a late or lost webhook) without entering provider_ref, which the reconcile DTO allows. The adapter then reads null (saas-billing-lifecycle.adapter.ts:93), so when the verified charge arrives it is stored as excess (a refund candidate) and refused BILLING_EXCESS_CHARGE on every retry. No paid event is written and the school turns read_only. The builder's not_done already discloses that a period an operator settles in canonical collection stays unpaid in billing; what the F2 repair adds is that the later verified charge can no longer close it. Repro: canonical() from billing-canonical-handoff.spec.ts, open a period, call the real SaasCollectionService.reconcile with outcome settled and no provider_ref, then pay with a verified charge and refresh after the grace. At head: {\"first\":\"BILLING_EXCESS_CHARGE\",\"again\":\"BILLING_EXCESS_CHARGE\",\"paid\":0,\"excess\":1,\"standing\":\"read_only\"}. With only the new comparison removed: {\"first\":\"resolved\",\"again\":\"resolved\",\"paid\":1,\"excess\":0,\"standing\":\"full\"}. With the same provider_ref entered by the operator the head also answers paid 1, full. Billing cannot tell from a null reference whether it is the same charge. Nothing is wired or admitted today. Repair direction: do not treat a null held reference as proof of a second charge, or require provider_ref when an operator settles a billed term."
     }
   ],
   "follow_ups": [
@@ -182,6 +189,12 @@
       "line": 107,
       "severity": "LOW",
       "what": "No test fails when the link-step lock(false) becomes lock(): mutant survived all 63 tests."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-payment.helper.ts",
+      "line": 37,
+      "severity": "MEDIUM",
+      "what": "If the operator's settlement and the later verified charge are two different payments, excess is right for the second, but billing still shows the period unpaid: the wiring gap the builder lists in not_done."
     }
   ],
   "regression": [
@@ -241,5 +254,6 @@
     "Docker canonical backend verification, whole backend suite and coverage; the repair report is interim on the whole suite and I did not run it.",
     "Semgrep ratchet and the migration or new-table gates the repair report describes as failing on the base: not rerun.",
     "Staging, real payment provider, real price list, devices: none here."
-  ]
+  ],
+  "next_round": "The repair brief has no \"next round\" section, so check 3 does not apply."
 }

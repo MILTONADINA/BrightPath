@@ -157,6 +157,17 @@ wrong-filter and wrong-scope cursors fail closed; non-allowlisted sorts never
 reach Prisma; and query-plan evidence shows the intended bounded keyset index
 path on production-scale data.
 
+`API-PAGE-AC-002` — A page cursor supplied by a caller is resolved inside the
+caller's own scope before it positions anything. A cursor naming a row outside
+that scope behaves exactly like a cursor naming no row: the same status, the
+same body shape and the same rows. Scope is the list's own predicate apart from
+its row-lifecycle filters, so a cursor row that is soft-deleted or changes state
+between two pages still positions the next page and no row is skipped or
+repeated. A cursor the server builds itself from a row it has just read is not
+caller-supplied. PROVISIONAL (owner question): the row-lifecycle filters are
+exactly the top-level and `AND` predicates on `deleted_at`, `is_active` and
+`status`.
+
 ### Exception: Offset Pagination
 
 Offset pagination is allowed only over a `STATIC_BOUNDED` catalogue or an

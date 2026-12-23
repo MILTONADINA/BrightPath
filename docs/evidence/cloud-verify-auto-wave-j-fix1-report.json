@@ -50,14 +50,14 @@
       "result": "PASS",
       "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2",
       "last_line": "Tests:       36 passed, 36 total",
-      "note": "publish() reads a proof for this tenant, person and session, at most 15 minutes old, before the transaction; a caller flag is ignored. The proof is a re-authentication (password), not a second factor: see owner_questions."
+      "note": "publish() reads a proof for this tenant, person and session, at most 15 minutes old, before the transaction; a caller flag is ignored. This is how the shared guard already evaluates the same mfa REQUIRED metadata (principal-capabilities.guard.ts:88-97). The proof is a password re-entry. The builder's report says no second factor exists to demand; that is wrong: loadSessionElevation (auth/mfa-session-proof.helper.ts) reads a provider-verified TOTP elevation used by mfa-policy.guard.ts and the request snapshot. See owner_questions."
     },
     {
       "finding": "F8",
       "result": "PASS",
       "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-window.spec.ts --maxWorkers=2",
       "last_line": "Tests:       29 passed, 29 total",
-      "note": "All six dependent reads of a highest version go through inForce (capacity, decision capacity and policy, evidence item, evidence request, expiry, offer). Rule written as FR-025."
+      "note": "All seven dependent reads of a highest version go through inForce (capacity, decision capacity, decision policy, evidence item, evidence request, expiry, offer), and the window spec has a case for each. Rule written as FR-025."
     },
     {
       "finding": "F9",
@@ -144,7 +144,7 @@
   "wave_rulings": "Check 3: the repair brief has no next-round section. (i) to (iii): the repair adds no catalogue entry, route or release-refusal test change. (iv): no gate sections run (owner order); the [72] and [17] causes are F2 and F3.",
   "owner_questions": [
     "F2: retype admission_publication_authorships.content as typed columns, or rule otherwise. Default taken: left open, nothing admitted.",
-    "F7: is a same-session password re-entry enough where the registry says MFA REQUIRED? Default taken: accepted for this check because no route reaches publication; decide before any route.",
+    "F7: should publication keep the same-session password re-entry (what the shared guard accepts for mfa REQUIRED) or demand the provider-verified TOTP elevation that loadSessionElevation reads? Default taken: the re-entry is accepted for this check because no route reaches publication; decide before any route.",
     "F8 (FR-025): when the highest version ends with no successor every dependent operation of the family refuses, so for EXPIRY an issued offer cannot be expired until a new version is published. Default taken: keep the refusal."
   ],
   "not_done": [

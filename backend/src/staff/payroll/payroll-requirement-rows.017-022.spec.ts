@@ -39,13 +39,17 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
       runId,
       INITIATE_BODY,
     );
-    emp1 = `${runId}:emp-1`;
-    emp2 = `${runId}:emp-2`;
+    emp1 = `${runId}:e1111111-1111-4111-8111-111111111111`;
+    emp2 = `${runId}:e2222222-2222-4222-8222-222222222222`;
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     amount1 =
-      summary.instructions.find((i) => i.employeeId === 'emp-1')?.amount ?? '';
+      summary.instructions.find(
+        (i) => i.employeeId === 'e1111111-1111-4111-8111-111111111111',
+      )?.amount ?? '';
     amount2 =
-      summary.instructions.find((i) => i.employeeId === 'emp-2')?.amount ?? '';
+      summary.instructions.find(
+        (i) => i.employeeId === 'e2222222-2222-4222-8222-222222222222',
+      )?.amount ?? '';
   });
   afterEach(() => f.restoreEnv());
 
@@ -127,7 +131,9 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
       state: 'SETTLED',
     });
     expect(f.db.__tables.payroll_reconciliations).toHaveLength(1);
-    expect(await stateOf('emp-2')).toBe('INSTRUCTED');
+    expect(await stateOf('e2222222-2222-4222-8222-222222222222')).toBe(
+      'INSTRUCTED',
+    );
     // No blind repayment: the same intent re-instructs nobody.
     expect(
       await f.controller.createInstructions(
@@ -153,8 +159,8 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
     // The recovery grant still reads the initiated instructions.
     const view = await f.recovery.instructionStates(f.req(RECOVERY), runId);
     expect(view.instructions.map((i) => i.employeeId).sort()).toEqual([
-      'emp-1',
-      'emp-2',
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
     ]);
     // And the reconcile holder can still settle the initiated payment from cited evidence.
     expect(await reconcile('rec-r18', emp1, evidenceId)).toMatchObject({
@@ -192,7 +198,9 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
       factsBefore + 1,
     );
     expect(f.db.__tables.payroll_returns).toHaveLength(1);
-    expect(await stateOf('emp-2')).toBe('ACCEPTED');
+    expect(await stateOf('e2222222-2222-4222-8222-222222222222')).toBe(
+      'ACCEPTED',
+    );
 
     const replay = await f.returns.recordReturn(
       f.req(APPROVER),
@@ -224,7 +232,7 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
     );
     expect(out.recovery).toEqual({
       action: 'EMPLOYEE_SAFE_RECOVERY',
-      employeeId: 'emp-2',
+      employeeId: 'e2222222-2222-4222-8222-222222222222',
       instructionId: emp2,
     });
     expect(
@@ -239,14 +247,22 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
 
   it('BP-PAYROLL-PAYMENT-SETTLE-001 FR-021: settlement is per employee from conclusive evidence and batch acceptance settles nobody', async () => {
     await accept();
-    expect(await stateOf('emp-1')).toBe('ACCEPTED');
-    expect(await stateOf('emp-2')).toBe('ACCEPTED');
+    expect(await stateOf('e1111111-1111-4111-8111-111111111111')).toBe(
+      'ACCEPTED',
+    );
+    expect(await stateOf('e2222222-2222-4222-8222-222222222222')).toBe(
+      'ACCEPTED',
+    );
     expect(f.db.__tables.payroll_settlements).toHaveLength(0);
 
     const evidenceId = await ingest('r21', emp1, amount1);
     await reconcile('rec-r21', emp1, evidenceId);
-    expect(await stateOf('emp-1')).toBe('SETTLED');
-    expect(await stateOf('emp-2')).toBe('ACCEPTED');
+    expect(await stateOf('e1111111-1111-4111-8111-111111111111')).toBe(
+      'SETTLED',
+    );
+    expect(await stateOf('e2222222-2222-4222-8222-222222222222')).toBe(
+      'ACCEPTED',
+    );
     // Evidence for one employee cannot settle another.
     const only2 = await ingest('r21b', emp2, amount2);
     expect(
@@ -263,8 +279,12 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
     });
     const usd = await ingest('r22u', emp2, amount2, 'USD');
     await reconcile('rec-r22u', emp2, usd);
-    expect(await stateOf('emp-1')).toBe('UNRESOLVED');
-    expect(await stateOf('emp-2')).toBe('UNRESOLVED');
+    expect(await stateOf('e1111111-1111-4111-8111-111111111111')).toBe(
+      'UNRESOLVED',
+    );
+    expect(await stateOf('e2222222-2222-4222-8222-222222222222')).toBe(
+      'UNRESOLVED',
+    );
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(summary.unresolved).toHaveLength(1);
     expect(summary.unresolved[0].currency).toBe('ZAR');

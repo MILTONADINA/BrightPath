@@ -1,0 +1,157 @@
+{
+  "first_line": "STACKED on the reset path 0e21861de3; the screen changes are applied, and the patch file is removed. Entries below that speak of the patch or of red reset-path tests describe the earlier state; 'stacked' is current.",
+  "stacked": {
+    "spec_tests_last_lines": {
+      "conflict_resolution_census_test.dart": "+1: All tests passed!",
+      "conflict_resolution_keep_mine_test.dart": "+20: All tests passed!",
+      "conflict_resolution_register_test.dart": "+7: All tests passed!",
+      "conflict_resolution_stored_rows_test.dart": "+19: All tests passed!",
+      "conflict_resolution_retry_test.dart": "+8: All tests passed!",
+      "conflict_resolution_school_test.dart": "+1: All tests passed!",
+      "sync_queue_conflict_resolution_test.dart": "+10: All tests passed!",
+      "sync_attendance_create_replay_test.dart": "+11: All tests passed!",
+      "sync_queue_extended_enums_test.dart": "+5: All tests passed!",
+      "sync_queue_extended_json_test.dart": "+6: All tests passed!",
+      "sync_user_fencing_test.dart": "+8: All tests passed!",
+      "test/core/sync/sync_queue_test.dart": "+13: All tests passed!",
+      "fr020_domain_declared_conflicts_test.dart": "+5: All tests passed!",
+      "feature57_native_rows_c_test.dart": "+6: All tests passed!",
+      "conflict_register_reason_test.dart": "+4: All tests passed!",
+      "conflict_try_again_test.dart": "+3: All tests passed!",
+      "sync_status_indicator_test.dart": "+27: All tests passed!"
+    },
+    "checks": "flutter analyze: No issues found!; unbounded-queries PASS; god-files PASS",
+    "red_on_this_branch": "none among the spec tests",
+    "new_here": "A record saved with no school is released by neither keep mine nor try again (conflict_resolution_school_test.dart).",
+    "not_done": [
+      "Attendance, a changed mark on a register that has left draft: needs the server's correction path.",
+      "_conflict_id stays empty on this queue until /sync/record/:table sends it.",
+      "Try again cannot succeed until the server releases the key on the two observation refusals; the production queue cannot store an observation (native_operation_catalogue.dart:52-100).",
+      "The new words are English only: the keys in flutter-conflict-modes-l10n-keys.json are not yet in lib/l10n/sync.",
+      "Whole suites, coverage, device proof: not run (owner order 05:45)."
+    ]
+  },
+  "verdict": "PARTIAL",
+  "base": "44978dfb4c",
+  "red_on_this_branch": [
+    "apps/flutter/test/shared/widgets/sync_status_indicator_test.dart :: R7-14: \"Keep my changes\" re-queues the conflicted op as pending",
+    "same file :: resolves two conflicts independently in the same sheet",
+    "same file :: slow best-effort drain does not block sibling resolution",
+    "same file :: stale server-choice row reports race without dropping pending",
+    "these four assume keep mine works with no known server version; the file is the reset-path builder's, and the fixture change is in the UI patch",
+    "the 8 configured-commit reds inherited from dev are gone: dev's fix 5bb81c0069 is merged and the three files give +23: All tests passed!"
+  ],
+  "add_only_kinds": {
+    "rule": "A closed list (offlinePureAppendTables, offline_record_schema.dart). Such a row is tried again as the same request with the same idempotency key; keep mine is never offered for it. Default is not exempt.",
+    "listed": [
+      {
+        "kind": "security_round_observations",
+        "evidence": "POST /security-ops/rounds/:roundId/observations (security-round-observations.controller.ts:91); a known id returns the stored row (security-round-observations.service.ts:58-59, :152-166); the only write is a create (:68); a lost race reconciles (:97-101); no other update, delete or upsert of the table in backend/src."
+      }
+    ],
+    "not_listed": "Every other kind, including configured commits (one winner per session). security_rounds looks create-only on the sync route (sync-security-round.runner.ts:63-85) and was not added: not asked for.",
+    "same_key": "Decided by the CTO: one intent, one key; a fresh key could let a late first send and the re-send both take effect.",
+    "today_and_fixed_server": [
+      "Today: the re-send is answered 409 IDEMPOTENCY_OUTCOME_INDETERMINATE (idempotency.interceptor.ts:318-353; neither refusal carries provenNoEffect, security-round-observations.helper.ts:71-84). The row is kept, listed as waiting for reconciliation, never re-sent; with the patch the card says it could not be confirmed. No status read exists for this kind, so the row stays until the person discards it.",
+      "Fixed server (ordered separately: the two refusals carry provenNoEffect): the re-send reaches the handler and is recorded once."
+    ],
+    "screen_wiring": "In the UI patch for the needs-attention screen. The sync status sheet (reset-path's files) gets it when this branch is stacked. Ship the button with or after the server change."
+  },
+  "finding_not_this_job": "Security observations are not in the native operation catalogue, so the production queue cannot store one: apps/flutter/lib/core/offline/native_operation_catalogue.dart:52-100 has no entry for security_round_observations, :112-125 returns null, and offline_operation_record_builder.dart:18-22 then throws OfflineRecordNotAllowlisted. main.dart:63 uses that Drift queue. Read from the code, not run.",
+  "items": [
+    {"criterion": "AC1", "state": "FULLY CODED"},
+    {"criterion": "AC2", "state": "FULLY CODED"},
+    {"criterion": "AC3", "state": "PARTIAL", "missing": "Attendance, a changed mark on a submitted, completed or approved register: the client fails closed (row stays in review, nothing sent, no retry, reason stored). Missing: (1) a server correction path with a reason; (2) the screen patch at the join, without which no screen shows the reason."},
+    {"criterion": "AC4", "state": "FULLY CODED"},
+    {"criterion": "AC5", "state": "FULLY CODED"},
+    {"criterion": "AC6", "state": "FULLY CODED"},
+    {"criterion": "round 3: named server version and _conflict_id", "state": "FULLY CODED on the client; _conflict_id stays empty until the server sends one on /sync/record/:table"}
+  ],
+  "spec_map": [
+    {"criterion": "AC1", "clause": "FR-020, features/feature-57-api-sync.md", "test": "apps/flutter/test/core/offline/conflict_resolution_census_test.dart :: AC1: no production file names a retired mode except the decoder", "red": "Actual: ['lib/core/database/app_database.g.dart', 'lib/core/database/offline_operation_records_table.dart', ... ] (and a planted name in sync_queue.dart fails it)", "green": "00:00 +1: All tests passed!", "code": "apps/flutter/lib/core/offline/conflict_resolution_codec.dart"},
+    {"criterion": "AC2", "clause": "FR-020", "test": "apps/flutter/test/core/offline/conflict_resolution_keep_mine_test.dart :: AC2 group", "red": "Expected: false  Actual: <true> (a row with no known server version was resent)", "green": "passes in the +276 -12 run; none of the 12 is in this file", "code": "apps/flutter/lib/core/offline/conflict_resolution_keep_mine.dart"},
+    {"criterion": "AC3", "clause": "FR-020, FR-021", "test": "conflict_resolution_keep_mine_test.dart :: AC3 group; conflict_resolution_register_test.dart", "red": "Expected: <0>  Actual: <1> (server overwritten after it moved); register: Expected: false  Actual: <true>", "green": "passes in the +276 -12 run", "code": "conflict_resolution_keep_mine.dart, conflict_resolution_register.dart, sync_create_preflight.dart, sync_dio_failure_helper.dart"},
+    {"criterion": "AC4", "clause": "FR-020", "test": "apps/flutter/test/core/offline/conflict_resolution_stored_rows_test.dart", "red": "Expected: SyncStatus:<SyncStatus.conflicted>  Actual: SyncStatus:<SyncStatus.pending>", "green": "passes in the +276 -12 run", "code": "conflict_resolution_codec.dart, offline_operation_record_rows.dart, sync_operation_codec.dart"},
+    {"criterion": "AC5", "clause": "FR-020, FR-021", "test": "conflict_resolution_keep_mine_test.dart :: AC5 group", "red": "Expected: <1>  Actual: <2>", "green": "passes in the +276 -12 run", "code": "conflict_resolution_keep_mine.dart, sync_create_preflight.dart"},
+    {"criterion": "AC6", "clause": "FR-020", "test": "sync_queue_conflict_resolution_test.dart and sync_attendance_create_replay_test.dart (mutant: base dropped)", "red": "Expected: '2026-06-12T10:00:00.000Z'  Actual: <null> (+17 -4)", "green": "passes in the +276 -12 run", "code": "see changed_expectations"},
+    {"criterion": "round 3: conflict id", "clause": "FR-021", "test": "conflict_resolution_keep_mine_test.dart :: the server's conflict id and version are recorded on the row; conflict_resolution_stored_rows_test.dart :: a record may carry the server conflict id, and no unknown field", "red": "Expected: 'conflict-7'  Actual: <null>; allowlist: Bad state: This change cannot be kept on this device", "green": "passes in the +276 -12 run", "code": "sync_dio_failure_helper.dart, offline_record_schema.dart"}
+  ],
+  "changed_expectations": [
+    "sync_queue_conflict_resolution_test.dart, R13-05 requeue: was no _base_updated_at; now base equals the chosen server version; dropping it let the write overwrite a newer record.",
+    "same test, setup: was an ownerless row and requeueConflicted(); now userId user-1, a named server version and requeueConflicted(userId: user-1); a choice needs a person and a version.",
+    "same test, added: after a later server version the row is conflicted, keeps the old base and authorises neither version; a changed record is not silently overwritten. Title updated to match.",
+    "sync_queue_conflict_resolution_test.dart, map not mutated: was no base on the pending row; now the chosen version, and the source map still holds its original base; the base is moved, not dropped.",
+    "sync_queue_conflict_resolution_test.dart, selected conflict only: was no base; now the chosen version; same reason.",
+    "round 3, same file, requeueConflicted resurrects: was 2 rows requeued with no version; now 0 without a version and 2 once each names one.",
+    "round 3, same file, preserves identity and payload: setup now names a person and a server version; assertions unchanged.",
+    "sync_attendance_create_replay_test.dart: was conflictStrategy == clientWins; now base, resolution.serverVersion and resolvedBy; the mode is retired. Title no longer claims the server accepts it.",
+    "sync_queue_extended_enums_test.dart: was 'has 4 strategies'; now 'held authorises nothing' and 'a choice authorises its exact version only'; the enum is gone.",
+    "sync_queue_extended_helpers.dart: fixture default was lastWriteWins; now ConflictState.held.",
+    "sync_queue_extended_json_test.dart: was stored 'serverWins'; now 'held'; no fixture selects a mode.",
+    "sync_queue_extended_json_test.dart: was 'restores all conflict strategies'; now restores an observed version and a recorded choice.",
+    "sync_queue_extended_json_test.dart, minimal legacy JSON: added that 'lastWriteWins' reads back as 'held'.",
+    "sync_user_fencing_test.dart, legacy JSON: added status pending and stored 'held'.",
+    "sync_queue_test.dart round trip and default: was manual; now 'held' with no version and no choice.",
+    "feature57_native_rows_c_test.dart FR-020: was NOT_PROVEN because native modes remain, asserting the three names exist; now NOT_PROVEN because the server upsert is still last-write-wins without a base, asserting held and no authority.",
+    "fr020_domain_declared_conflicts_test.dart: was manual; now no recorded choice and 'held', for new and decoded rows.",
+    "round 3, this job's own tests: 'no known version sends the non-overwriting form' is now 'stays in review, sends nothing'; the refusal-without-version and no-person cases now expect no requeue; 'an old keep mine learns the version by resending' is now four old-mode rows that stay in review and send nothing.",
+    "UI patch, sync_status_indicator_test.dart: four conflicted fixtures gain a named server version; no assertion changed."
+  ],
+  "what_a_person_sees_when_keep_mine_returns_false": {
+    "on_this_branch_without_the_patch": [
+      "Sync status sheet: 'Could not resolve this change.'; the row stays.",
+      "Needs-attention review: the button 'Send my change again' is still shown; after tapping it, 'This change was already updated. Nothing was deleted.', which is wrong wording for a refused row."
+    ],
+    "with_the_patch": [
+      "Needs-attention review: the reason in place of the button.",
+      "Sync status sheet: the button stays; tapping it shows the reason.",
+      "Reasons: register already submitted (correction step), or the school's version is not known. English values in docs/evidence/flutter-conflict-modes-l10n-keys.json; the join moves them into SyncLocalizations."
+    ]
+  },
+  "server_conflict_id": "POST /sync/record/:table, the only route this queue uses, sends no conflict_id today (POST /sync/intents does), so _conflict_id stays empty on this queue and the review screen at /sync/conflicts offers no server link. It does send server_updated_at in the shared sync refusal (sync-upsert.helpers.ts:68-81), so those rows have a known server version and keep mine is offered for them. Keep mine is not offered for rows with no version: rows held before this change, and refusals that name none.",
+  "commits": ["ec0a2341c1", "c64ce7479c", "c69480e471", "cdefb44f40", "8f6b976079", "8d0401ef4b", "round 3 tests and fix, then the commit that adds this report, the patch and the locale keys"],
+  "tests": {
+    "analyze": "flutter analyze: No issues found!",
+    "round_3_run": "36 affected files before the dev fix merge: +276 -12",
+    "at_code_head": "affected files after the dev fix and the add-only rule: +364 -4; the 4 are listed in red_on_this_branch",
+    "add_only": "conflict_resolution_retry_test.dart +8: All tests passed!; red before the code: compile errors (tryAgainById and offlinePureAppendTables undefined); mutants: closed list and keep-mine guard removed +4 -4, new request key and marker check removed +5 -3",
+    "ui_patch": "in a scratch clone with the patch: offline_attention, sync_repair, sync_status_indicator_test.dart and feature57 rows d and e +107: All tests passed!; analyze clean; git apply --check passes on this branch"
+  },
+  "picks_for_the_owner": [],
+  "questions_for_the_owner": [],
+  "what_the_other_owners_must_add": [
+    "Stacking: merge offline attention then reset path, apply docs/evidence/flutter-conflict-modes-ui.patch, rerun. Both may change the patched files, so expect to redo hunks by hand.",
+    "Join: move the three strings into SyncLocalizations (docs/evidence/flutter-conflict-modes-l10n-keys.json).",
+    "Stacking: the reset-path branch routes a held row through its sheet's 'stays' case, not 'failed'; move the refusal message there when applying the patch.",
+    "Server (ordered by the CTO): the 409 from /sync/record/:table returns the stored conflict id and current version.",
+    "Server (being built): a correction path with a reason for a changed mark on a submitted, completed or approved register.",
+    "Server (ordered by the CTO): a write without a base version can still win (sync-upsert.helpers.ts:59).",
+    "Schema owner (app_database.dart): conflict_strategy column default changed from lastWriteWins to held with no schema version bump; installed databases keep the old SQL default, with no runtime effect because every write sets the column.",
+    "Replay owners: the overwrite guard lives in createReplayAlreadyCommitted; a new caller of executeLegacyOperation that skips that preflight would skip the guard."
+  ],
+  "not_done": [
+    "Full Flutter suite, coverage floor and integration flows (VERIFICATION.md F2 to F5): merge path.",
+    "verification-gatekeeper: not started, builders start no agents.",
+    "Device proof: not done.",
+    "No running backend was used: server rules are mirrored from source by conflict_resolution_fake_server.dart.",
+    "Release reach: every keep-mine test enables all legacy replays or sets mayReplay true. In today's release profile nothing is sent: generic replays are locked before any request and a waiting row is held in attention.",
+    "A row with no known server version cannot be sent again, except a listed add-only kind (see add_only_kinds). It stays until the person discards it.",
+    "A kept grade or clinic row whose answer is lost returns to review against its own write: no second effect, but the person is asked again.",
+    "For an approved register that only gains a pupil, the reason says 'changing a mark'; the correction step is still the route, the wording is not exact."
+  ],
+  "notes": [
+    "Found on dev and fixed: keep mine rebuilt the row without its school, capture generation and enqueue order, so it could not dispatch.",
+    "The device keeps the server's values of the fields the person authored, and the resolver's user id, inside the conflict_strategy column of the encrypted store; the row's purge removes them and no export reads them.",
+    "The format-on-edit hook reflowed touched test files; review with git diff -w.",
+    "Old stored mode names are untouched by loading; the next ordinary whole-queue persist writes the new form (no migration does).",
+    "features/check_specs.py is red on dev with 19 anchor problems and no gate runs it (noted as a follow-up, not this job)."
+  ],
+  "lessons": [
+    "A stand-in server must mirror every refusal of the handler it replaces; mine checked only the base and passed a write the server refuses.",
+    "Lanes must be traced from where a value is read to where the person sees it; both ends were outside this brief's lane.",
+    "Dev is red in 8 configured-commit tests since 67f816f949 made pagination required; fixtures were not updated.",
+    "I made one inline python edit against the COMMANDS rule; later edits used the file tools.",
+    "The launch text said the checkout did not exist when it did; stopped and reused it on instruction.",
+    "The brief requires --delete-conflicting-outputs; build_runner now ignores it and VERIFICATION.md forbids it."
+  ]
+}

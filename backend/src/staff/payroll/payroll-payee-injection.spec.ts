@@ -11,10 +11,14 @@ import {
   APPROVER,
   createPayrollFixture,
   createRunDto,
+  ORG,
   OTHER_ORG,
   PayrollFixture,
   PREPARER,
-  testEncryption,
+  seedPayrollStaff,
+  STAFF1,
+  STAFF2,
+  TENANT,
 } from './payroll-test-fixture';
 
 const hostile = [
@@ -39,11 +43,7 @@ async function parseCsv(bytes: string) {
   });
 }
 
-function bankFile(
-  employeeId: string,
-  payeeAccountId: string,
-  accountMask: string,
-) {
+function bankFile(employeeId: string) {
   const run = {
     id: 'run-1',
     version: 1,
@@ -77,7 +77,6 @@ function bankFile(
         sourceRef: 'net',
       },
     ],
-    payees: [{ employeeId, payeeAccountId, accountMask }],
   });
 }
 
@@ -90,26 +89,18 @@ describe('SEC-013 hostile payee text at spreadsheet sinks', () => {
   it.each(hostile)(
     'bank file contains hostile payee text as one literal cell: %p',
     async (payload) => {
-      for (const column of [0, 1, 2]) {
-        const cells = ['employee', 'account', '****7777'];
-        cells[column] = payload;
-        const result = bankFile(cells[0], cells[1], cells[2]);
-        expect(result.ok).toBe(true);
-        if (!result.ok) throw new Error(result.code);
-        const sheet = await parseCsv(
-          result.export.bytes.slice(result.export.bytes.indexOf('\n') + 1),
-        );
-        expect(sheet.rowCount).toBe(2);
-        expect(sheet.getRow(2).actualCellCount).toBe(5);
-        expect(sheet.getRow(2).getCell(column + 1).value).toBe(
-          literal(payload),
-        );
-        expect(sheet.getRow(2).getCell(5).value).toBe('895.00');
-        expect(result.export.contentDigest).toBe(
-          sha256Text(result.export.bytes),
-        );
-        expect(bankFile(cells[0], cells[1], cells[2])).toEqual(result);
-      }
+      const result = bankFile(payload);
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error(result.code);
+      const sheet = await parseCsv(
+        result.export.bytes.slice(result.export.bytes.indexOf('\n') + 1),
+      );
+      expect(sheet.rowCount).toBe(2);
+      expect(sheet.getRow(2).actualCellCount).toBe(3);
+      expect(sheet.getRow(2).getCell(1).value).toBe(literal(payload));
+      expect(sheet.getRow(2).getCell(3).value).toBe('895.00');
+      expect(result.export.contentDigest).toBe(sha256Text(result.export.bytes));
+      expect(bankFile(payload)).toEqual(result);
     },
   );
 
@@ -145,10 +136,7 @@ describe('SEC-013 hostile payee text at spreadsheet sinks', () => {
   );
 });
 
-const ids = [
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa7777',
-  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbb7777',
-];
+const OTHER_STAFF = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 async function refusal(fn: () => Promise<unknown>) {
   try {
@@ -160,147 +148,146 @@ async function refusal(fn: () => Promise<unknown>) {
   throw new Error('attack accepted');
 }
 
-describe('SEC-013 payee identifiers resolve only within tenant, school and staff', () => {
+const NOT_FOUND = { status: 404, body: { code: 'NOT_FOUND' } };
+
+// D29-NOPAYEE-002: the staff id is the only identity the bank file carries, so
+// it must name a current staff record of this tenant and school.
+describe('SEC-013 cohort members resolve only within tenant, school and staff', () => {
   let f: PayrollFixture;
   beforeEach(async () => {
     f = await createPayrollFixture();
   });
-  afterEach(() => f.restoreEnv());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    f.restoreEnv();
+  });
 
-  async function seededDto() {
+  function staffOnlyDto() {
     const dto = createRunDto();
     for (const [index, member] of dto.members.entries()) {
-      member.payeeAccountId = ids[index];
-      const row = f.db.__tables.payroll_payee_accounts.find(
-        (p) => p.id === ids[index],
-      );
-      if (!row) throw new Error('payee fixture');
-      row.encrypted_account = `enc:v1:${testEncryption().encrypt(`bank-account-${index}-7777`)}`;
+      member.employeeId = [STAFF1, STAFF2][index];
+      Reflect.deleteProperty(member, 'payeeAccountId');
     }
     return dto;
   }
 
-  it.each(['missing', 'tenant', 'school', 'staff', 'row-injection'])(
-    'refuses %s payee at freeze with uniform 404 and no partial effect',
+  function staffRow(id: string) {
+    const row = f.db.__tables.staff.find((s) => s.id === id);
+    if (!row) throw new Error('staff fixture');
+    return row;
+  }
+
+  function expectNothingWritten() {
+    expect(f.db.__tables.payroll_runs).toHaveLength(0);
+    expect(f.db.__tables.payroll_cohort_members).toHaveLength(0);
+    expect(f.db.__tables.payroll_exports).toHaveLength(0);
+    expect(f.db.__tables.audit_logs).toHaveLength(0);
+  }
+
+  it.each(['missing', 'tenant', 'school', 'deleted', 'row-injection'])(
+    'refuses %s staff at freeze with uniform 404 and no partial effect',
     async (attack) => {
-      const dto = await seededDto();
-      const row = f.db.__tables.payroll_payee_accounts.find(
-        (p) => p.id === ids[1],
-      );
-      if (!row) throw new Error('payee fixture');
-      if (attack === 'missing')
-        dto.members[1].payeeAccountId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-      if (attack === 'tenant') row.tenant_id = 'other-tenant';
-      if (attack === 'school') row.organization_id = OTHER_ORG;
-      if (attack === 'staff') row.employee_id = 'other-staff';
+      const dto = staffOnlyDto();
+      if (attack === 'missing') dto.members[1].employeeId = OTHER_STAFF;
+      if (attack === 'tenant') staffRow(STAFF2).tenant_id = 'other-tenant';
+      if (attack === 'school') staffRow(STAFF2).organization_id = OTHER_ORG;
+      if (attack === 'deleted') staffRow(STAFF2).deleted_at = new Date();
       if (attack === 'row-injection')
-        dto.members[1].payeeAccountId = 'account\r\nattacker,bank,999999';
+        dto.members[1].employeeId = 'staff\r\nattacker,bank,999999';
       expect(
         await refusal(() => f.controller.createRun(f.req(PREPARER), dto)),
-      ).toEqual({ status: 404, body: { code: 'NOT_FOUND' } });
-      expect(f.db.__tables.payroll_runs).toHaveLength(0);
-      expect(f.db.__tables.payroll_cohort_members).toHaveLength(0);
-      expect(f.db.__tables.payroll_exports).toHaveLength(0);
-      expect(f.db.__tables.audit_logs).toHaveLength(0);
-      expect(f.db.__tables.payroll_payee_accounts).toHaveLength(2);
+      ).toEqual(NOT_FOUND);
+      expectNothingWritten();
     },
   );
 
-  it('source changes cannot substitute another staff member payee or invalidate the approved predecessor', async () => {
-    const dto = await seededDto();
+  it('source changes cannot add another school staff member or invalidate the approved predecessor', async () => {
+    const dto = staffOnlyDto();
     const run = await f.controller.createRun(f.req(PREPARER), dto);
     await f.controller.calculate(f.req(PREPARER), run.runId);
     await f.controller.approve(f.req(APPROVER), run.runId);
-    dto.members[0].payeeAccountId = ids[1];
+    seedPayrollStaff(f.db, [OTHER_STAFF]);
+    staffRow(OTHER_STAFF).organization_id = OTHER_ORG;
+    dto.members.push({ ...dto.members[1], employeeId: OTHER_STAFF });
     expect(
       await refusal(() =>
         f.controller.sourceChange(f.req(PREPARER), run.runId, {
           members: dto.members,
         }),
       ),
-    ).toEqual({ status: 404, body: { code: 'NOT_FOUND' } });
+    ).toEqual(NOT_FOUND);
     expect(f.db.__tables.payroll_runs).toHaveLength(1);
     expect(f.db.__tables.payroll_approval_invalidations).toHaveLength(0);
     expect(f.db.__tables.payroll_exports).toHaveLength(0);
   });
 
-  it.each(['account\r\nattacker,bank,999999', `${ids[0]}\n`, `${ids[0]}\r\n`])(
-    'malformed payee identifiers never reach the database UUID cast: %p',
+  it.each(['staff\r\nattacker,bank,999999', `${STAFF1}\n`, `${STAFF1}\r\n`])(
+    'malformed staff identifiers never reach the database UUID cast: %p',
     async (payload) => {
-      const dto = await seededDto();
-      dto.members[0].payeeAccountId = payload;
-      const lookup = jest.spyOn(f.db.payroll_payee_accounts, 'findFirst');
+      const dto = staffOnlyDto();
+      dto.members[0].employeeId = payload;
+      const lookup = jest.spyOn(f.db.staff, 'findFirst');
       expect(
         await refusal(() => f.controller.createRun(f.req(PREPARER), dto)),
-      ).toEqual({ status: 404, body: { code: 'NOT_FOUND' } });
+      ).toEqual(NOT_FOUND);
+      // Every id is checked for shape before any lookup starts.
       expect(lookup).not.toHaveBeenCalled();
       expect(f.db.__tables.payroll_runs).toHaveLength(0);
       expect(isPayrollUuid(payload)).toBe(false);
     },
   );
 
-  it('a legitimate reference is retained, never copied into a new account or replaced by plaintext bank details', async () => {
-    const dto = await seededDto();
-    const run = await f.controller.createRun(f.req(PREPARER), dto);
-    await f.controller.calculate(f.req(PREPARER), run.runId);
-    await f.controller.approve(f.req(APPROVER), run.runId);
-    const metadata = await f.exports.generateBankFile(
-      f.actor(APPROVER),
-      run.runId,
-    );
-    const file = await f.exports.retrieveBankFile(
-      f.actor(APPROVER),
-      run.runId,
-      metadata.exportId,
-      'payroll.bank_file',
-    );
-    const rows = f.db.__tables.payroll_cohort_members.filter(
-      (m) => m.run_id === run.runId,
-    );
-    expect(rows.map((m) => m.payee_account_id)).toEqual(ids);
-    expect(f.db.__tables.payroll_payee_accounts).toHaveLength(2);
-    const sheet = await parseCsv(
-      file.bytes.slice(file.bytes.indexOf('\n') + 1),
-    );
-    expect(sheet.rowCount).toBe(3);
-    for (const [index, id] of ids.entries()) {
-      expect(sheet.getRow(index + 2).getCell(2).value).toBe(id);
-      expect(sheet.getRow(index + 2).getCell(3).value).toBe('****7777');
-    }
-    expect(file.bytes).not.toContain('bank-account-');
-    expect(file.contentDigest).toBe(sha256Text(file.bytes));
+  it('AC-J167-3: every staff lookup names the tenant, the school and live records', async () => {
+    const lookup = jest.spyOn(f.db.staff, 'findFirst');
+    await f.controller.createRun(f.req(PREPARER), staffOnlyDto());
+    expect(lookup).toHaveBeenCalled();
+    for (const [args] of lookup.mock.calls)
+      expect(args).toMatchObject({
+        where: {
+          tenant_id: TENANT,
+          organization_id: ORG,
+          deleted_at: null,
+        },
+      });
   });
 
-  it('export rechecks the payee staff relationship and writes nothing if it no longer resolves', async () => {
-    const dto = await seededDto();
-    const run = await f.controller.createRun(f.req(PREPARER), dto);
-    await f.controller.calculate(f.req(PREPARER), run.runId);
-    await f.controller.approve(f.req(APPROVER), run.runId);
-    for (const row of f.db.__tables.payroll_payee_accounts)
-      row.employee_id = 'other-staff';
-    const scope = {
-      tenantId: f.actor(APPROVER).tenantId,
-      organizationIds: [
-        ...(f.actor(APPROVER).organizationScope.organizationIds ?? []),
-      ],
-    };
-    expect(await refusal(() => f.store.find(scope, run.runId))).toEqual({
-      status: 404,
-      body: { code: 'NOT_FOUND' },
+  it('AC-J167-3: a staff record lost before the write transaction stops the freeze', async () => {
+    const found = f.db.staff.findFirst;
+    let reads = 0;
+    jest.spyOn(f.db.staff, 'findFirst').mockImplementation((args) => {
+      reads += 1;
+      return reads > 2 ? Promise.resolve(null) : found(args);
     });
-    expect(await refusal(() => f.store.sealedPayees(scope, run.runId))).toEqual(
-      { status: 404, body: { code: 'NOT_FOUND' } },
-    );
     expect(
       await refusal(() =>
-        f.exports.generateBankFile(f.actor(APPROVER), run.runId),
+        f.controller.createRun(f.req(PREPARER), staffOnlyDto()),
       ),
-    ).toEqual({ status: 404, body: { code: 'NOT_FOUND' } });
-    expect(f.db.__tables.payroll_exports).toHaveLength(0);
+    ).toEqual(NOT_FOUND);
+    expectNothingWritten();
+  });
+
+  it('AC-J167-4: the stored id is the database spelling, never the caller spelling', async () => {
+    const dto = staffOnlyDto();
+    dto.members[0].employeeId = STAFF1.toUpperCase();
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    expect(
+      f.db.__tables.payroll_cohort_members
+        .filter((m) => m.run_id === run.runId)
+        .map((m) => m.employee_id),
+    ).toEqual([STAFF1, STAFF2]);
+  });
+
+  it('AC-J167-4: two spellings of one person are one person, refused as a duplicate', async () => {
+    const dto = staffOnlyDto();
+    dto.members[1].employeeId = STAFF1.toUpperCase();
+    expect(
+      await refusal(() => f.controller.createRun(f.req(PREPARER), dto)),
+    ).toEqual({ status: 422, body: { code: 'payroll.cohort_duplicate' } });
+    expectNothingWritten();
   });
 
   it('legacy plaintext-as-identifier snapshot hashes cannot generate or retrieve a payroll export', async () => {
-    const dto = await seededDto();
+    const dto = staffOnlyDto();
     const created = await f.controller.createRun(f.req(PREPARER), dto);
     await f.controller.calculate(f.req(PREPARER), created.runId);
     await f.controller.approve(f.req(APPROVER), created.runId);

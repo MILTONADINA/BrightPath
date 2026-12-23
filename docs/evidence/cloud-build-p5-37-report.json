@@ -1,0 +1,148 @@
+{
+  "verdict": "PARTIAL",
+  "items": {
+    "P5#37": "NOT fully closed. FR-023 is proven and two effect-time gaps in it are fixed. FR-022 uncredited: features/feature-09-communication-moderation.md:97 has no requirement id; the decision at :400 keeps none until one is registered. FR-024 uncredited: features/feature-09-communication-moderation.md:99 has no requirement id; same decision at :400."
+  },
+  "findings_on_base": [
+    "At 44978dfb4c FR-023 already had a credited title (fr-023-gate-recheck.spec.ts:168); the brief describes the 12-09 state.",
+    "Gap fixed: dispatch never checked a conversation_send restriction, at acceptance or before the effect.",
+    "Gap fixed: the effect-time budget gate ignored the period allowance, so a newer version that cut it still sent every queued row.",
+    "AC2 list (no title holding label and id): FR-022 and FR-024 only, counting describe plus it as the title. FR-001, 002, 004, 006, 017, 018, 020, 021 and 025 are credited only through a describe title."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "feature 09 FR-023 (effect-time gate meaning, spec line 436); FR-010 for the restriction scopes",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts :: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 suppresses a queued dispatch once its sender is restricted from sending in the conversation",
+      "red": "Expected number of calls: 0 / Received number of calls: 2",
+      "green": "Tests:       6 passed, 6 total",
+      "code": [
+        "backend/src/communication/outbox/comm-dispatch-effect-authority.helper.ts:38",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:101"
+      ]
+    },
+    {
+      "criterion": "AC1",
+      "clause": "feature 09 FR-023 (effect-time gate meaning, spec line 436); FR-010 for the restriction scopes",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts :: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 refuses to accept a dispatch from a restricted sender and writes nothing",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests:       6 passed, 6 total",
+      "code": [
+        "backend/src/communication/outbox/comm-dispatch-context.helper.ts:87"
+      ]
+    },
+    {
+      "criterion": "AC1",
+      "clause": "feature 09 FR-023 (effect-time gate meaning, spec line 436); FR-010 for the restriction scopes",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts :: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 applies only to the restricted sender and conversation in this tenant, and ends with a restoration",
+      "red": "Expected number of calls: 0 / Received number of calls: 2",
+      "green": "Tests:       6 passed, 6 total",
+      "code": [
+        "backend/src/communication/outbox/comm-dispatch-effect-authority.helper.ts:38",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:101"
+      ]
+    },
+    {
+      "criterion": "AC1",
+      "clause": "feature 09 FR-023 (effect-time gate meaning, spec line 436); FR-010 for the restriction scopes",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts :: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 sends nothing when a new version cuts the period allowance to zero after acceptance",
+      "red": "Expected number of calls: 0 / Received number of calls: 2",
+      "green": "Tests:       6 passed, 6 total",
+      "code": [
+        "backend/src/communication/outbox/comm-outbox-reserve.helper.ts:67",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:187",
+        "backend/src/communication/sms/sms-budget.helper.ts:93",
+        "backend/src/communication/outbox/comm-outbox-transition.helper.ts:48"
+      ]
+    },
+    {
+      "criterion": "AC1",
+      "clause": "feature 09 FR-023 (effect-time gate meaning, spec line 436); FR-010 for the restriction scopes",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts :: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 recounts the allowance only for a newer version, releasing rows until the rest fit",
+      "red": "Expected number of calls: 1 / Received number of calls: 2",
+      "green": "Tests:       6 passed, 6 total",
+      "code": [
+        "backend/src/communication/outbox/comm-outbox-reserve.helper.ts:67",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:187",
+        "backend/src/communication/sms/sms-budget.helper.ts:93",
+        "backend/src/communication/outbox/comm-outbox-transition.helper.ts:48"
+      ]
+    },
+    {
+      "criterion": "AC1",
+      "clause": "feature 09 FR-023 (effect-time gate meaning, spec line 436); FR-010 for the restriction scopes",
+      "test": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts :: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 counts the row being sent when a newer budget period began after it was queued",
+      "red": "Expected number of calls: 1 / Received number of calls: 2",
+      "green": "Tests:       6 passed, 6 total",
+      "code": [
+        "backend/src/communication/outbox/comm-outbox-reserve.helper.ts:67",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:187",
+        "backend/src/communication/sms/sms-budget.helper.ts:93",
+        "backend/src/communication/outbox/comm-outbox-transition.helper.ts:48"
+      ]
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts",
+      "old": "claimed row toEqual {..., message_id: null, recipient_operation_id: null}",
+      "new": "claimed row toEqual {..., message_id: null, recipient_operation_id: null, budget_version: 1}",
+      "why": "the claim now returns budget_version"
+    },
+    {
+      "file": "backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts",
+      "old": "describe title 'FR-023 NOT_PROVEN (... real PostgreSQL and separate-process worker-death evidence not run ...)'",
+      "new": "describe title 'FR-023 (in-memory fixture ...; real PostgreSQL and process death are proved by comm-outbox-worker-death.postgres.integration.spec.ts)'",
+      "why": "the claim is false: that spec passes 3/3"
+    },
+    {
+      "file": "backend/src/communication/outbox/comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts",
+      "old": "describe title 'feature 09 FR-023 NOT_PROVEN (... evidence not run ...)'",
+      "new": "describe title 'feature 09 FR-023 (acceptance half over a mocked Prisma; ...)'",
+      "why": "same"
+    },
+    {
+      "file": "backend/src/communication/outbox/comm-outbox-fake.spec-helper.ts",
+      "old": "no `not` filter in the in-memory double",
+      "new": "`not` filter supported",
+      "why": "test double only, no assertion changed"
+    }
+  ],
+  "design_choices": [
+    "Restricted sender at acceptance gets the generic OPERATION_NOT_PERMITTED, matching the message restriction beside it (no policy detail disclosed).",
+    "The period allowance is recounted only when the covering budget version differs from the reserving one. Versions are append-only, and recounting under the same version would read a concurrent in-flight row twice and suppress a legitimate message.",
+    "No migration and no stored-row change."
+  ],
+  "commits": [
+    "77024a49 test(comms): FR-023 effect-time restriction and budget gates",
+    "986210d8 fix(comms): recheck send restriction and period allowance before dispatch",
+    "8d034003 test(comms): retire two false FR-023 NOT_PROVEN titles",
+    "plus the docs commit that carries this report and the criteria map"
+  ],
+  "checks": {
+    "new_spec": "Tests:       6 passed, 6 total",
+    "mutation": "version shortcut replaced with false: 1 failed, 5 passed; restored: 6 passed",
+    "related_specs": "jest --findRelatedTests on the six changed sources: Test Suites: 146 passed; Tests: 2200 passed",
+    "worker_death_integration": "Tests: 3 passed, 3 total, on local PostgreSQL 16.16 after replaying all 735 migrations (canonical is 17; supporting evidence only)",
+    "typecheck": "tsc --noEmit --incremental false: exit 0",
+    "lint": "eslint on each changed backend file: clean",
+    "spec_check": "features/check_specs.py BPA-COMMUNICATION-MODERATION: problems 0",
+    "gate_36": "PASS: 627 Flutter test files — 0 orphans (backend 7170 suites, 0 orphans); exit 0",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8565 files; PASS",
+    "gate_44": "both checkers and selftests: PASS; exit 0"
+  },
+  "owner_must_add": [],
+  "picks_for_the_owner": [
+    "Register requirement ids for FR-022 and FR-024, or decide the two summary rows are not creditable.",
+    "After a budget cut, concurrent workers can suppress more queued rows than strictly needed (fail closed; suppressed is terminal). A lock would avoid it at a throughput cost.",
+    "Should a restricted sender see COMMUNICATION_MODERATION_SEND_RESTRICTED, as the message send path does, instead of the generic refusal?"
+  ],
+  "not_done": [
+    "FR-022 uncredited: features/feature-09-communication-moderation.md:97 has no requirement id; the decision at :400 keeps none until one is registered.",
+    "FR-024 uncredited: features/feature-09-communication-moderation.md:99 has no requirement id; same decision at :400.",
+    "Not run: canonical Docker backend verification (Docker is forbidden here), coverage, and the rest of scripts/ci-local-gates.sh.",
+    "fr-023-gate-recheck.spec.ts:456 keeps NOT_PROVEN: it is still only a route-shape check.",
+    "Seen, not changed or verified: the FR-016 NOT_PROVEN title at message-report.row-proof-w15-feature-09.spec.ts:126 says a message_version remedy is refused; the remedy check now handles that kind, so the title may be stale.",
+    "A disposable PostgreSQL data directory stays at /var/lib/postgresql/bp-fr023 (server stopped): a repository hook refused its removal."
+  ]
+}

@@ -61,8 +61,11 @@ class OfflineOperationRecords extends Table {
 
   /// Server acknowledged the write; awaiting the read-model handoff.
   BoolColumn get acknowledged => boolean().withDefault(const Constant(false))();
+
+  /// The row's stored conflict state (`encodeConflictState`): `held`, or the
+  /// observed server version and recorded choice. Older rows hold a mode name.
   TextColumn get conflictStrategy =>
-      text().withDefault(const Constant('lastWriteWins'))();
+      text().withDefault(const Constant('held'))();
 
   /// Bounded failure summary (at most 200 characters); never a payload.
   TextColumn get lastError => text().nullable()();

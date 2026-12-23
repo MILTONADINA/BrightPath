@@ -42,7 +42,7 @@
       }
     ],
     "code": [
-      "backend/src/platform/catalogue-publication-write.helper.ts:15",
+      "backend/src/platform/catalogue-publication-write.helper.ts:34",
       "backend/src/platform/catalogue-price-list-source.helper.ts:25"
     ],
     "missing": [
@@ -65,7 +65,7 @@
       }
     ],
     "code": [
-      "backend/src/platform/catalogue-publication-write.helper.ts:26",
+      "backend/src/platform/catalogue-publication-write.helper.ts:45",
       "backend/src/platform/catalogue-price-list-source.helper.ts:25"
     ],
     "missing": [
@@ -88,7 +88,7 @@
       }
     ],
     "code": [
-      "backend/src/platform/catalogue-publication-write.helper.ts:37",
+      "backend/src/platform/catalogue-publication-write.helper.ts:56",
       "backend/src/platform/catalogue-named-review.helper.ts:32"
     ],
     "missing": [
@@ -110,7 +110,7 @@
       }
     ],
     "code": [
-      "backend/src/platform/catalogue-publication-write.helper.ts:42",
+      "backend/src/platform/catalogue-publication-write.helper.ts:61",
       "backend/src/platform/catalogue-named-review.helper.ts:16"
     ],
     "missing": [
@@ -133,7 +133,7 @@
       }
     ],
     "code": [
-      "backend/src/platform/catalogue-publication-write.helper.ts:52",
+      "backend/src/platform/catalogue-publication-write.helper.ts:71",
       "backend/src/platform/catalogue-named-review.helper.ts:32"
     ],
     "missing": [
@@ -155,7 +155,7 @@
       }
     ],
     "code": [
-      "backend/src/platform/catalogue-publication-write.helper.ts:62",
+      "backend/src/platform/catalogue-publication-write.helper.ts:81",
       "backend/src/platform/catalogue-named-review.helper.ts:32"
     ],
     "missing": [
@@ -194,19 +194,48 @@
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
         "name": "takes the source lock before the school grant lock on every step"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses to stage under an id that is not the signed-in person"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses to decide under an id that is not the signed-in person"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses to publish under an id that is not the signed-in person"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a source whose scope names another tenant, at every step"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a mapping on a connection that was never published, with a stable code"
+      },
+      {
+        "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+        "name": "refuses a mapping for %s"
+      },
+      {
+        "file": "docs/evidence/cloud-wave-l-fix1-persistence.test.mjs",
+        "name": "wave l publication refusals on the real schema"
       }
     ],
     "code": [
       "backend/src/platform/catalogue-named-review.helper.ts:36",
       "backend/src/platform/platform.module.ts:117",
-      "backend/src/platform/catalogue-publication.helper.ts:37",
-      "backend/src/platform/catalogue-publication-write.helper.ts:75"
+      "backend/src/platform/catalogue-publication.helper.ts:40",
+      "backend/src/platform/catalogue-publication-write.helper.ts:94",
+      "backend/src/platform/catalogue-publication-actor.helper.ts:15",
+      "backend/src/platform/catalogue-publication.service.ts:60",
+      "backend/src/platform/catalogue-publication-write.helper.ts:10"
     ],
     "missing": [
       "no HTTP route, so no production caller can reach the publication yet",
-      "no test and no check that internal_id belongs to the publishing school",
-      "nothing binds actorId to the signed-in person",
-      "the source's scope.tenantId is not compared with the request tenant; only the composite foreign keys reject a mismatch",
+      "blocked on J193: a mapping publishes only once its connection has a governed publication, and exchange_connections refuses for want of a platform reviewer",
       "no test against real PostgreSQL through the approver adapter"
     ]
   },
@@ -225,7 +254,7 @@
       }
     ],
     "code": [
-      "backend/src/platform/catalogue-publication-write.helper.ts:83",
+      "backend/src/platform/catalogue-publication-write.helper.ts:111",
       "backend/src/platform/catalogue-named-review.helper.ts:32"
     ],
     "missing": [

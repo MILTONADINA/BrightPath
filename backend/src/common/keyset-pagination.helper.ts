@@ -12,16 +12,21 @@ const INVALID_CURSOR = 'Invalid pagination cursor';
 
 /**
  * Cursors a caller named, and the Prisma `cursor` objects made from them
- * (API-PAGE-AC-002, keyset-cursor-scope.helper.ts). Held by object identity:
+ * (API-PAGE-AC-002, keyset-cursor-scope.helper.ts), each with the
+ * workflow-state columns its list named. Held by object identity:
  * hand the `cursor` object on as it is, because a rebuilt copy is not checked.
  * A cursor the server builds from a row it has just read is not held here.
  */
-const callerSupplied = new WeakSet<object>();
+const callerSupplied = new WeakMap<object, readonly string[]>();
 
 /** A cursor id a caller named, wherever it did not come through the codec. */
-export function callerCursor(id: string, inclusive?: true): CreatedAtCursor {
+export function callerCursor(
+  id: string,
+  inclusive?: true,
+  rowState: readonly string[] = [],
+): CreatedAtCursor {
   const cursor: CreatedAtCursor = inclusive ? { id, inclusive } : { id };
-  callerSupplied.add(cursor);
+  callerSupplied.set(cursor, rowState);
   return cursor;
 }
 
@@ -30,6 +35,11 @@ export function isCallerCursor(cursor: unknown): cursor is object {
   return (
     typeof cursor === 'object' && cursor !== null && callerSupplied.has(cursor)
   );
+}
+
+/** The workflow-state columns named for a caller cursor's own list. */
+export function callerRowState(cursor: object): readonly string[] {
+  return callerSupplied.get(cursor) ?? [];
 }
 
 export function encodeCreatedAtCursor(row: CursorRow): string {
@@ -101,8 +111,24 @@ export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
 } {
   if (!cursor) return {};
   const position = { id: cursor.id };
-  if (callerSupplied.has(cursor)) callerSupplied.add(position);
+  const rowState = callerSupplied.get(cursor);
+  if (rowState) callerSupplied.set(position, rowState);
   return { cursor: position, skip: cursor.inclusive ? 0 : 1 };
+}
+
+/**
+ * Prisma args for a list whose cursor is the bare id of the last row the caller
+ * holds. `rowState` names the workflow-state columns that list's own actions
+ * change between pages. Never a tenant, school, resource, conflict or
+ * visibility column.
+ */
+export function callerCursorArgs(
+  id?: string | null,
+  rowState?: readonly string[],
+): { cursor?: { id: string }; skip?: number } {
+  return createdAtCursorArgs(
+    id ? callerCursor(id, undefined, rowState) : null,
+  );
 }
 
 /** The page returned when the caller has no tenant context (nothing to list). */

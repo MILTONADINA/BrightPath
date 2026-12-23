@@ -8,7 +8,10 @@
  * own `where`. When it is not there the answer is no rows, which is what Prisma
  * answers for an id that names no row.
  */
-import { isCallerCursor } from './keyset-pagination.helper';
+import {
+  callerRowState,
+  isCallerCursor,
+} from './keyset-pagination.helper';
 
 /** Row-state filters: a row may leave these between two pages of one list. */
 const LIFECYCLE_FIELDS = new Set(['deleted_at', 'is_active', 'status']);
@@ -24,15 +27,17 @@ function isRecord(value: unknown): value is Where {
   return typeof value === 'object' && value !== null;
 }
 
-/** `where` without its top-level and `AND` row-state filters. */
-function scopeOnly(where: unknown): unknown {
+/** `where` without its top-level and `AND` filters on `rowState` columns. */
+function scopeOnly(where: unknown, rowState: ReadonlySet<string>): unknown {
   if (!isRecord(where)) return where;
   return Object.fromEntries(
     Object.entries(where)
-      .filter(([field]) => !LIFECYCLE_FIELDS.has(field))
+      .filter(([field]) => !rowState.has(field))
       .map(([field, value]) => [
         field,
-        field === 'AND' ? [value].flat().map(scopeOnly) : value,
+        field === 'AND'
+          ? [value].flat().map((part) => scopeOnly(part, rowState))
+          : value,
       ]),
   );
 }
@@ -47,9 +52,10 @@ async function findsCursorRow(
     throw new TypeError('Prisma delegate cannot resolve a page cursor');
   }
   const own = where ?? {};
+  const rowState = new Set([...LIFECYCLE_FIELDS, ...callerRowState(cursor)]);
   // The second lookup keeps a soft-deleted or re-stated row positioning its
   // own list. Every tenant, school and resource predicate still applies.
-  for (const scope of [own, scopeOnly(own)]) {
+  for (const scope of [own, scopeOnly(own, rowState)]) {
     const row: unknown = await Reflect.apply(findFirst, delegate, [
       { where: { AND: [scope, cursor] }, select: { id: true } },
     ]);

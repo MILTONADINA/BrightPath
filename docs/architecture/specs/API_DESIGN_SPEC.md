@@ -166,7 +166,10 @@ between two pages still positions the next page and no row is skipped or
 repeated. A cursor the server builds itself from a row it has just read is not
 caller-supplied. PROVISIONAL (owner question): the row-lifecycle filters are
 exactly the top-level and `AND` predicates on `deleted_at`, `is_active` and
-`status`.
+`status`, plus the workflow-state column a list names for its own cursor: a
+column that list's own actions change between two pages (for example a
+moderation state or a lifted-at stamp). A tenant, school, resource, conflict or
+visibility predicate is never named.
 
 ### Exception: Offset Pagination
 

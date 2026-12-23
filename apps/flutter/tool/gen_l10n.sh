@@ -4,6 +4,11 @@
 #   tool/gen_l10n.sh             write every set's Dart into the app
 #   tool/gen_l10n.sh --out DIR   write it into DIR instead (the stale-output test)
 #
+# It writes only into the checkout it lives in, its own temporary folder, or an
+# empty --out folder, and refuses (exit 65) a caller standing in another
+# checkout, a generated folder or file that is a link leading elsewhere, and an
+# --out folder that holds files. It deletes nothing but its temporary folder.
+#
 # Sets: the main one (l10n.yaml) and every lib/l10n/<set>/<set>_en.arb, as class
 # <Set>Localizations in app_localizations_generated/l10n/
 # app_localizations_<set>*.dart, beside the main set's files.
@@ -13,17 +18,42 @@
 # `flutter pub get` to have run.
 set -euo pipefail
 
-app="$(cd "$(dirname "$0")/.." && pwd)"
+app="$(cd "$(dirname "$0")/.." && pwd -P)"
 flutter="${FLUTTER_ROOT:+$FLUTTER_ROOT/bin/}flutter"
 generated="lib/l10n/app_localizations_generated/l10n"
 out="$app/$generated"
+own_output=1
 if [[ "${1:-}" == "--out" ]]; then
   out="${2:?--out needs a directory}"
+  own_output=0
 elif [[ $# -gt 0 ]]; then
   echo "usage: tool/gen_l10n.sh [--out DIR]" >&2
   exit 64
 fi
+
+refuse() {
+  echo "gen_l10n: refused: $1" >&2
+  exit 65
+}
+checkout_of() { git -C "$1" rev-parse --show-toplevel 2>/dev/null || true; }
+
+here="$(checkout_of "$PWD")"
+if [[ -n "$here" && "$here" != "$(checkout_of "$app")" ]]; then
+  refuse "you are in another checkout ($here); run its own tool/gen_l10n.sh"
+fi
+if [[ $own_output -eq 0 && -e "$out" && -n "$(ls -A "$out")" ]]; then
+  refuse "--out $out is not empty"
+fi
 mkdir -p "$out"
+if [[ $own_output -eq 1 ]]; then
+  real="$(cd "$out" && pwd -P)"
+  if [[ "$real/" != "$app/"* ]]; then
+    refuse "the generated folder leads outside this checkout: $real"
+  fi
+  for file in "$out"/*.dart; do
+    if [[ -L "$file" ]]; then refuse "$file is a link"; fi
+  done
+fi
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 

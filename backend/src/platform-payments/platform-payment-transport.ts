@@ -1,11 +1,13 @@
 import type { PlatformPaymentTransport } from './platform-payment-contract';
-import { refuse } from './platform-payment-helper';
+import { PlatformPaymentError, refuse } from './platform-payment-helper';
 
 type Request = Parameters<PlatformPaymentTransport['request']>[0];
 const ORIGINS = new Set([
   'https://api.stripe.com',
   'https://sandbox.safaricom.co.ke',
 ]);
+
+const MAX_RESPONSE_BYTES = 65536;
 
 /** One absolute budget covers headers AND body; redirects cannot carry custody. */
 export class PlatformPaymentHttpTransport implements PlatformPaymentTransport {
@@ -50,7 +52,8 @@ export class PlatformPaymentHttpTransport implements PlatformPaymentTransport {
           const next = await reader.read();
           if (next.done) break;
           size += next.value.byteLength;
-          if (size > 65536) return refuse('PROVIDER_OUTCOME_UNKNOWN');
+          if (size > MAX_RESPONSE_BYTES)
+            throw new PlatformPaymentError('PROVIDER_OUTCOME_UNKNOWN');
           chunks.push(next.value);
         }
         const body: unknown = JSON.parse(

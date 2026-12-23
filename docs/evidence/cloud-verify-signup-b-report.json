@@ -1,0 +1,11 @@
+{
+  "verdict": "IN PROGRESS",
+  "head": "2a33f40930065e1d4544b1bc92b9c633a36dbba3",
+  "base_branch": "feature/signup-integration-20261222",
+  "criteria": [],
+  "table_review": [],
+  "money_review": {},
+  "findings": [],
+  "follow_ups": [],
+  "not_done": ["review in progress"]
+}

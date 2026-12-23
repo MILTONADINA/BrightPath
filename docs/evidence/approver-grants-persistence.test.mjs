@@ -305,6 +305,28 @@ test('the exit adapter ends live and scheduled nominations by appending, and a l
   console.log('PASS exit: the real adapter appends both endings, updates no nomination row, and a later run succeeds');
 });
 
+test('the exit ends grants scheduled for later, within the window constraint of the real table', async () => {
+  const { db } = await replay; const f = await fixture(db);
+  const start = new Date((await databaseTime(db)).getTime() + 86_400_000);
+  const insert = async (operations, key) => (await db.query(`INSERT INTO public.access_grants
+    (tenant_id,organization_id,scope_kind,principal_id,operations,effective_from,status,granted_by,intent_id,request_digest,grant_key)
+    VALUES ($1,$2,'SCHOOL',$3,$4,$5,'ACTIVE',$6,gen_random_uuid(),'fixture-digest',$7) RETURNING id`,
+    [f.tenant, f.school, f.person, operations, start, f.admin, `${key}-${f.tenant}`])).rows[0].id;
+  const plain = await insert(['BP-GRANT-ISSUE-001'], 'later');
+  const mixed = await insert(['access.grant.read', 'payroll.recovery'], 'later-mixed');
+  const fence = { id: randomUUID(), tenant_id: f.tenant, organization_id: f.school, principal_id: f.person,
+    created_by: f.admin, effective_at: new Date((await databaseTime(db)).getTime() - 1_000) };
+  await fill(db, 'access_exit_fences', { ...fence, status: 'SCHEDULED', intent_id: randomUUID(), request_digest: 'exit-later' });
+  await fill(db, 'access_exit_work_items', { tenant_id: f.tenant, organization_id: f.school, fence_id: fence.id, kind: 'GRANTS', state: 'PENDING' });
+  assert.equal((await runExitFence(f.client, fence, await databaseTime(db))).items.GRANTS, 'DONE');
+  const status = async (id) => (await db.query('SELECT status FROM public.access_grants WHERE id=$1', [id])).rows[0].status;
+  assert.deepEqual([await status(plain), await status(mixed)], ['REVOKED', 'SUPERSEDED']);
+  const kept = (await db.query(`SELECT operations, effective_from FROM public.access_grants
+    WHERE parent_grant_id=$1 AND status='ACTIVE'`, [mixed])).rows;
+  assert.deepEqual(kept, [{ operations: ['payroll.recovery'], effective_from: start }]);
+  console.log('PASS scheduled: both ended before they started; the preserved part keeps its start');
+});
+
 test('one exit run ends 201 grants behind 200 withdrawn nominations, on the real schema', async () => {
   const { db } = await replay; const f = await fixture(db);
   for (let index = 0; index < 200; index++) {

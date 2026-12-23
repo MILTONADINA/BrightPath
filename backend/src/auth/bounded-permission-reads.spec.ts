@@ -123,7 +123,7 @@ describe('an approver lookup, past 200 unended rows (FR-036)', () => {
   });
 });
 
-describe('ending nominations, past 1000 unended rows (FR-036)', () => {
+describe('an erasure ends every unended nomination (FR-036)', () => {
   function leaver(count: number) {
     const w = world();
     many(count, (index) => w.nominated({ id: nth(index), version: 1 }));
@@ -138,19 +138,9 @@ describe('ending nominations, past 1000 unended rows (FR-036)', () => {
       intent: (grant) => ({ intentId: grant.id, digest: 'digest-0005' }),
     });
 
-  it('ends all of exactly 1000', async () => {
-    const w = leaver(1000);
-    const { ended } = await end(w);
-    expect(ended).toHaveLength(1000);
-    expect(w.db.access_grant_revocations.rows).toHaveLength(1000);
-  });
-
-  it('refuses at 1001 and ends none', async () => {
+  it('ends all of 1001 in one erasure, past any one page', async () => {
     const w = leaver(1001);
-    const before = rowCounts(w);
-    await expect(end(w)).rejects.toMatchObject({
-      response: { code: 'APPROVER_ENDING_INCOMPLETE' },
-    });
-    expect(rowCounts(w)).toEqual(before);
+    await expect(end(w)).resolves.toEqual({ ended: 1001 });
+    expect(w.db.access_grant_revocations.rows).toHaveLength(1001);
   });
 });

@@ -241,6 +241,7 @@ describe('boarding and HR assignments answer to the school-named approver', () =
       db.assignments.tx.boarding_placement_assignments.findMany.mockResolvedValue(
         [],
       );
+      db.assignments.tx.hr_staff_assignments.findMany.mockResolvedValue([]);
       await expect(
         app.history.list(context(PERSON), family, { limit: 25 }),
       ).resolves.toMatchObject({ pagination: 'LIVE_KEYSET', data: [] });

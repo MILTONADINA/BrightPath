@@ -44,8 +44,6 @@ export function hrAssignmentFixture() {
         Promise.resolve<{ id: string } | null>({ id: 'subject-assignment-1' }),
       ),
     },
-    hr_staff_assignments: f.tx.boarding_welfare_assignments,
-    hr_staff_assignment_endings: f.tx.boarding_welfare_assignment_endings,
   };
   const prisma = {
     ...tx,

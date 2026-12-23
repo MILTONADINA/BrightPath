@@ -74,6 +74,9 @@ export function assignmentFixture(family: 'welfare' | 'placement' = 'welfare') {
     boarding_welfare_assignment_endings: table(endings),
     boarding_placement_assignments: table(assignments),
     boarding_placement_assignment_endings: table(endings),
+    // The staff family's own tables: same rows, separate mocks.
+    hr_staff_assignments: table(assignments),
+    hr_staff_assignment_endings: table(endings),
     audit_logs: table(audits),
     bed_allocations: {
       findFirst: jest.fn(() => Promise.resolve({ dormitory_id: 'dorm-1' })),

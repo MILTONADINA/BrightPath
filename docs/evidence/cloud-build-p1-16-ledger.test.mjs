@@ -116,6 +116,19 @@ test('the ledger names the commit it was read at', () => {
   assert.ok(record.includes(`Read at dev \`${map.base.slice(0, 12)}\``));
 });
 
+test('NOT_PROVEN repair F10: earlier line citations into feature-12 still resolve', () => {
+  const feature = read('features/feature-12-department-acceptance.md').split('\n');
+  const note = read('docs/evidence/rowclose-12-acceptance-refs-20261128.md');
+  const cited = [
+    ...note.matchAll(/`features\/feature-12-department-acceptance\.md:(\d+)`[^\n]*?"([^"]+)"/g),
+  ];
+  assert.equal(cited.length, 5);
+  const broken = cited
+    .filter(([, line, quote]) => !feature[Number(line) - 1]?.includes(quote))
+    .map(([, line]) => line);
+  assert.deepEqual(broken, []);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

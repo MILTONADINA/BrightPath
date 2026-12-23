@@ -1,0 +1,136 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-build-p1-16-rows-gates45",
+  "base": "938a1fcd82",
+  "branch": "feature/cloud-p1-16-rows-gates45-20261222",
+  "head_before_report": "4b2ff8a76f",
+  "rows_with_a_counting_title_added": [
+    "G4.5",
+    "G5.3"
+  ],
+  "row_status_note": "A counting title is test evidence for part or all of a row's sentence (see limits). Both rows stay PENDING: the ledger closer for G4.5 is OWNER and for G5.3 is BROWSER.",
+  "rows_not_proven": [
+    "G4.1",
+    "G4.6",
+    "G4.7",
+    "G5.1",
+    "G5.4",
+    "G5.5",
+    "G5.6",
+    "G5.7",
+    "G5.8"
+  ],
+  "spec_map": [
+    {
+      "criterion": "G4.5",
+      "clause": "PREFLIGHT_CHECKLIST.md Gate 4 upload row; docs/architecture/specs/API_DESIGN_SPEC.md:333 API-FILE-001",
+      "test": "backend/src/files/g45-upload-lifecycle-http.spec.ts, three titles; apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts, one title",
+      "red": "No red: the behaviour already exists on the base and no product code changed for this row. No mutation proof was run (owner order: no mutants). The backend file first failed 3 of 3 with 404 because the test had not overridden two more shipped guards; that was a test setup fault.",
+      "green": "backend: 'Tests: 3 passed, 3 total'; portal: 'Tests 1 passed (1)'",
+      "code": "backend/src/files/g45-upload-lifecycle-http.spec.ts; apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts",
+      "limits": "Covers the lifecycle order, the server choosing the address, the stored-byte check and the assignment client. It does not cover the sentence 'clients never choose or list provider paths' for the whole portal: apps/portal/src/lib/api/storage.ts:49 listFiles takes a client bucket and path (no caller found), and legacy multipart helpers remain at apps/portal/src/lib/api/documents.ts:119-160 and apps/portal/src/lib/api/lms/extended.ts:31 (BP-BLUEPRINT-0064-R04-AC-001 counts legacy paths against conformance even when contained). The scanner is unconfigured (OWNER-FILE-001) and the first-release file exclusion is unsigned. Guards are overridden in the backend test (release 1 admits no upload route; the shipped refusal is proven by files/g45-upload-path-census.spec.ts). Storage, database and scanner are fakes."
+    },
+    {
+      "criterion": "G5.3",
+      "clause": "PREFLIGHT_CHECKLIST.md Gate 5 offline row; docs/product/PRODUCT_SPEC.md:7467 BP-PORTAL-OFFLINE-BOUNDARY-001",
+      "test": "apps/portal/src/tests/lib/offline/g53-offline-payment-not-replayed.test.tsx: G5.3 BP-PORTAL-OFFLINE-BOUNDARY-001 a payment started offline is tried once, reported, and never sent when the connection returns",
+      "red": "AssertionError: expected [ { …(2) } ] to deeply equal [] with + \"online\": true, + \"url\": \"/finance/mpesa/initiate\" ('Tests 1 failed (1)'). Defect: a payment started offline was held and sent when the connection returned.",
+      "green": "'Tests 1 passed (1)'",
+      "code": "apps/portal/src/lib/queryClient.ts (mutations.networkMode: \"always\")",
+      "limits": "Proves the portal source behaviour for one provider payment. Not run: a production-build browser check of cache and purge, or anything on the native app. The no-private-cache side is covered by tests/lib/offline/fr004-no-private-cache.test.ts, which was not retitled."
+    }
+  ],
+  "rows_not_provable": [
+    {
+      "row": "G4.1",
+      "why": "A defect, not a missing test: the DTO and Swagger coverage ledger still admits its DEBT entries (backend/src/common/controller-dto-swagger-coverage.exceptions.json:4; 279 per the row ledger).",
+      "failing_test_not_committed": "GET /academic/terms?academic_year_id=not-a-uuid&academic_year_id=again through AcademicTermsController with BrightPathValidationPipe: expected status 400 and no service call; received status 200 and filter \"not-a-uuid,again\" passed to TermsService.findAll ('Tests: 1 failed, 1 total'). backend/src/academic-terms.controller.ts:82 takes the key with no pipe or DTO.",
+      "needs": "Engineering: move each DEBT entry onto a validated, documented DTO, then regenerate openapi.json and the clients."
+    },
+    {
+      "row": "G4.6",
+      "why": "'Honest signed-URL exposure' needs an accepted exposure, and only the owner can accept it (PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3 is a draft).",
+      "needs": "Owner signs the file exclusions and any signed-URL exposure acceptance; host probes of the disabled read paths."
+    },
+    {
+      "row": "G4.7",
+      "why": "Real PostgreSQL migration evidence. The replay runner (scripts/check-migration-replay.sh --postgres) starts Docker postgres:17, which this session may not use.",
+      "needs": "A Docker host."
+    },
+    {
+      "row": "G5.1",
+      "why": "The denominator is the owner-approved enabled-screen list. apps/portal/src/release/enabled-screens.ts is a presentation ceiling, not that approval.",
+      "needs": "Owner's enabled-screen census and N/A approvals; then per-screen state tests and browser scenarios."
+    },
+    {
+      "row": "G5.4",
+      "why": "'Deliberate reviewable bulk behaviour' needs a signed school bulk policy (LB-07); bulk is disabled.",
+      "needs": "Signed policy; 50-learner measurement on a representative Android device."
+    },
+    {
+      "row": "G5.5",
+      "why": "Two reasons. The test below fails for role holders, and runtime revocation against a built artifact needs a catalogue decision and the owner's boot-policy material (docs/evidence/preflight-g5-5-projection-revocation-20261203.md, N1 and N2). Not fixed: GET /me/capabilities is refused in a release artifact today (finding F1 there), so moving role holders onto the projection needs that decision first.",
+      "needs": "Owner boot-policy material, a decision on cataloguing GET /me/capabilities (finding F1 there) and an installed stack.",
+      "failing_test_not_committed": "Real RBACRoute and useCapabilities, MODE=production, /teacher/attendance (an enabled screen), current capability projection ready and admitting nothing. 'G5.5 a principal with no role and no current capability is refused' passed; 'G5.5 a role holder with no current capability is refused' failed with 'AssertionError: expected <div></div> to be null' ('Tests 1 failed | 1 passed (2)'). apps/portal/src/hooks/useCapabilities/useCapabilities.ts:69 admits the link from the client role table before line 70 consults the projection. This is client presentation only; the backend still authorizes each call."
+    },
+    {
+      "row": "G5.6",
+      "why": "WCAG 2.2 AA includes attended checks.",
+      "needs": "Screen-reader, 200% scaling, RTL, reduced-motion and keyboard passes on a device for the G5.1 screens."
+    },
+    {
+      "row": "G5.7",
+      "why": "No approved budgets and no device measurement.",
+      "needs": "Owner-approved budgets; a run on a low-end Android device and network."
+    },
+    {
+      "row": "G5.8",
+      "why": "The row requires an approved custody/recovery policy and none exists (apps/portal/src/lib/web-session/custody-quarantine.ts:48 APPROVED_CUSTODY_POLICY: null).",
+      "needs": "Owner's custody policy; a real-browser run."
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "91d0c44f78 fix(portal): do not queue a write made offline and send it on reconnect",
+    "4b2ff8a76f test(p1-16): G4.5 row proof for the private upload lifecycle",
+    "31bae178a6 docs(p1-16): report for the Gate 4 and 5 row proofs",
+    "one more report correction commit (the branch head)"
+  ],
+  "migrations": [],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit=0, no output",
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors",
+    "row_ledger_test": "node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs: # pass 74, # fail 0",
+    "not_run": "No gate sections, whole suites, Docker or browser runs (owner order).",
+    "existing_test_of_query_defaults": "src/tests/production-readiness/performance-security.test.ts: Tests 12 passed (12); unchanged"
+  },
+  "owner_must_add": [
+    "Join step, map existing_titles.with_row_label_and_requirement_id for G4.5: 'backend/src/files/g45-upload-lifecycle-http.spec.ts: G4.5 API-FILE-001 an upload is attachable only after reserve, transfer, confirm into quarantine, scan and a separate attach'",
+    "Join step, G4.5: 'backend/src/files/g45-upload-lifecycle-http.spec.ts: G4.5 API-FILE-001 the server picks the address: a client-sent bucket or path is refused and nothing is reserved'",
+    "Join step, G4.5: 'backend/src/files/g45-upload-lifecycle-http.spec.ts: G4.5 API-FILE-001 confirm checks the stored bytes: executable content claimed as a PDF becomes no file'",
+    "Join step, G4.5: 'apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts: G4.5 API-FILE-001 an assignment upload reserves, sends the bytes only to the issued address, and confirms by reservation id'",
+    "Join step, G5.3: 'apps/portal/src/tests/lib/offline/g53-offline-payment-not-replayed.test.tsx: G5.3 BP-PORTAL-OFFLINE-BOUNDARY-001 a payment started offline is tried once, reported, and never sent when the connection returns'",
+    "The owner and host items listed under rows_not_provable."
+  ],
+  "owner_questions": [
+    "Is GET /me/capabilities a catalogued operation of the first-school release? Default taken: no change.",
+    "Upload exclusion for the first release is still unsigned. Default taken: G4.5 is proven on the private lifecycle in source; nothing is enabled or admitted."
+  ],
+  "design_choices": [
+    "A title was added where a test through real code passes and needs no owner, host, device or Docker, with what it leaves out under limits; a row whose sentence still needs one of those, or whose test fails, got none. The ledger closer alone did not decide it (G4.5 is closer OWNER, for the alternative of signing the file exclusion).",
+    "The G5.3 defect was fixed rather than left failing, under the owner order to fix the cause of a red you hold. The fix is one app-wide default on the only application QueryClient: every write without its own setting is now sent at once and fails offline instead of waiting. Only the G5.3 test, the type checks and the two pre-push checks were run against it.",
+    "The G4.1 defect was left unfixed: one route would not change the row, and route changes would require regenerating openapi.json and the clients.",
+    ".claude/skills/row-proof/SKILL.md, named by the brief, was not on the base or the briefs branch; the brief's own definition was followed."
+  ],
+  "outside_this_piece": [
+    "backend/src/storage/dto/create-signed-url.dto.ts:9 publishes a maximum TTL of 3600 s while backend/src/storage/signed-url-lifetime.helper.ts clamps to 300 s.",
+    "apps/portal/src/lib/api/storage.ts:49 listFiles sends a client-chosen bucket and path to /storage/list, which openapi.json does not publish; no caller found.",
+    "Legacy multipart upload helpers remain in apps/portal/src/lib/api/documents.ts:119-160 and apps/portal/src/lib/api/lms/extended.ts:31; BP-BLUEPRINT-0064-R04-AC-001 treats legacy paths as blocking conformance even when contained."
+  ],
+  "not_done": [
+    "G4.1, G4.6, G4.7, G5.1, G5.4, G5.5, G5.6, G5.7 and G5.8 have no counting title (reasons above).",
+    "The criteria map and the checklist were not edited."
+  ]
+}

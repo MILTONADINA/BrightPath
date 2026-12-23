@@ -30,6 +30,10 @@ import {
 } from './comm-admin.access';
 import { ApprovalListQueryDto } from './dto/communication-list-query.dto';
 import { approvalAuthorityFromRequest } from './communication-approval-scope.helper';
+import {
+  CommCapabilityRouteGuard,
+  RequireCommCapability,
+} from './comm-send-permission.guard';
 
 type CommunicationApprovalRequest = Request & RoleScopedRequest;
 
@@ -58,6 +62,9 @@ export class CommunicationApprovalsController {
 
   @Post()
   @Roles(...COMM_SENDER_ROLES)
+  // FR-024: a send step needs a capability, never a role label alone.
+  @UseGuards(CommCapabilityRouteGuard)
+  @RequireCommCapability('communication.message.send')
   @ApiOperation({ summary: 'Request approval for a message' })
   create(
     @Body() dto: CreateApprovalDto,
@@ -71,6 +78,9 @@ export class CommunicationApprovalsController {
 
   @Post(':id/review')
   @Roles(...COMM_ADMIN_ROLES)
+  // FR-024: a review releases a dispatch.
+  @UseGuards(CommCapabilityRouteGuard)
+  @RequireCommCapability('communication.broadcast.send')
   @ApiOperation({ summary: 'Approve or reject a message' })
   @ApiParam({ name: 'id', description: 'Approval UUID' })
   review(

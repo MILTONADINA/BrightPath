@@ -4,6 +4,7 @@ import type { PrincipalActor } from '../auth/principal-capabilities.guard';
 import { findRecentSessionReauthProof } from '../auth/session-reauth-proof.helper';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
 import { PrismaService } from '../prisma/prisma.service';
+import { canonicalSchoolId } from '../auth/canonical-ids.helper';
 import { requireId } from './approver-grants-ids.helper';
 import { ApproverGrantsService } from './approver-grants.service';
 import {
@@ -65,7 +66,7 @@ export class ApproverNominationsService {
     query: ApproverNominationsQueryDto,
   ) {
     const actor = await this.actorOf(req);
-    const organizationId = requireId(school);
+    const organizationId = requireId(school, canonicalSchoolId);
     const at = await assertNominationReader(this.prisma, actor, organizationId);
     const scope = { tenantId: actor.tenantId, organizationId };
     return nominationPage(this.prisma, scope, query, at);
@@ -73,7 +74,7 @@ export class ApproverNominationsService {
 
   async name(req: AuthenticatedRequest, school: string, dto: NameApproverDto) {
     const actor = await this.actorOf(req);
-    const organizationId = requireId(school);
+    const organizationId = requireId(school, canonicalSchoolId);
     const grant = await this.grants.issue(actor, {
       organizationId,
       family: dto.family,
@@ -96,7 +97,7 @@ export class ApproverNominationsService {
     dto: WithdrawApproverDto,
   ) {
     const actor = await this.actorOf(req);
-    const organizationId = requireId(school);
+    const organizationId = requireId(school, canonicalSchoolId);
     const grant = await this.grants.revoke(actor, {
       organizationId,
       family: dto.family,

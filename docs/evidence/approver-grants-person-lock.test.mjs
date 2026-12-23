@@ -191,12 +191,13 @@ test('reinstatement first: the real nomination waits, then refuses the person', 
   assert.deepEqual([await f.nominations(), await f.tenantGrants()], [0, 1]);
 });
 
-/** The real role writer, in the transaction its callers give it. */
-function roleGrant(f) {
+/** The real role writer, in the transaction its callers give it. `spell` is the
+ * letter case its caller sends the ids in. */
+function roleGrant(f, spell = (id) => id) {
   const { writeRoleGrant } = source('auth/role-grants/role-grant-issue.helper.ts');
   return () => prisma.$transaction((tx) => writeRoleGrant(tx, {
-    tenantId: f.tenant, organizationId: f.school, principalId: f.person, role: 'finance_approver',
-    grantedBy: f.boss, effectiveFrom: new Date(Date.now() - 1_000), effectiveTo: null,
+    tenantId: spell(f.tenant), organizationId: spell(f.school), principalId: spell(f.person), role: 'finance_approver',
+    grantedBy: spell(f.boss), effectiveFrom: new Date(Date.now() - 1_000), effectiveTo: null,
     intentId: randomUUID(), digest: 'd', now: new Date(), auditAction: 'access.role_grant.issued',
   }));
 }
@@ -216,6 +217,28 @@ test('role grant first: the real nomination waits, then refuses the person', asy
   assert.deepEqual(await race(f, roleGrant(f), f.name), ['done', 'ACCESS.GRANT.DUTY_CONFLICT']);
   assert.deepEqual([await f.nominations(), await roleRows(f)], [0, 1]);
 });
+
+// FR-034: the gate connection locks the canonical spelling; the writer is sent
+// the same ids in another letter case and must wait on that same lock.
+const mixed = (id) => [...id].map((c, i) => (i % 2 ? c.toUpperCase() : c)).join('');
+const LOCKS = {
+  school: (f) => `access-role-grants:${f.tenant}:${f.school}`,
+  person: (f) => `access-duty:${f.tenant}:${f.person}`,
+};
+for (const [label, spell] of [['capitals', (id) => id.toUpperCase()], ['mixed case', mixed]])
+  for (const [lock, key] of Object.entries(LOCKS))
+    test(`ids in ${label}: the role writer waits on the ${lock} lock, then refuses`, async () => {
+      const f = await fixture(ROLE_DUTY);
+      await f.name();
+      await gate.query('BEGIN');
+      await gate.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key(f)]);
+      let answer, waiting;
+      try {
+        answer = outcome(roleGrant(f, spell)());
+        waiting = await waiters(1);
+      } finally { await gate.query('COMMIT'); }
+      assert.deepEqual([waiting, await answer, await roleRows(f)], [1, 'ACCESS.GRANT.DUTY_CONFLICT', 0]);
+    });
 
 test('a check inside a write waits on the person lock', async () => {
   const f = await fixture(TENANT_DUTY);

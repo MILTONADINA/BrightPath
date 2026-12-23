@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { canonicalSchoolId, canonicalTenantId } from '../canonical-ids.helper';
 import {
   conflictingRoles,
   type FirstSchoolRole,
@@ -127,7 +128,8 @@ export async function lockSchoolGrants(
   tenantId: string,
   organizationId: string,
 ): Promise<void> {
-  const key = `access-role-grants:${tenantId}:${organizationId}`;
+  // One key for one school, whoever asks and however they spell it (FR-034).
+  const key = `access-role-grants:${canonicalTenantId(tenantId)}:${canonicalSchoolId(organizationId)}`;
   await tx.$executeRaw(
     Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
   );

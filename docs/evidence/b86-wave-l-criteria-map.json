@@ -231,7 +231,7 @@
       "backend/src/platform/catalogue-publication-write.helper.ts:94",
       "backend/src/platform/catalogue-publication-actor.helper.ts:15",
       "backend/src/platform/catalogue-publication.service.ts:60",
-      "backend/src/platform/catalogue-publication-write.helper.ts:10"
+      "backend/src/platform/catalogue-publication-write.helper.ts:12"
     ],
     "missing": [
       "no HTTP route, so no production caller can reach the publication yet",

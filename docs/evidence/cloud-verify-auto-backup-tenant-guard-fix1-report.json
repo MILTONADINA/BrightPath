@@ -1,0 +1,100 @@
+{
+  "verdict": "FIX",
+  "head": "a411d211240887e91117434bc5a18ef394e8a38c",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/backup/backup-restore.service.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts --maxWorkers=2",
+      "last_line": "Head: Tests: 32 passed, 32 total; Tests: 56 passed, 56 total. With `if (claimed === undefined) return;` put back: restore service spec (-t \"tenant scoping of the restore writes\") Tests: 2 failed, 28 skipped, 2 passed, 32 total; refusal spec Tests: 2 failed, 54 passed, 56 total"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/backup/dto/restore-backup.dto.spec.ts --maxWorkers=2",
+      "last_line": "Head: Tests: 16 passed, 16 total. With @IsUUID('loose') changed back to @IsUUID(): Tests: 3 failed, 13 passed, 16 total (the three hand-assigned ids)"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/backup/backup.service.spec.ts --maxWorkers=2",
+      "last_line": "Head: Tests: 25 passed, 25 total. Tenant predicate removed from the students, staff, invoices and grades counts, one at a time: Tests: 1 failed, 24 passed, 25 total (each of the four)"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts --maxWorkers=2",
+      "last_line": "Head: Tests: 56 passed, 56 total. With requireTenantId(tenantId) removed from assertBackupNamesCaller: Tests: 3 failed, 53 passed, 56 total (TypeError or BadRequestException in place of ForbiddenException)"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/backup/dto/restore-backup.dto.spec.ts --maxWorkers=2",
+      "last_line": "Head: Tests: 16 passed, 16 total. With @IsNotEmpty() removed from tenantId: Tests: 1 failed, 15 passed, 16 total"
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "git grep -n \"backup-tenant-refusal\" -- docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "last_line": "(no output, exit 1)"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 3058,
+      "severity": "low",
+      "what": "F6 is still open. INV-TENANCY-012 does not state the service-layer refusal or the refusal of a restore payload that names no tenant, and its Enforced by text does not cite backup-tenant-refusal.INV-TENANCY-012.spec.ts. The repair brief kept the file outside the lane, so the builder left it and put the wording under owner_must_add in docs/evidence/cloud-backup-tenant-guard-fix1-report.json. No product code change is needed: apply that wording (see the follow-up on where it goes) and run node scripts/check-spec-traceability.mjs."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 3124,
+      "severity": "low",
+      "what": "The owner_must_add text says to add part (b) 'at the end of the Enforced by text (after line 3122)'. The Enforced by text in fact ends at line 3131; line 3122 is followed by a second block that starts with a repeat of 'delegation tests in backend/src/common/request-identity.spec.ts'. Append after line 3131, and drop the repeated fragment on line 3124 when editing."
+    }
+  ],
+  "regression_run": {
+    "command_form": "pnpm --filter backend exec jest <path> --maxWorkers=2, one file per command, at the head",
+    "result": "22 of 22 spec files pass, 307 tests, none skipped",
+    "tests_passed_per_file": {
+      "src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts": 56,
+      "src/backup/dto/restore-backup.dto.spec.ts": 16,
+      "src/backup/backup-restore-hardening.FR-003.spec.ts": 3,
+      "src/backup/backup-restore.service.spec.ts": 32,
+      "src/backup/backup.service.spec.ts": 25,
+      "src/backup/backup-restore-fk-guard.spec.ts": 11,
+      "src/backup/backup-restore-guard.helper.spec.ts": 35,
+      "src/backup/backup-recovery-requirement.BP-BLUEPRINT-0436-001.spec.ts": 11,
+      "src/backup/backup.controller.spec.ts": 11,
+      "src/backup/backup-profile-disabled.FR-003.spec.ts": 12,
+      "src/backup/backup-effect-reconciliation.FR-001.spec.ts": 3,
+      "src/backup/backup-export.service.spec.ts": 7,
+      "src/backup/backup-request-identity.controllers.spec.ts": 4,
+      "src/backup/backup-restore-allowlist.spec.ts": 4,
+      "src/backup/backup-restore-lock.helper.spec.ts": 6,
+      "src/backup/backup-restore-reconcile.US-81.1.spec.ts": 6,
+      "src/backup/backup.module.spec.ts": 2,
+      "src/common/graph-security-operations-incidents-acceptance.spec.ts": 11,
+      "src/common/raw-sql-identifier-guards.spec.ts": 34,
+      "src/common/raw-sql-identifier-callsites.spec.ts": 10,
+      "src/common/validation/dto-invariants.spec.ts": 7,
+      "src/departments/FR-004.family-surface-sweep.spec.ts": 1
+    },
+    "changed_expectations": "Two tests in backup-restore.service.spec.ts now send a payload naming the caller's tenant ('t1', through the envelope helper) and keep their assertions; two new tests expect the refusal of the unnamed payload, as the CTO decision in the repair brief requires. No other existing expectation changed.",
+    "tests_still_bite": "Restore service spec, one mutant at a time: deleteMany without the tenant filter 3 failed; row tenant_id taken from the payload row 1 failed; parent ownership lookup without the tenant filter 1 failed.",
+    "hygiene": "No added backend line holds an 'as' cast, eslint-disable, @ts directive, skip, only or todo. The diff touches no baseline, floor, count or generated file. tsc --noEmit exit 0 (spec files are excluded by tsconfig); eslint --max-warnings=0 on the six changed backend files exit 0; check-openapi-freshness PASS."
+  },
+  "notes": [
+    "The repair brief has no 'next round' section, so check 3 does not apply.",
+    "No new money, tenant-boundary or sign-in/permission defect found in the repair diff.",
+    "Mutants were applied one at a time by a scratchpad driver that restored the original bytes; git status --porcelain was empty after each."
+  ],
+  "not_done": [
+    "Canonical Docker backend verification and whole-backend coverage: need Docker.",
+    "Restore against real PostgreSQL: needs a database stack.",
+    "scripts/semgrep-invariants-ratchet.sh and scripts/ci-local-gates.sh were not run."
+  ]
+}

@@ -19,6 +19,7 @@ import {
   type GovernedDb,
   governedStore,
 } from '../../release-control/governed/governed.stores';
+import type { StoredBytesProbe } from './files-stored-bytes.helper';
 import { FILE_STATE } from './files-use-states';
 import { lockFileObjectState } from './files-use-scope.helper';
 
@@ -131,11 +132,11 @@ async function lockNamedRow(
 }
 
 /** GR-13: after an indeterminate attempt the bytes may already be gone. */
-async function assertBytesKnown(
-  tx: Prisma.TransactionClient,
+async function lastCleanupIndeterminate(
+  db: GovernedDb,
   file: { id: string; tenant_id: string; organization_id: string },
-): Promise<void> {
-  const latest = await tx.file_cleanup_attempts.findFirst({
+): Promise<boolean> {
+  const latest = await db.file_cleanup_attempts.findFirst({
     where: {
       object_id: file.id,
       tenant_id: file.tenant_id,
@@ -144,21 +145,49 @@ async function assertBytesKnown(
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     select: { outcome: true },
   });
-  if (latest?.outcome === 'INDETERMINATE')
-    throw refusal('EVIDENCE_HOLD_CLEANUP_INDETERMINATE');
+  return latest?.outcome === 'INDETERMINATE';
+}
+
+/**
+ * GR-13 for a publication already recorded (a replayed key): true when the
+ * hold's file cannot be shown to still have its bytes.
+ */
+export async function holdBytesUnverified(
+  db: GovernedDb,
+  scope: SchoolScope,
+  stored: Prisma.JsonValue,
+  probe: StoredBytesProbe,
+): Promise<boolean> {
+  const content = storedContent(stored, isEvidenceHoldContent);
+  if (content.action !== 'PLACE' || content.targetType !== 'file_object')
+    return false;
+  const file = {
+    id: content.targetId,
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+  };
+  if (!(await lastCleanupIndeterminate(db, file))) return false;
+  const row = await db.file_objects.findFirst({
+    where: file,
+    select: { server_path: true },
+  });
+  return !row || (await probe(row.server_path)) !== true;
 }
 
 /**
  * A placement is checked again at publication, before the hold in force is
  * touched. A file is locked with cleanup's own row lock: cleanup inserts its
  * claim first and re-reads holds under that lock, so either this sees the claim
- * or cleanup waits and then sees the hold.
+ * or cleanup waits and then sees the hold. Returns true when the hold is
+ * accepted on bytes the provider did not confirm (GR-13).
  */
 async function assertStillPlaceable(
   tx: Prisma.TransactionClient,
   scope: SchoolScope,
   content: EvidenceHoldContent,
-): Promise<void> {
+  probe: StoredBytesProbe,
+): Promise<boolean> {
+  let unverified = false;
   if (content.targetType === 'file_object') {
     const file = {
       id: content.targetId,
@@ -179,29 +208,37 @@ async function assertStillPlaceable(
       select: { id: true },
     });
     if (claim) throw refusal('EVIDENCE_HOLD_CLEANUP_RUNNING');
-    await assertBytesKnown(tx, file);
+    if (await lastCleanupIndeterminate(tx, file)) {
+      const listed = await probe(locked.server_path);
+      if (listed === false) throw refusal('EVIDENCE_HOLD_TARGET_PURGED');
+      unverified = listed === null;
+    }
   } else {
     await lockNamedRow(tx, scope, content);
   }
-  if (!content.expiresAt) return;
+  if (!content.expiresAt) return unverified;
   // The database clock, read after any wait for the lock.
   const [clock] = await tx.$queryRaw<{ at: Date }[]>`
     SELECT clock_timestamp() AS at`;
   if (new Date(content.expiresAt) <= clock.at)
     throw refusal('EVIDENCE_HOLD_EXPIRY_PAST');
+  return unverified;
 }
 
+/** Returns true when the hold stands on bytes nothing could confirm (GR-13). */
 export async function applyEvidenceHold(
   tx: Prisma.TransactionClient,
   scope: SchoolScope,
   draft: DraftRow,
-): Promise<void> {
+  probe: StoredBytesProbe,
+): Promise<boolean> {
   const content = storedContent(draft.content, isEvidenceHoldContent);
   const tenant_id = scope.tenantId;
   const organization_id = scope.organizationId;
   await assertHoldTarget(tx, scope, content);
-  if (content.action === 'PLACE')
-    await assertStillPlaceable(tx, scope, content);
+  const unverified =
+    content.action === 'PLACE' &&
+    (await assertStillPlaceable(tx, scope, content, probe));
   const current = await holdInForce(tx, scope, draft.record_key);
   if (content.action === 'RELEASE') assertReleasable(current);
   if (current) {
@@ -215,7 +252,7 @@ export async function applyEvidenceHold(
       data: { expires_at: new Date() },
     });
   }
-  if (content.action === 'RELEASE') return;
+  if (content.action === 'RELEASE') return false;
   // The row's id is the publishing draft's, so a later version can find it.
   await tx.evidence_holds.create({
     data: {
@@ -229,4 +266,5 @@ export async function applyEvidenceHold(
       expires_at: content.expiresAt ? new Date(content.expiresAt) : null,
     },
   });
+  return unverified;
 }

@@ -185,9 +185,10 @@ export interface StorageRemoveListClient {
  * Result of removing one exact object for the durable cleanup (FR-008).
  * - `removed`       — remove succeeded AND a follow-up listing proves absence.
  * - `already-absent`— the object was not there before this removal attempt.
- * - `failed`        — the provider refused; bytes are presumed still present.
- * - `indeterminate` — no trustworthy answer (thrown/timed-out call, or the
- *                     listing could not be read): never reported as purged.
+ * - `failed`        — the object is still listed after the attempt.
+ * - `indeterminate` — no trustworthy answer (thrown/timed-out call, an error
+ *                     with the object no longer listed, or a listing that
+ *                     could not be read): never reported as purged.
  */
 export type ExactRemoveOutcome =
   'removed' | 'already-absent' | 'failed' | 'indeterminate';
@@ -199,7 +200,8 @@ function splitStoragePath(path: string): { folder: string; name: string } {
     : { folder: path.slice(0, slash), name: path.slice(slash + 1) };
 }
 
-async function objectPresent(
+/** Is the exact key listed? `null` when the provider did not answer. */
+export async function objectPresent(
   client: StorageRemoveListClient,
   bucket: string,
   path: string,
@@ -231,8 +233,9 @@ export async function removeExactStoredObject(
     if (before === null) return 'indeterminate';
     if (before === false) return 'already-absent';
     const { error } = await client.storage.from(bucket).remove([path]);
-    if (error) return 'failed';
     const after = await objectPresent(client, bucket, path);
+    // An error does not say the object survived: only a listing does.
+    if (error) return after === true ? 'failed' : 'indeterminate';
     if (after === null) return 'indeterminate';
     return after ? 'failed' : 'removed';
   } catch {

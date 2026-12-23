@@ -4,6 +4,7 @@
  */
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SupabaseService } from '../../supabase/supabase.service';
 import { refusal } from '../../release-control/governed/governed.errors';
 import {
   REFUSING_SCHOOL_AUTHORITY,
@@ -17,6 +18,7 @@ import {
   requireDrafter,
   requireReader,
 } from '../../release-control/governed/school-record-authority';
+import { storedBytesProbe } from './files-stored-bytes.helper';
 import type { DraftEvidenceHoldDto } from './dto/governed-evidence-holds.dto';
 import {
   EVIDENCE_HOLD_FAMILY as FAMILY,
@@ -24,18 +26,24 @@ import {
   applyEvidenceHold,
   assertHoldTarget,
   assertReleasable,
+  holdBytesUnverified,
   holdInForce,
 } from './governed-evidence-hold-apply.helper';
 
 @Injectable()
 export class EvidenceHoldsService {
+  private readonly bytesListed;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly records: GovernedRecords,
     @Optional()
     @Inject(SCHOOL_RECORD_AUTHORITY)
     private readonly authority: SchoolRecordAuthority = REFUSING_SCHOOL_AUTHORITY,
-  ) {}
+    @Optional() supabase?: SupabaseService,
+  ) {
+    this.bytesListed = storedBytesProbe(supabase);
+  }
 
   async draft(
     scope: SchoolScope,
@@ -76,10 +84,26 @@ export class EvidenceHoldsService {
     draftId: string,
   ) {
     await requireApprover(this.authority, scope, actorId, FAMILY);
-    return this.records.publish(
+    let unverified: boolean | undefined;
+    const view = await this.records.publish(
       { scope, family: FAMILY, draftId, actorId, intentId },
-      (tx, draft) => applyEvidenceHold(tx, scope, draft),
+      async (tx, draft) => {
+        unverified = await applyEvidenceHold(
+          tx,
+          scope,
+          draft,
+          this.bytesListed,
+        );
+      },
     );
+    // A replayed key runs no projection, so the answer is read again (GR-13).
+    unverified ??= await holdBytesUnverified(
+      this.prisma,
+      scope,
+      view.content,
+      this.bytesListed,
+    );
+    return unverified ? { ...view, bytesUnverified: true } : view;
   }
 
   async list(

@@ -115,9 +115,10 @@ export class FilesCleanupService {
     });
     if (blocked === 'STATE_CHANGED') return this.close(claim, blocked, 0);
     if (blocked) return this.close(claim, blocked, CLEANUP_BLOCKED_DELAY_MS);
-    // A hold published once this claim lapses would not see it (GR-07).
+    // A hold published once this claim lapses would not see it (GR-07). No
+    // delete was asked for, so the effect is known: nothing changed.
     if (!claimStillCoversDelete(claim))
-      return this.close(claim, 'INDETERMINATE', CLEANUP_RETRY_DELAY_MS);
+      return this.close(claim, 'STATE_CHANGED', CLEANUP_RETRY_DELAY_MS);
 
     const removal = await removeExactStoredObject(
       this.supabase.getClient(),

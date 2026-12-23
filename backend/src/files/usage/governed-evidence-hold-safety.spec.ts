@@ -25,6 +25,11 @@ const PATH = `${TENANT}/${SCHOOL}/assignment_submission/${FILE}`;
 const START = new Date('2030-01-01T00:00:00Z');
 const HOUR = 3_600_000;
 
+interface Listing {
+  data: { name: string }[] | null;
+  error: { message: string } | null;
+}
+
 function setup() {
   const tables = {
     file_objects: new MemoryTable(),
@@ -60,6 +65,19 @@ function setup() {
     },
   });
   const prisma = asPrisma(db);
+  const remove = jest.fn().mockResolvedValue({ data: [], error: null });
+  // By default the object is listed until a delete was asked for.
+  const list = jest.fn(() =>
+    Promise.resolve<Listing>({
+      data: remove.mock.calls.length ? [] : [{ name: FILE }],
+      error: null,
+    }),
+  );
+  const bucket = { remove, list };
+  const storage: SupabaseService = Object.assign(
+    Object.create(SupabaseService.prototype),
+    { getClient: () => ({ storage: { from: () => bucket } }) },
+  );
   const service = new EvidenceHoldsService(
     prisma,
     new GovernedRecords(prisma),
@@ -67,19 +85,7 @@ function setup() {
       canDraft: () => Promise.resolve(true),
       isNamedApprover: () => Promise.resolve(true),
     },
-  );
-  const remove = jest.fn().mockResolvedValue({ data: [], error: null });
-  const bucket = {
-    remove,
-    list: () =>
-      Promise.resolve({
-        data: remove.mock.calls.length ? [] : [{ name: FILE }],
-        error: null,
-      }),
-  };
-  const storage: SupabaseService = Object.assign(
-    Object.create(SupabaseService.prototype),
-    { getClient: () => ({ storage: { from: () => bucket } }) },
+    storage,
   );
   const cleanup = new FilesCleanupService(prisma, storage, {
     attach: false,
@@ -96,8 +102,8 @@ function setup() {
       legalHold: false,
       expiresAt: expiresAt?.toISOString(),
     });
-  const publish = (id: string) =>
-    service.publish(scope, APPROVER, randomUUID(), id);
+  const publish = (id: string, intent: string = randomUUID()) =>
+    service.publish(scope, APPROVER, intent, id);
   return {
     db,
     file,
@@ -105,6 +111,7 @@ function setup() {
     publish,
     cleanup,
     remove,
+    list,
     statements,
     whenLocked: (run: () => void) => (onLock = run),
   };
@@ -191,16 +198,67 @@ describe('GR-07 hold against cleanup', () => {
     created_at: at,
   });
 
-  it('GR-13 refuses a hold when the latest cleanup attempt is indeterminate', async () => {
-    const s = setup();
+  const indeterminateLast = async (s: ReturnType<typeof setup>) => {
     const draft = await s.draft();
     s.db.file_cleanup_attempts.rows.push(
       attempt('INDETERMINATE', new Date(START.getTime() - HOUR)),
       attempt('PROVIDER_FAILED', new Date(START.getTime() - 2 * HOUR)),
     );
-    expect(await code(s.publish(draft.id))).toBe(
-      'EVIDENCE_HOLD_CLEANUP_INDETERMINATE',
+    return draft;
+  };
+
+  it('GR-13 after an indeterminate attempt refuses a hold on bytes no longer listed', async () => {
+    const s = setup();
+    const draft = await indeterminateLast(s);
+    s.list.mockResolvedValue({ data: [], error: null });
+    expect(await code(s.publish(draft.id))).toBe('EVIDENCE_HOLD_TARGET_PURGED');
+    expect(s.db.evidence_holds.rows).toEqual([]);
+  });
+
+  it('GR-13 after an indeterminate attempt accepts a hold on bytes still listed', async () => {
+    const s = setup();
+    const draft = await indeterminateLast(s);
+    expect(await s.publish(draft.id)).not.toHaveProperty('bytesUnverified');
+    expect(s.list).toHaveBeenCalledWith(
+      `${TENANT}/${SCHOOL}/assignment_submission`,
+      { search: FILE, limit: 100 },
     );
+    expect(s.db.evidence_holds.rows).toHaveLength(1);
+  });
+
+  it.each<[string, () => Promise<Listing>]>([
+    [
+      'the provider returns an error',
+      () => Promise.resolve({ data: null, error: { message: 'down' } }),
+    ],
+    ['the call throws', () => Promise.reject(new Error('reset'))],
+    ['the call never answers', () => new Promise<Listing>(() => undefined)],
+  ])('GR-13 accepts and says unverified when %s', async (_name, answer) => {
+    const s = setup();
+    const draft = await indeterminateLast(s);
+    s.list.mockImplementation(answer);
+    expect(await s.publish(draft.id)).toMatchObject({ bytesUnverified: true });
+    expect(s.db.evidence_holds.rows).toHaveLength(1);
+  }, 15_000);
+
+  it('GR-13 a replayed publication still says the bytes are unverified', async () => {
+    const s = setup();
+    const draft = await indeterminateLast(s);
+    s.list.mockResolvedValue({ data: null, error: { message: 'down' } });
+    const intent = randomUUID();
+    await s.publish(draft.id, intent);
+    expect(await s.publish(draft.id, intent)).toMatchObject({
+      bytesUnverified: true,
+    });
+    expect(s.db.evidence_holds.rows).toHaveLength(1);
+  });
+
+  it('GR-13 a delete that took effect but returned an error is indeterminate, and no hold is placed on the gone bytes', async () => {
+    const s = setup();
+    const draft = await s.draft();
+    s.remove.mockResolvedValue({ data: null, error: { message: 'socket' } });
+    expect((await s.cleanup.runOnce()).outcome).toBe('INDETERMINATE');
+    expect(await code(s.publish(draft.id))).toBe('EVIDENCE_HOLD_TARGET_PURGED');
     expect(s.db.evidence_holds.rows).toEqual([]);
   });
 
@@ -215,12 +273,13 @@ describe('GR-07 hold against cleanup', () => {
     expect(s.db.evidence_holds.rows).toHaveLength(1);
   });
 
-  it('cleanup does not delete once its claim is close to lapsing', async () => {
+  it('cleanup does not delete once its claim is close to lapsing, and records that nothing was touched', async () => {
     const s = setup();
     s.whenLocked(() =>
       jest.setSystemTime(START.getTime() + CLEANUP_CLAIM_LEASE_MS),
     );
-    expect((await s.cleanup.runOnce()).outcome).toBe('INDETERMINATE');
+    expect((await s.cleanup.runOnce()).outcome).toBe('STATE_CHANGED');
+    expect(s.db.file_cleanup_attempts.rows[0].outcome).toBe('STATE_CHANGED');
     expect(s.remove).not.toHaveBeenCalled();
   });
 });

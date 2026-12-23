@@ -1,6 +1,11 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Type } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+} from '../../common/validation/response-projection';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MemoryTable } from '../../release-control/governed/testing/governed-memory.spec-helper';
 import {
@@ -73,6 +78,19 @@ describe('J163 routes (GR-AC4, GR-AC5)', () => {
       .expect(201);
     await http().get(root(SCHOOL)).expect(200);
     expect(service.list.mock.calls[0][0]).toEqual(scope);
+  });
+
+  it('GR-13 the publication route projects the unverified-bytes flag to the caller', () => {
+    const declared = new Reflector().get<Type<unknown>>(
+      RESPONSE_DTO_KEY,
+      Object.getOwnPropertyDescriptor(
+        EvidenceHoldsController.prototype,
+        'publish',
+      )?.value,
+    );
+    expect(
+      projectResponse(declared, { id: 'd', bytesUnverified: true }),
+    ).toEqual({ id: 'd', bytesUnverified: true });
   });
 
   it('answers 404 for another tenant school and for a school out of reach', async () => {

@@ -123,7 +123,8 @@ and which version a reader may use. It enables, admits and activates nothing.
   database time is refused (`EVIDENCE_HOLD_EXPIRY_PAST`); a file is locked with the cleanup row
   lock, a purged file is refused (`EVIDENCE_HOLD_TARGET_PURGED`) and a file with a live cleanup
   claim is refused for retry (`EVIDENCE_HOLD_CLEANUP_RUNNING`). Cleanup starts no provider delete
-  once half of its claim lease has passed.
+  once half of its claim lease has passed, and closes that claim `STATE_CHANGED`: nothing was
+  touched, so the effect is not unknown.
 - **GR-08 Operation catalogue entries** are platform records. The request names only the operation
   id; every other column comes from the compiled release artifact through a port whose default
   refuses (`CATALOGUE_OPERATION_NOT_COMPILED`). An entry is immutable and admits nothing by
@@ -150,9 +151,13 @@ and which version a reader may use. It enables, admits and activates nothing.
   either seen by the retraction or published after it. A hold on the exact message or its
   conversation is matched by tenant and target, whichever school published it: a sender who has
   since moved to another school loses no hold.
-- **GR-13 Unknown bytes.** A file object whose latest cleanup attempt ended `INDETERMINATE` may
-  no longer have its bytes, so a placement on it is refused
-  (`EVIDENCE_HOLD_CLEANUP_INDETERMINATE`) until a later attempt ends otherwise.
+- **GR-13 Unknown bytes.** A cleanup delete that returns an error is `PROVIDER_FAILED` only when
+  a listing afterwards still shows the object; otherwise it is `INDETERMINATE`. A file object
+  whose latest cleanup attempt ended `INDETERMINATE` is listed inside the publication of a
+  placement. Absent: refused (`EVIDENCE_HOLD_TARGET_PURGED`). Present: accepted. No answer within
+  two seconds: accepted, because a hold in force stops every further cleanup delete. When the
+  listing does not show the object, the response carries `bytesUnverified: true`: the hold stands,
+  and nothing says the bytes exist. The flag is not stored and a list does not carry it.
 
 Acceptance criteria: **GR-AC1** every reference to each table is traced in
 `docs/evidence/nb-platform-ops-report.json`; **GR-AC2** draft, publish, supersede with each refusal

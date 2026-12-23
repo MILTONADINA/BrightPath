@@ -231,9 +231,10 @@ describe('GR-AC6 governed tables', () => {
       `INSERT INTO public.file_cleanup_attempts (object_id, tenant_id, organization_id, claim_token, outcome, observed_state, observed_checksum, lease_expires_at, completed_at)
        VALUES ('${file}', '${TENANT}', '${school}', gen_random_uuid(), 'INDETERMINATE', 'EXPIRED', repeat('a', 64), now(), now())`,
     );
-    expect(await code(place('file_object', file))).toBe(
-      'EVIDENCE_HOLD_CLEANUP_INDETERMINATE',
-    );
+    // No storage is bound here, so the listing is unknown (GR-13).
+    expect(await place('file_object', file)).toMatchObject({
+      bytesUnverified: true,
+    });
   });
 
   it('J198 and J202 publish the policy rows the purges read; none is seeded', async () => {

@@ -112,6 +112,7 @@ export type ObligationRefusalReason =
   | 'stale_enrollment'
   | 'student_out_of_scope'
   | 'existing_obligation'
+  | 'no_applicable_fee'
   | string;
 
 /**

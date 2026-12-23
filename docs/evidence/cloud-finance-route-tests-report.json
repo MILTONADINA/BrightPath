@@ -1,0 +1,62 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "Both publications succeed through the HTTP route with the real controller, service and guards for a stored grant. The brief also asks for the real module: at 9ff5f9b5f2 no product module registers the controller, so the test declares its own module. One required check (unbounded-queries) is red on the untouched base, outside this piece.",
+  "base": "9ff5f9b5f29ef9df59a03c1f4dec1f81b314fdb6",
+  "base_note": "feature/q-finance-governance-20261223 had moved to a6d8cc84aa4a3dd9e01f599a21971aeef05a979d; detached at 9ff5f9b5f2 as the brief says.",
+  "branch": "feature/cloud-finance-route-tests-20261222",
+  "head": "The commit that adds this report (it cannot name its own hash). The test head below it is 2af950b4.",
+  "spec_map": [
+    {
+      "criterion": "J175: a successful restricted fund publication through the route",
+      "clause": "FR-035, FR-035-AC-1, FR-035-AC-2 (features/feature-19-finance-collection.md:177)",
+      "test": "backend/src/finance/finance-governed-publication.repo-contract.test.ts > J175 FR-035-AC-1/AC-2 publishes a restricted fund through the route for a stored school grant",
+      "red": "No product code was to be written, so there is no red before code. Control in the same run: 'J175 before the grant is stored: 403 OPERATION.NOT_PERMITTED' with the grant check's own message.",
+      "green": "J175 route publication: PASS 201 version=1 and one stored restricted fund",
+      "code": "backend/src/finance/finance-governance.controller.ts:113, finance-governance.service.ts:99, finance-governance-publish.helper.ts:55 and :144"
+    },
+    {
+      "criterion": "J196: a successful provider operation decision publication through the route",
+      "clause": "FR-035, FR-035-AC-1, FR-035-AC-2 (features/feature-19-finance-collection.md:177)",
+      "test": "backend/src/finance/finance-governed-publication.repo-contract.test.ts > J196 FR-035-AC-1/AC-2 publishes a provider operation decision through the route for a stored school grant",
+      "red": "No product code was to be written, so there is no red before code. Control in the same run: 'J196 before the grant is stored: 403 OPERATION.NOT_PERMITTED' with the grant check's own message.",
+      "green": "J196 route publication: PASS 201 version=1 and one stored provider operation decision",
+      "code": "backend/src/finance/finance-governance.controller.ts:113, finance-governance.service.ts:99, finance-governance-publish.helper.ts:55 and :153"
+    }
+  ],
+  "test_run": {
+    "command": "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/finance/finance-governed-publication.repo-contract.test.ts --maxWorkers=2",
+    "last_lines": ["Test Suites: 1 passed, 1 total", "Tests:       2 passed, 2 total"]
+  },
+  "type_check": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+  "checks": {
+    "unbounded_queries": "exit 1, RED. Last line: 'backend/src/finance/finance-subscription-catalog-plans.helper.ts:28' under 'FAIL: unbounded findMany queries (no top-level `take`)'. The file is unchanged from 9ff5f9b5f2; the base branch tip clears it in e0154eaf. Not changed here: the brief says change no product code.",
+    "god_files": "exit 0: 'PASS: 8235 source files scanned with four per-tree floors'"
+  },
+  "harness": {
+    "real": "FinanceGovernanceController, FinanceGovernanceService, SupabaseGuard, SupabaseStrategy, RolesGuard, BrightPathValidationPipe, PrismaService over the whole supabase/migrations chain in PGlite, and ES256 token verification against a JWKS served on loopback. Nothing is overridden or mocked.",
+    "not_in_the_chain": "No global APP_GUARD or interceptor runs (release admission, release operation, subscription, MFA policy, throttling and the rest). Only the controller's two guards do.",
+    "caller": "Admitted by rows: profiles, user_roles (role finance) and access_grants. The grants were inserted by SQL, issued by a school_administrator grant row, not created through the product's grant issuer."
+  },
+  "missing_bindings": [
+    "Module registration at 9ff5f9b5f2: backend/src/finance/finance.module.ts, controllers array (line 148) and providers array (line 205) list neither FinanceGovernanceController nor FinanceGovernanceService, so the product answers these routes for nobody. The base branch tip registers them (finance.module.ts:200 and :256).",
+    "Grant issue, at 9ff5f9b5f2 and at tip a6d8cc84: no finance.governance.* id is in PRINCIPAL_OPERATION_METADATA (backend/src/common/capabilities/principal-capabilities.capabilities.ts:114), and assertCataloguedOperations (backend/src/auth/principal-capabilities.helper.ts:237) refuses such an operation, so a school cannot create the stored grant through the product's grant issuer.",
+    "Release: nothing admits these operations, so a release runtime refuses the routes. That is intended and unchanged."
+  ],
+  "design_choices": [
+    "A .repo-contract.test.ts with a .pglite-runner.mjs child process, the base branch's own convention: jest cannot load PGlite and the migration chain is outside the backend-only mount. It runs with jest.repo-contract.config.js, not the default jest config.",
+    "The real PrismaService connects to PGlite through pglite-socket (a dependency of the prisma package), so guards and service read stored rows with no query double.",
+    "The runner declares its own module because no product module registers the controller at the pinned base. It does not import FinanceModule."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "ac447c2b test(finance): publish a restricted fund and a provider decision through the route (J175, J196)",
+    "2af950b4 test(finance): pin the refusal before the grant to the grant check itself",
+    "this commit: the report"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [],
+  "not_done": [
+    "The real module: after the join, point the runner at the registration in FinanceModule (or keep the local module and accept that registration is covered by the tip's finance.module.spec.ts). The test was not run against the tip.",
+    "The unbounded-queries check stays red on this branch until e0154eaf (or the whole tip) is joined."
+  ]
+}

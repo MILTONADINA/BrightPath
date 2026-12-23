@@ -212790,7 +212790,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssignmentPageDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssignmentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -212960,7 +212982,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssignmentPageDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssignmentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -213130,7 +213174,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssignmentPageDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssignmentPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -316964,11 +317030,11 @@
             "type": "string"
           },
           "expected_head_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "draft_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "reason": {
@@ -317043,7 +317109,7 @@
             "maxLength": 64
           },
           "base_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "intent_id": {
@@ -317094,7 +317160,7 @@
             "maxLength": 64
           },
           "base_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "draft_id": {
@@ -359825,7 +359891,7 @@
             ]
           },
           "prior_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -359953,11 +360019,43 @@
           "ending_at"
         ]
       },
+      "DutyAssignmentPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
       "AssignmentPageDto": {
         "type": "object",
         "properties": {
-          "success": {
-            "type": "boolean"
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "data": {
             "type": "array",
@@ -359966,11 +360064,12 @@
             }
           },
           "meta": {
-            "$ref": "#/components/schemas/AssignmentPageMetaDto"
+            "$ref": "#/components/schemas/DutyAssignmentPageMetaDto"
           }
         },
         "required": [
-          "success",
+          "pagination",
+          "paging_mode",
           "data",
           "meta"
         ]
@@ -359992,7 +360091,7 @@
             ]
           },
           "prior_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -360062,7 +360161,7 @@
             ]
           },
           "prior_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },

@@ -33,9 +33,12 @@ CREATE TABLE public.hr_staff_assignment_endings (
   CONSTRAINT hr_staff_ending_assignment_fk
     FOREIGN KEY (tenant_id, organization_id, assignment_id)
     REFERENCES public.hr_staff_assignments (tenant_id, organization_id, id) ON DELETE RESTRICT,
-  CONSTRAINT hr_staff_ending_intent_key UNIQUE (tenant_id, organization_id, intent_id),
-  CONSTRAINT hr_staff_ending_assignment_key UNIQUE (tenant_id, organization_id, assignment_id)
+  CONSTRAINT hr_staff_ending_intent_key UNIQUE (tenant_id, organization_id, intent_id)
 );
+-- Several endings may name one assignment: a later decision can only bring the
+-- end forward, and the earliest effective_at is the end.
+CREATE INDEX hr_staff_ending_assignment_idx
+  ON public.hr_staff_assignment_endings (tenant_id, organization_id, assignment_id, effective_at);
 ALTER TABLE public.hr_staff_assignment_endings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.hr_staff_assignment_endings FROM anon, authenticated;
 CREATE POLICY hr_staff_assignment_endings_deny_direct

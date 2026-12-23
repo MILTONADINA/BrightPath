@@ -14,6 +14,7 @@ import {
   assignmentConflict,
   assignmentLockWait,
   assignmentRequest,
+  endablePriorEndings,
   sameAssignmentRequest,
   validateAssignmentDecision,
 } from './assignment-lifecycle.helper';
@@ -99,7 +100,7 @@ export class BoardingWelfareAssignmentsService {
               staff_user_id: input.staff_user_id,
               capability: input.capability,
               revoked_at: null,
-              endings: { none: {} },
+              endings: endablePriorEndings(input),
             },
           });
           if (!prior) assignmentConflict();

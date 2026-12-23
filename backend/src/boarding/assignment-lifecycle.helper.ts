@@ -96,6 +96,18 @@ export function sameAssignmentRequest(
   );
 }
 
+/**
+ * Which prior assignment a decision may end. A revocation may bring forward an
+ * ending that has not taken effect: endings are append-only and the earliest
+ * one is the end. A correction may not, because the row that replaces the prior
+ * one would outlive the ending already recorded.
+ */
+export function endablePriorEndings(input: AssignmentDecisionInput) {
+  return input.action === 'REVOKE'
+    ? { none: { effective_at: { lte: input.effective_from } } }
+    : { none: {} };
+}
+
 /** Shared half-open validity predicate; legacy rows retain their old revocation. */
 export function liveBoardingAssignmentWhere(at = new Date()) {
   return {

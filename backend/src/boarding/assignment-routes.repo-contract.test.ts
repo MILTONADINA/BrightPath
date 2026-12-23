@@ -7,7 +7,6 @@ import {
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
-  Logger,
   ValidationPipe,
 } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -388,5 +387,48 @@ describe.each(items)('$item $name assignment routes', (entry) => {
       (issued.body as { data: { id: string } }).data.id,
     );
     await expect(stored()).resolves.toEqual([school]);
+  });
+
+  it('a revocation today brings forward an ending scheduled for next month', async () => {
+    caller = named;
+    const before = await read(school);
+    const [assignment] = (before.body as { data: { data: { id: string }[] } })
+      .data.data;
+    const revoke = (effective_from: string) =>
+      request(app.getHttpServer())
+        .post(`${url(school)}/decisions`)
+        .set(BFF_TEST_HEADERS)
+        .send({
+          ...body(),
+          action: 'REVOKE',
+          prior_id: assignment.id,
+          effective_from,
+        });
+    const day = (ahead: number) =>
+      new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
+    const [today, nextMonth] = [day(0), day(30)];
+    expect((await revoke(nextMonth)).status).toBe(201);
+
+    expect((await revoke(today)).status).toBe(201);
+
+    // The row is live for nobody who reads today's assignments.
+    await expect(
+      (prisma[entry.table] as typeof prisma.boarding_welfare_assignments).count(
+        {
+          where: {
+            tenant_id: tenant,
+            id: assignment.id,
+            endings: { none: { effective_at: { lte: new Date() } } },
+          },
+        },
+      ),
+    ).resolves.toBe(0);
+    const after = await read(school);
+    expect(
+      (after.body as { data: { data: { ending_at: string }[] } }).data.data[0]
+        .ending_at,
+    ).toContain(today);
+    // Nothing later than the end in force can be appended: the end is earliest.
+    expect((await revoke(nextMonth)).status).toBe(409);
   });
 });

@@ -64,6 +64,8 @@ export class AssignmentHistoryService {
           organization_id: context.schoolId,
         },
         select: { effective_at: true },
+        // Endings are append-only; the earliest one is the end.
+        orderBy: { effective_at: 'asc' as const },
         take: 1,
       },
     } as const;

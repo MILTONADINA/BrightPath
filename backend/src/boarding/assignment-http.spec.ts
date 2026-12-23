@@ -342,6 +342,7 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
               organization_id: httpIds.school,
             },
             select: { effective_at: true },
+            orderBy: { effective_at: 'asc' },
             take: 1,
           },
         }),

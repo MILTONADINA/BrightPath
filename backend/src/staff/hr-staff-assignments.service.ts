@@ -13,6 +13,7 @@ import {
   assignmentConflict,
   assignmentLockWait,
   assignmentRequest,
+  endablePriorEndings,
   sameAssignmentRequest,
   validateAssignmentDecision,
 } from '../boarding/assignment-lifecycle.helper';
@@ -102,7 +103,7 @@ export class HrStaffAssignmentsService {
               ...(input.action === 'REVOKE'
                 ? { kind: input.kind, target_id: input.target_id }
                 : {}),
-              endings: { none: {} },
+              endings: endablePriorEndings(input),
             },
           });
           if (!prior) assignmentConflict();

@@ -38,9 +38,12 @@ CREATE TABLE public.boarding_placement_assignment_endings (
     FOREIGN KEY (tenant_id, organization_id, assignment_id)
     REFERENCES public.boarding_placement_assignments (tenant_id, organization_id, id)
     ON DELETE RESTRICT,
-  CONSTRAINT boarding_placement_ending_intent_key UNIQUE (tenant_id, organization_id, intent_id),
-  CONSTRAINT boarding_placement_ending_assignment_key UNIQUE (tenant_id, organization_id, assignment_id)
+  CONSTRAINT boarding_placement_ending_intent_key UNIQUE (tenant_id, organization_id, intent_id)
 );
+-- Several endings may name one assignment: a later decision can only bring the
+-- end forward, and the earliest effective_at is the end.
+CREATE INDEX boarding_placement_ending_assignment_idx
+  ON public.boarding_placement_assignment_endings (tenant_id, organization_id, assignment_id, effective_at);
 ALTER TABLE public.boarding_placement_assignment_endings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.boarding_placement_assignment_endings FROM anon, authenticated;
 CREATE POLICY boarding_placement_assignment_endings_deny_direct

@@ -42,31 +42,55 @@ export function latestProfileRow(
   });
 }
 
+/** Admits nothing: every entry counts as added and any evidence age as older. */
+const NOTHING: Parameters<typeof weakenedSettings>[1] = {
+  parameters: { entries: {}, required_provider_features: [] },
+  evidenceMaxAgeSeconds: 0,
+};
+
+/** What the deployment is bound to; `unreadable` when that cannot be loaded. */
+interface BoundProfile {
+  version: SecurityProfileVersion | null;
+  unreadable: boolean;
+}
+
+async function boundProfile(
+  reader: SecurityProfileVersionService,
+): Promise<BoundProfile> {
+  const env = process.env;
+  const binding = SecurityProfileVersionService.bindingFromEnv(env);
+  const version = binding ? await reader.loadBound(binding) : null;
+  const configured = !!(
+    env.SECURITY_PROFILE_ID || env.SECURITY_PROFILE_VERSION
+  );
+  return { version, unreadable: configured && !version };
+}
+
 /**
  * What a new version must not be weaker than: the newest version and, when this
  * deployment is bound to the same profile, the bound one. A row that fails the
- * closed schema admits nothing, so every entry counts as added against it.
+ * closed schema, or a binding that cannot be loaded, admits nothing.
  */
 async function weakenedAgainstInForce(
   db: Pick<PrismaService, 'security_profile_versions'>,
-  bound: SecurityProfileVersion | null,
+  bound: BoundProfile,
   profileId: string,
   next: Parameters<typeof weakenedSettings>[0],
 ): Promise<string[]> {
   const latest = await latestProfileRow(db, profileId);
+  const baselines = bound.unreadable ? [NOTHING] : [];
+  if (latest) {
+    const parsed = parseSecurityProfileParameters(latest.parameters);
+    baselines.push({
+      parameters: parsed.ok ? parsed.parameters : NOTHING.parameters,
+      evidenceMaxAgeSeconds: latest.evidence_max_age_seconds,
+    });
+  }
   // A new profile id has no version of its own: it must not be a way around
   // the comparison, so it is held to what this deployment is bound to.
-  if (!latest) return bound ? weakenedSettings(next, bound) : [];
-  const parsed = parseSecurityProfileParameters(latest.parameters);
-  const baselines = [
-    {
-      parameters: parsed.ok
-        ? parsed.parameters
-        : { entries: {}, required_provider_features: [] },
-      evidenceMaxAgeSeconds: latest.evidence_max_age_seconds,
-    },
-  ];
-  if (bound?.profileId === profileId) baselines.push(bound);
+  if (bound.version && (!latest || bound.version.profileId === profileId)) {
+    baselines.push(bound.version);
+  }
   return [
     ...new Set(baselines.flatMap((current) => weakenedSettings(next, current))),
   ];
@@ -104,8 +128,7 @@ export function publishSecurityProfile(
     },
     effect: async () => {
       // Read before the transaction: the reader uses its own connection.
-      const binding = SecurityProfileVersionService.bindingFromEnv(process.env);
-      const bound = binding ? await reader.loadBound(binding) : null;
+      const bound = await boundProfile(reader);
       return prisma.$transaction(async (tx) => {
         const draft = await tx.security_profile_version_drafts.findFirst({
           where: { id: draftId },

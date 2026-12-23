@@ -205,6 +205,7 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
           'bff.session.idle_seconds': { min: 120, max: 180 },
         }),
       },
+      ['bff.session.idle_seconds'],
     ],
     [
       'a set inside the range it replaces',
@@ -213,12 +214,72 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
           'bff.session.idle_seconds': { allowed: [150] },
         }),
       },
+      ['bff.session.idle_seconds'],
     ],
     [
       'a single-value range inside the set',
       {
         parameters: parameters({
           'auth.login.identifier_limit': { min: 3, max: 3 },
+        }),
+      },
+      ['auth.login.identifier_limit'],
+    ],
+  ])(
+    'refuses %s until the approver names it (F4)',
+    async (_name, overrides, weakened) => {
+      const { db, service, approve, publish } = build();
+      await publish(1);
+      const draft = await service.draft('drafter', content(2, overrides));
+      expect(await refusalOf(approve(3, draft.id))).toEqual({
+        code: 'SECURITY.VERSION.WEAKENING_UNACKNOWLEDGED',
+        status: 409,
+        details: { weakened_settings: weakened },
+      });
+      expect(db.rows('security_profile_versions')).toHaveLength(1);
+    },
+  );
+
+  it('refuses a version that forces the weakest approved values (F4)', async () => {
+    const { db, service, approve, publish } = build();
+    const ranges = (idle: number[], limit: number[], window: number[]) => ({
+      parameters: {
+        entries: {
+          'bff.session.idle_seconds': { min: idle[0], max: idle[1] },
+          'auth.login.identifier_limit': { min: limit[0], max: limit[1] },
+          'auth.login.identifier_window_seconds': {
+            min: window[0],
+            max: window[1],
+          },
+        },
+        required_provider_features: ['mfa'],
+      },
+    });
+    await publish(1, ranges([300, 3600], [3, 10], [300, 3600]));
+    const draft = await service.draft(
+      'drafter',
+      content(2, ranges([3600, 3600], [10, 10], [300, 300])),
+    );
+    expect(await refusalOf(approve(3, draft.id))).toMatchObject({
+      code: 'SECURITY.VERSION.WEAKENING_UNACKNOWLEDGED',
+      details: {
+        weakened_settings: [
+          'auth.login.identifier_limit',
+          'auth.login.identifier_window_seconds',
+          'bff.session.idle_seconds',
+        ],
+      },
+    });
+    expect(db.rows('security_profile_versions')).toHaveLength(1);
+  });
+
+  it.each([
+    ['the same content', {}],
+    [
+      'the same admitted values written in another order',
+      {
+        parameters: parameters({
+          'auth.login.identifier_limit': { allowed: [4, 3, 4] },
         }),
       },
     ],
@@ -237,6 +298,39 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
       weakened_settings: [],
     });
   });
+
+  it.each([
+    ['a version that does not exist, new profile id', '999', 'custody.other'],
+    ['a version that does not exist, same profile id', '999', PROFILE],
+    ['no usable version, new profile id', undefined, 'custody.other'],
+  ])(
+    'counts everything as weakened when the binding names %s (F6)',
+    async (_name, version, profileId) => {
+      const { db, service, approve, publish } = build();
+      await publish(1, { evidence_max_age_seconds: 100 });
+      process.env.SECURITY_PROFILE_ID = PROFILE;
+      if (version) process.env.SECURITY_PROFILE_VERSION = version;
+      else delete process.env.SECURITY_PROFILE_VERSION;
+      const draft = await service.draft(
+        'drafter',
+        content(2, {
+          profile_id: profileId,
+          evidence_max_age_seconds: 100,
+        }),
+      );
+      expect(await refusalOf(approve(3, draft.id))).toMatchObject({
+        code: 'SECURITY.VERSION.WEAKENING_UNACKNOWLEDGED',
+        details: {
+          weakened_settings: [
+            'auth.login.identifier_limit',
+            'bff.session.idle_seconds',
+            'evidence_max_age_seconds',
+          ],
+        },
+      });
+      expect(db.rows('security_profile_versions')).toHaveLength(1);
+    },
+  );
 
   it('refuses a lowered lower bound until the approver names it', async () => {
     const { db, service, approve, publish } = build();

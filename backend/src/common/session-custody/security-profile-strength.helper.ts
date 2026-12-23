@@ -1,9 +1,8 @@
 /**
  * Feature 33 FR-019: is a new security profile version weaker than one in
- * force? Only the orderings the existing code defines are compared: which
- * values an entry admits (valueSatisfiesRule), which provider features are
- * required, and how old activation evidence may be (isEvidenceStale). No
- * direction is assumed for a number inside its admitted set.
+ * force? The parameter catalogue declares no direction, so any change to the
+ * values an entry admits counts. Required provider features and the age of
+ * activation evidence (isEvidenceStale) have an order the code defines.
  */
 import { valueSatisfiesRule } from './security-profile-comparison.helper';
 import type {
@@ -32,8 +31,9 @@ function admitsNoMore(
 
 /**
  * The names of the settings on which `next` is weaker than `current`. An entry
- * that is removed (a configured value is no longer checked) or added (a value
- * that was refused as unbound may now pass) counts as weaker.
+ * that is removed (a configured value is no longer checked), added (a value
+ * that was refused as unbound may now pass) or changed in either direction (a
+ * narrower one can force the weakest approved value) counts as weaker.
  */
 export function weakenedSettings(
   next: ProfileStrength,
@@ -45,7 +45,10 @@ export function weakenedSettings(
     .sort()
     .filter(
       (key) =>
-        !before[key] || !after[key] || !admitsNoMore(after[key], before[key]),
+        !before[key] ||
+        !after[key] ||
+        !admitsNoMore(after[key], before[key]) ||
+        !admitsNoMore(before[key], after[key]),
     );
   const required = new Set(next.parameters.required_provider_features);
   for (const feature of current.parameters.required_provider_features) {

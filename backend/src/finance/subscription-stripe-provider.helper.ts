@@ -15,18 +15,6 @@ const INTENT_STATUSES = new Set([
 export class DefinitiveStripeSubscriptionRejection extends Error {}
 export class UnknownStripeSubscriptionOutcome extends Error {}
 
-export interface StripeSubscriptionHttp {
-  post(
-    url: string,
-    body: string,
-    options: { headers: Record<string, string>; timeout: number },
-  ): Promise<{ data: unknown }>;
-  get(
-    url: string,
-    options: { headers: Record<string, string>; timeout: number },
-  ): Promise<{ data: unknown }>;
-}
-
 export type StripeSubscriptionTerms = {
   secretKey: string;
   livemode: boolean;
@@ -145,8 +133,6 @@ function definitiveRejection(error: unknown): boolean {
 export async function createStripeSubscriptionIntent(
   terms: StripeSubscriptionTerms,
   idempotencyKey: string,
-  http: StripeSubscriptionHttp = providerAxios,
-  cardOnly = false,
 ): Promise<StripeSubscriptionIntent> {
   const body = new URLSearchParams({
     amount: String(terms.amountMinor),
@@ -154,13 +140,11 @@ export async function createStripeSubscriptionIntent(
     'metadata[tenant_id]': terms.tenantId,
     'metadata[invoice_id]': terms.invoiceId,
     'metadata[subscription_payment_id]': terms.paymentId,
-    ...(cardOnly
-      ? { 'payment_method_types[]': 'card' }
-      : { 'automatic_payment_methods[enabled]': 'true' }),
+    'automatic_payment_methods[enabled]': 'true',
   });
   let data: unknown;
   try {
-    const response = await http.post(
+    const response = await providerAxios.post(
       'https://api.stripe.com/v1/payment_intents',
       body.toString(),
       {
@@ -189,11 +173,10 @@ export async function createStripeSubscriptionIntent(
 export async function recoverStripeSubscriptionIntent(
   terms: StripeSubscriptionTerms,
   paymentIntentId: string,
-  http: StripeSubscriptionHttp = providerAxios,
 ): Promise<StripeSubscriptionIntent> {
   let data: unknown;
   try {
-    const response = await http.get(
+    const response = await providerAxios.get(
       `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
       {
         headers: { Authorization: `Bearer ${terms.secretKey}` },

@@ -8,10 +8,7 @@ import {
   signupIdentities,
   signupSafeguardDigest,
 } from './signup-safeguards.composition';
-import {
-  publishedSignupTrialOffers,
-  readPublishedTrialTerms,
-} from './signup-published-trial-offer.helper';
+import { signupTrialOffers } from './signup-published-trial-offer.helper';
 
 const person = { subjectId: 'subject-1', email: ' Founder@Example.test ' };
 const school = {
@@ -182,8 +179,10 @@ describe('INV-AUTHZ-554 trial offer issued by the published terms', () => {
     publication_id: 'publication-1',
     recorded_at: new Date('2026-12-21T00:00:00Z'),
     price_list_id: 'price-1',
-    region_map_id: 'map-1',
   };
+  const published = (value: typeof terms | null) => ({
+    read: jest.fn().mockResolvedValue(value),
+  });
   const answers = (...rows: object[][]) => {
     const queryRaw = jest.fn();
     for (const row of rows) queryRaw.mockResolvedValueOnce(row);
@@ -191,24 +190,23 @@ describe('INV-AUTHZ-554 trial offer issued by the published terms', () => {
   };
   const refused = { response: { code: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE' } };
 
-  it('has nothing where nothing effective is published or the length cannot be offered', async () => {
-    for (const rows of [[], [{ ...terms, length_days: 367 }]])
+  it('refuses a foreign scope, missing terms, a length that cannot be offered and a missing author', async () => {
+    for (const [source, rows] of [
+      [published(terms), [[]]],
+      [published(null), [[tenant]]],
+      [published({ ...terms, length_days: 367 }), [[tenant]]],
+      [published(terms), [[tenant], []]],
+    ] as const)
       await expect(
-        readPublishedTrialTerms({ $queryRaw: answers(rows) }, 'KE'),
-      ).resolves.toBeNull();
-  });
-
-  it('refuses a foreign scope, missing terms and a missing author', async () => {
-    for (const rows of [[[]], [[tenant], []], [[tenant], [terms], []]])
-      await expect(
-        publishedSignupTrialOffers({ $queryRaw: answers(...rows) })(scope),
+        signupTrialOffers(source)({ $queryRaw: answers(...rows) })(scope),
       ).rejects.toMatchObject(refused);
   });
 
   it('writes an unpriced offer approved by the publication record and returns its policy', async () => {
-    const queryRaw = answers([tenant], [terms], [{ id: 'offer-1' }]);
+    const queryRaw = answers([tenant], [{ id: 'offer-1' }]);
+    const source = published(terms);
     await expect(
-      publishedSignupTrialOffers({ $queryRaw: queryRaw })(scope),
+      signupTrialOffers(source)({ $queryRaw: queryRaw })(scope),
     ).resolves.toEqual({
       version: 'trial-terms-v2:terms-1',
       offerId: 'offer-1',
@@ -218,7 +216,9 @@ describe('INV-AUTHZ-554 trial offer issued by the published terms', () => {
       trialReminderDays: [7, 3, 1],
       renewalReminderDays: [],
     });
-    const [strings, ...values] = queryRaw.mock.calls[2] as [string[]];
+    // The terms are asked for the school's country on the same connection.
+    expect(source.read).toHaveBeenCalledWith({ $queryRaw: queryRaw }, 'KE');
+    const [strings, ...values] = queryRaw.mock.calls[1] as [string[]];
     expect(strings.join('?')).toContain('NULL,');
     expect(strings.join('?')).toContain('a.id');
     expect(values).toEqual(

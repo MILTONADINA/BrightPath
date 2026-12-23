@@ -22,8 +22,6 @@ const { prismaSchoolSignupStore, providerSignupIdentity } = load('domain-persist
 const { TrialLifecycleService } = load('tenancy-lifecycle/trial-lifecycle.service.ts');
 const { TrialLifecycleAccess } = load('tenancy-lifecycle/trial-lifecycle-access.helper.ts');
 const { UnconfiguredSchoolPayment } = load('tenancy-lifecycle/trial-lifecycle.port.ts');
-const { PlatformPricingService } = load('platform-pricing/platform-pricing.service.ts');
-const { PostgresPricingAdapter } = load('platform-pricing/postgres-pricing.adapter.ts');
 const { SelfSignupModule } = load('auth/self-signup/signup.module.ts');
 const { PolicySignupFounderIssuer } = load('school-signup/school-signup-policy-issuer.helper.ts');
 const { BffSessionCrypto } = load('auth/bff-session-crypto.helper.ts');
@@ -120,17 +118,10 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
   }
   const grantor = randomUUID();
   await pg.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ($1,$2,now())', [grantor, 'grantor@example.test']);
-  const prices = new PlatformPricingService(new PostgresPricingAdapter(pg), {
-    school: async () => { throw new Error('TEST_AUTHORITY_NOT_BOUND'); },
-    assertPublisher: async () => { throw new Error('TEST_AUTHORITY_NOT_BOUND'); },
-  }, () => at);
-  const versions = await prices.publicPrices();
-  assert.equal(versions.trial_terms.terms.length_days, 30);
-  const expectedQuote = await prices.quote('KE', '80');
-  assert.equal(expectedQuote.amount_minor, '800000');
-  // The authority fake pins these immutable terms before the school transaction.
-  // Never re-enter the root PGlite connection while its transaction is held.
-  const activeQuote = await prices.quote('KE', '0');
+  // Explicit test-only commercial terms and amount. The price list owns both;
+  // sign-up takes them through ports whose default bindings refuse.
+  const versions = { trial_terms: { id: 'test-trial-terms', terms: { length_days: 30, sms_allowance: 5 } } };
+  const activeQuote = { amount_minor: '800000' };
   const policies = new Map();
   const opening = (connection) => ({
     verifiedOwner: signupVerifiedOwner(connection),

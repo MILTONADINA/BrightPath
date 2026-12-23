@@ -5,7 +5,7 @@ import {
   createSignupSafeguards,
   type SignupSafeguards,
 } from './signup-safeguards.composition';
-import { readPublishedTrialTerms } from './signup-published-trial-offer.helper';
+import type { SignupTrialTermsSource } from './signup-trial-terms.port';
 import {
   loadBffConfig,
   resolveBffKeyVersions,
@@ -50,6 +50,7 @@ export interface SignupPersonBffRuntime {
 export interface SignupSchoolBindings {
   strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>;
   offers: SignupTrialOffers | null;
+  terms: SignupTrialTermsSource;
 }
 /** Private practice capture; the continuation never reaches an HTTP reply. */
 export function signupContinuationDelivery(
@@ -195,8 +196,7 @@ export function createSignupPersonBffRuntime(
               idleMs: config.lifetime.idleSeconds * 1000,
               absoluteMs: config.lifetime.absoluteSeconds * 1000,
             },
-            async (country) =>
-              (await readPublishedTrialTerms(db, country)) !== null,
+            async (country) => (await school.terms.read(db, country)) !== null,
             safeguards,
           )
         : null,

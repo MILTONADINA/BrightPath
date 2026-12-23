@@ -162,10 +162,7 @@ export async function requestMpesaSubscriptionCollection(args: {
   identity: MpesaSubscriptionReservationIdentity;
   phoneNumber: string;
   amount: number; // justified: bounded whole-KES integer required by Daraja after exact bigint validation.
-  send?: typeof fetch;
-  now?: Date;
 }): Promise<MpesaSubscriptionProviderResponse> {
-  const send = args.send ?? fetch;
   const baseUrl =
     args.config.environment === 'production'
       ? 'https://api.safaricom.co.ke'
@@ -175,7 +172,7 @@ export async function requestMpesaSubscriptionCollection(args: {
     const auth = Buffer.from(
       `${args.config.consumerKey}:${args.config.consumerSecret}`,
     ).toString('base64');
-    const tokenResponse = await send(
+    const tokenResponse = await fetch(
       `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
       {
         headers: { Authorization: `Basic ${auth}` },
@@ -192,13 +189,13 @@ export async function requestMpesaSubscriptionCollection(args: {
     throw new MpesaSubscriptionRequestNotSentError();
   }
 
-  const issuedAt = timestamp(args.now);
+  const issuedAt = timestamp();
   const password = Buffer.from(
     `${args.config.shortcode}${args.config.passkey}${issuedAt}`,
   ).toString('base64');
   let response: Response;
   try {
-    response = await send(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
+    response = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,

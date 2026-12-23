@@ -23,7 +23,12 @@ import {
   SIGNUP_TRIAL_OFFERS,
   type SignupTrialOffers,
 } from './signup-trial-opening.helper';
-import { publishedSignupTrialOffers } from './signup-published-trial-offer.helper';
+import { signupTrialOffers } from './signup-published-trial-offer.helper';
+import {
+  refusingSignupTrialTerms,
+  SIGNUP_TRIAL_TERMS,
+  type SignupTrialTermsSource,
+} from './signup-trial-terms.port';
 import { SignupPracticeAdmission } from './signup-practice-admission.helper';
 import { SchoolStandingController } from '../school-standing/school-standing.controller';
 import {
@@ -45,7 +50,13 @@ import {
   providers: [
     SignupApprovalBoundary,
     // INV-AUTHZ-554: published terms issue the offer; nothing published refuses.
-    { provide: SIGNUP_TRIAL_OFFERS, useValue: publishedSignupTrialOffers },
+    // The price list binds the source; until then nothing is published.
+    { provide: SIGNUP_TRIAL_TERMS, useValue: refusingSignupTrialTerms },
+    {
+      provide: SIGNUP_TRIAL_OFFERS,
+      inject: [SIGNUP_TRIAL_TERMS],
+      useFactory: signupTrialOffers,
+    },
     {
       provide: SCHOOL_STANDING,
       inject: [PrismaService, RELEASE_AUTHORITY_BOOT],
@@ -63,6 +74,7 @@ import {
         BFF_WEB_SESSION_RUNTIME,
         SupabaseStrategy,
         SIGNUP_TRIAL_OFFERS,
+        SIGNUP_TRIAL_TERMS,
       ],
       useFactory: (
         db: PrismaService,
@@ -70,10 +82,12 @@ import {
         bff: BffWebSessionRuntime | null,
         strategy: SupabaseStrategy,
         offers: SignupTrialOffers | null,
+        terms: SignupTrialTermsSource,
       ) =>
         createSignupPersonBffRuntime(db, boot, bff, () => process.env, {
           strategy,
           offers,
+          terms,
         }),
     },
   ],

@@ -15,7 +15,8 @@ import { createSignupPersonBffRuntime } from './signup-person-bff.runtime';
 import { SignupSchoolHandoff } from './signup-school-handoff.helper';
 import { signupVerifiedOwner } from './signup-trial-opening.helper';
 import { SignupIntegrationModule } from './signup-integration.module';
-import { publishedSignupTrialOffers } from './signup-published-trial-offer.helper';
+import { signupTrialOffers } from './signup-published-trial-offer.helper';
+import { refusingSignupTrialTerms } from './signup-trial-terms.port';
 import { signupContinuationDelivery } from './signup-person-bff.runtime';
 import {
   SCHOOL_STANDING,
@@ -234,6 +235,7 @@ describe('practice installation refuses unless every authority term holds', () =
       {
         strategy: { validateProviderAccessToken: jest.fn() },
         offers: () => () => Promise.resolve(null),
+        terms: refusingSignupTrialTerms,
       },
     );
     expect(bound?.openSchool).toBeInstanceOf(SignupSchoolHandoff);
@@ -242,8 +244,7 @@ describe('practice installation refuses unless every authority term holds', () =
       .mockResolvedValueOnce([
         sessionRow({ stage: 'school_details', subject_id: subjectId }),
       ])
-      .mockResolvedValueOnce([{ email: 'founder@example.test' }])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValueOnce([{ email: 'founder@example.test' }]);
     await expect(
       bound?.openSchool?.open(f.handle, testPassword(), 'idem-0001', {
         name: 'Synthetic',
@@ -326,7 +327,11 @@ describe('refusing module defaults and the school opening composition', () => {
     expect(
       providers.find((p) => p.provide?.toString().includes('TRIAL_OFFERS'))
         ?.useValue,
-    ).toBe(publishedSignupTrialOffers);
+    ).toBeUndefined();
+    expect(
+      providers.find((p) => p.provide?.toString().includes('TRIAL_OFFERS'))
+        ?.useFactory,
+    ).toBe(signupTrialOffers);
     const factory = providers.find(
       (p) => p.provide === SIGNUP_PERSON_BFF_RUNTIME,
     )?.useFactory;
@@ -429,7 +434,11 @@ describe('refusing module defaults and the school opening composition', () => {
       bootFixture(),
       f.runtime.bff,
       () => env,
-      { strategy: { validateProviderAccessToken: jest.fn() }, offers },
+      {
+        strategy: { validateProviderAccessToken: jest.fn() },
+        offers,
+        terms: refusingSignupTrialTerms,
+      },
     );
     const [opening, , clock] = adapter.mock.calls[0];
     const connection = { $queryRaw: jest.fn().mockResolvedValue([]) };

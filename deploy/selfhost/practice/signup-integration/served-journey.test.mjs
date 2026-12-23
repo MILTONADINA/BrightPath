@@ -3,6 +3,7 @@
 // the replayed migration chain. Doubles: the identity provider (HTTP) and its
 // token verification, and the principal that BFF intake would resolve.
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,7 @@ require('ts-node').register({ transpileOnly: true,
 const load = (path) => require(fileURLToPath(new URL(`../../../../backend/src/${path}`, import.meta.url)));
 const { createSignupPersonBffRuntime, SIGNUP_PERSON_BFF_RUNTIME } = load('signup-integration/signup-person-bff.runtime.ts');
 const { SignupPersonBffController } = load('signup-integration/signup-person-bff.controller.ts');
-const { publishedSignupTrialOffers } = load('signup-integration/signup-published-trial-offer.helper.ts');
+const { signupTrialOffers } = load('signup-integration/signup-published-trial-offer.helper.ts');
 const { bootFixture, practiceEnvironment, origin } = load('signup-integration/signup-integration.spec-helper.ts');
 const { signupVerifiedOwner } = load('signup-integration/signup-trial-opening.helper.ts');
 const { SchoolSignupService } = load('school-signup/school-signup.service.ts');
@@ -47,6 +48,17 @@ const { ValidationPipe } = require('@nestjs/common');
 const request = require('supertest');
 
 const password = ['Test', 'only', '0001', '!'].join('-');
+// Explicit test-only published terms. The price list owns publication; sign-up
+// reads it through SignupTrialTermsSource, whose default binding refuses.
+const publication = { id: randomUUID(), priceListId: randomUUID(), effectiveAt: new Date('2026-12-22T00:00:00Z') };
+const publishedTerms = {
+  read: async () => publication.effectiveAt > new Date() ? null : {
+    terms_id: publication.id, version: 1, length_days: 30, sms_allowance: 5,
+    effective_at: publication.effectiveAt, publication_id: publication.id,
+    recorded_at: publication.effectiveAt, price_list_id: publication.priceListId,
+  },
+};
+const publishedSignupTrialOffers = signupTrialOffers(publishedTerms);
 const PROVIDER = 'https://provider.test';
 const tracked = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 
@@ -176,7 +188,7 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     return { userId: provider.tokens.get(access), tenant_id: null };
   } };
   const runtime = createSignupPersonBffRuntime(db, bootFixture(), { policy }, () => env,
-    { strategy, offers: publishedSignupTrialOffers });
+    { strategy, offers: publishedSignupTrialOffers, terms: publishedTerms });
   assert.ok(runtime?.openSchool);
   const module = await Test.createTestingModule({ controllers: [SignupPersonBffController],
     providers: [{ provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: runtime }] }).compile();
@@ -239,9 +251,9 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal(reply.body.trialEndsAt, row.result.trialEndsAt);
     assert.equal(Date.parse(row.result.trialEndsAt) - Date.parse(row.result.trialStartsAt), 30 * 86_400_000);
     const { rows } = await pg.query(`SELECT o.price_amount, o.entitlements, o.entitlement_ends_at,
-        o.authored_by = a.id AS by_policy, o.approved_by = p.id AS by_publication, o.authored_by <> o.approved_by AS two
-      FROM commercial_offers o, school_signup_policy_versions a, platform_pricing_publications p
-      WHERE o.tenant_id=$1 AND p.kind='trial_terms'`, [row.result.tenantId]);
+        o.authored_by = a.id AS by_policy, o.approved_by = $2::uuid AS by_publication, o.authored_by <> o.approved_by AS two
+      FROM commercial_offers o, school_signup_policy_versions a
+      WHERE o.tenant_id=$1`, [row.result.tenantId, publication.id]);
     assert.deepEqual(rows, [{ price_amount: null, entitlements: {}, entitlement_ends_at: null,
       by_policy: true, by_publication: true, two: true }]);
   });
@@ -250,16 +262,12 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     const browser = await confirmed('founder-u@example.test');
     const before = await counts();
     const passwords = provider.calls.password;
-    const move = async (at) => {
-      await pg.query('ALTER TABLE platform_trial_term_versions DISABLE TRIGGER pricing_no_rewrite');
-      await pg.query('UPDATE platform_trial_term_versions SET effective_at=$1', [at]);
-      await pg.query('ALTER TABLE platform_trial_term_versions ENABLE TRIGGER pricing_no_rewrite');
-    };
-    await move('2099-01-01T00:00:00Z');
+    const move = (at) => { publication.effectiveAt = new Date(at); };
+    move('2099-01-01T00:00:00Z');
     try {
       const reply = await open(browser, 'idem-u-1').expect(503);
       assert.equal(reply.body.error.code, 'SCHOOL_TRIAL_OFFER_UNAVAILABLE');
-    } finally { await move('2026-12-22T00:00:00Z'); }
+    } finally { move('2026-12-22T00:00:00Z'); }
     assert.equal(provider.calls.password, passwords);
     assert.deepEqual(await counts(), before);
   });

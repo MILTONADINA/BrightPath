@@ -11,8 +11,6 @@ const PARTS: readonly (readonly [folder: string, prefix: string])[] = [
   ['school-signup', ''],
   ['signup-safeguards', ''],
   ['tenancy-lifecycle', 'trial-lifecycle'],
-  ['platform-pricing', ''],
-  ['platform-payments', ''],
   ['signup-integration', ''],
   ['school-standing', ''],
 ];

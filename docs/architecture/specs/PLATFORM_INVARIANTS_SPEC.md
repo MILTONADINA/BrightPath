@@ -20497,7 +20497,11 @@ same transaction, and MUST stay possible for a restricted or suspended tenant.
 Re-issue MUST additionally require that the tenant can take a new administrator and
 that the school is still a leaf school of it, and MUST revoke and issue in one
 transaction under INV-SEC-218. Every refusal of the operator check MUST leave a
-redacted control-plane audit fact.
+redacted control-plane audit fact. Both routes MUST be admitted only by a
+requirement outside list A (`BP-INVITATION-REISSUE-001`), and MUST carry no typed
+release-catalogue entry, until the owner places the operator revoke in a release;
+admitting the list A invitation requirements alone MUST NOT enable them, and a
+release-restricted runtime MUST refuse them.
 
 **Falsified by:** a label without a grant, a revoked operator or a school
 administrator changing a row; an invitation of another tenant or a staff

@@ -71,6 +71,8 @@ afterAll(() => {
 const LABEL_ONLY = '31000000-0000-4000-8000-000000000001';
 /** A tenant-less principal whose operator grant was revoked. */
 const REVOKED = '31000000-0000-4000-8000-000000000002';
+/** A tenant-less principal whose operator grant has ended. */
+const EXPIRED = '31000000-0000-4000-8000-000000000003';
 const TENANT_RESTRICTED = '0c000000-0000-4000-8000-00000000000c';
 const SCHOOL_RESTRICTED = '1f000000-0000-4000-8000-00000000001f';
 const UNKNOWN_TENANT = '0e000000-0000-4000-8000-00000000000e';
@@ -113,6 +115,10 @@ function store() {
   db.platform_grant_revocations.rows.push({
     id: 'revocation-1',
     grant_id: revoked.id,
+  });
+  seedOperator(db, {
+    principal_id: EXPIRED,
+    effective_to: new Date(Date.now() - HOUR),
   });
   db.profiles.rows.push({
     id: LABEL_ONLY,
@@ -373,8 +379,10 @@ describe('INV-AUTHZ-352 the operator re-issues an administrator invitation', () 
     expect(JSON.stringify(db.audit_logs.rows)).not.toContain(
       String(res.body.setup_link),
     );
+    // The shared write path audits the replacement as issued, then links it.
     expect(auditActions()).toEqual([
       'identity.invitation.revoked',
+      'identity.invitation.issued',
       'identity.invitation.reissued',
     ]);
   });
@@ -414,6 +422,7 @@ describe.each<Verb>(['revoke', 'reissue'])(
     it.each([
       ['a platform_admin label without a grant', LABEL_ONLY],
       ['an operator whose grant is revoked', REVOKED],
+      ['an operator whose grant has expired', EXPIRED],
       ['a school administrator', ADMIN],
     ])('refuses %s with 403 and changes nothing', async (_name, as) => {
       await call(verb, { as }).expect(403);
@@ -433,6 +442,20 @@ describe.each<Verb>(['revoke', 'reissue'])(
       ['a staff invitation', { id: STAFF_INVITE }],
     ])('answers 404 for %s and changes nothing', async (_name, over) => {
       await call(verb, over).expect(404);
+      untouched();
+    });
+
+    it('stays disabled when only the list A invitation requirements are admitted', async () => {
+      await app.close();
+      await start({
+        ...ADMITTED,
+        admitted: immutableSet([
+          'BP-INVITATION-ISSUE-001',
+          'BP-INVITATION-REVOKE-001',
+        ]),
+      });
+      const res = await call(verb);
+      expect(res.status).toBeGreaterThanOrEqual(400);
       untouched();
     });
 

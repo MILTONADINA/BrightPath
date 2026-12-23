@@ -5762,8 +5762,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
   // The by-id assessment read a grant-only teacher is admitted to; a literal
-  // copy of fragments/teacher-grant-reads.entries.ts. Its label path holds only
-  // the tenant predicate, so the scope is TENANT. Listing is not enabling.
+  // copy of fragments/teacher-grant-reads.entries.ts. The label path is bounded
+  // by the caller's role scope, which is the whole tenant for a tenant-wide
+  // label, so the scope is TENANT: a SCHOOL-scope profile does not serve it.
+  // Listing is not enabling.
   {
     catalogue_operation_id: 'assessments.assessment.read',
     operation_class: 'BUSINESS_HTTP',

@@ -40,7 +40,7 @@ export class SecurityProfileDraftDto {
   @ApiProperty({
     type: Object,
     description:
-      'Feature 34 closed schema: entries (at most 17, a set holds at most 32 values), required_provider_features (at most 32 names of at most 64 characters)',
+      'Feature 34 closed schema: entries, required_provider_features',
   })
   @IsObject()
   @ValidateBy({

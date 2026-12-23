@@ -15,6 +15,8 @@ import { RedirectAllowlistService } from '../common/security-content/redirect-al
 import { SecurityProfileLifecycleService } from '../common/session-custody/security-profile-lifecycle.service';
 import { SecurityProfileVersionService } from '../common/session-custody/security-profile-version.service';
 import { SECURITY_PARAMETER_KEYS } from '../common/session-custody/security-profile.helper';
+import { SecurityProfileDraftView } from '../common/session-custody/security-profile-lifecycle.dto';
+import { projectResponse } from '../common/validation/response-projection';
 import { SecurityEntryProceduresService } from './security-entry-procedures.service';
 import { SecurityGovernanceAccess } from './security-governance-access.service';
 import { latestRetentionPolicy } from './security-incident-evidence.helper';
@@ -253,6 +255,35 @@ describe('feature 33 governed records on the whole migration chain', () => {
     expect(draft.parameters).toEqual(parameters);
     const listed = await service.listDrafts(drafterId, 'custody.columns', {});
     expect(listed.data.map((row) => row.parameters)).toEqual([parameters]);
+    // The route projects onto its view: the columns never reach the wire.
+    expect(projectResponse(SecurityProfileDraftView, draft)).toEqual({
+      id: draft.id,
+      profile_id: 'custody.columns',
+      parameters,
+      evidence_max_age_seconds: 60,
+      base_version: 0,
+      reason: 'columns',
+      drafted_by: drafterId,
+      created_at: expect.any(Date),
+    });
+  });
+
+  // A CHECK runs its function as the inserting role.
+  it('[FR-031] only the backend role may run the bounds check', async () => {
+    const roles = await prisma.$queryRawUnsafe<
+      Array<{ role: string; may: boolean }>
+    >(
+      `SELECT r.role, has_function_privilege(r.role,
+         'public.bpa_security_profile_parameters_valid(text[],integer[],integer[],text[],integer[],text[])',
+         'EXECUTE') AS may
+       FROM (VALUES ('anon'), ('authenticated'), ('service_role')) AS r(role)
+       ORDER BY r.role`,
+    );
+    expect(roles).toEqual([
+      { role: 'anon', may: false },
+      { role: 'authenticated', may: false },
+      { role: 'service_role', may: true },
+    ]);
   });
 
   const insertDraft = (over: Record<string, string> = {}) => {

@@ -106,6 +106,9 @@ import 'package:brightpath_api/src/model/academic_year_create_dto.dart';
 import 'package:brightpath_api/src/model/academic_year_create_view_dto.dart';
 import 'package:brightpath_api/src/model/academic_year_term_dto.dart';
 import 'package:brightpath_api/src/model/accept_recruitment_offer_dto.dart';
+import 'package:brightpath_api/src/model/accommodation_charge_dto.dart';
+import 'package:brightpath_api/src/model/accommodation_charge_view_dto.dart';
+import 'package:brightpath_api/src/model/accommodation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/activate_award_rule_dto.dart';
 import 'package:brightpath_api/src/model/activate_gpa_rule_dto.dart';
 import 'package:brightpath_api/src/model/activate_grading_scale_dto.dart';
@@ -145,6 +148,7 @@ import 'package:brightpath_api/src/model/activity_result_record_view_dto.dart';
 import 'package:brightpath_api/src/model/add_event_attendees_dto.dart';
 import 'package:brightpath_api/src/model/add_participants_dto.dart';
 import 'package:brightpath_api/src/model/add_recipients_dto.dart';
+import 'package:brightpath_api/src/model/add_room_dto.dart';
 import 'package:brightpath_api/src/model/add_session_note_dto.dart';
 import 'package:brightpath_api/src/model/admin_controller_cleanup_test_data200_response.dart';
 import 'package:brightpath_api/src/model/admin_controller_get_import_history200_response.dart';
@@ -528,6 +532,7 @@ import 'package:brightpath_api/src/model/alumni_success_stories_controller_publi
 import 'package:brightpath_api/src/model/alumni_success_stories_controller_subject201_response.dart';
 import 'package:brightpath_api/src/model/alumni_success_stories_controller_verify201_response.dart';
 import 'package:brightpath_api/src/model/alumni_success_stories_controller_withdraw201_response.dart';
+import 'package:brightpath_api/src/model/amend_hostel_dto.dart';
 import 'package:brightpath_api/src/model/analytics_collection_policy_controller_configure201_response.dart';
 import 'package:brightpath_api/src/model/analytics_collection_policy_result_view.dart';
 import 'package:brightpath_api/src/model/analytics_controller_get_dashboard_stats200_response.dart';
@@ -1059,8 +1064,10 @@ import 'package:brightpath_api/src/model/change_plan_dto.dart';
 import 'package:brightpath_api/src/model/change_recipient_link_dto.dart';
 import 'package:brightpath_api/src/model/check_conflict_dto.dart';
 import 'package:brightpath_api/src/model/check_conflicts_dto.dart';
+import 'package:brightpath_api/src/model/check_in_dto.dart';
 import 'package:brightpath_api/src/model/check_in_visitor_dto.dart';
 import 'package:brightpath_api/src/model/check_ip_whitelist_dto.dart';
+import 'package:brightpath_api/src/model/check_out_dto.dart';
 import 'package:brightpath_api/src/model/check_permission_dto.dart';
 import 'package:brightpath_api/src/model/check_rate_limit_dto.dart';
 import 'package:brightpath_api/src/model/check_role_permission_dto.dart';
@@ -1502,6 +1509,7 @@ import 'package:brightpath_api/src/model/create_hearing_dto.dart';
 import 'package:brightpath_api/src/model/create_hearing_receipt_dto.dart';
 import 'package:brightpath_api/src/model/create_hod_announcement_dto.dart';
 import 'package:brightpath_api/src/model/create_homework_dto.dart';
+import 'package:brightpath_api/src/model/create_hostel_dto.dart';
 import 'package:brightpath_api/src/model/create_house_dto.dart';
 import 'package:brightpath_api/src/model/create_household_dto.dart';
 import 'package:brightpath_api/src/model/create_immunization_dto.dart';
@@ -2181,6 +2189,11 @@ import 'package:brightpath_api/src/model/health_controller_get_database_health20
 import 'package:brightpath_api/src/model/health_controller_get_health200_response.dart';
 import 'package:brightpath_api/src/model/hold_dto.dart';
 import 'package:brightpath_api/src/model/hold_page_dto.dart';
+import 'package:brightpath_api/src/model/hostel_allocation_page_dto.dart';
+import 'package:brightpath_api/src/model/hostel_allocation_view_dto.dart';
+import 'package:brightpath_api/src/model/hostel_room_page_dto.dart';
+import 'package:brightpath_api/src/model/hostel_room_view_dto.dart';
+import 'package:brightpath_api/src/model/hostel_view_dto.dart';
 import 'package:brightpath_api/src/model/ict_custody_event_page_dto.dart';
 import 'package:brightpath_api/src/model/ict_custody_event_view_dto.dart';
 import 'package:brightpath_api/src/model/ict_device_custody_correction_dto.dart';
@@ -4182,6 +4195,7 @@ import 'package:brightpath_api/src/model/terms_page_response_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_academic_period_controller_create_version200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_academic_period_controller_effective_on200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_academic_period_controller_list_versions200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_accommodation_charge_controller_charge201_response.dart';
 import 'package:brightpath_api/src/model/tertiary_admission_case_command_view.dart';
 import 'package:brightpath_api/src/model/tertiary_admission_case_item_view.dart';
 import 'package:brightpath_api/src/model/tertiary_admission_case_page_view.dart';
@@ -4199,6 +4213,7 @@ import 'package:brightpath_api/src/model/tertiary_admission_read_controller_case
 import 'package:brightpath_api/src/model/tertiary_admission_read_controller_case_waitlist200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_admission_read_controller_list_cases200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_admission_read_controller_offering_waitlist200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_allocate_bed_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_allocate_identifier_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_alumni_invitation_view.dart';
 import 'package:brightpath_api/src/model/tertiary_appeal_view_dto.dart';
@@ -4354,6 +4369,11 @@ import 'package:brightpath_api/src/model/tertiary_graduation_registration_dto.da
 import 'package:brightpath_api/src/model/tertiary_graduation_registration_event_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_graduation_registration_page_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_graduation_restriction_dto.dart';
+import 'package:brightpath_api/src/model/tertiary_hostel_allocations_controller_allocate201_response.dart';
+import 'package:brightpath_api/src/model/tertiary_hostel_allocations_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_hostel_rooms_controller_add201_response.dart';
+import 'package:brightpath_api/src/model/tertiary_hostel_rooms_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_hostels_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/tertiary_inquiry_offering_view.dart';
 import 'package:brightpath_api/src/model/tertiary_invitation_action_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_invitation_controller_invite201_response.dart';
@@ -5344,6 +5364,9 @@ part 'serializers.g.dart';
   AcademicYearCreateViewDto,
   AcademicYearTermDto,
   AcceptRecruitmentOfferDto,
+  AccommodationChargeDto,
+  AccommodationChargeViewDto,
+  AccommodationPageMetaDto,
   ActivateAwardRuleDto,
   ActivateGpaRuleDto,
   ActivateGradingScaleDto,
@@ -5383,6 +5406,7 @@ part 'serializers.g.dart';
   AddEventAttendeesDto,
   AddParticipantsDto,
   AddRecipientsDto,
+  AddRoomDto,
   AddSessionNoteDto,
   AdminControllerCleanupTestData200Response,
   AdminControllerGetImportHistory200Response,
@@ -5766,6 +5790,7 @@ part 'serializers.g.dart';
   AlumniSuccessStoriesControllerSubject201Response,
   AlumniSuccessStoriesControllerVerify201Response,
   AlumniSuccessStoriesControllerWithdraw201Response,
+  AmendHostelDto,
   AnalyticsCollectionPolicyControllerConfigure201Response,
   AnalyticsCollectionPolicyResultView,
   AnalyticsControllerGetDashboardStats200Response,
@@ -6297,8 +6322,10 @@ part 'serializers.g.dart';
   ChangeRecipientLinkDto,
   CheckConflictDto,
   CheckConflictsDto,
+  CheckInDto,
   CheckInVisitorDto,
   CheckIpWhitelistDto,
+  CheckOutDto,
   CheckPermissionDto,
   CheckRateLimitDto,
   CheckRolePermissionDto,
@@ -6740,6 +6767,7 @@ part 'serializers.g.dart';
   CreateHearingReceiptDto,
   CreateHodAnnouncementDto,
   CreateHomeworkDto,
+  CreateHostelDto,
   CreateHouseDto,
   CreateHouseholdDto,
   CreateImmunizationDto,
@@ -7419,6 +7447,11 @@ part 'serializers.g.dart';
   HealthControllerGetHealth200Response,
   HoldDto,
   HoldPageDto,
+  HostelAllocationPageDto,
+  HostelAllocationViewDto,
+  HostelRoomPageDto,
+  HostelRoomViewDto,
+  HostelViewDto,
   IctCustodyEventPageDto,
   IctCustodyEventViewDto,
   IctDeviceCustodyCorrectionDto,
@@ -9420,6 +9453,7 @@ part 'serializers.g.dart';
   TertiaryAcademicPeriodControllerCreateVersion200Response,
   TertiaryAcademicPeriodControllerEffectiveOn200Response,
   TertiaryAcademicPeriodControllerListVersions200Response,
+  TertiaryAccommodationChargeControllerCharge201Response,
   TertiaryAdmissionCaseCommandView,
   TertiaryAdmissionCaseItemView,
   TertiaryAdmissionCasePageView,
@@ -9437,6 +9471,7 @@ part 'serializers.g.dart';
   TertiaryAdmissionReadControllerCaseWaitlist200Response,
   TertiaryAdmissionReadControllerListCases200Response,
   TertiaryAdmissionReadControllerOfferingWaitlist200Response,
+  TertiaryAllocateBedDto,
   TertiaryAllocateIdentifierDto,
   TertiaryAlumniInvitationView,
   TertiaryAppealViewDto,
@@ -9592,6 +9627,11 @@ part 'serializers.g.dart';
   TertiaryGraduationRegistrationEventDto,
   TertiaryGraduationRegistrationPageDto,
   TertiaryGraduationRestrictionDto,
+  TertiaryHostelAllocationsControllerAllocate201Response,
+  TertiaryHostelAllocationsControllerList200Response,
+  TertiaryHostelRoomsControllerAdd201Response,
+  TertiaryHostelRoomsControllerList200Response,
+  TertiaryHostelsControllerCreate201Response,
   TertiaryInquiryOfferingView,
   TertiaryInvitationActionDto,
   TertiaryInvitationControllerInvite201Response,

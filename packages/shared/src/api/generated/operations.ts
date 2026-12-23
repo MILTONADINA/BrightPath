@@ -13821,6 +13821,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/academic-periods/{periodKey}/versions',
     tags: ['Tertiary Academic Periods'],
   },
+  TertiaryAccommodationChargeController_charge: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-allocations/{id}/charge',
+    tags: ['Tertiary Accommodation'],
+  },
   TertiaryAdmissionController_decide: {
     method: 'POST',
     path: '/api/v1/tertiary/applications/{id}/decisions',
@@ -14175,6 +14180,71 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/tertiary/graduation/ceremonies/{id}/registrations',
     tags: ['Tertiary'],
+  },
+  TertiaryHostelAllocationsController_allocate: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-allocations',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelAllocationsController_cancel: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-allocations/{id}/cancel',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelAllocationsController_checkIn: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-allocations/{id}/check-in',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelAllocationsController_checkOut: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-allocations/{id}/check-out',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelAllocationsController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/hostel-allocations',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelRoomsController_add: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels/{hostelId}/rooms',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelRoomsController_close: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels/{hostelId}/rooms/{roomId}/close',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelRoomsController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/hostels/{hostelId}/rooms',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelRoomsController_reopen: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels/{hostelId}/rooms/{roomId}/reopen',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelsController_amend: {
+    method: 'PATCH',
+    path: '/api/v1/tertiary/hostels/{hostelId}',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelsController_create: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelsController_reopen: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels/{hostelId}/reopen',
+    tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHostelsController_retire: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels/{hostelId}/retire',
+    tags: ['Tertiary Accommodation'],
   },
   TertiaryInvitationController_decline: {
     method: 'POST',

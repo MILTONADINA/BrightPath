@@ -187,6 +187,7 @@ import 'package:brightpath_api/src/api/teacher_api.dart';
 import 'package:brightpath_api/src/api/tenancy_lifecycle_api.dart';
 import 'package:brightpath_api/src/api/tertiary_api.dart';
 import 'package:brightpath_api/src/api/tertiary_academic_periods_api.dart';
+import 'package:brightpath_api/src/api/tertiary_accommodation_api.dart';
 import 'package:brightpath_api/src/api/tertiary_attendance_api.dart';
 import 'package:brightpath_api/src/api/tertiary_attendance_decisions_api.dart';
 import 'package:brightpath_api/src/api/tertiary_catalogue_api.dart';
@@ -1334,6 +1335,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   TertiaryAcademicPeriodsApi getTertiaryAcademicPeriodsApi() {
     return TertiaryAcademicPeriodsApi(dio, serializers);
+  }
+
+  /// Get TertiaryAccommodationApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryAccommodationApi getTertiaryAccommodationApi() {
+    return TertiaryAccommodationApi(dio, serializers);
   }
 
   /// Get TertiaryAttendanceApi instance, base route and serializer can be overridden by a given but be careful,

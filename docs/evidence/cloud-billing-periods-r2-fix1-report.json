@@ -556,6 +556,12 @@
    "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
    "failed_tests": 1,
    "first_failure": "R-AC10: monthly anchor returns to the anchor day after a short month"
+  },
+  {
+   "mutant": "excess-redelivery",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 1,
+   "first_failure": "billing repairs on the complete migration chain R-AC1: a second charge is kept as an immutable excess record"
   }
  ],
  "real_postgres": {
@@ -579,8 +585,22 @@
   "check-migration-order": "PASS",
   "check-new-table": "FAIL (37), see owner_must_add",
   "domain persistence contract": "3 findings above the baseline, all on round-1 tables; none from this branch",
-  "whole backend unit suite": "INTERIM: still running when this report was committed; a later commit records the result. The mutant list was also produced before 6fedd32f and is being rerun."
+  "whole backend unit suite": "7115/7128 suites and 75262 tests passed, 19 failed (run at 6fedd32f). The 13 failing files, rerun on the branch and on base f98ec0c86a, fail the same 19 tests on both and none on one side only. One of them, progression-batch-run-ceiling.spec.ts, ran out of worker memory in the full run and passed both reruns. None is a billing spec."
  },
+ "failing_on_base": [
+  "src/auth/role-grants/role-grant-rebinding.spec.ts",
+  "src/common/SEC-F18.run-anchored-pattern.spec.ts",
+  "src/common/surface-repo-conformance.repo-contract.test.ts",
+  "src/finance.controller.spec.ts",
+  "src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts",
+  "src/notifications/push-channel-admission.NOT_PROVEN.spec.ts",
+  "src/release-authority/boot-baseline-v2.repo-contract.test.ts",
+  "src/release-authority/native-bearer.http.spec.ts",
+  "src/release-authority/production-mode-admission-census.spec.ts",
+  "src/release-catalogue/release-catalogue-list-paging.census.spec.ts",
+  "src/release-catalogue/release-catalogue-rows-views.spec.ts",
+  "src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts"
+ ],
  "not_done": [
   "F1, F4, F6, F9, F10 (see needs_decision and owner_must_add).",
   "Voiding a frozen period that canonical renewal can never accept (residual of F5).",

@@ -13,11 +13,14 @@
     "server_authority": "SupabaseGuard, release gate, RecentReauthGuard (PLATFORM_ROLE_GRANT elevation bound to identity.platform_administrator.invitation_issue), MFA proof, then a live platform_operator grant (livePlatformRoleGrants) read in platform-administrator-invitation.helper.ts:57-62. FIRST_SCHOOL_AND_PROVISION_GRANT is the boot-policy label of the control-plane prerequisite binding, not a second capability check found in the handler.",
     "operator_projection": "GET /me/capabilities for a tenant-less principal publishes ROLE_CAPABILITIES.platform_operator intersected with the installed portal profile requirements, only with a live platform grant (platform-operator-operations.helper.ts:25-72). Nothing in it names the invitation.",
     "portal_admission_today": "Grant admission: none (no binding in navOperationBindings.ts, removed by a4963ad136). The legacy platform_admin role label reaches the page by route ownership (roles-admin.ts:6); the server refuses that label without a live grant.",
+    "enabled_screens": "apps/portal/src/release/enabled-screens.ts:26 also ties this page to the shared id (requirements: BP-INVITATION-ISSUE-001), pinned by enabled-screens.test.ts:14. It is a build presentation ceiling, not admission.",
     "clauses": "features/feature-41-ux-journeys.md FR-009 and FR-010 (:94-95); features/feature-21-identity-relationships.md FR-020 (:142); features/feature-30-principal-capabilities.md FR-001, FR-002 and the V1 role catalogue (:153, only the operator invites administrators); INV-AUTHZ-044; INV-AUTHZ-170; new INV-AUTHZ-343."
   },
   "proposed_entry_for_cto": {
     "note": "Not built. It widens the closed PLATFORM-scope vocabulary, so it is an authority-presentation change. docs/evidence/b85-fr010-list-a-review.md:98-100 calls it an owner decision.",
-    "recommended": "Publish a projection-only operator entry 'identity.platform_administrator.invitation_issue' to a holder of a live platform grant when the installed portal profiles require BP-INVITATION-ISSUE-001. No school role can receive it, and it is the id the server's elevation is bound to.",
+    "candidate": "A projection-only operator entry 'identity.platform_administrator.invitation_issue', published only to a holder of a live platform grant and only when the server would admit that exact operation. No school role can receive it, and it is the id the server's elevation is bound to.",
+    "needs_a_release_side_fact_too": "The projection cannot know today whether this operation is admitted. AdmittedProfileView carries requirement ids only (release-authority-profile-read.helper.ts:18-27), and installedCandidates skips PUBLICATION-scope manifests (:85-103), which is this operation's scope (release-catalogue.entries.ts:3115; OWNER-INVITE-002). Deriving it from 'the profile requires BP-INVITATION-ISSUE-001' is not acceptable: that is the school act's row 10, OWNER-INVITE-002:9-12 rules out inferring this contract from it, and in a release-restricted runtime the page could show while the route is refused. So the entry also needs a reader that answers this exact operation's admission.",
+    "amends_clause": "INV-AUTHZ-343 requires the bound id to be in the platform_operator role list. A projection-only id is not, so this option amends the clause and its test.",
     "text": {
       "navOperationBindings": "'/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',",
       "fr010_list_a": "['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],"
@@ -25,10 +28,12 @@
     "would_move": [
       "backend/src/ux-journeys/platform-operator-operations.helper.ts (platformOperatorOperations, platformPublished, PLATFORM_SCOPE_PUBLISHED) and its specs",
       "staging-release-catalogue.adapter.ts and verified-release-catalogue.adapter.ts where they build the published set",
+      "release-authority-profile-read.helper.ts and .service.ts (a PUBLICATION-scope admission read)",
+      "enabled-screens.ts:26 and its pin enabled-screens.test.ts:14 if the page's build requirement is to stop naming the school id",
       "navOperationBindings.ts and FR-010.prototypeModulesAbsent.test.ts",
       "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx and INV-AUTHZ-343 (the operator-held list gains the projection-only id)",
       "tests/receipts/admin-invitation.g52.test.tsx:47 (asserts the binding is absent)",
-      "INV-AUTHZ-322 wording (says row 10 has no portal screen)"
+      "INV-AUTHZ-322, which records as a profile fact that this operation has no portal screen"
     ],
     "alternatives": [
       "A distinct requirement id for the platform act: needs the requirement register, the profile and OWNER-INVITE-002, which the owner signed and which names BP-INVITATION-ISSUE-001. Owner decision.",
@@ -41,7 +46,7 @@
     "ii_catalogue": "Listed, initially disabled, served only when the active manifest admits it. Unchanged.",
     "iii_published_operation_through_generated_client": "Does not hold: the operation is published, but administrator-invitation-api.ts:39-40 posts a hand-written path through backendApi. This must be fixed before any list A entry (identity-api.ts:88 has the same pattern).",
     "iv_no_unbound_entry": "Holds today: no entry added, FR-010 list unchanged, 7 passed.",
-    "v_clause_on_who_may_add": "FR-009 and FR-010 name no approver and require no owner signature for list A. OWNER-INVITE-002 (signed 2026-12-18) covers the server contract, not a portal projection entry."
+    "v_clause_on_who_may_add": "Not met, as the b85 review found (b85-fr010-list-a-review.md:74-80). FR-009 and FR-010 name no approver and state no signature requirement, but the list's own rule asks that page and backend guard name the same school-catalogue operation, and this is a platform control-plane route. Profile row 10 is the school staff invitation, not this screen. OWNER-INVITE-002 covers the server contract, not a portal projection entry."
   },
   "spec_map": [
     {
@@ -113,13 +118,20 @@
   "found_not_fixed": [
     "PlatformTenantLifecyclePage.tsx:99 shows 'Invite school administrator' with no admission check: a grant-only operator who can open the lifecycle page is redirected away when pressing it.",
     "The platform_admin role label opens the invitation page without any platform grant (presentation only; the server refuses). 'Nobody else can' does not hold for that label.",
-    "Same shared-id class, the other way: /admin/role-grants (BP-GRANT-REVOKE-001) and /admin/audit-search (BP-AUDIT-SEARCH-001) are bound to ids platform_operator also holds, so a grant-only operator is admitted to these school pages.",
-    "/platform-admin/platform-grants has no grant binding and its ids (BP-GRANT-ISSUE-001 / REVOKE-001) are shared with school_administrator, so a grant-only operator cannot open it either.",
-    "INV-AUTHZ-322 (PLATFORM_INVARIANTS_SPEC.md) says this route has no portal screen; commit 85a0dbd731 added one."
+    "Read from the binding table and role catalogue, not run: /admin/role-grants (BP-GRANT-REVOKE-001) and /admin/audit-search (BP-AUDIT-SEARCH-001) are bound to ids platform_operator also holds, so a grant-only operator whose projection publishes them is admitted to these school pages.",
+    "Read from the binding table and capability-route-policy.ts (only /notifications is universal), not run: /platform-admin/platform-grants has no grant binding, so a principal with no role rows cannot open it; a platform_admin role holder can, by route ownership. Its ids are shared with school_administrator. platformScope.projection.test.tsx proves only that the projection is read, not that the route opens.",
+    "INV-AUTHZ-322 records that the profile has no portal screen for this operation; commit 85a0dbd731 added a page. The profile fact and the tree disagree and one of them needs a ruling."
   ],
   "not_done": [
     "Operator admission for the page (J055 itself): needs the ruling above.",
     "Generated-client call for the invitation page.",
     "real-PostgreSQL regression: not applicable (no migration change)."
+  ],
+  "surprises": [
+    "The portal type check ran past 180 s and was moved to the background; the backend type check, issued in the same step, then ran beside it, against the MACHINE LOAD rule of one heavy command. Both exited 0 and neither was rerun."
+  ],
+  "LESSONS": [
+    "operator page bound to an id school administrators hold and operators do not; repair left no class check | binding already removed on dev | grantRouting.ts routeAdmittedByGrant admits by id with no scope test | INV-AUTHZ-343 and its test | re-adding the binding fails 2 of 6, restored 6 of 6",
+    "two type checks ran at once | both passed, not rerun | I issued two heavy commands in one step and the shell backgrounds a command after 180 s | not built (outside this job's lanes): tools/workers/mem-guard.py could refuse while another heavy command of the same checkout runs | none"
   ]
 }

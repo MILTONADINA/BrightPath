@@ -1,0 +1,144 @@
+{
+  "verdict": "FIX",
+  "head": "ce16a0c2696d18dc2ff7dbead4e9320d91af6e70",
+  "summary": "F1, F2, F3, F4 and F7 are fixed. F5 (one of its two loops) and F6 are not fixed, as the repair report itself says. The named specs give 6 red tests in 4 files. No new money, tenant or sign-in/permission finding.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/access-grants/lms-access-drafts.spec.ts --maxWorkers=2 ; node docs/evidence/lms-access-drafts-persistence.mjs ; read of lms-access.controller.ts, lms-access-drafts.service.ts, the three decision services and migration 20261223026000",
+      "last_line": "Tests: 16 passed, 16 total ; PASS: drafts are one per intent, school-bound and append-only; authenticated reads see no row. requestedBy is rejected as input (400); the draft is read by tenant, school, operation and id; publisher differs from drafter; content is compared exactly; impersonation is refused."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/lms/lms-lifecycle-release.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 73 passed, 73 total. Both global guard classes over the real ReleaseAuthorityGate: refused with no manifest, with a manifest not listing the route and with a stranger key; admitted only by a signed manifest listing it. The guards are called directly, in app.module.ts APP_GUARD order, not through a booted app."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "node scripts/check-applied-schema-deps.mjs ; jest src/attendance/tertiary-engagement-compute.service.spec.ts ; node docs/evidence/tertiary-attendance-store-r10-persistence.mjs",
+      "last_line": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied, PASS ; Tests: 16 passed, 16 total (includes the identical-source-chain test) ; PASS r10 persistence: all checks"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries ; jest, one file per command, the tertiary-attendance-prisma-* and evidence specs",
+      "last_line": "PASS: 8434 backend files, 1726 findMany calls, zero unbounded ; every tertiary-attendance spec run passed. Tenant and school predicates are kept; the NFC verdict looks up only the tapped card ids."
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "node scripts/scan-unbounded-materialization.mjs ; jest src/release-control/governed/governed-records.service.spec.ts",
+      "last_line": "FAIL: unbounded materialisation sites 1 > baseline 0 ; Tests: 7 passed, 7 total. The governed.stores.ts loop is closed; the approver-grants one is not."
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/messages/messages-sanitized-send.spec.ts --maxWorkers=2 ; same for src/communication/fr-016-report-rows.spec.ts",
+      "last_line": "TypeError: tx.$queryRaw is not a function ; Tests: 1 failed, 5 passed, 6 total ; Tests: 3 failed, 3 passed, 6 total"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "node docs/evidence/b86-wave-f-decider-check.mjs ; read census_undecided_deciders in b86-wave-f-owner-list.json",
+      "last_line": "PASS: 64 undecided routes, 64 named, 0 problems"
+    },
+    {
+      "finding": "regression run",
+      "result": "FAIL",
+      "command": "64 spec files, one jest process per file with --maxWorkers=2, run in sequence by a scratchpad runner: every spec named by the criteria map and the builder report, the changed specs, and their direct siblings",
+      "last_line": "60 files pass, 4 fail (6 tests): messages-sanitized-send (1, F6), fr-016-report-rows (3, F6), common/validation/dto-invariants (1: 9 DTO school or tenant id fields), release-catalogue-list-paging.census (1: two tertiary reads NO_MODE on the committed openapi.json). The same 6 as the earlier AC8."
+    },
+    {
+      "finding": "type check and required checks",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false ; python3 scripts/code-quality-subgates.py unbounded-queries ; python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "tsc exit=0 ; PASS: 8434 backend files, 1726 findMany calls, zero unbounded ; PASS: 8281 source files scanned with four per-tree floors"
+    },
+    {
+      "finding": "no weakened expectation, cast, suppression or moved pin",
+      "result": "PASS",
+      "command": "read the removed lines of every changed spec and spec helper; grep the added backend/src lines for casts and suppressions; git diff --stat of approver-grants, scripts, .github, .semgrep-baseline, openapi.json, operation-catalogue.json, packages",
+      "last_line": "Changed assertions follow the two behaviour changes (stored drafter, keyset history pages) and keep the exact-read and sibling-school 404 checks; no grep hit; no file changed in the listed paths."
+    },
+    {
+      "finding": "stands alone against origin/dev; module registered",
+      "result": "PASS",
+      "command": "git rev-list --count origin/dev..HEAD ; git diff --shortstat origin/dev...HEAD ; grep app.module.ts and lms.module.ts",
+      "last_line": "126 commits, 405 files (dev has 86 commits this head lacks; no merge was tried). WaveFWiringModule is in app.module.ts:392 and imports LmsAccessGrantsModule."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/approver-grants/approver-grants-ending.helper.ts",
+      "line": 104,
+      "severity": "medium",
+      "what": "F5, second site: the accumulating loop still has no ceiling and the scanner is still red. The repair left it because its lane forbade approver-grants; its proposed diff is under owner_must_add in docs/evidence/cloud-wave-f-fix1-report.json."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/message-versions/message-edit.helper.ts",
+      "line": 56,
+      "severity": "low",
+      "what": "F6: the test doubles in messages-sanitized-send.spec.ts and fr-016-report-rows.spec.ts still have no $queryRaw, so 4 tests fail. The product lock is correct; the doubles need the method (diff under owner_must_add in the repair report)."
+    }
+  ],
+  "next_round": [
+    "Both open items are small and the rules file's standing answer allows product code and tests outside a lane as a separate commit. F5's site sits against original AC1 (no change to approver-grants since 97bfc55314), so say which rule wins.",
+    "ACCEPT also needs a passing regression run. dto-invariants and the list-paging census stay red until a baseline gets reviewed entries and the generated files are regenerated, which builders may not do. Rule them join steps, or a second repair cannot reach ACCEPT."
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/release-control/governed/testing/governed-http.spec-helper.ts",
+      "line": 59,
+      "severity": "low",
+      "what": "servedInRelease builds ReleaseAdmissionGuard with no authority gate, so the six specs using it prove refusal only, not that a manifest listing the route is what admits it (the shape of ruling iii)."
+    },
+    {
+      "file": "backend/src/lms/access-grants/lms-access-drafts.service.ts",
+      "line": 130,
+      "severity": "low",
+      "what": "The drafter's staff authority is checked in a transaction before the decision transaction, which rechecks only an active profile. The same early check makes a retry after the drafter leaves answer DRAFTER_NOT_FOUND instead of the stored receipt."
+    },
+    {
+      "file": "supabase/migrations/20261223026000_lms_access_drafts.sql",
+      "line": 9,
+      "severity": "medium, before admission",
+      "what": "content can hold accommodation evidence and the table refuses update and delete. The repair diff registers no retention, erasure or classification for it."
+    },
+    {
+      "file": "backend/src/release-control/governed/governed.stores.ts",
+      "line": 225,
+      "severity": "low (latent)",
+      "what": "The 10,000-key ceiling is platform-wide per provider operation; past it every callback for that operation is refused until the data changes. It refuses, it does not mis-settle."
+    },
+    {
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-prisma-roster.helper.ts",
+      "line": 114,
+      "severity": "low (latent)",
+      "what": "Past 10,000 QR signals a session refuses further QR reads. The earlier report notes any student of the school can store rejected responses."
+    },
+    {
+      "file": "docs/evidence/cloud-wave-f-fix1-report.json",
+      "line": 0,
+      "severity": "owner decision",
+      "what": "The repair's two needs_decision items stay open: LMS governance reads need no named person; tertiary draft, publish, correct, NFC and biometric routes do not check the assigned lecturer."
+    },
+    {
+      "file": "docs/evidence/cloud-verify-wave-f-report.json (branch feature/cloud-verify-wave-f-20261222)",
+      "line": 0,
+      "severity": "as recorded there",
+      "what": "The earlier verifier's follow_ups were not re-checked."
+    }
+  ],
+  "not_done": [
+    "No mutant or probe (owner order 05:45): whether each test fails without its repair is judged by reading the test against the diff. The builder's red lines are claimed, not re-run.",
+    "No ci-local-gates.sh sections (owner order 05:45 and the brief's last section), so migration classification, check-migration-review and the other sections the new files feed are unchecked here.",
+    "No Docker, real PostgreSQL, canonical backend run, /verify, staging or hosted service. The persistence proofs run on in-process PGlite.",
+    "Coverage not measured.",
+    "The paging change (no listed finding asked for it) was read for scope predicates only."
+  ]
+}

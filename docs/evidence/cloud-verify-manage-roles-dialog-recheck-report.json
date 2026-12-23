@@ -1,0 +1,112 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "F1 and F2 of docs/evidence/cloud-verify-p1-16-product-report.json (its P1 and P2) only, on the five named close paths. It does not say that role management is finished under the six-point bar.",
+  "head": "5d9561da16d5d8a4db818ceb8dbcdbafc661af65",
+  "brief": "lead-held-verify-manage-roles-dialog.md",
+  "base_branch": "feature/cloud-p1-16-rows-joined-fix2-20261222 (code head 95b05047; the two commits after it add only the repair report)",
+  "summary": "F1 is closed: ticks are dropped on close, die on unmount and are keyed to person and school. F2 is closed: after a close the requested ticks are never shown again, and while the dialog stays open after a refused or unconfirmed save it states the stored roles. No path was found that carries one person's ticks into another person's save, or that shows a refused or unconfirmed change as done. Closing with Escape or backdrop while the save is still pending is still defective (follow-up U1, on dev before this repair, disclosed by the builder); it does not reopen F1 or F2.",
+  "criteria": [
+    {
+      "criterion": "F1: ticks never carried to another person",
+      "answer": "CLOSED",
+      "close_paths": {
+        "cancel": "Closed, by reading. ManageRolesDialog.tsx:199 sets open false; the effect at :53-55 drops the draft.",
+        "escape": "Closed, executed. manage-roles-dialog-reset.test.tsx 'ticks left by Escape are not shown or saved for the next person'.",
+        "backdrop": "Closed, by reading. components/ui/dialog.tsx: the one MuiDialog onClose serves Escape and backdrop.",
+        "unmount": "Closed, by reading. The draft is component state.",
+        "another_person": "Closed, executed (person changes under an open dialog). The draft is keyed by userId and organizationId (:50-52)."
+      },
+      "pending_save": "By reading: a PUT cannot pair one person's id with another's set. mutationFn is invoked in the same turn as mutate(), its step-up run closure captures that userId and organizationId, and mutations do not retry (queryClient.ts:34)."
+    },
+    {
+      "criterion": "F2: a refused or unconfirmed change never shown as done",
+      "answer": "CLOSED",
+      "close_paths": {
+        "cancel": "Closed, by reading. Same effect as Escape.",
+        "escape": "Closed, executed for 409, lost answer and 500: reopen shows the stored role, Save disabled, no success toast.",
+        "backdrop": "Closed, by reading (same onClose as Escape).",
+        "unmount": "Never shown as done, by reading: the requested set lives only in component state, and nothing writes it into the query cache. The cache can be OLD after this path (follow-up U2).",
+        "another_person": "Never shown as done, by reading, including while pending: onSuccess runs only on a 2xx. An unconfirmed or refused result can land on the wrong dialog (follow-up U1)."
+      },
+      "open_dialog": "Executed: after 409, lost answer and 500 the open dialog states the roles on record. The one exception found is the offline case in follow-up U3."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "id": "U1",
+      "severity": "medium",
+      "file": "apps/portal/src/components/staff/ManageRolesDialog.tsx",
+      "line": 137,
+      "method": "by reading, not executed",
+      "origin": "on origin/dev before this repair; named in the builder's not_done; rated low in the earlier report",
+      "what": "Escape or backdrop still close the dialog while the save is pending. Opening another person then gives the pending mutation that person's callbacks (query-core 5.108.4 mutationObserver.ts:126-127). On success the second dialog closes under a toast that names nobody. On an unknown outcome the warning shows on the second person and none on the first. The re-read is keyed to the second person, so the first person's cached roles stay old for up to 5 minutes, and another save from that set would put back a removed role.",
+      "why_not_high": "Needs a close during a pending save, a second person opened before the answer, a return to the first, and a further save with the old role still visibly ticked. The actor already holds the authority to grant it, and nothing shows a refused or unconfirmed change as done.",
+      "fix": "Ignore close requests while isPending, and take userId and organizationId in the callbacks from the mutation variables. Keying the dialog by person alone would leave U2."
+    },
+    {
+      "id": "U2",
+      "severity": "medium",
+      "file": "apps/portal/src/lib/queryClient.ts",
+      "line": 19,
+      "method": "by reading, not executed",
+      "origin": "on origin/dev",
+      "what": "The app sets refetchOnMount false and the roles query does not override it, so a freshly mounted dialog uses cached roles without reading again, even when they are invalidated or stale (queryObserver.ts shouldFetchOnMount). If the dialog unmounts during a pending save (browser Back, window narrowed to phone width), the answer only marks the inactive query invalid; reopening within gcTime (10 min) can show the pre-save roles with no warning, and Save replaces the whole set from them. The tests' QueryClient keeps the default refetchOnMount, so they cannot see this.",
+      "fix": "Set refetchOnMount to 'always' on the ['staff-roles'] query."
+    },
+    {
+      "id": "U3",
+      "severity": "low",
+      "file": "apps/portal/src/components/staff/ManageRolesDialog.tsx",
+      "line": 193,
+      "method": "by reading, not executed",
+      "what": "If the answer is lost because the browser went offline, the re-read is paused, isFetching is false, and RolesOnRecord says 'Roles on record now:' with the pre-save set, beside the unconfirmed warning. Pass the paused state too, and say the roles could not be read."
+    },
+    {
+      "id": "U4",
+      "severity": "low",
+      "file": "apps/portal/src/components/staff/ManageRolesDialog.tsx",
+      "line": 147,
+      "method": "by reading, not executed",
+      "origin": "the same query and branches are on origin/dev",
+      "what": "Opened offline with nothing cached, the query is paused: isLoading and isError are both false, so every box shows unticked, a read that did not happen shown as no roles (INV-TRUTH-001). A tick followed by Save after reconnecting would replace the set with only the ticked roles."
+    },
+    {
+      "id": "U5",
+      "severity": "low",
+      "file": "apps/portal/src/components/staff/StaffTable.tsx",
+      "line": 122,
+      "method": "by reading, not executed",
+      "what": "The phone layout returns before ManageRolesDialog is rendered, so Manage roles on a staff card opens nothing. Named in the builder's not_done."
+    }
+  ],
+  "six_points": {
+    "item": "Manage roles dialog",
+    "1_real_route_or_routed_screen": "NOT HELD: the tests mount StaffTable and the dialog, not the routed staff page.",
+    "2_backend_admits_stored_holder": "NOT CHECKED.",
+    "3_capability_ids": "NOT APPLICABLE to this repair: it asks for no capability id.",
+    "4_stored_record_written_by_product_chain": "NOT CHECKED.",
+    "5_way_in": "DESKTOP ONLY, by reading (U5).",
+    "6_record_producible_through_product": "NOT CHECKED."
+  },
+  "tests_run": [
+    "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/manage-roles-dialog-reset.test.tsx --no-coverage --maxWorkers=2 -> Test Files 1 passed (1), Tests 8 passed (8)",
+    "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/g52-role-dialog-receipt.test.tsx --no-coverage --maxWorkers=2 -> Test Files 1 passed (1), Tests 14 passed (14)",
+    "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.test.tsx --no-coverage --maxWorkers=2 -> Test Files 1 passed (1), Tests 9 passed (9)"
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8234 source files scanned with four per-tree floors"
+  },
+  "environment_notes": [
+    "Some read commands were chained or piped, against the one-plain-command rule.",
+    "The report branch was made with git switch -c.",
+    "No MCP tool or connector was called. No pull request. No product file, test or check was changed."
+  ],
+  "not_done": [
+    "No probe or new test (owner order 2026-12-23 05:45): Cancel, backdrop, unmount and U1 to U5 are by reading.",
+    "The builder's failing (red) run was not repeated. Checked only that c65aa828 adds the test file alone and 95b05047 changes product files alone.",
+    "No typecheck (no product file changed here), no other suite, no gate section, Docker, browser or device run.",
+    "EditUserRoleDialog was not re-judged beyond running g52-role-dialog-receipt; backend role authorization was not re-read."
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "verdict": "FIX",
+  "head": "25f390565af11c0723d3fbe0eb2e6c720edd11fd",
+  "summary": "All three reads admit a grant-only teacher for their own classes, and no widening of authority or cross-tenant or cross-school leak was found. It goes back for one more round: the change also narrows the role-label path on two routes (not declared), drops the registered refusal code there, catalogues one of three operations, leaves three failing gates out of the join list, and has tenant and relationship predicates that no test holds.",
+  "findings": [
+    {
+      "file": "backend/src/attendance/teacher-grant-read.guard.ts",
+      "line": 43,
+      "clause": "features/feature-01-academic-publication.md FR-002 and FR-004 ('the role-label admission ... unchanged'); builder brief task 2 ('the labelled teacher behaves as before')",
+      "severity": "medium",
+      "command": "Temporary probe spec (deleted): run each route's declared guards for a role-labelled caller with user.actorSub set, at base product code and at head",
+      "last_line": "head: GET /assessments/:id | teacher (impersonated) | REFUSED {\"message\":\"Role-grant authority is not available while impersonating.\",...,\"statusCode\":403} (base: ADMITTED; same for admin and for markable-classes)",
+      "what": "GET /assessments/:id and GET /attendance/markable-classes ran RolesGuard alone and admitted a role-labelled impersonated request (X-Impersonation-Token, supabase.strategy.ts). The new branch sends every impersonated request to the grant guard, which always refuses, so support impersonation of a teacher, admin, HOD or principal now gets 403 on both. The spec text refuses impersonation on the grant path only, and the report's design_choices say the labelled decision is unchanged. No test holds the branch: deleting it leaves 16/16 and 19/19 passing, and its only effect is this narrowing (a grant-only impersonated request is refused by the capability guard anyway). The list route's AssessmentListReadGuard does the same, so keeping it may be intended: then say so in FR-002/FR-004 and pin it with a test; otherwise remove the branch."
+    },
+    {
+      "file": "backend/src/attendance/teacher-grant-read.guard.ts",
+      "line": 51,
+      "clause": "features/feature-25 BP-ERROR-CONTRACT-001 FR-002 and FR-004 (registered, stable namespaced code); verifier check 6",
+      "severity": "medium",
+      "command": "Same probe: parent, student, librarian and no-label callers without a grant, base and head",
+      "last_line": "head: REFUSED {\"message\":\"The capability for this operation is not granted.\",\"error\":\"Forbidden\",\"statusCode\":403} (base: \"code\":\"OPERATION.NOT_PERMITTED\")",
+      "what": "A caller refused by RolesGuard now receives the capability guard's error instead. It carries no code, so http-exception.filter.ts falls back to FORBIDDEN (side-state-code.helper.ts), which roles.guard.ts documents as unregistered. This affects every role refusal on the two routes, not only teachers. events keeps the original error (event-feed-teacher-grant.helper.ts:52); the guard should likewise rethrow the RolesGuard refusal when the grant guard also refuses, or set the registered code."
+    },
+    {
+      "file": "backend/src/release-catalogue/fragments/teacher-grant-reads.entries.ts",
+      "line": 11,
+      "clause": "Builder brief task 4 (catalogue the operations DISABLED); BP-RELEASE-AC-005; INV-VERIFY-202",
+      "severity": "medium",
+      "command": "Temporarily append the report's two owner_must_add entries to release-catalogue.entries.ts; pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 1 failed, 16 passed, 17 total ('GET /api/v1/attendance/markable-classes: BARE_ARRAY', 'GET /api/v1/events: NO_MODE')",
+      "what": "Only assessments.assessment.read is catalogued. events.feed.read and attendance.markable_classes.read are not, so a release-restricted runtime still refuses the attendance read the defect is about. The builder's blocker is real and disclosed, and row 25 of DELEGATED_CATALOGUE_DECISIONS_20261211.md does record no entry for CAPTURE. The acceptance criterion is still open: both reads need a paging contract change, and markable-classes also needs a requirement-row decision."
+    },
+    {
+      "file": "docs/evidence/cloud-teacher-grant-reads-report.json",
+      "line": 353,
+      "clause": "Join checks: a failure the piece causes is a finding",
+      "severity": "medium",
+      "command": "node --test scripts/profile-r2-per-id-traceability.test.mjs ; node --test scripts/check-portal-release-calls.test.mjs ; python3 scripts/masterpiece/reachability.py --check",
+      "last_line": "head: traceability '# fail 2' (CHECK DRIFT docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md); portal census '# fail 1' (test 21); 'reachable manifest is stale (expected 12681 paths but recorded 12678; missing 3 ...)'",
+      "what": "Three gates pass with the product code removed (3/0, 21/0, exact match) and fail at head, and none is in owner_must_add or not_done. The joiner must regenerate the traceability receipt, the portal release-call inventory and scripts/masterpiece/reachable_files.json. The portal census will then show GET /assessments/:id as catalogue_id assessments.assessment.read with enabled_in_profile true (BP-GRADE-DRAFT-001 is in proposed list A). That is a scope verdict, not admission: the signed manifest admits by exact operation id."
+    },
+    {
+      "file": "backend/src/attendance/attendance-markable-classes.service.ts",
+      "line": 134,
+      "clause": "features/feature-26 FR-005 (removing any one predicate MUST be detectable); verifier check 2",
+      "severity": "medium",
+      "command": "Delete 'tenant_id: tenantId,' from the classes.findMany where in findAssignedPage; pnpm --filter backend exec jest src/attendance/attendance-markable-classes.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 16 passed, 16 total",
+      "what": "No test holds the primary tenant predicate of the grant class list. The report's mutation_proofs entry 'markable: drop tenant predicate on classes -> 1 failed, 15 passed' does not reproduce at this head: academic_years.tenant_id on the same query masks it. Only removing both fails (1 failed, 15 passed), and removing academic_years.tenant_id alone also passes. Isolation itself holds; the fixture needs a row that separates the two."
+    },
+    {
+      "file": "backend/src/attendance/attendance-grant-cohort.helper.ts",
+      "line": 116,
+      "clause": "features/feature-26 FR-005; feature-01 FR-002 (live relationship only)",
+      "severity": "medium",
+      "command": "Delete 'deleted_at: null,' from the staff lookup in loadTeacherAssignedCohortIds; run the markable and event-feed grant specs",
+      "last_line": "Tests: 16 passed, 16 total; Tests: 17 passed, 17 total (probe: departed-staff listed=[\"class-homeroom\"], head lists [])",
+      "what": "The code is correct but untested: without this predicate a soft-deleted staff record whose grant is still live keeps homeroom classes and their register hints."
+    },
+    {
+      "file": "backend/src/assessments/assessment-teacher-grant-read.helper.ts",
+      "line": 69,
+      "clause": "verifier check 4 (an unbound source refuses); feature-01 FR-004 (class and subject)",
+      "severity": "medium",
+      "command": "Delete '|| !subjectId' from the refusal condition; pnpm --filter backend exec jest src/assessments/assessment-by-id.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 19 passed, 19 total (probe: no-subject READ, head refuses)",
+      "what": "assessments.subject_id is nullable and assignmentMatchesTarget skips the subject test when it is empty, so this clause is the only thing that stops any subject teacher of the class reading a subject-less assessment. Correct today, held by no test."
+    },
+    {
+      "file": "backend/src/events/event-feed-teacher-grant.helper.ts",
+      "line": 90,
+      "clause": "features/feature-26 FR-005 and FR-007 (attendance hints only for classes of the granted schools)",
+      "severity": "low",
+      "command": "Replace '!scopeCoversRecordOrganization(scope, event.organization_id)' with 'false'; run the event-feed grant spec",
+      "last_line": "Tests: 17 passed, 17 total (probe: sibling-school-hint delivered=[\"register\"], head delivers [])",
+      "what": "For a register hint addressed to the caller and filed under a school outside the grant, this row check is the only school bound (the section homeroom read names no school, and ownRegisterReadable predicates the class on the event's own school). No test holds it. Attendance hints are normally untargeted, hence low."
+    },
+    {
+      "file": "backend/src/attendance/attendance-grant-cohort.helper.ts",
+      "line": 136,
+      "clause": "features/feature-26 FR-005; verifier check 2",
+      "severity": "low",
+      "command": "Delete tenant_id from the section homeroom read (line 136), or from the staff lookup (line 115), one at a time; run the markable and event-feed grant specs",
+      "last_line": "Tests: 16 passed, 16 total; Tests: 17 passed, 17 total",
+      "what": "Two tenant predicates of the cohort set have no test. Later class reads bound the tenant again, so no cross-tenant row follows from either."
+    },
+    {
+      "file": "backend/src/events/event-feed-teacher-grant.helper.ts",
+      "line": 41,
+      "clause": "Builder brief (the three reads are admitted by the teacher's grant, own classes); feature-26 FR-007",
+      "severity": "low",
+      "command": "Temporary probe: a parent or librarian label plus a teacher grant; publish a register hint of an assigned class; poll GET /events",
+      "last_line": "parent + teacher grant register hints: []",
+      "what": "A teacher who also holds any other recognised role (for example parent) stays on the label path and gets no register hints of their own classes, while markable-classes and the by-id assessment read admit the same person by grant. Matches FR-007 as written ('no role label'); decide whether that is wanted."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "line": 0,
+      "clause": "Join checks (pins and censuses are the joiner's)",
+      "severity": "low",
+      "command": "jest, one file per command: release-catalogue-fr-007, release-auth-envelope-e2e, separation-of-duty.census, release-operation-disabled.census.G5.5, production-mode-admission-census; node scripts/check-release-catalogue.mjs; node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "head: five suites, seven failed tests; STALE_UNMAPPED_BASELINE GET /api/v1/assessments/:id; STALE: backend/operation-catalogue.json does not match source",
+      "what": "The disclosed joiner items reproduce exactly and all pass with the product code removed. The branch is red until they are applied."
+    },
+    {
+      "file": "backend/src/attendance/attendance-markable-classes.controller.ts",
+      "line": 55,
+      "clause": "verifier check 7",
+      "severity": "low",
+      "command": "git diff -U0 42b87d95 25f39056 -- backend, filtered for casts and suppressions",
+      "last_line": "const result = (req as TeacherGrantReadRequest).teacherGrantSchools",
+      "what": "One type assertion in product code, 'as never' and 'as unknown[]' in the new specs and fake, and two new prisma-scan-allow-unbounded annotations (each with a reason). No 'as any', 'as unknown as', eslint-disable, ts-ignore, skip, only or todo."
+    }
+  ],
+  "criteria": [
+    {
+      "check": "1. Every acceptance criterion: red without the change, green with it",
+      "result": "FAIL",
+      "proof": "With all product code removed: markable 9 failed/7 passed, assessment 12/7, events 10/7; at head 16, 19 and 17 pass. Catalogue spec 3 failed/0 without the entry, 3/3 with it. The labelled-caller regression test is held by mutant 'label path never admits first' (1 failed in each route spec). Fails only because task 4 is one of three."
+    },
+    {
+      "check": "2. Explicit tenant, school and resource predicates, each held by a test",
+      "result": "FAIL",
+      "proof": "Predicates are present and no leak was found. Re-proved and killed: markable school, assigned set and current year; assessment school, row tenant, class tenant and assignment; events register class tenant and school, own cohort, and addressee in the query. Not held: findings on the markable classes tenant, departed staff, null subject, events row school check and cohort-set tenants."
+    },
+    {
+      "check": "3. A role name grants nothing",
+      "result": "PASS",
+      "proof": "Admission reads live grants by capability; the events role === 'teacher' filter only narrows. Non-teacher grant admits nothing on all three specs."
+    },
+    {
+      "check": "4. Unbound or erroring source refuses; a failed read is not empty",
+      "result": "PASS",
+      "proof": "No label and no grant is refused; role-read and grant-read errors surface (specs); a capped grant read answers no grant. The null-subject branch refuses at head but is untested (finding)."
+    },
+    {
+      "check": "5. Nobody acts on themselves",
+      "result": "PASS",
+      "proof": "Not applicable: three reads, no write or approval in the diff."
+    },
+    {
+      "check": "6. Stable refusal codes, no protected identifier",
+      "result": "FAIL",
+      "proof": "OPERATION.NOT_PERMITTED lost on two routes (finding). The only identifier echoed is the caller's own path id in the 404, as on the label path."
+    },
+    {
+      "check": "7. No suppression, no weakened or skipped test, no lowered baseline",
+      "result": "PASS",
+      "proof": "No baseline, floor or pin file changed. ALSO_OWNED keeps an exact-equality assertion; the three event specs only add an empty access_grants fake. Cast and annotation notes are low. tsc exit 0 and eslint exit 0 on the changed files."
+    },
+    {
+      "check": "8. Nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "No profile, manifest, capability, role or flag file in the diff; admission is by signed enabled_operations ids, which do not name the new entry."
+    },
+    {
+      "check": "9. Migrations additive, row security, no stored row moved",
+      "result": "PASS",
+      "proof": "No file under supabase/ and no schema change in the diff."
+    },
+    {
+      "check": "10. Every changed file inside the Lane",
+      "result": "PASS",
+      "proof": "29 files: backend/src attendance, assessments, events, release-catalogue, two features files and the builder's report."
+    },
+    {
+      "check": "Join: gates [43] and [44]",
+      "result": "PASS",
+      "proof": "Applied-schema deps PASS (0/0/0); behavioural and cross-surface source proofs PASS."
+    },
+    {
+      "check": "Join: stands alone against origin/dev and module registration",
+      "result": "PASS",
+      "proof": "12 commits and 29 files over origin/dev (44978dfb4); merge base 42b87d95; dev is 22 commits ahead with no overlapping file and git merge-tree is clean. check-openapi-freshness compiles the app and passes; typecheck passes. No new module is added."
+    }
+  ],
+  "not_done": [
+    "No live, staging or hosted journey and no Docker: configured session open, commit, draft save and submit were not exercised as a grant-only teacher.",
+    "Every isolation proof runs against the builder's in-memory fake; its where-clause and relation-filter evaluation was read but not compared with PostgreSQL, and it does not model the assessments soft-delete proxy.",
+    "PostgreSQL-backed two-instance event specs, the full backend suite, the rest of ci-local-gates.sh and the canonical backend verification were not run; other gates may be stale beyond those listed. The merged tree with origin/dev was not built or tested.",
+    "SEC-F18 timing failure and the features check_specs exit reported by the builder were not re-run.",
+    "The builder's preexisting finding (labelled markable list keeps an ended assignment) and the portal GET /classes note were not verified."
+  ]
+}

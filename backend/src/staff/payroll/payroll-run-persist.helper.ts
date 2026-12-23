@@ -97,8 +97,8 @@ async function ensureRuleSet(
   const rs = run.ruleSet;
   const document = JSON.parse(JSON.stringify(rs)) as Prisma.InputJsonValue;
   const digest = payrollDigest(rs);
-  // NULL is a tenant-wide rule set, matched by an explicit IS NULL predicate.
-  const organizationId = rs.organizationId ?? null;
+  // D29-GRANTS: a school's request never writes a row the tenant shares.
+  const organizationId = run.organizationId;
   const found = await db.payroll_rule_sets.findFirst({
     where: {
       tenant_id: run.tenantId,

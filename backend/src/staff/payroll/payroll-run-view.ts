@@ -1,3 +1,4 @@
+import { payrollSecondFactor } from './payroll-capability.guard';
 import { ForbiddenException } from '@nestjs/common';
 import { PayrollMemberDto } from '../dto/payroll.dto';
 import { type RoleScopedRequest } from '../../auth/roles.guard';
@@ -75,5 +76,6 @@ export function actorFromRequest(
     principalId,
     organizationScope: req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
     stepUpAt: req.payrollStepUpAt ?? null,
+    secondFactorVerified: payrollSecondFactor(req),
   };
 }

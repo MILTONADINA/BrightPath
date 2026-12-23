@@ -96,6 +96,8 @@ export interface PayrollActor {
   organizationScope: ActorOrganizationScope;
   /** ISO time of the caller's latest re-authentication in this session (FR-032). */
   stepUpAt?: string | null;
+  /** The session proved a second factor with the provider. */
+  secondFactorVerified?: boolean;
 }
 
 /** Tenant plus the explicit leaf schools a read may touch (ADR-006). */

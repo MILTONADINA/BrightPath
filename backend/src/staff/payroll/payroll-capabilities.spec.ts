@@ -86,6 +86,7 @@ describe('OWNER-GRANT-001: payroll operations are capability-gated and deny by d
             ? [SCHOOL]
             : [],
         ),
+      capabilitiesAt: () => Promise.resolve([]),
     };
     const runs = {
       createRun: jest.fn((..._args: unknown[]) => ({ runId: 'run-1' })),
@@ -106,6 +107,7 @@ describe('OWNER-GRANT-001: payroll operations are capability-gated and deny by d
             useValue: {
               schoolsHolding: (i: SchoolsInput) =>
                 grantSource.schoolsHolding(i),
+              capabilitiesAt: () => Promise.resolve([]),
             },
           },
           { provide: PayrollRunService, useValue: runs },

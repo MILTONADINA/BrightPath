@@ -30,6 +30,7 @@ function guardHolding(schools: string[]) {
   } as unknown as Reflector;
   const grants: PayrollGrantSource = {
     schoolsHolding: jest.fn().mockResolvedValue(schools),
+    capabilitiesAt: jest.fn().mockResolvedValue([]),
   } as never;
   return new PayrollCapabilityGuard(reflector, grants);
 }

@@ -23,6 +23,17 @@ export function storedPayrollAuthority() {
           )
           .map(([school]) => school),
       ),
+    capabilitiesAt: ({ principalId, organizationId }) =>
+      Promise.resolve(
+        [...held]
+          .map((entry) => entry.split('|'))
+          .filter(
+            ([school, person]) =>
+              school === organizationId.toLowerCase() &&
+              person === principalId.toLowerCase(),
+          )
+          .map(([, , one]) => one),
+      ),
   };
   return {
     grants,

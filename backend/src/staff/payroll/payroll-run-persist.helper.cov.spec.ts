@@ -174,7 +174,8 @@ describe('writeRunState uncovered branches', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           tenant_id: 'tenant-a',
-          organization_id: null,
+          // D29-GRANTS: the run's school, never a tenant-shared row.
+          organization_id: 'org-1',
           provenance_ref: 'prov-1',
           rounding_policy: 'HALF_EVEN:2',
         }),

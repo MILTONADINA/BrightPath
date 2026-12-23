@@ -47,6 +47,7 @@ import { EmploymentRelationshipsLinkageController } from './employment-relations
 import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { PayrollRunAuthority } from './payroll/payroll-run-authority';
+import { StoredPayrollGrantSource } from './payroll/payroll-stored-grants';
 import { PayrollController } from './payroll.controller';
 import { PayrollPayslipController } from './payroll.payslip.controller';
 import { PayrollRecoveryController } from './payroll.recovery.controller';
@@ -71,7 +72,6 @@ import { PayrollProviderEvidenceService } from './payroll/payroll-provider-evide
 import { PayrollProviderEvidenceRepository } from './payroll/payroll-provider-evidence.repository';
 import { PayrollReconciliationController } from './payroll.reconciliation.controller';
 import {
-  DenyAllPayrollGrantSource,
   PAYROLL_GRANT_SOURCE,
   PayrollCapabilityGuard,
 } from './payroll/payroll-capability.guard';
@@ -163,7 +163,7 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
     { provide: PAYROLL_STEP_UP_READER, useClass: PrismaPayrollStepUpReader },
     PayrollPrincipalLimitGuard,
     PayrollCapabilityGuard,
-    { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
+    { provide: PAYROLL_GRANT_SOURCE, useClass: StoredPayrollGrantSource },
     {
       provide: PAYROLL_PRINCIPAL_COUNTER,
       inject: [PrismaService],

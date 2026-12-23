@@ -20,6 +20,7 @@ const { projectionFixtures, reviewed, requestFor, NOW, TENANT, SCHOOL } = requir
 const FILE = '20261222192000_governed_catalogue_publications.sql';
 const sibling = '10000000-0000-4000-8000-000000000007';
 const otherTenant = '10000000-0000-4000-8000-000000000008';
+const siblingLearner = '10000000-0000-4000-8000-000000000009';
 const jobIds = ['J091', 'J135', 'J138', 'J192', 'J193', 'J194', 'J195', 'J197'];
 
 function sqlPort(db) {
@@ -48,6 +49,10 @@ test('whole-chain production publication writes, history, denial, rollback and r
         ($2,'Other test institution','school','catalogue-other','KE')`, [TENANT, otherTenant]);
       await db.query(`INSERT INTO organizations(id, tenant_id, name, type) VALUES
         ($1,$2,'Test school','school'), ($3,$2,'Sibling school','school')`, [SCHOOL, TENANT, sibling]);
+      // The mapping fixtures' subjects: one learner of each school.
+      await db.query(`INSERT INTO students(id, tenant_id, organization_id, admission_number, first_name, last_name) VALUES
+        ('10000000-0000-4000-8000-000000000006',$1,$2,'ADM-1','Test','Learner'), ($3,$1,$4,'ADM-2','Sibling','Learner')`,
+        [TENANT, SCHOOL, siblingLearner, sibling]);
       await db.query(`INSERT INTO plan_definitions(name, tier, monthly_price, yearly_price) VALUES ('Reviewed test plan','test-tier',1,12)`);
     } finally { await db.exec('SET session_replication_role = origin'); }
     const receipts = [];
@@ -167,7 +172,12 @@ test('whole-chain production publication writes, history, denial, rollback and r
     const overlap = structuredClone(sources[6]);
     overlap.sourceRef = 'test-overlap'; overlap.projection.scope.organizationId = sibling;
     await prepare(overlap);
-    await assert.rejects(publish(overlap), code('23P01'));
+    await assert.rejects(publish(overlap), code('CATALOGUE_INTERNAL_RECORD_REQUIRED'));
+    const external = structuredClone(sources[6]);
+    external.sourceRef = 'test-overlap-external'; external.projection.scope.organizationId = sibling;
+    external.projection.internalId = siblingLearner; external.catalogueKey = `test-exchange:${siblingLearner}`;
+    await prepare(external);
+    await assert.rejects(publish(external), code('23P01'));
     const mapping = structuredClone(sources[6]);
     mapping.sourceVersion = 2; mapping.publicationVersion = 2; mapping.supersedesId = receipts[6].id;
     mapping.projection.effectiveFrom = '2027-01-01'; mapping.projection.effectiveTo = '2027-01-31';

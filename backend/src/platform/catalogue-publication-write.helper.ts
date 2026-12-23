@@ -1,9 +1,28 @@
 import { Prisma } from '@prisma/client';
 import type {
+  PublicationScope,
   PublicationTx,
   ReviewedPublication,
 } from './catalogue-publication.types';
 import { refusePublication } from './catalogue-publication-validation.helper';
+
+/** A mapping's subject is a student or staff record of the publishing school,
+ * the two record kinds an exchange submits. Another school's id and an unknown
+ * id answer alike. No foreign key covers `internal_id`. */
+async function requireSchoolSubject(
+  tx: PublicationTx,
+  scope: PublicationScope,
+  internalId: string,
+): Promise<void> {
+  const found = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+    SELECT id FROM public.students WHERE id = ${internalId}::uuid
+      AND tenant_id = ${scope.tenantId}::uuid AND organization_id = ${scope.organizationId}::uuid
+    UNION ALL
+    SELECT id FROM public.staff WHERE id = ${internalId}::uuid
+      AND tenant_id = ${scope.tenantId}::uuid AND organization_id = ${scope.organizationId}::uuid`);
+  if (found.length === 0)
+    refusePublication('CATALOGUE_INTERNAL_RECORD_REQUIRED');
+}
 
 /** Only INSERTs. Existing identities are never reconciled, relabelled or enabled. */
 export async function insertCatalogueProjection(
@@ -80,6 +99,7 @@ export async function insertCatalogueProjection(
           AND scope_key = 'platform' LIMIT 1`);
       if (published.length === 0)
         refusePublication('CATALOGUE_CONNECTION_PUBLICATION_REQUIRED');
+      await requireSchoolSubject(tx, p.scope, p.internalId);
       // The existing tenant/connection-wide exclusions remain the arbiter, including sibling schools.
       await tx.$executeRaw(Prisma.sql`
         INSERT INTO public.identifier_mappings(tenant_id, organization_id, connection, internal_id, external_id,

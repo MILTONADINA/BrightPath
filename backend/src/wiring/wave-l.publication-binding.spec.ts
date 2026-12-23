@@ -62,6 +62,33 @@ function visible(sql: Sql, stored: Stored): boolean {
   );
 }
 
+/** The fixture mapping's subject, and records it must never be confused with. */
+const LEARNER = '10000000-0000-4000-8000-000000000006';
+const STAFF_MEMBER = '40000000-0000-4000-8000-000000000001';
+const SIBLING_LEARNER = '40000000-0000-4000-8000-000000000002';
+const FOREIGN_LEARNER = '40000000-0000-4000-8000-000000000003';
+const RECORDS = [
+  ['students', LEARNER, TENANT, SCHOOL],
+  ['staff', STAFF_MEMBER, TENANT, SCHOOL],
+  ['students', SIBLING_LEARNER, TENANT, SIBLING],
+  ['students', FOREIGN_LEARNER, FOREIGN, SCHOOL],
+] as const;
+/** Each arm of the union, filtered by exactly the predicates it carries. */
+function subjects(sql: Sql): { id: string }[] {
+  return sql.text.split('UNION ALL').flatMap((text) => {
+    const arm = { text, values: sql.values };
+    return RECORDS.filter(
+      ([table, id, tenant, school]) =>
+        text.includes(`public.${table} `) &&
+        [
+          [bound(arm, 'id'), id],
+          [bound(arm, 'tenant_id'), tenant],
+          [bound(arm, 'organization_id'), school],
+        ].every(([asked, held]) => asked === undefined || asked === held),
+    ).map(([, id]) => ({ id }));
+  });
+}
+
 function catalogueDatabase() {
   const w = world();
   const sources = new Map<string, Stored>();
@@ -110,6 +137,8 @@ function catalogueDatabase() {
       return Promise.resolve(
         connections.has(String(v[0])) ? [{ id: 'connection' }] : [],
       );
+    if (sql.text.includes('FROM public.students'))
+      return Promise.resolve(subjects(sql));
     if (sql.text.includes('source_binding =')) return Promise.resolve([]);
     if (sql.text.includes('SELECT id, publication_version'))
       return Promise.resolve([]);
@@ -304,6 +333,37 @@ describe('wave l publication through the built module', () => {
     await reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON));
     await expect(author.publish(requestOf(draft))).rejects.toEqual(
       refused('CATALOGUE_CONNECTION_PUBLICATION_REQUIRED'),
+    );
+    expect(t.writes).toHaveLength(0);
+    expect(t.publications).toHaveLength(0);
+  });
+
+  async function reviewedMapping(internalId: string) {
+    const found = mapping();
+    const draft = draftOf(
+      found.family === 'identifier_mappings' ? { ...found, internalId } : found,
+    );
+    const author = await t.signedIn(AUTHOR_PERSON);
+    const reviewer = await t.signedIn(REVIEWER_PERSON);
+    await author.stageSource(AUTHOR_PERSON, draft);
+    await reviewer.decideSource(decisionOf(draft, REVIEWER_PERSON));
+    return () => author.publish(requestOf(draft));
+  }
+
+  it('publishes a mapping for a staff member of the publishing school', async () => {
+    const publish = await reviewedMapping(STAFF_MEMBER);
+    await expect(publish()).resolves.toMatchObject({ publication_version: 1 });
+    expect(t.writes).toHaveLength(1);
+  });
+
+  it.each([
+    ['no record', '40000000-0000-4000-8000-000000000099'],
+    ['a sibling school learner', SIBLING_LEARNER],
+    ["another tenant's learner", FOREIGN_LEARNER],
+  ])('refuses a mapping for %s', async (_name, internalId) => {
+    const publish = await reviewedMapping(internalId);
+    await expect(publish()).rejects.toEqual(
+      refused('CATALOGUE_INTERNAL_RECORD_REQUIRED'),
     );
     expect(t.writes).toHaveLength(0);
     expect(t.publications).toHaveLength(0);

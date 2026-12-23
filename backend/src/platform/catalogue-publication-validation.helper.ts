@@ -10,6 +10,8 @@ const REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
   CATALOGUE_NAMED_APPROVER_REQUIRED:
     'Not available until the institution invites and names a different approver for this family.',
   CATALOGUE_ACTOR_MISMATCH: 'You can act only as the signed-in person.',
+  CATALOGUE_INTERNAL_RECORD_REQUIRED:
+    'The mapping must name a student or staff record of this school.',
 };
 
 export function refusePublication(code: string): never {

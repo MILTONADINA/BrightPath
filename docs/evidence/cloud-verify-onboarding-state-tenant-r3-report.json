@@ -19,7 +19,7 @@
         "dev_e42243e27c": "Tests: 13 passed, 13 total"
       },
       "why_earlier_runs_missed_it": "The spec arrived with the dev merge and is not under the three directories FR-004.a lists under 'Verified by'. The merge leaves every piece file byte-identical to 6b940064c0; the conflict is semantic.",
-      "repair": "Not tried. Remove the pre-check at :50-61 so findMany goes through dev's wrapper. Change the piece's cases that expect an empty page for an out-of-scope cursor (onboarding-state-tenant.http.spec.ts, 'answers a cursor naming %s like an absent id', and the case after it) to expect 400, and give that spec's in-memory store applyCallerCursorScope, as the seven-routes spec does; without the wrapper a store pages from a foreign cursor. Check the cursor cases in onboarding-otp.service.spec.ts too. Then run the three spec files and type check."
+      "repair": "Not tried. Remove the pre-check at :50-61 so findMany goes through dev's wrapper. Change the piece's cases that expect an empty page for an out-of-scope cursor (onboarding-state-tenant.http.spec.ts, 'answers a cursor naming %s like an absent id', and the case after it) to expect 400, and give that spec's in-memory store applyCallerCursorScope, as the seven-routes spec does; without the wrapper a store pages from a foreign cursor. Check the cursor cases in onboarding-otp.service.spec.ts too. Decide in the same pass the no-tenant early return at :45, which also answers a caller cursor with 200 and an empty page (the seven-routes spec does not exercise it). Then run the three spec files and type check."
     }
   ],
   "criteria": [

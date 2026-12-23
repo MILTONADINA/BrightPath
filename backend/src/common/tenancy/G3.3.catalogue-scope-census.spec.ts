@@ -125,7 +125,10 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
 // School capability grants add their two: 122 -> 124 (measured).
-// FR-039 catalogues the markable-classes read: 124 -> 125 (measured).
+// FR-039 catalogues the markable-classes read: 124 -> 125 (measured). That
+// read is also the one added SchoolCapabilityGuard decision above. Ledger
+// BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+// supervisor ruling 2026-12-23, owner confirms before main.
 const CATALOGUED_TENANT_ROUTES = 125;
 
 const reflector = new Reflector();

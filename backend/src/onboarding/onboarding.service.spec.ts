@@ -763,9 +763,7 @@ describe('OnboardingService', () => {
             email: `${role}@example.com`,
             role,
           }),
-        ).rejects.toThrow(
-          'This role must be provisioned through its domain onboarding endpoint',
-        );
+        ).rejects.toThrow('Your role is not scoped to a tenant-wide grant');
         expect(
           mockPrismaService.user_invitations_v2.create,
         ).not.toHaveBeenCalled();
@@ -790,28 +788,21 @@ describe('OnboardingService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('allows a PLATFORM_ADMIN inviter minting an owner invitation', async () => {
+    it('refuses a platform_admin label filed in the tenant minting an owner invitation (INV-AUTHZ-350)', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
         { role: 'platform_admin' },
       ]);
+      mockPrismaService.user_invitations_v2.create.mockClear();
 
-      const result = await service.createInvitation('tenant-1', 'pa-1', {
-        email: 'owner@school.edu',
-        role: 'owner',
-      });
-
-      expect(result.success).toBe(true);
-      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
-      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            organization_id: null,
-          }),
+      await expect(
+        service.createInvitation('tenant-1', 'pa-1', {
+          email: 'owner@school.edu',
+          role: 'owner',
         }),
-      );
+      ).rejects.toThrow(ForbiddenException);
       expect(
-        mockPrismaService.user_invitations_v2.create.mock.calls[0][0].data,
-      ).not.toHaveProperty('school_id');
+        mockPrismaService.user_invitations_v2.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('allows an OWNER inviter minting an org_admin (governance) invitation', async () => {

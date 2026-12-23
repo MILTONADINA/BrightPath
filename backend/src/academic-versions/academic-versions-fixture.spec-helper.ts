@@ -51,6 +51,9 @@ export function prismaDouble(
     academic_resource_versions: model(),
     enrolment_memberships: model(),
     grade_levels: model(),
+    // The level check also reads the structure in force, on the school's date.
+    academic_level_structures: model(),
+    tenants: model(),
     staff: model(),
     $executeRaw: jest.fn().mockResolvedValue(1),
   };

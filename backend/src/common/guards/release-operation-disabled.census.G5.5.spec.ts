@@ -57,7 +57,7 @@ import {
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
-// The two school capability grant routes (issue route): 3244 -> 3246 (measured).
+// The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 const COMPILED_BINDINGS = 3246;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
@@ -82,8 +82,10 @@ const COMPILED_BINDINGS = 3246;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-// The two school capability grant routes are typed: 172 -> 174 (measured).
+// School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // FR-039 types the markable-classes read, not admitted: 174 -> 175 (measured).
+// Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+// supervisor ruling 2026-12-23, owner confirms before main.
 const TYPED_CATALOGUE_BINDINGS = 175;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [

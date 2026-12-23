@@ -4,6 +4,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/app_secure_storage.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/pull/drift_pull_page_sink.dart';
 import '../../../core/offline/pull/drift_pull_stores.dart';
 import '../../../core/offline/pull/journey_descriptor.dart';
 import '../../../core/offline/pull/lease_holder.dart';
@@ -11,6 +12,7 @@ import '../../../core/offline/pull/offline_profile_gate.dart';
 import '../../../core/offline/pull/pull_client.dart';
 import '../../../core/offline/pull/pull_page.dart';
 import '../../../core/offline/pull/pull_partition.dart';
+import '../../../core/offline/pull/pull_projection.dart';
 import '../../../core/offline/pull/pull_stores.dart';
 import '../../../core/offline/pull/rate_limit_deferral.dart';
 import '../../../core/offline/pull/retained_report_client.dart';
@@ -23,10 +25,20 @@ const offlinePreloadDatasetId = 'staff_offline_preload';
 final partitionFenceProvider =
     Provider<PartitionFence>((ref) => PartitionFence());
 
-/// Local projection for pulled/preloaded rows. Deny by default until an
-/// approved partition-keyed projection exists (open question in notes).
-final pullPageSinkProvider =
-    Provider<PullPageSink>((ref) => const DenyingPullPageSink());
+/// Which pulled tables and columns this device may keep, and how much. Empty
+/// until the owner approves datasets, so every pull is refused before a request
+/// is sent. Which data may be stored is not an engineering choice.
+final pullProjectionApprovalProvider = Provider<PullProjectionApproval>(
+  (ref) => const PullProjectionApproval.none(),
+);
+
+/// Local projection for pulled/preloaded rows, bounded by the approval.
+final pullPageSinkProvider = Provider<PullPageSink>(
+  (ref) => DriftPullPageSink(
+    ref.watch(appDatabaseProvider),
+    ref.watch(pullProjectionApprovalProvider),
+  ),
+);
 
 final pullCheckpointStoreProvider = Provider<PullCheckpointStore>(
   (ref) => DriftPullCheckpointStore(ref.watch(appDatabaseProvider)),
@@ -62,14 +74,39 @@ final activePreloadPartitionProvider = Provider<PullPartition?>((ref) {
   );
 });
 
+/// A session being re-hydrated for the same person, tenant and school, as on
+/// every token refresh: it is not a switch, so the copy stays (FR-003).
+bool _isRefreshOf(AuthState auth, PullPartition? held) =>
+    held != null &&
+    auth.status == AuthStatus.unknown &&
+    auth.user?.id == held.principalId &&
+    auth.tenantId == held.tenantId &&
+    auth.organizationId == held.schoolId;
+
+/// Holds the fence in the same tick a re-hydration starts, before it wipes or
+/// changes the school; the next activation releases it. A provider of its own,
+/// so that the listener outlives every rebuild of the sync below.
+final partitionFenceHoldProvider = Provider<void>((ref) {
+  final fence = ref.watch(partitionFenceProvider);
+  ref.listen(authProvider, (_, auth) {
+    if (auth.status == AuthStatus.unknown) fence.hold();
+  });
+});
+
 /// Applies the fence whenever the session partition changes: another owner
 /// purges, another school/profile locks (FR-003, FR-017).
 final partitionFenceSyncProvider = FutureProvider<PullPartition?>((ref) async {
   final next = ref.watch(activePreloadPartitionProvider);
+  // Watched because a refresh that ends without a session leaves the partition
+  // null, as it was while loading, and must still be acted on.
+  ref.watch(authProvider.select((auth) => auth.status));
+  ref.watch(partitionFenceHoldProvider);
   if (!ref.watch(offlineProfileGateProvider)) {
     ref.read(partitionFenceProvider).activate(null);
     return null;
   }
+  final held = ref.read(partitionFenceProvider).active;
+  if (next == null && _isRefreshOf(ref.read(authProvider), held)) return held;
   await switchActivePartition(
     fence: ref.read(partitionFenceProvider),
     next: next,

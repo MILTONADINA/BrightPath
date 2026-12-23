@@ -3080,6 +3080,11 @@ valid-looking but unscoped value. Public and system callers that legitimately
 have no tenant or actor MUST declare an honest optional type (`string |
 undefined`) instead of `''`. Optional non-identity inputs such as a search
 filter `q ?? ''` are outside this clause.
+A backup service or helper entry point that takes a tenant id MUST refuse a
+missing one (undefined, null or the empty string) itself with
+`requireTenantId`, before any database or provider call. A restore payload MUST
+name the caller's tenant: an absent `tenantId` field is refused like any other
+mismatch.
 
 **Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,
 `<expr> ||= ''`, the same with an empty template literal, or
@@ -3119,9 +3124,7 @@ helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
 delegation tests in `backend/src/common/request-identity.spec.ts`. The tenantless
 permission-check refusal for an admin naming another subject is covered by
-`backend/src/auth/auth.controller.spec.ts`.
-
-delegation tests in `backend/src/common/request-identity.spec.ts`. The grades
+`backend/src/auth/auth.controller.spec.ts`. The grades
 enrollment refusal for a caller with no tenant is proven by
 `backend/src/grades/grades-enrollments-tenancy.spec.ts`. Service-level
 refusal of a tenant-less caller on the subscription read path is covered by
@@ -3129,6 +3132,9 @@ refusal of a tenant-less caller on the subscription read path is covered by
 `backend/src/finance/finance-tenant-billing-refusal.spec.ts`.
 The dev self-assign refusal of a
 tenantless caller is covered by `backend/src/auth/auth-dev.controller.spec.ts`.
+The backup module's service-layer refusal and the refusal of an unnamed restore
+payload are covered by
+`backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts`.
 
 
 ---
@@ -3717,6 +3723,54 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 **Why:** SEC-089 / TT-R2-03: the consent routes omitted the actor's organization scope, accepted non-member ids, and updated arbitrary tenant settings by id. Service-role Prisma bypasses RLS, so the application predicates and subject guard are authoritative.
 
 **Enforced by:** `backend/src/gdpr/gdpr-consents-scope.SEC-089.spec.ts`, `backend/src/settings/tenant-settings-kind.SEC-089.spec.ts`, `backend/src/students/child-consent-policy.controller.spec.ts`, explicitly registered in `scripts/ci-local-gates.sh` (controller through real consent services with predicate-evaluating in-memory persistence; conditional SQL predicates evaluated by the repository SQL evaluator; guard-removal mutation proofs).
+
+### INV-TENANCY-099 — Every release-catalogue entry MUST have an executed authority scenario row
+
+**Applies to:** every entry of `RELEASE_CATALOGUE_ENTRIES`, whatever its
+position in the catalogue, its operation class or the kind of its authority.
+
+**Normative:** (dated 2026-12-23) Every catalogue entry MUST have exactly one row,
+keyed by its catalogue operation id, that executes the real class that decides
+the operation's authority (the route guard, or the in-handler check) over a
+test double that applies the predicates the backend sends. A row for an
+operation with a school-scoped principal MUST record the positive,
+sibling-school, foreign-tenant, impersonation and revocation answers; where an
+answer is not a refusal, the row MUST state the measured answer rather than omit
+the scenario. A scenario that has no meaning for the operation is replaced, not
+silently dropped, by the refusals of its real gate: platform (tenant-less)
+authority has no sibling school and records a principal without the grant; an
+operation without a principal (provider signature, invitation or ceremony-link
+capability) records the refusal of a missing, wrong, expired or revoked
+credential with no effect, and that no request field names the tenant; a
+disabled operation records the refusal of its guard and of its handler; a
+session's own-record read records the session guard's answers and that no other
+account's or tenant's record is returned. Where the production grant source grants nothing
+(OWNER-GRANT-001 open), the row MUST prove that refusal and MAY prove the
+positive path only through a test source bound to the decider's own port.
+Coverage MUST NOT depend on an entry's index, on the catalogue's size or on a
+half of it: a proof that is split across files MUST be split by a stable key. An
+entry without a row MUST fail by naming its operation id, and so MUST a row
+without an entry. The only entries outside this rule are the ids named in the
+proof's `NOT_PROVEN` set, each with its compiled guard list pinned and each a
+member of the proof's closed id list; that set MAY shrink and MUST NOT grow or
+swap a member. A source-text assertion is never a row
+(INV-VERIFY-024).
+
+**Falsified by:** adding a catalogue entry without a row and the proof staying
+green; an existing operation losing its proof because other entries were added;
+removing an operation's deciding guard or in-handler check without its row
+failing; a selection by index or by half; or a new id in `NOT_PROVEN`.
+
+**Why:** (added 2026-12-23) the G3.3 proof covered the first floor(N/2)
+entries. Each wave that added entries pulled older operations, with no row, into
+the proven half: eleven at N=200. The proof failed for operations the wave had
+not added, and the entries of the other half had no row at all.
+
+**Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh` runs
+`backend/src/common/tenancy/G3.3.first-half-operations.spec.ts` (the file keeps
+its historical name because the gate names it by path; it covers the whole
+catalogue). These are local guard-boundary proofs over test doubles, not release
+admission and not a canonical receipt.
 
 ### INV-SEC-185 — Backend message-link builders MUST have a current classified inventory
 
@@ -5570,6 +5624,39 @@ would bind the invitation to an account that does not hold the invited address.
 query inside each acceptance transaction and reject unconfirmed or mismatching
 addresses even when the token claim matches. Claim hints remain permitted only
 as pre-filters; the transaction's confirmed-address check is authoritative.
+
+### INV-AUTHZ-358 — Nobody MUST appoint themselves to a role that grants authority
+
+**Applies to:** backend.
+
+**Normative:** A write that appoints, nominates or records a person as
+supervisor, co-supervisor, examiner, reviewer, approver, or into any other role
+whose holder gains authority over other people or their records MUST refuse
+when that person is the caller, before any write, with
+`403 ACCESS.GRANT.SELF_ESCALATION`; where a feature requirement already names
+its own refusal code for that case (feature 77 FR-024:
+`RESEARCH.CONFLICT.OF_INTEREST`), that code stands. The appointer and the appointee MUST be
+compared as one canonical identity: every account the appointee's record links
+(for staff, `user_id` and `profile_id`), read inside the caller's tenant, and the
+session account, all lower-cased, so another spelling of an id is refused. A later edit that repeats a role already
+stored does not appoint it again, and MUST NOT rewrite or remove it. Moving a
+record that holds such a role to another subject (another student or enrolment)
+is a new appointment.
+
+**Falsified by:** a caller who is recorded in such a role by their own write; a
+refusal that an id in capital letters passes; an existing self-appointed record
+changed by an unrelated edit; an edit that moves the caller's own supervision to
+another student and succeeds.
+
+**Why:** an administrator, principal or head of department with a staff record
+could record themselves as the supervisor of any research project in their
+school (verifier follow-up F1, 2026-12-23), and so hold the supervisor's
+authority over that student with no second person.
+
+**Enforced by:**
+`backend/src/academic/research-projects.self-appointment.spec.ts` for research
+project records. Other writers of the same shape are separate pieces and are not
+yet proven by this clause.
 
 ## INV-CONTRACT — agreement between two surfaces
 
@@ -19164,6 +19251,98 @@ reads as complete while proving less.
 `backend/src/release-authority/production-mode-admission-census.spec.ts`
 (the same INV-AUTHZ-341/342 test), discovered by backend Jest.
 
+### INV-AUTHZ-343 — An operator control-plane page MUST NOT be admitted by an operation a school role holds
+
+**Applies to:** every `/platform-admin/` entry of
+`apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts`,
+the grant admission that reads it (`grantRouting.ts`, `useCapabilities.ts`,
+`RBACRoute.tsx`, `ProtectedRoute.tsx`) and controls that lead to an operator page —
+feature 41 FR-009 / FR-010, feature 30 FR-001 / FR-002.
+
+**Normative:** A grant binding of a `/platform-admin/` route MUST name an operation
+only a platform operator can hold: one the `platform_operator` list of
+`first-school-role.catalogue.ts` holds and no school-scoped role holds, or one of the
+operator's own route operations (`PLATFORM_ROUTE_OPERATION_IDS`, INV-AUTHZ-344). An
+operator page without such an operation MUST have no grant binding: the grant
+admission tests an operation id only, never a scope, so a shared id admits every
+school holder. The first-administrator invitation page
+(`/platform-admin/administrator-invitations`) MUST be bound to
+`identity.platform_administrator.invitation_issue`; no role label MUST open it, and a
+control that leads to it MUST be shown only while the projection admits that
+operation. A principal without a tenant MUST pass the portal's tenant and onboarding
+redirects for a `/platform-admin/` page that a ready, fresh projection admits, with
+or without a role label; an empty, loading, unavailable or stale projection MUST NOT
+pass them. A tenant-less principal that holds a role label MUST have its projection
+read, and routing MUST wait for it. While the projection is loading, unavailable,
+failed or stale, no operator page MUST mount by grant.
+
+**Known limits (recorded, not claimed):** other operator pages keep their legacy
+`platform_admin` route ownership. A grant-only operator still meets the tenant
+redirect on a page outside `/platform-admin/`, including `/dashboard`. The server,
+not the portal, refuses a call without a live grant.
+
+**Falsified by:** a `/platform-admin/` binding naming an operation a school role
+holds or a platform operator cannot hold; a school administrator's grant or a role
+label alone mounting the invitation page; a grant-only operator redirected to
+`/setup-required` from an operator page its projection admits; a tenant-less
+principal with an empty or unavailable projection passing that redirect; an operator
+page mounted by grant while the projection is loading, unavailable or stale.
+
+**Why:** commit `85a0dbd731` bound the operator's invitation page to
+`BP-INVITATION-ISSUE-001`, which opened it to every school administrator and to no
+operator. The CLI bootstrap writes an access grant and no role row, so the first
+operator has neither a tenant nor a label, and the tenant redirect stopped it before
+any route guard ran.
+
+**Enforced by:**
+`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`
+and
+`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx`,
+collected by portal Vitest.
+
+### INV-AUTHZ-344 — The platform projection MUST publish an operator route operation only from the release's own admission of that operation
+
+**Applies to:** `backend/src/ux-journeys/platform-operator-operations.helper.ts`,
+`verified-release-catalogue.adapter.ts`, `staging-release-catalogue.adapter.ts` and
+`backend/src/release-authority/release-authority-profile-read.service.ts`
+(`publicationOpens`) — OWNER-INVITE-002, feature 30 FR-001, feature 41 FR-009.
+
+**Normative:** An operator route operation (today only
+`identity.platform_administrator.invitation_issue`) MUST be published only when the
+ENABLED, cohort-free PUBLICATION signed profile, other than the boot baseline, lists
+the execution id `backend:<binding>` of that operation's release-catalogue entry. It
+MUST NOT be derived from a requirement id, including the
+`BP-INVITATION-ISSUE-001` it shares with the school invitation. It MUST appear only
+in the tenant-less platform projection, only for a principal with a live platform
+grant, and on the portal surface. It MUST be published even when no tenant or school
+profile is installed. A failed release read MUST publish nothing; a failed grant read
+MUST fail the request and publish nothing. Publication MUST admit nothing: the
+release gate and the handler's live grant check decide every request. The staging
+projection publishes no operator route operation.
+
+**Known limits (recorded, not claimed):** the read is the publication tier without a
+request (`profileOpensOperation`); dependencies, surface and fence are decided by
+the gate on the request. A runtime with no installed release authority (a local
+staging stack, plain development) therefore shows no entry to this page, although
+its server route admits the school requirement outside a release-restricted
+runtime.
+
+**Falsified by:** the operation published from a profile's requirement ids, to a
+tenant principal, without a live platform grant, from a STAGED, expired, cohort or
+boot-baseline manifest, or published while the gate would refuse the same publication
+tier; a release with an ENABLED publication profile listing it and no scoped profile
+publishing nothing.
+
+**Why:** the projection speaks requirement ids, and the operator's act shared one
+with the school act, so no id a platform operator alone holds named it and the
+operator could not reach the page that invites a school's first administrator.
+
+**Enforced by:**
+`backend/src/ux-journeys/platform-route-operations.INV-AUTHZ-344.spec.ts` and
+`backend/src/release-authority/signed-profile-opens.point10.spec.ts` (the
+publication-tier read refuses the boot-installed baseline and two ENABLED
+publication manifests), discovered by backend Jest.
+
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 
 **Applies to:** OWNER-INVITE-002 platform administrator invitations, Amendment 5
@@ -20164,9 +20343,12 @@ sent, queued, replayed or stored.
 ### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly
 
 **Applies to:** the operator's API driver
-(`deploy/selfhost/seed/first-school-onboarding.mjs`), the only client of
+(`deploy/selfhost/seed/first-school-onboarding.mjs`), a client of
 `BP-INVITATION-ISSUE-001` (POST `/platform/tenants/:tenantId/administrator-invitations`)
-in FIRST_SCHOOL_PORTAL_V1, which has no portal screen for it.
+in FIRST_SCHOOL_PORTAL_V1. The portal has a page for the same route
+(`/platform-admin/administrator-invitations`, INV-AUTHZ-343), which opens only while
+the release publishes the operator's own operation (INV-AUTHZ-344); this clause
+governs the driver.
 
 **Normative:** A refused issue (for example 404 `RELEASE.OPERATION.DISABLED`)
 or a lost response MUST end the driver with an explicit refusal before setup or
@@ -20178,9 +20360,9 @@ single-use elevation, and a replay without the one-time link MUST refuse.
 automatic retry; a retry with a different intent or body; a replay without the
 link treated as success.
 
-**Why:** `BP-GLOBAL-AC-005` for this row has no UI half in the profile (row 10
-has no portal caller); its degraded behavior lives in the operator's driver and
-the server's same-intent replay, and must be proven there.
+**Why:** `BP-GLOBAL-AC-005` for the operator's route was recorded against the
+driver, when row 10 had no operator screen; the driver's degraded behavior and the
+server's same-intent replay must be proven there.
 
 **Enforced by:** `deploy/selfhost/tests/first-school-onboarding.test.mjs` (gate `[71]` floor).
 

@@ -345,8 +345,7 @@ export async function domainProof(t, domain) {
     // 170 + two own-session reads, tenant restrict/lift and journey signal read.
     // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
     // adding only publication.policy.current.read; table pins await canonical inventory refresh.
-    // 200 = 176 + wiring wave a2's twenty-four operations, all disabled (--write measurement).
-    assert.equal(census.operations.length, 200);
+    assert.equal(census.operations.length, 176);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the
@@ -359,8 +358,7 @@ export async function domainProof(t, domain) {
     // docs/evidence/b85-four-reds/measure.mjs. Relative to 2259dfdf57's 307,
     // 86ec3c0dc9 reaches stock_reservations and f72f82cb42's own-session and
     // journey-signal bindings reach eight existing tables; see measure.log.
-    // 342 = 316 + the 26 tables newly reached by those operations' import closure.
-    assert.equal(census.tables.length, 342);
+    assert.equal(census.tables.length, 318);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

@@ -213,10 +213,11 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform (also for
 
 PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission.
 
-- **LG-1 Stored named grant** PROVISIONAL: a person holds a capability in a school only while the one shared reader (feature 30 FR-072) answers yes for that school: a live named grant of the capability, not delegable, in that leaf school, for a person who holds a live staff role grant there. A role label, an administrator role included, gives nothing.
+- **LG-1 Stored named grant** PROVISIONAL: except for the role-held acts of LG-5, a person holds a capability in a school only while the one shared reader (feature 30 FR-072) answers yes for that school: a live named grant of the capability, not delegable, in that leaf school, for a person who holds a live staff role grant there. A role label, an administrator role included, gives nothing.
 - **LG-2 Grantable only** PROVISIONAL: the reader answers only for ids in the closed school-capability catalogue, filled from the grantable rows of the provisional OWNER-GRANT-001 table. `locale.policy.read` has no holder and stays refused.
 - **LG-3 Scope** PROVISIONAL: the request's school scope is exactly the schools where the capability is held. A sibling school, another tenant, an ended or revoked grant and no grant are refused.
 - **LG-4 Actor** PROVISIONAL: the actor is the real signed-in person; an impersonated request is refused before any grant is read. A grant that requires a second factor admits only with that factor proven on the session.
+- **LG-5 Role-held acts** PROVISIONAL: superseding a level structure (`BP-ACADEMIC-LEVEL-001`) and superseding a subject (`BP-ACADEMIC-SUBJECT-001`) are held by the school administrator's current role grant at that school, as the first-school role catalogue gives it. No named grant is needed or read for these two acts.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 

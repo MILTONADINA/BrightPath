@@ -10,8 +10,14 @@
   "regenerate_once_per_batch": [
     "backend/operation-catalogue.json: node scripts/generate-operation-catalogue.mjs (24 new backend-http routes; until then check-release-catalogue reports 24 UNRECOGNIZED_BINDING and production-mode-admission-census reports 'missing build operation')",
     "backend/openapi.json: npm run swagger:export (24 routes, AnalyticsInsightResponseDto.source, academic_period_version_id, error registry rows including VALIDATION.UNPROCESSABLE)",
-    "TypeScript and Dart client projections",
-    "docs/security/inventories/crypto-inventory.json"
+    "TypeScript and Dart client projections: node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write",
+    "docs/security/inventories/crypto-inventory.json: node scripts/security-inventories.mjs --write"
+  ],
+  "names_that_could_collide_when_waves_meet": "the block copied into release-catalogue.entries.ts declares module constants without a wave prefix: DRAFTER_NEVER_APPROVES, NAMED_PUBLISHES, READ_ONLY (the rest are prefixed WAVE_A2_/waveA2)",
+  "unmeasured (the assertion was never reached; do not treat as measured)": [
+    "preflight_g3_4 census.operations.length +24",
+    "the production-mode admission matrix rows",
+    "the G3.3 decider counts, including LocalePolicyCapabilityGuard for the 5 legal-hold routes"
   ],
   "measure_and_move_after_regeneration": [
     "supabase/migrations/tests/preflight-g3-4.helper.mjs census pins: census.operations.length +24 (all three preflight_g3_4 proofs stop at the first route the committed inventory lacks); check the object counts against migration 20261223022000 (one unique key, two foreign keys, one function, two triggers)",
@@ -75,7 +81,7 @@
     ]
   },
   "decisions_to_confirm": [
-    "Requirement row of the schema-variant and core-subject operations: they name BP-INSTITUTION-MODEL-SEMANTICS-001 because rows BP-ACADEMIC-LEVEL-001 and BP-ACADEMIC-SUBJECT-001 are closed first-school sets (release-catalogue-rows15-22 OPEN-2); the feature 24 operation catalogue names LEVEL-001 for variants",
+    "OWNER: requirement row of the 4 schema-variant and 3 core-subject entries. Under BP-ACADEMIC-LEVEL-001 / BP-ACADEMIC-SUBJECT-001 release-catalogue-rows15-22 failed (OPEN-2: row has exactly its listed entries; + locale.schema_variant.draft, .publish and + academic.subject_catalogue.draft, .publish) because those are closed first-school rows. They name BP-INSTITUTION-MODEL-SEMANTICS-001 instead, whose text is about tertiary and TVET models not being coerced into school classes: a loose fit for variants and a poor one for the core-subject designation. locale-policy-operations.catalogue.ts still files variants under LEVEL-001",
     "Requirement row of the programme operations: BP-TERTIARY-PROGRAMME-VERSION-001 is the closest register row"
   ],
   "out_of_lane_wording": [

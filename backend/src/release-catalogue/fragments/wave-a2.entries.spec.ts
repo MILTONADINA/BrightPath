@@ -81,7 +81,12 @@ describe('wiring wave a2 release-catalogue entries', () => {
     for (const binding of mounted) {
       expect(
         decideCatalogueGate({ binding, index, admitted: new Set() }),
-      ).toMatchObject({ allow: false });
+      ).toMatchObject({
+        allow: false,
+        code: 'RELEASE.OPERATION.DISABLED',
+        // Listed and not admitted, which an unlisted binding would not answer.
+        reason: 'NOT_ADMITTED',
+      });
     }
   });
 });

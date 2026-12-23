@@ -164,7 +164,7 @@ String observationOutcomeMessage(ObservationSyncOutcome outcome) =>
         'Your device time is ahead of the school server. Correct the device '
             'time and record the observation again.',
       ObservationSyncOutcome.retry =>
-        'Saved on this device. It will be sent when the connection returns.',
+        'Saved on this device, not sent. Check Needs attention.',
       ObservationSyncOutcome.rejected =>
         'The observation was not accepted. Check the details and try again.',
     };

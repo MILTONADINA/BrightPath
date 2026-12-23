@@ -47,16 +47,18 @@ class ObservationSaveService {
   final bool Function() _isOnline;
   final OutboxEnqueue _enqueue;
   final OutboxSettle _complete;
+  final OutboxSettle _keep;
   final IdentityRead _tenantId;
   final IdentityRead _userId;
 
   ObservationSaveService(WidgetRef ref)
-    : _send = _sendFromRef(ref),
-      _isOnline = (() => ref.read(isOnlineProvider)),
-      _enqueue = ref.read(enqueueSyncProvider),
-      _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
-      _tenantId = (() => ref.read(authProvider).tenantId),
-      _userId = (() => ref.read(authProvider).user?.id);
+      : _send = _sendFromRef(ref),
+        _isOnline = (() => ref.read(isOnlineProvider)),
+        _enqueue = ref.read(enqueueSyncProvider),
+        _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
+        _keep = ((_) => ref.read(syncQueueProvider).settleCustody()),
+        _tenantId = (() => ref.read(authProvider).tenantId),
+        _userId = (() => ref.read(authProvider).user?.id);
 
   @visibleForTesting
   ObservationSaveService.withDeps({
@@ -66,22 +68,24 @@ class ObservationSaveService {
     required OutboxSettle complete,
     required IdentityRead tenantId,
     required IdentityRead userId,
-  }) : _send = send,
-       _isOnline = isOnline,
-       _enqueue = enqueue,
-       _complete = complete,
-       _tenantId = tenantId,
-       _userId = userId;
+    OutboxSettle? keep,
+  })  : _send = send,
+        _keep = keep ?? ((_) async {}),
+        _isOnline = isOnline,
+        _enqueue = enqueue,
+        _complete = complete,
+        _tenantId = tenantId,
+        _userId = userId;
 
   static SendObservation _sendFromRef(WidgetRef ref) => (op) {
-    final decoded = SecurityObservationOperation.decode(op);
-    final reachable = ref.read(securityBackendReachableProvider.notifier);
-    return reachable.track(
-      () => ref
-          .read(roundObservationApiProvider)
-          .recordObservation(decoded.roundId, decoded.body),
-    );
-  };
+        final decoded = SecurityObservationOperation.decode(op);
+        final reachable = ref.read(securityBackendReachableProvider.notifier);
+        return reachable.track(
+          () => ref
+              .read(roundObservationApiProvider)
+              .recordObservation(decoded.roundId, decoded.body),
+        );
+      };
 
   Future<ObservationSaveResult> record({
     required String roundId,
@@ -129,6 +133,7 @@ class ObservationSaveService {
       );
     }
     if (!_isOnline()) {
+      await _keep(op.id);
       return const ObservationSaveResult(ObservationSyncOutcome.retry);
     }
     ObservationSyncOutcome outcome;
@@ -137,7 +142,7 @@ class ObservationSaveService {
     } catch (error) {
       outcome = classifyObservationError(error);
     }
-    if (outcome != ObservationSyncOutcome.retry) await _complete(op.id);
+    await (outcome == ObservationSyncOutcome.retry ? _keep : _complete)(op.id);
     return ObservationSaveResult(outcome);
   }
 }

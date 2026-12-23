@@ -11,6 +11,7 @@ import '../offline/sync_queue.dart';
 import '../offline/sync_owner_scope.dart';
 import '../offline/sync_retry_policy.dart';
 import '../offline/sync_replay_scope.dart';
+import '../offline/sync_school_stamp.dart';
 import '../offline/sync_service.dart'
     show CurrentTenantIdProvider, CurrentUserIdProvider, syncQueueProvider;
 import 'file_upload_http.dart';
@@ -158,8 +159,9 @@ class FileUploadService {
       final message = _friendlyDioMessage(error);
       if (SyncRetryPolicy.isConnectivityError(error)) {
         await _syncQueue.touchAttempt(operation.id, message);
+        await _syncQueue.settleCustody();
         throw FileUploadOfflineException(
-          '$message. Upload queued for automatic retry.',
+          '$message. The file was not sent; it is saved on this device.',
         );
       }
       await _syncQueue.markFailed(operation.id, message);

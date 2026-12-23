@@ -246,6 +246,54 @@ abstract class SyncLocalizations {
   /// **'Downloading data to use offline is not available.'**
   String get syncPreloadUnavailable;
 
+  /// No description provided for @syncIncidentNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident not sent. It is saved on this phone only. If it is urgent, follow your school\'s emergency process.'**
+  String get syncIncidentNotSent;
+
+  /// No description provided for @syncUnmatchedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be matched to a school'**
+  String get syncUnmatchedHeading;
+
+  /// No description provided for @syncUnmatchedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'These changes were saved on this phone without a school, so BrightPath will not send them. Copy any you need before deleting it.'**
+  String get syncUnmatchedExplanation;
+
+  /// No description provided for @syncUnmatchedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change on this phone cannot be matched to a school.} other{{count} changes on this phone cannot be matched to a school.}}'**
+  String syncUnmatchedNotice(int count);
+
+  /// No description provided for @syncUnmatchedOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Needs attention'**
+  String get syncUnmatchedOpen;
+
+  /// No description provided for @syncUnmatchedDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this unsent change?'**
+  String get syncUnmatchedDeleteTitle;
+
+  /// No description provided for @syncUnmatchedDeleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: this permanently removes an unsent change from this device: {change}. This cannot be undone. Copy the details first if you may need them.'**
+  String syncUnmatchedDeleteWarning(String change);
+
+  /// No description provided for @syncUnmatchedDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The change was removed from this device.'**
+  String get syncUnmatchedDeleted;
+
   /// No description provided for @syncRepairNotThisSchool.
   ///
   /// In en, this message translates to:

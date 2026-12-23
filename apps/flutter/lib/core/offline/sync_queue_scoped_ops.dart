@@ -6,7 +6,7 @@ extension SyncQueueScopedOps on SyncQueueManager {
   /// when an inherited Retry-After keeps it durably pending for later replay,
   /// so a background drain can never race a foreground byte transfer.
   Future<bool> enqueueClaimed(SyncOperation operation) async {
-    final stamped = await captureGenerationOf(operation);
+    final stamped = await boundAtCreation(operation);
     final now = DateTime.now().millisecondsSinceEpoch;
     return _mutate((q) {
       SyncQueueMutations.enqueue(
@@ -24,7 +24,7 @@ extension SyncQueueScopedOps on SyncQueueManager {
   Future<void> enqueueBatch(List<SyncOperation> operations) async {
     if (operations.isEmpty) return;
     final stamped = [
-      for (final operation in operations) await captureGenerationOf(operation),
+      for (final operation in operations) await boundAtCreation(operation),
     ];
     await _mutate(
       (q) => SyncQueueMutations.enqueueBatch(

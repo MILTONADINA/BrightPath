@@ -8,8 +8,7 @@ import '../../../core/offline/sync_retry_policy.dart';
 abstract final class TransportCopy {
   static const headcountPrompt =
       'Check the children on board yourself. This app does not replace your headcount.';
-  static const savedOnDevice =
-      'Saved on this device. We will confirm when you are online.';
+  static const savedOnDevice = 'Saved on this device. It has not been sent.';
   static const handoverUnconfirmed =
       "We could not confirm this handover. Follow your school's procedure now.";
   static const notConfirmedManual =
@@ -86,8 +85,7 @@ TransportFailure classifyTransportFailure(Object error) {
   }
   if (error is DioException && !SyncRetryPolicy.isConnectivityError(error)) {
     final status = error.response?.statusCode;
-    final definite =
-        code != null &&
+    final definite = code != null &&
         !code.startsWith('SYNC.') &&
         (status == 400 || status == 404 || status == 409 || status == 422);
     if (definite) return TransportFailure(TransportFailureKind.rejected, code);

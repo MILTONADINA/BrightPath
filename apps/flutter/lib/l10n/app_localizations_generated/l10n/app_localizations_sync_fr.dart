@@ -118,6 +118,42 @@ class SyncLocalizationsFr extends SyncLocalizations {
       'Downloading data to use offline is not available.';
 
   @override
+  String get syncIncidentNotSent =>
+      'Incident not sent. It is saved on this phone only. If it is urgent, follow your school\'s emergency process.';
+
+  @override
+  String get syncUnmatchedHeading => 'Cannot be matched to a school';
+
+  @override
+  String get syncUnmatchedExplanation =>
+      'These changes were saved on this phone without a school, so BrightPath will not send them. Copy any you need before deleting it.';
+
+  @override
+  String syncUnmatchedNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes on this phone cannot be matched to a school.',
+      one: '1 change on this phone cannot be matched to a school.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncUnmatchedOpen => 'Open Needs attention';
+
+  @override
+  String get syncUnmatchedDeleteTitle => 'Delete this unsent change?';
+
+  @override
+  String syncUnmatchedDeleteWarning(String change) {
+    return 'Warning: this permanently removes an unsent change from this device: $change. This cannot be undone. Copy the details first if you may need them.';
+  }
+
+  @override
+  String get syncUnmatchedDeleted => 'The change was removed from this device.';
+
+  @override
   String syncRepairNotThisSchool(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

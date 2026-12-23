@@ -27,13 +27,18 @@ extension _FileUploadServiceEnqueue on FileUploadService {
       } else {
         await _syncQueue.enqueue(operation);
       }
+    } on SyncSchoolUnconfirmed catch (error) {
+      await _outbox.deleteIfOwned(staged.path);
+      throw FileUploadException(error.message);
     } catch (_) {
       await _outbox.deleteIfOwned(staged.path);
       rethrow;
     }
     if (deferred) {
+      await _syncQueue.settleCustody();
       throw const FileUploadOfflineException(
-        'Upload paused by a server rate limit — queued for automatic retry.',
+        'Upload paused by a server rate limit. The file was not sent; it is '
+        'saved on this device.',
       );
     }
     return operation;

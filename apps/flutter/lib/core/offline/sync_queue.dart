@@ -12,6 +12,7 @@ import 'sync_queue_mutations.dart';
 import 'sync_queue_persistence.dart';
 import 'sync_queue_state_mutations.dart';
 import 'sync_rate_limit_mutations.dart';
+import 'sync_school_stamp.dart';
 
 // Re-export the SyncOperation types so callers importing sync_queue.dart do not
 // need to update their imports to reach them.
@@ -128,21 +129,10 @@ class SyncQueueManager extends ChangeNotifier {
     return result;
   }
 
-  /// ADR-012 F7: record the session generation at enqueue, from the custody
-  /// entry. Every enqueue path goes through this, so a queued intent always
-  /// carries the generation it was captured under. A generation that cannot be
-  /// read stays empty, which the drain treats as unprovable (fail closed).
-  Future<SyncOperation> captureGenerationOf(SyncOperation operation) async {
-    if (operation.captureGeneration.isNotEmpty) return operation;
-    final generation = await _currentGeneration();
-    if (generation == null || generation.isEmpty) return operation;
-    return operation.copyWith(captureGeneration: generation);
-  }
-
   Future<void> enqueue(SyncOperation operation) async {
     // Dedup / capacity-guard logic lives in SyncQueueMutations; it runs against
     // the freshly re-loaded queue so cross-isolate merges are preserved.
-    final stamped = await captureGenerationOf(operation);
+    final stamped = await boundAtCreation(operation);
     await _mutate(
       (q) => SyncQueueMutations.enqueue(
         q,

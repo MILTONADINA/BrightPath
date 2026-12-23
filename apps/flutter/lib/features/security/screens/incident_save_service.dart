@@ -9,6 +9,7 @@ import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_actions.dart';
 import '../../../core/offline/sync_replay_scope.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../l10n/sync/sync_l10n.dart';
 import '../providers/security_providers.dart';
 import 'incident_payload_validator.dart';
 import 'security_outbox_failure.dart';
@@ -37,6 +38,7 @@ class IncidentSaveService {
   final SyncOwnerScope Function() _owner;
   final IncidentComplete _complete;
   final IncidentComplete _commit;
+  final IncidentComplete _keep;
 
   IncidentSaveService(WidgetRef ref)
       : _create = ref.read(securityApiProvider).createIncident,
@@ -50,6 +52,7 @@ class IncidentSaveService {
             )),
         _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
         _commit = ((id) => ref.read(syncQueueProvider).markCommitted(id)),
+        _keep = ((_) => ref.read(syncQueueProvider).settleCustody()),
         _owner = (() {
           final auth = ref.read(authProvider);
           return SyncOwnerScope.require(
@@ -66,7 +69,9 @@ class IncidentSaveService {
     required SyncOwnerScope Function() owner,
     IncidentComplete? complete,
     IncidentComplete? commit,
-  })  : _create = create,
+    IncidentComplete? keep,
+  })  : _keep = keep ?? ((_) async {}),
+        _create = create,
         _isOnline = isOnline,
         _enqueue = enqueue,
         _owner = owner,
@@ -117,6 +122,7 @@ class IncidentSaveService {
       return const IncidentSaveResult(success: true);
     } catch (error) {
       if (retainSecurityOutboxAfter(error)) {
+        await _keep(operation.id);
         return const IncidentSaveResult(success: true, savedOffline: true);
       }
       await _complete(operation.id);
@@ -135,7 +141,7 @@ void showIncidentSaveSnackBar(
   if (!context.mounted) return;
   final text = switch (result) {
     IncidentSaveResult(success: true, savedOffline: true) =>
-      'Incident saved offline — will sync when connected',
+      context.syncL10n.syncIncidentNotSent,
     IncidentSaveResult(success: true) => 'Incident reported',
     _ => 'Failed to report incident: ${result.errorMessage}',
   };

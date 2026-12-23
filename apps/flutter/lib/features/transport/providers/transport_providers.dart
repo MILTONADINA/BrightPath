@@ -19,8 +19,8 @@ final transportApiProvider = Provider<TransportApi>(
 
 final transportTodayTripsProvider =
     FutureProvider.autoDispose<List<TransportTodayTrip>>(
-      (ref) => ref.read(transportApiProvider).fetchTodayTrips(),
-    );
+  (ref) => ref.read(transportApiProvider).fetchTodayTrips(),
+);
 
 bool _isTransportCapture(SyncOperation operation) =>
     operation.table == 'messages' &&
@@ -31,37 +31,34 @@ bool _isTransportCapture(SyncOperation operation) =>
 /// already committed leave the device's pending list.
 final transportManifestProvider = FutureProvider.autoDispose
     .family<TransportManifest, String>((ref, tripId) async {
-      final manifest = await ref
-          .read(transportApiProvider)
-          .fetchManifest(tripId);
-      await acknowledgeCommittedWhere(
-        ref.read(syncQueueProvider),
-        (operation) =>
-            _isTransportCapture(operation) &&
-            operation.data['trip_id'] == tripId,
-      );
-      return manifest;
-    });
+  final manifest = await ref.read(transportApiProvider).fetchManifest(tripId);
+  await acknowledgeCommittedWhere(
+    ref.read(syncQueueProvider),
+    (operation) =>
+        _isTransportCapture(operation) && operation.data['trip_id'] == tripId,
+  );
+  return manifest;
+});
 
 /// Captures held on this device and not yet confirmed by the server, for the
 /// signed-in owner only. They are shown as "saved on this device", never as a
 /// custody change.
 final transportQueuedCapturesProvider =
     Provider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      ref.watch(syncStateProvider);
-      final auth = ref.read(authProvider);
-      return [
-        for (final operation in ownedQueuedCreates(
-          ref.read(syncQueueProvider),
-          table: 'messages',
-          tenantId: auth.tenantId,
-          userId: auth.user?.id,
-        ))
-          if (operation.status != SyncStatus.committed &&
-              _isTransportCapture(operation))
-            operation.data,
-      ];
-    });
+  ref.watch(syncStateProvider);
+  final auth = ref.read(authProvider);
+  return [
+    for (final operation in ownedQueuedCreates(
+      ref.read(syncQueueProvider),
+      table: 'messages',
+      tenantId: auth.tenantId,
+      userId: auth.user?.id,
+    ))
+      if (operation.status != SyncStatus.committed &&
+          _isTransportCapture(operation))
+        operation.data,
+  ];
+});
 
 final transportCaptureServiceProvider = Provider<TransportCaptureService>(
   (ref) => TransportCaptureService(
@@ -70,6 +67,7 @@ final transportCaptureServiceProvider = Provider<TransportCaptureService>(
     enqueue: (operation) => ref.read(syncQueueProvider).enqueue(operation),
     complete: (id) => ref.read(syncQueueProvider).markCompleted(id),
     commit: (id) => ref.read(syncQueueProvider).markCommitted(id),
+    keep: (_) => ref.read(syncQueueProvider).settleCustody(),
     owner: () {
       final auth = ref.read(authProvider);
       return SyncOwnerScope.require(

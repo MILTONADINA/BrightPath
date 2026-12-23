@@ -335,3 +335,21 @@ Source: `docs/evidence/cloud-verify-billing-periods-r2-report.json` (findings F1
 | R-AC11 | BILL-R11 | F14 | billing-period-repair.spec.ts, billing-repair.repo-contract.test.ts |
 
 Not decided here (money rules, left as built): F1 (price and end of a first period that starts inside or between terms), F4 (which count and price an early payer pays), F6 (per-school or per-tenant accounts), F9 and F10 (allocation of payments across unpaid periods). Options are in `docs/evidence/cloud-billing-periods-r2-fix1-report.json`.
+
+## Repair round 2 after re-verification (FIX verdict on 889e1de127)
+
+Source: `docs/evidence/cloud-verify-auto-billing-periods-r2-fix1-report.json` on
+`origin/feature/cloud-verify-auto-billing-periods-r2-fix1-20261222`. Nothing below admits, enables or activates anything.
+
+### Clause (written before the code; the owning spec `features/feature-93-workflow-account-release-recovery.md` is outside this lane)
+
+- **BILL-R12 (under FR-008, FR-012; narrows BILL-R1).** A settled collection intent that holds no provider reference (none, or blank: it was settled by hand) is not proof that a verified charge is a second one. The first verified exact charge for that period MUST be recorded as the period's payment, marked that canonical collection held no reference. A different charge afterwards MUST be recorded as excess, also when it arrives while the first is still being applied. Only a settled intent counts: otherwise nothing is recorded as paid and the attempt is refused `BILLING_SETTLEMENT_UNCONFIRMED`.
+
+Residual, not closed by this clause: a hand settlement made with other money (for example a bank transfer) and a later provider charge for the same period cannot be told apart. The marker on the paid event is the only trace, and nothing reads it yet.
+
+| Criterion | Behaviour | Test file |
+|---|---|---|
+| R-AC12a | hand settlement with no or blank reference, then the verified charge: paid once, no excess, full access after the grace | billing-canonical-handoff.spec.ts, billing-repair.repo-contract.test.ts |
+| R-AC12b | a different charge afterwards is excess | billing-canonical-handoff.spec.ts, billing-repair.repo-contract.test.ts |
+| R-AC12c | two charges at once with no held reference: one pays, the other is kept as excess | billing-canonical-handoff.spec.ts |
+| R-AC12d | an intent that is not settled records no payment | billing-canonical-handoff.spec.ts |

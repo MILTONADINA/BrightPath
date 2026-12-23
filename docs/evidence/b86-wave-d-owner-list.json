@@ -1,128 +1,149 @@
 {
   "wave": "d",
+  "round": 2,
   "nothing_here_enables_admits_or_activates_an_operation": true,
-  "deploy_order": "Apply the wave's migrations BEFORE this backend serves. Every principal grant issue, reinstatement, role grant and invitation acceptance now reads the duty-rule tables of supabase/migrations/20261222234500.",
-  "app_module_imports": [
-    { "module": "DutyConflictsModule", "path": "./auth/duty-conflicts/duty-conflicts.module" },
-    { "module": "ReleaseEvidenceModule", "path": "./security/release-evidence/release-evidence.module" },
-    { "module": "CommAudienceModule", "path": "./communication/audiences/comm-audience.module" },
-    { "module": "CommQuietHoursPolicyModule", "path": "./communication/quiet-hours-policy/comm-quiet-hours-policy.module" },
-    { "module": "ApproverGrantsModule", "path": "./approver-grants/approver-grants.module", "note": "owner of the approver-grants branch; the three modules above that need it already import it" }
+  "deploy_order": "Apply the wave's migrations BEFORE this backend serves. Every principal grant issue, reinstatement, role grant and invitation acceptance reads the duty-rule tables of supabase/migrations/20261222234500; before it is applied those writes answer 503 SERVICE_UNAVAILABLE and write nothing.",
+  "wired_by_the_wave": {
+    "aggregate_module": "backend/src/wiring/wave-d.wiring.module.ts",
+    "catalogue_fragment": "backend/src/release-catalogue/fragments/wave-d.entries.ts (26 rows, listed and admitted by no manifest)",
+    "connecting_lines_commit": "wiring(wave-d): connecting lines (backend/src/app.module.ts: one import and one element; backend/src/release-catalogue/release-catalogue.entries.ts: one spread and the rows, which cannot be imported because the release checks evaluate that file alone)",
+    "error_codes": "registered in round 1; nothing further"
+  },
+  "regenerate_once_per_batch_first": [
+    "backend/operation-catalogue.json: node scripts/generate-operation-catalogue.mjs",
+    "backend/openapi.json: cd backend && npm run swagger:export",
+    "client projections from the regenerated openapi.json",
+    "docs/security/inventories: node scripts/security-inventories.mjs --write (crypto-inventory.json is stale)"
   ],
-  "already_imported": ["CohortProfilesModule"],
-  "catalogue_entries_to_add_disabled": [
-    { "branch": "auth-duty-conflicts", "method": "GET", "path": "/api/v1/access/duty-rules/platform/drafts" },
-    { "branch": "auth-duty-conflicts", "method": "POST", "path": "/api/v1/access/duty-rules/platform/drafts" },
-    { "branch": "auth-duty-conflicts", "method": "POST", "path": "/api/v1/access/duty-rules/platform/drafts/:id/approvals" },
-    { "branch": "auth-duty-conflicts", "method": "POST", "path": "/api/v1/access/duty-rules/platform/drafts/:id/publications" },
-    { "branch": "auth-duty-conflicts", "method": "GET", "path": "/api/v1/access/duty-rules/school/drafts" },
-    { "branch": "auth-duty-conflicts", "method": "POST", "path": "/api/v1/access/duty-rules/school/drafts" },
-    { "branch": "auth-duty-conflicts", "method": "POST", "path": "/api/v1/access/duty-rules/school/drafts/:id/approvals" },
-    { "branch": "auth-duty-conflicts", "method": "POST", "path": "/api/v1/access/duty-rules/school/drafts/:id/publications" },
-    { "branch": "auth-release-evidence", "method": "POST", "path": "/api/v1/security/release-evidence" },
-    { "branch": "nb-cohort-profiles", "method": "POST", "path": "/api/v1/profile/cells/drafts" },
-    { "branch": "nb-cohort-profiles", "method": "POST", "path": "/api/v1/profile/cells/drafts/:draftId/publication" },
-    { "branch": "nb-cohort-profiles", "method": "GET", "path": "/api/v1/profile/cells/drafts" },
-    { "branch": "nb-cohort-profiles", "method": "GET", "path": "/api/v1/profile/cells/publications" },
-    { "branch": "nb-cohort-profiles", "method": "POST", "path": "/api/v1/control/cohort-memberships/drafts" },
-    { "branch": "nb-cohort-profiles", "method": "POST", "path": "/api/v1/control/cohort-memberships/drafts/:draftId/publication" },
-    { "branch": "nb-cohort-profiles", "method": "GET", "path": "/api/v1/control/cohort-memberships/drafts" },
-    { "branch": "nb-cohort-profiles", "method": "GET", "path": "/api/v1/control/cohort-memberships/versions" },
-    { "branch": "nb-comm-audiences", "method": "POST", "path": "/api/v1/communication/audiences/drafts" },
-    { "branch": "nb-comm-audiences", "method": "POST", "path": "/api/v1/communication/audiences/drafts/:id/publish" },
-    { "branch": "nb-comm-audiences", "method": "GET", "path": "/api/v1/communication/audiences/drafts" },
-    { "branch": "nb-comm-audiences", "method": "GET", "path": "/api/v1/communication/audiences/drafts/:id/members" },
-    { "branch": "nb-comm-audiences", "method": "GET", "path": "/api/v1/communication/audiences" },
-    { "branch": "nb-comm-audiences", "method": "POST", "path": "/api/v1/communication/quiet-hours-policies/drafts" },
-    { "branch": "nb-comm-audiences", "method": "POST", "path": "/api/v1/communication/quiet-hours-policies/drafts/:id/sign" },
-    { "branch": "nb-comm-audiences", "method": "GET", "path": "/api/v1/communication/quiet-hours-policies/drafts" },
-    { "branch": "nb-comm-audiences", "method": "GET", "path": "/api/v1/communication/quiet-hours-policies" }
+  "red_until_regenerated": [
+    "backend/src/common/validation/openapi-projected-response.spec.ts (1 test)",
+    "backend/src/common/validation/G3.6.release-route-validation-census.spec.ts (1 test: reads openapi.json and operation-catalogue.json; 26 bindings unresolved)",
+    "backend/src/release-authority/production-mode-admission-census.spec.ts (3 tests: 'missing build operation access.duty_rules.platform.approve'). After regeneration its committed classification matrix also needs the 26 rows; not measured here",
+    "scripts/check-release-catalogue.mjs without --inventory (26 UNRECOGNIZED_BINDING) and scripts/check-release-catalogue-unmapped.test.mjs (2 of 10). With a freshly generated inventory the check reports failures=0"
+  ],
+  "pins_and_censuses_to_move": [
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "change": "add these 26 id to binding pairs to PINNED",
+      "lines": [
+        "'access.duty_rules.platform.draft_list': 'GET /api/v1/access/duty-rules/platform/drafts'",
+        "'access.duty_rules.platform.draft': 'POST /api/v1/access/duty-rules/platform/drafts'",
+        "'access.duty_rules.platform.approve': 'POST /api/v1/access/duty-rules/platform/drafts/:id/approvals'",
+        "'access.duty_rules.platform.publish': 'POST /api/v1/access/duty-rules/platform/drafts/:id/publications'",
+        "'access.duty_rules.school.draft_list': 'GET /api/v1/access/duty-rules/school/drafts'",
+        "'access.duty_rules.school.draft': 'POST /api/v1/access/duty-rules/school/drafts'",
+        "'access.duty_rules.school.approve': 'POST /api/v1/access/duty-rules/school/drafts/:id/approvals'",
+        "'access.duty_rules.school.publish': 'POST /api/v1/access/duty-rules/school/drafts/:id/publications'",
+        "'security.release_evidence.record': 'POST /api/v1/security/release-evidence'",
+        "'profile.cells.draft': 'POST /api/v1/profile/cells/drafts'",
+        "'profile.cells.publish': 'POST /api/v1/profile/cells/drafts/:draftId/publication'",
+        "'profile.cells.draft_list': 'GET /api/v1/profile/cells/drafts'",
+        "'profile.cells.publication_list': 'GET /api/v1/profile/cells/publications'",
+        "'release.cohort_membership.draft': 'POST /api/v1/control/cohort-memberships/drafts'",
+        "'release.cohort_membership.publish': 'POST /api/v1/control/cohort-memberships/drafts/:draftId/publication'",
+        "'release.cohort_membership.draft_list': 'GET /api/v1/control/cohort-memberships/drafts'",
+        "'release.cohort_membership.version_list': 'GET /api/v1/control/cohort-memberships/versions'",
+        "'communication.audience.draft': 'POST /api/v1/communication/audiences/drafts'",
+        "'communication.audience.publish': 'POST /api/v1/communication/audiences/drafts/:id/publish'",
+        "'communication.audience.draft_list': 'GET /api/v1/communication/audiences/drafts'",
+        "'communication.audience.draft_member_list': 'GET /api/v1/communication/audiences/drafts/:id/members'",
+        "'communication.audience.list': 'GET /api/v1/communication/audiences'",
+        "'communication.quiet_hours.draft': 'POST /api/v1/communication/quiet-hours-policies/drafts'",
+        "'communication.quiet_hours.sign': 'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign'",
+        "'communication.quiet_hours.draft_list': 'GET /api/v1/communication/quiet-hours-policies/drafts'",
+        "'communication.quiet_hours.list': 'GET /api/v1/communication/quiet-hours-policies'"
+      ]
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "change": "compiled bindings 3241 to 3267; typed catalogue bindings 169 to 195 (deferred 164 to 190); emergency-disable denials 3236 to 3262. Measured on this wave alone"
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "change": "classify the 26 new ids",
+      "two_actor_proposed": {
+        "access.duty_rules.{platform,school}.{approve,publish}": "src/auth/duty-conflicts/duty-rules.service.spec.ts",
+        "profile.cells.publish": "src/cohort-profiles/profile-cell-lifecycle.spec.ts",
+        "release.cohort_membership.publish": "src/cohort-profiles/cohort-membership-lifecycle.spec.ts",
+        "communication.audience.publish": "src/communication/audiences/comm-audience.service.spec.ts",
+        "communication.quiet_hours.sign": "src/communication/quiet-hours-policy/comm-quiet-hours-policy.service.spec.ts"
+      },
+      "single_actor_proposed": "the other 18"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "change": "the catalogue grew from 176 to 202, so 12 existing ids now fall in the first half and need their authority rows; no wave d row is among them. The partition moves with every wave, so measure once on the joined batch",
+      "ids": [
+        "finance.provider.callback",
+        "publication.grade.published.read",
+        "publication.grade.history.read",
+        "publication.grade.draft.cohort.read",
+        "enrolment.batch.options.read",
+        "platform.tenant.subscription_activate",
+        "platform.tenant.activation_offers_read",
+        "identity.platform_administrator.invitation_issue",
+        "auth.bff.setup_complete",
+        "identity.invitation.issue",
+        "identity.invitation.revoke",
+        "identity.invitation.reissue"
+      ]
+    }
+  ],
+  "decisions_for_the_coordinator": [
+    "The 26 rows carry no deny_only marker (it means the retained release.control.* receipts: us-39.3, G5.5 and the production census rely on that). So ReleaseOperationGuard defers for them and ReleaseAdmissionGuard alone refuses, as for every listed row no manifest admits",
+    "The 8 duty-rule rows carry BP-BLUEPRINT-0420-001 (feature 82 authorization). FR-015 to FR-019 name no BP id, and BP-GRANT-ISSUE-001 is on list A, which would make rule authoring a first-release operation"
   ],
   "allowlist_tables": [
     {
       "file": "scripts/migration-rls-control-plane-allowlist.json",
+      "check": "node scripts/check-migration-rls.mjs: unclassified-no-tenant-id",
       "tables": [
         "access_duty_platform_rule_drafts",
         "access_duty_platform_rule_approvals",
         "access_duty_platform_rule_publications",
-        "the two cell tables of supabase/migrations/20261222235500_08_profile_cell_lifecycle.sql"
+        "profile_cell_drafts",
+        "profile_cell_publications"
       ]
     },
     {
       "file": "scripts/migration-review-declarations.json",
-      "tables": ["the two cell tables of 20261222235500"]
+      "tables": ["profile_cell_drafts", "profile_cell_publications"]
     }
   ],
-  "persistence_contract_registrations": [
-    "backend/src/common/domain-persistence-contract/: reviewed CONTROL_PLANE contract for the three access_duty_platform_rule_* tables",
-    "backend/src/common/domain-persistence-contract/: independently reviewed CONTROL_PLANE contract for both cell tables (FR-014)"
-  ],
-  "json_column_registrations": [
-    "access_duty_platform_rule_drafts.pairs",
-    "access_duty_school_rule_drafts.pairs",
-    "profile_cell_drafts.cells"
-  ],
-  "authority_field_declarations_owed": {
-    "file": "backend/src/common/validation/authority-field-denylist.ts",
-    "why": "src/common/validation/dto-invariants.spec.ts is red without them. This wave was authorised for the four duty-rule declarations only.",
-    "properties": [
-      "cohort-profiles/dto/cohort-profiles-membership.dto.ts::CohortProfilesMembershipDraftDto.tenant_id",
-      "cohort-profiles/dto/cohort-profiles-membership.dto.ts::CohortProfilesMembershipListQueryDto.tenant_id",
-      "cohort-profiles/dto/cohort-profiles-membership.dto.ts::CohortProfilesMembershipPublishDto.tenant_id",
-      "communication/audiences/dto/comm-audience.dto.ts::CommAudienceListQueryDto.organization_id",
-      "communication/audiences/dto/comm-audience.dto.ts::DraftCommAudienceDto.organization_id",
-      "communication/audiences/dto/comm-audience.dto.ts::PublishCommAudienceDto.organization_id",
-      "communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::CommQuietHoursListQueryDto.organization_id",
-      "communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::DraftCommQuietHoursDto.organization_id",
-      "communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::SignCommQuietHoursDto.organization_id"
+  "persistence_contract_registrations": {
+    "check": "node scripts/check-domain-persistence-contract.mjs: 8 NEW findings",
+    "closed_class_contracts_to_review": [
+      "access_duty_platform_rule_drafts",
+      "access_duty_platform_rule_approvals",
+      "access_duty_platform_rule_publications",
+      "profile_cell_drafts",
+      "profile_cell_publications"
+    ],
+    "json_extensions_to_register": [
+      "access_duty_platform_rule_drafts.pairs",
+      "access_duty_school_rule_drafts.pairs",
+      "profile_cell_drafts.cells"
     ]
   },
-  "test_fixtures_outside_lane_red_from_the_role_path_check": {
-    "cause": "These doubles predate the duty-rule reads writeRoleGrant now makes: access_duty_conflicts.findMany, and two tagged-template $queryRaw reads (the argument has a 'raw' property and no .sql/.values list).",
-    "status": "edits below are UNVERIFIED: the files are outside this job's lane",
-    "edits": [
-      { "file": "backend/src/identity/identity-invitation-accept.confirmed-email.spec.ts", "edit": "add access_duty_conflicts: store.access_duty_conflicts to tx; answer [] in $queryRaw when 'raw' in sql, before queries.push" },
-      { "file": "backend/src/identity/identity-invitation-accept.tenant-binding.spec.ts", "edit": "same two additions to tx and its $queryRaw double" },
-      { "file": "backend/src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts", "edit": "same $queryRaw guard in confirmedAddressRead; add access_duty_conflicts to any hand-built tx" },
-      { "file": "backend/src/common/tenancy/G6.3.two-tenant-sibling-school.spec.ts", "edit": "in the $queryRaw branch answer [] when 'raw' in sql" },
-      { "file": "backend/src/common/tenancy/g6-3-fake-prisma.spec-helper.ts", "edit": "in the $queryRaw branch answer [] when 'raw' in sql" },
-      { "file": "backend/src/identity/identity-feature-21-invitation-rows.spec.ts", "edit": "add access_duty_conflicts to the hand-built tx; guard its $queryRaw double the same way" },
-      { "file": "backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts", "edit": "same" },
-      { "file": "backend/src/identity/identity-US-21.2-US-21.3-invitation-flow.spec.ts", "edit": "same" },
-      { "file": "backend/src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts", "edit": "its $queryRaw asserts every query is the auth.users read (line 143): answer [] first when 'raw' in sql; add access_duty_conflicts to tx if hand-built" }
-    ],
-    "consequence": "backend/src/communication/outbox/sec019-future-clock.spec.ts is red because its nested run includes G6.3.two-tenant-sibling-school.spec.ts"
-  },
-  "other_fixture": {
-    "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
-    "edit": "add published_by to the seeded comm_dispatch_audiences row (green without it; it models neither a published nor an unpublished row)"
-  },
   "approver_grants_owner": [
-    "add communication.audience and communication.quiet_hours to APPROVER_FAMILIES in backend/src/approver-grants/approver-families.ts; both modules are already bound and admit a named person once listed",
-    "register the APPROVER_* refusal codes of the approver-grants branch in backend/src/common/errors (not one of this wave's four branches; not added here)",
+    "add communication.audience and communication.quiet_hours to APPROVER_FAMILIES in backend/src/approver-grants/approver-families.ts",
+    "then delete the jest.mock of approver-families in backend/src/communication/audiences/comm-approver.binding.spec.ts",
+    "F1 (high, round-1 verifier): the nomination path ignores PUBLISHED duty rules (approver-grants-store.helper.ts:114-126)",
+    "register the APPROVER_* refusal codes in backend/src/common/errors",
     "the two exit/erasure adapter edits listed in docs/evidence/approver-grants-r3-report.json"
   ],
   "ports_left_refusing": [
     { "port": "DUTY_RULE_AUTHORITY.isPlatformOperator / hasFreshStepUp", "owner": "platform-operator owner" },
     { "port": "DUTY_RULE_AUTHORITY.mayDraftSchoolRules", "owner": "CTO: no approver family names a drafter, so no school draft can be written yet" },
-    { "port": "COHORT_PROFILE_LIFECYCLE_AUTHORITY (isNamedDrafter, isNamedApprover, verifyChangeReceipt)", "owner": "release-authority lane: platform scope, which the school approver adapter cannot answer" },
+    { "port": "COHORT_PROFILE_LIFECYCLE_AUTHORITY (isNamedDrafter, isNamedApprover, verifyChangeReceipt)", "owner": "release-authority lane: platform scope" },
     { "port": "RELEASE_EVIDENCE_PRODUCER_AUTHORITY", "owner": "owner of the platform-operator grant and release pipeline identity" },
-    { "port": "COMM_CAPABILITY_GRANTS (communication.dispatch) in both new modules", "owner": "communication grant owner" }
+    { "port": "COMM_CAPABILITY_GRANTS (communication.dispatch) in both communication modules", "owner": "communication grant owner" }
   ],
   "other_owed": [
     "ELEVATION_PURPOSE_ROUTES entries for SchoolDutyRulesController draft, approve and publish (backend/src/auth/web-credentials/elevation-purpose-routes.ts): the purpose is a design choice; until then the BFF channel denies them",
     "release-owner-grant.helper.ts creates access_grants rows without a duty check: decide whether it must call assertGrantKeepsDutiesApart",
     "move docs/evidence/auth-release-evidence-probe.test.mjs under supabase/migrations/tests/ and register it",
-    "regenerate backend/operation-catalogue.json, backend/openapi.json, client projections and security inventories once"
-  ],
-  "checks_that_stay_red_until_the_owner_acts": [
-    "src/common/validation/dto-invariants.spec.ts FR-004 (nine declarations above)",
-    "src/common/validation/openapi-projected-response.spec.ts (modules' response schemas not in openapi.json)",
-    "release-operation-disabled.census.G5.5.spec.ts (pins for the new routes)",
-    "generate-operation-catalogue --check (stale)",
-    "check-migration-rls and check-domain-persistence-contract (registrations above)",
-    "preflight_g3_4 census (unclassified new tables)",
-    "the identity, tenancy, domain-persistence and sec019 suites above",
-    "security-inventories --check: crypto-inventory.json is stale (kept at the batch version; the merged approver-grants and duty-rules files add entries)"
+    "FR-028 (feature 30) says a module that approves work uses requireNamedApproverForWork; the communication and duty modules use their own self check (changing it changes the refusal codes their tests assert)",
+    "lockSchoolGrants (auth/role-grants/role-grant-rules.helper.ts) builds its lock key from the organisation id as received; same letter-case problem as F2, outside this lane"
   ]
 }

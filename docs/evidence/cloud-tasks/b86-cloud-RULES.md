@@ -61,6 +61,13 @@ Before you report a head as built or joined, merge current `origin/dev` into it 
 `scripts/ci-local-gates.sh` (read the script for each section's own commands and run exactly those; never edit a gate script or a baseline) and
 both required-check scripts. They take under a minute. Report each one's last line. A verdict treats a red one as a FIX.
 
+## PROVISIONAL CATALOGUE ROWS (CTO, 2026-12-23; binding for every builder and verdict)
+
+A catalogue row has no state: "DISABLED" is only a comment, and the practice and hosted release-root selectors take any row whose requirement is
+on list A. The only mechanism all selectors honour is a requirement on NO list. A provisional row must cite a pending id on the
+pending-registration list (refused in a release-restricted runtime, both directions tested). A new row that cites a list-A requirement while its
+comment says DISABLED or PENDING is a FIX.
+
 ## Delivery
 - Start from `chore/b85-cloud-base-20261222`. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`. If not, stop and report.
 - Cut ONE new branch with the name in your brief. Push only that branch.

@@ -12,6 +12,7 @@ import {
   studentIdsOf,
   zeroRoleStaffProof,
 } from '../common/guards/zero-role-staff-proof';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
 
 const logger = new Logger('LearnerGradeChannelClosedGuard');
@@ -64,9 +65,11 @@ export class LearnerGradeChannelClosedGuard implements CanActivate {
   private async provenStaff(
     userId: string,
     tenantId: string | undefined,
-    req: Parameters<typeof studentIdsOf>[0],
+    req: Parameters<typeof studentIdsOf>[0] &
+      Parameters<typeof isImpersonatedRequest>[0],
   ): Promise<boolean> {
     const proven =
+      !isImpersonatedRequest(req) &&
       this.prisma !== undefined &&
       (await zeroRoleStaffProof(
         this.prisma,

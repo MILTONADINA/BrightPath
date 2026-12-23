@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { studentIdsOf, zeroRoleStaffProof } from './zero-role-staff-proof';
+import { isImpersonatedRequest } from '../request-identity';
 import { PrismaService } from '../../prisma/prisma.service';
 import { type AppRole } from '../../auth/app-roles';
 import { LEARNER_ROLES } from '../../auth/role-sets';
@@ -143,11 +144,14 @@ export class ParentChildGuard implements CanActivate {
 
     // Feature 21 FR-009.a: no role is not staff. Only proven staff pass.
     if (userRoles.length === 0) {
-      const proven = await zeroRoleStaffProof(
-        this.prisma,
-        { tenantId: user.tenant_id, userId: user.sub },
-        studentIdsOf(request),
-      );
+      // Support acting as someone never passes by that person's membership.
+      const proven =
+        !isImpersonatedRequest(request) &&
+        (await zeroRoleStaffProof(
+          this.prisma,
+          { tenantId: user.tenant_id, userId: user.sub },
+          studentIdsOf(request),
+        ));
       if (proven) return true;
       this.logger.warn(
         'Parent-child access denied: no role and no staff proof',
@@ -381,10 +385,16 @@ export async function validateParentChildAccess(
   userRoles: string[],
   tenantId?: string,
 ): Promise<void> {
-  // If user has any staff role (not in LEARNER_ROLES), allow access
-  const isParentOnly = userRoles.every((role) => LEARNER_ROLES.has(role));
+  // FR-009.a: no role is not staff. A service cannot see an impersonated
+  // session, so it does not admit by the grant store; only a guard does.
+  if (userRoles.length === 0) {
+    throw new ForbiddenException(
+      "You can only access your own children's data",
+    );
+  }
 
-  if (!isParentOnly || userRoles.length === 0) {
+  // If user has any staff role (not in LEARNER_ROLES), allow access
+  if (!userRoles.every((role) => LEARNER_ROLES.has(role))) {
     return; // Staff can access any student
   }
 

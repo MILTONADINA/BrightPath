@@ -757,16 +757,16 @@ describe('validateParentChildAccess', () => {
     },
   );
 
-  it('should skip check for empty roles', async () => {
-    await validateParentChildAccess(
-      asPrisma(prisma),
-      'user-1',
-      'student-1',
-      [],
-      'tenant-1',
-    );
-
-    expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+  it('FR-009.a refuses an empty role set', async () => {
+    await expect(
+      validateParentChildAccess(
+        asPrisma(prisma),
+        'user-1',
+        'student-1',
+        [],
+        'tenant-1',
+      ),
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('should skip check for mixed parent+staff roles', async () => {

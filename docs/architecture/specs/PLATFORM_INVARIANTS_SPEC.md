@@ -5666,19 +5666,33 @@ authority over that student with no second person.
 project records. Other writers of the same shape are separate pieces and are not
 yet proven by this clause.
 
-### INV-AUTHZ-566 — The release list MUST name only registered release rows
+### INV-AUTHZ-566 — The release list and the release catalogue MUST cite registered release rows
 
-**Applies to:** `LIST_A_OPERATION_IDS` (requirement ids, despite the name), the list the hosted and
-practice release root builders select operations from.
+**Applies to:** `LIST_A_OPERATION_IDS` (requirement ids, despite the name) and every entry of
+`RELEASE_CATALOGUE_ENTRIES`.
 
 **Normative:** Every id in `LIST_A_OPERATION_IDS` MUST be a row of
-`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` on list A of the release profile. No admission step
-reads the register, so this is checked where the list is written.
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` on list A of the release profile. Every catalogue
+entry's `requirement_id` MUST be a register row. Every entry a release root can enable (`reachableIds`
+over `releaseLists`, dependencies included) MUST cite a list A row or a release control that the
+release lists themselves name (`BP-RELEASE-TCB-001`), and the control MUST be a register row too.
 
-**Falsified by:** a listed id that is no register row or is not on list A.
+The only exception is the `PENDING_REGISTRATION` list inside the enforcing test: a named operation
+citing a named requirement whose register row the owner has not yet added. Each row of that list MUST
+name its blocks-main ledger row and MUST be refused in a release-restricted runtime with nothing
+admitted; a row whose requirement is registered MUST be removed; the list MUST be empty before main,
+which the ledger row carries, not a test.
+
+No admission step reads the register: a signed manifest that names an operation admits it whatever it
+cites, pending ones included. That is why this is checked where the list and the catalogue are
+written and why a pending row blocks main.
+
+**Falsified by:** a list A id that is no register row or is not on list A; a catalogue entry citing an
+unregistered id and not on the pending list; an entry a root can enable citing an unlisted or disabled
+row; a pending operation served without admission in a release-restricted runtime.
 
 **Why:** A requirement nobody registered and listed has had no review, and the release builders select
-operations from the hand-written list, not from the register.
+operations from hand-written lists and dependencies, not from the register.
 
 **Enforced by:**
 `backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.

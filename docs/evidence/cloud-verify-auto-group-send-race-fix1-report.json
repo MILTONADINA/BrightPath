@@ -1,0 +1,136 @@
+{
+  "verdict": "FIX",
+  "head": "b2b4fbe6f3289e5a6171cf6f123b51ef2f368ba9",
+  "summary": "F1, F4, F5, F6 and F7 are fixed and each has a test that goes red without the repair. F2 and F3 are not fixed at this head: 15 tests in 3 spec files are red, and the change that turns them green is only in docs/evidence/group-send-race-fix1-out-of-lane.patch, which is not applied. F8 (low) is not fixed. No new finding of the three blocking kinds.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "DATABASE_URL=<local PostgreSQL 16, all 735 migrations> PG_POOL_MAX=40 pnpm --filter backend exec jest src/messages/zz-verify-probe.spec.ts --maxWorkers=2 (builder's probe copied in temporarily; run at head, then with the four repaired source files as at f0cd2af3)",
+      "last_line": "head: Tests: 12 passed, 12 total (removal done in 41-112 ms for k=8..32; also 12/12 with the default pool). f0cd2af3 sources: Tests: 7 failed, 5 passed, 12 total (removal still waiting after 8000 ms at k=16 and k=32). Jest mutants 'send takes no lock' and 'removal takes no lock' on messages-send.membership-race.spec.ts: 3 failed, 26 passed each; 'removal takes no lock' on conversation-participants.service.spec.ts: 1 failed, 11 passed."
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/communication/fr-025-whole-row.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       10 failed, 167 passed, 177 total (TypeError: tx.$executeRaw is not a function). With the out-of-lane patch applied temporarily: 177 passed."
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts --maxWorkers=2 ; same for src/messages/messages-sanitized-send.spec.ts",
+      "last_line": "Tests:       3 failed, 5 passed, 8 total | Tests:       2 failed, 4 passed, 6 total. With the out-of-lane patch applied temporarily: 8 passed | 6 passed."
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "the same PostgreSQL probe, head and f0cd2af3 sources; race spec on f0cd2af3 sources",
+      "last_line": "head: 'mark-read under 16 parallel senders: done after 6 ms'; f0cd2af3 sources: 'still waiting after 8001 ms', and jest 'F4: an uninvolved member marks the group read while a send is open' fails."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "verifier mutants, one at a time: sender re-read tenant_id and conversation_id, block probe tenant_id, audience read tenant_id and conversation_id, audience ceiling assert, replay membership tenant_id and conversation_id; each on messages-send.membership-race.spec.ts",
+      "last_line": "every one of the 8 mutants: Tests: 1 failed, 28 passed, 29 total, the failure being its own F5 test. The lock's left_at predicate the earlier report also listed no longer exists."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "PostgreSQL probe with the real insert trigger, head and f0cd2af3 sources; mutant on the realtime_events delete",
+      "last_line": "head: 'F6 events for 2,3 suppressed 4'; f0cd2af3 sources: 'F6 events for 2,3,4 suppressed 4'. Mutant (delete matches nothing): Tests: 4 failed, 25 passed, 29 total. The delete predicate matches the trigger's event_type, entity_type and entity_id; service_role holds DELETE on realtime_events in the replayed schema."
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "mutants 'departed replay skips the moderated flag' and 'retracted replay not withheld' on messages-send.membership-race.spec.ts",
+      "last_line": "Tests: 1 failed, 28 passed, 29 total | Tests: 2 failed, 27 passed, 29 total. Unmutated: 29 passed."
+    },
+    {
+      "finding": "F8",
+      "result": "FAIL",
+      "command": "git grep -n -E \"assertCanSend\\(\" -- backend/src/messages/messages-send.service.ts backend/src/messages/conversation-send-membership.helper.ts",
+      "last_line": "backend/src/messages/messages-send.service.ts:78 is the only call, before the transaction; a participant added after it gets the message without a relationship or matrix re-check. Left by the builder with a reason (needs conversation-send-policy.service.ts and conversation-dedup.helper.ts, outside the lane). Same as base. Not executed."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/communication/fr-025-whole-row.spec.ts",
+      "line": 552,
+      "severity": "high",
+      "what": "F2: 10 of 177 tests are red at this head. The send-transaction doubles at about lines 552 and 646 lack the calls the transaction now makes. Remaining step: git apply docs/evidence/group-send-race-fix1-out-of-lane.patch (mock methods only, no expectation changed; verified here: 177, 8 and 6 passed). Do not apply the older group-send-race-out-of-lane.patch."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "line": 66,
+      "severity": "medium",
+      "what": "F3: 3 tests red here and 2 in messages-sanitized-send.spec.ts (its conversation_participants double, line 57). The same patch closes both."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-send-membership.helper.ts",
+      "line": 65,
+      "severity": "low",
+      "what": "F8: the audience that was authorized by the pre-check is not compared with the members present at insert. F2 and F3 decide the verdict on their own."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/messages/conversation-send-membership-replay.helper.ts",
+      "line": 73,
+      "severity": "low",
+      "what": "A current member's replay of their own moderation-restricted message still returns the stored body and file, and no restored version is projected. Same as base; the builder reports it too. Code reading."
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.ts",
+      "line": 99,
+      "severity": "low",
+      "what": "The admin check for evicting somebody runs before the removal transaction, so an admin demoted or removed while the removal waits for the lock still completes it. The check-then-write gap predates this piece; the lock wait lengthens it. Code reading."
+    },
+    {
+      "file": "backend/src/messages/conversation-send-membership-lock.helper.ts",
+      "line": 9,
+      "severity": "low",
+      "what": "Serialization now depends on every writer that sets left_at taking the lock. Today removeParticipant is the only such writer found in backend/src, supabase/functions and the SQL migrations. No gate or invariant clause stops a new writer from skipping it; the builder's proposed clause under INV-CONC-001 is not in PLATFORM_INVARIANTS_SPEC.md."
+    },
+    {
+      "file": "backend/src/messages/conversation-send-membership.helper.ts",
+      "line": 45,
+      "severity": "low",
+      "what": "A block or restriction that commits after the in-transaction re-read but before the send commits is ordered after the send; its writers take no shared lock. Open owner question from the builder. Code reading."
+    }
+  ],
+  "regression": {
+    "one_file_per_command": [
+      "messages-send.membership-race 29/29",
+      "messages-send.service 18/18",
+      "FR-029.BP-MESSAGE-GROUP-001 7/7",
+      "conversation-participants.service 12/12",
+      "conversation-participants.controller 2/2",
+      "messages.service 33/33",
+      "messages.controller 15/15",
+      "conversations-crud.service 18/18",
+      "conversations-crud.controller 8/8",
+      "messages-read.service.cov 1/1",
+      "conversation-message-history 6/6",
+      "messages-block-suppression 4/4",
+      "graph-transport-acceptance 9/9",
+      "FR-028.BP-MESSAGE-DIRECT-001 3/3",
+      "fr-025-whole-row 167/177 (10 failed)",
+      "FR-027.BP-MESSAGE-DIRECT-001 5/8 (3 failed)",
+      "messages-sanitized-send 4/6 (2 failed)"
+    ],
+    "related_sweep": "jest --findRelatedTests <six changed sources> --testPathIgnorePatterns integration: Test Suites: 3 failed, 46 passed, 49 total; Tests: 15 failed, 1048 passed, 1063 total",
+    "static": "tsc --noEmit: exit 0; eslint on the 10 changed backend files, --max-warnings=0: exit 0; check-tenancy-invariants: 114 current / 114 recorded; security-inventories --check: current; messages-send.service.ts 195 lines, conversation-participants.service.ts 155",
+    "integrity": "No removed assertion, cast, suppression or skipped test in the repair diff; no script or baseline file changed. The one changed assertion (FR-029, removal now opens its own transaction) keeps the original not.toHaveBeenCalled() after the refused send."
+  },
+  "next_round_criteria": "The repair brief has no 'next round' section.",
+  "not_done": [
+    "Docker-based canonical backend verification, the full gate run, the semgrep ratchet and the coverage comparison with base: not run.",
+    "messages.integration.spec.ts and other integration specs: not run.",
+    "Load over HTTP with throttles, several backend instances and a connection pooler: not measured. Staging, hosted services and devices: not touched.",
+    "PostgreSQL proofs used a local throwaway 16 cluster connected as superuser (the repository's runner uses 17 in Docker); the cluster was dropped afterwards."
+  ],
+  "method_notes": "Temporary probe spec, temporary patch and all mutants were removed or restored; git status was clean before this report was written. The report branch was created with git switch -c because the repository's Bash guard refuses git checkout."
+}

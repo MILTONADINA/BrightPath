@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Verify the owner's signed commit for OWNER-CELLS-ROW17 before anything trusts it.
+
+INV-AUTHZ-323 method. A Status line is never trusted on its own. The decision
+counts only when ALL of these hold, else this exits 1 with "REFUSED: <reason>":
+
+1. The signed receipt in the working tree equals HEAD's bytes, says ACCEPTED,
+   and no later commit changed it.
+2. The commit that added it has one parent and changes exactly the receipt, the
+   register and the code table.
+3. That commit carries a valid SSH signature of the owner key (the checks of
+   scripts/owner-cells-accept.py, which are those of
+   scripts/sign-adr007-amendment-4.py).
+4. The receipt is the draft at the parent commit with only the status line
+   replaced, and the draft names a degraded-network test that existed there.
+5. The register and code table in that commit are the parent's bytes with
+   cells.patch applied, nothing else.
+6. Every file the receipt's "## Bound bytes" table names has that sha256:
+   cells.patch and the register as they were at the parent, the follow-up patch
+   and both helpers as they are in the working tree.
+
+Modes `gate` (before the apply script writes) and `signed` (for reconcile.py
+afterwards) run the same checks: every register check reads commit bytes. It
+signs nothing, reads no private key and makes no network call.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+
+ROOT = Path(__file__).resolve().parents[3]
+PACKET = "docs/evidence/owner-cells-packet-20261223"
+DRAFT = PACKET + "/OWNER-CELLS-ROW17.draft.md"
+PATCH = PACKET + "/cells.patch"
+RECEIPT = "docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md"
+REGISTER = "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv"
+CATALOGUE = "backend/src/locale-policy/locale-policy-operations.catalogue.ts"
+PRE_PATCH = REGISTER + " (before cells.patch)"
+BOUND = (PATCH, PACKET + "/rebind.patch", PACKET + "/refresh-coverage-pin.py",
+         "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", PRE_PATCH)
+DRAFT_STATUS = "Status: DRAFT, NOT SIGNED."
+ACCEPTED = re.compile(r"^Status: ACCEPTED BY THE OWNER (\d{4}-\d{2}-\d{2} [A-Za-z0-9+:-]+)"
+                      r" — SIGNED \(document decision only; activates nothing\)\.\n\n"
+                      r"Draft status before the decision: DRAFT, NOT SIGNED\.$", re.M)
+
+_SPEC = importlib.util.spec_from_file_location("accept_1218", ROOT / "scripts" / "owner-cells-accept.py")
+if _SPEC is None or _SPEC.loader is None:
+    raise SystemExit("REFUSED: cannot load scripts/owner-cells-accept.py (the owner-signature checks)")
+BASE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(BASE)
+need, git_bytes, sha256, Refused = BASE.need, BASE.git_bytes, BASE.sha256, BASE.Refused
+
+
+def signing_commit() -> tuple[str, str]:
+    """The commit that added the receipt, and its parent."""
+    added = git_bytes("log", "--diff-filter=A", "--format=%H", "HEAD", "--", RECEIPT).decode().split()
+    last = git_bytes("log", "-1", "--format=%H", "HEAD", "--", RECEIPT).decode().strip()
+    need(len(added) == 1 and added[0] == last, "the receipt was changed after the commit that added it")
+    commit = added[0]
+    parents = git_bytes("rev-list", "--parents", "-n", "1", commit).decode().split()[1:]
+    need(len(parents) == 1, "the signing commit " + commit[:12] + " is not an ordinary one-parent commit")
+    paths = git_bytes("diff-tree", "--no-commit-id", "--name-only", "-r", commit).decode().splitlines()
+    need(sorted(paths) == sorted([RECEIPT, REGISTER, CATALOGUE]), "the signing commit " + commit[:12]
+         + " must change exactly the receipt, the register and the code table, not " + str(paths))
+    return commit, parents[0]
+
+
+def check_patch_result(commit: str, parent: str) -> None:
+    """Both files in the signing commit are the parent's bytes with cells.patch applied."""
+    with tempfile.TemporaryDirectory(prefix="bp-owner-row17-") as directory:
+        for path in (REGISTER, CATALOGUE):
+            copy = Path(directory) / path
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            copy.write_bytes(git_bytes("show", parent + ":" + path))
+        patch = Path(directory) / "cells.patch"
+        patch.write_bytes(git_bytes("show", parent + ":" + PATCH))
+        result = subprocess.run(["git", "apply", "--whitespace=nowarn", str(patch)], cwd=directory,
+                                env=dict(BASE.A4.ENV, GIT_CEILING_DIRECTORIES=str(Path(directory).parent)),
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        need(result.returncode == 0, "cells.patch does not apply to the signing commit's parent")
+        for path in (REGISTER, CATALOGUE):
+            need((Path(directory) / path).read_bytes() == git_bytes("show", commit + ":" + path),
+                 path + " in the signing commit is not the reviewed patch applied to its parent")
+
+
+def check_bound_bytes(receipt: str, parent: str) -> None:
+    rows = dict(re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|\s*$", receipt, re.M))
+    need(sorted(rows) == sorted(BOUND), "the receipt's Bound bytes table must name exactly " + ", ".join(BOUND))
+    for name, pinned in rows.items():
+        if name == PRE_PATCH:
+            actual = sha256(git_bytes("show", parent + ":" + REGISTER))
+        elif name == PATCH:
+            actual = sha256(git_bytes("show", parent + ":" + PATCH))
+            need((ROOT / PATCH).is_file() and sha256((ROOT / PATCH).read_bytes()) == actual,
+                 PATCH + " changed after the owner signed")
+        else:
+            target = ROOT / name
+            actual = sha256(target.read_bytes()) if target.is_file() else "missing"
+        need(actual == pinned, name + " is " + actual[:12] + ", the owner's receipt names " + pinned[:12])
+
+
+def verify(allowed_arg: str | None) -> str:
+    receipt_path = ROOT / RECEIPT
+    need(receipt_path.is_file() and not receipt_path.is_symlink(), RECEIPT + " is missing")
+    receipt = receipt_path.read_bytes()
+    need(git_bytes("show", "HEAD:" + RECEIPT) == receipt, RECEIPT + " differs from HEAD's committed bytes")
+    text = receipt.decode()
+    status = next((line for line in text.splitlines() if line.startswith("Status: ")), "")
+    need(status.startswith("Status: ACCEPTED BY THE OWNER "), RECEIPT + " is not accepted by the owner ("
+         + (status or "no Status line") + ")")
+    commit, parent = signing_commit()
+    BASE.owner_signed(commit, allowed_arg)
+    draft = git_bytes("show", parent + ":" + DRAFT).decode()
+    match = ACCEPTED.search(text)
+    need(match is not None and draft.count(DRAFT_STATUS) == 1 and text == draft.replace(DRAFT_STATUS, match.group(0)),
+         "the receipt is not the reviewed draft with only the owner's status line")
+    named = re.search(r"^- EVIDENCE-DEGRADED-PORTAL: `(apps/portal/src/[^`]+\.degraded\.test\.tsx)`$", text, re.M)
+    need(named is not None, "the receipt names no degraded-network test of SubjectVersionsPage")
+    git_bytes("cat-file", "-e", parent + ":" + named.group(1))
+    check_patch_result(commit, parent)
+    check_bound_bytes(text, parent)
+    return commit
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("mode", choices=("gate", "signed"))
+    parser.add_argument("--allowed-signers", help="optional owner-supplied allowed-signers path")
+    args = parser.parse_args()
+    try:
+        commit = verify(args.allowed_signers)
+    except Refused as refusal:
+        print("REFUSED: " + str(refusal))
+        return 1
+    print("OWNER ACCEPT VERIFIED: " + RECEIPT + " signed by the owner in " + commit)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

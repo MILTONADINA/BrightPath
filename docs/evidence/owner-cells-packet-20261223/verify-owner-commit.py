@@ -25,6 +25,17 @@ counts only when ALL of these hold, else this exits 1 with "REFUSED: <reason>":
    cells.patch and the register as they were at the parent, the follow-up patch
    and both helpers as they are in the working tree.
 
+What it reads and what it runs (repair r3):
+- Every git call ignores replace refs and grafts, so the signature, the tree and
+  the parents are those of one real commit; and the gate refuses while any
+  replace ref exists.
+- The signature checks and OWNER_FINGERPRINT are scripts/owner-cells-accept.py
+  and scripts/sign-adr007-amendment-4.py as the signing commit's objects hold
+  them, never as the working tree does. The apply script runs this file from that
+  commit too.
+- It runs only under `python3 -I`, and refuses a clone whose index hides edits
+  (skip-worktree, assume-unchanged).
+
 Modes `gate` (before the apply script writes) and `signed` (for reconcile.py
 afterwards, also in clones without origin/dev) differ only in that origin/dev
 check: every register check reads commit bytes. It signs nothing, reads no
@@ -32,17 +43,25 @@ private key and makes no network call.
 """
 from __future__ import annotations
 
+import sys
+
+# Before any other import: without -I this file's directory is on the import path, where a
+# git-ignored *.pyc would answer for a standard module.
+if not sys.flags.isolated:
+    raise SystemExit("REFUSED: run this verifier with python3 -I")
+sys.dont_write_bytecode = True
+
 import argparse
+import hashlib
 import importlib.util
+import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 
-sys.dont_write_bytecode = True
-
-ROOT = Path(__file__).resolve().parents[3]
+_HERE = Path(__file__).resolve()
+ROOT = _HERE.parents[min(3, len(_HERE.parents) - 1)]  # --root replaces it for a committed copy
 PACKET = "docs/evidence/owner-cells-packet-20261223"
 DRAFT = PACKET + "/OWNER-CELLS-ROW17.draft.md"
 PATCH = PACKET + "/cells.patch"
@@ -57,12 +76,60 @@ ACCEPTED = re.compile(r"^Status: ACCEPTED BY THE OWNER (\d{4}-\d{2}-\d{2} [A-Za-
                       r" — SIGNED \(document decision only; activates nothing for production\)\.\n\n"
                       r"Draft status before the decision: DRAFT, NOT SIGNED\.$", re.M)
 
-_SPEC = importlib.util.spec_from_file_location("accept_1218", ROOT / "scripts" / "owner-cells-accept.py")
-if _SPEC is None or _SPEC.loader is None:
-    raise SystemExit("REFUSED: cannot load scripts/owner-cells-accept.py (the owner-signature checks)")
-BASE = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(BASE)
-need, git_bytes, sha256, Refused = BASE.need, BASE.git_bytes, BASE.sha256, BASE.Refused
+CHECKS = ("scripts/owner-cells-accept.py", "scripts/sign-adr007-amendment-4.py")
+# No inherited GIT_* variable, and no substitute for what a commit holds.
+ENV = dict({name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
+           GIT_OPTIONAL_LOCKS="0", LC_ALL="C", GIT_NO_REPLACE_OBJECTS="1",
+           GIT_GRAFT_FILE=os.devnull + "/none")
+
+
+class Refused(Exception):
+    pass
+
+
+def need(condition: bool, reason: str) -> None:
+    if not condition:
+        raise Refused(reason)
+
+
+def git_bytes(*args: str) -> bytes:
+    result = subprocess.run(["git", *args], cwd=ROOT, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    need(result.returncode == 0, "git " + " ".join(args) + " failed: " + result.stderr.decode().strip())
+    return result.stdout
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def committed_checks(commit: str):
+    """The owner-signature checks, and so OWNER_FINGERPRINT, as `commit` holds them.
+
+    They load from a fresh directory outside the repository, so neither a working-tree
+    edit nor bytecode cached beside the tracked files can answer for them.
+    """
+    with tempfile.TemporaryDirectory(prefix="bp-owner-row17-code-") as directory:
+        for path in CHECKS:
+            copy = Path(directory) / path
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            copy.write_bytes(git_bytes("cat-file", "blob", commit + ":" + path))
+        spec = importlib.util.spec_from_file_location("accept_1218", Path(directory) / CHECKS[0])
+        need(spec is not None and spec.loader is not None, "cannot load the committed " + CHECKS[0])
+        checks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checks)
+    # Their git calls read this repository, with the same environment as ours.
+    checks.ROOT = checks.A4.ROOT = ROOT
+    checks.A4.ENV = ENV
+    checks.Refused = Refused
+    return checks
+
+
+def check_clone_state() -> None:
+    """Refuse a clone holding what the clean-tree check cannot show."""
+    replaced = git_bytes("for-each-ref", "--format=%(refname)", "refs/replace/").decode().split()
+    need(not replaced, "this clone has replace refs; delete them or use a fresh clone: " + " ".join(replaced[:3]))
+    hidden = [row[2:] for row in git_bytes("ls-files", "-v").decode().splitlines() if not row.startswith("H ")]
+    need(not hidden, "index entries are marked skip-worktree or assume-unchanged: " + ", ".join(hidden[:3]))
 
 
 def signing_commit() -> tuple[str, str]:
@@ -89,7 +156,7 @@ def check_patch_result(commit: str, parent: str) -> None:
         patch = Path(directory) / "cells.patch"
         patch.write_bytes(git_bytes("show", parent + ":" + PATCH))
         result = subprocess.run(["git", "apply", "--whitespace=nowarn", str(patch)], cwd=directory,
-                                env=dict(BASE.A4.ENV, GIT_CEILING_DIRECTORIES=str(Path(directory).parent)),
+                                env=dict(ENV, GIT_CEILING_DIRECTORIES=str(Path(directory).parent)),
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         need(result.returncode == 0, "cells.patch does not apply to the signing commit's parent")
         for path in (REGISTER, CATALOGUE):
@@ -114,7 +181,7 @@ def check_bound_bytes(receipt: str, parent: str) -> None:
 
 
 def is_ancestor(commit: str, of: str) -> bool:
-    return subprocess.run(["git", "merge-base", "--is-ancestor", commit, of], cwd=ROOT, env=BASE.A4.ENV,
+    return subprocess.run(["git", "merge-base", "--is-ancestor", commit, of], cwd=ROOT, env=ENV,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode == 0
 
 
@@ -143,7 +210,7 @@ def verify(mode: str) -> str:
     commit, parent = signing_commit()
     # None = no override: the signer is read out of the commit's own SSH signature, so a commit
     # without SSH armour is refused before git is asked to verify anything.
-    BASE.owner_signed(commit, None)
+    committed_checks(commit).owner_signed(commit, None)
     draft = git_bytes("show", parent + ":" + DRAFT).decode()
     match = ACCEPTED.search(text)
     need(match is not None and draft.count(DRAFT_STATUS) == 1 and text == draft.replace(DRAFT_STATUS, match.group(0)),
@@ -151,13 +218,18 @@ def verify(mode: str) -> str:
     check_degraded_test(text, parent, mode)
     check_patch_result(commit, parent)
     check_bound_bytes(text, parent)
+    check_clone_state()
     return commit
 
 
 def main() -> int:
+    global ROOT
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("mode", choices=("gate", "signed"))
+    parser.add_argument("--root", help="the repository, when this file runs from a committed copy outside it")
     args = parser.parse_args()
+    if args.root:
+        ROOT = Path(args.root).resolve()
     try:
         commit = verify(args.mode)
     except Refused as refusal:

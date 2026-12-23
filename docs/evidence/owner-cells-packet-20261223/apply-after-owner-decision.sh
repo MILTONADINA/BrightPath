@@ -20,6 +20,9 @@ PACKET=docs/evidence/owner-cells-packet-20261223
 RECEIPT=docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md
 BRIEF_COMMIT=1033ef052
 
+# Read what the commits hold, never substitutes: no replace refs, no grafts.
+export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
+
 written=""
 head0=""
 stop() {
@@ -45,7 +48,17 @@ cd "$root" || stop "cannot enter $root"
 
 step "1. the owner's signed commit, bound to these exact bytes"
 [ "$#" -eq 0 ] || stop "usage: $0 (takes no argument); nothing applied"
-python3 -I "$PACKET/verify-owner-commit.py" gate || stop "$RECEIPT has no verified owner-signed ACCEPT for these bytes; nothing applied"
+# The verifier runs as the signing commit holds it (HEAD when no commit added the
+# receipt), never as the working tree does: a hidden edit there is not executed.
+signed=$(git log --diff-filter=A --format=%H -n 1 HEAD -- "$RECEIPT") || stop "cannot read history; nothing applied"
+code=$(mktemp -d) || stop "mktemp failed"
+git cat-file blob "${signed:-HEAD}:$PACKET/verify-owner-commit.py" > "$code/verify-owner-commit.py" \
+  || stop "cannot read the committed verifier; nothing applied"
+python3 -I "$code/verify-owner-commit.py" gate --root "$root"
+verified=$?
+rm -f "$code/verify-owner-commit.py"
+rmdir "$code"
+[ "$verified" -eq 0 ] || stop "$RECEIPT has no verified owner-signed ACCEPT for these bytes; nothing applied"
 
 step "2. a clean tree, the signed cells still present, and the reconciliation's brief commit"
 [ -z "$(git status --porcelain=v1 --untracked-files=all)" ] || stop "the working tree is not clean; nothing applied"

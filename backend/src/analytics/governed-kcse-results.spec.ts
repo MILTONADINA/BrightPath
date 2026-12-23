@@ -211,6 +211,15 @@ describe('J116 governed national exam results', () => {
     expect(s.db.school_record_drafts.rows).toEqual([]);
   });
 
+  it('GR-03 a replayed draft answers after the learner left', async () => {
+    const s = setup();
+    const intent = randomUUID();
+    const draft = () => s.service.draft(scopeA, DRAFTER, intent, body());
+    const first = await draft();
+    s.db.students.rows[0].deleted_at = new Date();
+    expect((await draft()).id).toBe(first.id);
+  });
+
   it('GR-AC4 a learner gone between draft and publication is refused', async () => {
     const s = setup();
     const draft = await s.service.draft(scopeA, DRAFTER, randomUUID(), body());

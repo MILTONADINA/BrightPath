@@ -69,15 +69,17 @@ export class OperationCatalogueEntriesService {
     await requireOperator(this.operators, actorId, FAMILY, 'draft');
     const id = dto.catalogueOperationId;
     const content = await this.compiled(id);
-    await this.assertAbsent(this.prisma, id);
-    return this.records.draft({
-      scope: 'platform',
-      family: FAMILY,
-      recordKey: id,
-      content: { ...content },
-      actorId,
-      intentId,
-    });
+    return this.records.draft(
+      {
+        scope: 'platform',
+        family: FAMILY,
+        recordKey: id,
+        content: { ...content },
+        actorId,
+        intentId,
+      },
+      () => this.assertAbsent(this.prisma, id),
+    );
   }
 
   async publish(actorId: string, intentId: string, draftId: string) {

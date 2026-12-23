@@ -67,7 +67,6 @@ export class KcseResultsService {
     dto: DraftKcseResultDto,
   ) {
     await requireDrafter(this.authority, scope, actorId, FAMILY);
-    await assertSubjectOfResult(this.prisma, scope, dto);
     const content: ExamResultContent = {
       action: dto.action,
       studentId: dto.studentId,
@@ -78,14 +77,17 @@ export class KcseResultsService {
       points: dto.points ?? null,
       stream: dto.stream ?? null,
     };
-    return this.records.draft({
-      scope,
-      family: FAMILY,
-      recordKey: examResultKey(dto.year, dto.studentId, dto.subjectId),
-      content: { ...content },
-      actorId,
-      intentId,
-    });
+    return this.records.draft(
+      {
+        scope,
+        family: FAMILY,
+        recordKey: examResultKey(dto.year, dto.studentId, dto.subjectId),
+        content: { ...content },
+        actorId,
+        intentId,
+      },
+      () => assertSubjectOfResult(this.prisma, scope, dto),
+    );
   }
 
   async publish(

@@ -280,6 +280,17 @@ describe('J139 governed provider callback accounts', () => {
     ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
   });
 
+  it('GR-03 a replayed draft answers after another tenant took the route', async () => {
+    const s = setup();
+    const intent = randomUUID();
+    const first = await s.service.draft(DRAFTER, intent, body());
+    await publish(s, { tenantId: TENANT_B, organizationId: undefined });
+    expect((await s.service.draft(DRAFTER, intent, body())).id).toBe(first.id);
+    expect(
+      await code(s.service.draft(DRAFTER, randomUUID(), body())),
+    ).toBe('CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT');
+  });
+
   it('GR-03 an older draft cannot be published over a newer version', async () => {
     const s = setup();
     const old = await s.service.draft(DRAFTER, randomUUID(), body());

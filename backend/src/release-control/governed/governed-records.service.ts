@@ -23,7 +23,11 @@ export type { GovernedPage, GovernedView } from './governed-records.helper';
 export class GovernedRecords {
   constructor(private readonly prisma: PrismaService) {}
 
-  async draft(command: DraftCommand): Promise<GovernedView> {
+  /** `admit` is the state check a new draft must pass; a replay skips it. */
+  async draft(
+    command: DraftCommand,
+    admit?: () => Promise<void>,
+  ): Promise<GovernedView> {
     const { scope, family, recordKey, content, actorId, intentId } = command;
     const request = requestDigest([family, recordKey, content, actorId]);
     const store = governedStore(this.prisma, scope);
@@ -33,6 +37,7 @@ export class GovernedRecords {
         throw refusal('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
       return governedView(prior);
     }
+    await admit?.();
     const latest = await store.latest(family, recordKey);
     try {
       return governedView(

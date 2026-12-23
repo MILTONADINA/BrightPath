@@ -52,8 +52,6 @@ export class EvidenceHoldsService {
     dto: DraftEvidenceHoldDto,
   ) {
     await requireDrafter(this.authority, scope, actorId, FAMILY);
-    if (dto.expiresAt && new Date(dto.expiresAt) <= new Date())
-      throw refusal('EVIDENCE_HOLD_EXPIRY_PAST');
     const content: EvidenceHoldContent = {
       action: dto.action,
       targetType: dto.targetType,
@@ -64,17 +62,23 @@ export class EvidenceHoldsService {
       expiresAt: dto.expiresAt ?? null,
     };
     const recordKey = `${dto.targetType}|${dto.targetId}|${dto.holdRef}`;
-    await assertHoldTarget(this.prisma, scope, content);
-    if (dto.action === 'RELEASE')
-      assertReleasable(await holdInForce(this.prisma, scope, recordKey));
-    return this.records.draft({
-      scope,
-      family: FAMILY,
-      recordKey,
-      content: { ...content },
-      actorId,
-      intentId,
-    });
+    return this.records.draft(
+      {
+        scope,
+        family: FAMILY,
+        recordKey,
+        content: { ...content },
+        actorId,
+        intentId,
+      },
+      async () => {
+        if (dto.expiresAt && new Date(dto.expiresAt) <= new Date())
+          throw refusal('EVIDENCE_HOLD_EXPIRY_PAST');
+        await assertHoldTarget(this.prisma, scope, content);
+        if (dto.action === 'RELEASE')
+          assertReleasable(await holdInForce(this.prisma, scope, recordKey));
+      },
+    );
   }
 
   async publish(

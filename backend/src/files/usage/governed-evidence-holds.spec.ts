@@ -122,6 +122,33 @@ async function code(promise: Promise<unknown>): Promise<string> {
 }
 
 describe('J163 governed evidence holds', () => {
+  it('GR-03 a replayed draft answers after the release it asked for is published', async () => {
+    const s = setup();
+    await publish(s);
+    const intent = randomUUID();
+    const release = () =>
+      s.service.draft(scopeA, DRAFTER, intent, body({ action: 'RELEASE' }));
+    const first = await release();
+    await s.service.publish(scopeA, APPROVER, randomUUID(), first.id);
+    expect((await release()).id).toBe(first.id);
+  });
+
+  it('GR-03 a replayed draft answers after its expiry has passed', async () => {
+    const s = setup();
+    const intent = randomUUID();
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    const draft = () =>
+      s.service.draft(scopeA, DRAFTER, intent, body({ expiresAt }));
+    const first = await draft();
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(Date.now() + 120_000));
+    try {
+      expect((await draft()).id).toBe(first.id);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('GR-07 a draft blocks nothing; a published hold makes the purge refuse', async () => {
     const s = setup();
     const draft = await s.service.draft(scopeA, DRAFTER, randomUUID(), body());

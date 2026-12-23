@@ -95,6 +95,14 @@ describe('J170 governed operation catalogue entries', () => {
     );
   });
 
+  it('GR-03 a replayed draft answers after its entry is published', async () => {
+    const s = setup();
+    const intent = randomUUID();
+    const first = await s.service.draft(DRAFTER, intent, body);
+    await s.service.publish(APPROVER, randomUUID(), first.id);
+    expect((await s.service.draft(DRAFTER, intent, body)).id).toBe(first.id);
+  });
+
   it('GR-08 refuses an id the artifact does not hold, and every id by default', async () => {
     const s = setup();
     expect(

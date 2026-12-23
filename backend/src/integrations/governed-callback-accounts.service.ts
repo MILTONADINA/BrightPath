@@ -49,15 +49,17 @@ export class ProviderCallbackAccountsService {
       dto.environment,
       dto.providerAccountRef,
     );
-    await assertCallbackRouteAdmissible(this.prisma, recordKey, content);
-    return this.records.draft({
-      scope: 'platform',
-      family: FAMILY,
-      recordKey,
-      content: { ...content },
-      actorId,
-      intentId,
-    });
+    return this.records.draft(
+      {
+        scope: 'platform',
+        family: FAMILY,
+        recordKey,
+        content: { ...content },
+        actorId,
+        intentId,
+      },
+      () => assertCallbackRouteAdmissible(this.prisma, recordKey, content),
+    );
   }
 
   async publish(actorId: string, intentId: string, draftId: string) {

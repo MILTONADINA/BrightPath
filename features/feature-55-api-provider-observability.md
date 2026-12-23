@@ -101,6 +101,9 @@ and which version a reader may use. It enables, admits and activates nothing.
   binding of every authority port refuses; a role name or rank grants nothing.
 - **GR-03 Replay.** Every write carries an `Idempotency-Key` (UUID) and is applied once. The same
   key with other content, actor or target is refused `IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST`.
+  A draft replayed under its key with the same content answers with that draft, whatever has happened
+  since (published, target gone, expiry passed). The caller's authority is checked on every request;
+  the state checks a new draft must pass run only for a new key.
   A draft older than or equal to the version already published is refused `GOVERNED_VERSION_STALE`.
 - **GR-04 In force.** A reader uses only the highest published version whose publication time and
   effective time are not after the transaction time. A draft is never read. With none in force a

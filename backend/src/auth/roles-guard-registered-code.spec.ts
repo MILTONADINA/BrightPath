@@ -35,6 +35,8 @@ interface Row {
   readonly allowed: boolean;
   /** Exact message the refusal carries (unchanged policy). */
   readonly message?: string;
+  /** The tenant-less principal also holds a live operator grant. */
+  readonly liveOperator?: boolean;
 }
 
 const insufficient = (required: readonly AppRole[]): string =>

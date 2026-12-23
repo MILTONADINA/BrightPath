@@ -38,32 +38,32 @@ export interface Scenario {
 }
 export const scenarios: Scenario[] = [
   {
-    id: 'J046', operation: 'academic.cohort.supersede', label: 'Supersede cohort Original cohort',
+    id: 'J046', operation: 'BP-ACADEMIC-COHORT-001', label: 'Supersede cohort Original cohort',
     screen: () => <CohortVersionsPage />, list: '/academic/cohorts', row: COHORT,
     url: `/academic/cohorts/${STABLE}/supersede`, changes: [['New cohort name', 'New cohort']], original: 'Original cohort',
     expected: { calendar_version_id: CALENDAR, name: 'New cohort', level_code: 'G1', capacity: 20 },
   },
   {
-    id: 'J047', operation: 'academic.assignment.supersede', label: 'Supersede assignment MATH',
+    id: 'J047', operation: 'BP-ACADEMIC-ASSIGNMENT-001', label: 'Supersede assignment MATH',
     screen: () => <StaffAssignmentsPage />, list: '/academic/assignments', row: ASSIGNMENT,
     url: `/academic/assignments/${STABLE}/supersede`, changes: [['New subject code', 'SCI']], original: 'MATH',
     expected: { cohort_version_id: CALENDAR, subject_code: 'SCI', effective_from: '2027-01-01' },
   },
   {
-    id: 'J048', operation: 'academic.assignment.end', label: 'End assignment MATH',
+    id: 'J048', operation: 'BP-ACADEMIC-ASSIGNMENT-001', label: 'End assignment MATH',
     screen: () => <StaffAssignmentsPage />, list: '/academic/assignments', row: ASSIGNMENT,
     url: `/academic/assignments/${STABLE}/end`, changes: [['Last day the assignment holds (YYYY-MM-DD)', '2027-06-30']], original: 'MATH',
     expected: { effective_to: '2027-06-30' },
   },
   {
-    id: 'J049', operation: 'academic.level_structure.supersede', label: 'Supersede level structure',
+    id: 'J049', operation: 'BP-ACADEMIC-LEVEL-001', label: 'Supersede level structure',
     screen: () => <LevelStructuresPage />, list: '/academic/level-structures', row: LEVEL, locale: true,
     url: `/academic/level-structures/${ID}/supersede`, original: 'G1 — Original level',
     changes: [['New effective from (YYYY-MM-DD)', '2027-02-01'], ['New levels, one per line as CODE, Name', 'G2, New level']],
     expected: { schema_variant_id: VARIANT, effective_from: '2027-02-01', levels: [{ code: 'G2', name: 'New level', ordinal: 1 }] },
   },
   {
-    id: 'J050', operation: 'academic.subject.supersede', label: 'Supersede subject MATH',
+    id: 'J050', operation: 'BP-ACADEMIC-SUBJECT-001', label: 'Supersede subject MATH',
     screen: () => <SubjectVersionsPage />, list: '/academic/subject-versions', row: SUBJECT, locale: true,
     url: `/academic/subject-versions/${ID}/supersede`, original: 'Original subject',
     changes: [['New effective from (YYYY-MM-DD)', '2027-02-01'], ['New subject name', 'New subject']],

@@ -3,6 +3,7 @@
   "verdict_reason": "The authorship record holds typed columns and no jsonb, and check-domain-persistence-contract no longer reports it. The script still exits 1 on three evidence_provenance columns that wave j did not add (see outside_piece); they are not on dev either, so gate [72] stays red when this branch joins dev until they are dealt with.",
   "branch": "feature/cloud-wave-j-fix2-20261222",
   "base": "86c32be5fcddb489583f672cdf5a3d5f7d5d8792",
+  "head": "7a2f5c12f (code head; only this report follows it)",
   "spec_map": [
     {
       "criterion": "AC1 the persistence check reports no finding the piece causes",

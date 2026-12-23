@@ -149,6 +149,7 @@
 "apps/flutter/lib/core/offline/intent/intent_dispatcher.dart",
 "apps/flutter/lib/core/offline/intent/intent_generation_fence.dart",
 "apps/flutter/lib/core/offline/intent/intent_outcome_apply.dart",
+"apps/flutter/lib/core/offline/intent/intent_owner_custody.dart",
 "apps/flutter/lib/core/offline/intent/intent_partition.dart",
 "apps/flutter/lib/core/offline/intent/intent_providers.dart",
 "apps/flutter/lib/core/offline/intent/intent_record.dart",

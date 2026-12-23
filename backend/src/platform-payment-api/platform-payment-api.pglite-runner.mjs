@@ -1,0 +1,217 @@
+// Host-only proof: the platform payment routes' services over the real journal,
+// quotes and this folder's two read queries, on an in-process PostgreSQL with
+// the whole committed migration chain. Provider transports are stubs.
+import { createRequire } from 'node:module';
+import {
+  harness,
+  mpesaCustody,
+  stripeCustody,
+} from '../platform-payments/platform-payment-money.pglite-harness.mjs';
+
+process.env.ENCRYPTION_KEY = 'platform-payment-api-proof-encryption-key';
+
+const require = createRequire(import.meta.url);
+const assert = require('node:assert/strict');
+const { postgresPlatformPaymentStores } = require('./platform-payment-stores.ts');
+const { PlatformPaymentComposition } = require('./platform-payment-composition.ts');
+const { PlatformPaymentSchoolService } = require('./platform-payment-school.service.ts');
+const { PlatformPaymentReviewService } = require('./platform-payment-review.service.ts');
+const { PlatformPaymentEvidence } = require('./platform-payment-evidence.ts');
+const {
+  PlatformPaymentJournalLedger,
+} = require('../platform-payments/platform-payment-ledger.ts');
+const {
+  StripePlatformPaymentAdapter,
+} = require('../platform-payments/stripe-platform-payment.adapter.ts');
+const {
+  StripeSandboxSubscriptionInitiation,
+} = require('../platform-payments/stripe-sandbox-subscription.ts');
+const {
+  MpesaPlatformPaymentAdapter,
+} = require('../platform-payments/mpesa-platform-payment.adapter.ts');
+const {
+  MpesaSandboxSubscriptionInitiation,
+} = require('../platform-payments/mpesa-sandbox-subscription.ts');
+
+const h = await harness();
+const stripe = h.stripeStub();
+const mpesa = h.mpesaStub();
+
+const binding = (stores) => {
+  const card = new StripeSandboxSubscriptionInitiation(
+    h.runtime,
+    stripeCustody,
+    ['pk', 'test', 'fixture'].join('_'),
+    stores.quotes,
+    stores.journal,
+    stripe,
+  );
+  const mobile = new MpesaPlatformPaymentAdapter(
+    h.runtime,
+    mpesaCustody,
+    new MpesaSandboxSubscriptionInitiation(
+      h.runtime,
+      mpesaCustody,
+      stores.quotes,
+      stores.journal,
+      mpesa,
+    ),
+    mpesa,
+  );
+  return {
+    runtime: h.runtime,
+    providers: [
+      new StripePlatformPaymentAdapter(h.runtime, stripeCustody, card, stripe),
+      mobile,
+    ],
+    cardCheckout: card,
+  };
+};
+// PGlite is one session: a connection is exclusive until released.
+let free = Promise.resolve();
+const pool = {
+  query: (sql, values) => h.db.query(sql, values),
+  connect: async () => {
+    const before = free;
+    let done;
+    free = new Promise((resolve) => (done = resolve));
+    await before;
+    return { query: (sql, values) => h.db.query(sql, values), release: done };
+  },
+};
+const composition = new PlatformPaymentComposition(
+  postgresPlatformPaymentStores(pool),
+  binding,
+  { settle: () => Promise.resolve('unsettled') },
+);
+const school = new PlatformPaymentSchoolService(composition);
+const review = new PlatformPaymentReviewService(composition);
+const evidence = new PlatformPaymentEvidence(composition);
+
+/** Harness schools use one id for the school and its organization. */
+const reachOf = (scope, over = {}) => ({
+  tenantId: scope.tenantId,
+  tenantWide: false,
+  organizationIds: [scope.schoolId],
+  ...over,
+});
+const refusal = async (step) => {
+  try {
+    await step();
+  } catch (error) {
+    return error.getResponse ? error.getResponse().code : error.message;
+  }
+  return 'ADMITTED';
+};
+const listed = async () => {
+  const ids = [];
+  let cursor;
+  for (let page = 0; page < 20; page += 1) {
+    const answer = await review.list('operator-1', { limit: 1, cursor });
+    assert.ok(answer.items.length <= 1);
+    ids.push(...answer.items.map((item) => item.payment_id));
+    if (!answer.next_cursor) return ids;
+    cursor = answer.next_cursor;
+  }
+  throw new Error('the review list did not end');
+};
+
+await h.section('the quote lookup carries tenant and school', async () => {
+  const mine = await h.seed('GH');
+  const theirs = await h.seed('GH');
+  assert.equal((await school.status(reachOf(mine), mine.paymentId)).status, 'not_started');
+  assert.equal(
+    (await school.status(reachOf(mine, { tenantWide: true, organizationIds: [] }), mine.paymentId))
+      .amount_minor,
+    '10000',
+  );
+  for (const reach of [
+    reachOf(mine, { organizationIds: [theirs.schoolId] }),
+    reachOf(mine, { organizationIds: [] }),
+    reachOf(theirs, { tenantWide: true }),
+  ])
+    assert.equal(
+      await refusal(() => school.status(reach, mine.paymentId)),
+      'PLATFORM_PAYMENT_NOT_FOUND',
+    );
+  assert.deepEqual(await h.kinds(mine), []);
+});
+
+await h.section('a card start, status and checkout over the journal', async () => {
+  const scope = await h.seed('GH');
+  const before = stripe.posts;
+  const started = await school.start(reachOf(scope), scope.paymentId);
+  const again = await school.start(reachOf(scope), scope.paymentId);
+  assert.equal(started.status, 'pending');
+  assert.deepEqual(again, started);
+  assert.equal(stripe.posts - before, 1);
+  const checkout = await school.cardCheckout(reachOf(scope), scope.paymentId);
+  assert.ok(checkout.client_secret.startsWith('cs_'));
+  const stored = await h.db.query(
+    `SELECT entry::text AS entry FROM public.platform_payment_journal
+     WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3`,
+    [scope.tenantId, scope.schoolId, scope.paymentId],
+  );
+  assert.ok(stored.rows.every((row) => !row.entry.includes(checkout.client_secret)));
+  // Once the reservation is no longer pending, a repeat still answers the payment.
+  await h.db.query(
+    `UPDATE public.subscription_payments SET status='completed' WHERE tenant_id=$1 AND id=$2`,
+    [scope.tenantId, scope.paymentId],
+  );
+  assert.equal(
+    (await school.start(reachOf(scope), scope.paymentId)).status,
+    'pending',
+  );
+  assert.equal(stripe.posts - before, 1);
+});
+
+await h.section('sign-up evidence reads the reservation', async () => {
+  const scope = await h.seed('GH');
+  const key = {
+    tenantId: scope.tenantId,
+    schoolId: scope.schoolId,
+    paymentId: scope.paymentId,
+  };
+  assert.equal(await evidence.reserved(key), null);
+  await school.start(reachOf(scope), scope.paymentId);
+  assert.deepEqual(await evidence.reserved(key), {
+    provider: 'stripe',
+    merchant: stripeCustody.merchant,
+  });
+  const read = await evidence.reconcile(key, 'stripe');
+  assert.equal(read.status, 'pending');
+  assert.equal(read.expected.amountMinor, '10000');
+  assert.equal(read.expected.quoteId, scope.quoteId);
+});
+
+await h.section('the review list holds attempted unfinished payments only', async () => {
+  const card = await h.seed('GH');
+  const untouched = await h.seed('GH');
+  const phone = await h.seed('KE');
+  const finished = await h.seed('GH');
+  // Journalled but never claimed: nothing was sent, so there is nothing to review.
+  const reserved = await h.seed('GH');
+  await composition.ledger.reserve(reserved, 'stripe', stripeCustody.merchant);
+  await school.start(reachOf(card), card.paymentId);
+  await school.start(reachOf(phone), phone.paymentId, '254700000000');
+  await school.start(reachOf(finished), finished.paymentId);
+  await h.db.query(
+    `UPDATE public.subscription_payments SET status='completed' WHERE tenant_id=$1 AND id=$2`,
+    [finished.tenantId, finished.paymentId],
+  );
+  const ids = await listed();
+  assert.deepEqual(ids, [card.paymentId, phone.paymentId]);
+  assert.ok(!ids.includes(untouched.paymentId));
+  const [first] = (await review.list('operator-1', {})).items;
+  assert.equal(first.tenant_id, card.tenantId);
+  assert.equal(first.school_id, card.schoolId);
+  assert.equal(first.status, 'pending');
+  const page = await review.list('operator-1', { limit: 1 });
+  assert.equal(
+    await refusal(() => review.list('operator-2', { cursor: page.next_cursor })),
+    'PAGE.CURSOR.INVALID',
+  );
+});
+
+process.stdout.write(JSON.stringify(h.report));
+await h.db.close();

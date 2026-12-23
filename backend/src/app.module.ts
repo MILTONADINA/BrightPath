@@ -199,6 +199,7 @@ import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { PlatformPaymentApiModule } from './platform-payment-api/platform-payment-api.module';
 
 @Module({
   imports: [
@@ -409,6 +410,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    // Platform payment routes (feature 93 R-1..R-8): catalogued DISABLED and
+    // no provider is bound, so every provider path refuses.
+    PlatformPaymentApiModule,
   ],
   controllers: [AppController],
   providers: [

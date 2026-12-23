@@ -23,7 +23,7 @@ import { holdLateSuccess, reconcileUnbound } from './platform-payment-recovery';
 import { assertRecord, assertScope } from './platform-payment-scope';
 import { settlePaid, UNBOUND_SETTLEMENT } from './platform-payment-settlement';
 
-/** Dormant practice coordinator; registering it alone enables no HTTP route. */
+/** Practice coordinator; its routes are catalogued DISABLED. */
 export class PlatformPaymentService {
   constructor(
     private readonly runtime: PlatformPaymentRuntime,
@@ -179,6 +179,11 @@ export class PlatformPaymentService {
         : observation,
     );
     return settlePaid(this.settlement, await this.ledger.get(scope));
+  }
+
+  /** Refuses an unbound or unconfigured provider before anything is written. */
+  requireProvider(id: string): void {
+    this.provider(id);
   }
 
   private provider(id: string) {

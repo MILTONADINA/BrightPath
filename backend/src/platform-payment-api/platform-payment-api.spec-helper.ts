@@ -268,12 +268,7 @@ export function simulator(now: () => Date) {
     return {
       runtime,
       providers: [
-        new StripePlatformPaymentAdapter(
-          runtime,
-          stripeCustody,
-          card,
-          stripe,
-        ),
+        new StripePlatformPaymentAdapter(runtime, stripeCustody, card, stripe),
         mobile,
       ],
       mpesaCallbacks: new MpesaPlatformCallbackIntake(

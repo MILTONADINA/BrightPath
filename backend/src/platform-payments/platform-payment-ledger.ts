@@ -373,6 +373,14 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
     };
   }
 
+  /** The row a journal read by the caller folds to; writes nothing. */
+  project(
+    scope: PlatformPaymentScope,
+    events: readonly PlatformPaymentJournalEntry[],
+  ): PlatformPaymentRecord {
+    return this.fold(scope, events);
+  }
+
   private fold(
     scope: PlatformPaymentScope,
     events: readonly PlatformPaymentJournalEntry[],

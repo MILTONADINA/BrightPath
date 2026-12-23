@@ -9,7 +9,10 @@ import {
   stripeEvent,
 } from '../platform-payments/platform-payment.spec-helper';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import { PlatformPaymentCallbackController } from './platform-payment-callback.controller';
+import { PlatformPaymentEvidence } from './platform-payment-evidence';
 import { PlatformPaymentReviewController } from './platform-payment-review.controller';
+import { PlatformPaymentSchoolService } from './platform-payment-school.service';
 import {
   actor,
   INTENT,
@@ -73,8 +76,7 @@ describe('platform payment routes', () => {
       .set('Content-Type', 'application/json')
       .set('stripe-signature', signature)
       .send(raw.toString('utf8'));
-  const sign = (raw: Buffer) =>
-    signed(raw, Math.floor(clock.getTime() / 1000));
+  const sign = (raw: Buffer) => signed(raw, Math.floor(clock.getTime() / 1000));
   const posts = (calls: { method: string; url: string }[]) =>
     calls.filter((c) => c.method === 'POST').length;
 
@@ -214,6 +216,41 @@ describe('platform payment routes', () => {
         expect(made.sim.mpesa.calls).toEqual([]);
       },
     );
+  });
+
+  describe('PPR-AC3 the idempotency key after a refusal', () => {
+    const reach = {
+      tenantId: expected.tenantId,
+      tenantWide: true,
+      organizationIds: [],
+    };
+    const thrown = (step: Promise<unknown>) =>
+      step.then(
+        () => 'ADMITTED',
+        (error: { provenNoEffect?: boolean }) => error.provenNoEffect === true,
+      );
+
+    it('releases it only when nothing was written or sent', async () => {
+      const made = await bound();
+      const service = made.app.get(PlatformPaymentSchoolService);
+      const none = await unbound();
+      const early = [
+        await thrown(service.start(reach, UNKNOWN_ID)),
+        await thrown(service.start(reach, KE_ID, '255700000000')),
+        await thrown(
+          none.app
+            .get(PlatformPaymentSchoolService)
+            .start(reach, expected.paymentId),
+        ),
+      ];
+      expect(early).toEqual([true, true, true]);
+      // The send is lost after the claim: the outcome is unknown, not absent.
+      made.sim.mpesa.fail = true;
+      await expect(thrown(service.start(reach, KE_ID, PHONE))).resolves.toBe(
+        false,
+      );
+      expect(made.stores.events.get(KE_ID)?.length).toBeGreaterThan(0);
+    });
   });
 
   describe('PPR-AC4 status', () => {
@@ -356,7 +393,9 @@ describe('platform payment routes', () => {
             MerchantRequestID: 'merchant-1',
             ResultCode: 0,
             CallbackMetadata: {
-              Item: [{ Name: 'Amount', Value: Number(kenya.amountMinor) / 100 }],
+              Item: [
+                { Name: 'Amount', Value: Number(kenya.amountMinor) / 100 },
+              ],
             },
           },
         },
@@ -367,6 +406,12 @@ describe('platform payment routes', () => {
       expect([answer.status, answer.body]).toEqual([200, { received: true }]);
       expect(made.stores.dispositions).toEqual(['received', 'accepted']);
       expect(made.settled.map((s) => s.paymentId)).toEqual([KE_ID]);
+      const journal = JSON.stringify(made.stores.events.get(KE_ID));
+      const replay = await request(made.app.getHttpServer())
+        .post(`${ROOT}/callbacks/mpesa${new URL(sent.CallBackURL).search}`)
+        .send(raw);
+      expect([replay.status, replay.body]).toEqual([200, { received: true }]);
+      expect(JSON.stringify(made.stores.events.get(KE_ID))).toBe(journal);
     });
 
     it('asks for a retry when the reference is not stored yet', async () => {
@@ -381,11 +426,8 @@ describe('platform payment routes', () => {
     });
 
     it('is public and rate limited', () => {
-      const {
-        PlatformPaymentCallbackController: controller,
-      } = require('./platform-payment-callback.controller') as typeof import('./platform-payment-callback.controller');
       for (const name of ['mpesa', 'stripe'] as const) {
-        const handler = controller.prototype[name];
+        const handler = PlatformPaymentCallbackController.prototype[name];
         expect(Reflect.getMetadata('isPublic', handler)).toBe(true);
         expect(
           Reflect.getMetadata('THROTTLER:LIMITmedium', handler),
@@ -446,8 +488,6 @@ describe('platform payment routes', () => {
   describe('PPR-AC9 sign-up evidence', () => {
     it('answers null before a reservation and the stored terms after it', async () => {
       const made = await bound();
-      const { PlatformPaymentEvidence } =
-        require('./platform-payment-evidence') as typeof import('./platform-payment-evidence');
       const evidence = made.app.get(PlatformPaymentEvidence);
       const scope = {
         tenantId: expected.tenantId,

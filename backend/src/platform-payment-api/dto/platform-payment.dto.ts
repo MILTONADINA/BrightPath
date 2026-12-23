@@ -96,6 +96,32 @@ export class MpesaPlatformCallbackQueryDto {
   @IsString()
   @MaxLength(256)
   correlation?: string;
+
+  // The collection helper appends these to the callback URL, so the provider
+  // sends them back. Nothing reads them: scope comes from the stored dispatch.
+  @ApiPropertyOptional({ description: 'Echoed, never read' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  reservation?: string;
+
+  @ApiPropertyOptional({ description: 'Echoed, never read' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reservation_id?: string;
+
+  @ApiPropertyOptional({ description: 'Echoed, never read' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reservation_tenant?: string;
+
+  @ApiPropertyOptional({ description: 'Echoed, never read' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reservation_invoice?: string;
 }
 
 export class PlatformPaymentReviewQueryDto {

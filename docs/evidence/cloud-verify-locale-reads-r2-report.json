@@ -1,0 +1,68 @@
+{
+  "verdict": "ACCEPT",
+  "head": "0e528b26afceb56db2d4752689f85cc4778371c3",
+  "base": "feature/bindings-locale-reads-20261223. Re-check of the one fix commit 0e528b26 over bf745b88 (the head judged FIX). origin/dev read today is e686d7eb190cc8599f5221ef47436c226555529b; it was not merged.",
+  "criteria": {
+    "1_fix_closed": {
+      "holds": true,
+      "evidence": [
+        "backend/src/locale-policy/locale-policy-role-grant.route.spec.ts:110-126 stored(): user_roles is empty unless world.labelled. labelled: true appears only in the case 'a person with an admin role label and no grant', which is refused 403. Every admitting case holds an access_grants row only.",
+        "Same file: the only overrideGuard is SupabaseGuard, which only sets req.user. LocalePolicyAdmissionGuard, LocalePolicyCapabilityGuard and LocalePolicyCapabilityService are real. NODE_ENV=production, so the runtime is release-restricted.",
+        "By grep, no user_roles or role-label read in backend/src/locale-policy product code, the settings controller and helper, or the grant reader files, so no service-level lookup decides from a label row.",
+        "Run: route spec 79 passed of 79; subject guard spec 30 passed of 30.",
+        "Limit: the manifest decision is written by test middleware from the request's own path, so it admits whichever route is called. The admission guard is real; the signed manifest and the global release guard are assumed, not exercised.",
+        "Limit (older than this fix): $transaction is a jest.fn that never runs its callback, so the create and supersede admitting cases prove admission and that the service is reached, not the write."
+      ]
+    },
+    "2_finding_true_and_handler_proof_honest": {
+      "holds": true,
+      "finding_true": [
+        "backend/src/locale-policy/locale-policy-operations.catalogue.ts:148 ATOMIC leaves out cells 5 and 6; :160 gives BP-ACADEMIC-SUBJECT-001 that row; :167-171 requirementActivatable is false with any PENDING cell. docs/product/PRODUCT_REQUIREMENT_REGISTER.csv:6 shows the same two PENDING cells.",
+        "locale-policy-admission.guard.ts:55-56 ANDs that term outside releaseTermAdmits, so it refuses in every runtime and no manifest lifts it. 'Every runtime' is proved by reading; the spec runs the production setting only.",
+        "All six subject handlers carry LocalePolicySchoolRoutes (locale-policy-subject.controller.ts:40-41, locale-policy-subject-in-force.controller.ts:22-23), whose first guard is the admission guard. Six route cases answered 404 with nothing touched.",
+        "The guard runs before SupabaseGuard, so the 404 refuses everyone, not only a grant-only holder.",
+        "Level routes admit: BP-ACADEMIC-LEVEL-001 has all cells APPLIES (:153-159). That is in a release-restricted runtime with a manifest decision; elsewhere at this head the static admitted=false still answers 404."
+      ],
+      "proof_honest": [
+        "locale-policy-role-grant.subject-guard.spec.ts runs the real LocalePolicyCapabilityGuard and LocalePolicyCapabilityService with real controller and handler metadata for all six handlers, over stored grant rows. Its fake has no user_roles table at all. Each handler admits the administrator's role grant with scope [that school] and refuses no grant, a teacher, an ended grant and impersonation.",
+        "Its header says what it is: the capability guard, not the route. Subject list and paging are proved on the real service with a hand-built actor (route spec :481-532), and the describe title says so.",
+        "It proves less than the HTTP cases it replaces for subjects (see follow_ups). The same guard code is still tested over HTTP for the level routes with the dropped refusals."
+      ]
+    },
+    "3_no_product_code_changed": {
+      "holds": true,
+      "evidence": [
+        "git log bf745b88..0e528b26 is one commit; git diff --stat shows three files: two *.spec.ts and locale-policy-stored-rows.spec-helper.ts.",
+        "backend/tsconfig.build.json:9 excludes **/*.spec-helper.ts, and no non-test file imports the new helper."
+      ]
+    }
+  },
+  "six_points": {
+    "level_list_level_by_id_settings_view": "1 holds (HTTP through the real controllers and both guards; global release guard not run). 2 holds (grant-only holder, real admission, capability guard and reader; in-memory database). 3, 4, 6 not exercised by this fix and not verified. 5: no new screen.",
+    "subject_list_subject_by_id": "1 and 2 do NOT hold: admission's register term refuses the route (cells 005 and 006, outside this diff). Holding is proved on the capability guard and service only. 3, 4, 6 not verified. 5: no new screen."
+  },
+  "claim_25_red_without_the_binding": "Not run (the owner order forbids mutants). By reading it matches if the whole ROLE_HELD map is removed: 6 admits + 6 sibling-school cases + 7 level LG-6 cases + 6 subject-guard admits = 25. Reverting only what this piece added to the guard would by reading turn fewer cases red.",
+  "findings": [],
+  "follow_ups": [
+    "Subject guard spec: the HTTP cases dropped for subjects had refusals that are not re-asserted on the subject handlers: another tenant, revoked grant, sibling school, label with no grant and a named grant of another kind. Sibling-school refusal of a subject request is not asserted by either of the two specs. Add these cases.",
+    "Subject guard spec: .catch(() => false) lets any thrown error pass a refusal case. Assert ForbiddenException instead. The admitting cases are not affected.",
+    "Still open from the first report: the impersonation case does not count access_grants reads, so it does not prove the refusal comes first (LG-4); actorSub is not exercised.",
+    "Still open from the first report: locale-policy-capability.guard.ts:19-25 comment still says only inForce is role-held and that no release entry names the list and by-id reads.",
+    "Still open from the first report, for the join: dev offers the named academic.level and academic.subject grants, which no locale route reads after this piece; and the merge with dev had conflicts in generated files (not re-checked today)."
+  ],
+  "tests": [
+    "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.route.spec.ts --maxWorkers=2 --verbose -> Tests: 79 passed, 79 total",
+    "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.subject-guard.spec.ts --maxWorkers=2 --verbose -> Tests: 30 passed, 30 total",
+    "backend tsc --noEmit --incremental false -> exit 0"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8329 backend files, 1715 findMany calls, zero unbounded",
+    "god-files: PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "The other spec files of the piece, unchanged by the fix commit, were not re-run.",
+    "No merge with origin/dev; ratchets [36], [43], [44] and the required-check scripts of the join step were not run.",
+    "No mutation run, so the 25-red claim is by reading only.",
+    "No Docker, database or browser run; no signed manifest was generated or exercised."
+  ]
+}

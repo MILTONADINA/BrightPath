@@ -28,9 +28,11 @@ export async function assertNoSelfAppointment(
     if (!id) continue;
     const appointee = await prisma.staff.findFirst({
       where: { id, tenant_id: tenantId },
-      select: { user_id: true },
+      select: { user_id: true, profile_id: true },
     });
-    if (appointee?.user_id.toLowerCase() === actor)
+    // A staff row can tie its holder to an account by either column.
+    const accounts = [appointee?.user_id, appointee?.profile_id];
+    if (accounts.some((account) => account?.toLowerCase() === actor))
       throw new DomainException(
         ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
         'You cannot appoint yourself as a supervisor',

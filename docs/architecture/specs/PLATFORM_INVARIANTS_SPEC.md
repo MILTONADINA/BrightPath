@@ -5580,9 +5580,9 @@ supervisor, co-supervisor, examiner, reviewer, approver, or into any other role
 whose holder gains authority over other people or their records MUST refuse
 when that person is the caller, before any write, with
 `403 ACCESS.GRANT.SELF_ESCALATION`. The appointer and the appointee MUST be
-compared as one canonical identity: the appointee's account, read from their
-record inside the caller's tenant, and the session account, both lower-cased, so
-another spelling of an id is refused. A later edit that repeats a role already
+compared as one canonical identity: every account the appointee's record links
+(for staff, `user_id` and `profile_id`), read inside the caller's tenant, and the
+session account, all lower-cased, so another spelling of an id is refused. A later edit that repeats a role already
 stored does not appoint it again, and MUST NOT rewrite or remove it. Moving a
 record that holds such a role to another subject (another student or enrolment)
 is a new appointment.

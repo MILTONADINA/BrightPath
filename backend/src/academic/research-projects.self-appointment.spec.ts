@@ -7,10 +7,20 @@ const ACTOR = 'a0000000-0000-4000-8000-0000000000aa';
 const OWN_STAFF = 'b0000000-0000-4000-8000-0000000000bb';
 const OTHER_STAFF = 'c0000000-0000-4000-8000-0000000000cc';
 const THIRD_STAFF = 'd0000000-0000-4000-8000-0000000000dd';
-const ACCOUNTS: Record<string, string> = {
-  [OWN_STAFF]: ACTOR,
-  [OTHER_STAFF]: 'e0000000-0000-4000-8000-0000000000ee',
-  [THIRD_STAFF]: 'f0000000-0000-4000-8000-0000000000ff',
+/** A staff row under another user id that links the caller by profile_id. */
+const LINKED_STAFF = 'b1000000-0000-4000-8000-0000000000b1';
+const ANOTHER = 'e0000000-0000-4000-8000-0000000000ee';
+const LINKS: Record<string, { user_id: string; profile_id: string | null }> = {
+  [OWN_STAFF]: { user_id: ACTOR, profile_id: null },
+  [OTHER_STAFF]: { user_id: ANOTHER, profile_id: ANOTHER },
+  [THIRD_STAFF]: {
+    user_id: 'f0000000-0000-4000-8000-0000000000ff',
+    profile_id: null,
+  },
+  [LINKED_STAFF]: {
+    user_id: '91000000-0000-4000-8000-000000000091',
+    profile_id: ACTOR,
+  },
 };
 const REFUSED = { code: 'ACCESS.GRANT.SELF_ESCALATION', status: 403 };
 
@@ -46,9 +56,7 @@ async function build(held = project()) {
     staff: {
       findFirst: jest.fn(({ where }: { where: { id: string } }) => {
         const id = where.id.toLowerCase();
-        return Promise.resolve(
-          ACCOUNTS[id] ? { id, user_id: ACCOUNTS[id] } : null,
-        );
+        return Promise.resolve(LINKS[id] ? { id, ...LINKS[id] } : null);
       }),
     },
     research_projects: {
@@ -78,6 +86,11 @@ describe('INV-AUTHZ-358 research supervisor self-appointment', () => {
   it.each([
     ['supervisor', ACTOR, { supervisor_id: OWN_STAFF }],
     ['co-supervisor', ACTOR, { co_supervisor_id: OWN_STAFF }],
+    [
+      'supervisor, by the staff profile link',
+      ACTOR,
+      { supervisor_id: LINKED_STAFF },
+    ],
     [
       'supervisor, the id in capitals',
       ACTOR,
@@ -113,6 +126,15 @@ describe('INV-AUTHZ-358 research supervisor self-appointment', () => {
       REFUSED,
     );
     expect(prisma.research_projects.update).not.toHaveBeenCalled();
+  });
+
+  it('reads the appointee inside the caller tenant', async () => {
+    const { service, prisma } = await build();
+    await service.create(ACTOR, body({}));
+    expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+      where: { id: OTHER_STAFF, tenant_id: 't-1' },
+      select: { user_id: true, profile_id: true },
+    });
   });
 
   it('accepts another person on create and on update', async () => {

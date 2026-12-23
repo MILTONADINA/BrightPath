@@ -40,8 +40,11 @@
     "25179cb009, d6214f0c09, edbbe70114, b99d805bba, 3956c8e5c6 (round 2)",
     "8d194c71bb gen_l10n tool", "f08610307e queue publish", "b2cd67c6dc sync localisation set", "14e4ba16d6 FR-025 title",
     "daad6f0567 conflict way out, routes, school filters", "ddabedcd93 self-contained school test",
+    "1504be42ab round 3 evidence", "73a5f6ca1a close-the-editor message, Copy school filter", "6a3404dace trailing comma", "6232fdec35 tool guard",
     "plus the commit holding this report"
   ],
+  "after_review": "Offline, with that attendance screen still open, the server-version action cannot complete until the screen is closed; it says so. The attendance reload reads the server, so the action can cause a read through an editor. 'Needs attention' has no unscoped mode in the app: the fence is marked before the first frame and authenticated follows all three fences.",
+  "tool_guard": "tool/gen_l10n.sh writes only into the checkout it lives in; refuses (exit 65) another checkout as cwd, a generated folder or file linking outside, a non-empty --out. 4 tests in test/i18n/gen_l10n_guard_test.dart, red first. It deletes only its own mktemp folder; no way found for it to have removed files in another checkout.",
   "lane_additions_used": "sync_queue.dart (+ new part sync_queue_commit.dart, line cap), capability_destination_rules.dart, offline_attention_provider.dart, app_root.dart and startup_recovery.dart (delegate), offline_routes.dart and a new notice widget (preload line), local_conflicts_screen.dart, sync_conflict_row.dart, feature-41 spec, tool/gen_l10n.sh",
   "hook_denials": "god-files-guard refused an app_en.arb edit (round 2; keys since moved out, app_*.arb are dev's bytes) and a sync_queue.dart edit (round 3; resolved by a new part file).",
   "out_of_lane": [
@@ -55,7 +58,8 @@
     "conflict modes: SyncConflictSheet now takes onReview, not onAcceptServer",
     "intent custody: only discardFailed changed in sync_queue_scoped_ops.dart",
     "offline attention: takes offline_attention_provider.dart and attention_school_scope_test.dart byte-identically from ddabedcd93",
-    "notification inbox: copies tool/gen_l10n.sh from 8d194c71bb, unchanged since"
+    "notification inbox: must take tool/gen_l10n.sh from 6232fdec35 (changed after 8d194c71bb); the join takes this one",
+    "offline attention (repaired at d1a109c550, not stacked yet): 'a record with no school is counted and shown in neither' does not match the banner count and Copy here; rerun the preload line and both /offline tests on its head"
   ],
   "questions_for_the_owner": [
     "A session with no school sees nothing on these screens, and a row with no school (held as failed) can be settled nowhere. Is that intended?",
@@ -68,7 +72,7 @@
     "Device, emulator or release-build proof: none",
     "Independent verification: not run by this builder",
     "Older words in the conflict sheet and the row descriptions are hard-coded English",
-    "The banner's Copy still includes the person's failed rows of other schools"
+    "Test hosts outside this lane have no SyncLocalizations.delegate and rely on the English fallback"
   ],
   "lessons": [
     "Screens tested on a bare router were unreachable in the app.",

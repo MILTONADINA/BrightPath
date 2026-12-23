@@ -145,8 +145,28 @@ The attention filter was removed as a mutant: its test failed, then passed on re
 the sync, attention, banner, localisation, capability and router tests: `+347: All tests passed!`;
 `flutter analyze`: `No issues found!`.
 
+## After review (same day)
+
+- **Offline and an open editor.** The attendance screen's reload refetches from the server and skips
+  its cache. With that class and day still open underneath, "Use the server version" cannot complete
+  offline: it now says to close that screen, and then completes with no connection. So the action can
+  read from the server through an editor, though it sends nothing itself.
+- **Session fence.** `initCritical` marks it before the first frame and `authenticated` is published
+  after all three fences, so "Needs attention" has no unscoped mode in the app. Tests that never start
+  auth keep the legacy unfenced behaviour.
+- **Copy.** The banner's Copy leaves out other schools' rows; a row with no school stays in, since no
+  screen offers it.
+- **`tool/gen_l10n.sh`** writes only into the checkout it lives in and refuses otherwise (4 tests).
+- Final run: `+362: All tests passed!` before the guard; guard `+4`, freshness `+2`, analyze clean.
+- More mutants, each failing one test and restored: the owner check after the editor reload, and the
+  repair screen's school filter.
+
 ## Left open
 
+- The offline-attention branch rewrites the `/offline` section: rerun the preload line and both
+  `/offline` tests on its head. Its rule "a record with no school is counted in neither" does not
+  match the banner count here.
+- Test hosts outside this lane lack `SyncLocalizations.delegate` and rely on the English fallback.
 - `/offline/attention` links to `/offline/support` and `/offline/side-state/:state`, still refused.
 - A session with no school sees nothing on these screens, and a row with no school (the Drift store
   holds such rows as failed) can be settled nowhere.

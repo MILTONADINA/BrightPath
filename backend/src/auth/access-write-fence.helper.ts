@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 
 /**
  * The removal's half of the write fence (FEATURE-30 FR-019; migration
- * 20261223017000). Every grant write and revocation record also writes the row
+ * 20261223215300). Every grant write and revocation record also writes the row
  * of its school and its person. A SERIALIZABLE removal that writes the same
  * row is aborted by PostgreSQL when a writer committed after its snapshot, and
  * its retry reads what that writer wrote. Take the grant locks first, school

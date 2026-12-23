@@ -18,6 +18,7 @@ import { NamedApproverService } from '../../approver-grants/named-approver.servi
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { CohortSectionLinkService } from '../../enrolment-read/cohort-section-link.service';
+import { CohortSectionOptionsService } from '../../enrolment-read/cohort-section-options.service';
 import {
   outcome,
   requireGuard,
@@ -102,7 +103,13 @@ export const proveSectionLink: Prover = async (route) => {
         drafted_by: attempt.own ? PERSON : ADMIN,
       },
     ];
-    Object.assign(w.db, { cohort_section_link_versions: links(rows) });
+    // The list also reads the names; none are needed to decide authority.
+    const noNames = { findMany: () => Promise.resolve([]) };
+    Object.assign(w.db, {
+      cohort_section_link_versions: links(rows),
+      academic_cohort_versions: noNames,
+      class_sections: noNames,
+    });
     const req = {
       user: {
         sub: caller,
@@ -115,6 +122,7 @@ export const proveSectionLink: Prover = async (route) => {
         w.prisma,
         new NamedApproverService(w.prisma, req),
       ),
+      new CohortSectionOptionsService(w.prisma),
     );
     const answer = await outcome(() =>
       publishing

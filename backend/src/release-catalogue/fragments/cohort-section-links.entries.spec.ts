@@ -11,7 +11,7 @@ import { COHORT_SECTION_LINK_CATALOGUE_ENTRIES as ROWS } from './cohort-section-
 
 /** Feature 96 FR-013: catalogued DISABLED, one row per mounted route. */
 const ids = ROWS.map((row) => row.catalogue_operation_id);
-const handlers = ['draft', 'publish', 'list'] as const;
+const handlers = ['draft', 'publish', 'list', 'sectionOptions'] as const;
 
 function bindingOf(name: string): string {
   const found: unknown = Reflect.get(
@@ -34,7 +34,7 @@ describe('the cohort-to-section link catalogue rows (FR-013)', () => {
     expect(ROWS.map((row) => row.binding)).toEqual(handlers.map(bindingOf));
     expect(
       Object.getOwnPropertyNames(CohortSectionLinkController.prototype),
-    ).toEqual(['constructor', ...handlers]);
+    ).toEqual(['constructor', 'sectionOptions', 'draft', 'publish', 'list']);
   });
 
   it('gives no row a way to be served without a signed manifest', () => {

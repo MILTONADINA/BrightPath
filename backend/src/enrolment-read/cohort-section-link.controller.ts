@@ -31,10 +31,13 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ENROLMENT_CREATE_CAPABILITY } from '../enrolment-create/enrolment-grant-scope.helper';
 import { CohortSectionLinkService } from './cohort-section-link.service';
+import { CohortSectionOptionsService } from './cohort-section-options.service';
 import {
   CohortSectionLinkListQueryDto,
   CohortSectionLinkPageDto,
   CohortSectionLinkViewDto,
+  CohortSectionOptionPageDto,
+  CohortSectionOptionsQueryDto,
   DraftCohortSectionLinkDto,
   PublishCohortSectionLinkDto,
 } from './dto/cohort-section-link.dto';
@@ -56,7 +59,27 @@ function caller(req: LinkRequest) {
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrolment/schools/:organizationId/cohort-section-links')
 export class CohortSectionLinkController {
-  constructor(private readonly service: CohortSectionLinkService) {}
+  constructor(
+    private readonly service: CohortSectionLinkService,
+    private readonly options: CohortSectionOptionsService,
+  ) {}
+
+  @Get('section-options')
+  @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+  @SchoolCapability(ENROLMENT_CREATE_CAPABILITY)
+  @ApiOperation({
+    summary: 'Sections of the school a cohort version may be linked to',
+  })
+  @ApiOkResponse({ type: CohortSectionOptionPageDto })
+  @ApiNotFoundResponse({ description: 'Cohort version not found' })
+  sectionOptions(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query() query: CohortSectionOptionsQueryDto,
+    @Req() req: LinkRequest,
+  ) {
+    const { tenantId } = caller(req);
+    return this.options.page(tenantId, organizationId, query);
+  }
 
   @Post()
   @UseGuards(SupabaseGuard, SchoolCapabilityGuard)

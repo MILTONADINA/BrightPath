@@ -16,7 +16,7 @@ export const LINK_VIEW = {
   published_at: true,
 } as const;
 
-const LIST_MAX = 100;
+export const LIST_MAX = 100;
 
 /** Keyset-paged by id, with the tenant and school predicates on the query. */
 export async function sectionLinkPage(
@@ -36,6 +36,15 @@ export async function sectionLinkPage(
     orderBy: { id: 'asc' },
     take: limit + 1,
   });
+  const page = keysetPage(rows, limit);
+  return {
+    ...page,
+    data: await withNames(prisma, tenantId, organizationId, page.data),
+  };
+}
+
+/** A page of at most `limit` rows read with one look-ahead row (LIVE_KEYSET). */
+export function keysetPage<T extends { id: string }>(rows: T[], limit: number) {
   const hasMore = rows.length > limit;
   const data = hasMore ? rows.slice(0, limit) : rows;
   return {
@@ -45,7 +54,37 @@ export async function sectionLinkPage(
       hasMore,
       nextCursor: hasMore ? data[data.length - 1].id : null,
     },
+    pagination: 'LIVE_KEYSET' as const,
   };
+}
+
+/** The cohort and section names of a page, read for this school only. */
+async function withNames<
+  T extends { cohort_version_id: string; class_section_id: string },
+>(prisma: PrismaService, tenantId: string, organizationId: string, rows: T[]) {
+  if (rows.length === 0) return [];
+  const school = { tenant_id: tenantId, organization_id: organizationId };
+  const cohorts = await prisma.academic_cohort_versions.findMany({
+    where: { ...school, id: { in: rows.map((r) => r.cohort_version_id) } },
+    select: { id: true, name: true },
+    take: rows.length,
+  });
+  const sections = await prisma.class_sections.findMany({
+    where: {
+      tenant_id: tenantId,
+      id: { in: rows.map((r) => r.class_section_id) },
+      classes: school,
+    },
+    select: { id: true, name: true },
+    take: rows.length,
+  });
+  const nameOf = (found: { id: string; name: string }[], id: string) =>
+    found.find((row) => row.id === id)?.name ?? null;
+  return rows.map((row) => ({
+    ...row,
+    cohort_name: nameOf(cohorts, row.cohort_version_id),
+    class_section_name: nameOf(sections, row.class_section_id),
+  }));
 }
 
 export function refused(code: string, message: string) {

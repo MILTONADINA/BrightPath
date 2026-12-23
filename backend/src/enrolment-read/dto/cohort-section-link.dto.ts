@@ -63,10 +63,45 @@ export class CohortSectionLinkPageMetaDto {
   nextCursor!: string | null;
 }
 
+export class CohortSectionLinkListItemDto extends CohortSectionLinkViewDto {
+  @ApiProperty({ nullable: true, type: String })
+  cohort_name!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  class_section_name!: string | null;
+}
+
 export class CohortSectionLinkPageDto {
-  @ApiProperty({ type: [CohortSectionLinkViewDto] })
-  data!: CohortSectionLinkViewDto[];
+  @ApiProperty({ type: [CohortSectionLinkListItemDto], maxItems: 100 })
+  data!: CohortSectionLinkListItemDto[];
 
   @ApiProperty({ type: CohortSectionLinkPageMetaDto })
   meta!: CohortSectionLinkPageMetaDto;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+}
+
+/** FR-013.a: which cohort version the drafter is linking. */
+export class CohortSectionOptionsQueryDto extends CohortSectionLinkListQueryDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  cohort_version_id!: string;
+}
+
+export class CohortSectionOptionDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ nullable: true, type: String }) class_name!: string | null;
+}
+
+export class CohortSectionOptionPageDto {
+  @ApiProperty({ type: [CohortSectionOptionDto], maxItems: 100 })
+  data!: CohortSectionOptionDto[];
+
+  @ApiProperty({ type: CohortSectionLinkPageMetaDto })
+  meta!: CohortSectionLinkPageMetaDto;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

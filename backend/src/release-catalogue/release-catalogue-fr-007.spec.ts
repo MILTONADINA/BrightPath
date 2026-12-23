@@ -184,6 +184,8 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
   'enrolment.cohort_section_link.publish':
     'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
+  'enrolment.cohort_section_link.section_options':
+    'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
   'enrolment.cohort_section_link.list':
     'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links',
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).

@@ -5968,6 +5968,39 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:enrolment.cohort_section_link.list',
     idempotency: 'NONE',
   },
+  {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    acceptance_ids: ['BP-ENROLMENT-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    signals: [DENIAL_SIGNAL],
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    catalogue_operation_id: 'enrolment.cohort_section_link.section_options',
+    binding:
+      'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the sections of one school a cohort version may link to',
+    resource_scope:
+      'the sections of the path school in the cohort version academic year',
+    duty_separation: 'a holder of the enrolment capability',
+    projection: 'section id, section name and class name only',
+    semantic_digest: 'sem.v1:enrolment.cohort_section_link.section_options',
+  },
 ];
 
 /**

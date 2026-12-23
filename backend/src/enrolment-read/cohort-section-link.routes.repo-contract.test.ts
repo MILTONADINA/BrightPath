@@ -291,4 +291,82 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     const other = await list(siblingAdmin, sibling.schoolId).expect(200);
     expect(other.body.data).toEqual([]);
   });
+
+  const options = (
+    user: string,
+    query: Record<string, string | number> = {},
+    schoolId?: string,
+    impersonated = false,
+  ) =>
+    as(
+      request(app.getHttpServer()).get(`${base(schoolId)}/section-options`),
+      user,
+      impersonated,
+    ).query({ cohort_version_id: cohortId, ...query });
+
+  it('FR-013.a the list names the cohort and the section of each link', async () => {
+    const all = await list(drafter).expect(200);
+    expect(all.body.pagination).toBe('LIVE_KEYSET');
+    expect(all.body.data[0]).toMatchObject({
+      cohort_name: 'Cohort',
+      class_section_name: 'East',
+    });
+  });
+
+  it('FR-013.a the drafter picks from the sections of the school and the cohort year, paged', async () => {
+    const klass = await prisma.classes.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: school.schoolId,
+        academic_year_id: school.yearId,
+        grade_level_id: school.gradeLevelId,
+        name: 'Second class',
+      },
+    });
+    const second = await prisma.class_sections.create({
+      data: { tenant_id: tenantId, class_id: klass.id, name: 'North' },
+    });
+    const retired = await prisma.class_sections.create({
+      data: {
+        tenant_id: tenantId,
+        class_id: klass.id,
+        name: 'Closed',
+        is_active: false,
+      },
+    });
+    const all = await options(drafter).expect(200);
+    expect(all.body).toMatchObject({
+      pagination: 'LIVE_KEYSET',
+      meta: { limit: 50, hasMore: false, nextCursor: null },
+    });
+    const ids = (all.body.data as { id: string }[]).map((row) => row.id);
+    expect(ids.sort()).toEqual([school.sectionId, second.id].sort());
+    expect(ids).not.toContain(retired.id);
+    expect(ids).not.toContain(sibling.sectionId);
+    expect(all.body.data).toContainEqual({
+      id: second.id,
+      name: 'North',
+      class_name: 'Second class',
+    });
+    const page = await options(drafter, { limit: 1 }).expect(200);
+    expect(page.body.meta).toMatchObject({
+      hasMore: true,
+      nextCursor: page.body.data[0].id,
+    });
+    const rest = await options(drafter, {
+      limit: 1,
+      cursor: page.body.meta.nextCursor,
+    }).expect(200);
+    expect(rest.body.data[0].id).not.toBe(page.body.data[0].id);
+    await options(drafter, { limit: 101 }).expect(400);
+  });
+
+  it('FR-013.a the section list needs the enrolment capability at the school of the cohort', async () => {
+    await options(stranger).expect(403);
+    await options(approver).expect(403);
+    await options(siblingAdmin).expect(404);
+    await options(drafter, {}, undefined, true).expect(403);
+    // Another school's cohort is not found at this school.
+    await options(siblingAdmin, {}, sibling.schoolId).expect(404);
+  });
 });

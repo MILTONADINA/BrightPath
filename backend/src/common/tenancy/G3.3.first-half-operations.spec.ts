@@ -286,6 +286,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
     'enrolment.cohort_section_link.draft',
+    'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',
     'attendance.policy.draft',
     'attendance.policy.publish',

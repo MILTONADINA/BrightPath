@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+/// Row field naming the server's stored conflict, when a refusal names one. The
+/// review screen reads it; it is never part of a request.
+const serverConflictIdField = '_conflict_id';
+
 /// The server version a queued row was refused against (FR-021).
 @immutable
 final class ServerVersion {

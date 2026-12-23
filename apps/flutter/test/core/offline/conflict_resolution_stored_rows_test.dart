@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
+import 'package:brightpath/core/offline/offline_operation_record.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
@@ -138,7 +139,9 @@ void main() {
       expect(server.sent, isEmpty);
       expect(queue.all.single.status, SyncStatus.conflicted);
       expect(queue.all.single.data, _oldKeptGrade());
-      expect(await storedValues(), [old]);
+      // The attempt is an ordinary queue write, which stores the same meaning
+      // in the current form: held, no server version.
+      expect(await storedValues(), ['held']);
     });
   }
 
@@ -174,6 +177,38 @@ void main() {
 
     expect(server.sent, isEmpty);
     expect(queue.all.single.status, SyncStatus.conflicted);
+  });
+
+  test('a record may carry the server conflict id, and no unknown field',
+      () async {
+    SyncOperation op(Map<String, dynamic> extra) => SyncOperation(
+          id: 'op-1',
+          type: SyncOperationType.create,
+          table: 'grades',
+          entityId: 'grade-1',
+          data: {...gradeFields('grade-1', 71), ...extra},
+          tenantId: 'tenant-1',
+          userId: 'teacher-1',
+        );
+    OfflineOperationRecord record(Map<String, dynamic> extra) =>
+        OfflineOperationRecordBuilder.fromSyncOperation(
+          op(extra),
+          updatedAt: DateTime.utc(2026, 7, 31),
+        );
+
+    expect(
+      record({'_conflict_id': 'conflict-1'}).fields['_conflict_id'],
+      'conflict-1',
+    );
+    for (final refused in <Map<String, dynamic>>[
+      {'_conflict_note': 'x'},
+      {'_conflict_id': 7},
+    ]) {
+      expect(
+        () => record(refused),
+        throwsA(isA<OfflineRecordNotAllowlisted>()),
+      );
+    }
   });
 
   test('a 409 naming a server conflict is stored on the device row', () async {

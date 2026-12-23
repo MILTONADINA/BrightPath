@@ -1,56 +1,58 @@
+import 'conflict_resolution.dart' show serverConflictIdField;
 import 'conflict_resolution_register.dart';
 import 'sync_operation.dart';
 
+export 'conflict_resolution.dart' show serverConflictIdField;
 export 'conflict_resolution_codec.dart' show reviewAgainMessage;
 
-/// Version markers a row carries for the server's conflict check.
-const _markers = ['_base_updated_at', '_version', '_client_intent'];
+/// What a row carried for the conflict it was held on.
+const _markers = [
+  '_base_updated_at',
+  '_version',
+  '_client_intent',
+  serverConflictIdField,
+];
 
-/// The row to send after [resolvedBy] chose "keep mine", or null when nothing
-/// can be sent without risking a newer server row, so it stays in review.
+/// Shown when no refusal has named the server's version of the record.
+const serverVersionUnknownMessage =
+    "The school's version of this record is not known, so your change cannot "
+    'be sent over it. It is still kept on this device.';
+
+/// Why "keep mine" cannot apply to [op]; null when it can be chosen.
+String? keepMineRefusal(SyncOperation op) {
+  if (needsRegisterCorrection(op)) return registerCorrectionMessage;
+  return op.conflict.server == null ? serverVersionUnknownMessage : null;
+}
+
+/// The row to send after [resolvedBy] chose "keep mine", or null when it stays
+/// in review ([keepMineRefusal], or no person is named).
 ///
-/// With a server version on the row, the choice is recorded against exactly
-/// that version and sent as the base, so the server itself refuses the write if
-/// the record has moved. Without one there is nothing to choose against: the
-/// row is sent in its non-overwriting form, and the server's refusal names the
-/// version for the next choice.
+/// Keep mine is always chosen against a named server version. That version is
+/// sent as the base, so the server itself refuses the write if the record has
+/// moved. A row with no known version, including one held before versions were
+/// recorded, is never sent again.
 ///
 /// Identity, owner, school and capture generation are unchanged (ADR-012 F7:
-/// never re-bound); retry and back-off bookkeeping starts again. A register the
-/// server would refuse on any base stays in review ([needsRegisterCorrection]).
+/// never re-bound); retry and back-off bookkeeping starts again.
 SyncOperation? keptMine(
   SyncOperation op, {
   required String resolvedBy,
   required int at,
 }) {
-  if (needsRegisterCorrection(op)) return null;
-  final data = Map<String, dynamic>.of(op.data);
   final server = op.conflict.server;
-  final isGrade = op.table == 'grades';
-  var state = ConflictState(resolution: op.conflict.resolution);
-  if (server != null && resolvedBy.isNotEmpty) {
-    state = ConflictState(
-      server: server,
-      resolution: ConflictResolution(
-        resolvedBy: resolvedBy,
-        resolvedAt: at,
-        serverVersion: server.updatedAt,
-        authored: op.conflict.resolution?.authored ??
-            {
-              for (final key in _markers)
-                if (data.containsKey(key)) key: data[key],
-            },
-      ),
-    );
-    data['_base_updated_at'] = server.updatedAt;
-    data.remove('_version');
-    if (isGrade) data['_client_intent'] = 'overwrite';
-  } else {
-    final anchored = data['_base_updated_at'] != null;
-    if (!anchored && op.type != SyncOperationType.create) return null;
-    if (isGrade && anchored) data.remove('_client_intent');
-    if (isGrade && !anchored) data['_client_intent'] = 'create';
+  if (server == null || resolvedBy.isEmpty || keepMineRefusal(op) != null) {
+    return null;
   }
+  final authored = op.conflict.resolution?.authored ??
+      {
+        for (final key in _markers)
+          if (op.data.containsKey(key)) key: op.data[key],
+      };
+  final data = Map<String, dynamic>.of(op.data)
+    ..remove('_version')
+    ..remove(serverConflictIdField)
+    ..['_base_updated_at'] = server.updatedAt;
+  if (op.table == 'grades') data['_client_intent'] = 'overwrite';
   return SyncOperation(
     id: op.id,
     type: op.type,
@@ -61,7 +63,15 @@ SyncOperation? keptMine(
     userId: op.userId,
     organizationId: op.organizationId,
     captureGeneration: op.captureGeneration,
-    conflict: state,
+    conflict: ConflictState(
+      server: server,
+      resolution: ConflictResolution(
+        resolvedBy: resolvedBy,
+        resolvedAt: at,
+        serverVersion: server.updatedAt,
+        authored: authored,
+      ),
+    ),
     timestamp: op.timestamp,
     enqueueSequence: op.enqueueSequence,
   );
@@ -87,7 +97,7 @@ ServerVersion? serverVersionOfRefusal(Object? body, SyncOperation op) {
   if (details is! Map) return null;
   return ServerVersion.of(
     details['server_updated_at'],
-    record: details['server_record'],
+    record: details['server_record'] ?? details['server_version'],
     authored: op.data.keys,
   );
 }

@@ -90,11 +90,14 @@ Future<bool> handleSyncDioFailure(
   }
   if (status == 409) {
     final tombstoneToken = _tombstoneToken(error);
+    final conflictId = _detail(error, 'conflict_id');
     await queue.markConflicted(
       op.id,
       'Server value newer — review the conflict',
       dataPatch: {
         if (tombstoneToken != null) '_tombstone_token': tombstoneToken,
+        if (conflictId is String && conflictId.isNotEmpty)
+          serverConflictIdField: conflictId,
       },
       server: serverVersionOfRefusal(error.response?.data, op),
     );
@@ -117,13 +120,17 @@ Future<bool> handleSyncDioFailure(
   return handleTypedSyncOutcome(queue, op, decodeDioFailure(error));
 }
 
-String? _tombstoneToken(DioException error) {
+/// One field of a refusal's `error.details` (or `details`).
+Object? _detail(DioException error, String field) {
   final data = error.response?.data;
   if (data is! Map) return null;
   final nested = data['error'];
   final details = nested is Map ? nested['details'] : data['details'];
-  if (details is! Map) return null;
-  final token = details['tombstone_token'];
+  return details is Map ? details[field] : null;
+}
+
+String? _tombstoneToken(DioException error) {
+  final token = _detail(error, 'tombstone_token');
   return token is String && RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(token)
       ? token
       : null;

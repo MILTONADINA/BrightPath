@@ -24,7 +24,7 @@ void main() {
     await manager.init();
   });
 
-  Future<void> fillConflicted(int count) async {
+  Future<void> fillConflicted(int count, {String userId = ''}) async {
     // Bind this test's manager: a fill must never continue into a later
     // test's manager after setUp reassigns the shared variable.
     final target = manager;
@@ -33,6 +33,7 @@ void main() {
         makeOp(
           id: 'c-$i',
           entityId: 'entity-$i',
+          userId: userId,
           status: SyncStatus.conflicted,
           timestamp: i, // ascending so 'oldest' is deterministic
         ),
@@ -97,9 +98,13 @@ void main() {
     });
 
     test('requeueConflicted resurrects them as pending for re-apply', () async {
-      await fillConflicted(2);
+      await fillConflicted(2, userId: 'user-1');
+      // Only a row with a named server version can be chosen.
+      expect(await manager.requeueConflicted(userId: 'user-1'), 0);
+      await refusedAgainst('c-0', chosen);
+      await refusedAgainst('c-1', chosen);
 
-      final requeued = await manager.requeueConflicted();
+      final requeued = await manager.requeueConflicted(userId: 'user-1');
 
       expect(requeued, 2);
       expect(manager.conflictedCount, 0);
@@ -114,12 +119,14 @@ void main() {
           id: 'c-keep',
           entityId: 'keep',
           table: 'grades',
+          userId: 'user-1',
           data: {'mark': 88},
           status: SyncStatus.conflicted,
         ),
       );
 
-      await manager.requeueConflicted();
+      await refusedAgainst('c-keep', chosen);
+      await manager.requeueConflicted(userId: 'user-1');
 
       final op = manager.pending.single;
       expect(op.id, 'c-keep');

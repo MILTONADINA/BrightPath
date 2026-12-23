@@ -3,6 +3,8 @@
 // The server rules the replay is judged by are in
 // conflict_resolution_fake_server.dart.
 
+import 'package:brightpath/core/offline/conflict_resolution_keep_mine.dart'
+    show keepMineRefusal, serverVersionUnknownMessage;
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
@@ -91,6 +93,7 @@ void main() {
       expect(server.sent, isEmpty);
       expect(queue.all.single.status, SyncStatus.conflicted);
       expect(queue.all.single.data, gradeFields('grade-1', 71));
+      expect(keepMineRefusal(queue.all.single), serverVersionUnknownMessage);
     });
 
     test('a refusal that names no version leaves no stale version behind',

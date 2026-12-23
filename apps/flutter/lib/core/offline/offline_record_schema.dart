@@ -39,6 +39,7 @@ const _conflictFields = <String, OfflineFieldKind>{
   '_base_updated_at': OfflineFieldKind.text,
   '_version': OfflineFieldKind.integer,
   '_tombstone_token': OfflineFieldKind.text,
+  '_conflict_id': OfflineFieldKind.text,
 };
 
 const _t = OfflineFieldKind.text;

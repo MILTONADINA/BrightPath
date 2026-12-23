@@ -1,152 +1,114 @@
 {
   "verdict": "DONE",
-  "first_line": "DONE for AC1-AC6. OUT-OF-LANE, URGENT: backend/src/gdpr/gdpr-erasure.service.ts anonymises a held subject: it never reads the hold register or the work-item states, only that the ERASURE case is FULFILLING and GRANTED or PARTIAL (from reading the code; not executed).",
+  "first_line": "DONE (AC1-AC6). OUT-OF-LANE: backend/src/gdpr/gdpr-erasure.service.ts can still anonymise a held subject; it reads neither the hold register nor the work items (from reading the code, not executed).",
   "items": [
-    {
-      "item": "Decision reads the hold register in its own transaction; request list is added, never a replacement",
-      "state": "FULLY CODED"
-    },
-    {
-      "item": "No subject reference or unreadable register is treated as held (HOLDS_UNKNOWN)",
-      "state": "FULLY CODED"
-    },
-    {
-      "item": "Completion of a destructive work item re-reads the register",
-      "state": "FULLY CODED"
-    }
+    "Decision reads the hold register in its own transaction; the request list only adds: FULLY CODED",
+    "No subject reference or an unreadable register is held as HOLDS_UNKNOWN: FULLY CODED",
+    "Completing a destructive work item re-reads the register: FULLY CODED"
   ],
+  "spec_file": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts",
   "spec_map": [
     {
       "criterion": "AC1",
-      "clause": "features/feature-83-security-privacy-telemetry.md FR-013, US-83.11",
-      "test": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts :: AC1 a hold in force excepts every erasable store without being listed uses the register row id as the basis of every store except the tombstone",
-      "red": "expect(received).resolves.toEqual(expected) // deep equality | -     \"EXCEPTED\", | +     \"PENDING\",",
-      "green": "passed: AC1 a hold in force excepts every erasable store without being listed uses the register row id as the basis of every store except the tombstone",
-      "code": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts (registerHoldBasis, withRegisterHolds); rights-case-decision.service.ts (decide)"
+      "clause": "feature-83-security-privacy-telemetry.md FR-013, US-83.11",
+      "test": "uses the register row id as the basis of every store except the tombstone",
+      "red": "toEqual: - \"EXCEPTED\", + \"PENDING\"",
+      "green": "passed (Tests: 27 passed, 27 total)",
+      "code": "rights-case-legal-hold.helper.ts registerHoldBasis, withRegisterHolds; rights-case-decision.service.ts decide"
     },
     {
       "criterion": "AC2",
-      "clause": "features/feature-83-security-privacy-telemetry.md FR-013, US-83.11",
-      "test": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts :: AC2 only a hold in force excepts; the request list can only add passes over a released hold for the one still in force",
-      "red": "expect(received).resolves.toEqual(expected) // deep equality | -     \"EXCEPTED\", | +     \"PENDING\",",
-      "green": "passed: AC2 only a hold in force excepts; the request list can only add passes over a released hold for the one still in force",
-      "code": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts (released_at / expires_at predicate, withRegisterHolds union)"
+      "clause": "feature-83-security-privacy-telemetry.md FR-013",
+      "test": "passes over a released hold / an expired hold for the one still in force",
+      "red": "toEqual: - \"EXCEPTED\", + \"PENDING\"",
+      "green": "passed (Tests: 27 passed, 27 total)",
+      "code": "rights-case-legal-hold.helper.ts released_at and expires_at predicates, withRegisterHolds"
     },
     {
       "criterion": "AC3",
-      "clause": "features/feature-83-security-privacy-telemetry.md FR-013, BP-DATA-SUBJECT-RIGHTS-001",
-      "test": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts :: AC3 a hold outside the case subject, school or tenant has no effect ignores the hold of another school",
-      "red": "expect(received).resolves.toEqual(expected) // deep equality | -     \"EXCEPTED\", | +     \"PENDING\",",
-      "green": "passed: AC3 a hold outside the case subject, school or tenant has no effect ignores the hold of another school",
-      "code": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts (tenant_id, organization_id, subject_ref predicates)"
+      "clause": "feature-83-security-privacy-telemetry.md FR-013 (BP-DATA-SUBJECT-RIGHTS-001)",
+      "test": "ignores the hold of another subject / school / tenant",
+      "red": "toEqual: - \"EXCEPTED\", + \"PENDING\"",
+      "green": "passed (Tests: 27 passed, 27 total)",
+      "code": "rights-case-legal-hold.helper.ts tenant_id, organization_id, subject_ref predicates",
+      "mutations": {
+        "tenant_id removed": "failed: ignores the hold of another tenant",
+        "organization_id removed": "failed: ignores the hold of another school",
+        "subject_ref removed": "failed: ignores the hold of another subject"
+      }
     },
     {
       "criterion": "AC4",
-      "clause": "features/feature-83-security-privacy-telemetry.md US-83.8, FR-015",
-      "test": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts :: AC4 an access case lists the held stores as excepted lists requested and unrequested held stores, none of them pending",
-      "red": "expect(received).resolves.toEqual(expected) // deep equality | -   \"AUTH\": Array [ | +     \"PENDING\",",
-      "green": "passed: AC4 an access case lists the held stores as excepted lists requested and unrequested held stores, none of them pending",
-      "code": "backend/src/privacy-rights/rights-case-transition-helper.ts (planRightsWorkItems)"
+      "clause": "feature-83-security-privacy-telemetry.md US-83.8, FR-015",
+      "test": "lists requested and unrequested held stores, none of them pending",
+      "red": "toEqual: expected 8 EXCEPTED stores; \"AUTH\" missing",
+      "green": "passed (Tests: 27 passed, 27 total)",
+      "code": "rights-case-transition-helper.ts planRightsWorkItems"
     },
     {
       "criterion": "AC5",
-      "clause": "features/feature-83-security-privacy-telemetry.md FR-013, US-83.11",
-      "test": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts :: AC5 a hold published after the decision stops a destructive item turns a PENDING item reported DONE into an excepted one with the basis",
-      "red": "expect(received).toEqual(expected) // deep equality | -   \"state\": \"EXCEPTED\", | +   \"state\": \"DONE\",",
-      "green": "passed: AC5 a hold published after the decision stops a destructive item turns a PENDING item reported DONE into an excepted one with the basis",
-      "code": "backend/src/privacy-rights/rights-case-fulfilment.service.ts (recordAttempt); rights-case-legal-hold.helper.ts (destructiveItemHoldBasis)"
+      "clause": "feature-83-security-privacy-telemetry.md FR-013, US-83.11",
+      "test": "turns a PENDING/FAILED item into an excepted one with the basis; reads and writes in the same transaction",
+      "red": "toEqual: - \"state\": \"EXCEPTED\", + \"state\": \"DONE\"",
+      "green": "passed (Tests: 27 passed, 27 total)",
+      "code": "rights-case-fulfilment.service.ts recordAttempt; rights-case-legal-hold.helper.ts destructiveItemHoldBasis"
     },
     {
       "criterion": "AC6",
-      "clause": "features/feature-83-security-privacy-telemetry.md FR-013; convention of platform/tenant-lifecycle/deletion-plan.helper.ts:20-21",
-      "test": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts :: AC6 no subject reference or an unreadable register is treated as held plans no pending destructive item for an unreadable register",
-      "red": "expect(received).resolves.toEqual(expected) // deep equality | -     \"EXCEPTED\", | +     \"PENDING\",",
-      "green": "passed: AC6 no subject reference or an unreadable register is treated as held plans no pending destructive item for an unreadable register",
-      "code": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts (registerHoldBasis: no-subject branch and savepoint catch)"
+      "clause": "feature-83-security-privacy-telemetry.md FR-013; convention of deletion-plan.helper.ts:20-21",
+      "test": "plans no pending destructive item / excepts the pending item (no subject, unreadable register)",
+      "red": "toEqual: - \"EXCEPTED\", + \"PENDING\"",
+      "green": "passed (Tests: 27 passed, 27 total)",
+      "code": "rights-case-legal-hold.helper.ts no-subject branch and savepoint catch"
     }
   ],
-  "spec_note": "FR-013 covers preservation under retention authority but does not say the case reads the legal-hold register. The spec was not edited, as the brief requires.",
-  "changed_assertions": [],
-  "changed_fixtures": [
-    "rights-case-lifecycle.us-83-8-9-10-11.spec.ts: added subject_ref to the case row, an empty hold register, students.findMany and tx.$transaction; no assertion changed",
-    "feature-83.us-rows.spec.ts: same fixture additions; no assertion changed",
-    "rights-case-export.fr-015.us-83-8.spec.ts: same fixture additions; no assertion changed",
-    "rights-case-export-split.fr-012.us-83-7.spec.ts: the two planRightsWorkItems calls pass the new required third argument (null = nothing held); no assertion changed"
+  "spec_note": "FR-013 covers preservation under retention authority but does not say the case reads the legal-hold register. The spec was not edited.",
+  "changed_assertions": [
+    "No assertion changed or removed. Fixture or call signature only:",
+    "rights-case-lifecycle.us-83-8-9-10-11.spec.ts: subject_ref, empty hold register, students.findMany, tx.$transaction",
+    "feature-83.us-rows.spec.ts: same fixture additions",
+    "rights-case-export.fr-015.us-83-8.spec.ts: same fixture additions",
+    "rights-case-export-split.fr-012.us-83-7.spec.ts: two planRightsWorkItems calls pass the new required third argument (null = nothing held)"
   ],
   "commits": [
-    "f2982476532b4f63c97cb5b5d79571095eaacad6 fix(privacy-rights): read the legal-hold register for erasure and access plans",
-    "this report is the following commit"
+    "f2982476532b4f63c97cb5b5d79571095eaacad6 code and tests",
+    "d8dba5edf57f85f3a510908abd2be917bffee6b1 first report",
+    "this corrected report is the commit after them"
   ],
   "evidence": {
-    "red_run": "rights-case-legal-hold.spec.ts before the code: 20 failed, 7 passed of 27. The 7 are guards on behaviour already in the tree and are proved by the mutations below",
-    "green_run": "rights-case-legal-hold.spec.ts: 27 passed of 27",
-    "module_run": "jest src/privacy-rights: 323 passed of 323, 34 suites (base: 296 of 296, 33 suites)",
-    "mutations_each_turned_a_test_red": {
-      "tenant predicate on the register": "1 of 27",
-      "school predicate": "1 of 27",
-      "subject predicate": "2 of 27",
-      "released_at predicate": "2 of 27",
-      "expiry predicate": "2 of 27",
-      "request list dropped": "2 of 27",
-      "tombstone guard": "1 of 27",
-      "case-type guard": "1 of 27",
-      "replay/terminal skip": "2 of 27",
-      "tenant predicate on the learner lookup": "1 of 27",
-      "learner/profile aliases": "2 of 27",
-      "no hold treated as held": "6 of 27",
-      "no-subject guard": "2 of 27",
-      "savepoint removed": "2 of 27"
-    },
-    "real_database_probe": {
-      "setup": "all 735 committed migrations replayed into a throwaway local PostgreSQL 16.16 (0 failed); the real services and real Prisma client; probe script not committed",
-      "output": [
-        "1 hold in force      : 8x EXCEPTED LIVE_HOLD_ID, 1x PENDING -",
-        "2 no hold in force   : 9x PENDING -",
-        "3 attempt after hold : {\"store\":\"DATABASE\",\"state\":\"EXCEPTED\",\"retries\":0,\"changed\":true}",
-        "alias (profile case, learner hold): 8x EXCEPTED HOLD_ID, 1x PENDING -",
-        "4 register unreadable: 8x EXCEPTED HOLDS_UNKNOWN, 1x PENDING - ; case committed {\"status\":\"FULFILLING\",\"version\":2}",
-        "5 attempt unreadable : {\"store\":\"DATABASE\",\"state\":\"EXCEPTED\",\"retries\":0,\"changed\":true}"
-      ],
-      "control_without_savepoint": "Code: `25P02`. current transaction is aborted, commands ignored until end of transaction block"
-    },
-    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
-    "lint": "eslint --max-warnings=0 on the 9 changed files: exit 0",
-    "coverage": "privacy-rights module statement coverage: base commit 97.03% (1569/1617), this work 97.1% (1608/1656). Uncovered changed statements: none; functions: none. One uncovered branch at rights-case-legal-hold.helper.ts:140 (fallback for a case row that vanishes after loadScopedCase read it in the same transaction)",
-    "checkers": [
-      "tenancy invariants: 436 findings, 114 current / 114 recorded identities (pass)",
-      "security inventories: current",
-      "PASS: 7073 backend jest specs read only inside backend/ (INV-VERIFY-097)",
-      "scan-unbounded-materialization: unbounded=0 trim=0",
-      "release-catalogue: entries=176 failures=0 unmapped_new=0"
-    ]
+    "tests": "new spec before the code: 20 failed, 7 passed of 27 (the 7 guard behaviour already there; proved by mutation). After: 27 of 27. jest src/privacy-rights: 323 of 323 (base 296 of 296)",
+    "mutations": "14 run, each turned at least one test red: every register predicate, request list, tombstone and case-type guards, replay skip, learner tenant predicate, aliases, no-hold, no-subject, savepoint",
+    "database": "735 of 735 migrations replayed into a local PostgreSQL 16.16; real services, probe not committed. Run through the production PrismaService: hold in force 8 EXCEPTED + tombstone PENDING; no hold 9 PENDING with no warning; hold published after decision -> EXCEPTED; profile-keyed case with learner-keyed hold -> EXCEPTED; unreadable register -> HOLDS_UNKNOWN and the case still commits",
+    "control": "same probe with the savepoint removed: 25P02 current transaction is aborted",
+    "checks": "tsc exit 0; eslint --max-warnings=0 on the 9 changed files exit 0; semgrep 1.172.0 ratchet 0 findings PASS; tenancy invariants pass; security inventories current; jest mount scope PASS; unbounded-materialization OK; release-catalogue unmapped_new=0; no hash pin found on the edited specs",
+    "coverage": "privacy-rights statements 97.03% on base, 97.1% after. No changed statement or function uncovered; one branch is (rights-case-legal-hold.helper.ts:140, case row vanishing inside its own transaction)"
   },
-  "owner_must_add": [],
-  "what_the_other_owners_must_add": [
-    "backend/src/gdpr/gdpr-erasure.service.ts (requestDataErasure, admission in gdpr-erasure-authority.helper.ts): refuse, or skip the held data, when registerHoldBasis(tx, {tenantId, organizationId, subjectRef}) is not null, inside the same transaction. Without this a hold does not stop the actual anonymisation. Both data-erasure routes are in backend/release-catalogue-unmapped.baseline, so release-restricted runtimes deny them today",
-    "backend/src/locale-policy/locale-policy-erasure.helper.ts:111-135 (activeHold): matches the case's subject_ref only; a hold filed under the learner's profile id is missed. Apply the same learner/profile alias match",
-    "Owner of the hold register: no application code writes privacy_legal_holds, so a hold protects nothing until a row is inserted by some other means"
+  "owner_must_add": [
+    "backend/src/gdpr/gdpr-erasure.service.ts (requestDataErasure): inside its transaction, refuse or spare held data when registerHoldBasis(...) is not null. Both data-erasure routes are in backend/release-catalogue-unmapped.baseline, so release-restricted runtimes deny them today",
+    "backend/src/locale-policy/locale-policy-erasure.helper.ts activeHold: matches subject_ref only, so a hold filed under a learner's profile id is missed",
+    "Hold register: no application code writes privacy_legal_holds, so a hold protects nothing until someone inserts the row by other means"
   ],
+  "what_the_other_owners_must_add": "Same three items as owner_must_add.",
   "picks_for_the_owner": [
-    "A learner is matched by both the learner record id and the profile id (students.id / students.profile_id), because a case and a hold may name different ones. This can only add holds",
-    "A case filed at tenant level (organization_id null) reads the holds of every school of that tenant for the subject",
-    "Where several holds are in force, the oldest register row id is the basis",
-    "The register read is a Prisma nested transaction (savepoint), so an unreadable register still commits an excepted plan instead of aborting the decision. It logs a warning with the error class only",
-    "The merge of register and request holds lives in the new hold helper, not the transition helper. This also keeps rights_work_items.upsert on line 149, which scripts/tenancy-blindspot-triage.md:361 (outside the lane) cites"
+    "A learner is matched by learner record id and profile id; this can only add holds",
+    "A tenant-level case (no school) reads the subject's holds in every school of the tenant",
+    "With several holds in force, the oldest row id is the basis",
+    "The register read is a nested transaction (savepoint), so a failed read still commits an excepted plan; it logs the error class only",
+    "The register/request merge lives in the new helper, which also keeps the upsert on line 149, cited by scripts/tenancy-blindspot-triage.md:361 (outside the lane)"
   ],
   "questions_for_the_owner": [
-    "An attempt reported DONE while a hold is in force is recorded EXCEPTED (AC5), with reported_outcome DONE in the audit row. If the data was in fact already destroyed, the closure receipt calls it a lawful restriction. Should that raise a separate hold-breach record?",
-    "EXCEPTED is terminal. After a hold is released, or after a passing register failure (HOLDS_UNKNOWN), those items stay excepted and erasing needs a new case. Is that intended?",
-    "Correction, restriction and objection cases for a held subject now list 8 excepted stores and go to FULFILLING rather than DECIDED, so they can be appealed only after closure (rights-case-policy.helper.ts TRANSITIONS). Is that wanted, or should register holds apply only to erasure, access and portability?"
+    "An attempt reported DONE under a hold is recorded EXCEPTED (AC5), with DONE kept in the audit row. If the data was already destroyed, the receipt calls it a lawful restriction. Should that raise a hold-breach record?",
+    "EXCEPTED is final. After a release, or a passing register failure, erasing those stores needs a new case. Intended?",
+    "Correction, restriction and objection cases for a held subject now list 8 excepted stores and go to FULFILLING, so they can be appealed only after closure. Intended, or should register holds apply only to erasure, access and portability?"
   ],
   "not_done": [
-    "Canonical backend verification (needs Docker) and the full local gate script were not run",
-    "The independent verification-gatekeeper review was not run; the brief says an independent verifier follows",
-    "Semgrep invariant ratchet: semgrep is not installed here (SKIP)",
+    "Canonical backend verification (needs Docker) and the full local gate script",
+    "Independent verification review (the brief says a verifier follows)",
     "No pull request, no merge, nothing enabled or admitted",
-    "The throwaway PostgreSQL directory /var/lib/postgresql/bp-rights-probe is left in this container (server stopped): a repository hook refuses rm -rf there"
+    "Throwaway database directory /var/lib/postgresql/bp-rights-probe left in the container (server stopped); a repository hook refuses rm -rf there"
   ],
   "lessons": [
-    "anomaly: a catch around a failed query passes with mocks but aborts a real PostgreSQL transaction (25P02) | instance fix: nested transaction around the read | tool cause: jest transaction doubles keep working after a rejected query | class check: the double in rights-case-legal-hold.spec.ts refuses later calls until a nested transaction rolls back | proof: savepoint removed turns 2 tests red, and the real database returns 25P02",
-    "anomaly: the PGlite socket server loses protocol sync after a failed statement (Received unexpected commandComplete message from backend) | instance fix: used a real local PostgreSQL | tool cause: @electric-sql/pglite-socket 0.1.3 as resolved here | class check: none added | proof: the same probe passes on PostgreSQL 16"
+    "A catch around a failed query passes with mocks but aborts a real transaction. Fix: savepoint. Class check: the test double refuses calls until a nested transaction rolls back",
+    "The PGlite socket server lost protocol sync after a failed statement, so the error path was proved on real PostgreSQL. No class check added"
   ]
 }

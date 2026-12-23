@@ -19,3 +19,5 @@ One route test per item with a SUCCESSFUL write through the real wiring (the rea
 double or PGlite as the piece's own specs use). The caller is admitted by a STORED record (grant, nomination), never by an injected
 source or an overridden provider. If the real wiring refuses everyone, write which binding is missing (file and line) and stop for that
 item. A test title carries the item's requirement id and has a real assertion behind it. Change no product code.
+
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.

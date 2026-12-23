@@ -2,7 +2,7 @@
 
 > CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `8578a2ca79` (if dev has moved, run `git switch --detach 8578a2ca79` first and cut there).
+> Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `78382c48b9` (if dev has moved, run `git switch --detach 78382c48b9` first and cut there).
 > Deliver ONE new branch `feature/cloud-item-p8-74-20261222`; push only that branch; open no pull request; merge nothing into any other branch.
 > Commit `docs/evidence/cloud-item-p8-74-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
 
@@ -30,3 +30,5 @@ Redraft the UNSIGNED full-platform release profile against the trial and payment
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
 registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
 with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.
+
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.

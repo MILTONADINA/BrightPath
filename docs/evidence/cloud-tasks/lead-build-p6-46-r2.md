@@ -30,3 +30,5 @@ Prove or build the one open row of spec 78 FR-005. The rest of the item is the o
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
 registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
 with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.
+
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.

@@ -85,3 +85,5 @@ with `pnpm --filter backend swagger:export`), in their own commit. Put the last 
 
 Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
 checks exit 0. No gate sections, sweeps, mutants or probes.
+
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.

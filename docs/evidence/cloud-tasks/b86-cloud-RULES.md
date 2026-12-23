@@ -21,6 +21,7 @@ Verbatim: "can you just focus on building and mergin. not doing any other sort o
   tests. No test campaign of your own.
 - A red you already hold is not passed on: fix its cause, rerun that one test. A problem outside your piece: one line in
   the report, and carry on.
+- MIGRATIONS (CTO 07:1x): If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
 - Report short: head, the spec tests with their last lines, the two check lines, what is not done. No gate state is needed.
 
 ## Delivery

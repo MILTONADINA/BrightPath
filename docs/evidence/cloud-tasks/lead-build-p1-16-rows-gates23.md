@@ -15,3 +15,5 @@ For each: a row-proof test with REAL assertions through the REAL route or comman
 requirement id. No `NOT_PROVEN` title and no title without an assertion behind it. A row that only an owner, a host, a device or
 Docker can prove gets no title: list it with what it needs. A test that finds a defect stays failing only in your report (name file
 and line); do not mark it passed. Do not edit the checklist, the map or a gate. Report rows proven, rows not provable and why.
+
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.

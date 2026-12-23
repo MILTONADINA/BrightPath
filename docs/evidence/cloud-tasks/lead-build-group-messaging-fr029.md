@@ -28,3 +28,5 @@ in your own block only if a record needs one. Run only the tests you write or th
 Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
 `node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
 own commit. That is building, not testing.
+
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.

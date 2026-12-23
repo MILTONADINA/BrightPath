@@ -418,6 +418,8 @@ node_test_floor 'hosted operator bootstrap binding real step-up' scripts/hosted-
 [ $? -ne 0 ] && fail=1
 node_test_floor 'hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required)' scripts/hosted-operator-concurrency.test.mjs 1
 [ $? -ne 0 ] && fail=1
+node_test_floor 'sign-up one provider payment opens one school, two PostgreSQL connections (INV-MONEY-072; initdb and pg_ctl required)' scripts/signup-trial-payment-concurrency.test.mjs 1
+[ $? -ne 0 ] && fail=1
 node backend/scripts/hosted-operator-factor-mutations.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 5

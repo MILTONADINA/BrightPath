@@ -2149,6 +2149,28 @@ with `backend/src/finance/FR-005.legacy-prompt-admission.spec.ts` and
 M-Pesa and the three contained MoMo HTTP seams (account/environment drift,
 immutable dispatch snapshots, exact typed 409 stale authority, and retries).
 
+### INV-MONEY-072 — One provider payment reference MUST open one school on the whole platform
+
+**Applies to:** `school_trial_payments` and the verified-payment path of the self sign-up trial
+(BP-SAAS-TRIAL-001)
+
+**Normative:** A provider payment reference of one merchant account MUST be applied to at most one
+school on the whole platform, also when two schools present it at the same moment. The receipt key
+carries the tenant and the merchant account; a constraint over (provider, merchant account, reference)
+holds across tenants; a school that presents a held reference MUST get `TRIAL_PAYMENT_CLAIMED` with no
+receipt, subscription or tenant state written for it. The same reference text of another merchant
+account is another payment.
+
+**Falsified by:** two receipts for one (provider, merchant account, reference); a refused school whose
+subscription row or status changed; a second attempt that does not wait on the first uncommitted
+receipt and applies too.
+
+**Why:** A uniqueness key that begins with the tenant lets the same money open two schools, and a
+read-then-insert check does not see another transaction's uncommitted receipt.
+
+**Enforced by:** `scripts/signup-trial-payment-concurrency.test.mjs` (two connections on a real
+PostgreSQL) and `backend/src/signup-integration/signup-tables.repo-contract.test.ts`.
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones

@@ -1,8 +1,8 @@
 /**
  * features/feature-24, "Who holds a locale-policy capability on the school
- * routes", LG-3 to LG-5 (PROVISIONAL), over HTTP: the two supersede routes with
+ * routes", LG-3 to LG-5 (PROVISIONAL), over HTTP: the seven role-held routes with
  * the real controllers, the real capability guard and source, and the real
- * supersede services, against stored grant rows. The holder is the school
+ * services, against stored grant rows. The holder is the school
  * administrator's role grant carrying the requirement (first-school role
  * catalogue). Only the identity step is a stand-in, and the release admission
  * guard is opened: these operations stay closed until a release admits them,
@@ -19,6 +19,7 @@ import { LocalePolicyCapabilityService } from './locale-policy-capability.servic
 import { LocalePolicyLevelStructureController } from './locale-policy-level-structure.controller';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 import { LocalePolicySubjectController } from './locale-policy-subject.controller';
+import { LocalePolicySubjectInForceController } from './locale-policy-subject-in-force.controller';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
 
 const TENANT = '00000000-0000-4000-8000-00000000000a';
@@ -128,10 +129,21 @@ const stored = (world: World) => ({
 
 async function appOver(world: World) {
   const write = jest.fn(() => Promise.resolve({ id: 'next-version' }));
-  const prisma = { ...stored(world), $transaction: write };
+  const read = jest.fn(() => Promise.resolve(null));
+  const list = jest.fn(() => Promise.resolve([]));
+  const records = {
+    tenants: {
+      findUnique: () => Promise.resolve({ timezone: 'Africa/Nairobi' }),
+    },
+    academic_level_structures: { findFirst: read },
+    academic_subject_versions: { findMany: list },
+  };
+  const prisma = { ...stored(world), ...records, $transaction: write };
   const moduleRef = await Test.createTestingModule({
     controllers: [
       LocalePolicyLevelStructureController,
+      // Before the subject controller, as in the module: `in-force` is no id.
+      LocalePolicySubjectInForceController,
       LocalePolicySubjectController,
     ],
     providers: [
@@ -158,60 +170,132 @@ async function appOver(world: World) {
     .compile();
   const app = moduleRef.createNestApplication();
   await app.init();
-  return { app, write };
+  return { app, write, reads: [read, list] };
 }
 
-const levels = (app: INestApplication, school = SCHOOL) =>
-  request(app.getHttpServer() as never)
-    .post(`/academic/level-structures/${RECORD}/supersede`)
-    .query({ organization_id: school })
-    .set('idempotency-key', INTENT)
-    .send({
-      intent_id: INTENT,
-      levels: [{ code: 'G1', name: 'Grade 1', ordinal: 1 }],
-      effective_from: '2027-01-01',
-      base_version_no: 1,
-    });
+const EFFECTIVE = '2027-01-01';
+const LEVELS = [{ code: 'G1', name: 'Grade 1', ordinal: 1 }];
 
-const subject = (app: INestApplication, school = SCHOOL) =>
-  request(app.getHttpServer() as never)
-    .post(`/academic/subject-versions/${RECORD}/supersede`)
-    .query({ organization_id: school })
-    .set('idempotency-key', INTENT)
-    .send({
-      intent_id: INTENT,
-      name: 'Mathematics',
-      effective_from: '2027-01-01',
-      base_version_no: 1,
-    });
+type Send = (app: INestApplication, school: string) => request.Test;
 
-const ROUTES = [
-  ['level structure supersede (J049)', levels],
-  ['subject supersede (J050)', subject],
-] as const;
+const post = (
+  app: INestApplication,
+  path: string,
+  query: Row,
+  body: Row,
+): request.Test =>
+  request(app.getHttpServer() as never)
+    .post(path)
+    .query(query)
+    .set('idempotency-key', INTENT)
+    .send({ intent_id: INTENT, ...body });
+
+const get = (app: INestApplication, path: string, school: string) =>
+  request(app.getHttpServer() as never)
+    .get(path)
+    .query({ organization_id: school });
+
+const LEVEL_PATH = '/academic/level-structures';
+const SUBJECT_PATH = '/academic/subject-versions';
+
+/** The routes whose release entry cites a requirement the role holds. */
+const ROUTES: ReadonlyArray<readonly [string, Send]> = [
+  [
+    'level structure create',
+    (app, school) =>
+      post(
+        app,
+        LEVEL_PATH,
+        {},
+        { organization_id: school, levels: LEVELS, effective_from: EFFECTIVE },
+      ),
+  ],
+  [
+    'level structure supersede (J049)',
+    (app, school) =>
+      post(
+        app,
+        `${LEVEL_PATH}/${RECORD}/supersede`,
+        { organization_id: school },
+        { levels: LEVELS, effective_from: EFFECTIVE, base_version_no: 1 },
+      ),
+  ],
+  [
+    'level structure in force',
+    (app, school) => get(app, `${LEVEL_PATH}/in-force`, school),
+  ],
+  [
+    'subject create',
+    (app, school) =>
+      post(
+        app,
+        SUBJECT_PATH,
+        {},
+        {
+          organization_id: school,
+          code: 'MATH',
+          name: 'Mathematics',
+          effective_from: EFFECTIVE,
+        },
+      ),
+  ],
+  [
+    'subject supersede (J050)',
+    (app, school) =>
+      post(
+        app,
+        `${SUBJECT_PATH}/${RECORD}/supersede`,
+        { organization_id: school },
+        { name: 'Mathematics', effective_from: EFFECTIVE, base_version_no: 1 },
+      ),
+  ],
+  [
+    'subject archive',
+    (app, school) =>
+      post(
+        app,
+        `${SUBJECT_PATH}/${RECORD}/archive`,
+        { organization_id: school },
+        { effective_to: EFFECTIVE, base_version_no: 1 },
+      ),
+  ],
+  [
+    'subjects in force',
+    (app, school) => get(app, `${SUBJECT_PATH}/in-force`, school),
+  ],
+];
+
+/** What an answer did: its class, and whether any record was touched. */
+async function outcomeOf(world: World, send: Send, school: string) {
+  const built = await appOver(world);
+  try {
+    const answer = await send(built.app, school);
+    const touched =
+      built.write.mock.calls.length +
+      built.reads.reduce((sum, read) => sum + read.mock.calls.length, 0);
+    return {
+      status: answer.status < 300 ? 'ok' : answer.status,
+      touched: touched > 0,
+    };
+  } finally {
+    await built.app.close();
+  }
+}
 
 describe.each(ROUTES)('%s', (_name, send) => {
-  let app: INestApplication | undefined;
-  afterEach(() => app?.close());
-
-  const run = async (world: World, school = SCHOOL) => {
-    const built = await appOver(world);
-    app = built.app;
-    const answer = await send(app, school);
-    return { status: answer.status, writes: built.write.mock.calls.length };
-  };
+  const run = (world: World, school = SCHOOL) => outcomeOf(world, send, school);
 
   it("admits the school administrator's role grant", async () => {
     expect(await run({ grants: [administrator()] })).toEqual({
-      status: 201,
-      writes: 1,
+      status: 'ok',
+      touched: true,
     });
   });
 
   it('refuses a sibling school as not found', async () => {
     expect(await run({ grants: [administrator()] }, SIBLING)).toEqual({
       status: 404,
-      writes: 0,
+      touched: false,
     });
   });
 
@@ -239,6 +323,21 @@ describe.each(ROUTES)('%s', (_name, send) => {
       { grants: [administrator()], impersonated: true },
     ],
   ])('refuses %s', async (_case, world) => {
-    expect(await run(world)).toEqual({ status: 403, writes: 0 });
+    expect(await run(world)).toEqual({ status: 403, touched: false });
+  });
+});
+
+/** No release entry names these reads, so no role holds them here. */
+describe.each<[string, string]>([
+  ['level structure list', LEVEL_PATH],
+  ['level structure by id', `${LEVEL_PATH}/${RECORD}`],
+  ['subject list', SUBJECT_PATH],
+  ['subject by id', `${SUBJECT_PATH}/${RECORD}`],
+])('%s', (_name, path) => {
+  it("refuses the school administrator's role grant", async () => {
+    const send: Send = (app, school) => get(app, path, school);
+    expect(
+      await outcomeOf({ grants: [administrator()] }, send, SCHOOL),
+    ).toEqual({ status: 403, touched: false });
   });
 });

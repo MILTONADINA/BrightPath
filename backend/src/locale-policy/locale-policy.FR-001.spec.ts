@@ -26,7 +26,8 @@ function context(handlerOp: string | undefined, user: Record<string, unknown>) {
     getAllAndOverride: jest.fn().mockReturnValue(handlerOp),
   } as unknown as Reflector;
   const ctx = {
-    getHandler: () => undefined,
+    // A real context always names its handler; this one is the list route.
+    getHandler: () => ({ name: 'list' }),
     getClass: () => undefined,
     switchToHttp: () => ({ getRequest: () => req }),
   } as unknown as ExecutionContext;
@@ -67,8 +68,6 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
       TENANT,
       'a',
       'academic.level.read',
-      false,
-      'LOCALE_LEVEL_STRUCTURE_READ',
     );
     expect(req.organizationScope).toEqual({
       tenantWide: false,

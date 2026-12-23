@@ -127,6 +127,7 @@ describe('P8-72 school fee collection and platform payments import census', () =
 });
 
 /** Source boundary only. This does not certify the legacy services' storage. */
+// INV-VERIFY-024-CLASS: import and symbol boundary over every platform payment source file
 describe('platform adapter versus school-fee domain boundary', () => {
   it('lists no shared exported domain symbols, fee imports, tables or ambient credentials in the new adapter boundary', () => {
     const production = readdirSync(__dirname).filter(

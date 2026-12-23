@@ -142,7 +142,6 @@ describe('J163 governed evidence holds', () => {
       await hasActiveEvidenceHold(
         s.prisma,
         TENANT,
-        SCHOOL_A,
         MESSAGE,
         randomUUID(),
         new Date(),

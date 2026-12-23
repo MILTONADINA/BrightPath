@@ -142,7 +142,9 @@ and which version a reader may use. It enables, admits and activates nothing.
   hold is in force until its expiry. A held record does not use up the purge's batch.
 - **GR-12 Holds and retraction.** A retraction locks the message row before it reads anything,
   reads holds after that lock, and publishing a message hold takes the same lock. So a hold is
-  either seen by the retraction or published after it.
+  either seen by the retraction or published after it. A hold on the exact message or its
+  conversation is matched by tenant and target, whichever school published it: a sender who has
+  since moved to another school loses no hold.
 - **GR-13 Unknown bytes.** A file object whose latest cleanup attempt ended `INDETERMINATE` may
   no longer have its bytes, so a placement on it is refused
   (`EVIDENCE_HOLD_CLEANUP_INDETERMINATE`) until a later attempt ends otherwise.

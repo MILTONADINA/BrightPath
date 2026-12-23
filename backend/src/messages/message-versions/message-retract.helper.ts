@@ -27,14 +27,14 @@ export interface MessageRetractResult {
 
 /**
  * Is safeguarding/legal evidence held for this message or its conversation?
- * A tenant-wide hold (organization_id NULL) also applies here: for a hold,
- * honouring the wider scope can only PRESERVE more evidence, never grant
- * access, so it is the fail-safe reading.
+ * Feature 55 GR-12: the hold names the exact record, so it applies whichever
+ * school of the tenant published it (or none). No school filter: the sender's
+ * school can change after the hold, and for a hold the wider match can only
+ * PRESERVE more evidence, never grant access.
  */
 export async function hasActiveEvidenceHold(
   tx: Tx,
   tenantId: string,
-  organizationId: string,
   messageId: string,
   conversationId: string,
   now: Date,
@@ -43,9 +43,6 @@ export async function hasActiveEvidenceHold(
     where: {
       tenant_id: tenantId,
       AND: [
-        {
-          OR: [{ organization_id: organizationId }, { organization_id: null }],
-        },
         {
           OR: [
             { target_type: 'conversation_message', target_id: messageId },
@@ -103,7 +100,6 @@ export async function retractMessage(
         const evidenceHeld = await hasActiveEvidenceHold(
           tx,
           input.tenantId,
-          organizationId,
           message.id,
           message.conversation_id,
           now,

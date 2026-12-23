@@ -26,7 +26,11 @@ describe('date-only columns receive a calendar date (INV-TIME-008)', () => {
           .fn()
           .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+      staff: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'staff-1', user_id: 'another-user' }),
+      },
       student_program_enrollments: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'enr-1',

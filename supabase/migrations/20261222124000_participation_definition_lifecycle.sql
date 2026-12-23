@@ -1,5 +1,14 @@
 -- Feature 63 FR-001/FR-002/FR-011; continuation answers A1-A4.
 -- Only new objects. No existing definition, value, or policy is rewritten.
+-- Forward recovery: the objects are new. To withdraw them, ship a later migration
+-- that drops the tables participation_definition_publications and
+-- participation_definition_drafts, then the function
+-- participation_definition_history_guard().
+-- Revert first: 20261223022000_participation_definition_scope_immutability.
+-- Export the rows of both tables first if they must be kept: they are the only
+-- record of who drafted and who approved a definition. Published definitions stay
+-- in participation_indicator_definitions.
+-- A wrong publication is corrected by publishing a higher version, never edited.
 BEGIN;
 CREATE TABLE public.participation_definition_drafts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -59,6 +68,12 @@ CREATE TRIGGER participation_definition_publications_immutable
   FOR EACH STATEMENT EXECUTE FUNCTION public.participation_definition_history_guard();
 ALTER TABLE public.participation_definition_drafts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.participation_definition_publications ENABLE ROW LEVEL SECURITY;
+CREATE POLICY participation_definition_drafts_deny_direct
+  ON public.participation_definition_drafts
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY participation_definition_publications_deny_direct
+  ON public.participation_definition_publications
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.participation_definition_drafts, public.participation_definition_publications FROM anon, authenticated;
 GRANT SELECT, INSERT ON public.participation_definition_drafts, public.participation_definition_publications TO service_role;
 COMMIT;

@@ -22,6 +22,7 @@ import {
   capturingTeacher,
   ORGANIZATION_1_TEACHER_CAPTURE,
 } from '../attendance/attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 // The grade grant (BP-GRADE-DRAFT-001) and the direct route's narrowing
 // (GradesOwnershipService) are proved against a predicate-applying fake
@@ -213,98 +214,103 @@ describe('SyncUpsertService', () => {
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
       },
     };
-    prisma = {
-      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
-      // FR-011 archive gate: no lifecycle transition => tenant not archived.
-      tenant_lifecycle_transitions: {
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: U.class,
-          class_teacher_id: null,
-          organization_id: 'organization-1',
-        }),
-      },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { role: 'teacher', organization_id: 'organization-1' },
+    prisma = staffedAt(
+      {
+        ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
+        // FR-011 archive gate: no lifecycle transition => tenant not archived.
+        tenant_lifecycle_transitions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: U.class,
+            class_teacher_id: null,
+            organization_id: 'organization-1',
+          }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'teacher', organization_id: 'organization-1' },
+            ]),
+        },
+        students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
+        // assertCanMarkClass resolves the caller's STAFF row before comparing it
+        // to class_teacher_id, because class_teacher_id holds a staff.id (see
+        // staff-assignments.service.ts) and not a user id. Default null: the
+        // caller is not the homeroom teacher, so authz falls through to the
+        // class_subjects assignment check below, which is what these tests
+        // exercise. The homeroom-owner path is covered by its own spec.
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        assessments: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: U.assessment,
+              subject_id: U.subject,
+              term_id: U.term,
+              // assessments.class_section_id is the parent classes.id.
+              class_section_id: U.class,
+            },
           ]),
+        },
+        subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
+        // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
+        // the class's sections (attendance object-level authz). class_teacher_id is
+        // absent here so authz falls through to the class_subjects.findFirst
+        // (default: assigned), so an assigned teacher passes.
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
+          findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        },
+        terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
+        // Default: the caller IS assigned to the (class_section, subject) — so an
+        // admin/privileged caller AND an assigned teacher both pass object-level
+        // authz. Tests for an unassigned teacher override this to null.
+        class_subjects: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }),
+        },
+        student_enrollments: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              student_id: U.student,
+              class_section_id: U.section,
+              term_id: U.term,
+              class_sections: { class_id: U.class },
+            },
+          ]),
+        },
+        clinic_visits: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          updateManyAndReturn: jest
+            .fn()
+            .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
+        },
+        security_rounds: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          update: jest
+            .fn()
+            .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+          updateManyAndReturn: jest
+            .fn()
+            .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
+        },
+        $transaction: jest.fn((cb: any) => cb(tx)),
       },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
-      // assertCanMarkClass resolves the caller's STAFF row before comparing it
-      // to class_teacher_id, because class_teacher_id holds a staff.id (see
-      // staff-assignments.service.ts) and not a user id. Default null: the
-      // caller is not the homeroom teacher, so authz falls through to the
-      // class_subjects assignment check below, which is what these tests
-      // exercise. The homeroom-owner path is covered by its own spec.
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      assessments: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: U.assessment,
-            subject_id: U.subject,
-            term_id: U.term,
-            // assessments.class_section_id is the parent classes.id.
-            class_section_id: U.class,
-          },
-        ]),
-      },
-      subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
-      // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
-      // the class's sections (attendance object-level authz). class_teacher_id is
-      // absent here so authz falls through to the class_subjects.findFirst
-      // (default: assigned), so an assigned teacher passes.
-      class_sections: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
-        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
-      },
-      terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
-      // Default: the caller IS assigned to the (class_section, subject) — so an
-      // admin/privileged caller AND an assigned teacher both pass object-level
-      // authz. Tests for an unassigned teacher override this to null.
-      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }) },
-      student_enrollments: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            student_id: U.student,
-            class_section_id: U.section,
-            term_id: U.term,
-            class_sections: { class_id: U.class },
-          },
-        ]),
-      },
-      clinic_visits: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        updateManyAndReturn: jest
-          .fn()
-          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
-      },
-      security_rounds: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
-        updateManyAndReturn: jest
-          .fn()
-          .mockResolvedValue([{ id: U.id, updated_at: new Date() }]),
-      },
-      $transaction: jest.fn((cb: any) => cb(tx)),
-    };
+      'organization-1',
+    );
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
   });
 

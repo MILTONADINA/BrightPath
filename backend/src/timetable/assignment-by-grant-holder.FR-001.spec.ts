@@ -5,8 +5,11 @@
  */
 import { Logger, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { hasLiveDefinableAssignment } from '../academic/assessment-definer-assignment.helper';
+import { listSchoolAssignments } from '../academic/assessment-assignments-school.helper';
 import { assertLiveAssignment } from '../academic-publication/grade-target.helper';
 import { resolveGrantedAttendanceCohort } from '../attendance/attendance-grant-cohort.helper';
+import { getScopedClassSubjects } from '../classes/class-scoped-read.helper';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import {
   grantWorld,
@@ -181,6 +184,88 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
     );
   });
 
+  it('no reader names a revoked assignee as teaching the class', async () => {
+    teacherGrant = teaches(SCHOOL);
+    await expect(assign()).resolves.toBe(201);
+    const db = world.db as unknown as PrismaService;
+    const scope = { tenantWide: false, organizationIds: [SCHOOL] };
+    world.rows('terms').push({
+      id: 'term-1',
+      tenant_id: TENANT,
+      academic_year_id: 'year-1',
+      name: 'Term 1',
+    });
+    Object.assign(world.rows('class_sections')[0], {
+      is_active: true,
+      classes: {
+        id: CLASS,
+        name: 'Form 1',
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        academic_year_id: 'year-1',
+      },
+    });
+    Object.assign(world.rows('class_subjects')[0], {
+      subjects: { name: 'Mathematics' },
+      users: { first_name: 'A', last_name: 'Teacher' },
+    });
+    joined();
+    const answers = async () => [
+      await hasLiveDefinableAssignment(
+        db,
+        TENANT,
+        CLASS,
+        SUBJECT,
+        SCHOOL,
+        'term-1',
+      ),
+      (
+        await listSchoolAssignments(
+          db,
+          { organization_id: SCHOOL },
+          scope,
+          TENANT,
+        )
+      ).items.map((item) => item.holder_actor_id),
+      (await getScopedClassSubjects(db, SECTION, TENANT, scope)).map(
+        (row) => row.teacher_id,
+      ),
+    ];
+
+    await expect(answers()).resolves.toEqual([true, [ASSIGNEE], [ASSIGNEE]]);
+    world.revoke(teacherGrant);
+    await expect(answers()).resolves.toEqual([false, [], [null]]);
+  });
+
+  describe('an administrator of two schools', () => {
+    beforeEach(() => {
+      world.grant({
+        role: 'school_administrator',
+        organization_id: SIBLING,
+        operations: [...ROLE_CAPABILITIES.school_administrator],
+      });
+      world.rows('staff').push({
+        id: 'sibling-member',
+        tenant_id: TENANT,
+        organization_id: SIBLING,
+        user_id: ASSIGNEE,
+        profile_id: null,
+        deleted_at: null,
+      });
+    });
+
+    it('cannot name a staff member of the other school for a section here', async () => {
+      await expect(assign()).resolves.toBe(404);
+      expect(world.rows('class_subjects')).toEqual([]);
+    });
+
+    it('can name them once they hold a live staff grant here', async () => {
+      teaches(SCHOOL);
+      await expect(assign()).resolves.toBe(201);
+      await expect(mayTake()).resolves.toBe(SCHOOL);
+    });
+  });
+
   it('moves the subject to another person after the grant is gone', async () => {
     teacherGrant = teaches(SCHOOL);
     await expect(assign()).resolves.toBe(201);
@@ -209,19 +294,6 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
     ['a revoked grant', () => world.revoke(teaches(SCHOOL))],
     ['a guardian grant only', () => teaches(SCHOOL, { role: 'guardian' })],
     ['no grant', () => undefined],
-    [
-      'a grant beside a staff row at a sibling school',
-      () => {
-        teaches(SCHOOL);
-        world.rows('staff').push({
-          id: 'sibling-staff-row',
-          tenant_id: TENANT,
-          organization_id: SIBLING,
-          user_id: ASSIGNEE,
-          deleted_at: null,
-        });
-      },
-    ],
   ])('refuses %s', async (_case, arrange) => {
     arrange();
     await expect(assign()).resolves.toBe(404);

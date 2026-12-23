@@ -2,6 +2,7 @@ import {
   assertAttendanceClassReadable,
   attendanceClassReadWhere,
 } from './attendance-read-scope.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('attendance read scope', () => {
   const prisma = {
@@ -9,6 +10,7 @@ describe('attendance read scope', () => {
     staff: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
   } as any;
+  staffedAt(prisma, 'school-a', 'school-b');
 
   beforeEach(() => {
     jest.clearAllMocks();

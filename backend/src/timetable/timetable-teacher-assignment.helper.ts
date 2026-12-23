@@ -20,9 +20,10 @@ export interface TimetableTeacherAssignmentInput {
  * SchoolCapabilityGuard scope (BP-ACADEMIC-ASSIGNMENT-001 grants, F4); no
  * role label is read. An empty scope finds nothing (fail closed).
  *
- * Feature 31 FR-001 (PROVISIONAL, BM-066): a person with no staff row may be
- * named when they hold a live staff role grant at the class section's school,
- * read in the writing transaction. Every other person answers as unknown.
+ * Feature 31 FR-001 (PROVISIONAL, BM-066): the person must have a staff row at
+ * the class section's school, or hold a live staff role grant there, read in
+ * the writing transaction. Every other person answers as unknown: assignments
+ * never cross sibling schools.
  */
 export async function assignTimetableTeacher(
   prisma: PrismaService,
@@ -43,7 +44,7 @@ export async function assignTimetableTeacher(
           ? {}
           : { organization_id: { in: scope.organizationIds } }),
       },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     }),
     prisma.class_sections.findFirst({
       where: {
@@ -81,9 +82,6 @@ export async function assignTimetableTeacher(
       },
     });
   };
-  if (staff) return write(prisma);
-
-  // No staff row: a live staff grant at the section's own school names them.
   const section = classSection
     ? await prisma.class_sections.findFirst({
         where: {
@@ -99,15 +97,15 @@ export async function assignTimetableTeacher(
     : null;
   const school =
     section?.classes?.organization_id ?? section?.programs?.organization_id;
-  if (!school) throw new NotFoundException('Staff profile not found');
+  if (school && staff?.organization_id === school) return write(prisma);
+  if (!school) {
+    if (staff && !classSection) {
+      throw new NotFoundException('Class section not found');
+    }
+    throw new NotFoundException('Staff profile not found');
+  }
+  // No staff row at that school: only a live staff grant there names them.
   return prisma.$transaction(async (tx) => {
-    // Only a person with no staff row at all: readers narrow nobody else, so
-    // a sibling school's staff member is not named through a grant.
-    const employed = await tx.staff.findFirst({
-      where: { user_id: data.userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (employed) throw new NotFoundException('Staff profile not found');
     const held = await isStaffMemberOfSchool(
       tenantId,
       school,

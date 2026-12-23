@@ -19,6 +19,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { teacherCallerFromRequest } from './teacher-caller';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import { loadEffectiveTeachingAssignments } from './teacher-effective-assignment.helper';
+import { staffedAt } from './teaching-assignee.spec-helper';
 
 describe('TeacherService', () => {
   let service: TeacherService;
@@ -57,7 +58,10 @@ describe('TeacherService', () => {
             student_id: id,
             class_section_id: 'class-1',
             term_id: 'term-1',
-            class_sections: { class_id: 'class-1' },
+            class_sections: {
+              classes: { organization_id: 'organization-1' },
+              class_id: 'class-1',
+            },
           })),
         );
       }),
@@ -142,6 +146,7 @@ describe('TeacherService', () => {
         : Promise.all(arg as Promise<unknown>[]),
     ),
   };
+  staffedAt(mockPrismaService, 'organization-1', 'school-a', 'school-b');
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -195,7 +200,10 @@ describe('TeacherService', () => {
             student_id: id,
             class_section_id: 'class-1',
             term_id: 'term-1',
-            class_sections: { class_id: 'class-1' },
+            class_sections: {
+              classes: { organization_id: 'organization-1' },
+              class_id: 'class-1',
+            },
           })),
         );
       },
@@ -263,6 +271,7 @@ describe('TeacherService', () => {
           class_section_id: 'class-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'class-1',
             name: 'Form 1A',
             grade_levels: { name: 'Form 1' },
@@ -283,6 +292,7 @@ describe('TeacherService', () => {
         class_section_id: 'class-1',
         subject_id: 'subj-1',
         class_sections: {
+          classes: { organization_id: 'organization-1' },
           id: 'class-1',
           name: 'Form 1A',
           grade_levels: { name: 'Form 1' },
@@ -295,6 +305,7 @@ describe('TeacherService', () => {
           class_section_id: 'class-after-prefix',
           subject_id: 'subj-after-prefix',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'class-after-prefix',
             name: 'Form 1B',
             grade_levels: { name: 'Form 1' },
@@ -731,7 +742,10 @@ describe('TeacherService', () => {
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         {
           id: 'e-1',
-          class_sections: { name: 'Form 1A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            name: 'Form 1A',
+          },
           subjects: { name: 'Math' },
         },
       ]);
@@ -778,12 +792,18 @@ describe('TeacherService', () => {
         {
           student_id: 's1',
           students: { profiles: { full_name: 'Alice' } },
-          class_sections: { name: 'Form 1A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            name: 'Form 1A',
+          },
         },
         {
           student_id: 's2',
           students: { profiles: { full_name: 'Bob' } },
-          class_sections: { name: 'Form 1B' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            name: 'Form 1B',
+          },
         },
       ]);
 
@@ -970,6 +990,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-1',
             name: 'Form 1A',
             grade_levels: { name: 'Form 1' },
@@ -995,6 +1016,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-1',
             name: 'Form 1A',
             grade_levels: null,
@@ -1139,7 +1161,11 @@ describe('TeacherService', () => {
           subject_id: 'subj-1',
           subjects: { id: 'subj-1', name: 'Math' },
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            id: 'cs-1',
+            name: 'Form 1A',
+          },
         },
       ]);
 
@@ -1158,7 +1184,11 @@ describe('TeacherService', () => {
           subject_id: null,
           subjects: null,
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            id: 'cs-1',
+            name: 'Form 1A',
+          },
         },
       ]);
 
@@ -1174,13 +1204,21 @@ describe('TeacherService', () => {
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         {
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            id: 'cs-1',
+            name: 'Form 1A',
+          },
           subject_id: 'subj-1',
           subjects: { id: 'subj-1', name: 'Math' },
         },
         {
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            id: 'cs-1',
+            name: 'Form 1A',
+          },
           subject_id: 'subj-2',
           subjects: { id: 'subj-2', name: 'English' },
         },
@@ -1814,6 +1852,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-1',
             name: 'Form 1A',
             grade_levels: null,
@@ -1864,6 +1903,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-1',
             name: 'Form 1A',
             grade_levels: null,
@@ -1893,6 +1933,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-1',
             name: 'Form 1A',
             grade_levels: null,
@@ -1904,6 +1945,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-2',
           subject_id: 'subj-2',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-2',
             name: 'Form 2B',
             grade_levels: null,
@@ -1970,6 +2012,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-1',
             name: 'Form 1A',
             grade_levels: null,
@@ -2078,6 +2121,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-OWNED',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-OWNED',
             name: 'Form 1A',
             grade_levels: { name: 'Form 1' },
@@ -2103,6 +2147,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-OWNED',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-OWNED',
             name: 'Form 1A',
             grade_levels: { name: 'Form 1' },
@@ -2149,6 +2194,7 @@ describe('TeacherService', () => {
           class_section_id: 'cs-1',
           subject_id: 'subj-1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'cs-1',
             name: 'Form 1A',
             grade_levels: { name: 'Form 1' },
@@ -2318,6 +2364,7 @@ describe('TeacherService', () => {
           class_section_id: 'c1',
           subject_id: 's1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'c1',
             name: 'C1',
             grade_levels: null,
@@ -2365,6 +2412,7 @@ describe('TeacherService', () => {
           class_section_id: 'c1',
           subject_id: 's1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'c1',
             name: 'C1',
             grade_levels: null,
@@ -2411,6 +2459,7 @@ describe('TeacherService', () => {
           class_section_id: 'c1',
           subject_id: 's1',
           class_sections: {
+            classes: { organization_id: 'organization-1' },
             id: 'c1',
             name: 'C1',
             grade_levels: null,
@@ -2550,13 +2599,19 @@ describe('TeacherService', () => {
           subject_id: 's1',
           subjects: { name: 'Math' },
           class_section_id: 'cs1',
-          class_sections: { name: 'Class A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            name: 'Class A',
+          },
         },
         {
           subject_id: 's1',
           subjects: { name: 'Math' },
           class_section_id: 'cs1',
-          class_sections: { name: 'Class A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            name: 'Class A',
+          },
         },
       ]);
       await expect(service.getClassesAndSubjects('u1', 'tn1')).resolves.toEqual(
@@ -2577,13 +2632,19 @@ describe('TeacherService', () => {
           subject_id: 'sub-1',
           subjects: {},
           class_section_id: 'cs-1',
-          class_sections: { name: 'Class A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            name: 'Class A',
+          },
         },
         {
           subject_id: 'sub-1',
           subjects: {},
           class_section_id: 'cs-1',
-          class_sections: { name: 'Class A' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            name: 'Class A',
+          },
         },
         {},
       ]);
@@ -2654,7 +2715,11 @@ describe('TeacherService', () => {
         {
           class_section_id: 'cls-1',
           subject_id: 'sub-1',
-          class_sections: { id: 'cls-1', class_id: 'cls-1' },
+          class_sections: {
+            classes: { organization_id: 'organization-1' },
+            id: 'cls-1',
+            class_id: 'cls-1',
+          },
         },
       ]);
 

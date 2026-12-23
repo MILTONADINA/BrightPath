@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import type { AssessmentReadActor } from './assessment-read-actor.helper';
 import type { PreviewAssessmentDto } from './dto/academic-structure.dto';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * PR #548 finding 3 (FR-004, US-02.2 Data Ownership & Isolation). Teacher reads of definitions
@@ -181,6 +182,7 @@ function serviceWithStub() {
       ),
     },
   };
+  staffedAt(prisma, ORG_A, ORG_B);
   return {
     prisma,
     service: new AssessmentDefinitionBindingService(prisma as never),

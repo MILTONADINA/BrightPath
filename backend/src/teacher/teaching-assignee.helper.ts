@@ -5,7 +5,10 @@
  * keeps nothing alive here.
  *
  * Every `class_subjects` reader that answers what a person may do, or who
- * teaches a class, goes through one of the functions below.
+ * teaches a class, goes through one of the functions below. Outside it, since
+ * they name no teacher: the subject count of a student's section, the reads
+ * that only find sections or learners (head-of-department announcement and
+ * directory), and the delete, cascade and backup guards.
  */
 import type { Prisma } from '@prisma/client';
 import {

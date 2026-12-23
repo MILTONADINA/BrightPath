@@ -1,34 +1,38 @@
 import { ForbiddenException } from '@nestjs/common';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('assertCanMarkClass', () => {
   function mockPrisma(over: Record<string, unknown> = {}) {
-    return {
-      // FR-002: the caller holds the capture grant in the class's school.
-      ...captureGrantStore([{ organizationId: 'organization-1' }]),
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({
-          class_teacher_id: null,
-          organization_id: 'organization-1',
-        }),
+    return staffedAt(
+      {
+        // FR-002: the caller holds the capture grant in the class's school.
+        ...captureGrantStore([{ organizationId: 'organization-1' }]),
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({
+            class_teacher_id: null,
+            organization_id: 'organization-1',
+          }),
+        },
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([
+            { role: 'admin', organization_id: null },
+            { role: 'teacher', organization_id: null },
+            { role: 'hod', organization_id: null },
+          ]),
+        },
+        class_sections: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'sec-1', class_teacher_id: null }]),
+        },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+        ...over,
       },
-      user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'admin', organization_id: null },
-          { role: 'teacher', organization_id: null },
-          { role: 'hod', organization_id: null },
-        ]),
-      },
-      class_sections: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ id: 'sec-1', class_teacher_id: null }]),
-      },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      ...over,
-    } as never;
+      'organization-1',
+    ) as never;
   }
 
   it('FR-002: an admin/principal row no longer bypasses the teaching assignment on a write', async () => {

@@ -60,6 +60,13 @@ export function matches(row: Row, where: Row = {}): boolean {
     )
       return value === condition;
     // A to-one relation filtered without `is`: match the joined row.
+    // A relation the row does not have satisfies no filter on it.
+    if (
+      value === null &&
+      typeof condition === 'object' &&
+      !Object.keys(condition as Row).some((name) => name in operators)
+    )
+      return false;
     if (
       value !== null &&
       typeof value === 'object' &&
@@ -174,15 +181,6 @@ export function grantWorld(tables: Record<string, Row[]> = {}) {
         status: 'active',
         is_active: true,
         subscription_status: 'active',
-      },
-    ]),
-    user_roles: table([
-      {
-        id: 'role-row',
-        user_id: PERSON,
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        role: 'teacher',
       },
     ]),
     $executeRaw: () => Promise.resolve(1),

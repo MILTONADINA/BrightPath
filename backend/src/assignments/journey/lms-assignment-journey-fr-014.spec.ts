@@ -21,6 +21,7 @@ import {
   journeyPageSize,
 } from '../lms-assignment-journey.helper';
 import { INTENT } from './lms-assignment-journey.spec-helper';
+import { staffedAt } from '../../teacher/teaching-assignee.spec-helper';
 
 jest.mock(
   '../../common/capabilities/lms-assignment-journey.capabilities',
@@ -86,6 +87,7 @@ describe('FR-014 validated DTOs, bounded lists and durable idempotency', () => {
 
   it('an extension grant replays the same intent without a second write', async () => {
     const { prisma, tables } = buildFakePrisma({});
+    staffedAt(prisma, 'school-x');
     tables.profiles.rows.push({ id: 'u-teacher', tenant_id: 'tenant-1' });
     tables.user_roles.rows.push({
       user_id: 'u-teacher',

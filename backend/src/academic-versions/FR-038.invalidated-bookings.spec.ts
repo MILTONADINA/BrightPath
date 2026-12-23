@@ -9,6 +9,7 @@ import {
   OTHER_SCHOOL_OF_OTHER_TENANT,
   ROOM,
   SIBLING_ROOM,
+  UNOWNED_ROOM,
   Row,
   booking,
   bookingId,
@@ -201,6 +202,35 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a bo
     expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
   });
 
+  it('link: a moved link never lists the booking of a third room', async () => {
+    const answer = await change(
+      world({
+        bookings: [
+          booking(1),
+          booking(2, '2027-03-09', '08:00', '09:00', {
+            facility: UNOWNED_ROOM,
+          }),
+        ],
+      }),
+      { facility_id: NEW_ROOM },
+    );
+    expect(listed(answer)).toEqual([[bookingId(1), ['FACILITY_LINK_CHANGED']]]);
+  });
+
+  it('compares with the version it superseded, not an earlier one', async () => {
+    const answer = await change(
+      world({
+        versions: [
+          storedVersion({ capacity: 10, status: 'superseded' }),
+          storedVersion({ id: NEW_ROOM, intent_id: NEW_ROOM, version_no: 2 }),
+        ],
+        bookings: [booking(1)],
+      }),
+      { ...shrink, base_version_no: 2 },
+    );
+    expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
+  });
+
   it('a change that invalidates nothing answers an empty list for a linked resource', async () => {
     const answer = await change(world({ bookings: [booking(1)] }), {
       name: 'Lab 1 renamed',
@@ -243,6 +273,18 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: what counts as a future booki
       'a booking released before the change',
       booking(2, '2027-03-09', '08:00', '09:00', {
         releasedAt: '2027-01-20T00:00:00Z',
+      }),
+    ],
+    // Today's publish and withdraw functions never write this pair; the schema
+    // allows it, and the release alone must keep the booking out.
+    [
+      'a released booking whose withdrawal fact takes effect later',
+      booking(2, '2027-03-09', '08:00', '09:00', {
+        releasedAt: '2027-01-20T00:00:00Z',
+        withdrawal: {
+          recordedAt: '2027-01-19T00:00:00Z',
+          effectiveAt: '2027-04-01T00:00:00Z',
+        },
       }),
     ],
     [

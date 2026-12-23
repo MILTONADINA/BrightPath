@@ -51249,6 +51249,81 @@
         ]
       }
     },
+    "/api/v1/communication/capabilities": {
+      "get": {
+        "operationId": "CommSafetyCapabilitiesController_read",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": false,
+            "in": "query",
+            "description": "The school the school-scoped capabilities are asked at. Without it they are undetermined.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommSafetyCapabilitiesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The session carries no tenant"
+          },
+          "404": {
+            "description": "The named school is not available"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The communication safety capabilities the caller currently holds",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/principal/recipient-counts": {
       "get": {
         "operationId": "PrincipalController_recipientCounts",
@@ -244388,6 +244463,65 @@
           "replayed",
           "audience",
           "operation_refs"
+        ]
+      },
+      "CommSafetyCapabilitiesResponseDto": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "description": "Capabilities the server would currently grant the caller.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "communication.block",
+                "communication.report",
+                "communication.preference.set",
+                "communication.moderation.view",
+                "communication.moderation.triage",
+                "communication.moderation.decide",
+                "communication.moderation.appeal.resolve",
+                "communication.moderation.restrict",
+                "communication.moderation.restore",
+                "communication.outbox.read",
+                "communication.emergency.initiate",
+                "communication.emergency.confirm",
+                "communication.emergency.exception",
+                "communication.emergency.escalate",
+                "communication.emergency.cancel",
+                "communication.emergency.close"
+              ]
+            }
+          },
+          "undetermined": {
+            "type": "array",
+            "description": "Capabilities the server could not determine; never to be read as granted or as refused.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "communication.block",
+                "communication.report",
+                "communication.preference.set",
+                "communication.moderation.view",
+                "communication.moderation.triage",
+                "communication.moderation.decide",
+                "communication.moderation.appeal.resolve",
+                "communication.moderation.restrict",
+                "communication.moderation.restore",
+                "communication.outbox.read",
+                "communication.emergency.initiate",
+                "communication.emergency.confirm",
+                "communication.emergency.exception",
+                "communication.emergency.escalate",
+                "communication.emergency.cancel",
+                "communication.emergency.close"
+              ]
+            }
+          }
+        },
+        "required": [
+          "capabilities",
+          "undetermined"
         ]
       },
       "PrincipalAssignHodDto": {

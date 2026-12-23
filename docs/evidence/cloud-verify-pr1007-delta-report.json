@@ -1,0 +1,100 @@
+{
+  "verdict": "FIX",
+  "head": "dfbf6279da7fd4cbd06e5efa651f72ec7f842819",
+  "scope": "Join delta 355b5a44f0..dfbf6279da, plain merges of dev left aside: commits 48061fbd, 6874da1f, e1e77dc7, dfbf6279da and the hand resolutions in merges bff7d2d4, d244ca47, ee5b0089 (git show --remerge-diff). Merged parents 8578a2ca, b197fcd8, db162397 are all on dev.",
+  "blocking": {
+    "summary": "A spec test of this piece is red on the joined tree. A dev merge added restricted-message preview withholding to the inbox list; the piece's wire fixture row is type 'message' with neither messageId nor conversationId, so its body is now served empty.",
+    "command": "pnpm --filter backend exec jest src/notifications/notification-inbox.spec.ts --maxWorkers=2",
+    "output": "matches the fixture the Flutter adapter test serves: Expected \"message\": \"Body 3\", Received \"message\": \"\". Tests: 1 failed, 32 passed, 33 total",
+    "where": [
+      "backend/src/notifications/notification-inbox.spec.ts:421 (row 3) and :433 (toEqual(wireFixture))",
+      "backend/src/notifications/notification-inbox.wire.json:9 (\"Body 3\")",
+      "backend/src/notifications/notification-records.service.ts:40 (withholdRestrictedPreviews, from dev commit eb9491740; absent at 355b5a44f0)",
+      "backend/src/notifications/notification-message-preview.helper.ts:120-123 (no conversation: body withheld)"
+    ],
+    "reading": "The withholding is the intended fail-closed behaviour; the fixture row is stale. It is not a leak and not a HIGH finding, but the pull request cannot merge with its own spec red.",
+    "suggested_repair_not_run": "Give row 3 a conversationId and let the spec's fake prisma answer comm_moderation_restrictions.findMany with no rows. The served data block copies only route, type, category and id, so wire.json and the Flutter adapter test should stay unchanged. Do not weaken the helper."
+  },
+  "criteria": [
+    {
+      "criterion": "1. Rule 1 exception: page was never read",
+      "result": "SAFE (see rule1_review)",
+      "evidence": "scripts/openapi-breaking-exceptions.json:6158-6162; backend/src/notifications/notification.controller.ts:72-86; same handler on origin/main c90f301863 passes only limit, unreadOnly, after"
+    },
+    {
+      "criterion": "2. Traceability hash and pins moved only to measured values",
+      "result": "HOLDS, re-measured at dfbf6279da",
+      "evidence": [
+        "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md:20 = sha256sum of release-catalogue.entries.ts (580d6b11...); node scripts/profile-r2-per-id-traceability.mjs --check: CHECK OK",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:87 = 175; spec 6/6 passed",
+        "backend/src/release-authority/native-bearer.http.spec.ts:211 = 92 (89 before); spec 753/753 passed; node scripts/check-flutter-release-calls.mjs --check: 92 operations (the three new rows are the inbox list, unread count and mark-read, all REFUSED_NOT_INSTALLED_NATIVE)",
+        "scripts/run-preflight-g3-4-postgres.mjs:162 and supabase/migrations/tests/preflight-g3-4.helper.mjs:351 = 182; censusSources() at this head: operations 182, tables 318 (matches the 318 pin at :171 and :364). Static count only; the Postgres proof was not run",
+        "backend/src/common/surface-repo-conformance.baseline.json:46 dart digest 6e5959e4...; repo-contract FR-011 tests 3/3 passed"
+      ],
+      "note": "Pins only went to values measured here. The '316 tables unchanged' comment (run-preflight-g3-4-postgres.mjs:160) is older than the 318 pin below it."
+    },
+    {
+      "criterion": "3. Three G3.3 tenancy rows prove tenant AND recipient scope",
+      "result": "HOLDS: behaviour, not only shape",
+      "evidence": [
+        "backend/src/common/tenancy/G3.3.notification-rows.spec-helper.ts:29-65 seeds own row, same recipient in tenant B, and another recipient in tenant A; the double (backend/src/auth/role-grants/role-grants.spec-helper.ts matches()) applies every where key sent",
+        "list and unread count: dropping tenant_id or recipient_id from notification-records.service.ts:23-27 or :129-134 changes ids=OWN / count=1, so the positive case fails (traced by hand, no mutation run)",
+        "mark-read: anotherAccount and foreignTenant (spec-helper:104-112) depend on the findFirst predicate at notification-records.service.ts:69-74; node G3.3.first-half-operations.spec.ts -t notification: 3 passed"
+      ],
+      "limits": [
+        "The controller is called directly after a separate session-guard matrix (the existing row-kit shape). These rows are tenancy proofs, not a real-route admitting case",
+        "unread count: siblingQuery (spec-helper:123) passes no query to the handler, so that one case repeats positive",
+        "mark-read: the predicate on the update itself (notification-records.service.ts:83) is not proven on its own, because findFirst stops a foreign row first"
+      ]
+    },
+    {
+      "criterion": "4. The three inbox operations are disabled, not native, and the join enables nothing",
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:545-570 and :5948 list them; no manifest, profile or entitlement list names notification.inbox.*; BP-COMMS-READ-ACK-001 is on the disabled list, docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:181",
+        "backend/src/release-authority/native-execution-policy.helper.ts:16-28 NATIVE_V1_OPERATION_IDS has no notification operation; the join does not touch that file, the entries fragment or the release profiles",
+        "backend/src/release-catalogue/fragments/notification-inbox.entries.spec.ts:86 (refused, NOT_ADMITTED): spec 5/5 passed"
+      ]
+    }
+  ],
+  "rule1_review": {
+    "entry": "removed-parameter GET /api/v1/notifications param query:page :: parameter removed",
+    "verdict": "SAFE",
+    "server": "Never read. origin/main handler and NotificationRecordsService use limit, unreadOnly and after only; history of the controller, service and records service shows no page read. A commit that kept page as ignored (1d69c619a4) was reverted (257517f8c) before the ACCEPT head.",
+    "clients": "No shipped caller found. Portal calls send limit and after (apps/portal/src/lib/api/notifications.ts fetchNotifications, fetchNotificationPreview; principal-portal/dashboard.ts). origin/main Flutter does not call the list; the new phone feed sends limit and after (generated_notification_feed.dart:28). No edge function calls it.",
+    "caveat": "The released server validated and accepted page (NotificationsQueryDto extends PaginationQueryDto) with no effect. The new one refuses it with 400 (brightpath-validation.pipe.ts:33 forbidNonWhitelisted). An out-of-repository caller that sends page would now fail; none is known.",
+    "check_run": "node scripts/check-openapi-breaking.mjs: PASS, 880 reviewed exceptions"
+  },
+  "findings": [],
+  "follow_ups": [
+    "Exception approver (openapi-breaking-exceptions.json:6161) is 'supervisor ruling 2026-12-23, owner confirms before main'. INV-CONTRACT-032 asks for a named approver; this names no person and records that the owner has not confirmed. The checker's placeholder pattern does not catch it. Record the owner's name at confirmation.",
+    "'BM-010 blocks main' is a process rule only: no gate found in the repository stops a dev to main promotion while the owner has not confirmed.",
+    "The receipt named in the exception reason is outside the repository (BrightPath-runtime/...) and was not read.",
+    "NI-1 to NI-9 in features/feature-09 do not say that a restricted or undecidable message notification is served with an empty body; add the line, and check the phone row reads well with an empty body.",
+    "origin/dev (c2d77b06ce) is 108 commits past the joined dev parent db162397 and the pull request shows 'behind'; pins need re-measuring at the next join.",
+    "CI on dfbf6279da gives no test evidence: its failed checks ended within seconds of starting and the others were cancelled or queued."
+  ],
+  "six_points": "Not re-judged: the brief limits this look to the join. Observed only that the three operations are disabled and not native, so the piece is coded, not enabled, and no release runtime admits a holder.",
+  "tests_run": {
+    "notification-inbox.spec.ts": "1 failed, 32 passed",
+    "notification.controller.spec.ts": "27 passed",
+    "restricted-message-preview.spec.ts": "20 passed",
+    "G3.3.first-half-operations.spec.ts -t notification": "3 passed, 184 skipped",
+    "release-operation-disabled.census.G5.5.spec.ts": "6 passed",
+    "separation-of-duty.census.spec.ts": "6 passed",
+    "native-bearer.http.spec.ts": "753 passed",
+    "notification-inbox.entries.spec.ts": "5 passed",
+    "release-catalogue-fr-007.spec.ts": "6 passed",
+    "surface-repo-conformance.repo-contract.test.ts -t FR-011 (jest.repo-contract.config.js)": "3 passed, 15 skipped"
+  },
+  "checks_before_push": {
+    "unbounded-queries": "exit 0, PASS: 8332 backend files, 1714 findMany calls, zero unbounded",
+    "god-files": "exit 0, PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Flutter tests (no flutter or dart in this container)",
+    "Postgres G3.4 proof (no Docker or database); only the static census count was measured",
+    "Backend type check and whole suites (verifier runs the spec tests only)",
+    "No mutation runs"
+  ]
+}

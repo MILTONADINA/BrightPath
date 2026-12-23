@@ -49,24 +49,16 @@ const { ApproverGrantsService } = source(
   'approver-grants/approver-grants.service.ts',
 );
 const { PrismaService } = source('prisma/prisma.service.ts');
-const { BoardingAssignmentsModule } = source(
-  'boarding/boarding-assignments.module.ts',
-);
+const { BoardingAssignmentsModule } = require('./boarding-assignments.module.ts');
 const { HrStaffAssignmentsModule } = source(
   'staff/hr-staff-assignments.module.ts',
 );
-const { BoardingWelfareAssignmentsService } = source(
-  'boarding/boarding-welfare-assignments.service.ts',
-);
-const { BoardingPlacementAssignmentsService } = source(
-  'boarding/boarding-placement-assignments.service.ts',
-);
+const { BoardingWelfareAssignmentsService } = require('./boarding-welfare-assignments.service.ts');
+const { BoardingPlacementAssignmentsService } = require('./boarding-placement-assignments.service.ts');
 const { HrStaffAssignmentsService } = source(
   'staff/hr-staff-assignments.service.ts',
 );
-const { AssignmentHistoryService } = source(
-  'boarding/assignment-history.service.ts',
-);
+const { AssignmentHistoryService } = require('./assignment-history.service.ts');
 const prisma = new PrismaClient({
   adapter: new PrismaPg({
     connectionString: `postgresql://postgres@127.0.0.1:${port}/postgres`,

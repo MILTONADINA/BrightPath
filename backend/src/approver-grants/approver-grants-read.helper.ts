@@ -6,7 +6,8 @@ import {
   canonicalTenantId,
 } from '../auth/canonical-ids.helper';
 import type { GrantRecord } from '../auth/principal-grant.store';
-import { approverOperation } from './approver-families';
+import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
+import { APPROVER_FAMILIES, approverOperation } from './approver-families';
 import { allPresent, requirePresent } from './approver-grants-ids.helper';
 
 export type ApproverClient = Pick<
@@ -15,6 +16,7 @@ export type ApproverClient = Pick<
   | 'access_grant_revocations'
   | 'profiles'
   | 'organizations'
+  | 'platform_grant_revocations'
   | 'user_roles'
 >;
 type DatabaseGrant = NonNullable<
@@ -148,6 +150,30 @@ export async function nominations(
 }
 
 /**
+ * The person's own live nominations at every school of the tenant, withdrawn
+ * ones excluded (FR-091). Past the cap the lookup refuses, like the others.
+ */
+export async function liveNominationsOf(
+  client: ApproverClient,
+  tenantId: string,
+  personId: string,
+  at: Date,
+): Promise<SchoolGrant[]> {
+  const rows = await unrevoked(client, {
+    tenant_id: requirePresent(tenantId, canonicalTenantId),
+    principal_id: requirePresent(personId, canonicalPersonId),
+    scope_kind: 'SCHOOL',
+    role: null,
+    delegable: false,
+    status: 'ACTIVE',
+    operations: { hasSome: APPROVER_FAMILIES.map(approverOperation) },
+    effective_from: { lte: at },
+    OR: [{ effective_to: null }, { effective_to: { gt: at } }],
+  });
+  return rows.map(schoolGrant);
+}
+
+/**
  * The person's tenant-wide grants, live or scheduled, withdrawn ones excluded:
  * a duty held across the tenant is held at this school too (FR-035).
  */
@@ -168,25 +194,29 @@ export async function tenantDuties(
   return rows.map(tenantGrant);
 }
 
-/** Exact-school membership, not merely a profile in the same tenant. The row's
- * role label is never read: membership is not approval authority.
+/** Exact-school membership, not merely a profile in the same tenant: a role row
+ * at the school, or a staff member by the grant store (FR-090). The role label of
+ * a row is never read: membership is not approval authority.
  */
 export async function schoolMember(
   client: ApproverClient,
   tenantId: string,
   organizationId: string,
   personId: string,
+  at: Date,
 ) {
   if (!allPresent(tenantId, organizationId, personId)) return false;
+  const row = await client.user_roles.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      user_id: personId,
+    },
+    select: { id: true },
+  });
   return (
-    (await client.user_roles.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        user_id: personId,
-      },
-      select: { id: true },
-    })) !== null
+    row !== null ||
+    isStaffMemberOfSchool(tenantId, organizationId, personId, at, client)
   );
 }
 
@@ -198,6 +228,7 @@ export async function anyUsableNominee(
   tenantId: string,
   organizationId: string,
   personIds: string[],
+  at: Date,
 ) {
   if (personIds.length === 0) return false;
   const active = await client.profiles.findMany({
@@ -211,16 +242,27 @@ export async function anyUsableNominee(
     take: 200,
   });
   if (active.length === 0) return false;
-  return (
-    (await client.user_roles.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        user_id: { in: active.map((person) => person.id) },
-      },
-      select: { id: true },
-    })) !== null
-  );
+  const row = await client.user_roles.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      user_id: { in: active.map((person) => person.id) },
+    },
+    select: { id: true },
+  });
+  if (row !== null) return true;
+  for (const person of active)
+    if (
+      await isStaffMemberOfSchool(
+        tenantId,
+        organizationId,
+        person.id,
+        at,
+        client,
+      )
+    )
+      return true;
+  return false;
 }
 
 export async function activePerson(

@@ -55,10 +55,17 @@ function matches(row: Row, where: Row = {}): boolean {
       });
       return name === 'AND' ? answers.every(Boolean) : answers.some(Boolean);
     }
+    if (name === 'NOT') {
+      if (!object(condition)) throw new Error('invalid filter');
+      return !matches(row, condition);
+    }
     const value = row[name] ?? null;
     if (!object(condition) || condition instanceof Date)
       return value === condition;
     return Object.entries(condition).every(([operator, bound]) => {
+      // A relation filter (the operational-school predicate of FR-090).
+      if (operator === 'is' && object(bound))
+        return object(value) && matches(value, bound);
       if (operator === 'equals')
         return JSON.stringify(value) === JSON.stringify(bound);
       if (operator === 'in' && Array.isArray(bound))

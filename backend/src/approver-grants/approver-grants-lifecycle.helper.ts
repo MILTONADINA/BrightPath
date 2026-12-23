@@ -92,7 +92,7 @@ export class ApproverGrantsLifecycle {
         input.organizationId,
         input.family,
       );
-      await assertNominee(tx, actor, input.organizationId, input.personId);
+      await assertNominee(tx, actor, input.organizationId, input.personId, at);
       const store = nominationStore(tx, {
         ...input,
         tenantId: actor.tenantId,

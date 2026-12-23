@@ -97,7 +97,13 @@ export class NamedApproverService implements NamedApproverPort {
     if (rows.some((row) => row.principal_id === ids.personId))
       // A nomination outlives a departure or a forbidden duty given later;
       // approval does not (FR-022, FR-037).
-      return (await schoolMember(client, tenantId, schoolId, ids.personId)) &&
+      return (await schoolMember(
+        client,
+        tenantId,
+        schoolId,
+        ids.personId,
+        at,
+      )) &&
         !(await holdsForbiddenDuty(client, {
           ...held,
           personId: ids.personId,
@@ -110,6 +116,7 @@ export class NamedApproverService implements NamedApproverPort {
       tenantId,
       schoolId,
       rows.map((row) => row.principal_id),
+      at,
     ))
       ? 'APPROVER_NOT_NAMED'
       : 'APPROVER_NOT_NAMED_YET';

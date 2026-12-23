@@ -175,6 +175,7 @@ export async function assertNominee(
   actor: PrincipalActor,
   organizationId: string,
   personId: string,
+  at: Date,
 ) {
   await assertGranteeInTenant(tx, actor.tenantId, personId);
   if (personId === actor.principalId) {
@@ -185,7 +186,7 @@ export async function assertNominee(
     new Logger('ApproverGrants').warn('nomination denied: person unavailable');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_UNAVAILABLE' });
   }
-  if (!(await schoolMember(tx, actor.tenantId, organizationId, personId))) {
+  if (!(await schoolMember(tx, actor.tenantId, organizationId, personId, at))) {
     new Logger('ApproverGrants').warn('nomination denied: membership required');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_NOT_IN_SCHOOL' });
   }

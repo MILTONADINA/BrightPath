@@ -137,9 +137,11 @@ export async function assertConductPrincipal(
     where: { id: principalId, tenant_id: actor.tenantId, status: 'active' },
     select: { id: true },
   });
+  const at = await databaseNow(tx);
+  if (!at) authorityDenied();
   if (
     !principal ||
-    !(await schoolMember(tx, actor.tenantId, organizationId, principalId))
+    !(await schoolMember(tx, actor.tenantId, organizationId, principalId, at))
   )
     throw new NotFoundException('Principal not found');
 }

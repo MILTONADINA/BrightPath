@@ -330,6 +330,53 @@ export async function softDeleteFileRecord(
   );
 }
 
+function canList(
+  client: StorageRemoveClient,
+  bucket: string,
+): client is StorageRemoveListClient {
+  return 'list' in client.storage.from(bucket);
+}
+
+/**
+ * GR-11: a purge transaction failed, possibly after its delete. List the bytes
+ * again under the same locks, so a record whose bytes are gone is not left
+ * behind for a later hold to name. Never throws.
+ */
+async function settleLostPurge(
+  args: Omit<PurgeStoredObjectArgs, 'tenantId' | 'path'>,
+  row: { id: string; tenant_id: string },
+  paths: string[],
+): Promise<'purged' | 'failed'> {
+  const { prisma, client, logger, bucket } = args;
+  if (!canList(client, bucket)) return 'failed';
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const held = await legacyBytesHeld(tx, row.tenant_id, paths);
+      for (const path of paths) {
+        if (!isPurgeablePath(path, row.tenant_id)) continue;
+        if ((await objectPresent(client, bucket, path)) !== false)
+          return 'failed';
+      }
+      if (held) {
+        logger.error(
+          `${PURGE_FAILED_MARKER} file_record ${row.id}: under an evidence hold and its bytes are not listed — record kept, manual review required`,
+        );
+        return 'failed';
+      }
+      await tx.file_records.delete({
+        where: { id: row.id, tenant_id: row.tenant_id },
+      });
+      logger.warn(`File record ${row.id} dropped: its bytes are not listed`);
+      return 'purged';
+    }, PURGE_TRANSACTION);
+  } catch (e) {
+    logger.error(
+      `${PURGE_FAILED_MARKER} file_record ${row.id}: ${String(e)} — record kept after a second failure`,
+    );
+    return 'failed';
+  }
+}
+
 /**
  * LEGACY — no longer scheduled. Feature 15 FR-008 migrated the file-purge cron
  * onto the durable cleanup contract (`POST /internal/files/cleanup`,
@@ -476,9 +523,13 @@ export async function purgeExpiredFileObjects(args: {
       .catch((e: unknown) => {
         // The delete may have run before the commit was lost. Go on sweeping.
         logger.error(
-          `${PURGE_FAILED_MARKER} file_record ${row.id}: ${String(e)} — record kept, its bytes may already be gone`,
+          `${PURGE_FAILED_MARKER} file_record ${row.id}: ${String(e)} — its bytes may already be gone`,
         );
-        return 'failed' as const;
+        return settleLostPurge(
+          { prisma, client, logger, bucket },
+          row,
+          pathsOf(row),
+        );
       });
     if (outcome === 'failed') failed++;
     else if (outcome === 'purged') purged++;

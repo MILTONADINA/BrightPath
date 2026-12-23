@@ -152,8 +152,14 @@ and which version a reader may use. It enables, admits and activates nothing.
   `legal_hold` flag included). The check and the delete run in one database transaction that
   locks those rows; a hold publication locks the same row. A legal hold never lapses; any other
   hold is in force until its expiry. A held record does not use up the purge's batch.
-  A record whose purge transaction fails is counted failed and the sweep goes on. Its bytes may
-  already be gone, so no log says they are still retrievable.
+  A record whose purge transaction fails may have lost its bytes already, so they are listed again
+  in a second transaction that takes the same locks. Not listed and not held: the record is dropped
+  and counted purged. Not listed but held: the record is kept, counted failed and logged for manual
+  review, because the hold names bytes that are not there. Listed, or no answer: the record is kept
+  and counted failed. The sweep goes on in every case, and no log says the bytes are still
+  retrievable. Limit: legacy records have no attempt ledger, so a hold published before the second
+  transaction takes its locks, or while the store is still finishing a delete, can still name bytes
+  that are gone.
   On the rejected-upload path the check is defence in depth only: the confirmation ends earlier when
   a file record already names the path, and file objects use another key format, so no hold is known
   to reach it. Its test uses a built state and is not evidence for GR-AC9.

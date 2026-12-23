@@ -9,8 +9,6 @@ const ORIGINS = new Set([
 
 /** One absolute budget covers headers AND body; redirects cannot carry custody. */
 export class PlatformPaymentHttpTransport implements PlatformPaymentTransport {
-  constructor(private readonly send: typeof fetch = fetch) {}
-
   async request(input: Request) {
     const url = new URL(input.url);
     if (
@@ -33,7 +31,7 @@ export class PlatformPaymentHttpTransport implements PlatformPaymentTransport {
       }, input.timeoutMs);
     });
     const perform = async () => {
-      const response = await this.send(url, {
+      const response = await fetch(url, {
         method: input.method,
         headers: input.headers,
         body: input.body,

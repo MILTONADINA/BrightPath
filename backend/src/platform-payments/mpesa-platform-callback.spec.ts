@@ -61,7 +61,7 @@ function fixture(loseReply = true) {
   };
   // One provider answers both the status query and the subscription helper.
   jest.spyOn(globalThis, 'fetch').mockImplementation(provider);
-  const transport = new PlatformPaymentHttpTransport(provider);
+  const transport = new PlatformPaymentHttpTransport();
   const initiation = new MpesaSandboxSubscriptionInitiation(
     runtime,
     mpesaCustody,

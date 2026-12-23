@@ -54,7 +54,10 @@ function fixture() {
       ),
     );
   };
-  const transport = new PlatformPaymentHttpTransport(provider);
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((url, init) => provider(url, init));
+  const transport = new PlatformPaymentHttpTransport();
   replaceStripeClient(transport);
   const initiation = new StripeSandboxSubscriptionInitiation(
     clock,

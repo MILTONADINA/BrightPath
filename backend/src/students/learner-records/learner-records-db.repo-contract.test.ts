@@ -141,6 +141,32 @@ describe('LR-AC-5 learner record storage guards', () => {
     return { ...kit, world, draft, first };
   }
 
+  it('indexes each school-owned table by tenant, then school', async () => {
+    const rows = await db.prisma.$queryRawUnsafe<
+      Array<{ table_name: string; leading: string }>
+    >(
+      `SELECT c.relname::text AS table_name,
+         (SELECT string_agg(a.attname, ',' ORDER BY k.ord)
+            FROM unnest(i.indkey::int2[]) WITH ORDINALITY AS k(attnum, ord)
+            JOIN pg_attribute a
+              ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+           WHERE k.ord <= 2) AS leading
+       FROM pg_index i
+       JOIN pg_class c ON c.oid = i.indrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public'`,
+    );
+    const unindexed = TABLES.filter(
+      (table) =>
+        !rows.some(
+          (row) =>
+            row.table_name === table &&
+            row.leading === 'tenant_id,organization_id',
+        ),
+    );
+    expect(unindexed).toEqual([]);
+  });
+
   it('refuses UPDATE, DELETE and TRUNCATE, and grants client roles nothing', async () => {
     const t = await published();
     await t.publish(t.first.version_id);

@@ -147,9 +147,9 @@
   "findings": [],
   "follow_ups": [
     "63a415c5aa adds two type errors: backend/src/auth/roles-guard-registered-code.spec.ts(97,5) TS2353 and (172,11) TS2339, 'liveOperator' is not on interface Row. Fix: add 'readonly liveOperator?: boolean;' at lines 29-38. The test passes and the package type check excludes specs, so neither shows it. Found with a scratch tsconfig over the six changed specs; the other diagnostics it reported there are in lines these commits did not touch.",
-    "Join step (owner): a deployment that pins component digests needs a re-signed boot policy for this build (FENCE_READER_OPERATION_GATE and BOOT_POLICY_KEY_CLOCK_READER both move). From now on any edit to app-roles.ts, including adding a school role, moves the FENCE_READER_OPERATION_GATE digest.",
+    "Join step (owner): a deployment that pins component digests needs a re-signed boot policy for this build (FENCE_READER_OPERATION_GATE and BOOT_POLICY_KEY_CLOCK_READER both move). From now on any code change to app-roles.ts, including adding a school role, moves the FENCE_READER_OPERATION_GATE digest.",
     "Rewrite the stale test (stale_test_ruling).",
-    "roles.guard.ts:220-222: a school account whose only row is a platform label now takes the no-roles path, which writes no authz denial line; before this change set that attempt logged ROLE_INSUFFICIENT. Pre-existing path, more callers reach it."
+    "roles.guard.ts:220-222: a school account whose only row is a platform label now takes the no-roles path, which writes no authz denial line. On a school-role route such a caller used to reach the ROLE_INSUFFICIENT branch (the old expectation of this case), which does log. Pre-existing path, more callers reach it."
   ],
   "owner_questions": [],
   "not_done": [

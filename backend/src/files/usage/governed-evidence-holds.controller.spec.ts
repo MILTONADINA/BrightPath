@@ -24,8 +24,8 @@ const service = {
   draft: jest.fn().mockResolvedValue({ id: 'd' }),
   publish: jest.fn().mockResolvedValue({ id: 'd' }),
 };
+const root = (school: string) => `/schools/${school}/evidence-holds`;
 const body = {
-  organizationId: SCHOOL,
   action: 'PLACE',
   targetType: 'file_object',
   targetId: randomUUID(),
@@ -38,9 +38,9 @@ describe('J163 routes (GR-AC4, GR-AC5)', () => {
   let app: INestApplication;
   let reach = { tenantWide: true, organizationIds: [] as string[] };
   const http = () => request(app.getHttpServer());
-  const draft = (payload: object) =>
+  const draft = (payload: object, school = SCHOOL) =>
     http()
-      .post('/evidence-holds/drafts')
+      .post(`${root(school)}/drafts`)
       .set('Idempotency-Key', randomUUID())
       .send(payload);
 
@@ -68,19 +68,18 @@ describe('J163 routes (GR-AC4, GR-AC5)', () => {
     await draft(body).expect(201);
     expect(service.draft.mock.calls[0].slice(0, 2)).toEqual([scope, PERSON]);
     await http()
-      .post(`/evidence-holds/drafts/${randomUUID()}/publication`)
+      .post(`${root(SCHOOL)}/drafts/${randomUUID()}/publication`)
       .set('Idempotency-Key', randomUUID())
-      .send({ organizationId: SCHOOL })
       .expect(201);
-    await http().get(`/evidence-holds?organizationId=${SCHOOL}`).expect(200);
+    await http().get(root(SCHOOL)).expect(200);
     expect(service.list.mock.calls[0][0]).toEqual(scope);
   });
 
   it('answers 404 for another tenant school and for a school out of reach', async () => {
-    await draft({ ...body, organizationId: FOREIGN_SCHOOL }).expect(404);
+    await draft(body, FOREIGN_SCHOOL).expect(404);
     reach = { tenantWide: false, organizationIds: [] };
     await draft(body).expect(404);
-    await http().get(`/evidence-holds?organizationId=${SCHOOL}`).expect(404);
+    await http().get(root(SCHOOL)).expect(404);
     reach = { tenantWide: false, organizationIds: [SCHOOL] };
     await draft(body).expect(201);
     expect(service.draft).toHaveBeenCalledTimes(1);
@@ -91,10 +90,11 @@ describe('J163 routes (GR-AC4, GR-AC5)', () => {
     await draft({ ...body, targetType: 'conversation' }).expect(400);
     await draft({ ...body, purpose: '  ' }).expect(400);
     await draft({ ...body, tenantId: TENANT }).expect(400);
-    await http().get('/evidence-holds').expect(400);
-    await http()
-      .get(`/evidence-holds?organizationId=${SCHOOL}&limit=101`)
-      .expect(400);
+    // The school is the path segment; a body or query may not name one.
+    await draft({ ...body, organizationId: SCHOOL }).expect(400);
+    await http().get(`${root(SCHOOL)}?organizationId=${SCHOOL}`).expect(400);
+    await http().get(root('not-a-uuid')).expect(400);
+    await http().get(`${root(SCHOOL)}?limit=101`).expect(400);
     expect(service.draft).not.toHaveBeenCalled();
   });
 

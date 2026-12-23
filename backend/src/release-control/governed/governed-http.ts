@@ -1,7 +1,7 @@
 /**
  * Request facts shared by the governed-record routes: server-derived actor and
- * tenant, the school the caller's role rows reach, the Idempotency-Key and the
- * keyset page query. No route here carries a release-operation id, so every one
+ * tenant, the school named in the path when the caller's role rows reach it, the
+ * Idempotency-Key and the keyset page query. No route here carries a release-operation id, so every one
  * is refused in a release runtime (feature 55 GR-10).
  */
 import {
@@ -11,7 +11,7 @@ import {
   NotFoundException,
   createParamDecorator,
 } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsUUID, Max, Min, isUUID } from 'class-validator';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
@@ -60,18 +60,6 @@ export class GovernedPageQueryDto {
   after?: string;
 }
 
-export class SchoolPageQueryDto extends GovernedPageQueryDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  organizationId!: string;
-}
-
-export class SchoolPublishDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  organizationId!: string;
-}
-
 /** The Idempotency-Key header as a UUID, or 400 (Nest headers take no pipe). */
 export const IdempotencyKey = createParamDecorator(
   (_data: unknown, context: ExecutionContext): string => {
@@ -95,7 +83,7 @@ export function platformActor(req: GovernedRequest): string {
   return requestGrantPrincipalId(req);
 }
 
-/** The school the caller named, only if it is the tenant's and in their reach. */
+/** The school in the path, only if it is the tenant's and in their reach. */
 export async function schoolActor(
   prisma: PrismaService,
   req: GovernedRequest,

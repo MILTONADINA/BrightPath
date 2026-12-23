@@ -14,10 +14,6 @@ import {
 
 /** Feature 55 GR-09. No grade or points vocabulary is defined here. */
 export class DraftKcseResultDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  organizationId!: string;
-
   @ApiProperty({ enum: ['RECORD', 'WITHDRAW'] })
   @IsIn(['RECORD', 'WITHDRAW'])
   action!: 'RECORD' | 'WITHDRAW';

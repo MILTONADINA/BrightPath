@@ -133,7 +133,12 @@ and which version a reader may use. It enables, admits and activates nothing.
   one for that learner, subject and year; a published withdrawal removes it. Reads keep the
   existing student scope rules. No grade or points vocabulary is defined here.
 - **GR-10 Routes.** Every route has a validated DTO, lists are keyset-paginated at 100 at most,
-  and every route is refused in a release runtime until the operation catalogue admits it.
+  and every route is refused in a release runtime until the operation catalogue admits it. A
+  school route names its school in the path (`schools/{organizationId}/...`); the server accepts
+  it only when it is a school of the caller's tenant within the caller's reach, and no body or
+  query of a school route carries a school or tenant field (feature 53 FR-004). The platform
+  callback-account draft names a target tenant and school as data, not as the caller's scope;
+  that needs a reviewed FR-004 declaration (`PLATFORM_OPERATOR_TARGET`).
 - **GR-11 No delete under a hold.** The legacy purge and the rejected-upload delete remove no
   stored bytes, and drop no file record, while a hold is in force on any record that names those
   bytes: a file record (by path or promoted path) or a file object (by server path, its

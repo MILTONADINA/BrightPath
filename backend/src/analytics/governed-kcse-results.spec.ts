@@ -77,7 +77,6 @@ function setup(port: SchoolRecordAuthority | undefined = authority) {
 type Setup = ReturnType<typeof setup>;
 
 const body = (over: Partial<DraftKcseResultDto> = {}): DraftKcseResultDto => ({
-  organizationId: SCHOOL_A,
   action: 'RECORD',
   studentId: STUDENT_A,
   subjectId: SUBJECT,
@@ -250,26 +249,25 @@ describe('J116 governed national exam results', () => {
       }),
     );
     const http = () => request(app.getHttpServer());
+    const root = `/schools/${SCHOOL_A}/kcse-results`;
     const draft = (payload: object) =>
       http()
-        .post('/kcse-results/drafts')
+        .post(`${root}/drafts`)
         .set('Idempotency-Key', randomUUID())
         .send(payload);
     await draft({ ...body(), year: 'x' }).expect(400);
     await draft({ ...body(), points: -1 }).expect(400);
     await draft({ ...body(), tenantId: TENANT }).expect(400);
+    await draft({ ...body(), organizationId: SCHOOL_A }).expect(400);
     const first = await draft(body()).expect(201);
     actor = APPROVER;
     const { id } = first.body as { id: string };
     await http()
-      .post(`/kcse-results/drafts/${id}/publication`)
+      .post(`${root}/drafts/${id}/publication`)
       .set('Idempotency-Key', randomUUID())
-      .send({ organizationId: SCHOOL_A })
       .expect(201);
-    await http()
-      .get(`/kcse-results?organizationId=${SCHOOL_A}&limit=101`)
-      .expect(400);
-    await http().get(`/kcse-results?organizationId=${SCHOOL_A}`).expect(200);
+    await http().get(`${root}?limit=101`).expect(400);
+    await http().get(root).expect(200);
     await app.close();
     expect(await servedInRelease(KcseResultsController)).toEqual([]);
   });

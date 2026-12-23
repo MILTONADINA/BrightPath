@@ -13,10 +13,6 @@ import {
 
 /** Feature 55 GR-07. Whether a hold is legal and how long it lasts is data. */
 export class DraftEvidenceHoldDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  organizationId!: string;
-
   @ApiProperty({ enum: ['PLACE', 'RELEASE'] })
   @IsIn(['PLACE', 'RELEASE'])
   action!: 'PLACE' | 'RELEASE';

@@ -62,7 +62,6 @@ function setup(recordSchool = SCHOOL) {
   );
   const draft = (targetType: Target) => {
     const dto: DraftEvidenceHoldDto = {
-      organizationId: SCHOOL,
       action: 'PLACE',
       targetType,
       targetId: TARGET,

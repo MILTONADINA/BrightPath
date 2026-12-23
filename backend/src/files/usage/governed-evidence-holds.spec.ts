@@ -78,7 +78,6 @@ function setup(port: SchoolRecordAuthority | undefined = authority) {
 const body = (
   over: Partial<DraftEvidenceHoldDto> = {},
 ): DraftEvidenceHoldDto => ({
-  organizationId: SCHOOL_A,
   action: 'PLACE',
   targetType: 'file_object',
   targetId: FILE_A,

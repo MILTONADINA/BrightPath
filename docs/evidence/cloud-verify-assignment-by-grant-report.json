@@ -13,7 +13,8 @@
       "severity": "binding rule (THE ADMITTING CASE)",
       "where": "backend/src/auth/role-grants/named-grant-route.spec-helper.ts:179 seeds a user_roles teacher row for PERSON; backend/src/timetable/assignment-by-grant-holder.FR-001.spec.ts:89-93 makes PERSON the admitted caller",
       "repair": "Test only: in that spec's beforeEach (line 51) add world.rows('user_roles').length = 0; and keep the shared helper's default for other specs.",
-      "note": "The product does not need the row: a temporary probe with user_roles emptied got 201 through the real SchoolCapabilityGuard."
+      "note": "The product does not need the row: a temporary probe with user_roles emptied got 201 through the real SchoolCapabilityGuard.",
+      "ruling": "F1 alone closes criterion 4. The SupabaseGuard override (spec-helper :276) stands in for authentication only and every authorization guard on the route runs for real, so it is not counted against 'or any guard'."
     },
     {
       "id": "F2",
@@ -103,7 +104,8 @@
     "A staff row with employment_status 'terminated' and no deleted_at still counts, as the rule is written ('non-deleted'). At the judged base the exit does not end access_grants; newer dev changes this and was not judged.",
     "Messaging narrows a teacher's recipients by the student's school, not the section's. The placement helper (students/student-school-placement.helper.ts) keeps them equal; other enrolment paths were not checked.",
     "liveAssignmentOnly accepts either the class's or the program's school (teaching-assignee.helper.ts:74-77) while the loader takes the class's first. Whether a section can carry two different schools was not checked.",
-    "The upsert keeps a previous effective_to on reassignment (helper :74); a past date would leave the new teacher with nothing. Older than this diff."
+    "The upsert keeps a previous effective_to on reassignment (helper :74); a past date would leave the new teacher with nothing. Older than this diff.",
+    "By reading, introduced here: the parent query now selects DISTINCT (teacher, school) (conversation-recipient-directory.helper.ts recipientsForParent) but keeps LIMIT recipientLimit(targetIds) and an ORDER BY without school. A teacher who is a candidate at two of the parent's schools takes two rows, so the limit can drop another target, or keep only the stale-school row that teachersStillAssigned then removes: a false denial, never an extra admission."
   ],
   "not_done": [
     "The builder's roughly 130 importing spec files were not run (owner order: spec tests only), and the head carries no result line for them.",

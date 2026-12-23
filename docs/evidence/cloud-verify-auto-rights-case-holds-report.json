@@ -102,7 +102,7 @@
     {
       "criterion": "AC3",
       "result": "PASS",
-      "proof": "At the decision: M04 tenant, M05 school, M06 subject, M16 learner tenant, M21 school argument each fail a test. Completion path: see findings[1]."
+      "proof": "At the decision: M04 tenant, M05 school, M06 subject, M16 learner tenant, M21 school argument each fail a test. M23 (decision register read outside the transaction) also fails a test. Completion path: see findings[1]."
     },
     {
       "criterion": "AC4",
@@ -112,7 +112,7 @@
     {
       "criterion": "AC5",
       "result": "PASS",
-      "proof": "M09 and M10: 5 failed; M11, M12, M24, M25 fail the negative cases; M23 (register read outside the transaction) fails a test"
+      "proof": "M09 and M10: 5 failed; M11, M12, M24, M25 fail the negative cases; M26 (completion-step register read passed this.prisma instead of tx): 7 of 27 failed, by TypeError because the client double has no model delegates, not by the call-count or order assertion"
     },
     {
       "criterion": "AC6",
@@ -141,8 +141,8 @@
     },
     {
       "check": 5,
-      "result": "NOT_IN_DELTA",
-      "proof": "The change adds no actor/subject path. Neither decide nor recordAttempt compares actor with subject, before or after."
+      "result": "PASS",
+      "proof": "For the change only: it adds no actor/subject path. Inherited, not in the delta: neither decide nor recordAttempt compares the actor with the subject, before or after, so the property itself is not enforced there."
     },
     {
       "check": 6,

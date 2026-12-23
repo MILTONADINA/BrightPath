@@ -1,0 +1,78 @@
+{
+  "verdict": "ACCEPT",
+  "head": "da5f9caf5b",
+  "compared_with": "dev c898248525 (merge base). dev is now b1381a0371: a trial merge has no conflict, and the capability, census and release-catalogue specs pass on it.",
+  "base_branch_moved": "feature/school-capability-catalogue-addendum-20261223 moved to b5d1c2e136 during this check. Its diff from da5f9caf5b is comment lines only (school-capability.catalogue.ts, school-capability.sole-writer.spec.ts). The verdict is on the pinned da5f9caf5b.",
+  "counts_checked": "347 to 380, 56 added, 23 removed (equal to the retired list), 14 raised to a second factor, 0 lowered, 29 pairs in total, no publish id at NONE",
+  "criteria": [
+    {
+      "id": 1,
+      "criterion": "Each of the 18 is inside one school",
+      "result": "HOLDS",
+      "evidence": "Every grant is SCHOOL scope and the reader requires that organization (backend/src/auth/role-grants/school-capability-holding.helper.ts:104, :119). CLINICAL_* catalogue.ts:28-33 cite 07:171-172 (learner's leaf). clinical.billing_* :182-183: the billing ports are asked per organizationId (backend/src/clinical-billing/clinical-billing.service.ts:99-117). institution-model.communication.dispatch :283: dispatch asserts leaf authority (backend/src/organization/organization-communication-dispatch.helper.ts:41). lms.quiz.accommodation.record :337, tertiary.office.policy.record :425, tertiary.registration.prepare :430, timetable.* :465-495 (89:170 leaf school; the timetable tables carry organization_id). None of the 18 is a tenant-wide, cross-school or platform act by its cited line. Two have a weak citation, see follow_ups."
+    },
+    {
+      "id": 2,
+      "criterion": "None of the 16 deferred is grantable",
+      "result": "HOLDS",
+      "evidence": "The 16 are absent from the catalogue (catalogue.ts:564 isSchoolCapability). The route DTO refuses them (school-capability-grants/dto/school-capability-grants.dto.ts:34), the service too (school-capability-grants.lifecycle.helper.ts:118), and the generic route knows only access.* ids (auth/principal-capabilities.service.ts:120). No source file asks any of them. All 16 are asserted refused (school-capability.catalogue.spec.ts:146)."
+    },
+    {
+      "id": 3,
+      "criterion": "A retired id is never issued, held or published; relisting one turns the reader and issue cases red",
+      "result": "HOLDS",
+      "evidence": "Reader school-capability-holding.helper.ts:104, school read school-capability-schools.helper.ts:31, school list :206, projection :281. The only admitting use of a retired id is withdrawal (lifecycle.helper.ts:248). Some alumni and privacy routes still ask retired ids through their own sources, none of which reads a named grant row. Mutation: privacy.erasure.approve relisted in the catalogue gave 2 failures in FR-089 of the repo-contract test (reader, issue) and 2 in the catalogue spec. Restored, git status clean, 44 of 44 pass."
+    },
+    {
+      "id": 4,
+      "criterion": "No second factor lowered",
+      "result": "HOLDS",
+      "evidence": "Script comparison of every id against c898248525: 0 REQUIRED to NONE, 14 NONE to REQUIRED. The write path also tightens: a Bearer caller is refused (school-capability-grants.service.ts:52, authority.helper.ts:49)."
+    },
+    {
+      "id": 5,
+      "criterion": "Boarding rows bind no route; library line corrections",
+      "result": "HOLDS",
+      "evidence": "catalogue.ts:173-181. The only other source uses of these strings are audit action names (boarding/boarding-handover.helper.ts:171, boarding/boarding-welfare-event.helper.ts:165). Feature 23 lines 205-212 each name the id that now cites them (catalogue.ts:287-297)."
+    },
+    {
+      "id": 6,
+      "criterion": "Admitting cases use the real route with access_grants rows only; the retired list carries reason and ledger row",
+      "result": "HOLDS, with a note",
+      "evidence": "school-capability-grants.repo-contract.test.ts: HTTP through the real controller, RecentReauthGuard and ApproverPathSchoolGuard; only SupabaseGuard and the BFF session lookup stand in, and the step-up row is written by the elevation store. Admitted people hold access_grants rows only; the one user_roles seed is in a refusal case. Reverse pair at :998-1030 uses lms.quiz.accommodation.record. At da5f9caf5b the retired list gives its purpose in the catalogue (:567-571, FR-089) and its ledger row only in features/feature-30-principal-capabilities.md FR-089 (BM-155). b5d1c2e136 adds both in the code."
+    },
+    {
+      "id": 7,
+      "criterion": "No register, profile or receipt file touched",
+      "result": "HOLDS",
+      "evidence": "git diff --name-only c898248525 da5f9caf5b: 15 files, all backend/src or features/feature-30."
+    },
+    {
+      "id": 8,
+      "criterion": "Run the auth and release-authority related groups",
+      "result": "HOLDS",
+      "evidence": "findRelatedTests over the nine changed non-test source files: 91 auth and 38 release-authority specs. 129 suites, 2817 of 2818 pass. The one failure, auth/principal-access.controller.response-shape.spec.ts (ACCESS grant ceiling in exit fences), fails the same way on untouched c898248525."
+    },
+    {
+      "id": 9,
+      "criterion": "Spec tests and pins",
+      "result": "HOLDS",
+      "evidence": "Repo-contract 44 of 44. school-capability-grants, approver-grants, G5.5 census, G3.3 and staging adapter run: 689 of 690, the red being ux-journeys/staging-release-catalogue.adapter.spec.ts, which also fails on untouched c898248525 (the list it receives here also carries the new ids). G5.5 pins 3246 and 174 at common/guards/release-operation-disabled.census.G5.5.spec.ts:61 and :86."
+    }
+  ],
+  "not_one_school": [],
+  "findings": [],
+  "follow_ups": [
+    "catalogue.ts:425 tertiary.office.policy.record cites 62:120, which names a selected office policy but states no act of recording one and no scope for it. No route or table records it. Fix the citation, or confirm the policy is per school, before a route binds the id.",
+    "catalogue.ts:337 lms.quiz.accommodation.record cites 71:133, which describes a partition and states no recording act.",
+    "07:171 limits clinical content to a purpose-limited professional audience. The grant path checks staff membership only, so an administrator can give CLINICAL_CONTENT_READ to any staff member. A route that binds CLINICAL_* to this reader must add the professional check.",
+    "This piece adds the first requirement fields to the catalogue (18 rows). A release runtime will now show those ids to a grant holder where the school's signed profile lists the requirement (ux-journeys/verified-release-catalogue.adapter.ts, namedAt). Display only, but new against dev.",
+    "The reverse duty direction (a holder is refused as named approver) is proven by calling holdsForbiddenDuty, not through the naming route (repo-contract test :1001).",
+    "Ledger row BM-155 is not in the repository, and the b5d1c2e136 comments point to merge-receipts/verifier-catalogue-addendum-da5f9caf5b.json, which is not in the repository either.",
+    "Two specs are red on dev itself: auth/principal-access.controller.response-shape.spec.ts and ux-journeys/staging-release-catalogue.adapter.spec.ts."
+  ],
+  "not_done": [
+    "Gate sections [36], [43], [44], type check, lint and the other related spec groups were not run (owner order: spec tests only).",
+    "No Docker or canonical backend run."
+  ]
+}

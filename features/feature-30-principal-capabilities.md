@@ -132,6 +132,14 @@ Added 2026-12-23: module bindings on dev connect a permission to a source that r
 - **AS-SC2**: Each condition of FR-072 has a case answered no that is answered yes when that one condition is removed.
 - **AS-SC3**: A second-factor row refuses with `SECURITY.STEP_UP.REQUIRED` without the factor and admits with it; the route form reads for the request's own subject and reads nothing for an impersonated one; a revocation is seen by the next call.
 
+### Approvers provisioned by grants only (FR-090, FR-091)
+
+Added 2026-12-23 (b86 conduct connection). A person provisioned on the operator chain holds school role grants and no role row, so no school could name them and none of them could be admitted.
+
+- **FR-090 (membership of an approver, PROVISIONAL)** (BP-GRANT-ISSUE-001): For a nomination, for the approval check and for a consumer's recipient check, membership of exactly one school is shown by a role row at that school, or by the staff membership of FR-072 read from the grant store at the database time. Neither source is read for a role label. A sibling school's membership never counts, and an ended or revoked role grant ends the grant-store membership. Whether the role row alone should stay sufficient is open (owner question); it is kept because every school provisioned before the grant store depends on it.
+- **FR-091 (own nominations, PROVISIONAL)** (BP-GRANT-ISSUE-001): A signed-in person MUST be able to read their own live nominations of their tenant (started, not ended, not withdrawn): family, school, school name and end. The subject is the session's, never a parameter; an impersonated session is refused; past 200 live rows the read is refused rather than cut. The read grants nothing: every step still asks the approval check.
+- **AS-SC4**: A school administrator who holds only a role grant names a colleague who holds only a role grant at that school; the colleague is admitted; a person whose role grant is at a sibling school, or has ended, is refused.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

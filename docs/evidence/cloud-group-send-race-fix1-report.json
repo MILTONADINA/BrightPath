@@ -141,12 +141,14 @@
     "The ids are cast to uuid inside the lock key, so two spellings of one id take the same lock.",
     "F6: the trigger's events for suppressed recipients are deleted inside the send transaction. No migration: the trigger is outside the lane and no block is reserved.",
     "F7: a retracted or deleted message is replayed with empty content, no file and its stored contentType; a departed sender's restricted message uses the history projection (contentType 'moderated').",
-    "The removal transaction keeps Prisma's default wait and timeout; the longest removal measured was 171 ms."
+    "The removal transaction keeps Prisma's default wait and timeout; the longest removal measured was 171 ms.",
+    "F6 makes a send with a suppressed recipient depend on realtime_events (20260904120000). That path already needs comm_user_blocks and comm_message_suppressions (20261110124236, 20261110124339), later in the same ordered chain, so no database can reach the delete without the table."
   ],
   "sweep": [
     "messages-send.service.ts is the only append to conversation_messages in backend/src and supabase/functions.",
     "Current member replay of a moderation-restricted message still returns the body (base behaviour, FR-006). Fixing it breaks the double in FR-028.BP-MESSAGE-DIRECT-001.spec.ts, outside the lane.",
-    "With the row locks gone, self-leave and mark-read no longer wait behind later sends, and the send no longer holds member rows that the direct-conversation reactivation updates (the verifier's unreproduced deadlock doubt)."
+    "With the row locks gone, self-leave and mark-read no longer wait behind later sends, and the send no longer holds member rows that the direct-conversation reactivation updates (the verifier's unreproduced deadlock doubt).",
+    "No browser role can write conversation_participants in the replayed migration chain: the only client policy is the deny-direct one (20261209095800) and anon and authenticated have no UPDATE privilege there."
   ],
   "needs_decision": [],
   "questions_for_the_owner": [
@@ -173,21 +175,26 @@
     "Clause under INV-CONC-001 in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (replaces the wording proposed in group-send-race-report.json): 'A conversation message append MUST take the shared transaction advisory lock of its tenant and conversation before the insert and re-read sender membership, send restriction and recipient blocks in the same READ COMMITTED transaction; every writer that sets conversation_participants.left_at MUST first take the exclusive form in its own transaction (FR-029).' Enforced by messages-send.membership-race.spec.ts and conversation-participants.service.spec.ts."
   ],
   "checks": {
-    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (run again after the last test edit, with the out-of-lane patch applied)",
     "eslint": "ten changed backend files, --max-warnings=0: exit 0",
     "tenancy": "check-tenancy-invariants.mjs: selftest OK; exit 0, 114 current / 114 recorded identities",
     "inventories": "security-inventories.mjs --check: current",
     "jest_mount_scope": "PASS: 7073 backend jest specs read only inside backend/",
     "coverage_changed_files": "race, participants and send service specs: the four helpers and two services 100% statements, functions and lines; uncovered branches only on the services' constructor lines",
     "god_file_caps": "messages-send.service.ts 195 lines (cap 200), conversation-participants.service.ts 155",
-    "postgres": "group-send-race-fix1-pg-probe.txt: old source files 7 failed, 5 passed; this branch 12 of 12"
+    "postgres": "group-send-race-fix1-pg-probe.txt: old source files 7 failed, 5 passed; this branch 12 of 12",
+    "patched_specs": "with docs/evidence/group-send-race-fix1-out-of-lane.patch applied: backend tsc exit 0; eslint on the three patched specs, --max-warnings=0, exit 0",
+    "schema_dependencies": "check-applied-schema-deps.mjs: PASS; scan-unapplied-schema-deps.mjs: PASS. The --prod-ledger mode of the first was stopped after 9 minutes with no result (not one of the gates)."
   },
   "commits": [
     "e4a8e860 test(messages): failing cases for removal starvation, mark-read wait, blocked-recipient events and replay of withheld messages",
     "7788d767 fix(messages): queue sends behind a waiting removal, withhold blocked recipients' events and replay withheld messages without content (FR-029)",
     "4af4ccf3 test(messages): pin the scope of the suppressed-event delete",
     "cf01919b fix(messages): the send transaction resolves to the stored message row again",
-    "then this report and its evidence (branch head)"
+    "cd583eb5 docs(evidence): group send race repair report, probes and out-of-lane patch",
+    "b2b4fbe6 docs(evidence): correct the AC1 red line in the repair report",
+    "4c9991e4 test(messages): drop the cast and the non-null assertion from the race spec",
+    "then this report update (branch head)"
   ],
   "not_done": [
     "F2 and F3 are open until the patch is applied; F8 is open; the current-member moderation replay is open.",

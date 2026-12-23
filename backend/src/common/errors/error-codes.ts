@@ -350,6 +350,8 @@ export enum ErrorCode {
   SYNC_LEASE_UNAVAILABLE = 'SYNC.LEASE.UNAVAILABLE',
   /** SCALE-5 (INV-SCALE-004): database pool saturated before any effect; honour Retry-After. */
   SERVICE_OVERLOADED = 'SERVICE.OVERLOADED',
+  /** A decision for which the school still has to name an approver. */
+  APPROVER_NOMINATION_REQUIRED = 'APPROVER.NOMINATION.REQUIRED',
   /** FR-013: the intent's captured authority tuple no longer matches the actor's current authority. */
   SYNC_AUTHORITY_CHANGED = 'SYNC.AUTHORITY.CHANGED',
 
@@ -1979,6 +1981,7 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.SYNC_LEASE_REVOKED]: 403,
   [ErrorCode.SYNC_LEASE_UNAVAILABLE]: 503,
   [ErrorCode.SERVICE_OVERLOADED]: 503,
+  [ErrorCode.APPROVER_NOMINATION_REQUIRED]: 403,
   [ErrorCode.SYNC_AUTHORITY_CHANGED]: 409,
   [ErrorCode.VALIDATION_FIELD_REQUIRED]: 400,
   [ErrorCode.VALIDATION_FIELD_INVALID]: 400,

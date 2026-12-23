@@ -488,6 +488,94 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
   };
 }
 
+/**
+ * Wave c2 boarding and staff assignments: one entry per new route. Being listed
+ * admits nothing; an operation stays refused until a signed manifest admits it.
+ */
+type WaveC2Area =
+  'welfare_assignments' | 'placement_assignments' | 'hr_assignments';
+
+const WAVE_C2_AREAS: Record<
+  WaveC2Area,
+  {
+    domain: string;
+    root: string;
+    requirement: string;
+    acceptance: string;
+    subject: string;
+  }
+> = {
+  welfare_assignments: {
+    domain: 'boarding',
+    root: '/api/v1/boarding/schools/:schoolId/welfare-assignments',
+    requirement: 'BP-BOARDING-WELFARE-001',
+    acceptance: 'BP-BOARDING-WELFARE-AC-001',
+    subject: 'boarding welfare assignment',
+  },
+  placement_assignments: {
+    domain: 'boarding',
+    root: '/api/v1/boarding/schools/:schoolId/placement-assignments',
+    requirement: 'BP-BOARDING-PLACE-001',
+    acceptance: 'BP-BOARDING-PLACE-AC-001',
+    subject: 'boarding placement assignment',
+  },
+  hr_assignments: {
+    domain: 'staff',
+    root: '/api/v1/staff/schools/:schoolId/hr-assignments',
+    requirement: 'BP-EMPLOYMENT-TERMS-001',
+    acceptance: 'BP-EMPLOYMENT-TERMS-AC-001',
+    subject: 'staff assignment',
+  },
+};
+
+/** Both routes of an area ask the school-named approver. */
+function waveC2Entries(): CatalogueEntry[] {
+  return (Object.keys(WAVE_C2_AREAS) as WaveC2Area[]).flatMap((area) => {
+    const spec = WAVE_C2_AREAS[area];
+    return [
+      ['decide', 'POST', '/decisions'],
+      ['history', 'GET', ''],
+    ].map(([name, method, suffix]): CatalogueEntry => {
+      const write = method === 'POST';
+      const id = `${spec.domain}.${area}.${name}`;
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: 'backend',
+        binding: `${method} ${spec.root}${suffix}`,
+        client_versions: [],
+        requirement_id: spec.requirement,
+        acceptance_ids: [spec.acceptance],
+        scope_kind: 'TENANT_SCHOOL_RESOURCE',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'TENANT_RECORD',
+        effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+        idempotency: write ? 'INTENT_ID' : 'NONE',
+        gates: [
+          'supabase-session',
+          'school-named-approver',
+          'tenant-school-predicate',
+          'manifest-admission',
+          ...(write ? ['intent-idempotency'] : []),
+        ],
+        audit_policy: 'denial-audited-no-payload',
+        signals: ['release_operation_denied_total'],
+        recovery_path: write
+          ? 'replay the same intent id; a changed request conflicts and writes nothing'
+          : 'repeat the read',
+        purpose: `${name}: ${spec.subject}`,
+        resource_scope: `one ${spec.subject} of the caller's tenant and leaf school`,
+        duty_separation:
+          'a school-named approver; nobody approves their own item',
+        projection: 'the declared response view only',
+        effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    });
+  });
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -5867,6 +5955,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
+  ...waveC2Entries(),
 ];
 
 /**

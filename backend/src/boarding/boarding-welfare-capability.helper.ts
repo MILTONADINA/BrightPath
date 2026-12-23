@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { liveBoardingAssignmentWhere } from './assignment-lifecycle.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingBedAllocationWhere,
@@ -42,7 +43,7 @@ export async function hasLearnerWelfareCapability(
       dormitory_id: placement.dormitory_id,
       staff_user_id: actorId,
       capability,
-      revoked_at: null,
+      ...liveBoardingAssignmentWhere(),
       ...boardingRecordOrganizationWhere(scope),
     },
     select: { id: true },

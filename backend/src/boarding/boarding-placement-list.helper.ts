@@ -12,6 +12,7 @@ import {
   boardingPageArgs,
 } from './boarding-list-pagination.helper';
 import { PHYSICAL_STATE } from './boarding-physical-state.helper';
+import { liveBoardingAssignmentWhere } from './assignment-lifecycle.helper';
 import {
   BOARDING_PLACEMENT_LIST_STATUS,
   type BoardingPlacementListItemDto,
@@ -81,7 +82,7 @@ export async function actorDormitoryGrants(
             BOARDING_DORMITORY_CAPABILITY.OCCUPANCY,
           ],
         },
-        revoked_at: null,
+        ...liveBoardingAssignmentWhere(),
         ...orgWhere,
       },
       select,
@@ -93,7 +94,7 @@ export async function actorDormitoryGrants(
         tenant_id: tenantId,
         staff_user_id: actorId,
         capability: BOARDING_WELFARE_CAPABILITY.READ,
-        revoked_at: null,
+        ...liveBoardingAssignmentWhere(),
         ...orgWhere,
       },
       select,

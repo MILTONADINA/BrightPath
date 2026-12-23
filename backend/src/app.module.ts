@@ -200,6 +200,8 @@ import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
+import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
 
 @Module({
   imports: [
@@ -411,6 +413,8 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    BoardingAssignmentsModule,
+    HrStaffAssignmentsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -204,6 +204,7 @@ describe('FR-031/FR-032 drafting and publication', () => {
         SCHOOL,
         'FINANCE_SUPPLIER',
         'approver',
+        { tx: db as never, tenantId: 'tenant-1' },
       ),
     ).resolves.toBe(false);
     const required = (reason: string) => ({
@@ -226,6 +227,20 @@ describe('FR-031/FR-032 drafting and publication', () => {
       SCHOOL,
       'FINANCE_PURCHASE_ORDER',
       'approver',
+      { tx: db, tenantId: 'tenant-1' },
+    );
+  });
+
+  it('FR-031-AC-6 asks in the publishing transaction before locking the school row', async () => {
+    await publish();
+    expect(named.isNamedApprover).toHaveBeenCalledWith(
+      SCHOOL,
+      'FINANCE_PURCHASE_ORDER',
+      'approver',
+      { tx: db, tenantId: 'tenant-1' },
+    );
+    expect(named.isNamedApprover.mock.invocationCallOrder[0]).toBeLessThan(
+      mocked.lockProcurementSchool.mock.invocationCallOrder[0],
     );
   });
 

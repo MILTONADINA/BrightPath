@@ -6,7 +6,7 @@
     "mappedFields": 34,
     "mappings": 37,
     "unmapped": 450,
-    "handlersWithResponseDto": 849
+    "handlersWithResponseDto": 868
   },
   "mapped": [
     {
@@ -583,14 +583,14 @@
       "table": "alumni_metric_values",
       "field": "denominator",
       "kind": "Decimal",
-      "serializer": "backend/src/alumni-outcomes/alumni-metrics-state.helper.ts:31"
+      "serializer": "backend/src/alumni-outcomes/alumni-metrics-state.helper.ts:36"
     },
     {
       "model": "alumni_metric_values",
       "table": "alumni_metric_values",
       "field": "numerator",
       "kind": "Decimal",
-      "serializer": "backend/src/alumni-outcomes/alumni-metrics-state.helper.ts:31"
+      "serializer": "backend/src/alumni-outcomes/alumni-metrics-state.helper.ts:36"
     },
     {
       "model": "alumni_outcome_cohorts",
@@ -814,35 +814,35 @@
       "table": "attachment_placements",
       "field": "approval_date",
       "kind": "Date",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:153"
     },
     {
       "model": "attachment_placements",
       "table": "attachment_placements",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:153"
     },
     {
       "model": "attachment_placements",
       "table": "attachment_placements",
       "field": "industry_evaluation_score",
       "kind": "Decimal",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:153"
     },
     {
       "model": "attachment_placements",
       "table": "attachment_placements",
       "field": "institution_evaluation_score",
       "kind": "Decimal",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:153"
     },
     {
       "model": "attachment_placements",
       "table": "attachment_placements",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:153"
     },
     {
       "model": "attendance_records",
@@ -1675,21 +1675,21 @@
       "table": "industry_partners",
       "field": "partnership_end_date",
       "kind": "Date",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:115"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:110"
     },
     {
       "model": "industry_partners",
       "table": "industry_partners",
       "field": "partnership_start_date",
       "kind": "Date",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:115"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:110"
     },
     {
       "model": "industry_partners",
       "table": "industry_partners",
       "field": "rating",
       "kind": "Decimal",
-      "serializer": "backend/src/tvet/tvet-industry.service.ts:115"
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:110"
     },
     {
       "model": "internal_transfers",

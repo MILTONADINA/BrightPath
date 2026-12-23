@@ -1040,6 +1040,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/{id}',
     tags: ['Alumni'],
   },
+  AlumniCostApprovalController_approve: {
+    method: 'POST',
+    path: '/api/v1/alumni/cost-owner-approvals/{id}/approve',
+    tags: ['Alumni'],
+  },
+  AlumniCostApprovalController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/cost-owner-approvals',
+    tags: ['Alumni'],
+  },
+  AlumniCostApprovalController_request: {
+    method: 'POST',
+    path: '/api/v1/alumni/cost-owner-approvals',
+    tags: ['Alumni'],
+  },
+  AlumniCostApprovalController_revoke: {
+    method: 'POST',
+    path: '/api/v1/alumni/cost-owner-approvals/revocations',
+    tags: ['Alumni'],
+  },
+  AlumniDirectoryDisclosurePolicyController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/directory-disclosure-policies',
+    tags: ['Alumni Directory'],
+  },
+  AlumniDirectoryDisclosurePolicyController_propose: {
+    method: 'POST',
+    path: '/api/v1/alumni/directory-disclosure-policies',
+    tags: ['Alumni Directory'],
+  },
+  AlumniDirectoryDisclosurePolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/directory-disclosure-policies/{id}/publish',
+    tags: ['Alumni Directory'],
+  },
   AlumniDirectoryMentorshipController_count: {
     method: 'GET',
     path: '/api/v1/alumni/directory/count',
@@ -1509,6 +1544,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/alumni/success-stories/{id}/withdraw',
     tags: ['Alumni Success Stories'],
+  },
+  AlumniWirePrerequisitesController_draft: {
+    method: 'POST',
+    path: '/api/v1/alumni/international/wire-prerequisites',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniWirePrerequisitesController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/international/wire-prerequisites',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniWirePrerequisitesController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/international/wire-prerequisites/{id}/publish',
+    tags: ['Alumni Outcomes'],
   },
   AnalyticsActivityController_getActivityFeed: {
     method: 'GET',
@@ -15031,6 +15081,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/tvet/assessments/{id}',
     tags: ['TVET'],
   },
+  TvetAssessorQualificationController_list: {
+    method: 'GET',
+    path: '/api/v1/tvet/assessor-qualification-requests',
+    tags: ['TVET'],
+  },
+  TvetAssessorQualificationController_review: {
+    method: 'POST',
+    path: '/api/v1/tvet/assessor-qualification-requests/{requestId}/review',
+    tags: ['TVET'],
+  },
+  TvetAssessorQualificationController_submit: {
+    method: 'POST',
+    path: '/api/v1/tvet/assessor-qualification-requests',
+    tags: ['TVET'],
+  },
   TvetAttachmentTransitionsController_approveAttachment: {
     method: 'POST',
     path: '/api/v1/tvet/attachments/{id}/approve',
@@ -15364,6 +15429,21 @@ export const API_OPERATIONS = {
   TvetPlacementOutcomeController_record: {
     method: 'POST',
     path: '/api/v1/tvet/attachments/{id}/outcomes',
+    tags: ['TVET'],
+  },
+  TvetPlacementRecordController_list: {
+    method: 'GET',
+    path: '/api/v1/tvet/placement-record-requests',
+    tags: ['TVET'],
+  },
+  TvetPlacementRecordController_review: {
+    method: 'POST',
+    path: '/api/v1/tvet/placement-record-requests/{requestId}/review',
+    tags: ['TVET'],
+  },
+  TvetPlacementRecordController_submit: {
+    method: 'POST',
+    path: '/api/v1/tvet/placement-record-requests',
     tags: ['TVET'],
   },
   TvetPlacementResultAppealController_list: {

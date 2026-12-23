@@ -484,6 +484,11 @@ function makeWorld(assets: Row[] = [], extra: Record<string, Row[]> = {}) {
     seq: 0,
     calls: [],
     tables: {
+      organizations: [
+        { id: SCHOOL_A, tenant_id: TENANT, type: 'school' },
+        { id: SCHOOL_B, tenant_id: TENANT, type: 'school' },
+        { id: SCHOOL_C, tenant_id: TENANT_2, type: 'school' },
+      ],
       profiles: [
         ...[
           OFFICER,

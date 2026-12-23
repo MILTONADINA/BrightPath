@@ -5,7 +5,6 @@ import { AssetCategoriesService } from './asset-categories.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
 import { custodyHandoverDigest } from './asset-intent-digest.helper';
-import { assertActorScopedToOrganization } from '../common/organization-scope.helper';
 
 jest.mock('../common/organization-scope.helper', () => ({
   ...jest.requireActual<object>('../common/organization-scope.helper'),

@@ -1,6 +1,7 @@
 /**
  * Feature 31 FR-001.a, FR-003.a and FR-005.b: what the academic set-up screens
- * pick from, and the year they may create. Same-origin BFF through backendApi.
+ * pick from, the year they may create, and class teachers (FR-001.d).
+ * Same-origin BFF through backendApi.
  */
 import { backendApi } from '@/lib/backend-api';
 import { unwrapEnvelope, type CohortVersion, type VersionPage } from '@/lib/api/academic-versions';
@@ -46,4 +47,27 @@ export async function fetchStaffChoices(q: string) {
     params: { limit: SETUP_PAGE, ...(q ? { q } : {}) },
   });
   return unwrapEnvelope<VersionPage<StaffChoice>>(data);
+}
+
+export interface ClassTeacherSection {
+  section_id: string;
+  section_name: string;
+  class_name: string | null;
+  academic_year_name: string | null;
+  teacher: { staff_id: string; display_name: string | null } | null;
+}
+
+export async function fetchClassTeachers(cursor: string | null) {
+  const { data } = await backendApi.get('/academic/class-teachers', {
+    params: { limit: SETUP_PAGE, ...(cursor ? { cursor } : {}) },
+  });
+  return unwrapEnvelope<VersionPage<ClassTeacherSection>>(data);
+}
+
+export async function assignClassTeacher(sectionId: string, staffId: string) {
+  await backendApi.put(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, { staff_id: staffId });
+}
+
+export async function clearClassTeacher(sectionId: string) {
+  await backendApi.delete(`/academic/class-teachers/${encodeURIComponent(sectionId)}`);
 }

@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { holdsForbiddenDuty } from '../approver-grants/approver-grants-duty.helper';
+import { holdsTenantMembership } from '../attendance/attendance-commit-actor/tenant-membership.helper';
 import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { fenceGrants } from '../auth/principal-exit-fence.helper';
@@ -58,6 +60,8 @@ let acting = {
   tenantId: '',
   sessionId: '',
   actorSub: undefined as string | undefined,
+  /** False: a Bearer caller, not the browser session. */
+  browser: true,
 };
 
 beforeAll(async () => {
@@ -112,7 +116,7 @@ beforeAll(async () => {
     .useValue({
       canActivate(context: ExecutionContext) {
         Object.assign(context.switchToHttp().getRequest(), {
-          __bff: true,
+          __bff: acting.browser,
           user: {
             sub: acting.userId,
             userId: acting.userId,
@@ -180,6 +184,7 @@ async function roleGrant(
   organizationId: string,
   principalId: string,
   role: 'school_administrator' | 'teacher',
+  until: Date | null = null,
 ): Promise<void> {
   const key = sha(`${principalId}:${organizationId}:${role}`);
   await prisma.access_grants.create({
@@ -195,6 +200,7 @@ async function roleGrant(
       delegable: false,
       mfa_condition: role === 'teacher' ? 'NONE' : 'REQUIRED',
       effective_from: new Date(Date.now() - DAY),
+      effective_to: until,
       status: 'ACTIVE',
       version: 1,
       granted_by: randomUUID(),
@@ -265,7 +271,13 @@ async function signIn(
   userId: string,
   elevated = true,
 ): Promise<void> {
-  acting = { userId, tenantId, sessionId: randomUUID(), actorSub: undefined };
+  acting = {
+    userId,
+    tenantId,
+    sessionId: randomUUID(),
+    actorSub: undefined,
+    browser: true,
+  };
   if (!elevated) return;
   if ((await factors.active(userId)).length === 0) {
     await prisma.mfa_factor_bindings.create({
@@ -334,6 +346,22 @@ const holds = (
   factor = true,
 ) =>
   holdsCapability(w.tenantId, school, capability, personId, at, prisma, factor);
+
+/** The real exit fence over the person's grants at school A. */
+const exit = (w: World) =>
+  prisma.$transaction((tx) =>
+    fenceGrants(
+      createPrismaGrantStore(tx),
+      {
+        id: randomUUID(),
+        tenant_id: w.tenantId,
+        organization_id: w.a,
+        principal_id: w.staff,
+        created_by: w.admin,
+      },
+      new Date(),
+    ),
+  );
 
 const namedGrants = (w: World, personId: string) =>
   prisma.access_grants.count({
@@ -552,35 +580,26 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
     ).resolves.toBe(false);
   });
 
-  it('a preserved payroll recovery grant answers no once staff leave', async () => {
+  it('payroll recovery ends at exit like every named grant and stays ended', async () => {
     const w = await asAdmin();
     const made = await grant(w.a, w.staff, {
       capability: 'payroll.recovery',
     }).expect(201);
-    await prisma.$transaction((tx) =>
-      fenceGrants(
-        createPrismaGrantStore(tx),
-        {
-          id: randomUUID(),
-          tenant_id: w.tenantId,
-          organization_id: w.a,
-          principal_id: w.staff,
-          created_by: w.admin,
-        },
-        new Date(),
-      ),
-    );
-    // Feature 30 FR-017 preserves the row; it is not held while not staff.
+    await exit(w);
     await expect(
       prisma.access_grants.findFirst({
         where: { id: made.body.id, tenant_id: w.tenantId },
         select: { status: true },
       }),
-    ).resolves.toEqual({ status: 'ACTIVE' });
+    ).resolves.toEqual({ status: 'REVOKED' });
+    // Rejoining does not bring it back.
+    await prisma.access_grants.updateMany({
+      where: { tenant_id: w.tenantId, principal_id: w.staff, role: 'teacher' },
+      data: { status: 'ACTIVE', effective_to: null },
+    });
     await expect(holds(w, w.a, 'payroll.recovery', w.staff)).resolves.toBe(
       false,
     );
-    await withdraw(w.a, made.body.id).expect(201);
   });
 
   it('no generic route acts on a capability grant', async () => {
@@ -662,4 +681,196 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
     // A row the exit ended cannot be withdrawn again.
     await withdraw(w.a, rows[0].id).expect(409);
   });
+});
+
+const until = (days: number) =>
+  new Date(Date.now() + days * DAY).toISOString();
+
+describe('FR-081 the window has a maximum', () => {
+  it.each([until(367), '9999-12-31T00:00:00.000Z'])(
+    'refuses an end at %s',
+    async (end) => {
+      const w = await asAdmin();
+      const response = await grant(w.a, w.staff, { effective_to: end });
+      expect([response.status, response.body.code]).toEqual([
+        409,
+        'CAPABILITY_GRANT_WINDOW_TOO_LONG',
+      ]);
+      await expect(namedGrants(w, w.staff)).resolves.toBe(0);
+    },
+  );
+
+  it('admits an end inside 366 days', async () => {
+    const w = await asAdmin();
+    await grant(w.a, w.staff, { effective_to: until(365) }).expect(201);
+  });
+
+  it("never runs past the issuer's own appointment", async () => {
+    const w = await world();
+    const acting_ = await person(w.tenantId, []);
+    await roleGrant(
+      w.tenantId,
+      w.a,
+      acting_,
+      'school_administrator',
+      new Date(until(10)),
+    );
+    await signIn(w.tenantId, acting_);
+    const response = await grant(w.a, w.staff, { effective_to: until(30) });
+    expect([response.status, response.body.code]).toEqual([
+      409,
+      'CAPABILITY_GRANT_BEYOND_APPOINTMENT',
+    ]);
+    await grant(w.a, w.staff, { effective_to: until(5) }).expect(201);
+  });
+});
+
+describe('FR-086 the step-up serves one school and carries a second factor', () => {
+  it('one step-up does not serve a second school; a new one does', async () => {
+    const w = await world();
+    const both = await administratorOf(w.tenantId, w.a);
+    await roleGrant(w.tenantId, w.b, both, 'school_administrator');
+    await signIn(w.tenantId, both);
+    await grant(w.a, w.staff).expect(201);
+    const response = await grant(w.b, w.other);
+    expect([response.status, response.body.code]).toEqual([
+      403,
+      'CAPABILITY_GRANT_STEP_UP_SCHOOL',
+    ]);
+    await expect(namedGrants(w, w.other)).resolves.toBe(0);
+    await grant(w.a, w.staff, { capability: PREPARE }).expect(201);
+    await signIn(w.tenantId, both);
+    await grant(w.b, w.other).expect(201);
+  });
+
+  it('a Bearer caller with a password-only re-auth is refused', async () => {
+    const w = await asAdmin();
+    await prisma.$executeRaw`
+      INSERT INTO public.session_reauth_proofs
+        (tenant_id, user_id, session_id, authenticated_at, method)
+      VALUES (${w.tenantId}::uuid, ${w.admin}::uuid, ${acting.sessionId},
+        now(), 'password')`;
+    acting.browser = false;
+    const response = await grant(w.a, w.staff);
+    expect([response.status, response.body.code]).toEqual([
+      403,
+      'CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED',
+    ]);
+    await expect(namedGrants(w, w.staff)).resolves.toBe(0);
+  });
+});
+
+describe('FR-082 the issuer and the self rule, each on its own', () => {
+  it('an administrator of B who is staff at A grants nothing at A', async () => {
+    const w = await world();
+    const elsewhere = await person(w.tenantId, [w.a]);
+    await roleGrant(w.tenantId, w.b, elsewhere, 'school_administrator');
+    await signIn(w.tenantId, elsewhere);
+    const response = await grant(w.a, w.staff);
+    expect([response.status, response.body.code]).toEqual([
+      403,
+      'CAPABILITY_GRANT_ISSUER_REQUIRED',
+    ]);
+    await expect(namedGrants(w, w.staff)).resolves.toBe(0);
+  });
+
+  it('the route itself names the self refusal', async () => {
+    const w = await asAdmin();
+    const response = await grant(w.a, w.admin);
+    expect([response.status, response.body.code]).toEqual([
+      403,
+      'CAPABILITY_GRANT_SELF',
+    ]);
+  });
+});
+
+/** A role-less row written as a fixture: what the route would have stored. */
+async function namedRow(
+  w: World,
+  principalId: string,
+  operation: string,
+): Promise<void> {
+  const key = sha(`${principalId}:${operation}`);
+  await prisma.access_grants.create({
+    data: {
+      tenant_id: w.tenantId,
+      scope_kind: 'SCHOOL',
+      organization_id: w.a,
+      principal_id: principalId,
+      operations: [operation],
+      purposes: [],
+      forbidden_purposes: [],
+      delegable: false,
+      mfa_condition: 'NONE',
+      effective_from: new Date(Date.now() - DAY),
+      status: 'ACTIVE',
+      version: 1,
+      granted_by: w.admin,
+      intent_id: randomUUID(),
+      request_digest: key,
+      grant_key: key,
+    },
+  });
+}
+
+describe('FR-072 a named grant alone is not tenant membership', () => {
+  it('answers no for a named row and yes for a role row', async () => {
+    const w = await world();
+    const named = await person(w.tenantId, []);
+    await namedRow(w, named, READ);
+    await expect(
+      holdsTenantMembership(prisma, w.tenantId, named),
+    ).resolves.toBe(false);
+    await expect(
+      holdsTenantMembership(prisma, w.tenantId, w.staff),
+    ).resolves.toBe(true);
+  });
+});
+
+describe('FR-084 a person at the 200-row cap is refused, and told why', () => {
+  it('refuses the next grant and names the cap', async () => {
+    const w = await asAdmin();
+    await prisma.access_grants.createMany({
+      data: Array.from({ length: 200 }, (_, index) => ({
+        tenant_id: w.tenantId,
+        scope_kind: 'SCHOOL',
+        organization_id: w.a,
+        principal_id: w.staff,
+        operations: [`fixture.operation.n${index}`],
+        purposes: [],
+        forbidden_purposes: [],
+        delegable: false,
+        mfa_condition: 'NONE',
+        effective_from: new Date(Date.now() - DAY),
+        status: 'ACTIVE',
+        version: 1,
+        granted_by: w.admin,
+        intent_id: randomUUID(),
+        request_digest: sha(`${w.staff}:${index}`),
+        grant_key: sha(`${w.staff}:${index}`),
+      })),
+    });
+    const response = await grant(w.a, w.staff);
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(JSON.stringify(response.body)).toContain('Too many live grants');
+  });
+});
+
+describe('FR-084 drafting and approving one record are two people', () => {
+  it.each(['evidence_hold', 'national_exam_result'])(
+    'a holder of %s.draft cannot be named approver of it',
+    async (family) => {
+      const w = await asAdmin();
+      await grant(w.a, w.staff, { capability: `${family}.draft` }).expect(201);
+      await expect(
+        holdsForbiddenDuty(prisma, {
+          tenantId: w.tenantId,
+          organizationId: w.a,
+          personId: w.staff,
+          family,
+          at: new Date(Date.now() + 1000),
+        }),
+      ).resolves.toBe(true);
+    },
+  );
 });

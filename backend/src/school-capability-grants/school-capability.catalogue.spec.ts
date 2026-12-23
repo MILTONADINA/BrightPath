@@ -1,3 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  APPROVER_FAMILIES,
+  approverOperation,
+} from '../approver-grants/approver-families';
 import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
 import {
   SCHOOL_CAPABILITIES,
@@ -27,18 +33,134 @@ describe('FR-080 the closed school capability catalogue', () => {
     }
   });
 
-  it('pairs only listed capabilities, each pair once in either order', () => {
+  it('pairs listed capabilities or approver families, each pair once', () => {
+    const approver = (id: string) =>
+      APPROVER_FAMILIES.some((family) => approverOperation(family) === id);
     const seen = new Set<string>();
     for (const [a, b] of SCHOOL_CAPABILITY_PAIRS) {
-      expect([isSchoolCapability(a), isSchoolCapability(b)]).toEqual([
-        true,
-        true,
-      ]);
+      expect([a, isSchoolCapability(a) || approver(a)]).toEqual([a, true]);
+      expect([b, isSchoolCapability(b) || approver(b)]).toEqual([b, true]);
+      expect(isSchoolCapability(a) || isSchoolCapability(b)).toBe(true);
       expect(a).not.toBe(b);
       seen.add([a, b].sort().join(' '));
     }
     expect(seen.size).toBe(SCHOOL_CAPABILITY_PAIRS.length);
-    expect(seen.has('payroll.approve payroll.prepare')).toBe(true);
+    for (const pair of [
+      'payroll.approve payroll.prepare',
+      'ict.integration.apply ict.integration.propose',
+      'evidence_hold.draft school.named_approver.evidence_hold',
+      'national_exam_result.draft school.named_approver.national_exam_result',
+      'timetable.draft timetable.publish',
+    ])
+      expect([pair, seen.has(pair)]).toEqual([pair, true]);
+  });
+
+  it.each([
+    'assignment.publish',
+    'lms.assignment.publish',
+    'lms.discussion.topic.publish',
+    'lms.forum.publish',
+    'lms.quiz.publish',
+    'alumni.event.publish',
+    'alumni.story.publish',
+    'employment.schedule.publish',
+    'recognition.award.publish',
+    'TERTIARY_OFFERING_CREATE',
+    'alumni.invite',
+    'alumni.community.link',
+    'lms.unlocking.override',
+    'employment.terms.notice',
+  ])('asks a second factor for %s', (id) => {
+    expect(SCHOOL_CAPABILITIES[id].mfa).toBe('REQUIRED');
+  });
+
+  it('leaves the leave decision without one', () => {
+    expect(SCHOOL_CAPABILITIES['employment.leave.decide'].mfa).toBe('NONE');
+  });
+
+  it.each([
+    ...['fund', 'fund_policy', 'provider', 'provider_policy'].flatMap((kind) => [
+      `finance.governance.${kind}.draft`,
+      `finance.governance.${kind}.publish`,
+    ]),
+    'privacy.erasure.approve',
+    'privacy.erasure.execute',
+    'privacy.case.read',
+    'privacy.hold.write',
+    'alumni.outcomes.regulator.submit',
+    'alumni.outcomes.regulator.correct',
+    'alumni.outcomes.employment.read',
+    'alumni.outcomes.geography.read',
+    'alumni.contribution.accept',
+    'alumni.contribution.schedule',
+    'alumni.contribution.verify',
+    'alumni.event.operate',
+    'alumni.event.attendance',
+    'alumni.event.accommodation.record',
+    'alumni.event.thanks.dispatch',
+    'counseling.disclose.receive',
+    'communication.broadcast.send',
+    'communication.evidence.read',
+    'communication.outbox.enqueue',
+    'security.login_attempts.clear',
+  ])('leaves %s refused', (id) => {
+    expect(isSchoolCapability(id)).toBe(false);
+  });
+
+  it.each([
+    'timetable.view',
+    'timetable.draft',
+    'timetable.publish',
+    'timetable.withdraw',
+    'timetable.exception.record',
+    'timetable.utilization.read',
+    'timetable.policy.configure',
+    'evidence_hold.draft',
+    'national_exam_result.draft',
+    'tvet.assessor_qualification.request',
+    'tvet.placement_record.request',
+    'CLINICAL_ENCOUNTER_CREATE',
+    'CLINICAL_CONTENT_READ',
+    'tertiary.office.policy.record',
+    'security.duty_rule.draft',
+    'staff_subject_assignment.draft',
+    'employment.work_calendar.configure',
+    'counseling.note.read',
+    'employment.transition.record',
+    'finance.procurement.draft',
+    'record-boundaries.report-card.issue',
+    'transcript.issue',
+    'tertiary.hostel.allocate',
+    'TERTIARY_REGISTRATION_SUBMIT',
+    'communication.outbox.read',
+    'staff.directory.read',
+  ])('lists %s', (id) => {
+    expect(isSchoolCapability(id)).toBe(true);
+  });
+
+  it('names a registered requirement only where its own operation cites one', () => {
+    const registered = new Set(
+      readFileSync(
+        resolve(
+          __dirname,
+          '../../../docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
+        ),
+        'utf8',
+      )
+        .split('\n')
+        .map((line) => line.split(',')[3]),
+    );
+    const named = ids.filter((id) => SCHOOL_CAPABILITIES[id].requirement);
+    expect(named).toHaveLength(18);
+    expect(
+      named.filter(
+        (id) => !registered.has(String(SCHOOL_CAPABILITIES[id].requirement)),
+      ),
+    ).toEqual([]);
+    expect(SCHOOL_CAPABILITIES['finance.correction.approve'].requirement).toBe(
+      'BP-FIN-CORRECTION-001',
+    );
+    expect(SCHOOL_CAPABILITIES['department.read'].requirement).toBeUndefined();
   });
 
   it.each([

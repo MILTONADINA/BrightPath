@@ -9,6 +9,7 @@ import {
   endNominations,
   isApproverNomination,
 } from '../approver-grants/approver-grants-ending.helper';
+import { isSchoolCapability } from './role-grants/school-capability.catalogue';
 import { revokeAllUserSessions } from './session-tracking.helper';
 import {
   createPrismaGrantStore,
@@ -61,6 +62,9 @@ export function derivedIntentId(...parts: string[]): string {
 export function exitDisposition(
   grant: GrantRecord,
 ): 'REVOKE' | 'KEEP' | 'NARROW' {
+  // A named school capability ends at exit, a preserved id included (FR-085).
+  if (grant.operations.length === 1 && isSchoolCapability(grant.operations[0]))
+    return 'REVOKE';
   const kept = grant.operations.filter((o) => EXIT_PRESERVED_OPERATIONS.has(o));
   if (kept.length === 0) return 'REVOKE';
   return kept.length === grant.operations.length ? 'KEEP' : 'NARROW';

@@ -12,6 +12,7 @@ import {
   world,
 } from '../../approver-grants/approver-grants.spec-helper';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import * as intake from '../../auth/bff-request-intake.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { SchoolCapabilityGrantsService } from '../../school-capability-grants/school-capability-grants.service';
@@ -61,14 +62,15 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
     Object.assign(w.db.access_grants, {
       findFirstOrThrow: w.db.access_grants.findFirst,
     });
+    // A browser session with its role-grant step-up, not yet used elsewhere.
+    jest.spyOn(intake, 'hasValidatedBffPrincipal').mockReturnValue(true);
     Object.assign(w.db, {
-      session_reauth_proofs: {
-        findFirst: () =>
-          Promise.resolve({
-            authenticated_at: new Date(),
-            method: 'password',
-          }),
+      session_elevations: {
+        findFirst: () => Promise.resolve({ id: 'step-up' }),
       },
+    });
+    Object.assign(w.db.audit_logs, {
+      findFirst: () => Promise.resolve(null),
     });
     const adminGrant = w.db.access_grants.rows[0];
     // The grantee is staff of the named school, so at another school only the

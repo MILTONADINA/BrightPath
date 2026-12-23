@@ -4,7 +4,6 @@ import { requireId } from '../approver-grants/approver-grants-ids.helper';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { canonicalSchoolId } from '../auth/canonical-ids.helper';
 import type { PrincipalActor } from '../auth/principal-capabilities.guard';
-import { findRecentSessionReauthProof } from '../auth/session-reauth-proof.helper';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -26,11 +25,14 @@ export class SchoolCapabilityGrantsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Identity and second factor from the session, never a role claim. A browser
-   * session reaches these writes only through the role-grant elevation that
-   * RecentReauthGuard requires; the session reauth proof is the other channel's.
+   * Identity and second factor from the session, never a role claim. Only the
+   * browser session carries a second factor here: RecentReauthGuard admits it
+   * with a role-grant step-up of password and code. A Bearer re-auth proof is a
+   * password alone, so that channel is refused (FR-086).
    */
-  private async actorOf(req: AuthenticatedRequest): Promise<PrincipalActor> {
+  private actorOf(
+    req: AuthenticatedRequest,
+  ): PrincipalActor & { sessionId: string } {
     const user = req.user;
     const tenantId = user?.tenant_id;
     const principalId = user?.sub;
@@ -42,19 +44,12 @@ export class SchoolCapabilityGrantsService {
         code: 'CAPABILITY_GRANT_ISSUER_REQUIRED',
       });
     }
-    const proof = user.sessionId
-      ? await findRecentSessionReauthProof(this.prisma, {
-          tenantId,
-          userId: principalId,
-          sessionId: user.sessionId,
-        })
-      : null;
     return {
       tenantId,
       principalId,
+      sessionId: user.sessionId ?? '',
       impersonated: Boolean(user.actorSub || user.impersonationSessionId),
-      mfaVerified:
-        deriveCredentialChannel(req) === 'BFF_SESSION' || proof !== null,
+      mfaVerified: deriveCredentialChannel(req) === 'BFF_SESSION',
     };
   }
 
@@ -63,10 +58,11 @@ export class SchoolCapabilityGrantsService {
     school: string,
     dto: GrantSchoolCapabilityDto,
   ): Promise<SchoolCapabilityGrantDto> {
-    const actor = await this.actorOf(req);
+    const { sessionId, ...actor } = this.actorOf(req);
     const organizationId = requireId(school, canonicalSchoolId);
     const grant = await grantCapability(this.prisma, actor, {
       organizationId,
+      sessionId,
       capability: dto.capability,
       personId: dto.person_id,
       intentId: dto.intent_id,
@@ -85,10 +81,11 @@ export class SchoolCapabilityGrantsService {
     grantId: string,
     dto: WithdrawSchoolCapabilityDto,
   ): Promise<SchoolCapabilityGrantDto> {
-    const actor = await this.actorOf(req);
+    const { sessionId, ...actor } = this.actorOf(req);
     const organizationId = requireId(school, canonicalSchoolId);
     const grant = await withdrawCapability(this.prisma, actor, {
       organizationId,
+      sessionId,
       grantId,
       intentId: dto.intent_id,
       reason: dto.reason,

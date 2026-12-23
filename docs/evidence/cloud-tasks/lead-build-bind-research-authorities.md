@@ -2,7 +2,7 @@
 
 > CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `AFTER-PREREQUISITE`. Held until these paths are on origin/dev: backend/src/approver-grants/approver-grants-http.module.ts
+> Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `897a851405dde1ed51924da2549cdcd9dc429136` (if dev has moved, run `git switch --detach 897a851405dde1ed51924da2549cdcd9dc429136` first and cut there).
 > Deliver ONE new branch `feature/cloud-bind-research-authorities-20261222`; push only that branch; open no pull request; merge nothing.
 > Commit `docs/evidence/cloud-bind-research-authorities-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
 

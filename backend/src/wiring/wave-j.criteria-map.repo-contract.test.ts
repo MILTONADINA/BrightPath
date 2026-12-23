@@ -15,7 +15,43 @@ interface Entry {
   missing: string[];
 }
 
-const entries = (): Entry[] => JSON.parse(readFileSync(MAP, 'utf8')) as Entry[];
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isStrings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((part) => typeof part === 'string');
+const isTest = (value: unknown): value is Entry['test'][number] =>
+  isRecord(value) &&
+  typeof value.file === 'string' &&
+  typeof value.name === 'string';
+const isEntry = (value: unknown): value is Entry =>
+  isRecord(value) &&
+  typeof value.item === 'string' &&
+  typeof value.clause === 'string' &&
+  typeof value.criterion === 'string' &&
+  Array.isArray(value.test) &&
+  value.test.every(isTest) &&
+  isStrings(value.code) &&
+  isStrings(value.missing);
+
+function parseEntries(text: string): Entry[] {
+  const parsed: unknown = JSON.parse(text);
+  if (!Array.isArray(parsed) || !parsed.every(isEntry))
+    throw new Error('criteria map has the wrong shape');
+  return parsed;
+}
+const entries = (): Entry[] => parseEntries(readFileSync(MAP, 'utf8'));
+
+it.each([
+  ['not a list', '{}'],
+  ['an entry that is not an object', '[null]'],
+  ['a missing field', '[{"item":"J118"}]'],
+  [
+    'a test without a name',
+    '[{"item":"J118","clause":"FR-022","criterion":"c","test":[{"file":"f"}],"code":[],"missing":[]}]',
+  ],
+])('refuses a map that is %s', (_name, text) => {
+  expect(() => parseEntries(text)).toThrow('criteria map');
+});
 
 it('names every item of the wave once', () => {
   expect(entries().map((entry) => entry.item)).toEqual([

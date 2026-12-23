@@ -1,0 +1,103 @@
+{
+  "verdict": "PARTIAL: AC1 to AC6 pass on the host; the branch is red in four schemaVersion 9 pins outside the lane",
+  "out_of_lane": [
+    "apps/flutter/test/core/database/app_database_test.dart:30 expects schemaVersion 9, now 10",
+    "apps/flutter/test/core/offline/fr_005_offline_operation_records_test.dart:246 expects 9, now 10",
+    "apps/flutter/test/core/offline/intent/fr010_partitioned_offline_storage_test.dart:15 expects 9, now 10 (the test name at line 13 also says 9)",
+    "apps/flutter/test/sync/feature57_native_rows_b_2_test.dart:155 expects 9, now 10"
+  ],
+  "base": "44978dfb4c",
+  "items": [
+    {"item": "pulled_rows table keyed by partition key, table name and row id; schema 9 to 10", "state": "FULLY CODED"},
+    {"item": "Drift sink: upsert, tombstone, purge by partition inside the caller's transaction", "state": "FULLY CODED"},
+    {"item": "approval provider, empty by default; only approved tables and columns stored", "state": "FULLY CODED"},
+    {"item": "row and byte bounds, fence before commit, purge on resync and owner change", "state": "FULLY CODED"}
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-016, features/feature-57-api-sync.md",
+      "test": "test/core/offline/pull/pull_projection_admission_test.dart :: with no approval the production providers refuse a pull before any request and write nothing",
+      "red": "before code: Error when reading 'lib/core/offline/pull/pull_projection.dart': No such file or directory; mutant non-empty default: Expected: empty / Actual: Set:['students']; mutant store every column: a pulled row is stored with the approved columns only [E]",
+      "green": "00:00 +3: All tests passed!",
+      "code": "lib/features/offline_preload/providers/offline_preload_providers.dart; lib/core/offline/pull/pull_projection.dart; lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-016 and FR-017",
+      "test": "test/core/offline/pull/pull_projection_commit_test.dart :: a failure halfway through a tombstone page keeps the old cursor and rows across a restart; a checkpoint that cannot be written keeps none of the page",
+      "red": "mutant no transaction: both tests [E], 00:00 +3 -2: Some tests failed.",
+      "green": "00:00 +5: All tests passed!",
+      "code": "lib/core/offline/pull/pull_client.dart; lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-016",
+      "test": "test/core/offline/pull/pull_projection_partition_test.dart :: a tombstone leaves a partition that differs only by <part> untouched",
+      "red": "each of principal, tenant, school, dataset, schema version and role profile removed from PullPartition.key fails its own test, 00:00 +6 -1; tombstone without the partition filter: +1 -6",
+      "green": "00:00 +7: All tests passed!",
+      "code": "lib/core/offline/pull/pull_partition.dart; lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-016 and FR-017",
+      "test": "test/core/offline/pull/pull_projection_commit_test.dart :: replaying the same page changes nothing; rows and changes sharing one timestamp are all applied",
+      "red": "mutant insertOrIgnore: Expected: contains 'Changed' / Actual: '{\"first_name\":\"A\",...}'; mutant plain insert: replaying the same page changes nothing [E]",
+      "green": "00:00 +5: All tests passed!",
+      "code": "lib/core/offline/pull/drift_pull_page_sink.dart"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-017 and FR-003",
+      "test": "test/core/offline/pull/pull_projection_resync_test.dart (9 tests)",
+      "red": "new sink, unchanged client: Expected: PullOutcome.fenced / Actual: PullOutcome.applied; Expected: empty / Actual: {'students/s1': ...}; 00:00 +1 -7: Some tests failed. Session-loss mutant: +8 -1",
+      "green": "00:00 +9: All tests passed!",
+      "code": "lib/core/offline/pull/partition_switch.dart; lib/core/offline/pull/pull_client.dart"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-001, FR-004 and FR-016",
+      "test": "test/core/database/app_database_migration_test.dart :: v9 upgrade adds pulled_rows and keeps intents, operation records and checkpoints; test/core/database/pulled_rows_custody_test.dart; test/core/offline/pull/pull_projection_bounds_test.dart",
+      "red": "upgrade step removed: no such table: pulled_rows; wipe skipping the table (temporary, restored): Expected: empty; unchanged client: Expected: PullOutcome.incomplete / Actual: PullOutcome.applied; reviewed cap ignored: +6 -1; row without id accepted: Expected: 'DESCRIPTOR_UNREADABLE' / Actual: <null>",
+      "green": "migration 00:00 +5; sign-out 00:00 +1; bounds 00:00 +8: All tests passed!",
+      "code": "lib/core/database/app_database.dart; lib/core/offline/pull/drift_pull_page_sink.dart; lib/features/offline_preload/data/preload_page_commit.dart"
+    }
+  ],
+  "checks": {
+    "flutter_analyze_whole_app": "No issues found!",
+    "covering_run": "+308 -4: the four failures are the out_of_lane pins"
+  },
+  "commits": ["f5fabb7258", "eab520d391", "61b7c2e286", "the commit that adds this file"],
+  "removable_not_proven_titles": [
+    "test/sync/feature57_native_rows_c_test.dart: 'BP-OFFLINE-PULL-001 FR-016 NOT_PROVEN (no approved native pull projection sink: ...)'",
+    "test/sync/feature57_native_rows_c_test.dart: 'BP-OFFLINE-PULL-001 FR-017 NOT_PROVEN (no approved native tombstone sink: ...)'"
+  ],
+  "picks_for_the_owner": [
+    "A page over an approved bound keeps the old rows and cursor and locks the partition, as preload already did; no further pull is sent until a preload writes a fresh descriptor.",
+    "A revocation keeps the rows and locks; it does not purge.",
+    "An approval must name columns, a row bound per table and a byte bound per partition. No value is supplied. The reviewed device caps cannot be raised by an approval.",
+    "Purging a partition also drops its pull cursor, so a cursor never outlives its rows."
+  ],
+  "questions_for_the_owner": [
+    "Which datasets and columns may the phone keep for offline use, for which roles, and for how long?"
+  ],
+  "what_the_other_owners_must_add": [
+    "CTO: the four schema pins above; renumber if another branch also takes schema 10.",
+    "Owner of feature57_native_rows_c_test.dart: remove the two NOT_PROVEN titles; DenyingPullPageSink then has no user in lib.",
+    "First reader of pulled_rows: show nothing unless an unlocked descriptor exists for the partition. A revocation seen with no descriptor stored records no lock.",
+    "First caller of the pull client (none today): a resync or full pull purges rows preload wrote, including attendance and messages, while the preload descriptor can still read complete. It must be marked stale (FR-001).",
+    "Whoever adds the first approval: rows stored under an approval later narrowed or withdrawn stay until the partition is purged; add that purge.",
+    "Spec owner (features/ is outside this lane): no clause states the approval rule. Proposed: a pulled or preloaded row MUST be stored only for an approved table, with only its approved columns, within approved row and byte bounds; with no approval nothing is stored and no pull is sent."
+  ],
+  "not_done": [
+    "No device, emulator or build: SQLCipher file and upgrade on a real install are unproven.",
+    "Independent verifier and verification-gatekeeper review: a builder may not start agents.",
+    "Full Flutter suite, coverage floor and integration flows (VERIFICATION.md F2 to F4): not run.",
+    "Byte bound counts stored row JSON only, not keys or indexes."
+  ],
+  "lessons": [
+    "The launch correction said the checkout did not exist; it did. Stopped, then reused on the CTO's order.",
+    "An edit hook reformats Dart, so restoring a mutant by exact string failed once, one mutant ran on top of another, and one restore left a formatting change in a file outside the lane. git status after every mutant caught both; both were redone or restored.",
+    "Titles with an id and an FR label credit the whole row. FR-001, FR-003 and FR-004 labels were removed from tests that prove one sentence."
+  ]
+}

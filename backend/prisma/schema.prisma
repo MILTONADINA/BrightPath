@@ -29699,7 +29699,7 @@ model lms_accommodation_decisions {
 }
 
 /// Features 67 and 69: append-only drafts and publications of discussion holds,
-/// retention plans and offline quiz proofs (migration 20261222235100).
+/// retention plans and offline quiz proofs (migration 20261223128000).
 model lms_governed_records {
   operation_id    String
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

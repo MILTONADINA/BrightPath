@@ -149,7 +149,9 @@ function seed() {
     first_name: 'Ada',
     last_name: 'Learner',
     created_at: new Date('2026-01-02T00:00:00Z'),
-    profiles: { full_name: 'Ada Learner', email: 'ada@example.test' },
+    organizations: { tenant_id: TENANT },
+    profile_id: null,
+    profiles: null,
   });
   store.rows('invoices').push({
     id: INVOICE,
@@ -161,7 +163,17 @@ function seed() {
     currency: 'KES',
     status: 'sent',
     deleted_at: null,
-    students: { organization_id: SCHOOL },
+    term_id: null,
+    students: {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      organizations: { tenant_id: TENANT },
+      profile_id: null,
+    },
+    academic_years: { tenant_id: TENANT },
+    organizations: { tenant_id: TENANT },
+    invoiceItems: [],
+    payments: [],
   });
   for (const guardianId of [GUARDIAN_ONE, GUARDIAN_TWO])
     store.rows('student_guardians').push({

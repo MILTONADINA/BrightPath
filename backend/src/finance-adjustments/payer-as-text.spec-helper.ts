@@ -18,6 +18,7 @@ const OPERATORS = new Set([
   'lte',
   'is',
   'isNot',
+  'none',
 ]);
 
 function scalar(value: unknown): unknown {
@@ -45,6 +46,7 @@ function operator(value: unknown, name: string, arg: unknown): boolean {
     return arg === null
       ? value !== null
       : value === null || !matches(value as Row, arg as Row);
+  if (name === 'none') return !(value as Row[]).some((r) => matches(r, arg as Row));
   if (value === null) return false;
   const order = compare(value, arg);
   if (name === 'gt') return order > 0;

@@ -83,10 +83,21 @@ const read = (
 function granted(role: string) {
   const db = new FakeAcademicDb();
   db.tables.profiles = [
-    { id: PUBLISHER, tenant_id: TENANT, organization_id: SCHOOL, school_id: null },
+    {
+      id: PUBLISHER,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      school_id: null,
+    },
   ];
   db.tables.organizations = [
-    { id: SCHOOL, tenant_id: TENANT, type: 'school', is_active: true, archived_at: null },
+    {
+      id: SCHOOL,
+      tenant_id: TENANT,
+      type: 'school',
+      is_active: true,
+      archived_at: null,
+    },
   ];
   db.tables.access_grants = [
     {
@@ -113,13 +124,21 @@ const request = {
 describe('BP-GRADE-PUBLISH-001 FR-020 awaiting-publication read: admission', () => {
   it('BP-GRADE-PUBLISH-001 FR-020 is bound to the publish duty alone and widens no other read', () => {
     expect(ACADEMIC_PUBLICATION_LIST_A[AWAITING]).toBe('BP-GRADE-PUBLISH-001');
-    expect(academicPublicationListACapabilities(OPS.GRADE_HISTORY_READ)).not.toContain('BP-GRADE-PUBLISH-001');
-    expect(academicPublicationListACapabilities(OPS.GRADE_REVIEW_QUEUE_READ)).not.toContain('BP-GRADE-PUBLISH-001');
+    expect(
+      academicPublicationListACapabilities(OPS.GRADE_HISTORY_READ),
+    ).not.toContain('BP-GRADE-PUBLISH-001');
+    expect(
+      academicPublicationListACapabilities(OPS.GRADE_REVIEW_QUEUE_READ),
+    ).not.toContain('BP-GRADE-PUBLISH-001');
   });
 
   it('BP-GRADE-PUBLISH-001 FR-020 admits a live publish grant in its school and refuses a teacher', async () => {
     await expect(
-      admitAcademicOperation(granted('school_administrator'), request, AWAITING),
+      admitAcademicOperation(
+        granted('school_administrator'),
+        request,
+        AWAITING,
+      ),
     ).resolves.toMatchObject({ organizationId: SCHOOL, actorId: PUBLISHER });
     await expect(
       admitAcademicOperation(granted('teacher'), request, AWAITING),
@@ -161,11 +180,15 @@ describe('BP-GRADE-PUBLISH-001 FR-020 awaiting-publication read: rows', () => {
   });
 
   it('BP-GRADE-PUBLISH-001 FR-020 reaches the 101st learner by the cursor and never returns more than 100', async () => {
-    const rows = Array.from({ length: 101 }, (_, i) => row(i + 1, 1, 'APPROVED'));
+    const rows = Array.from({ length: 101 }, (_, i) =>
+      row(i + 1, 1, 'APPROVED'),
+    );
     const first = await read(school(rows).prisma, { limit: 1000 });
     expect(first.items).toHaveLength(100);
     expect(first.next_cursor).toBe(learner(100));
-    const second = await read(school(rows).prisma, { cursor: first.next_cursor! });
+    const second = await read(school(rows).prisma, {
+      cursor: first.next_cursor!,
+    });
     expect(second.items.map((item) => item.learner_id)).toEqual([learner(101)]);
     expect(second.next_cursor).toBeNull();
   });

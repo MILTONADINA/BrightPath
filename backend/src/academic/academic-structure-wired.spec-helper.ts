@@ -130,24 +130,21 @@ export function makeTx(seed: Seed) {
     audits: [] as Row[],
   };
   const table = (rows: Row[]) => ({
-    findFirst: jest.fn(
-      async ({ where }: { where?: Where }) =>
-        rows.find((r) => matches(r, where)) ?? null,
+    findFirst: jest.fn(({ where }: { where?: Where }) =>
+      Promise.resolve(rows.find((r) => matches(r, where)) ?? null),
     ),
-    findMany: jest.fn(async ({ where }: { where?: Where }) =>
-      rows.filter((r) => matches(r, where)),
+    findMany: jest.fn(({ where }: { where?: Where }) =>
+      Promise.resolve(rows.filter((r) => matches(r, where))),
     ),
   });
   const versionTable = {
-    findFirst: jest.fn(
-      async ({ where }: { where?: Where; orderBy?: unknown }) => {
-        const matching = seed.versions
-          .filter((v) => matches(v, where))
-          .sort((a, b) => Number(b.version) - Number(a.version));
-        return matching[0] ?? null;
-      },
-    ),
-    create: jest.fn(async ({ data }: { data: Row }) => {
+    findFirst: jest.fn(({ where }: { where?: Where; orderBy?: unknown }) => {
+      const matching = seed.versions
+        .filter((v) => matches(v, where))
+        .sort((a, b) => Number(b.version) - Number(a.version));
+      return Promise.resolve(matching[0] ?? null);
+    }),
+    create: jest.fn(({ data }: { data: Row }) => {
       const row: Row = {
         id: `version-${seed.versions.length + 1}`,
         ...data,
@@ -155,7 +152,7 @@ export function makeTx(seed: Seed) {
         weight: new Prisma.Decimal(String(data.weight)),
       };
       seed.versions.push(row);
-      return {
+      return Promise.resolve({
         id: row.id,
         version: row.version,
         supersedes_version: row.supersedes_version,
@@ -164,46 +161,48 @@ export function makeTx(seed: Seed) {
         unit: row.unit,
         weight: row.weight,
         assessment_date: row.assessment_date,
-      };
+      });
     }),
   };
   const definitionTable = {
     ...table(seed.definitions),
-    create: jest.fn(async ({ data }: { data: Row }) => {
+    create: jest.fn(({ data }: { data: Row }) => {
       const row = { ...data };
       seed.definitions.push(row);
-      return {
+      return Promise.resolve({
         id: row.id,
         organization_id: row.organization_id,
         period_id: row.period_id,
         subject_id: row.subject_id,
         cohort_id: row.cohort_id,
         component_key: row.component_key,
-      };
+      });
     }),
   };
   return {
     created,
-    $queryRaw: jest.fn(async () => [{ id: ORG }]),
+    $queryRaw: jest.fn(() => Promise.resolve([{ id: ORG }])),
     terms: table(seed.terms),
     classes: table(seed.classes),
     class_subjects: table(seed.class_subjects),
     assessment_policy_versions: {
       ...table(seed.policies),
-      create: jest.fn(async ({ data }: { data: Row }) => {
+      create: jest.fn(({ data }: { data: Row }) => {
         const row = {
           ...data,
           required_total: new Prisma.Decimal(String(data.required_total)),
           descriptor_profile_key: data.descriptor_profile_key ?? null,
         };
         seed.policies.push(row);
-        return row;
+        return Promise.resolve(row);
       }),
-      update: jest.fn(async ({ where, data }: { where: Where; data: Row }) => {
+      update: jest.fn(({ where, data }: { where: Where; data: Row }) => {
         const row = seed.policies.find((r) => matches(r, where));
-        if (!row) throw new Error('policy version not found in stub');
+        if (!row) {
+          return Promise.reject(new Error('policy version not found in stub'));
+        }
         Object.assign(row, data);
-        return row;
+        return Promise.resolve(row);
       }),
     },
 
@@ -212,26 +211,25 @@ export function makeTx(seed: Seed) {
     // FR-002: responsible-actor rows of each version (append-only).
     assessment_definition_version_actors: {
       ...table(seed.actors),
-      createMany: jest.fn(async ({ data }: { data: Row[] }) => {
+      createMany: jest.fn(({ data }: { data: Row[] }) => {
         seed.actors.push(...data);
-        return { count: data.length };
+        return Promise.resolve({ count: data.length });
       }),
     },
     academic_effect_intents: {
-      findUnique: jest.fn(
-        async ({ where }: { where: Where }) =>
-          created.intents.find((r) => matches(r, where)) ?? null,
+      findUnique: jest.fn(({ where }: { where: Where }) =>
+        Promise.resolve(created.intents.find((r) => matches(r, where)) ?? null),
       ),
-      create: jest.fn(async ({ data }: { data: Row }) => {
+      create: jest.fn(({ data }: { data: Row }) => {
         created.intents.push(data);
-        return data;
+        return Promise.resolve(data);
       }),
     },
     ...auditFactsFake(),
     audit_logs: {
-      create: jest.fn(async ({ data }: { data: Row }) => {
+      create: jest.fn(({ data }: { data: Row }) => {
         created.audits.push(data);
-        return data;
+        return Promise.resolve(data);
       }),
     },
   };
@@ -256,5 +254,5 @@ export function defineDto(overrides: Partial<DefineAssessmentDto> = {}) {
     intent_id: '60000000-0000-4000-8000-000000000001',
     responsible_actor_ids: [USER],
     ...overrides,
-  } as DefineAssessmentDto;
+  };
 }

@@ -38,9 +38,13 @@ function matches(row: Where, where: Where = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
     if (key === 'OR') return (cond as Where[]).some((w) => matches(row, w));
-    if (key === 'AND') return ([] as Where[]).concat(cond as Where).every((w) => matches(row, w));
+    if (key === 'AND')
+      return ([] as Where[])
+        .concat(cond as Where)
+        .every((w) => matches(row, w));
     const value = row[key];
-    if (cond === null || typeof cond !== 'object') return (value ?? null) === cond;
+    if (cond === null || typeof cond !== 'object')
+      return (value ?? null) === cond;
     const test = cond as Where;
     if ('in' in test) return (test.in as unknown[]).includes(value);
     if ('gt' in test) return String(value) > String(test.gt);
@@ -55,42 +59,76 @@ function world() {
   const tx = makeTx(seed);
   const grants = new FakeAcademicDb();
   grants.tables.tenants = [{ id: TENANT, status: 'active', is_active: true }];
-  grants.tables.profiles = [{ id: ADMIN, tenant_id: TENANT, organization_id: ORG, school_id: null }];
-  grants.tables.organizations = [{ id: ORG, tenant_id: TENANT, type: 'school', is_active: true, archived_at: null }];
-  grants.tables.access_grants = [{
-    id: '88888888-8888-4888-8888-888888888881', tenant_id: TENANT, scope_kind: 'SCHOOL',
-    organization_id: ORG, principal_id: ADMIN, role: 'school_administrator', status: 'ACTIVE',
-    effective_from: new Date(Date.now() - 86_400_000), effective_to: null,
-  }];
-  const legacy = [{
-    id: LEGACY, tenant_id: TENANT, organization_id: ORG, deleted_at: null, name: 'Legacy test',
-    created_at: new Date('2026-12-01T00:00:00Z'), due_date: null,
-  }];
+  grants.tables.profiles = [
+    { id: ADMIN, tenant_id: TENANT, organization_id: ORG, school_id: null },
+  ];
+  grants.tables.organizations = [
+    {
+      id: ORG,
+      tenant_id: TENANT,
+      type: 'school',
+      is_active: true,
+      archived_at: null,
+    },
+  ];
+  grants.tables.access_grants = [
+    {
+      id: '88888888-8888-4888-8888-888888888881',
+      tenant_id: TENANT,
+      scope_kind: 'SCHOOL',
+      organization_id: ORG,
+      principal_id: ADMIN,
+      role: 'school_administrator',
+      status: 'ACTIVE',
+      effective_from: new Date(Date.now() - 86_400_000),
+      effective_to: null,
+    },
+  ];
+  const legacy = [
+    {
+      id: LEGACY,
+      tenant_id: TENANT,
+      organization_id: ORG,
+      deleted_at: null,
+      name: 'Legacy test',
+      created_at: new Date('2026-12-01T00:00:00Z'),
+      due_date: null,
+    },
+  ];
   const definitions = () =>
     (seed.definitions as Where[]).map((d) => ({
       ...d,
       subjects: { id: SUBJECT, name: 'Mathematics', code: 'MATH' },
       classes: { id: d.cohort_id, name: 'Form 2' },
       terms: { name: 'Term 1', is_current: true },
-      assessment_definition_versions: (seed.versions as Where[]).filter((v) => v.definition_id === d.id),
+      assessment_definition_versions: (seed.versions as Where[]).filter(
+        (v) => v.definition_id === d.id,
+      ),
     }));
   const reads: Record<string, unknown> = {
     assessments: {
-      count: ({ where }: { where: Where }) => Promise.resolve(legacy.filter((a) => matches(a, where)).length),
-      findMany: ({ where }: { where: Where }) => Promise.resolve(legacy.filter((a) => matches(a, where))),
-      findFirst: ({ where }: { where: Where }) => Promise.resolve(legacy.find((a) => matches(a, where)) ?? null),
+      count: ({ where }: { where: Where }) =>
+        Promise.resolve(legacy.filter((a) => matches(a, where)).length),
+      findMany: ({ where }: { where: Where }) =>
+        Promise.resolve(legacy.filter((a) => matches(a, where))),
+      findFirst: ({ where }: { where: Where }) =>
+        Promise.resolve(legacy.find((a) => matches(a, where)) ?? null),
     },
     assessment_definitions: {
       ...tx.assessment_definitions,
-      count: ({ where }: { where: Where }) => Promise.resolve(definitions().filter((d) => matches(d, where)).length),
+      count: ({ where }: { where: Where }) =>
+        Promise.resolve(definitions().filter((d) => matches(d, where)).length),
       findMany: ({ where, take }: { where: Where; take?: number }) =>
         Promise.resolve(
           definitions()
             .filter((d) => matches(d, where))
-            .sort((a, b) => String((a as Where).id).localeCompare(String((b as Where).id)))
+            .sort((a, b) =>
+              String((a as Where).id).localeCompare(String((b as Where).id)),
+            )
             .slice(0, take),
         ),
-      findFirst: ({ where }: { where: Where }) => Promise.resolve(definitions().find((d) => matches(d, where)) ?? null),
+      findFirst: ({ where }: { where: Where }) =>
+        Promise.resolve(definitions().find((d) => matches(d, where)) ?? null),
     },
   };
   const prisma: Record<string, unknown> = new Proxy(
@@ -98,8 +136,14 @@ function world() {
     {
       get: (_, key: string) => {
         if (key === 'then') return undefined;
-        if (key === '$transaction') return (work: (db: unknown) => unknown) => work(prisma);
-        return reads[key] ?? (tx as Where)[key] ?? (grants as unknown as Where)[key] ?? (grants.asPrisma() as unknown as Where)[key];
+        if (key === '$transaction')
+          return (work: (db: unknown) => unknown) => work(prisma);
+        return (
+          reads[key] ??
+          (tx as Where)[key] ??
+          (grants as unknown as Where)[key] ??
+          (grants.asPrisma() as unknown as Where)[key]
+        );
       },
     },
   );
@@ -116,7 +160,11 @@ const request = () =>
     headers: {},
   }) as Record<string, unknown>;
 
-const context = (req: object, controller: { prototype: object }, method: string) =>
+const context = (
+  req: object,
+  controller: { prototype: object },
+  method: string,
+) =>
   ({
     getClass: () => controller,
     getHandler: () => (controller.prototype as Where)[method],
@@ -126,7 +174,10 @@ const context = (req: object, controller: { prototype: object }, method: string)
 async function define(store: ReturnType<typeof world>, component: string) {
   const req = request();
   // The seeded grading policy weighs the two components differently.
-  req.body = defineDto({ component_key: component, weight: component === 'exam' ? '70' : '30' });
+  req.body = defineDto({
+    component_key: component,
+    weight: component === 'exam' ? '70' : '30',
+  });
   await new SchoolCapabilityGuard(new Reflector(), store.prisma).canActivate(
     context(req, AcademicStructureController, 'define'),
   );
@@ -135,7 +186,11 @@ async function define(store: ReturnType<typeof world>, component: string) {
   ).define(req as never, req.body as never, `define-${component}-key`);
 }
 
-async function list(store: ReturnType<typeof world>, limit = 100, after?: string) {
+async function list(
+  store: ReturnType<typeof world>,
+  limit = 100,
+  after?: string,
+) {
   const req = request();
   await new AssessmentListReadGuard(new Reflector(), store.prisma).canActivate(
     context(req, AssessmentsReadController, 'findAll'),
@@ -144,22 +199,42 @@ async function list(store: ReturnType<typeof world>, limit = 100, after?: string
     new AssessmentsService(store.prisma, {} as never),
   );
   return controller.findAll(
-    undefined as never, undefined as never, undefined as never, undefined as never, undefined as never,
-    limit, after as never, req as never,
-  ) as Promise<{ data: Where[]; meta: { total: number; hasMore: boolean; nextCursor: string | null } }>;
+    undefined as never,
+    undefined as never,
+    undefined as never,
+    undefined as never,
+    undefined as never,
+    limit,
+    after as never,
+    req as never,
+  ) as Promise<{
+    data: Where[];
+    meta: { total: number; hasMore: boolean; nextCursor: string | null };
+  }>;
 }
 
 async function detail(store: ReturnType<typeof world>, id: string) {
   const req = request();
   req.params = { id };
-  await new GradeAssessmentDetailReadGuard(new Reflector(), store.prisma).canActivate(
+  await new GradeAssessmentDetailReadGuard(
+    new Reflector(),
+    store.prisma,
+  ).canActivate(
     context(req, GradesVerificationController, 'getAssessmentDetail'),
   );
-  const controller = Object.create(GradesVerificationController.prototype) as GradesVerificationController;
+  const controller = Object.create(
+    GradesVerificationController.prototype,
+  ) as GradesVerificationController;
   Object.assign(controller, {
-    assessmentDetail: new GradesAssessmentDetailService(store.prisma, {} as never),
+    assessmentDetail: new GradesAssessmentDetailService(
+      store.prisma,
+      {} as never,
+    ),
   });
-  return controller.getAssessmentDetail(id, req as never) as unknown as Promise<Where>;
+  return controller.getAssessmentDetail(
+    id,
+    req as never,
+  ) as unknown as Promise<Where>;
 }
 
 /** A sibling school's definition and another tenant's, written directly. */
@@ -169,8 +244,21 @@ function foreignDefinitions(store: ReturnType<typeof world>) {
     [ids.sibling, TENANT, SIBLING_ORG, SIBLING_COHORT],
     [ids.otherTenant, OTHER_TENANT, ORG, COHORT],
   ]) {
-    store.seed.definitions.push({ id, tenant_id, organization_id, cohort_id, subject_id: SUBJECT, component_key: 'foreign' });
-    store.seed.versions.push({ id: randomUUID(), definition_id: id, version: 1, max_score: '10', weight: '1' });
+    store.seed.definitions.push({
+      id,
+      tenant_id,
+      organization_id,
+      cohort_id,
+      subject_id: SUBJECT,
+      component_key: 'foreign',
+    });
+    store.seed.versions.push({
+      id: randomUUID(),
+      definition_id: id,
+      version: 1,
+      max_score: '10',
+      weight: '1',
+    });
   }
   return ids;
 }
@@ -190,9 +278,18 @@ describe('BP-GRADE-APPROVE-001 FR-021 publication lists read both kinds', () => 
     ]);
     expect(page.meta).toMatchObject({ total: 2, hasMore: false });
 
-    await expect(detail(store, id)).resolves.toMatchObject({ id, name: 'test', subject_name: 'Mathematics', class_name: 'Form 2' });
-    await expect(detail(store, foreign.sibling)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(detail(store, foreign.otherTenant)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(detail(store, id)).resolves.toMatchObject({
+      id,
+      name: 'test',
+      subject_name: 'Mathematics',
+      class_name: 'Form 2',
+    });
+    await expect(detail(store, foreign.sibling)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(detail(store, foreign.otherTenant)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('BP-GRADE-APPROVE-001 FR-021 pages the legacy list and then the definitions, each by its own cursor', async () => {

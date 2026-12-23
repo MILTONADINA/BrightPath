@@ -4,7 +4,10 @@ import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 /** Keyset page of the drafter's own assessments (FR-022). */
 export class AcademicPublicationDraftAssessmentsQueryDto {
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last assessment id seen' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Last assessment id seen',
+  })
   @IsOptional()
   @IsUUID()
   cursor?: string;

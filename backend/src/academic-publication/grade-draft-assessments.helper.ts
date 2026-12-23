@@ -51,7 +51,10 @@ export async function readGradeDraftAssessments(
       { tenantWide: false, organizationIds: [actor.organizationId] },
     ),
   );
-  const rows = mine.length === 0 ? [] : await assessmentRows(prisma, actor, mine, limit, query.cursor);
+  const rows =
+    mine.length === 0
+      ? []
+      : await assessmentRows(prisma, actor, mine, limit, query.cursor);
   const page = rows.slice(0, limit);
   return {
     items: page,
@@ -67,7 +70,10 @@ async function assessmentRows(
   limit: number,
   cursor?: string,
 ): Promise<DraftAssessmentRow[]> {
-  const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
   const after = cursor ? { id: { gt: cursor } } : {};
   const label = (classId: string | null, subjectId: string | null) =>
     mine.find((t) => t.classId === classId && t.subjectId === subjectId)!;
@@ -77,9 +83,18 @@ async function assessmentRows(
         ...scope,
         ...after,
         deleted_at: null,
-        OR: mine.map((t) => ({ class_section_id: t.classId, subject_id: t.subjectId })),
+        OR: mine.map((t) => ({
+          class_section_id: t.classId,
+          subject_id: t.subjectId,
+        })),
       },
-      select: { id: true, name: true, class_section_id: true, subject_id: true, max_marks_exact: true },
+      select: {
+        id: true,
+        name: true,
+        class_section_id: true,
+        subject_id: true,
+        max_marks_exact: true,
+      },
       orderBy: { id: 'asc' },
       take: limit + 1,
     }),
@@ -88,7 +103,10 @@ async function assessmentRows(
         ...scope,
         ...after,
         assessment_definition_versions: { some: {} },
-        OR: mine.map((t) => ({ cohort_id: t.classId, subject_id: t.subjectId })),
+        OR: mine.map((t) => ({
+          cohort_id: t.classId,
+          subject_id: t.subjectId,
+        })),
       },
       select: {
         id: true,
@@ -113,12 +131,26 @@ async function assessmentRows(
     max: { toString(): string } | null | undefined,
   ): DraftAssessmentRow => {
     const { subject_name, class_name } = label(classId, subjectId);
-    return { id, name, subject_name, class_name, max_value: max?.toString() ?? null };
+    return {
+      id,
+      name,
+      subject_name,
+      class_name,
+      max_value: max?.toString() ?? null,
+    };
   };
   return [
-    ...legacy.map((a) => row(a.id, a.name, a.class_section_id, a.subject_id, a.max_marks_exact)),
+    ...legacy.map((a) =>
+      row(a.id, a.name, a.class_section_id, a.subject_id, a.max_marks_exact),
+    ),
     ...defined.map((d) =>
-      row(d.id, d.component_key, d.cohort_id, d.subject_id, d.assessment_definition_versions[0]?.max_score),
+      row(
+        d.id,
+        d.component_key,
+        d.cohort_id,
+        d.subject_id,
+        d.assessment_definition_versions[0]?.max_score,
+      ),
     ),
   ]
     .sort((a, b) => (a.id < b.id ? -1 : 1))

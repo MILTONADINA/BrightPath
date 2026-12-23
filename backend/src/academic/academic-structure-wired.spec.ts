@@ -9,7 +9,6 @@ import type {
   PublishAssessmentPolicyDto,
   SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
-import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 
 /**
  * BPA-ACADEMIC-STRUCTURE (feature 02) wired behaviour specs. These run the real service

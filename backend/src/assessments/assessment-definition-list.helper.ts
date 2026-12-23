@@ -92,7 +92,12 @@ function definitionsAfter(after?: string): string | null {
 
 interface LegacyPage<T> {
   data: T[];
-  meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null };
+  meta: {
+    total: number;
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+  };
 }
 
 /**
@@ -112,7 +117,9 @@ export async function withDefinitions<T>(
   const resumed = definitionsAfter(filters.after);
   // A definitions cursor still needs the legacy total, not its rows.
   const legacy = await legacyPage(resumed === null ? filters.after : undefined);
-  const defined = where ? await prisma.assessment_definitions.count({ where }) : 0;
+  const defined = where
+    ? await prisma.assessment_definitions.count({ where })
+    : 0;
   const total = legacy.meta.total + defined;
   const rows = resumed === null ? legacy.data : [];
   if (resumed === null && legacy.meta.hasMore) {
@@ -136,7 +143,9 @@ export async function withDefinitions<T>(
       total,
       limit,
       hasMore,
-      nextCursor: hasMore ? `${DEFINITIONS_CURSOR}${page.at(-1)?.id ?? resumed ?? ''}` : null,
+      nextCursor: hasMore
+        ? `${DEFINITIONS_CURSOR}${page.at(-1)?.id ?? resumed ?? ''}`
+        : null,
     },
   };
 }

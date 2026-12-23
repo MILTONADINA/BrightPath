@@ -33,6 +33,7 @@ export const FINANCE_OBLIGATION_REFUSAL_REASONS = [
   'stale_enrollment',
   'student_out_of_scope',
   'existing_obligation',
+  'withdrawn_membership_old_row_enrolled',
 ] as const;
 export type FinanceObligationRefusalReason =
   (typeof FINANCE_OBLIGATION_REFUSAL_REASONS)[number];

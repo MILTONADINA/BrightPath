@@ -484,6 +484,18 @@ doubles and isolated migration fixture are not canonical backend, live-provider,
 graph-convergence or release evidence. Whole-feature FR-022/FR-024 coverage is
 not claimed by this bounded FR-023 change.
 
+### Bulk notification and the uncredited cross-cutting rows: defaults 2026-12-23 (PROVISIONAL)
+
+PROVISIONAL defaults from a cloud build, for the supervisor or owner to confirm or replace. None admits anybody.
+
+- **Bulk notification** has no requirement, API row or holder in this feature, and none is added here.
+  `POST /notifications/bulk` stays refused: it asks `communication.broadcast.send`, for which the provisional
+  grant table (OWNER-GRANT-001) names no holder.
+- **Own-right capabilities** (`communication.block`, `communication.report`, `communication.preference.set`):
+  the provisional grant table gives them no grant, and the shared school-capability reader (feature 30 FR-072)
+  answers only grantable ids, so neither serves them. They stay refused until a binding for them is decided.
+- **FR-022 and FR-024** keep no requirement id (decision of 2026-11-27), so no test title can credit either row.
+
 ## Testing Strategy & Quality Gates
 
 Test pyramid for this feature. Every acceptance criterion has at least one executable anchor (see Test Coverage Map and `features/anchors/BPA-COMMUNICATION-MODERATION.json`); an anchor is re-pointed to an existing test only when that test is shown to prove the criterion.

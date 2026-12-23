@@ -69,6 +69,8 @@ export interface PlatformPaymentRecord {
   referenceUnconfirmed?: boolean;
   claimed?: boolean;
   claimedAt?: string;
+  /** Set on a paid read: what the settlement port answered. */
+  settlement?: PlatformSettlementState;
   dispatchedAt?: string;
   /** The attempt was given up and its reservation retired. */
   released?: PlatformPaymentReleaseReason;
@@ -202,3 +204,15 @@ export type MpesaPlatformInitiation = {
     callbackSecret: string;
   }): boolean;
 };
+
+export type PlatformSettlementState =
+  'settled' | 'refund_required' | 'unsettled';
+
+/**
+ * Puts a paid platform payment on its invoice. Bound outside this folder,
+ * because settlement writes the school's subscription ledger. The scope is the
+ * only input: reference, amount and currency are read from the journal.
+ */
+export interface PlatformSettlementPort {
+  settle(scope: PlatformPaymentScope): Promise<PlatformSettlementState>;
+}

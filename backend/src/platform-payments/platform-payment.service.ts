@@ -4,6 +4,7 @@ import type {
   PlatformPaymentQuotePort,
   PlatformPaymentRuntime,
   PlatformPaymentScope,
+  PlatformSettlementPort,
 } from './platform-payment-contract';
 import type { MpesaPlatformCallbackHandler } from './mpesa-platform-callback';
 import {
@@ -20,6 +21,7 @@ import {
 } from './platform-payment-operator';
 import { holdLateSuccess, reconcileUnbound } from './platform-payment-recovery';
 import { assertRecord, assertScope } from './platform-payment-scope';
+import { settlePaid, UNBOUND_SETTLEMENT } from './platform-payment-settlement';
 
 /** Dormant practice coordinator; registering it alone enables no HTTP route. */
 export class PlatformPaymentService {
@@ -29,6 +31,7 @@ export class PlatformPaymentService {
     private readonly quotes: PlatformPaymentQuotePort,
     private readonly ledger: PlatformPaymentLedger,
     private readonly mpesaCallbacks?: MpesaPlatformCallbackHandler,
+    private readonly settlement: PlatformSettlementPort = UNBOUND_SETTLEMENT,
   ) {}
 
   async collect(
@@ -70,7 +73,7 @@ export class PlatformPaymentService {
     } catch (error) {
       return this.hold(scope, error);
     }
-    return this.ledger.get(scope);
+    return this.settled(scope);
   }
 
   /** An unknown outcome keeps the claim. */
@@ -106,7 +109,7 @@ export class PlatformPaymentService {
   private async settled(scope: PlatformPaymentScope) {
     const current = await this.ledger.get(scope);
     assertNotStranded(current, this.runtime.now());
-    return current;
+    return settlePaid(this.settlement, current);
   }
 
   /**
@@ -121,7 +124,8 @@ export class PlatformPaymentService {
     operator: PlatformPaymentOperator,
   ) {
     const provider = this.provider(providerId);
-    return retireUnanswered(this.ledger, provider, scope, operator);
+    const port = this.settlement;
+    return retireUnanswered(this.ledger, provider, scope, operator, port);
   }
 
   /** Withdraw a never-claimed reservation; the host admits who may call it. */
@@ -143,7 +147,10 @@ export class PlatformPaymentService {
     const provider = this.provider(providerId);
     if (provider.id === 'mpesa') {
       if (!this.mpesaCallbacks) return refuse('PROVIDER_NOT_CONFIGURED');
-      return this.mpesaCallbacks.receive(raw, signature, correlation);
+      return settlePaid(
+        this.settlement,
+        await this.mpesaCallbacks.receive(raw, signature, correlation),
+      );
     }
     const hint = provider.callback(raw, signature);
     const merchant = provider.merchant;
@@ -171,7 +178,7 @@ export class PlatformPaymentService {
           }
         : observation,
     );
-    return this.ledger.get(scope);
+    return settlePaid(this.settlement, await this.ledger.get(scope));
   }
 
   private provider(id: string) {

@@ -4,8 +4,10 @@ import type {
   PlatformPaymentQuotePort,
   PlatformPaymentRecord,
   PlatformPaymentScope,
+  PlatformSettlementPort,
 } from './platform-payment-contract';
 import { assertRecord, assertScope } from './platform-payment-scope';
+import { settlePaid } from './platform-payment-settlement';
 
 export interface PlatformPaymentOperator {
   actorId: string;
@@ -23,14 +25,18 @@ export async function retireUnanswered(
   provider: PlatformPaymentProvider,
   scope: PlatformPaymentScope,
   operator: PlatformPaymentOperator,
+  settlement: PlatformSettlementPort,
 ): Promise<PlatformPaymentRecord> {
   const row = await ledger.get(scope);
   assertRecord(scope, row, provider);
-  if (row.binding)
+  if (row.binding) {
     await ledger.append(
       scope,
       await provider.reconcile(row.expected, row.binding),
     );
+    // Money found here is settled now; the release below is then refused.
+    await settlePaid(settlement, await ledger.get(scope));
+  }
   await ledger.release(scope, 'operator_no_intent', operator);
   return ledger.get(scope);
 }

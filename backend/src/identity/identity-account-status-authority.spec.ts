@@ -225,6 +225,23 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
     await expect(suspend(w)).resolves.toMatchObject({ to_status: 'suspended' });
   });
 
+  it('locks the identity row that grant writes lock, before reading grants', async () => {
+    const w = statusWorld();
+    await suspend(w);
+    const [first] = w.tx.$queryRaw.mock.calls;
+    for (const part of ['FROM auth.users', 'FOR UPDATE', SUBJECT]) {
+      expect(JSON.stringify(first)).toContain(part);
+    }
+    // After the school locks: a grant issuer takes them in that order.
+    const lastSchoolLock = w.tx.$executeRaw.mock.calls.findIndex((call) =>
+      JSON.stringify(call).includes(`access-role-grants:${T1}:${S2}`),
+    );
+    expect(lastSchoolLock).toBeGreaterThanOrEqual(0);
+    expect(w.tx.$queryRaw.mock.invocationCallOrder[0]).toBeGreaterThan(
+      w.tx.$executeRaw.mock.invocationCallOrder[lastSchoolLock],
+    );
+  });
+
   it('takes the grant lock of every school before reading grants', async () => {
     const w = statusWorld();
     await suspend(w);

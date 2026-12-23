@@ -132,6 +132,8 @@ const ofSubject = (data: World, subjectId: unknown) => [
 /** What the raw grant reads answer, over the in-memory rows. */
 function answer(data: World, query: { sql: string; values: unknown[] }) {
   const { sql, values } = query;
+  // The identity row lock reads nothing the transition uses.
+  if (sql.includes('FROM auth.users')) return [];
   if (sql.includes('last_active_owner')) {
     return [{ last_active_owner: isLastActiveOwner(data, values) }];
   }

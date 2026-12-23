@@ -52,6 +52,7 @@ describe('FR-016 account status transition on the migration schema (PGlite)', ()
     'an owner of another tenant only is not this tenant owner',
     'no school or role of another tenant is read back',
     'a revoked grant neither raises the ceiling nor counts as reach',
+    'every role and grant write locks the identity row in the database',
   ])('%s', (name) => {
     expect(results[name]).toBe('pass');
   });

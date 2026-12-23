@@ -912,6 +912,29 @@ async function main() {
     },
   );
 
+  await scenario(
+    'every role and grant write locks the identity row in the database',
+    async () => {
+      const triggers = await rows(
+        `SELECT t.tgname, p.prosrc FROM pg_trigger t
+           JOIN pg_proc p ON p.oid = t.tgfoid
+          WHERE t.tgname IN ('access_grants_profile_membership_lock',
+                             'user_roles_profile_membership_lock')
+          ORDER BY t.tgname`,
+      );
+      assert.deepEqual(
+        triggers.map((t) => t.tgname),
+        [
+          'access_grants_profile_membership_lock',
+          'user_roles_profile_membership_lock',
+        ],
+      );
+      for (const { prosrc } of triggers) {
+        assert.match(prosrc, /FROM auth\.users[^;]*FOR UPDATE/);
+      }
+    },
+  );
+
   await db.close();
   process.stdout.write(JSON.stringify(results));
 }

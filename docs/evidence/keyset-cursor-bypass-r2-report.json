@@ -2,7 +2,7 @@
   "verdict": "DONE",
   "base": "fix/keyset-cursor-bypass-20261223 7e83edfddf07b9cac31a16d55ce361140c38a593",
   "branch": "fix/keyset-cursor-bypass-r2-20261223",
-  "code_head": "07597511e7507755660e2c23ac40b883aa976b16",
+  "code_head": "5cfb277009709a07b4063239ff727288b08c7d95",
   "spec_map": [
     {
       "criterion": "F2: an absent reconciliation resume row never skips items",
@@ -50,7 +50,9 @@
     "a7f852f5 docs(spec): an absent cursor row is refused on the boarding reconciliation and impersonation log lists",
     "0a209278 fix(boarding): refuse a reconciliation cursor whose row left the caller's set",
     "07597511 fix(auth): look up the impersonation log cursor in the list's own target scope",
-    "(this report)"
+    "97384b0c docs(evidence): keyset cursor bypass repair report",
+    "5cfb2770 test(boarding): type the cursor test double without the forbidden cast",
+    "(this report update)"
   ],
   "design_choices": [
     "Refuse with 400 rather than resume by sort position. Resuming needs the row looked up without its learner predicate, so a same-school row outside the caller's dormitories would position the page while an unknown id would not; API-PAGE-AC-002 says a resource predicate is never dropped.",
@@ -63,6 +65,10 @@
     {
       "question": "Should reconciliation paging survive a learner leaving the caller's dormitories between two pages, instead of asking the caller to start again?",
       "default_taken": "No. 400 Invalid pagination cursor, marked PROVISIONAL in API-PAGE-AC-002. It admits nobody and can be changed later."
+    },
+    {
+      "question": "Should GET /auth/impersonation/logs answer 400 for a cursor outside the caller's target scope, where it answered 200 before? This goes past the verdict's fix, which only scoped the marker lookup.",
+      "default_taken": "Yes. 400 Invalid pagination cursor, marked PROVISIONAL in API-PAGE-AC-002. Without it a target who changes school between two pages ends the list silently."
     }
   ],
   "owner_must_add": [],
@@ -72,6 +78,7 @@
     "Portal follow-on, outside this repair: apps/portal/src/pages/boarding/ReconciliationPage.tsx (about line 29). After the 400 the screen shows the load error, but Retry repeats the same cursor and Previous page is hidden until the screen is reopened. Change: on an invalid-cursor 400, reset cursors to [] and say the list was restarted.",
     "Seen while reading, not changed: the RETURN_DISCREPANCY query has no learner predicate (learners are filtered after the read), so a same-school discrepancy id of a learner outside the caller's dormitories still positions that source.",
     "Seen while reading, not changed or tested: the server-built cursor between two batches of one request uses skip 1; a row that changes state between those two reads could drop one unseen row.",
+    "The portal's fetchImpersonationLogs (apps/portal/src/lib/api/sessions/extended.ts) walks every page, so a 400 in the middle of the walk fails the whole load; a retry starts again from page one.",
     "Backend lint was not run (owner order: spec tests, type check and the two check scripts only). Prettier was run on the edited files."
   ]
 }

@@ -4,6 +4,8 @@
  * store; only `SupabaseGuard` (the session) and the two release admissions of
  * offline replay, which the release profile keeps disabled, are replaced. Today every one of these routes admits by role
  * label, so the writers carry a role row; the grant-only refusal is recorded.
+ * The `user_roles` rows are allowed here (CTO, 12-23): this work opens no
+ * route, every one is label-gated, and it counts for no item.
  */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';

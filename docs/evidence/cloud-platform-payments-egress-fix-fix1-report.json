@@ -1,0 +1,87 @@
+{
+  "verdict": "DONE",
+  "base": "bb1f32a8e54db60f0d07b7e23c0e0ab526b10951",
+  "branch": "feature/cloud-platform-payments-egress-fix-fix1-20261222",
+  "summary": "The block 'platform adapter versus school-fee domain boundary' now loads the built modules and runs both payment paths instead of reading source text. It no longer counts as source-only proof debt. Gate [44] still exits non-zero on this head because of five other files.",
+  "spec_map": [
+    {
+      "criterion": "AC1 the claim is a behaviour test and the replaced source-reading assertions are gone",
+      "clause": "INV-VERIFY-024",
+      "test": "node scripts/check-cross-surface-source-proofs.mjs",
+      "red": "DEBT backend/src/platform-payments/platform-payment-separation.spec.ts:154 -> dynamic production corpus; 'platform-payment-separation.spec.ts: 1 > 0' (backend 5 debt files / 7 sites)",
+      "green": "no line names platform-payment-separation.spec.ts; backend 4 debt files / 6 sites",
+      "code": "backend/src/platform-payments/platform-payment-separation.spec.ts, from 'Test-only loads in the current registry'"
+    },
+    {
+      "criterion": "AC2 fails on a fee import or a configuration service",
+      "clause": "INV-MONEY-271",
+      "test": "'loads no fee module and no configuration service'; control 'catches a planted fee import, whether indirect or direct'",
+      "red": "none on product code (see red_note)",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "platform-payment-separation.spec.ts: loadedBy, feeSide"
+    },
+    {
+      "criterion": "AC3 fails on a shared exported domain symbol",
+      "clause": "INV-MONEY-271",
+      "test": "'exposes no domain symbol that the school-fee services expose'; control 'catches a planted shared symbol, by name or under another name'",
+      "red": "none on product code (see red_note)",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "platform-payment-separation.spec.ts: sharedExports"
+    },
+    {
+      "criterion": "AC4 fails on an ambient credential",
+      "clause": "INV-MONEY-271",
+      "test": "'reads no ambient credential while it loads and takes payments'; control 'catches a planted ambient credential read'",
+      "red": "none on product code (see red_note)",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "platform-payment-separation.spec.ts: environmentReads, runPaymentPaths"
+    },
+    {
+      "criterion": "AC5 the old test's fee-table names stay covered",
+      "clause": "INV-MONEY-271",
+      "test": "'sends its stores no SQL that names a school-fee table'",
+      "red": "none on product code (see red_note)",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "platform-payment-separation.spec.ts: storeStatements"
+    }
+  ],
+  "red_note": "No product code changes in this repair, so the behaviour tests pass on the base code. The planted controls in the same spec show that each detector reports its case, using real modules or run-time objects. No product file was edited to force a failure. The SQL test has no planted control.",
+  "behaviour_cannot_show": [
+    "TypeScript erases interfaces, type aliases and 'import type'. A platform file that declares a type with the same name as a fee-service type, or that imports only a type from a fee service that writes no fee table, now passes. The old regular expressions refused both. The P8-72 census block above still refuses type-only imports of fee-table writers.",
+    "An import() or require() inside a function that neither payment path runs is never loaded. The census block still refuses those that reach a fee-table writer.",
+    "An environment read on a branch the two paths do not run (provider recovery, operator retire or cancel, release after a failure, settlement) is not seen. A read made inside node_modules on the adapter's behalf is not attributed; the canary check only shows that no such value reaches a provider request.",
+    "SQL is observed only from the methods the test calls on the three PostgreSQL classes. A new method or class that names a fee table in a read is not seen. The census block still refuses writes."
+  ],
+  "changed_assertions": [
+    "Old: no production file's text matches process.env or ConfigService. New: no process.env access by code outside node_modules while the modules load and both providers take a payment; no environment canary in any provider request; adapters with no custody refuse PROVIDER_NOT_CONFIGURED; @nestjs/config is not loaded.",
+    "Old: no production file's text matches payment_gateway_configs, public.payments or public.invoices. New: no statement sent by the three PostgreSQL classes matches them.",
+    "Old: no import specifier matches finance-collection, financial/, gateway or fee-, and ../finance/ specifiers match subscription-. New: no loaded source module, direct or indirect, matches the first pattern, and every direct import from finance/ is a subscription one.",
+    "Old: exported names parsed from source do not intersect those of the three fee services. New: run-time export names do not intersect, and no exported function or object is the same value.",
+    "Kept: at least 6 production files. Removed: the console.log of the shared names. The one test is now four behaviour tests and three controls."
+  ],
+  "design_choices": [
+    "Modules are observed through Jest's require.cache and each module's children, after jest.resetModules(). That is the run-time import graph, with no source read.",
+    "finance/provider-egress.helper.ts is loaded indirectly through common/provider-egress-deadline.helper.ts. The finance/subscription-* rule therefore stays on direct imports, as before, so no named exception was needed.",
+    "The provider clients are replaced by the simulators already in platform-payment.spec-helper.ts, so the test makes no network request."
+  ],
+  "owner_questions": [
+    "Should the type-only part of the claim come back as a check in platform-payment-census.spec-helper.ts? Default taken: no, because the brief asks for behaviour."
+  ],
+  "checks": {
+    "spec": "pnpm --filter backend exec jest src/platform-payments/platform-payment-separation.spec.ts --maxWorkers=2: Test Suites: 1 passed, 1 total; Tests: 24 passed, 24 total",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "lint": "eslint on the changed spec: exit 0",
+    "unbounded_queries": "PASS: 8295 backend files, 1694 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "5e5df756 test(platform-payments): prove the fee boundary claim by behaviour",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "node scripts/check-cross-surface-source-proofs.mjs still exits 1: catalogue-owner-boundaries.spec.ts, release-catalogue-list-paging.census.spec.ts, enabled-screens-census.test.ts, local_store_recovery_test.dart, attendance_session_chooser_test.dart. None is in this brief.",
+    "scripts/lib/outbound-site-census.mjs was not touched; its entry for the transport is the joiner's.",
+    "No gate section, Docker, real PostgreSQL or other test file was run."
+  ]
+}

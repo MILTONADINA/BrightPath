@@ -9,6 +9,7 @@ import { parsePrismaModels } from './prisma-schema-parser.helper';
 import {
   REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
   LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
+  LOCALE_SCHEMA_VARIANT_CONTRACTS,
   RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
   reviewModelScope,
   reviewSchemaScopes,
@@ -222,6 +223,36 @@ describe('FR-014 scope classes', () => {
     }
     expect(
       reasons('fixture_nullable', declare('fixture_nullable', 'CONTROL_PLANE')),
+    ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+  });
+
+  it('admits the two reviewed schema-variant tables as PLATFORM_CATALOGUE and not the shared intent table', () => {
+    const tables = LOCALE_SCHEMA_VARIANT_CONTRACTS.map((entry) => entry.table);
+    expect(tables).toEqual([
+      'institution_schema_variant_drafts',
+      'institution_schema_variant_publications',
+    ]);
+    for (const table of tables) {
+      const [model] = parsePrismaModels(
+        `model ${table} {\n id String @id @db.Uuid\n @@schema("public")\n}`,
+      );
+      expect(
+        reviewModelScope(model, declare(table, 'PLATFORM_CATALOGUE')),
+      ).toEqual([]);
+      expect(
+        reviewModelScope(model, declare(table, 'CONTROL_PLANE')).map(
+          (f) => f.reason,
+        ),
+      ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+    }
+    const [intents] = parsePrismaModels(
+      'model locale_policy_control_intents {\n id String @id @db.Uuid\n @@schema("public")\n}',
+    );
+    expect(
+      reviewModelScope(
+        intents,
+        declare('locale_policy_control_intents', 'CONTROL_PLANE'),
+      ).map((f) => f.reason),
     ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
   });
 

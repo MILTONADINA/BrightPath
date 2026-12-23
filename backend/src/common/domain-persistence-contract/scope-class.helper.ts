@@ -106,6 +106,26 @@ export const RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS: readonly ReviewedClose
     },
   ];
 
+/**
+ * Feature 24 schema-variant lifecycle (wiring wave a2): the drafts and publication record of the global variant
+ * catalogue. An independent reviewer that wrote none of the code judged class, server-derived scope and grants at
+ * 1739dcc14c, while no caller can pass the authority check; review again when a real control-plane authority is
+ * bound. The third table of that migration, locale_policy_control_intents, was NOT accepted and is not listed.
+ */
+export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    'institution_schema_variant_drafts',
+    'institution_schema_variant_publications',
+  ].map((table) => ({
+    table,
+    scopeClass: 'PLATFORM_CATALOGUE',
+    contract:
+      'docs/database-schema.md#closed-catalogue-class-platform_catalogue-schema-variant-lifecycle-feature-24',
+    reviewedBy:
+      'independent reviewer agent, not the author (docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md)',
+    reviewedOn: '2026-12-23',
+  }));
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -167,6 +187,7 @@ export function reviewModelScope(
       ...NATIVE_CUSTODY_UNSCOPED_CONTRACTS,
       ...LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
+      ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

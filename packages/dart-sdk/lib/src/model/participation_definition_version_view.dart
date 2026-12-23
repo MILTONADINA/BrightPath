@@ -55,7 +55,7 @@ abstract class ParticipationDefinitionVersionView
   num get version;
 
   @BuiltValueField(wireName: r'approvedBy')
-  String get approvedBy;
+  String? get approvedBy;
 
   ParticipationDefinitionVersionView._();
 
@@ -135,10 +135,12 @@ class _$ParticipationDefinitionVersionViewSerializer
       specifiedType: const FullType(num),
     );
     yield r'approvedBy';
-    yield serializers.serialize(
-      object.approvedBy,
-      specifiedType: const FullType(String),
-    );
+    yield object.approvedBy == null
+        ? null
+        : serializers.serialize(
+            object.approvedBy,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
@@ -231,8 +233,9 @@ class _$ParticipationDefinitionVersionViewSerializer
         case r'approvedBy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.approvedBy = valueDes;
           break;
         default:

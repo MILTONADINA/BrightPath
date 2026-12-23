@@ -13,6 +13,7 @@ import 'package:brightpath_mobile_api/src/api/attendance_api.dart';
 import 'package:brightpath_mobile_api/src/api/auth_api.dart';
 import 'package:brightpath_mobile_api/src/api/events_api.dart';
 import 'package:brightpath_mobile_api/src/api/grades_api.dart';
+import 'package:brightpath_mobile_api/src/api/notifications_api.dart';
 
 class BrightpathMobileApi {
   static const String basePath = r'http://localhost:3000';
@@ -101,5 +102,11 @@ class BrightpathMobileApi {
   /// by doing that all interceptors will not be executed
   GradesApi getGradesApi() {
     return GradesApi(dio, serializers);
+  }
+
+  /// Get NotificationsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  NotificationsApi getNotificationsApi() {
+    return NotificationsApi(dio, serializers);
   }
 }

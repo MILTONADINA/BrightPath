@@ -12,7 +12,9 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/create_bulk_notifications_dto.dart';
 import 'package:brightpath_api/src/model/create_notification_dto.dart';
 import 'package:brightpath_api/src/model/notification_broadcast_controller_notify_grade_release200_response.dart';
+import 'package:brightpath_api/src/model/notification_controller_get_notifications200_response.dart';
 import 'package:brightpath_api/src/model/notification_controller_get_unread_count200_response.dart';
+import 'package:brightpath_api/src/model/notification_read_receipt_dto.dart';
 import 'package:brightpath_api/src/model/notify_grade_release_dto.dart';
 import 'package:brightpath_api/src/model/register_device_token_dto.dart';
 import 'package:brightpath_api/src/model/send_report_card_dto.dart';
@@ -464,9 +466,8 @@ class NotificationsApi {
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
+  /// * [after] - Cursor for forward pagination
   /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
   /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [unreadOnly] - Filter to unread only
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -476,13 +477,13 @@ class NotificationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [NotificationControllerGetNotifications200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> notificationControllerGetNotifications({
+  Future<Response<NotificationControllerGetNotifications200Response>>
+      notificationControllerGetNotifications({
     int? limit = 25,
     String? after,
     String? before,
-    int? page,
     String? sort,
     String? unreadOnly,
     CancelToken? cancelToken,
@@ -521,8 +522,6 @@ class NotificationsApi {
       if (before != null)
         r'before':
             encodeQueryParameter(_serializers, before, const FullType(String)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
         r'sort':
             encodeQueryParameter(_serializers, sort, const FullType(String)),
@@ -540,7 +539,37 @@ class NotificationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    NotificationControllerGetNotifications200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  NotificationControllerGetNotifications200Response),
+            ) as NotificationControllerGetNotifications200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<NotificationControllerGetNotifications200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get count of unread notifications
@@ -688,9 +717,10 @@ class NotificationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [NotificationReadReceiptDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> notificationControllerMarkAsRead({
+  Future<Response<NotificationReadReceiptDto>>
+      notificationControllerMarkAsRead({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -729,7 +759,36 @@ class NotificationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    NotificationReadReceiptDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(NotificationReadReceiptDto),
+            ) as NotificationReadReceiptDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<NotificationReadReceiptDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get current user&#39;s notification preferences

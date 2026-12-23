@@ -1323,6 +1323,8 @@ import 'package:brightpath_api/src/model/control_transition_response_dto.dart';
 import 'package:brightpath_api/src/model/conversation_message_versions_controller_list_versions200_response.dart';
 import 'package:brightpath_api/src/model/conversation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/conversation_response_dto.dart';
+import 'package:brightpath_api/src/model/conversations_parent_teacher_controller_unread_count200_response.dart';
+import 'package:brightpath_api/src/model/conversations_parent_teacher_controller_unread_count200_response_data.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
 import 'package:brightpath_api/src/model/correct_application_dto.dart';
 import 'package:brightpath_api/src/model/correct_attendance_mark_dto.dart';
@@ -2912,8 +2914,14 @@ import 'package:brightpath_api/src/model/native_session_custody_storage_transfer
 import 'package:brightpath_api/src/model/native_session_custody_storage_transfer_error_dto.dart';
 import 'package:brightpath_api/src/model/notification_broadcast_controller_notify_grade_release200_response.dart';
 import 'package:brightpath_api/src/model/notification_broadcast_controller_notify_grade_release200_response_data.dart';
+import 'package:brightpath_api/src/model/notification_controller_get_notifications200_response.dart';
 import 'package:brightpath_api/src/model/notification_controller_get_unread_count200_response.dart';
-import 'package:brightpath_api/src/model/notification_controller_get_unread_count200_response_data.dart';
+import 'package:brightpath_api/src/model/notification_inbox_item_dto.dart';
+import 'package:brightpath_api/src/model/notification_inbox_meta_dto.dart';
+import 'package:brightpath_api/src/model/notification_inbox_page_dto.dart';
+import 'package:brightpath_api/src/model/notification_read_receipt_dto.dart';
+import 'package:brightpath_api/src/model/notification_route_dto.dart';
+import 'package:brightpath_api/src/model/notification_unread_count_dto.dart';
 import 'package:brightpath_api/src/model/notify_grade_release_dto.dart';
 import 'package:brightpath_api/src/model/offer_intent_dto.dart';
 import 'package:brightpath_api/src/model/offer_released_seat_dto.dart';
@@ -6554,6 +6562,8 @@ part 'serializers.g.dart';
   ConversationMessageVersionsControllerListVersions200Response,
   ConversationPageMetaDto,
   ConversationResponseDto,
+  ConversationsParentTeacherControllerUnreadCount200Response,
+  ConversationsParentTeacherControllerUnreadCount200ResponseData,
   ConvertToAlumniDto,
   CorrectApplicationDto,
   CorrectAttendanceMarkDto,
@@ -8143,8 +8153,14 @@ part 'serializers.g.dart';
   NativeSessionCustodyStorageTransferErrorDto,
   NotificationBroadcastControllerNotifyGradeRelease200Response,
   NotificationBroadcastControllerNotifyGradeRelease200ResponseData,
+  NotificationControllerGetNotifications200Response,
   NotificationControllerGetUnreadCount200Response,
-  NotificationControllerGetUnreadCount200ResponseData,
+  NotificationInboxItemDto,
+  NotificationInboxMetaDto,
+  NotificationInboxPageDto,
+  NotificationReadReceiptDto,
+  NotificationRouteDto,
+  NotificationUnreadCountDto,
   NotifyGradeReleaseDto,
   OfferIntentDto,
   OfferReleasedSeatDto,

@@ -21,6 +21,7 @@ import {
   type Signed,
   staffGrant,
   withPrincipalReads,
+  denialsDuring,
 } from '../lms/lms-named-grant.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssessmentsModule } from './assessments.module';
@@ -277,8 +278,12 @@ describe('LMS quiz authoring routes answer every outsider alike', () => {
       http.post('/lms/quizzes').send({ ...create, class_id: classId });
     const label = await answer('sibling label', send(CLASS_7A));
     expect(label[0]).toBe(403);
-    expect(await answer('sibling grant', send(CLASS_7A))).toEqual(label);
-    expect(await answer('sibling grant', send(unknown))).toEqual(label);
+    await expect(
+      denialsDuring(() => answer('sibling grant', send(CLASS_7A))),
+    ).resolves.toEqual({ result: label, denials: 1 });
+    await expect(
+      denialsDuring(() => answer('sibling grant', send(unknown))),
+    ).resolves.toEqual({ result: label, denials: 1 });
   });
 
   it.each([
@@ -332,8 +337,12 @@ describe('LMS quiz authoring routes answer every outsider alike', () => {
         http[method](`/lms/quizzes/${id}${path}`).send(whole[path]);
       const label = await answer('sibling label', send(quizId), rows);
       expect(label[0]).toBe(404);
-      expect(await answer('sibling grant', send(quizId), rows)).toEqual(label);
-      expect(await answer('sibling grant', send(unknown), rows)).toEqual(label);
+      await expect(
+        denialsDuring(() => answer('sibling grant', send(quizId), rows)),
+      ).resolves.toEqual({ result: label, denials: 1 });
+      await expect(
+        denialsDuring(() => answer('sibling grant', send(unknown), rows)),
+      ).resolves.toEqual({ result: label, denials: 1 });
     },
   );
 });

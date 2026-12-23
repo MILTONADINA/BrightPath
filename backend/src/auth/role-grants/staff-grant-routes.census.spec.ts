@@ -4,10 +4,17 @@ import {
   LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY,
   LmsAssignmentModelCapabilityGuard,
 } from '../../lms/lms-assignment-model-capability.guard';
-import { STAFF_ROUTE_SCHOOLS, type PathSchool } from './staff-route-schools';
+import {
+  namedSchool,
+  pathSchool,
+  STAFF_ROUTE_SCHOOLS,
+  type PathSchool,
+} from './staff-route-schools';
+import { schoolNotFound } from '../authorization-snapshot.helper';
 import { RolesGuard } from '../roles.guard';
 import {
   declaredStaffGrantRoutes,
+  membershipLookupProblems,
   STAFF_GRANT_ROUTES,
   type DeclaredRoute,
 } from './staff-grant-routes.census';
@@ -64,5 +71,25 @@ describe('FR-073 the staff grant admission census', () => {
         Reflect.getMetadata(LMS_ASSIGNMENT_MODEL_CAPABILITY_KEY, route.handler),
       ).toBe(listed.capability);
     }
+  });
+
+  it('a membership route proves membership of the school its path names', () => {
+    expect(membershipLookupProblems(declared, STAFF_GRANT_ROUTES)).toEqual([]);
+    // Planted: an entry of the membership kind with any other lookup is red.
+    const binding = 'GET /api/v1/x/schools/:schoolId/things';
+    const table = {
+      [binding]: { checkedBy: 'membership' as const, refuse: schoolNotFound },
+    };
+    const broken = [namedSchool, pathSchool('campusId')];
+    for (const school of broken)
+      expect(membershipLookupProblems([{ binding, school }], table)).toEqual([
+        binding,
+      ]);
+    expect(
+      membershipLookupProblems(
+        [{ binding, school: pathSchool('schoolId') }],
+        table,
+      ),
+    ).toEqual([]);
   });
 });

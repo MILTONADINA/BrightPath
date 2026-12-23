@@ -7,6 +7,7 @@ import {
   CanActivate,
   ExecutionContext,
   INestApplication,
+  Logger,
   ValidationPipe,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -135,6 +136,19 @@ export function grantTables(
       })),
     ),
   };
+}
+
+/** The denial lines written while `act` runs (feature 06: one per refusal). */
+export async function denialsDuring<T>(
+  act: () => Promise<T>,
+): Promise<{ result: T; denials: number }> {
+  const warn = jest.spyOn(Logger.prototype, 'warn');
+  const result = await act();
+  const denials = warn.mock.calls.filter((call) =>
+    String(call[0]).includes('"event":"authz_denied"'),
+  ).length;
+  warn.mockRestore();
+  return { result, denials };
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   STAFF_GRANT_ROUTE,
   type StaffGrantDeclaration,
 } from './staff-grant-route';
+import type { PathSchool } from './staff-route-schools';
 
 /** What decides the act once the role gate admits on the staff grant. */
 export type StaffGrantRouteCheck = {
@@ -115,4 +116,22 @@ export function declaredStaffGrantRoutes(): DeclaredRoute[] {
       return declared ? [{ ...route, ...declared }] : [];
     },
   );
+}
+
+/**
+ * A membership route proves membership of the school in its own path, so its
+ * lookup must be `pathSchool` of a parameter the path carries. Answers the
+ * bindings that break that.
+ */
+export function membershipLookupProblems(
+  routes: readonly Pick<DeclaredRoute, 'binding' | 'school'>[],
+  table: Readonly<Record<string, StaffGrantRouteCheck>>,
+): string[] {
+  return routes
+    .filter((route) => table[route.binding]?.checkedBy === 'membership')
+    .filter((route) => {
+      const { pathParam } = route.school as Partial<PathSchool>;
+      return !pathParam || !route.binding.includes(`/:${pathParam}`);
+    })
+    .map((route) => route.binding);
 }

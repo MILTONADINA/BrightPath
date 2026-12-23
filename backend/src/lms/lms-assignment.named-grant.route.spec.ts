@@ -18,6 +18,7 @@ import {
   staffGrant,
   TEACHER,
   TENANT,
+  denialsDuring,
 } from './lms-named-grant.spec-helper';
 
 const EXTEND = 'lms.assignment.extend';
@@ -193,8 +194,12 @@ describe('LMS assignment staff routes answer every outsider alike', () => {
       };
       const label = await answer([], [siblingLabel], ASSIGNMENT);
       expect(label[0]).toBe(403);
-      expect(await answer([siblingGrant()], [], ASSIGNMENT)).toEqual(label);
-      expect(await answer([siblingGrant()], [], unknown)).toEqual(label);
+      await expect(
+        denialsDuring(() => answer([siblingGrant()], [], ASSIGNMENT)),
+      ).resolves.toEqual({ result: label, denials: 1 });
+      await expect(
+        denialsDuring(() => answer([siblingGrant()], [], unknown)),
+      ).resolves.toEqual({ result: label, denials: 1 });
     },
   );
 });

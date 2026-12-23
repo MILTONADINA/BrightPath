@@ -21,6 +21,7 @@ import {
   type Signed,
   staffGrant,
   withPrincipalReads,
+  denialsDuring,
 } from '../lms/lms-named-grant.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { LmsQuizJourneyModule } from './lms-quiz-journey.module';
@@ -240,8 +241,12 @@ describe('LMS quiz staff routes answer every outsider alike', () => {
       };
       const label = await answer([], [siblingLabel], SCHOOL);
       expect(label[0]).toBe(404);
-      expect(await answer([siblingGrant], [], SCHOOL)).toEqual(label);
-      expect(await answer([siblingGrant], [], unknownSchool)).toEqual(label);
+      await expect(
+        denialsDuring(() => answer([siblingGrant], [], SCHOOL)),
+      ).resolves.toEqual({ result: label, denials: 1 });
+      await expect(
+        denialsDuring(() => answer([siblingGrant], [], unknownSchool)),
+      ).resolves.toEqual({ result: label, denials: 1 });
     },
   );
 });

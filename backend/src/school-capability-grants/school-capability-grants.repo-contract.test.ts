@@ -568,6 +568,7 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
           created_by: w.admin,
         },
         new Date(),
+        () => true,
       ),
     );
     // Feature 30 FR-017 preserves the row; it is not held while not staff.
@@ -646,6 +647,7 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
           created_by: w.admin,
         },
         new Date(),
+        () => true,
       ),
     );
     await expect(holds(w, w.a, READ, w.staff)).resolves.toBe(false);

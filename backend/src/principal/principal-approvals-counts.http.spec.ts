@@ -62,7 +62,7 @@ describe('AC5 the unavailable figures reach the wire as null', () => {
     app = module.createNestApplication({ logger: false });
     app.setGlobalPrefix('api/v1');
     await app.init();
-    server = app.getHttpServer() as Server;
+    server = app.getHttpServer();
   });
 
   afterAll(async () => {

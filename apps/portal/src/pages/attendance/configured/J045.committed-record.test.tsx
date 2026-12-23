@@ -5,9 +5,10 @@
 import { API_OPERATIONS } from '@brightpath/shared/api';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
+import { resolve } from 'node:path';
 
 vi.mock('@/lib/api/backend-api-client', async () => {
   const { default: client } = await import('axios');
@@ -24,8 +25,10 @@ vi.mock('@/hooks/useUnsavedInputGuard', () => ({
 const admission = vi.hoisted(() => ({ admitted: new Set<string>() }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: (id: string) => admission.admitted.has(id),
+  useCapabilityProjection: () => ({ status: 'ready', admitted: admission.admitted, fetchedAtMs: Date.now() }),
 }));
 import { backendApi } from '@/lib/api/backendApi';
+import { routeCapabilities } from '@/tests/portal-navigation/screen-operations.mjs';
 import ConfiguredSessionMark from '../ConfiguredSessionMark';
 import { CommittedRegister } from './CommittedRegister';
 
@@ -115,11 +118,24 @@ describe('J045 committed attendance record', () => {
     expect(reads()).toHaveLength(1);
   });
 
-  it('makes no call on the projection capability alone: the catalogue does not bind the read to it', () => {
+  it('reads on the projection capability alone, which the route also accepts, and offers no correction', async () => {
     admission.admitted = new Set([PROJECTION]);
     render(<CommittedRegister sessionId={sessionId} />);
-    expect(section()).toHaveTextContent('The committed record is not available to you.');
-    expect(requests).toEqual([]);
+    expect(await screen.findByText('Marks committed: 37')).toBeInTheDocument();
+    expect(reads()).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Correct with reason' })).toBeNull();
+  });
+
+  const accepted = routeCapabilities(resolve(process.cwd(), '../..'))('AttendanceCommitReadController_committed') ?? [];
+
+  it('is compared with a route that accepts the two capabilities', () => {
+    expect([...accepted].sort()).toEqual([CORRECT, PROJECTION]);
+  });
+
+  it.each(accepted)('reads under %s, as the backend route decorator accepts it', async (capability) => {
+    admission.admitted = new Set([capability]);
+    render(<CommittedRegister sessionId={sessionId} />);
+    expect(await screen.findByText('Marks committed: 37')).toBeInTheDocument();
   });
 
   it('shows an empty state when no record is committed', async () => {
@@ -235,5 +251,135 @@ describe('J045 who committed the record', () => {
 
   it('says not provided when the read has no committed_by field', async () => {
     expect(await shown()).toHaveTextContent('Committed by: not provided by this record');
+  });
+});
+
+describe('J045 each committed mark names its learner and carries its history', () => {
+  const learnerB = '33333333-3333-4333-8333-333333333333';
+  const version = (version_no: number, status: string) => ({ version_no, status, recorded_at: '2026-12-22T08:05:00Z' });
+  const mark = (learner_id: string, ...statuses: string[]) => ({
+    learner_id, committed_status: statuses[0], current_status: statuses[statuses.length - 1],
+    version_no: statuses.length, versions: statuses.map((status, i) => version(i + 1, status)),
+  });
+  /** What the second learner's history holds now, as the server would answer. */
+  let secondHistory: string[];
+  let posts: unknown[];
+  let failReread: boolean;
+
+  beforeEach(() => {
+    secondHistory = ['ABSENT'];
+    posts = [];
+    failReread = false;
+    backendApi.defaults.adapter = async (config) => {
+      requests.push(config);
+      const reply = (data: unknown) => ({ data, status: 200, statusText: 'OK', headers: {}, config });
+      const url = config.url ?? '';
+      if (url.endsWith('/corrections')) {
+        posts.push(JSON.parse(String(config.data)));
+        secondHistory = [...secondHistory, 'EXCUSED'];
+        return reply({ commit_id: record.commit_id, learner_id: learnerB, version_no: 2, status: 'EXCUSED' });
+      }
+      if (url.endsWith('/roster')) {
+        return reply(page([{ learner_id: learner, status: 'PRESENT' }, { learner_id: learnerB, status: 'ABSENT' }]));
+      }
+      if (url.endsWith('/commit')) {
+        if (failReread && posts.length > 0) refuse(config, 500, 'INTERNAL', 'The record read failed');
+        return reply({ ...record, entry_count: 2, marks: { ...record.marks, data: [mark(learner, 'PRESENT'), mark(learnerB, ...secondHistory)] } });
+      }
+      return reply(answer(config));
+    };
+  });
+
+  // An open dialog hides the page behind it from role queries, so these look through that.
+  const recordSection = () => screen.getByRole('region', { name: 'Committed record', hidden: true });
+  const items = () => within(recordSection()).getAllByRole('listitem', { hidden: true });
+
+  async function openSession() {
+    render(<MemoryRouter initialEntries={[`/?cohort=${cohort}`]}><ConfiguredSessionMark /></MemoryRouter>);
+    fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Session' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'morning' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open session' }));
+    await screen.findByText('Marks committed: 2');
+  }
+
+  async function correctSecond() {
+    const user = userEvent.setup();
+    await user.click(within(items()[1]).getByRole('button', { name: 'Correct with reason' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Reason for correction/ }), {
+      target: { value: 'Note from the guardian' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+    await within(dialog).findByTestId('correction-committed');
+    return dialog;
+  }
+
+  it('labels each committed mark as the session roster labels that learner', async () => {
+    await openSession();
+    const roster = screen.getByRole('list', { name: 'Session roster' });
+    expect(within(roster).getByText('Learner 1 (22222222)')).toBeInTheDocument();
+    expect(within(roster).getByText('Learner 2 (33333333)')).toBeInTheDocument();
+    expect(items()[0]).toHaveTextContent('Learner 1 (22222222)');
+    expect(items()[1]).toHaveTextContent('Learner 2 (33333333)');
+    expect(section()).not.toHaveTextContent('Learner on this register');
+  });
+
+  it('names the learner in the correction dialog of that learner and posts that learner', async () => {
+    await openSession();
+    const dialog = await correctSecond();
+    expect(dialog).toHaveAccessibleName('Correct attendance mark for Learner 2 (33333333)');
+    expect(dialog).not.toHaveTextContent('Learner on this register');
+    expect(posts).toEqual([expect.objectContaining({ learner_id: learnerB })]);
+  });
+
+  it('still tells the learners apart when no roster is given', async () => {
+    render(<CommittedRegister sessionId={sessionId} />);
+    await screen.findByText('Marks committed: 2');
+    expect(items()[0]).toHaveTextContent('Learner (22222222)');
+    expect(items()[1]).toHaveTextContent('Learner (33333333)');
+    expect(section()).not.toHaveTextContent('Learner on this register');
+  });
+
+  it('shows each history inside the row of its own learner', async () => {
+    await openSession();
+    expect(items()[0]).toHaveTextContent('Mark history: PRESENT, version 1');
+    expect(items()[1]).toHaveTextContent('Mark history: ABSENT, version 1');
+    expect(items()[0]).not.toHaveTextContent('ABSENT');
+  });
+
+  it('reads the record again after a saved correction so the history has the new version', async () => {
+    await openSession();
+    const dialog = await correctSecond();
+    await waitFor(() => expect(items()[1]).toHaveTextContent('Mark history: ABSENT, version 1 → EXCUSED, version 2'));
+    expect(items()[1]).toHaveTextContent('Excused, version 2');
+    expect(reads()).toHaveLength(2);
+    // The same dialog is still on screen: the rows were not torn down by the second read.
+    expect(within(dialog).getByTestId('correction-committed')).toBeInTheDocument();
+  });
+
+  it('keeps the rows and offers the read again when the second read fails', async () => {
+    failReread = true;
+    await openSession();
+    await correctSecond();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    const alert = await within(recordSection()).findByRole('alert', { hidden: true });
+    expect(alert).toHaveTextContent('Could not load. Try again.');
+    expect(items()[1]).toHaveTextContent('Excused, version 2');
+    failReread = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Read the committed record again', hidden: true }));
+    await waitFor(() => expect(items()[1]).toHaveTextContent('ABSENT, version 1 → EXCUSED, version 2'));
+    expect(within(recordSection()).queryByRole('alert', { hidden: true })).toBeNull();
+  });
+
+  it('shows a later version written elsewhere and corrects from it', async () => {
+    await openSession();
+    // Another person appended version 2 while this one was on screen; the read after this correction sees both.
+    secondHistory = ['ABSENT', 'PRESENT'];
+    await correctSecond();
+    await waitFor(() => expect(items()[1]).toHaveTextContent('Excused, version 3'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(within(items()[1]).getByRole('button', { name: 'Correct with reason' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('version 3');
   });
 });

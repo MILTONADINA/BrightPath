@@ -18,13 +18,14 @@ const h = vi.hoisted(() => {
     admitted: [] as string[], answer: 'ready' as 'ready' | 'pending' | 'fail' | 'no-authority',
   };
   const refresh = vi.fn(async () => undefined);
+  const logged = vi.fn(async (..._call: string[]) => undefined);
   const page = (name: string) => ({ default: () => { state.mounted.push(name); return <p>screen {name}</p>; } });
   const fixtures = <T extends Record<string, { operations: Readonly<Record<string, string | null>> }>>(all: T): T =>
     Object.fromEntries(Object.entries(all).map(([href, d]) => [href, {
       ...d,
       operations: Object.fromEntries(Object.entries(d.operations).map(([name, r]) => [name, r ?? `FX:${name}`])),
     }])) as T;
-  return { state, refresh, page, fixtures };
+  return { state, refresh, logged, page, fixtures };
 });
 
 vi.mock('@/components/navigation/capability-projection/teacherDeclarations.teaching', async (original) => {
@@ -57,7 +58,7 @@ vi.mock('@/hooks/useOnboardingStatus', () => ({
 }));
 vi.mock('@/lib/auth/password-change-response-guard', () => ({ subscribeToForcedPasswordChange: () => () => undefined }));
 vi.mock('@/lib/api/profile', () => ({ fetchPasswordChangeStatus: async () => ({ must_change_password: false }) }));
-vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: async () => undefined }));
+vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: h.logged }));
 vi.mock('@/lib/api/backend-api-client', () => ({
   backendApi: {
     get: (url: string) => {
@@ -100,6 +101,7 @@ import { __resetProjectionStoreForTests } from '@/components/navigation/capabili
 import { TeacherEntryGate } from '@/components/navigation/capability-projection/TeacherEntryGate';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { useSessionManager } from '@/contexts/useSessionManager';
+import { ROLE_CAPABILITIES } from '../../../../../backend/src/auth/role-grants/first-school-role.catalogue';
 
 function Table() {
   return useRoutes([...teacherRoutes, ...sharedRoutes]);
@@ -149,6 +151,7 @@ afterEach(() => {
   vi.stubEnv('MODE', 'test');
   __resetProjectionStoreForTests();
   h.refresh.mockClear();
+  h.logged.mockClear();
   Object.assign(h.state, { roles: [], profile: null, loading: false, mounted: [], requests: [], admitted: [], answer: 'ready' });
 });
 
@@ -364,5 +367,64 @@ describe('AC2: the role label neither opens nor closes a gated route, through Pr
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
     expect(address()).not.toBe('/students');
     expect(h.state.mounted).not.toContain('Students');
+  });
+});
+
+/** The markable-classes read has no requirement yet; everything else is what the role really holds. */
+const MARKABLE = fx('AttendanceMarkableClassesController_findMarkableClasses');
+const holding = (...without: string[]) => [
+  ...ROLE_CAPABILITIES.teacher.filter((capability) => !without.includes(capability)), ...MARKABLE,
+];
+
+describe('AC2: the capabilities the teacher role really holds open the configured marking screen', () => {
+  const PATHS = ['/teacher/attendance/configured', '/attendance/configured/mark'];
+
+  it('is a role that holds the policy read\'s other capability and not the catalogue requirement', () => {
+    expect(ROLE_CAPABILITIES.teacher).toContain('BP-ATTENDANCE-PROJECTION-001');
+    expect(ROLE_CAPABILITIES.teacher).not.toContain('BP-ATTENDANCE-POLICY-001');
+  });
+
+  it.each(PATHS)('%s mounts for a teacher', async (path) => {
+    as('teacher');
+    h.state.admitted = holding();
+    openInApp(path);
+    expect(await screen.findByText('screen ConfiguredSessionMark')).toBeTruthy();
+    expect(address()).toBe(path);
+  });
+
+  it.each(PATHS)('%s stays closed without either capability the policy read accepts', async (path) => {
+    as('teacher');
+    h.state.admitted = holding('BP-ATTENDANCE-PROJECTION-001');
+    openInApp(path);
+    expect(await notAvailable()).toBeTruthy();
+    expect(h.state.mounted).toEqual([]);
+  });
+});
+
+describe('CLAUDE.md rule 8: a refusal by the gate is recorded', () => {
+  const recorded = (path: string) => (path === '/teacher/grade-entry/a1' ? '/teacher/grade-entry/:assessmentId' : path);
+
+  it.each(GATED)('%s records one refusal, with the route address and no record id', async (path, _name, role) => {
+    as(role);
+    openInApp(path);
+    await notAvailable();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(h.logged.mock.calls).toEqual([['u1', recorded(path), 'route_access']]);
+  });
+
+  it('records nothing for a visit the projection admits', async () => {
+    as('teacher');
+    h.state.admitted = ['BP-GRADE-DRAFT-001'];
+    openInApp('/grades/class-entry');
+    await screen.findByText('screen ClassGradeEntry');
+    expect(h.logged).not.toHaveBeenCalled();
+  });
+
+  it.each(['pending', 'fail', 'no-authority'] as const)('records nothing while admission is unknown (%s)', async (answer) => {
+    as('teacher');
+    h.state.answer = answer;
+    openInApp('/grades/class-entry');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(h.logged).not.toHaveBeenCalled();
   });
 });

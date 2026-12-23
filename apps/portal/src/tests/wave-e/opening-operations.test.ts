@@ -10,7 +10,7 @@ import {
   TEACHER_NAV_DECLARATIONS,
   entryAdmitted,
 } from '@/components/navigation/capability-projection/teacherEntries';
-import { screenOperations } from '../portal-navigation/screen-operations.mjs';
+import { routeCapabilities, screenOperations } from '../portal-navigation/screen-operations.mjs';
 
 const ROOT = resolve(process.cwd(), '../..');
 
@@ -52,4 +52,25 @@ describe('opening operations', () => {
     expect(entryAdmitted('/grades/class-entry', new Set())).toBe(false);
     expect(entryAdmitted('/grades/class-entry', new Set(['BP-GRADE-DRAFT-001']))).toBe(true);
   });
+
+  it('names, for each catalogued opening operation, the other capabilities its route accepts', () => {
+    const accepted = routeCapabilities(ROOT);
+    const expected: Record<string, string[]> = {};
+    const declared: Record<string, string[]> = {};
+    for (const [href, declaration] of rows()) {
+      for (const name of declaration.opens) {
+        const requirement = declaration.operations[name];
+        if (typeof requirement !== 'string') continue;
+        const others = (accepted(name) ?? []).filter((capability) => capability !== requirement);
+        if (others.length > 0) expected[`${href} ${name}`] = others;
+      }
+      for (const [name, others] of Object.entries(declaration.alternatives ?? {})) {
+        declared[`${href} ${name}`] = [...others];
+      }
+    }
+    expect(expected).toEqual({
+      '/teacher/attendance/configured AttendancePolicyController_current': ['BP-ATTENDANCE-PROJECTION-001'],
+    });
+    expect(declared).toEqual(expected);
+  }, 60_000);
 });

@@ -8,7 +8,7 @@
  * Every branch of a followed hook or function counts: these are the calls the
  * screen's handlers can make, not an observed request log.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { SourceGraph } from '../../../../../scripts/check-portal-release-calls.mjs';
@@ -193,5 +193,49 @@ export function catalogueRequirements(root) {
       return method === operation.method && canonical(path) === canonical(operation.path);
     });
     return entry && !entry.deny_only ? entry.requirement_id : null;
+  };
+}
+
+/** Capability lists of every `@SchoolCapability` controller method (class level when the method has none). */
+function declaredCapabilities(root) {
+  const methods = new Map();
+  const listed = (node) => {
+    for (const decorator of ts.getDecorators(node) ?? []) {
+      const call = decorator.expression;
+      if (!ts.isCallExpression(call) || call.expression.getText() !== 'SchoolCapability') continue;
+      // A list built from a constant is not read here; asking about that route is refused.
+      const spread = call.arguments.find((a) => !ts.isStringLiteral(a));
+      return spread ? { unreadable: spread.getText() } : call.arguments.map((a) => a.text);
+    }
+    return null;
+  };
+  const parse = (file) => {
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    for (const statement of source.statements) {
+      if (!ts.isClassDeclaration(statement) || !statement.name) continue;
+      for (const member of statement.members) {
+        if (!ts.isMethodDeclaration(member)) continue;
+        methods.set(`${statement.name.text}_${member.name.getText()}`, listed(member) ?? listed(statement));
+      }
+    }
+  };
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = resolve(dir, entry.name);
+      if (entry.isDirectory()) visit(path);
+      else if (/\.controller[\w.-]*\.ts$/.test(entry.name) && !/\.(spec|test)[\w.-]*\.ts$/.test(entry.name)) parse(path);
+    }
+  };
+  visit(resolve(root, 'backend/src'));
+  return methods;
+}
+
+/** The capabilities the route of a published operation accepts (any one suffices), or null when it names none. */
+export function routeCapabilities(root) {
+  const methods = declaredCapabilities(root);
+  return (name) => {
+    const found = methods.get(name) ?? null;
+    if (found && !Array.isArray(found)) throw new Error(`UNREADABLE_CAPABILITY ${name} ${found.unreadable}`);
+    return found;
   };
 }

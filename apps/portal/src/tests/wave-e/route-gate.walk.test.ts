@@ -7,6 +7,8 @@
 import { isValidElement, lazy, type ComponentType, type ReactNode } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 vi.mock('@/utils/lazyWithRetry', () => ({
   lazyWithRetry: (load: () => Promise<{ default: ComponentType }>) => lazy(load),
@@ -35,7 +37,7 @@ import { getPublicRoutes } from '@/routes/public.routes';
 import { RBACRouteWrapper } from '@/routes/route-utils';
 import { RoleBasedLayout } from '@/routes/route-helpers';
 import { TeacherEntryGate } from '@/components/navigation/capability-projection/TeacherEntryGate';
-import { gateDecidesAccess, ROUTE_DECLARATIONS } from '@/components/navigation/capability-projection/teacherEntries';
+import { entryAdmitted, gateDecidesAccess, ROUTE_DECLARATIONS } from '@/components/navigation/capability-projection/teacherEntries';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -123,6 +125,24 @@ describe('route table walk', () => {
     for (const path of ['/students/roster-batch', '/grades', '/teacher/grade-entry/a1/extra', '/dashboard']) {
       expect(gateDecidesAccess(path), path).toBe(false);
     }
+  });
+
+  /** A screen the gate closes is one a reader of the wave's report has to know about. */
+  it('names, in the wave E report, every built address the gate holds closed even with every requirement admitted', () => {
+    vi.stubEnv('MODE', 'production');
+    const catalogued = new Set(Object.values(ROUTE_DECLARATIONS)
+      .flatMap((declaration) => Object.values(declaration.operations))
+      .filter((requirement): requirement is string => requirement !== null));
+    const closed = [...new Set(mounts
+      .filter((m) => m.entry && m.path.startsWith('/') && portalRouteInBuild(m.path) && !entryAdmitted(m.entry, catalogued))
+      .map((m) => m.path))].sort();
+    const report = JSON.parse(readFileSync(resolve(process.cwd(), '../../docs/evidence/b86-wave-e-r2-report.json'), 'utf8')) as {
+      out_of_lane_needs: string[]; screens_still_withheld: { screen: string }[];
+    };
+    const named = new Set([...report.screens_still_withheld.map((s) => s.screen), ...report.out_of_lane_needs]
+      .flatMap((line) => line.match(/\/[A-Za-z0-9:_/-]+/g) ?? []));
+    expect(closed).toContain('/attendance/configured/mark');
+    expect(closed.filter((path) => !named.has(path))).toEqual([]);
   });
 
   it('exempts nothing in a non-release build', () => {

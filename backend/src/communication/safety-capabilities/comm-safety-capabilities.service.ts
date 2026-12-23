@@ -12,10 +12,12 @@ import {
 } from '../emergency/comm-emergency-admission';
 import {
   answerCommGrant,
+  answerEmergencyAdmission,
   type AuthorityAnswer,
 } from './comm-safety-capability-answer.helper';
 import {
   COMM_SAFETY_CAPABILITIES,
+  EMERGENCY_SAFETY_CAPABILITIES,
   TENANT_WIDE_SAFETY_CAPABILITIES,
   type CommSafetyCapabilitiesResponseDto,
   type CommSafetyCapability,
@@ -90,22 +92,36 @@ export class CommSafetyCapabilitiesService {
     return found.id;
   }
 
-  private answer(
+  private async answer(
     tenantId: string,
     actorId: string,
     school: string | null,
     capability: CommSafetyCapability,
   ): Promise<AuthorityAnswer> {
-    const tenantWide = TENANT_WIDE.has(capability);
+    const request = { tenantId, actorId, capability };
+    if (TENANT_WIDE.has(capability)) {
+      return answerCommGrant(this.grants, {
+        ...request,
+        organizationId: null,
+      });
+    }
     // A school-scoped question with no school to ask at has no answer.
-    if (!tenantWide && school === null) {
-      return Promise.resolve('undetermined');
+    if (school === null) return 'undetermined';
+    // The operation's own order: release admission, then the grant.
+    const operation = EMERGENCY_SAFETY_CAPABILITIES.find(
+      (emergency) => emergency === capability,
+    );
+    if (operation) {
+      const admitted = await answerEmergencyAdmission(this.admission, {
+        tenantId,
+        organizationId: school,
+        operation,
+      });
+      if (admitted !== 'held') return admitted;
     }
     return answerCommGrant(this.grants, {
-      tenantId,
-      organizationId: tenantWide ? null : school,
-      actorId,
-      capability,
+      ...request,
+      organizationId: school,
     });
   }
 }

@@ -88,11 +88,12 @@ export function schoolTable() {
     organizations: {
       findFirst: jest.fn((args: { where: Record<string, string> }) =>
         Promise.resolve(
-          SCHOOL_ROWS.find((row) =>
-            Object.entries(args.where).every(
-              ([key, value]) => row[key as keyof typeof row] === value,
-            ),
-          ) ?? null,
+          SCHOOL_ROWS.find((row) => {
+            const columns = new Map(Object.entries(row));
+            return Object.entries(args.where).every(
+              ([key, value]) => columns.get(key) === value,
+            );
+          }) ?? null,
         ),
       ),
     },

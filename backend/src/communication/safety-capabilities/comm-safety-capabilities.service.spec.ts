@@ -2,7 +2,10 @@ import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DomainException } from '../../common/errors/domain.exception';
 import { PrismaService } from '../../prisma/prisma.service';
-import { COMM_EMERGENCY_ADMISSION } from '../emergency/comm-emergency-admission';
+import {
+  COMM_EMERGENCY_ADMISSION,
+  EmergencyWorkflowNotAdmitted,
+} from '../emergency/comm-emergency-admission';
 import { COMM_CAPABILITY_GRANTS } from '../outbox/comm-capability-grants';
 import { CommSafetyCapabilitiesService } from './comm-safety-capabilities.service';
 import {
@@ -63,7 +66,7 @@ async function build() {
 }
 
 const scopeOf = (capability: (typeof ALL)[number]) =>
-  (TENANT_WIDE as readonly string[]).includes(capability) ? null : SCHOOL;
+  TENANT_WIDE.some((tenantWide) => tenantWide === capability) ? null : SCHOOL;
 
 /** No school capability was asked, and nothing was asked at a school. */
 function expectOnlyTenantWideAsked(grants: FakeGrants): void {
@@ -225,6 +228,105 @@ describe('FR-027 communication safety capability projection', () => {
         undetermined: AT_SCHOOL,
       });
       expectOnlyTenantWideAsked(grants);
+    });
+  });
+
+  describe('AC8 emergency release admission comes first', () => {
+    const EMERGENCY = AT_SCHOOL.filter(
+      (c) => c !== 'communication.outbox.read',
+    );
+
+    function grantEverything(grants: FakeGrants): void {
+      for (const capability of ALL) {
+        grants.grant(capability, scopeOf(capability));
+      }
+    }
+
+    it('FR-027 AC8 a granted but unadmitted emergency operation is not published and its grant is not asked', async () => {
+      const { service, grants, admission } = await build();
+      grantEverything(grants);
+      admission.admitted = false;
+      await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
+        capabilities: [...TENANT_WIDE, 'communication.outbox.read'],
+        undetermined: [],
+      });
+      expect(
+        grants.asked.filter((r) => r.capability.includes('.emergency.')),
+      ).toEqual([]);
+    });
+
+    it('FR-027 AC8 asks admission for each emergency operation at the caller’s tenant and named school', async () => {
+      const { service, admission } = await build();
+      // Nothing admitted, so each operation is asked exactly once.
+      admission.admitted = false;
+      await service.read(TENANT, ACTOR, SCHOOL);
+      expect(admission.asked).toEqual(
+        EMERGENCY.map((operation) => ({
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          operation,
+        })),
+      );
+    });
+
+    it('FR-027 AC8 an admission source that fails leaves every emergency capability undetermined and grants none', async () => {
+      const { service, grants, admission } = await build();
+      grantEverything(grants);
+      admission.failing = true;
+      await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
+        capabilities: [...TENANT_WIDE, 'communication.outbox.read'],
+        undetermined: EMERGENCY,
+      });
+    });
+
+    it('FR-027 AC8 admission withdrawn during the read is not published', async () => {
+      const { service, grants, admission } = await build();
+      grants.grant('communication.emergency.close', SCHOOL);
+      let answers = 0;
+      jest
+        .spyOn(admission, 'isAdmitted')
+        .mockImplementation((r) =>
+          Promise.resolve(
+            r.operation === 'communication.emergency.close' && ++answers === 1,
+          ),
+        );
+      await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
+        capabilities: [],
+        undetermined: [],
+      });
+    });
+
+    it('FR-027 AC8 admission that fails on the confirming call is undetermined, not granted', async () => {
+      const { service, grants, admission } = await build();
+      grants.grant('communication.emergency.close', SCHOOL);
+      let answers = 0;
+      jest.spyOn(admission, 'isAdmitted').mockImplementation((r) => {
+        if (r.operation !== 'communication.emergency.close') {
+          return Promise.resolve(false);
+        }
+        return ++answers === 1
+          ? Promise.resolve(true)
+          : Promise.reject(new Error('release authority unavailable'));
+      });
+      await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
+        capabilities: [],
+        undetermined: ['communication.emergency.close'],
+      });
+    });
+
+    it('FR-027 AC8 the shipped default admission publishes no emergency capability and logs no denial', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn');
+      const { service, grants, admission } = await build();
+      grantEverything(grants);
+      const shipped = new EmergencyWorkflowNotAdmitted();
+      jest
+        .spyOn(admission, 'isAdmitted')
+        .mockImplementation(() => shipped.isAdmitted());
+      await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
+        capabilities: [...TENANT_WIDE, 'communication.outbox.read'],
+        undetermined: [],
+      });
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 

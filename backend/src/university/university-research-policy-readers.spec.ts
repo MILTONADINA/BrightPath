@@ -14,6 +14,24 @@ import {
   buildTertiaryPrisma,
   type Row,
 } from './university-tertiary-prisma.spec-helper';
+import {
+  gatedRouteAnswers,
+  refusedByOmission,
+} from '../boarding/release-gate.spec-helper';
+import {
+  ids,
+  lifecycleDatabase,
+} from './university-lifecycles-http.spec-helper';
+import { UniversityLifecyclesModule } from './university-lifecycles.module';
+import { universityTestRequest } from './university-test-context.spec-helper';
+import { UniversityResearchPoliciesController } from './university-research-policies.controller';
+
+// The BFF cookie intake is outside this spec: one test header stands in for it.
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: (request: {
+    headers: Record<string, string | undefined>;
+  }) => request.headers['x-test-channel'] === 'bff',
+}));
 
 const now = new Date('2030-06-01T00:00:00Z');
 const start = new Date('2030-01-01T00:00:00Z');
@@ -209,4 +227,26 @@ describe('capstone rule reader', () => {
       code: 'CAPSTONE_STEP_PENDING',
     });
   });
+});
+
+it('a signed manifest admits each research policy route it lists and refuses the one it omits', async () => {
+  const answers = await gatedRouteAnswers({
+    imports: [UniversityLifecyclesModule],
+    controllers: [UniversityResearchPoliciesController],
+    prisma: lifecycleDatabase().prisma,
+    tenantId: ids.tenant,
+    schoolId: ids.school,
+    subjectId: ids.publisher,
+    principal: () =>
+      universityTestRequest(ids.tenant, ids.publisher, 'admin', ids.school),
+    path: (template) =>
+      template.replace(':family', 'workload').replace(':id', ids.programme),
+  });
+  expect(answers.bindings).toHaveLength(5);
+  // Listed: past both gate stages and into the handler's own validation.
+  for (const listed of answers.listed) {
+    expect(listed).toMatchObject({ refused: [], reached: 1 });
+    expect(listed.status).not.toBe(503);
+  }
+  expect(answers.omitted).toEqual(refusedByOmission(answers.bindings));
 });

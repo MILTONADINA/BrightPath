@@ -1,0 +1,286 @@
+{
+  "verdict": "PARTIAL",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/finance/subscription-mpesa-provider.helper.spec.ts \"F1 keeps an HTTP %s answer unknown even with a provider error body\"; backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a Daraja 5xx or 429 with an error body keeps the claim\"",
+      "failing_line": "F1 keeps an HTTP 500 answer unknown even with a provider error body; Tests: 5 failed, 49 skipped, 4 passed, 58 total",
+      "passing_line": "Tests: 49 skipped, 9 passed, 58 total",
+      "commit": "b99a2f02",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a reservation no provider can take is refused before it is made\", \"a never-claimed reservation is cancelled on a recorded decision\"",
+      "failing_line": "Received: \"Missing expected rejection (notPayable): 100.50\"; Received: \"service.cancelReservation is not a function\"",
+      "passing_line": "money and triggers and RLS suites: Tests: 54 passed, 54 total",
+      "commit": "ed4afd37",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a success for more than is still due is held for reconciliation\", \"recovery after a lost card reply sends nothing once less is due\", \"checkout serves no card secret once less is due\"",
+      "failing_line": "Received: \"Missing expected rejection (stale).\"; Tests: 3 failed, 31 passed, 34 total",
+      "passing_line": "Tests: 57 passed, 57 total",
+      "commit": "c940021d, 9a0c4553",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"an operator retire asks the provider first for a bound prompt\"",
+      "failing_line": "Received: \"Missing expected rejection.\"; Tests: 1 failed, 34 passed, 35 total",
+      "passing_line": "Tests: 58 passed, 58 total",
+      "commit": "223c6f29",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts the six \"F5 ...\" and \"F2 a cancel is refused ...\" sections; backend/src/platform-payments/platform-payment-release.spec.ts \"F5 leaves a given-up attempt alone on reconcile\", \"F5 retires nothing held under another provider account\"",
+      "failing_line": "by mutation: each of the 18 surviving guards removed now fails a test (for example Tests: 1 failed, 40 passed, 41 total)",
+      "passing_line": "replay suites: Tests: 64 passed, 64 total",
+      "commit": "5e0afb37",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a card success after a lost reply was given up is quarantined\"",
+      "failing_line": "Received: \"PLATFORM_PAYMENT_NOT_FOUND\"; Tests: 1 failed, 41 passed, 42 total",
+      "passing_line": "Tests: 42 passed, 42 total",
+      "commit": "d83f2f4e",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Giving a held payment an exit changes a money rule (a prompt is never retired once any money was reported). See needs_decision."
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a completed payment in another currency makes the invoice not payable\"",
+      "failing_line": "Received: \"Missing expected rejection (notPayable).\"",
+      "passing_line": "Tests: 54 passed, 54 total",
+      "commit": "ed4afd37, 9a0c4553",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-separation.spec.ts \"P8-72 INV-MONEY-271 the census refuses %s\" (11 new plants)",
+      "failing_line": "Tests: 11 failed, 5 passed, 16 total",
+      "passing_line": "Tests: 16 passed, 16 total",
+      "commit": "dbfd47df",
+      "why_left": ""
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"reconcile leaves a claim that may still be on its way to send\"",
+      "failing_line": "Received: \"PLATFORM_PAYMENT_NOT_FOUND\"; Tests: 1 failed, 42 passed, 43 total",
+      "passing_line": "Tests: 66 passed, 66 total",
+      "commit": "11c60abf",
+      "why_left": ""
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Both halves concern the settlement round. The card provenance half needs a finance file outside the lane (owner_must_add). The retry half is built in the settlement round."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a reused reservation is read back with the quote it already has\"",
+      "failing_line": "Received: \"h.quotes.find is not a function\"; Tests: 1 failed, 43 passed, 44 total",
+      "passing_line": "Tests: 67 passed, 67 total",
+      "commit": "b4dbe080",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/finance/subscription-mpesa-provider.helper.spec.ts \"F1 keeps an HTTP %s answer unknown even with a provider error body\"; backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a Daraja 5xx or 429 with an error body keeps the claim\"",
+      "red": "F1 keeps an HTTP 500 answer unknown even with a provider error body; Tests: 5 failed, 49 skipped, 4 passed, 58 total",
+      "green": "Tests: 49 skipped, 9 passed, 58 total",
+      "code": "backend/src/finance/subscription-mpesa-provider.helper.ts:250"
+    },
+    {
+      "criterion": "F2",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a reservation no provider can take is refused before it is made\", \"a never-claimed reservation is cancelled on a recorded decision\"",
+      "red": "Received: \"Missing expected rejection (notPayable): 100.50\"; Received: \"service.cancelReservation is not a function\"",
+      "green": "money and triggers and RLS suites: Tests: 54 passed, 54 total",
+      "code": "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql:48"
+    },
+    {
+      "criterion": "F3",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a success for more than is still due is held for reconciliation\", \"recovery after a lost card reply sends nothing once less is due\", \"checkout serves no card secret once less is due\"",
+      "red": "Received: \"Missing expected rejection (stale).\"; Tests: 3 failed, 31 passed, 34 total",
+      "green": "Tests: 57 passed, 57 total",
+      "code": "supabase/migrations/20261223212100_platform_payment_covered_success.sql:15"
+    },
+    {
+      "criterion": "F4",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"an operator retire asks the provider first for a bound prompt\"",
+      "red": "Received: \"Missing expected rejection.\"; Tests: 1 failed, 34 passed, 35 total",
+      "green": "Tests: 58 passed, 58 total",
+      "code": "backend/src/platform-payments/platform-payment-operator.ts:29"
+    },
+    {
+      "criterion": "F5",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts the six \"F5 ...\" and \"F2 a cancel is refused ...\" sections; backend/src/platform-payments/platform-payment-release.spec.ts \"F5 leaves a given-up attempt alone on reconcile\", \"F5 retires nothing held under another provider account\"",
+      "red": "by mutation: each of the 18 surviving guards removed now fails a test (for example Tests: 1 failed, 40 passed, 41 total)",
+      "green": "replay suites: Tests: 64 passed, 64 total",
+      "code": "guards in supabase/migrations/202612230121*..2123* and supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql"
+    },
+    {
+      "criterion": "F6",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a card success after a lost reply was given up is quarantined\"",
+      "red": "Received: \"PLATFORM_PAYMENT_NOT_FOUND\"; Tests: 1 failed, 41 passed, 42 total",
+      "green": "Tests: 42 passed, 42 total",
+      "code": "backend/src/platform-payments/platform-payment-recovery.ts:42 and backend/src/platform-payments/platform-payment-ledger.ts:142"
+    },
+    {
+      "criterion": "F8",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a completed payment in another currency makes the invoice not payable\"",
+      "red": "Received: \"Missing expected rejection (notPayable).\"",
+      "green": "Tests: 54 passed, 54 total",
+      "code": "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql:29"
+    },
+    {
+      "criterion": "F9",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-separation.spec.ts \"P8-72 INV-MONEY-271 the census refuses %s\" (11 new plants)",
+      "red": "Tests: 11 failed, 5 passed, 16 total",
+      "green": "Tests: 16 passed, 16 total",
+      "code": "backend/src/platform-payments/platform-payment-census.spec-helper.ts:17"
+    },
+    {
+      "criterion": "F10",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"reconcile leaves a claim that may still be on its way to send\"",
+      "red": "Received: \"PLATFORM_PAYMENT_NOT_FOUND\"; Tests: 1 failed, 42 passed, 43 total",
+      "green": "Tests: 66 passed, 66 total",
+      "code": "backend/src/platform-payments/platform-payment-recovery.ts:29"
+    },
+    {
+      "criterion": "F12",
+      "clause": "INV-MONEY-271",
+      "test": "backend/src/platform-payments/platform-payment-money.repo-contract.test.ts \"a reused reservation is read back with the quote it already has\"",
+      "red": "Received: \"h.quotes.find is not a function\"; Tests: 1 failed, 43 passed, 44 total",
+      "green": "Tests: 67 passed, 67 total",
+      "code": "backend/src/platform-payments/platform-payment-quotes.ts:73"
+    }
+  ],
+  "needs_decision": [
+    {
+      "item": "F7: exit for a held payment with a review reason",
+      "option_a": "Keep refusing (as built). The school cannot pay that invoice until someone changes stored data.",
+      "option_b": "Operator resolution with actor and evidence, allowed only when a fresh provider query answers a terminal failure and the journal holds no paid report, receipt or differing amount.",
+      "left_as": "option_a"
+    },
+    {
+      "item": "M-Pesa result codes 1, 1037 and 2001 (verifier AC4, decision_for_cto)",
+      "option_a": "Keep them held as unknown (as built).",
+      "option_b": "Treat them as terminal failures that free the reservation. Their meaning was not checked here (no network).",
+      "left_as": "option_a"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/platform-payments/stripe-platform-recovery.spec.ts",
+      "test": "never repeats a create for an intent that has no recorded dispatch",
+      "old": "reconcile right after the claim resolves released never_dispatched",
+      "new": "reconcile right after the claim leaves it pending and unreleased; a minute later it resolves released never_dispatched",
+      "why": "F10"
+    },
+    {
+      "file": "backend/src/platform-payments/platform-payment-money.pglite-runner.mjs",
+      "test": "a claim left before any send is released by reconcile; reconcile never releases an attempt that was dispatched meanwhile",
+      "old": "no clock step between claim and reconcile",
+      "new": "the clock is advanced 60 s first; assertions unchanged, so the release race is still exercised",
+      "why": "F10"
+    }
+  ],
+  "owner_must_add": [
+    {
+      "file": "backend/src/finance/stripe-settlement.queries.ts",
+      "line": 189,
+      "finding": "F11",
+      "change": "assertPlatformStripeSubscriptionProvenance reads process.env.STRIPE_SECRET_KEY. Take the expected livemode from the caller (platform custody mode) as an argument of reconcileStripeSubscriptionInTransaction, so a platform payment is not judged by the school-side key."
+    },
+    {
+      "file": "backend/src/financial/financial-mpesa-initiation.helper.ts",
+      "line": 260,
+      "finding": "F1 sibling (fee collection)",
+      "change": "The 400..499 range treats a 429 as a definitive rejection. Exclude 429 so the prompt stays unknown."
+    },
+    {
+      "file": "backend/src/finance/mpesa-stk-push.helper.ts",
+      "line": 100,
+      "finding": "F1 sibling (fee collection)",
+      "change": "Same: exclude status 429 from the definitive rejection range."
+    }
+  ],
+  "commits": [
+    "64a7e6c2 refactor(platform-payments): move record checks and unbound recovery out of the service",
+    "b99a2f02 fix(payments): keep a Daraja 429 or 5xx prompt answer unknown (F1)",
+    "ed4afd37 fix(platform-payments): refuse uncollectable reservations and allow a recorded cancel (F2, F8)",
+    "837a8248 style(platform-payments): apply prettier to the service",
+    "c940021d fix(platform-payments): hold a success over what is due and send nothing stale (F3)",
+    "223c6f29 fix(platform-payments): ask the provider before an operator retires a bound prompt (F4)",
+    "5e0afb37 test(platform-payments): cover the guards no test could fail on (F5)",
+    "9a0c4553 test(platform-payments): prove each new hold and claim guard can fail",
+    "1d1c8fe8 style(platform-payments): apply prettier to the release spec",
+    "d83f2f4e fix(platform-payments): hold a card success for a given-up attempt that never bound",
+    "11c60abf fix(platform-payments): leave a claim that may still be in flight alone",
+    "b4dbe080 fix(platform-payments): read back the quote a reused reservation already has",
+    "dbfd47df test(platform-payments): close the gaps in the fee and platform boundary census"
+  ],
+  "not_done": [
+    "The settlement round (r12) is not built yet."
+  ],
+  "design_choices": [
+    "F1: every Daraja HTTP 429 and 5xx stays unknown whatever the body says. A stuck claim has the recorded operator exit; a second prompt has no undo.",
+    "F2: an uncollectable amount is refused at reservation; a never-claimed reservation is cancelled with actor and evidence, not by age.",
+    "F3: over-due success is journalled as indeterminate with mismatch over_outstanding (which also labels a late success on a released bound attempt; it folds to quarantined).",
+    "F10: the age floor is 60 s from the journalled claim. Each provider read before the dispatch is limited to 15 s, and a released attempt can never be dispatched.",
+    "F12: a quote is never replaced (append-only); quotes.find reads the one a reused reservation has."
+  ],
+  "sibling_sweep": [
+    "F1: two fee-collection STK paths treat 429 as rejected (owner_must_add). Card side: a Stripe 429 invalid_request_error rate_limit still releases; the verifier judged that correct.",
+    "F6: an unbound attempt that is not yet released still answers a success webhook with NOT_FOUND; the provider retries and reconcile recovers it within 24 h."
+  ]
+}

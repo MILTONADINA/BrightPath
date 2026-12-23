@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { releaseTermAdmits } from '../release-authority/runtime-operation-admission.helper';
 import {
   localePolicyOperation,
@@ -29,6 +30,18 @@ export const RELEASE_OPERATION_DISABLED_BODY = {
 } as const;
 
 /**
+ * ADM-1, PROVISIONAL (pending the supervisor's ruling on question 17): the
+ * term used outside a release-restricted runtime. Only the literal `false`
+ * opens, so an unanswered restriction check leaves the static flag deciding.
+ */
+function unrestrictedTerm(id: LocalePolicyOperationId): boolean {
+  return (
+    isReleaseRestrictedRuntime(process.env) === false ||
+    localePolicyOperation(id).admitted
+  );
+}
+
+/**
  * FR-005: an operation the active release profile does not admit has no
  * reachable success path. Runs before the capability guard, pipes and any
  * domain read, in every runtime. A handler that declares no operation is
@@ -37,7 +50,7 @@ export const RELEASE_OPERATION_DISABLED_BODY = {
  *
  * INV-AUTHZ-190: the admission term is releaseTermAdmits (in a
  * release-restricted runtime the ADR-007 decision for this route; elsewhere
- * the catalogue's static `admitted` flag). The FR-008 register term (no
+ * unrestrictedTerm, ADM-1). The FR-008 register term (no
  * PENDING cell) stays deny-only in every runtime.
  */
 @Injectable()
@@ -52,7 +65,7 @@ export class LocalePolicyAdmissionGuard implements CanActivate {
     >(LOCALE_POLICY_OPERATION_KEY, [context.getHandler(), context.getClass()]);
     if (
       id &&
-      releaseTermAdmits(context, () => localePolicyOperation(id).admitted) &&
+      releaseTermAdmits(context, () => unrestrictedTerm(id)) &&
       requirementActivatable(localePolicyOperation(id).requirement)
     )
       return true;

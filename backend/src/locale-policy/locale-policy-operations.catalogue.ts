@@ -14,6 +14,8 @@ import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-pol
  * O-24-5). Changing `admitted` requires a signed release receipt, never a flag.
  * In a release-restricted runtime `admitted` is not consulted: the signed
  * ADR-007 manifest decides (INV-AUTHZ-190, LocalePolicyAdmissionGuard).
+ * PROVISIONAL (feature 24 ADM-1, question 17): outside a restricted runtime the
+ * guard admits a row with no PENDING cell whatever its flag says.
  */
 export type IdempotencyContract = 'NONE' | 'ZERO_OR_ONE';
 

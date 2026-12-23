@@ -22,6 +22,7 @@ function run(op: string | undefined): unknown {
   const ctx = {
     getHandler: () => undefined,
     getClass: () => undefined,
+    switchToHttp: () => ({ getRequest: () => ({}) }),
   } as unknown as ExecutionContext;
   try {
     new LocalePolicyAdmissionGuard(reflector).canActivate(ctx);
@@ -32,6 +33,16 @@ function run(op: string | undefined): unknown {
 }
 
 describe('FR-005 no reachable success path without profile admission', () => {
+  // A release-restricted runtime with no signed manifest: the posture FR-005 is
+  // about. Elsewhere ADM-1 (provisional) decides.
+  const saved = process.env.NODE_ENV;
+  beforeEach(() => {
+    process.env.NODE_ENV = 'production';
+  });
+  afterEach(() => {
+    process.env.NODE_ENV = saved;
+  });
+
   it('admits no operation of this feature', () => {
     expect(Array.from(LOCALE_POLICY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of LOCALE_POLICY_OPERATIONS)

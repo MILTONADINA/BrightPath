@@ -1,0 +1,82 @@
+{
+  "verdict": "ACCEPT",
+  "head": "a16d37be88",
+  "diff_base": "1092a35dfc",
+  "criteria": [
+    {
+      "id": 1,
+      "criterion": "Replay: a proof works once; a same-intent retry has no second effect; a changed body is refused",
+      "result": "PASS",
+      "evidence": "Single use is one compare-and-set that sets consumed_at and revoked_at (backend/src/auth/web-credentials/session-elevation.store.ts:159-190), run in the guard before any handler or interceptor. A changed body, extra field or changed type fails the digest or shape check (invitation-elevation.helper.ts:74-97). A same-intent retry returns the stored outcome (identity-invitation-revoke.helper.ts:160) or the replacement with link_shown false (identity-invitation-reissue.helper.ts:92, :236). An intent spent on another invitation is refused (identity-invitation-revoke.helper.ts:145). See follow_ups 1 for the one intent-level changed body that is answered as a replay."
+    },
+    {
+      "id": 2,
+      "criterion": "Cross-tenant reuse of a proof is refused",
+      "result": "PASS",
+      "evidence": "tenant_id from the path is in the evidence digest (invitation-elevation.helper.ts:87-95) and the row lookup also predicates tenant_id (platform-administrator-invitation-lifecycle.helper.ts:49-56). Spec cases 'refuses a proof approved for another tenant' and 'answers 404 for another tenant' pass for both verbs."
+    },
+    {
+      "id": 3,
+      "criterion": "Cross-invitation and cross-operation reuse refused; stale expected_version refused",
+      "result": "PASS",
+      "evidence": "operation is in both digests; invitation_id and expected_version are in the evidence digest (invitation-elevation.helper.ts:87-95). Purpose-only verifiers read only unbound PLATFORM_ROLE_GRANT rows (session-elevation.store.ts:128), so a bound proof cannot be used on another role-grant route. A stale version is refused by the state and version check and the versioned updateMany (identity-invitation-revoke.helper.ts:166-171)."
+    },
+    {
+      "id": 4,
+      "criterion": "A release-restricted runtime refuses both routes",
+      "result": "PASS",
+      "evidence": "Neither route is in the typed release catalogue, so the global ReleaseAdmissionGuard answers 404 RELEASE.OPERATION.DISABLED; the G5.5 census includes both (COMPILED_BINDINGS 3243) and passes in enforcing production mode. Second term: InvitationReissueGate (identity-invitation-gates.guard.ts:63) reads the admission set, which is EMPTY_RELEASE_ADMISSION in a restricted runtime (staging-boot-policy.loader.ts:104-110). The INV-AUTHZ-352 'disabled' cases alone do not prove this: they run in a test runtime and assert only status >= 400."
+    },
+    {
+      "id": 5,
+      "criterion": "Every read and write carries the tenant predicate; only a live platform operator grant admits",
+      "result": "PASS",
+      "evidence": "Operator check refuses impersonation and missing aal2, then reads the live PLATFORM platform_operator grant before any invitation lookup (platform-administrator-invitation-lifecycle.helper.ts:38-47). The lookup predicates id, tenant_id and the school_administrator ceiling (:49-56). Revoke read, spent-intent read and updateMany, reissue claim, replacement and intent reads, both quota counts, the replacement create, the audit rows and the leaf-school read all carry the tenant id. The step-up also requires a live operator. Re-issue does not repeat create's early self-invitation refusal, but acceptance refuses a grant where grantee equals inviter (role-grant-issue.helper.ts:81), so it fails closed (follow_ups 2)."
+    },
+    {
+      "id": 6,
+      "criterion": "The piece's spec tests pass, one file per command",
+      "result": "PASS",
+      "evidence": "See spec_tests."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. revokeInvitationInTx answers a replay before it compares expected_version (identity-invitation-revoke.helper.ts:160 before :166). The same intent on the same invitation with a different expected_version and a fresh proof gets the first outcome, not IDEMPOTENCY_KEY_REUSED. No second effect. Older shared behaviour, not introduced by this diff.",
+    "2. Operator re-issue has no early refusal when the invitee contact is the operator's own (create has one, platform-administrator-invitation.helper.ts). Acceptance refuses the self-grant, so the result is an unusable replacement invitation rather than a grant.",
+    "3. replacementOf matches tenant, issuer and intent but not reissued_from (identity-invitation-reissue.helper.ts:236). An operator who reuses one intent across create, then revoke, then re-issue gets the unrelated invitation's id and state (no link, same operator, same tenant). Older shared code.",
+    "4. INV-AUTHZ-352 states no impersonation and a redacted refusal audit for every operator-check refusal. The code does both, but the INV-AUTHZ-352 spec file asserts neither.",
+    "5. No test in the INV-AUTHZ-352 spec file runs the two routes in a release-restricted runtime; criterion 4 rests on the G5.5 census and code reading.",
+    "6. The INV-AUTHZ-352 spec file mints proofs through SessionElevationStore.grant and stubs platformOperator to true in the step-up. The HTTP elevate ceremony accepts idempotency_key and evidence_digest for PLATFORM_ROLE_GRANT with no operation allow-list (read, not run), and no portal or practice client computes the revoke or reissue binding yet."
+  ],
+  "spec_tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/identity/platform-administrator-invitation-lifecycle.INV-AUTHZ-352.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 46 passed, 46 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/identity-feature-21-fr-002-endpoint-inputs.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 1 passed, 1 total"
+    },
+    {
+      "command": "cd backend && pnpm exec jest -c jest.repo-contract.config.js src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 1 passed, 1 total",
+      "note": "The rules file's jest command matches no test for this .test.ts file (exit 1, 'No tests found'); it needs the repo-contract config."
+    }
+  ],
+  "checks": [
+    "python3 scripts/code-quality-subgates.py unbounded-queries -> exit 0, 'PASS: 8281 backend files, 1695 findMany calls, zero unbounded'",
+    "python3 scripts/code-quality-subgates.py god-files -> exit 0, 'PASS: 8233 source files scanned with four per-tree floors'"
+  ],
+  "changed_assertions": [],
+  "owner_questions": [],
+  "not_done": [
+    "Backend type check: not run (no product file changed by this verification).",
+    "Generated file freshness (openapi.json, shared and Dart projections, operation catalogue): not run.",
+    "No mutants, probes, related-test sweeps, whole suites, gate sections or Docker (owner order)."
+  ]
+}

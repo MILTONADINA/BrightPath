@@ -1,0 +1,130 @@
+{
+  "verdict": "DONE for this brief's scope; OpenAPI and generated clients are stale until the regeneration owner runs; no independent review; inbox not mounted or bound",
+  "branch": "feature/flutter-notification-inbox-20261222",
+  "base": "44978dfb4c",
+  "items": [
+    { "item": "typed response contract for list, unread count and mark-read", "state": "FULLY CODED" },
+    { "item": "native inbox screen behind a NotificationFeed port with an unavailable default", "state": "FULLY CODED (not mounted, no adapter: both belong to other owners)" }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "NI-1, features/feature-09-communication-moderation.md",
+      "test": "backend/src/notifications/notification-inbox.spec.ts :: phone notification inbox: typed responses (NI-1)",
+      "red": "NotificationController.getNotifications publishes 0 typed 2xx responses; Expected substring: not \"aaaaaaaa-0000-4000-8000-000000000001\"",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "backend/src/notifications/dto/notification-inbox.dto.ts, notification-inbox.helper.ts, notification.controller.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "NI-2, features/feature-09-communication-moderation.md",
+      "test": "backend/src/notifications/notification-inbox.spec.ts :: phone notification inbox: caller and tenant scope (NI-2)",
+      "red": "mutants M1 to M9, each predicate removed once: every one killed, for example M7 mark lookup without tenant: Tests: 1 failed, 24 passed",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "backend/src/notifications/notification-records.service.ts (predicates already present)"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "NI-3, features/feature-09-communication-moderation.md",
+      "test": "backend/src/notifications/notification-inbox.spec.ts :: serves at most 100 rows, then the rest once each",
+      "red": "mutants M10 (cap removed), M11 (cursor ignored), M12 (cursor skips), M13 (tie-break removed): Tests: 1 failed, 24 passed",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "backend/src/notifications/notification-records.service.ts (behaviour already present)"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "NI-5, features/feature-09-communication-moderation.md",
+      "test": "apps/flutter/test/features/notifications/notification_inbox_unavailable_test.dart",
+      "red": "Error when reading 'lib/features/notifications/domain/notification_feed.dart': No such file or directory; mutant F1: +2 -2",
+      "green": "00:01 +4: All tests passed!",
+      "code": "apps/flutter/lib/features/notifications/domain/notification_feed.dart, screens/notification_inbox_screen.dart"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "NI-6, features/feature-09-communication-moderation.md",
+      "test": "apps/flutter/test/features/notifications/notification_inbox_states_test.dart and notification_inbox_controller_test.dart",
+      "red": "same missing-file error before the code; mutants F2 to F12 all killed (F7 and F11 only after the controller tests were added)",
+      "green": "00:04 +20: All tests passed!; 00:00 +2: All tests passed!",
+      "code": "apps/flutter/lib/features/notifications/providers/notification_inbox_controller.dart, widgets/"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "NI-8, features/feature-09-communication-moderation.md",
+      "test": "apps/flutter/test/features/notifications/notification_inbox_destinations_test.dart",
+      "red": "same missing-file error before the code; mutants F17 to F24 all killed",
+      "green": "00:02 +14: All tests passed!",
+      "code": "apps/flutter/lib/features/notifications/domain/notification_destination.dart, widgets/notification_inbox_row.dart"
+    },
+    {
+      "criterion": "AC7 (added)",
+      "clause": "NI-4, features/feature-09-communication-moderation.md",
+      "test": "backend/src/notifications/notification-inbox.spec.ts :: phone notification inbox: truthful receipt (NI-4)",
+      "red": "expected read: true / read: false, received only success: true; mutant M14 receipt always true: 3 failed",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "backend/src/notifications/notification.controller.ts, notification-records.service.ts"
+    },
+    {
+      "criterion": "AC8 (added)",
+      "clause": "NI-7, features/feature-09-communication-moderation.md",
+      "test": "apps/flutter/test/features/notifications/notification_inbox_session_test.dart",
+      "red": "mutants F13 to F16 all killed, for example F14 stale answers applied: +4 -2",
+      "green": "00:01 +6: All tests passed!",
+      "code": "apps/flutter/lib/features/notifications/providers/notification_inbox_controller.dart, screens/notification_inbox_screen.dart"
+    }
+  ],
+  "checks": [
+    "backend specs: notification.controller 27/27, notifications.service 73/73, notification.service 137/137, request-identity 9/9, route-order 2/2, response-projection-route-wide 3/3",
+    "release-catalogue plus G5.5 and separation-of-duty census: 37 suites, 456 tests passed",
+    "check-release-catalogue unmapped_new=0; generate-operation-catalogue --check exit 0",
+    "backend tsc --noEmit --incremental false: clean; eslint on changed backend files: clean",
+    "check-tenancy-invariants exit 0; security-inventories current; backend jest mount scope PASS; god-files PASS; flutter release call census passed",
+    "flutter analyze (whole app): No issues found!",
+    "jest.repo-contract.config.js: 90 suites, 519 tests passed",
+    "jest src/notifications with coverage: 32 suites, 473 tests; module statements 98.05% (1008/1028), lines 98.48%; new dto, helper and controller 100% statements. The base figure was not measured (module runs are once only); the added statements are all covered"
+  ],
+  "portal_fields": {
+    "kept": "id, title, message, type, channels, read, createdAt, data (route, type, category, id only), meta.total, meta.limit, meta.hasMore, meta.nextCursor",
+    "removed": "item tenantId, userId and every other metadata key",
+    "readers": "apps/portal/src/lib/api/notifications.ts:74-75 maps tenantId and userId (now ''); NotificationsPanel.tsx:52-53 copies them and never reads them. components/notifications/NotificationCenter.tsx:179 renders metadata as chips and now shows route fields only; it is imported only by tests."
+  },
+  "picks_for_the_owner": [
+    "mark-read answers {success: true, read}; a missing id and another person's id look the same (read: false)",
+    "a receipt is sent only by the Mark as read button; opening a row records none",
+    "mark-read is now documented as 201, which the route already sent; it was documented as 200",
+    "page size on the phone is 25; the server cap stays 100",
+    "the unread count is shown only when the server gave one"
+  ],
+  "questions_for_the_owner": [
+    "Should opening a notification also record the read receipt, or stay an explicit action?"
+  ],
+  "ports": [
+    "NotificationFeed (apps/flutter/lib/features/notifications/domain/notification_feed.dart), bound to UnavailableNotificationFeed"
+  ],
+  "what_the_other_owners_must_add": [
+    "regeneration owner: swagger:export, shared TypeScript projection, Dart contract APIs and mobile SDK; the openapi-freshness gate stays red until then. Add NotificationController_getUnreadCount, _getNotifications and _markAsRead to scripts/mobile-dart-sdk/extract-mobile-openapi.mjs. Review the 200 to 201 change on mark-read",
+    "adapter owner: bind notificationFeedProvider to the generated client, one instance per signed-in session; map a refusal to refused, transport loss to offline, and only read: true to MarkReadOutcome.read",
+    "router owner: mount NotificationInboxScreen at /notifications in apps/flutter/lib/core/router/app_router.dart under the existing admission boundary, with its destination rule in core/capabilities/capability_destination_rules.dart",
+    "release catalogue owner: GET /notifications, GET /notifications/unread-count and POST /notifications/:id/read are still unmapped, so release runtimes refuse them",
+    "l10n owner: move the strings in widgets/notification_inbox_copy.dart into the ARB files",
+    "communication owner (sibling defect): GET /communication/notifications (backend/src/communication/communication-broadcasts.controller.ts:58) still serves the raw record with tenantId, userId and all metadata; apps/portal/src/lib/api/communication/notifications.ts:73-86 reads tenantId, userId and data, so portal and projection must change together"
+  ],
+  "not_done": [
+    "OpenAPI export and client generation (reserved for the regeneration owner)",
+    "no device, emulator or signed build; screen reader and 200 percent text are host widget tests only",
+    "full backend and Flutter suites and the canonical Docker backend run; /verify battery closure is INDETERMINATE",
+    "verification-gatekeeper review: a builder may not start agents; advisor was rate-limited",
+    "real-PostgreSQL regression: merge path (no migration and no changed database write)",
+    "router mounting and the real feed adapter"
+  ],
+  "commits": [
+    "99ae212f1b docs(spec): phone notification inbox contract and criteria",
+    "f847c2c550 feat(notifications): typed, minimal responses for the caller's inbox",
+    "df7b4d6a50 feat(flutter): notification inbox screen behind an unavailable port"
+  ],
+  "lessons": [
+    "launch correction assumed no checkout existed | stopped as ordered, then reused it | sonnet-job.sh:8 needs it at prepare time | test the path before telling a builder to create it | job row sonnet-fallback-1222.tsv:155",
+    "two Flutter mutants survived widget tests | added controller tests | widget tests see only what is rendered | controller tests for held state | F7 and F11 survived, then killed",
+    "controller spec mocked a page as [] | realistic fixtures | untyped jest.fn mocks | not built | 3 failed, then 27/27",
+    "git warns it cannot find all commit-graph files in this clone | none needed | unconfirmed: copied clone | not built: git commit-graph verify after preparing a clone | commit df7b4d6a50 output"
+  ]
+}

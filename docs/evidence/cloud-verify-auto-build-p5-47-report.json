@@ -1,0 +1,211 @@
+{
+  "verdict": "FIX",
+  "head": "0a3ded5338cf91f5a435506690605f0b9d0b3aa3",
+  "findings": [
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 121,
+      "clause": "31:FR-027, 31:FR-029 (AC1)",
+      "severity": "medium",
+      "command": "node <scratch>/census.cjs (TypeScript AST census of test titles)",
+      "last_line": "open with id: 25 ... 31:FR-027 31:FR-029 31:FR-038",
+      "what": "AC1 is not delivered: no clean title holds either row label and requirement id, and the builder added no test. Neither can be repaired inside the builder lane: FR-027 is disabled in V1 and its block gap is in backend/src/record-boundaries; FR-029 waits for a product decision (spec status lines under FR-027 and FR-029). Do not rerun the same lane expecting these."
+    },
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 134,
+      "clause": "31:FR-038 (AC2)",
+      "severity": "medium",
+      "command": "node <scratch>/census.cjs; grep academic_resource_version backend/prisma/schema.prisma",
+      "last_line": "only the model academic_resource_versions and its own indexes; no referencing column",
+      "what": "AC2 is not delivered. The stated prerequisite holds: no booking or timetable record references academic_resource_versions, and the only FR-038 titles in FR-038.no-silent-booking-change.spec.ts:72-73 are NOT_PROVEN. Needs schema work that is held, so not repairable in this lane."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p5-47-criteria-map.json",
+      "line": 1,
+      "clause": "AC3",
+      "severity": "medium",
+      "command": "node <scratch>/census.cjs",
+      "last_line": "rows 219; open with id: 25; open no id: 6",
+      "what": "AC3 is partial: the list of open rows is correct (my independent census of the 15 spec files gives the same 25 rows with a requirement id and 6 without), but AC3 also asks for one test per listed row and only one row (14:FR-002) got one. Blockers spot-checked and consistent with the code or spec: 31:FR-027/029/038, 15:FR-006/009/010/011/012 (their NOT_PROVEN titles name client or publication evidence; the signed-URL path below is real), 54:FR-003. Not independently verified: 14:FR-003/004/006/007/008/009/011, 15:FR-001/002/003/005/007/013/014, 37:FR-005."
+    },
+    {
+      "file": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts",
+      "line": 169,
+      "clause": "14:FR-002 \"legitimate intent MUST be preserved\" (BP-BLUEPRINT-0030-AC-001); 57:FR-013",
+      "severity": "medium",
+      "command": "python3 <scratch>/others.py (mutant M8 vs sync-fr013-changed-authority.spec.ts)",
+      "last_line": "stays CHANGED_AUTHORITY on replay even without the tuple or after authority is restored (fails when the sticky refusal is removed)",
+      "what": "The \"preserved\" half is weaker than the CONNECTED claim. In case 1 only the client cache is tampered (server role unchanged) and the legitimate intent is then refused terminally: the same intent id can never apply, and the server keeps ids, key and digest but no payload. 57:FR-013 supports a typed changed-authority outcome for authority that changed; 14:FR-002 says the cached claim is ignored as authority and the intent preserved, and the Flutter test for the same criterion (fr_002_reconnect_gate_test.dart) models replay after revalidation. Client retention was not run by the builder or by me (no Flutter SDK). A spec owner should confirm the builder reading before the row is credited."
+    },
+    {
+      "file": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts",
+      "line": 249,
+      "clause": "14:FR-002 \"NestJS state MUST be revalidated\"",
+      "severity": "low",
+      "command": "python3 <scratch>/run.py M9-captured-roles-used-as-authority; python3 <scratch>/more.py (M14)",
+      "last_line": "Tests:       5 passed, 5 total (both mutants survive)",
+      "what": "The writer is mocked and only its call count is asserted, so handing the writer the client cached roles (M9) or a fabricated [\"owner\"] (M14) passes all five cases. The refusal path is proven; which authority the accepted write runs under is not. The it.each title says \"still commits once\" but never resends, so \"once\" is not tested either. Assert the roles argument of upsert and resend the intent."
+    },
+    {
+      "file": "backend/src/sync/sync-operation-commit.helper.ts",
+      "line": 75,
+      "clause": "57:FR-013 captured school bound to the target school; 14:FR-002",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest src/sync src/common/graph-api-sync-acceptance --maxWorkers=2 (with the guard disabled)",
+      "last_line": "Tests:       1039 passed, 1039 total",
+      "what": "PRE-EXISTING, not introduced by this piece, inside the builder lane. Disabling the refusal of a captured school_id that differs from the target record school fails no test in src/sync. Server scope checks still run, so this is a test gap, not a shown escalation."
+    },
+    {
+      "file": "apps/flutter/lib/core/services/file_upload_reconciler.dart",
+      "line": 84,
+      "clause": "54:FR-003 (BP-BLUEPRINT-0399-001); 15 custody criteria",
+      "severity": "medium",
+      "command": "read file_upload_service_transfer.dart:50-59, file_upload_reconciler.dart:81-85, update-profile.dto.ts:35-37, users-profile.service.ts:64, users-directory-page.helper.ts:25",
+      "last_line": "data: {'avatar_url': result.fileUrl},",
+      "what": "PRE-EXISTING, outside the lane, correctly reported by the builder and confirmed by reading (not run): the client persists the signed download URL as avatar_url, the server accepts any URL, stores it and returns it in the user directory, so a bearer URL is persisted and shared. Latent while file routes are refused in a release runtime. Fix before files are admitted."
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts",
+      "line": 46,
+      "clause": "31:FR-027, 31:FR-028",
+      "severity": "low",
+      "command": "grep -rn \"findBlockedRecipientIds\" backend/src",
+      "last_line": "no use under backend/src/record-boundaries (send uses resolveBlockSuppression)",
+      "what": "PRE-EXISTING, outside the lane, UNPROVEN: reading supports the builder claim that a block made after accept is not applied by the direct branch of currentRecipients at dispatch or read. Neither the builder nor I ran a test. Direct messaging is disabled in V1."
+    },
+    {
+      "file": "backend/src/sync/dto/sync-push-record.dto.ts",
+      "line": 95,
+      "clause": "14:FR-005 \"instants MUST retain offsets\"",
+      "severity": "low",
+      "command": "node -e isISO8601(\"2026-08-15T14:30:00\", {strict:true})",
+      "last_line": "strict no-offset true",
+      "what": "PRE-EXISTING, inside the lane, disclosed by the builder: round_time accepts an instant with no offset (both @IsISO8601 loose and strict accept it). Fixing it alone would not prove 14:FR-005."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p5-47-report.json",
+      "line": 1,
+      "clause": "RULES report format",
+      "severity": "low",
+      "command": "git log --oneline 44978dfb..0a3ded53",
+      "last_line": "0a3ded53 docs(evidence): list every commit in the p5-47 report",
+      "what": "The commits array ends in a sentence instead of the head commit hash."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "AC1 (31 FR-027, FR-029)",
+      "result": "FAIL",
+      "proof": "not delivered; census lists both open; spec status lines keep both NOT_PROVEN/disabled"
+    },
+    {
+      "criterion": "AC2 (31 FR-038)",
+      "result": "FAIL",
+      "proof": "not delivered; only NOT_PROVEN titles; no schema consumer"
+    },
+    {
+      "criterion": "AC3 (all open rows)",
+      "result": "FAIL (partial)",
+      "proof": "list verified (25 + 6); one of the listed rows got a test"
+    },
+    {
+      "criterion": "AC3 / 14:FR-002 test",
+      "result": "PARTIAL",
+      "proof": "pnpm --filter backend exec jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts --maxWorkers=2 -> Tests: 5 passed, 5 total. No product change, so red comes from mutants: M1 compare skipped 2 failed; M2 settlement allowed 3 failed (matches builder); M2a refusal not recorded 1 failed. Title holds FR-002 and BP-BLUEPRINT-0030-001, no NOT_PROVEN. No base test title held both (the Flutter FR-002 test titles lack the row label). See the two findings on \"preserved\" and on the mocked writer."
+    },
+    {
+      "criterion": "check 1: each criterion test fails without the change and passes with it",
+      "result": "FAIL",
+      "proof": "AC1 and AC2 have no test; the one delivered test is mutation-sensitive"
+    },
+    {
+      "criterion": "check 2: tenant and school predicates",
+      "result": "PASS",
+      "proof": "new spec kills removal of: user_roles tenant_id (M3, 1 failed), user_id (M4, 1 failed), school OR (M5, 1 failed), organizations tenant_id (M6, 4 failed). Intent-read tenant_id (M7) survives the new spec but the src/sync suite kills it (9 failed). No query added or changed by the piece."
+    },
+    {
+      "criterion": "check 3: a role name never grants",
+      "result": "PASS",
+      "proof": "no product change; a cached admin or owner claim is refused (M1 shows the test depends on it)"
+    },
+    {
+      "criterion": "check 4: unbound or erroring source refuses",
+      "result": "PASS (by reading, not probed)",
+      "proof": "no product change; compareCapturedAuthority has no catch, so a failed read propagates before any effect"
+    },
+    {
+      "criterion": "check 5: nobody acts on themselves",
+      "result": "PASS (not applicable)",
+      "proof": "git diff --name-status: one spec and two evidence JSON; no actor-on-subject action added"
+    },
+    {
+      "criterion": "check 6: stable codes, no protected identifier",
+      "result": "PASS",
+      "proof": "spec asserts SYNC_AUTHORITY_CHANGED 409 and 400; no product change"
+    },
+    {
+      "criterion": "check 7: no cast, suppression, skip, lowered floor",
+      "result": "PASS",
+      "proof": "grep for as any/as unknown as/eslint-disable/@ts-ignore/.skip/.only/.todo/NOT_PROVEN in the new spec: no hit; no baseline file changed"
+    },
+    {
+      "criterion": "check 8: nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "three added files only"
+    },
+    {
+      "criterion": "check 9: migrations",
+      "result": "PASS (none)",
+      "proof": "no migration in the diff"
+    },
+    {
+      "criterion": "check 10: inside the Lane",
+      "result": "PASS",
+      "proof": "backend/src/sync/** and docs/evidence/cloud-build-p5-47-*"
+    },
+    {
+      "criterion": "stands alone against origin/dev",
+      "result": "PASS",
+      "proof": "5 commits, 3 added files; merge-base equals origin/dev 44978dfb4c4b; no merge commits"
+    },
+    {
+      "criterion": "module registered",
+      "result": "PASS (no new module)",
+      "proof": "SyncModule stays registered at backend/src/app.module.ts:353"
+    }
+  ],
+  "gate_sections": {
+    "note": "Real section text sliced from scripts/ci-local-gates.sh with its helper functions; semgrep 1.172.0 installed in a scratch venv. Each value is the last output line before the section result; every section listed ended fail=0.",
+    "[1]": "PASS (1329 files)",
+    "[5]": "PASS (1/1, floor 1)",
+    "[8]": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124 (section fail=0)",
+    "[10]": "PASS (15442 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
+    "[11]": "PASS",
+    "[14]": "PASS",
+    "[34b]": "PASS (improved - tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update) (not run; no baseline moved)",
+    "[36]": "PASS: 627 Flutter test files - 0 orphans",
+    "[43]": "PASS",
+    "[44]": "PASS",
+    "[64]": "PASS (11/11, floor 11)",
+    "[67]": "PASS (17 tests, floor 17)",
+    "[68]": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+    "[74]": "PASS (12/12, floor 12)",
+    "[75]": "public-secret-prefix: PASS files=8473 names=55",
+    "[89]": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+    "[90]": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+    "[91]": "SEC-115/116 jest: 2 suites, 17 tests passed (section fail=0)",
+    "[92]": "PASS (1/1, floor 1)",
+    "[94]": "mutation score: allowlist 5 files, baseline intact",
+    "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+    "[99]": "security inventories: current"
+  },
+  "not_done": [
+    "Still running when this version was written: [15a] full backend lint, [84] repo-reading backend suites, backend tsc, eslint and prettier on the new spec.",
+    "[6] not run: the only source file added is a spec, which backend/tsconfig.build.json excludes.",
+    "[28] and [28b] need Docker or a full gate run.",
+    "Sections fed only by portal, Flutter, marketing, migrations, edge functions, contracts or baselines were not run: the piece changes none of those.",
+    "No Flutter or Dart SDK: client retention of a refused intent was not run.",
+    "No real database: the 14:FR-002 test and my mutants use a mocked Prisma client."
+  ]
+}

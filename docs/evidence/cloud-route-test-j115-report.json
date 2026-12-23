@@ -1,0 +1,60 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "Stopped at the first step, as the brief orders: 'git merge --no-edit origin/dev' conflicted in two files. The merge was aborted. The J115 route test was not run and no product code changed.",
+  "heads": {
+    "base_branch": "feature/cloud-wave-a2-route-tests-20261222",
+    "base": "cfd0c07f402088f80a26f37a54fbbce4e13d6bb7",
+    "dev": "897a851405dde1ed51924da2549cdcd9dc429136",
+    "merge_base": "7a0113f30ab84777071db89a21f852a4d231c0dd"
+  },
+  "conflicts": [
+    {
+      "file": "backend/src/common/errors/error-contract.registry.ts",
+      "where": "End of the LEGACY_CODE_ALIASES object, one hunk",
+      "base_side": "...WAVE_A2_LEGACY_ALIASES,",
+      "dev_side": "...APPROVER_LEGACY_ALIASES,"
+    },
+    {
+      "file": "docs/security/inventories/crypto-inventory.json",
+      "where": "Two hunks: the 'random' total, and a file entry that only dev has",
+      "base_side": "\"random\": 505; no entry",
+      "dev_side": "\"random\": 507; entry for backend/src/approver-grants/approver-grants-lifecycle.helper.ts"
+    }
+  ],
+  "join_steps": [
+    "Proposed, not tried: in error-contract.registry.ts keep both spread lines.",
+    "Proposed, not tried: after the merge, rewrite the inventory with 'node scripts/security-inventories.mjs --write'. Do not pick a side or add the totals by hand.",
+    "Then add held_test from docs/evidence/cloud-wave-a2-route-tests-report.json as backend/src/billing/subject-catalogue.route.spec.ts and run it."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 J115: one successful publish through the route, caller admitted by a stored nomination",
+      "clause": "STRUCT-SUBJ-002 (features/feature-02-academic-structure.md)",
+      "test": "not run",
+      "red": null,
+      "green": null,
+      "code": null
+    }
+  ],
+  "missing_bindings": [],
+  "family_on_dev": "'academic.subject_catalogue' is listed at backend/src/approver-grants/approver-families.ts:64 on dev 897a8514. Whether the real wiring then admits the publish was not measured.",
+  "changed_assertions": [],
+  "commits": [
+    "one commit: this report"
+  ],
+  "design_choices": [
+    "The conflicts were not resolved, although both look small: the brief says to stop, one file is product code and the other is a generated inventory."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "checks": {
+    "unbounded_queries": "exit 1 on the untouched base cfd0c07f. 8 sites; last line: 'backend/src/locale-policy/locale-policy-variant-lifecycle.service.ts:104'. Not fixed: product code. The same result is in the earlier wave A2 report.",
+    "god_files": "exit 0. 'PASS: 8245 source files scanned with four per-tree floors'",
+    "type_check": "not run: no TypeScript committed"
+  },
+  "not_done": [
+    "Merge of origin/dev (two conflicts).",
+    "J115 route test: not run, so there is no red or green line.",
+    "Type check."
+  ]
+}

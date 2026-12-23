@@ -1,0 +1,93 @@
+{
+  "verdict": "FIX",
+  "head": "e15f6493631992800e5afa3fe8118f15a059ebd4",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-commit-actor/staff-exit-name.spec.ts --maxWorkers=2, with one line changed (line 162): exit(world(otherRoles, [{ id: 'grant-1', principal_id: USER, tenant_id: TENANT }]))",
+      "last_line": "Tests:       1 failed, 3 passed, 4 total ('still holds a role in another tenant' receives \"Amina Otieno\", expects null)",
+      "detail": "Half fixed. 'No role anywhere else' now gives null. 'Still holds a role in another tenant', the second case F1 named, is still shown in the real flow. The repair has its own tests and they fail without it (see mutation_proofs), but the departed cases run the exit with no access grant. A committer of a configured session must hold one: the commit route is behind SchoolCapabilityGuard (attendance-configured-commit.controller.ts:50,55), which reads access_grants."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/attendance/attendance-commit-actor/tenant-membership.helper.ts",
+      "line": 31,
+      "severity": "medium",
+      "what": "F1. A teacher who left by staff exit and holds a role in another tenant is still named. fenceStaffExit deletes user_roles only, so the access grant they committed with stays ACTIVE and unrevoked; the account is not archived; holdsTenantMembership returns true. Real chain on PGlite, case B: profileStatus active, roleRowsInTenant 0, activeGrantsInTenant 1, revocations 0, nameAfterExit 'Amina Otieno'. feature-31 line 105 says the value is null when the committer has left the tenant by staff exit, and also defines 'still in the tenant' to include a current grant; with a leftover grant the two sentences disagree and the code follows the second. The repair report names this as a 'limit' and marks F1 closed. Fixing the next finding (end the grants in the exit) closes this case with no change to the read."
+    },
+    {
+      "kind": "sign-in-or-permission",
+      "file": "backend/src/staff/staff-offboarding.helper.ts",
+      "line": 306,
+      "severity": "high",
+      "what": "PRE-EXISTING: not introduced by this repair and outside its lane. It blocks only under the brief's rule for new findings that bypass permissions; the supervisor may route it as its own item. A staff exit does not end canonical access grants (lines 306-314 delete and count user_roles only). A person who keeps any role row (another tenant, or a sibling school of the same tenant) is not archived or banned. After the exit, with a new session id, the real authorization snapshot gives status active, not revoked, bound to this tenant; the real SchoolCapabilityGuard admits them for BP-ATTENDANCE-COMMIT-001; resolveGrantedAttendanceCohort admits them to a class at the school they exited. The cohort check passed through class_sections.class_teacher_id, which the exit does not clear (endActiveMemberships, line 448, clears classes and dormitories only). Ran for cases B and C. The repair report listed this under owner_must_add as read, not run."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/staff/staff-offboarding-exit-report.helper.ts",
+      "line": 154,
+      "severity": "medium",
+      "what": "offboardStaff deletes and counts user_roles only, the same shape as the finding above. Read, not run. No non-spec caller found; it is only re-exported."
+    },
+    {
+      "file": "backend/src/staff/staff-offboarding.helper.ts",
+      "line": 448,
+      "severity": "medium",
+      "what": "endActiveMemberships leaves class_sections.class_teacher_id set for the exited staff member (seen in the probe). class_subjects and timetable rows: not checked."
+    },
+    {
+      "file": "backend/src/attendance/attendance-commit-actor/staff-exit-name.spec.ts",
+      "line": 143,
+      "severity": "low",
+      "what": "'as never' casts on the fakes (lines 143, 144, 152), carried over from the earlier verifier's spec. Test code only; no 'as any' or 'as unknown as'."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 0,
+      "severity": "low",
+      "what": "The CommittedActorDto description changed. Export and client projections still need regenerating (the repair report says the file was already stale). Not re-run here."
+    }
+  ],
+  "mutation_proofs": [
+    { "id": "M0", "change": "name helper restored to d4f9fa5898 (whole repair removed)", "staff_exit_spec": "3 failed, 1 passed, 4 total", "read_spec": "9 failed, 22 passed, 31 total" },
+    { "id": "M1", "change": "archived check removed", "staff_exit_spec": "1 failed, 3 passed, 4 total", "read_spec": "1 failed, 30 passed, 31 total" },
+    { "id": "M2", "change": "membership check removed", "staff_exit_spec": "1 failed, 3 passed, 4 total", "read_spec": "7 failed, 24 passed, 31 total" },
+    { "id": "M3", "change": "profile select widened to email", "staff_exit_spec": "not run", "read_spec": "1 failed, 30 passed, 31 total" },
+    { "id": "T1", "change": "test-side: the departed exit cases keep the commit grant", "staff_exit_spec": "1 failed, 3 passed, 4 total", "read_spec": "not run" }
+  ],
+  "regression": [
+    { "command": "jest src/attendance/attendance-commit-read.spec.ts", "last_line": "Tests:       31 passed, 31 total" },
+    { "command": "jest src/attendance/attendance-commit-actor/staff-exit-name.spec.ts", "last_line": "Tests:       4 passed, 4 total" },
+    { "command": "jest src/attendance/G5.4.attendance-version-history.spec.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "jest src/attendance/G5.4.attendance-preflight.spec.ts", "last_line": "Tests:       5 passed, 5 total" },
+    { "command": "jest src/attendance/attendance-page.integration-wave4.spec.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "jest src/common/guards/FR-004.attendance-journey-denied.spec.ts", "last_line": "Tests:       3 passed, 3 total" },
+    { "command": "jest src/release-catalogue/release-catalogue-rows23-28.spec.ts", "last_line": "Tests:       37 passed, 37 total" },
+    { "command": "jest src/release-authority/native-bearer.http.spec.ts", "last_line": "Tests:       732 passed, 732 total" },
+    { "command": "jest src/common/validation/response-projection-route-wide.spec.ts", "last_line": "Tests:       3 passed, 3 total" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "tests 15, pass 15, fail 0" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit=0" },
+    { "command": "eslint on the five changed backend files --max-warnings=0", "last_line": "exit=0" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "114 current / 114 recorded identities" },
+    { "command": "node scripts/check-spec-traceability.mjs", "last_line": "PASS" }
+  ],
+  "diff_checks": "The repair changes seven files, all in the lane or its own report. The only removed spec lines are a matcher comment and type, and the select assertion (now full_name and status; status is not returned). No expected value was weakened, no skip, only, todo or suppression added, no baseline, floor or pin file touched. The earlier verifier's departed cases still expect null; their fake changed. Run unchanged on this head, that verifier spec gives 'Tests: 1 failed, 1 passed, 2 total' from 'prisma.user_roles.findFirst is not a function' (its fake lacks the new read), so it is not counted either way. The repair brief has no 'next round' section.",
+  "probe": {
+    "how": "Scratch repo-contract test, not committed. Whole supabase/migrations chain on PGlite (boot-sign-in profile), real PrismaService. Rows seeded with triggers off; then, triggers on: the grant written by writeRoleGrant, the exit by fenceStaffExit (Supabase auth admin stubbed), the name by committedActor, then buildRequestAuthorizationSnapshot with a new session id, SchoolCapabilityGuard.canActivate on the commit handler and resolveGrantedAttendanceCohort. The teacher was homeroom of the class and of one section. An empty auth.sessions table was added.",
+    "lines": [
+      "A tenant-wide exit, no role elsewhere: status archived, activeGrants 1, nameAfterExit null (guard admits, but sign-in refuses an archived account: DISABLED_PROFILE_STATUSES, read)",
+      "B tenant-wide exit, role in another tenant: status active, roleRows 0, activeGrants 1, newSessionRevoked false, guard admitted, cohort admitted (exited school), nameAfterExit 'Amina Otieno'",
+      "C school-scoped exit, librarian role at a sibling school: status active, activeGrants 1, newSessionRevoked false, guard admitted, cohort admitted (exited school), nameAfterExit 'Amina Otieno' (the name is correct here: still in the tenant)"
+    ]
+  },
+  "not_done": [
+    "Real PostgreSQL server, Docker and staging: not run (PGlite only).",
+    "A live HTTP request, a real provider sign-in and SupabaseStrategy.validate itself: not run. The probe ran the snapshot the strategy reads and the guard behind it.",
+    "A full attendance commit by the exited teacher: not run; the check stops at the guard and the cohort check.",
+    "Whole backend suite, coverage gate, scripts/ci-local-gates.sh, semgrep ratchet, prettier check, openapi freshness: not run."
+  ]
+}

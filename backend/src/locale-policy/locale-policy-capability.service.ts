@@ -1,20 +1,35 @@
 import { Injectable } from '@nestjs/common';
+import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-policy.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Source of locale-policy capabilities. OWNER-GRANT-001 is OPEN: until it is
- * decided, role labels create no authority, so this service grants no
- * capability from any source and every operation that needs one is refused.
- * There is no grant table and no grant route. Tests supply their own stub.
+ * Source of locale-policy capabilities (features/feature-24 LG-1 to LG-4,
+ * PROVISIONAL): a stored named grant, read by the one school-capability reader.
+ * Role labels create no authority, and an id outside the closed catalogue has
+ * no holder.
  */
 @Injectable()
 export class LocalePolicyCapabilityService {
-  /** The schools of the tenant in which the actor holds the capability. */
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * The schools of the tenant in which the actor holds the capability.
+   * `actorId` is the real signed-in person.
+   */
   organizationsWith(
-    _tenantId: string,
-    _actorId: string,
-    _capability: LocalePolicyCapabilityId,
+    tenantId: string,
+    actorId: string,
+    capability: LocalePolicyCapabilityId,
+    secondFactorVerified = false,
   ): Promise<string[]> {
-    return Promise.resolve([]);
+    return schoolsHolding(
+      tenantId,
+      actorId,
+      capability,
+      new Date(),
+      this.prisma,
+      secondFactorVerified,
+    );
   }
 }

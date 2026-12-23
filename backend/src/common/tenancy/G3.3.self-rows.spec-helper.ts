@@ -11,6 +11,12 @@ import { SecurityService } from '../../security/security.service';
 import { UsersProfileService } from '../../users/users-profile.service';
 import { UsersController } from '../../users/users.controller';
 import { UsersService } from '../../users/users.service';
+import { SchoolStandingController } from '../../school-standing/school-standing.controller';
+import {
+  SCHOOL_STANDING,
+  SchoolStanding,
+} from '../../school-standing/school-standing.service';
+import { account } from '../../tenancy-lifecycle/trial-lifecycle.spec-helper';
 import { table } from '../../auth/role-grants/role-grants.spec-helper';
 import {
   ADMIN_A,
@@ -27,8 +33,10 @@ import {
   grantWorld,
   IMPERSONATED,
   NAMES_SIBLING,
+  outcome,
   requireHandler,
   same,
+  SESSION_ID,
   sessionRequest,
   type Extra,
   type Prover,
@@ -159,6 +167,62 @@ export const proveSelfRoles: Prover = async (route) => {
   } finally {
     await db.close();
   }
+};
+
+/**
+ * GET school standing: the real handler and standing read the trial record of
+ * the session's own tenant. The double answers a statement only when it binds
+ * that tenant, so a read without the predicate returns nothing.
+ */
+export const proveSelfSchoolStanding: Prover = async (route) => {
+  requireHandler(route, SchoolStandingController, 'read');
+  const guard = await sessionGuard(route);
+  const record = { ...account(), tenantId: TENANT_A, schoolId: LEAF_A1 };
+  const standing = new SchoolStanding(
+    {
+      $queryRaw: ((statement: { text: string; values: unknown[] }) => {
+        if (!statement.values.includes(TENANT_A)) return Promise.resolve([]);
+        return Promise.resolve(
+          statement.text.includes('SELECT school_id')
+            ? [{ school_id: LEAF_A1 }]
+            : [record],
+        );
+      }) as never,
+    },
+    { assertPractice: () => undefined },
+    { now: () => record.startsAt },
+  );
+  const controller = await fromModule(SchoolStandingController, {}, [
+    { provide: SCHOOL_STANDING, useValue: standing },
+  ]);
+  const read = async (extra: Extra = {}) => {
+    let state = '';
+    return outcome(
+      async () => {
+        const request = sessionRequest(route, extra);
+        state = (await controller.read(request as never)).state;
+      },
+      () => `state=${state}`,
+    );
+  };
+  const actual: Record<string, string> = { positive: await read() };
+  for (const [name, extra] of Object.entries(NAMES_SIBLING))
+    actual[name] = await read(extra);
+  actual.impersonated = await read(IMPERSONATED);
+  actual.otherTenantsOwnRead = await read({
+    user: { sub: ADMIN_A, tenant_id: TENANT_B, sessionId: SESSION_ID },
+  });
+  return {
+    actual: { ...guard.actual, ...actual },
+    expected: {
+      ...guard.expected,
+      positive: 'state=trial',
+      ...same(Object.keys(NAMES_SIBLING), 'state=trial'),
+      // The session guard refuses an impersonated request before the handler.
+      impersonated: 'state=trial',
+      otherTenantsOwnRead: '404',
+    },
+  };
 };
 
 /** GET password status: the handler reads the session's own profile only. */

@@ -115,6 +115,9 @@ function RegisterPages({ sessionId, learners }: Required<CommittedRegisterProps>
     commit_id: view.commit_id, learner_id: mark.learner_id,
     version_no: mark.version_no, status: mark.current_status,
   }));
+  const labels = new Map<unknown, string>(
+    rows.map((row) => [row, learnerLabelFor(row.learner_id, learners.indexOf(row.learner_id))]),
+  );
   const history = (learnerId: string) => {
     const versions = view.marks.data.find((mark) => mark.learner_id === learnerId)?.versions;
     return versions && <Typography variant="body2">
@@ -129,10 +132,7 @@ function RegisterPages({ sessionId, learners }: Required<CommittedRegisterProps>
         key={`${view.commit_id}:${after ?? ''}`}
         rows={rows}
         headingLevel="h4"
-        learnerLabelOf={(row) => {
-          const { learner_id } = row as (typeof rows)[number];
-          return learnerLabelFor(learner_id, learners.indexOf(learner_id));
-        }}
+        learnerLabelOf={(row) => labels.get(row)}
         detailOf={history}
         onCorrected={readAgain}
       />

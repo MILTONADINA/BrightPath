@@ -136,9 +136,8 @@ describe('route table walk', () => {
     const closed = [...new Set(mounts
       .filter((m) => m.entry && m.path.startsWith('/') && portalRouteInBuild(m.path) && !entryAdmitted(m.entry, catalogued))
       .map((m) => m.path))].sort();
-    const report = JSON.parse(readFileSync(resolve(process.cwd(), '../../docs/evidence/b86-wave-e-r2-report.json'), 'utf8')) as {
-      out_of_lane_needs: string[]; screens_still_withheld: { screen: string }[];
-    };
+    const report: { out_of_lane_needs: string[]; screens_still_withheld: { screen: string }[] } =
+      JSON.parse(readFileSync(resolve(process.cwd(), '../../docs/evidence/b86-wave-e-r2-report.json'), 'utf8'));
     const named = new Set([...report.screens_still_withheld.map((s) => s.screen), ...report.out_of_lane_needs]
       .flatMap((line) => line.match(/\/[A-Za-z0-9:_/-]+/g) ?? []));
     expect(closed).toContain('/attendance/configured/mark');

@@ -559,8 +559,8 @@ it('the real release guard refuses every panel and qualification handler before 
     ];
     for (const [method, path] of calls) {
       const result = await request(server())[method](path).send({});
-      expect(result.status).toBe(404);
-      expect(result.body.code).toBe('RELEASE.OPERATION.DISABLED');
+      expect(result.status).toBe(503);
+      expect(result.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
     }
     expect(f.db.tables.research_governance_decisions ?? []).toHaveLength(0);
     expect(f.db.tables.university_qualification_facts ?? []).toHaveLength(0);

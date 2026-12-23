@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { type RoleScopedRequest } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
@@ -87,6 +88,7 @@ export async function assignmentHttpFixture(
   defaultDeny = false,
   throttle = false,
   entries = RELEASE_CATALOGUE_ENTRIES,
+  applicationGuards = false,
 ) {
   const f = hrAssignmentFixture();
   f.tx.staff.findFirst.mockResolvedValue({
@@ -164,6 +166,7 @@ export async function assignmentHttpFixture(
           isDisabledFresh: () => Promise.resolve(false),
         },
       },
+      ReleaseAdmissionGuard,
       ReleaseOperationGuard,
       ThrottlerGuard,
     ],
@@ -175,7 +178,12 @@ export async function assignmentHttpFixture(
     .compile();
   const app = module.createNestApplication();
   app.setGlobalPrefix('api/v1');
-  app.useGlobalGuards(module.get(ReleaseOperationGuard));
+  // With applicationGuards, the application's order (app.module.ts): admission,
+  // then operation. A listed route defers past the second guard alone.
+  app.useGlobalGuards(
+    ...(applicationGuards ? [module.get(ReleaseAdmissionGuard)] : []),
+    module.get(ReleaseOperationGuard),
+  );
   if (throttle) app.useGlobalGuards(module.get(ThrottlerGuard));
   app.useGlobalPipes(
     new ValidationPipe({

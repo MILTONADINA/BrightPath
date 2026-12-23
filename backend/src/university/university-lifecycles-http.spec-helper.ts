@@ -17,6 +17,7 @@ import {
   type Row,
 } from './university-tertiary-prisma.spec-helper';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
@@ -233,6 +234,9 @@ export async function lifecycleApp(
     ],
     providers: release
       ? [
+          // The application's order (app.module.ts): admission, then operation.
+          // A listed route defers past the second guard.
+          { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
           { provide: APP_GUARD, useClass: ReleaseOperationGuard },
           {
             provide: ReleaseDisableStateService,

@@ -353,15 +353,15 @@ it('the real release guard and compiled catalogue refuse every new handler befor
         const result = await request(app.getHttpServer())
           .post(`${base}/${action}`)
           .send({});
-        expect(result.status).toBe(404);
-        expect(result.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        expect(result.status).toBe(503);
+        expect(result.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
       }
       for (const action of ['current', `versions/${ids.programme}`]) {
         const result = await request(app.getHttpServer()).get(
           `${base}/${action}`,
         );
-        expect(result.status).toBe(404);
-        expect(result.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        expect(result.status).toBe(503);
+        expect(result.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
       }
     }
     expect(f.db.tables.tertiary_policy_facts ?? []).toHaveLength(0);

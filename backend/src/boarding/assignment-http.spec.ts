@@ -357,6 +357,15 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
   });
 
   it('every new route remains refused with the real closed catalogue in a release runtime before any domain read', async () => {
+    // The routes are listed now, so the refusal is the admission guard's.
+    await app.close();
+    f = await assignmentHttpFixture(
+      false,
+      false,
+      RELEASE_CATALOGUE_ENTRIES,
+      true,
+    );
+    app = f.app;
     const saved = {
       NODE_ENV: process.env.NODE_ENV,
       VERCEL: process.env.VERCEL,
@@ -377,8 +386,8 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
           const res = await request(app.getHttpServer())
             [method](method === 'post' ? `${path}/decisions` : path)
             .send(method === 'post' ? decisionBody(family) : undefined)
-            .expect(404);
-          expect(res.body.error.code).toBe('RELEASE.OPERATION.DISABLED');
+            .expect(503);
+          expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
         }
       }
     } finally {

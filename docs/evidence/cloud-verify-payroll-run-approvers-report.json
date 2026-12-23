@@ -1,0 +1,180 @@
+{
+  "verdict": "ACCEPT",
+  "head": "91482df012",
+  "base_note": "origin/fix/payroll-run-approvers-20261223 still at 91482df012 at report time. dev had moved to bda4527579; no difference under backend/src/staff or backend/src/approver-grants from the merge base b197fcd8c6 was shown. A merge with current dev was not checked.",
+  "criteria": [
+    {
+      "ruling": "1. Approving needs BOTH the route capability and the nomination",
+      "result": "HOLDS by reading; the route capability half is not proven by any spec test on these routes",
+      "evidence": [
+        "backend/src/staff/payroll.controller.ts:45 and :90: class guard PayrollCapabilityGuard, approve route requires payroll.approve",
+        "backend/src/staff/payroll.correction.controller.ts:37 and :68: same for correction approval",
+        "backend/src/staff/payroll/payroll-capability.guard.ts:59-90: refuses with no grant, and narrows the school scope to the schools holding the capability",
+        "backend/src/staff/payroll/payroll-approval.service.ts:39 and payroll-correction.service.ts:109: findVisibleRun keeps the run inside that scope, so capability and nomination apply to the same school",
+        "payroll-approval.service.ts:45 and payroll-correction.service.ts:111: nomination required for the stored run's school"
+      ],
+      "note": "payroll-approval.service.ts:55 now passes a constant [payroll.approve] to approveRun, so the guard is the only capability check. Every route spec overrides PayrollCapabilityGuard."
+    },
+    {
+      "ruling": "2. Nobody approves a run or correction they prepared, whatever PAYROLL_SEPARATION_OF_DUTIES says",
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/staff/payroll/payroll-approval.ts:60-66: preparer refused without consulting the flag (canonical id compare); :54 a missing policy still refuses",
+        "backend/src/staff/payroll/payroll-corrections.ts:156-158: same for corrections",
+        "backend/src/staff/payroll/payroll-run.service.ts:94: separationRequired is true on new runs, arming payroll_approvals_separation in 20261110124529_29_payroll_core.sql:389",
+        "payroll-own-work.spec.ts, flag set to false: run and correction self-approval refused 403, no approval row written (3 passed)"
+      ],
+      "note": "Runs stored earlier with separation_required false are refused by the application check only."
+    },
+    {
+      "ruling": "3. Only the run's preparer may open a linked version (added by the builder)",
+      "result": "SOUND; keep it",
+      "evidence": [
+        "backend/src/staff/payroll/payroll-run.service.ts:138-140: any other caller refused 403 before anything is resolved or written",
+        "The successor spreads the predecessor, so it keeps preparerId; before this check a second payroll.prepare holder could change the source and then approve, since approveRun compared only with the original preparer",
+        "payroll-own-work.spec.ts: second preparer gets 403 and one run remains; the preparer gets 201"
+      ],
+      "note": "It fails closed. Its cost is in owner_questions."
+    },
+    {
+      "ruling": "4. Is the FR-001 self-approval test the only assertion that changed direction?",
+      "result": "NO; one other, and it follows from the change",
+      "evidence": [
+        "payroll-fr-001.spec.ts, former 'the preparer may approve their own run': admit became refuse (the named reversal; the only admit-to-refuse flip)",
+        "payroll-run-persist.helper.cov.spec.ts:184: payroll_run_grants.createMany went from toHaveBeenCalledWith(...) to not.toHaveBeenCalled()",
+        "Same direction, new refusal code: payroll-fr-001.spec.ts:96, payroll-fr-027.spec.ts:270, payroll-correction.service.cov.spec.ts",
+        "Assertions deleted with the removed field or query: payroll-run-hydrate.helper.cov.spec.ts (run.grants), staff-dto-transforms.spec.ts (PayrollGrantDto), payroll-complete-read.pagination.spec.ts (grants table walk)",
+        "payroll-test-fixture.ts: fixtureAuthority() grants the same people the same capabilities the old createRunDto().grants did, and adds the nomination of APPROVER"
+      ]
+    },
+    {
+      "ruling": "5. Tenant and school predicates on every changed query",
+      "result": "HOLDS",
+      "evidence": [
+        "The only payroll query change is the removal of the payroll_run_grants read (payroll-run-hydrate.helper.ts); no payroll query was added",
+        "payroll-run-authority.ts:29-34: grant source asked with the tenant, answer filtered to the stored run's school",
+        "named-approver.service.ts and approver-grants-read.helper.ts: school, membership, nomination and revocation reads carry tenant and school; the person's profile read is tenant-scoped",
+        "payroll-run.repository.ts:76: run lookup keeps tenant_id and organization_id"
+      ],
+      "note": "payroll-stored-approver.spec.ts refuses a sibling-school and another-tenant nomination."
+    },
+    {
+      "ruling": "6. Nomination revoked after the route check, before the write",
+      "result": "HOLDS",
+      "evidence": [
+        "payroll-run.repository.ts:97-98: the check is the first statement inside the writing transaction",
+        "named-approver.service.ts:77-81: school lock, person lock, then database time (refuses above read committed) before any read",
+        "payroll-approval.service.ts:75-82 and payroll-correction.service.ts:128-135: both approvals pass the in-transaction check",
+        "payroll-errors.ts:69-75: a ForbiddenException is passed through unchanged by mapPayrollUniqueViolation",
+        "payroll-stored-approver.spec.ts: a nomination revoked before the write records nothing"
+      ],
+      "note": "That spec uses its own store.put, so the real PayrollRunRepository.save with a refusing check is proven by reading only. The route capability is not re-checked inside the transaction."
+    },
+    {
+      "ruling": "7. Is payroll_run_grants still read or written anywhere?",
+      "result": "NO reader or writer found in application code, SQL views or functions, edge functions, portal or Flutter",
+      "evidence": [
+        "Remaining references: its DDL, append-only trigger and RLS in 20261110124529_29_payroll_core.sql, the Prisma model (schema.prisma:21321), the generated portal types, a migration review declaration and a spec asserting no write"
+      ],
+      "note": "The table and its existing rows remain, inert."
+    },
+    {
+      "ruling": "Stated behaviour: sending grants is refused",
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/staff/dto/payroll.dto.ts: property and PayrollGrantDto removed",
+        "backend/src/app-setup.ts:155: BrightPathValidationPipe (forbidNonWhitelisted) is installed globally",
+        "No portal payroll code sends the field"
+      ]
+    }
+  ],
+  "findings": [],
+  "six_points": [
+    {
+      "item": "Run approval",
+      "1_real_route_test": "partial: HTTP route exercised with sign-in and capability guards overridden and a test double for the nomination; the real NamedApproverService is exercised through the service, not the route",
+      "2_stored_holder_admitted_in_real_wiring": "no: PAYROLL_GRANT_SOURCE is DenyAllPayrollGrantSource (staff.module.ts:166)",
+      "3_capability_ids_are_emitted": "not applicable: no screen changed",
+      "4_stored_record_written_by_product_chain": "no: the nomination has a product route (POST /access/schools/:organizationId/approvers, read only, not run), payroll.approve has no writer",
+      "5_way_in": "no: no portal or Flutter screen names an approver",
+      "6_record_producible_through_product": "no: nobody can be admitted to payroll.prepare, so no calculated run can be made"
+    },
+    {
+      "item": "Correction approval",
+      "1_real_route_test": "partial: as for run approval",
+      "2_stored_holder_admitted_in_real_wiring": "no",
+      "3_capability_ids_are_emitted": "not applicable",
+      "4_stored_record_written_by_product_chain": "no",
+      "5_way_in": "no: no screen names an approver",
+      "6_record_producible_through_product": "no"
+    },
+    {
+      "item": "Linked version restricted to the preparer",
+      "1_real_route_test": "partial: HTTP route, guards overridden",
+      "2_stored_holder_admitted_in_real_wiring": "no",
+      "3_capability_ids_are_emitted": "not applicable",
+      "4_stored_record_written_by_product_chain": "no",
+      "5_way_in": "not applicable: no screen changed",
+      "6_record_producible_through_product": "no"
+    },
+    {
+      "item": "Export, payslip issue and read, reconciliation, recovery, aggregate on the grant source",
+      "1_real_route_test": "partial: controllers and services with the capability guard overridden and a test grant source",
+      "2_stored_holder_admitted_in_real_wiring": "no: refuses everyone until bound, as the brief states",
+      "3_capability_ids_are_emitted": "not applicable",
+      "4_stored_record_written_by_product_chain": "no",
+      "5_way_in": "not assessed: no screen changed",
+      "6_record_producible_through_product": "no"
+    }
+  ],
+  "spec_tests": {
+    "command": "pnpm --filter backend exec jest <file> --maxWorkers=2, one file per command",
+    "total": "19 suites, 137 tests, all passed",
+    "files": {
+      "src/staff/payroll/payroll-stored-approver.spec.ts": "Tests: 12 passed, 12 total",
+      "src/staff/payroll/payroll-own-work.spec.ts": "Tests: 3 passed, 3 total",
+      "src/staff/payroll/payroll-fr-001.spec.ts": "Tests: 6 passed, 6 total",
+      "src/staff/payroll/payroll-fr-007.spec.ts": "Tests: 10 passed, 10 total",
+      "src/staff/payroll/payroll-fr-017.spec.ts": "Tests: 7 passed, 7 total",
+      "src/staff/payroll/payroll-fr-021.spec.ts": "Tests: 4 passed, 4 total",
+      "src/staff/payroll/payroll-fr-022.spec.ts": "Tests: 7 passed, 7 total",
+      "src/staff/payroll/payroll-fr-027.spec.ts": "Tests: 4 passed, 4 total",
+      "src/staff/payroll/payroll-fr-032.spec.ts": "Tests: 12 passed, 12 total",
+      "src/staff/payroll/payroll-reconciliation.spec.ts": "Tests: 7 passed, 7 total",
+      "src/staff/payroll/payroll-payment.journey.spec.ts": "Tests: 2 passed, 2 total",
+      "src/staff/payroll/payroll-requirement-rows.001-009.spec.ts": "Tests: 9 passed, 9 total",
+      "src/staff/payroll/payroll-requirement-rows.017-022.spec.ts": "Tests: 6 passed, 6 total",
+      "src/staff/payroll/payroll-complete-read.pagination.spec.ts": "Tests: 3 passed, 3 total",
+      "src/staff/payroll/payroll-correction.service.cov.spec.ts": "Tests: 6 passed, 6 total",
+      "src/staff/payroll/payroll-payslip-issue.service.cov.spec.ts": "Tests: 4 passed, 4 total",
+      "src/staff/payroll/payroll-run-hydrate.helper.cov.spec.ts": "Tests: 8 passed, 8 total",
+      "src/staff/payroll/payroll-run-persist.helper.cov.spec.ts": "Tests: 11 passed, 11 total",
+      "src/staff/dto/staff-dto-transforms.spec.ts": "Tests: 16 passed, 16 total"
+    }
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8324 backend files, 1709 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "missing_bindings": [
+    "PAYROLL_GRANT_SOURCE to the shared capability grant reader (feature/shared-capability-grant-reader-20261223)"
+  ],
+  "owner_questions": [
+    "Only the preparer may register a source change. If the preparer is unavailable, nobody can invalidate the approvals of a run whose inputs changed (FR-002), there is no other route that voids an approval, and payroll_runs_period_version_key blocks a fresh run for that period. Default kept: the builder's refusal (admits nobody, can be relaxed later).",
+    "Recovery was a per-run grant and is now a school-level one: once bound, a payroll.recovery holder can read recovery state for every run of that school. Confirm FR-018 allows this."
+  ],
+  "follow_ups": [
+    "Add a spec on both approval routes with the real PayrollCapabilityGuard: nominated without payroll.approve is refused, and granted without nomination is refused.",
+    "Add a spec that runs the real PayrollRunRepository.save with a refusing in-transaction check and sees no row written.",
+    "No spec of this piece boots StaffModule with the real request-scoped NamedApproverService; verify the DI wiring when the grant source is bound.",
+    "Give the school a screen to name a payroll.run_approval approver.",
+    "Pre-existing, not tested: approveCorrection checks neither run status nor a current run approval, so a pending correction on a superseded (CLOSED) run can still be approved.",
+    "Stale wording: the FR-001 test title at payroll-fr-001.spec.ts 'an approver without payroll.approve is refused through the route' now proves an unnamed person is refused; the 'Run-scoped grant' comment in payroll-recovery.service.ts; the last sentence of D29-APPROVER in features/feature-29-payroll.md is superseded by D29-OWN-WORK.",
+    "Drop payroll_run_grants by a later additive migration if the owner wants it gone."
+  ],
+  "not_done": [
+    "No type check: this verification changed no code, and jest here does not type-check.",
+    "No tests beyond the spec files listed (owner order): no response-shape specs, no approver family census spec (read only: the new family is listed and the constant resolves), no mutants, probes, suites, gates, Docker or database run.",
+    "PostgreSQL behaviour of the advisory locks and triggers was read, not executed."
+  ]
+}

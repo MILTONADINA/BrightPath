@@ -301,6 +301,16 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform for out-o
 | `GET` | `/parents/:parentId/linked-students` | `getLinkedStudents` | `parents.controller.ts` | UserRole.PARENT, UserRole.ADMIN |
 | `GET` | `/parents/:parentId/children/active` | `getActiveChildren` | `parents.controller.ts` | UserRole.PARENT, UserRole.ADMIN |
 
+#### Role-set replacement is refused when the caller's read is stale (BM-064, PROVISIONAL)
+
+A role save sends a full set, so a save built on a read that predates another write would grant a removed role again. The server refuses it.
+
+| Method | Path | Request adds | Rule, applied inside the writing transaction | Refusal |
+|---|---|---|---|---|
+| `PUT` | `/user-roles/:id`, `/user-roles/:id/account` | `expected_roles` (required): the role set the caller last read for the school namespace being written | Compare as canonical role sets, after the tenant and school scope checks and before any write. Stored set equals `roles`: nothing to change in the roles, accepted (a repeated save is idempotent). Else stored set differs from `expected_roles`: refused. Else: replaced. | `409` `SYNC.CONFLICT`; no role, profile, session or authority row is written; no role names, ids or school in the body. A missing `expected_roles` is `400`. |
+
+The lock is the per tenant and user advisory lock of `user-role-membership-transaction.helper.ts` in a `SERIALIZABLE` transaction with its retry; a retried attempt reads and compares again. A client reads the roles again and shows what changed; it never re-sends by itself. The `409` code is the registered stale-version code; a dedicated code is an owner question.
+
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 
 Route paths in this file are relative to the global `/api/v1` prefix (`backend/src/app-setup.ts`). Effectful mutations carry the `Idempotency-Key` header (SECURITY_SPEC 1.5; the existing `IdempotencyInterceptor` also accepts the legacy `X-Idempotency-Key`) plus a body `intent_id`, both bound to `catalogue_operation_id`, actor/scope and semantic digest. An error code here that is not already in `DOMAIN.CATEGORY.SPECIFIC` form is a working label that feature 53 registers in that form in `backend/src/common/errors/error-codes.ts`; statuses come from `ERROR_STATUS_MAP` (no `206`, no `423`). An operation the active profile does not admit answers the single registered disabled-operation response before any domain read (today `503 RELEASE_AUTHORITY_UNAVAILABLE` from `ReleaseAdmissionGuard`; target `404 RELEASE.OPERATION.DISABLED`, and `503 RELEASE.AUTHORITY.UNAVAILABLE` only while the release authority is unavailable, decided O-53-4), and clients discriminate by `code`, never by HTTP status. Target lists are keyset-paginated, default 25 and at most 100 per page; an existing offset-paged route inventoried in this file is current state to migrate, not the target. Any rate limit named here is a provisional planning value applied as a per-route `@Throttle` override on the shared `PostgresThrottlerStorage` tiers (short 5 per 1 s, medium 30 per 10 s, long 120 per 60 s; SECURITY_SPEC 1.2), with counters shared across instances, fail-closed on counter-store failure, `429` with `Retry-After` and no existence leak, calibrated by LB-34.

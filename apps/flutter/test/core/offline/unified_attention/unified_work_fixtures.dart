@@ -54,6 +54,7 @@ class WorkStores {
     String intentId, {
     String state = 'queued',
     bool acknowledged = false,
+    String? lastError,
     Scope scope = mine,
   }) async {
     final operation = SyncPayloads.attendanceOp(
@@ -71,6 +72,7 @@ class WorkStores {
           offlineRecordCompanion(record).copyWith(
             state: Value(state),
             acknowledged: Value(acknowledged),
+            lastError: Value(lastError),
           ),
         );
   }
@@ -81,6 +83,7 @@ class WorkStores {
     String state = 'queued',
     String operation = 'grades.upsert',
     String? sealed,
+    String? lastCode,
     Scope scope = mine,
   }) async {
     final partition = partitionOf(scope);
@@ -99,6 +102,7 @@ class WorkStores {
             semanticDigest: 'digest',
             sequence: _sequence,
             state: state,
+            lastCode: Value(lastCode),
             createdAt: 1,
             updatedAt: 1,
           ),
@@ -110,6 +114,7 @@ class WorkStores {
     String intentId, {
     OutboxState state = OutboxState.pending,
     String operation = 'attendance.capture.commit',
+    String? lastError,
     Scope scope = mine,
   }) async {
     await ensureOperationOutboxTable(db);
@@ -125,6 +130,7 @@ class WorkStores {
         authoredAt: DateTime.utc(2026, 11, 12),
         payload: const {'class_id': 'class-1'},
         state: state,
+        lastError: lastError,
       ),
     );
   }

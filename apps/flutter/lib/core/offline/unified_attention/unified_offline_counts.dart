@@ -13,6 +13,13 @@ enum OfflineWorkStore { operationRecords, typedIntents, typedOutbox }
 /// intent id, the state with the higher index wins.
 enum OfflineWorkState { waiting, unknownOutcome, needsAttention, locked }
 
+/// One outstanding logical operation (or one row of one store).
+typedef OfflineWorkRow = ({
+  String intentId,
+  String operationId,
+  OfflineWorkState state,
+});
+
 /// Counts by operation id. An id the release boundary does not admit stays in
 /// the map so its work is never silently dropped.
 class UnifiedOfflineCounts
@@ -20,11 +27,15 @@ class UnifiedOfflineCounts
   UnifiedOfflineCounts(
     super.byOperation, {
     Map<String, Map<OfflineWorkState, int>> states = const {},
+    this.items = const [],
     this.unreadable = const {},
     this.scopeUnknown = false,
   }) : _states = states;
 
   final Map<String, Map<OfflineWorkState, int>> _states;
+
+  /// The logical operations behind the counts, for the attention list.
+  final List<OfflineWorkRow> items;
 
   /// Stores that exist but could not be read.
   final Set<OfflineWorkStore> unreadable;

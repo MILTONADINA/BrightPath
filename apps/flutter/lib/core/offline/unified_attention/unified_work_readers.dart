@@ -16,13 +16,6 @@ import 'unified_offline_counts.dart';
 /// the principal, tenant and school predicates; nothing here writes, sends,
 /// moves or deletes a row, and nothing creates a table.
 
-/// One outstanding row of one store.
-typedef OfflineWorkRow = ({
-  String intentId,
-  String operationId,
-  OfflineWorkState state,
-});
-
 /// Catalogue operation of a typed intent's wire id. A delete or an unknown id
 /// has none and keeps its wire id, which no release boundary admits.
 String catalogueOperationOfIntent(String wireId) =>
@@ -34,6 +27,12 @@ String catalogueOperationOfIntent(String wireId) =>
         NativeCatalogueOperation.securityRoundRecord,
       _ => wireId,
     };
+
+/// Queued work that an error already touched needs attention, in every store,
+/// as the attention screen treats it (`needsAttention`, FR-024). A send that
+/// is in flight is still waiting.
+OfflineWorkState _waitingUnlessStopped(String? error) =>
+    error == null ? OfflineWorkState.waiting : OfflineWorkState.needsAttention;
 
 /// An absent table is an empty store; any other failure is thrown.
 Future<bool> _tableExists(AppDatabase db, String name) async {
@@ -69,7 +68,8 @@ Future<List<OfflineWorkRow>> readOperationRecords(
           state: offlineRecordOfRow(row) == null
               ? OfflineWorkState.locked
               : switch (row.state) {
-                  'queued' || 'syncing' => OfflineWorkState.waiting,
+                  'queued' => _waitingUnlessStopped(row.lastError),
+                  'syncing' => OfflineWorkState.waiting,
                   'indeterminate' => OfflineWorkState.unknownOutcome,
                   'conflict' || 'attention' => OfflineWorkState.needsAttention,
                   _ => OfflineWorkState.locked,
@@ -108,7 +108,8 @@ Future<List<OfflineWorkRow>> readTypedIntents(
           _ when opened is LockedIntent => OfflineWorkState.locked,
           IntentState.indeterminate => OfflineWorkState.unknownOutcome,
           _ when stored.needsAttention => OfflineWorkState.needsAttention,
-          _ => OfflineWorkState.waiting,
+          IntentState.sending => OfflineWorkState.waiting,
+          _ => _waitingUnlessStopped(row.lastCode),
         },
       ),
     );
@@ -144,13 +145,17 @@ Future<List<OfflineWorkRow>> readTypedOutbox(
 
 OfflineWorkState _outboxState(Map<String, Object?> row) {
   final OutboxState state;
+  final String? lastError;
   try {
-    state = decodeOutboxRow(row).state;
+    final record = decodeOutboxRow(row);
+    state = record.state;
+    lastError = record.lastError;
   } on Object {
     return OfflineWorkState.locked;
   }
   return switch (state) {
-    OutboxState.pending || OutboxState.sending => OfflineWorkState.waiting,
+    OutboxState.pending => _waitingUnlessStopped(lastError),
+    OutboxState.sending => OfflineWorkState.waiting,
     OutboxState.indeterminate => OfflineWorkState.unknownOutcome,
     OutboxState.conflict => OfflineWorkState.needsAttention,
     OutboxState.locked || OutboxState.done => OfflineWorkState.locked,

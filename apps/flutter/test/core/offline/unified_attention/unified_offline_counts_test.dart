@@ -4,6 +4,10 @@
 // store that could not be read.
 
 import 'package:brightpath/core/database/daos/offline_operation_records_dao.dart';
+import 'package:brightpath/core/offline/offline_operation_record.dart';
+import 'package:brightpath/core/offline/offline_operation_record_rows.dart';
+import 'package:brightpath/core/offline/sync_attention_state.dart';
+import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/core/offline/typed_operation_record.dart';
 import 'package:brightpath/core/offline/unified_attention/unified_offline_counts.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_entries.dart';
@@ -169,6 +173,67 @@ void main() {
         OfflineWorkState.unknownOutcome: 1,
         OfflineWorkState.locked: 2,
         OfflineWorkState.waiting: 1,
+      });
+    });
+  });
+
+  group('a stored error means attention in the section as on the screen', () {
+    test('every record status, with and without an error, agrees', () async {
+      final disagreements = <String>[];
+      for (final status in SyncStatus.values) {
+        for (final error in const [null, 'server said no']) {
+          final one = WorkStores();
+          await one.record(
+            'r',
+            state: offlineRecordStateColumn(recordStateOf(status)),
+            acknowledged: status == SyncStatus.committed,
+            lastError: error,
+          );
+          final counts = await one.counts();
+          await one.db.close();
+
+          final screen = needsAttention(
+            SyncOperation(
+              id: 'r',
+              type: SyncOperationType.create,
+              table: 'attendance_records',
+              entityId: 'e',
+              data: const {},
+              tenantId: 'tenant-1',
+              status: status,
+              lastError: error,
+              timestamp: 1,
+            ),
+          );
+          final section = (counts[_attendance]?.attention ?? 0) > 0;
+          if (screen != section) disagreements.add('${status.name} $error');
+        }
+      }
+      expect(disagreements, isEmpty);
+    });
+
+    test('a waiting typed intent or outbox row with an error too', () async {
+      await stores.intent(
+        'exhausted',
+        state: 'pending',
+        lastCode: 'SYNC.RETRY.EXHAUSTED',
+      );
+      await stores.intent('failed-once', lastCode: 'SYNC.BATCH.REFUSED');
+      await stores.intent(
+        'in-flight',
+        state: 'sending',
+        lastCode: 'SYNC.BATCH.REFUSED',
+      );
+      await stores.outbox('returned', lastError: 'rate limited');
+      await stores.outbox(
+        'again',
+        state: OutboxState.sending,
+        lastError: 'rate limited',
+      );
+
+      expect(_shape(await stores.counts()), {
+        _grades: '1/2',
+        _attendance: '1/1',
       });
     });
   });

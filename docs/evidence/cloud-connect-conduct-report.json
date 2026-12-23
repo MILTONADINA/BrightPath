@@ -1,0 +1,133 @@
+{
+  "brief": "lead-build-connect-conduct (J141, J142)",
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-connect-conduct-20261222",
+  "code_head": "7de72cdcc4d7330d9453597d3dc6c4d112fd0ecb",
+  "base": "dev 8dfddb4aa0 at the start; dev moved to db162397a7 (the shared capability reader, PR 987) and was merged in (99ca17ff52, no file changed)",
+  "bar": {
+    "J141": "NOT finished; it lacks two things. (a) Point 5 for the act itself: the named approver has no screen, because its two reads are new routes that backend/openapi.json does not publish yet and this piece may not regenerate that file. (b) Point 6: a school provisioned only by grants cannot record the conduct policy version every ceremony requires. Points 1, 2 and 3 hold. Point 4 holds for the nomination (written by the naming route); the role grants in the test are seeded in the shape invitation acceptance writes, the invitation routes are not driven. Point 5 holds for naming only, in a development or test build.",
+    "J142": "NOT finished; it lacks two things. (a) Point 5 for the act itself: the named approver has no screen, because its two reads are new routes that backend/openapi.json does not publish yet and this piece may not regenerate that file. (b) Point 6: a school provisioned only by grants cannot record the conduct policy version every ceremony requires. Points 1, 2 and 3 hold. Point 4 holds for the nomination (written by the naming route); the role grants in the test are seeded in the shape invitation acceptance writes, the invitation routes are not driven. Point 5 holds for naming only, in a development or test build."
+  },
+  "release_fence": "Every conduct ceremony route, and the new desk read, carries @ReleaseOperationDisabled('conduct.authority.catalogue_pending'): a running application answers 404 RELEASE.OPERATION.DISABLED in every runtime. The fence was not touched. No approver can complete a ceremony until that requirement is registered and admitted.",
+  "how_an_administrator_reaches_naming": "Sidebar 'School access' (/admin/role-grants), button 'School approvers' (shown on BP-GRANT-ISSUE-001), screen /admin/role-grants/approvers. Name: POST /access/schools/{school}/approvers after the ROLE_GRANT step-up. Development and test builds only: the route is not in PORTAL_ENABLED_SCREENS.",
+  "how_a_screen_learns_the_person_is_named": "GET /access/approver-nominations/mine: the session's own live nominations (feature 30 FR-091). No role label. The backend read exists; no screen consumes it yet.",
+  "missing_bindings": [
+    "A named school capability for recording a conduct policy version. POST /disciplinary/conduct-policy-versions is decided by RolesGuard on user_roles labels (conduct-appeal.controller.ts), and the closed catalogue of school-capability.catalogue.ts has no id for it. Nothing was added: no capability or catalogue change is allowed and a role default is forbidden."
+  ],
+  "spec_map": [
+    {
+      "criterion": "A grant-only administrator names a grant-only colleague, who is then admitted",
+      "clause": "feature 30 FR-090; feature 60 FR-022",
+      "test": "backend/src/wiring/J141.conduct-connect.http.spec.ts, J142.conduct-connect.http.spec.ts",
+      "red": "\"code\": \"APPROVER_PERSON_NOT_IN_SCHOOL\", \"status\": 403 (both files)",
+      "green": "J141 'Tests: 7 passed, 7 total'; J142 'Tests: 8 passed, 8 total'",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts schoolMember, anyUsableNominee"
+    },
+    {
+      "criterion": "A sibling school, an ended or withdrawn nomination and an ended role grant are refused; the issuer and the approver cannot act on their own work",
+      "clause": "feature 60 FR-022; feature 30 FR-090",
+      "test": "same two files",
+      "red": "same run: every case stopped at the naming step",
+      "green": "as above (ended-by-date is exercised for J141 only; J142 exercises withdrawn)",
+      "code": "existing ceremony rules, unchanged"
+    },
+    {
+      "criterion": "The person reads their own live nominations",
+      "clause": "feature 30 FR-091",
+      "test": "J141 'issues, renews and withdraws from what the named approver reads' and 'refuses a %s nomination'",
+      "red": "no separate failing line: the journey failed at naming before reaching this read",
+      "green": "in J141's 7 passed",
+      "code": "backend/src/approver-grants/approver-own-nominations.service.ts"
+    },
+    {
+      "criterion": "The approver's ceremonies are built only from what one read answers",
+      "clause": "feature 60 FR-023",
+      "test": "J141 and J142 journeys",
+      "red": "no separate failing line, as above; the release-fence case was written after the code",
+      "green": "in the passes above",
+      "code": "backend/src/disciplinary/conduct/conduct-authority-desk.service.ts"
+    },
+    {
+      "criterion": "Naming screen with its entry",
+      "clause": "feature 60 FR-024",
+      "test": "apps/portal/src/pages/admin/role-grants/approvers/FR-024.approverNaming.test.tsx",
+      "red": "TestingLibraryElementError: Unable to find role=\"link\" and name \"School approvers\" (5 failed, against an empty page)",
+      "green": "Tests  5 passed (5)",
+      "code": "apps/portal/src/pages/admin/role-grants/approvers/"
+    }
+  ],
+  "other_tests_run": {
+    "wave-m-authority.http.spec.ts": "54 passed",
+    "conduct-authority-recipient.spec.ts": "21 passed",
+    "conduct-authority-named-approver.spec.ts": "58 passed",
+    "approver-grants-refusals.spec.ts": "23 passed",
+    "approver-grants.spec.ts": "39 passed",
+    "approver-nominations.http.spec.ts": "41 passed",
+    "wave-m-release.spec.ts": "19 passed",
+    "wave-m-registration.spec.ts": "2 passed",
+    "wave-m.wiring.module.spec.ts": "2 passed",
+    "wave-m-catalogue.repo-contract.test.ts": "6 passed",
+    "RoleGrantsPage.test.tsx": "30 passed"
+  },
+  "type_checks": {
+    "backend tsc --noEmit": "exit 0, no output",
+    "portal typecheck": "PASS (0 errors, baseline 0)"
+  },
+  "check_lines": {
+    "unbounded-queries": "PASS: 8350 backend files, 1723 findMany calls, zero unbounded",
+    "god-files": "PASS: 8296 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [],
+  "test_double_changes": [
+    "approver-grants.spec-helper.ts models the NOT and relation 'is' filters of the operational-school predicate; no assertion changed",
+    "conduct-authority-db.spec-helper.ts: models hasSome, isEmpty, is, contains, string gt; defaults a grant's version to 1; a transaction client opens no nested transaction; answers [] to a tagged-template read"
+  ],
+  "work_outside_lane": [
+    "c776313166 approver membership also reads the grant store (feature 30 code)",
+    "d548d441ff the own-nominations read (feature 30 code)",
+    "59b0847be3 approver check types moved to named-approver.types.ts for the 200-line limit"
+  ],
+  "commits": [
+    "95c1e6d28a Merge remote-tracking branch 'origin/feature/cloud-route-tests-j141-j142-20261222' into feature/cloud-connect-conduct-20261222",
+    "57a3776ae8 Merge remote-tracking branch 'origin/feature/q-shared-capability-reader-20261223' into feature/cloud-connect-conduct-20261222",
+    "9d1ea7fdb0 docs(spec): approvers provisioned by grants, own nominations read, conduct authority desk (feature 30 FR-090/091, feature 60 FR-023/024, provisional)",
+    "c776313166 fix(authz): a school member by the grant store can be named an approver and receive conduct authority (FR-090)",
+    "d548d441ff feat(approvers): a person reads their own live nominations (FR-091)",
+    "d864b10084 feat(conduct): the named approver's authority desk read, with J141 and J142 name-then-act route tests (FR-023)",
+    "96e9cb47f8 feat(portal): name and withdraw conduct approvers, reached from School access (FR-024)",
+    "59b0847be3 refactor(approvers): move the check's types out to keep the service under its line limit",
+    "99ca17ff52 Merge remote-tracking branch 'origin/dev' into feature/cloud-connect-conduct-20261222",
+    "160d784b3b test(conduct): the desk read is refused by the release fence like its ceremonies (FR-023)",
+    "7de72cdcc4 style(portal): format the approver naming screen"
+  ],
+  "merges": [
+    "95c1e6d28a route tests J141/J142 (faea361cd6): backend/operation-catalogue.json conflicted and was rebuilt by scripts/generate-operation-catalogue.mjs",
+    "57a3776ae8 shared capability reader (20e7e4c847, newer than the b729ca2410 the rules name), clean",
+    "99ca17ff52 dev db162397a7, clean"
+  ],
+  "join_steps": [
+    "Regenerate backend/openapi.json, the operation catalogue, packages/shared and the Dart clients for GET /access/approver-nominations/mine and GET /disciplinary/conduct/authority-desk. openapi-freshness is red until then.",
+    "Then build the approver's screen: route /conduct-authority in UNIVERSAL_AUTHENTICATED_ROUTES (a named approver is not a projected capability; the reads decide), an entry in the account menu of components/layout/AppHeader.tsx shown when 'mine' returns a conduct family, purpose grant issue/renew/withdraw and assignment appoint/revoke/reinstate from the desk read.",
+    "Add /admin/role-grants/approvers to apps/portal/src/release/enabled-screens.ts when its requirement is registered.",
+    "Release catalogue: entries or pending-registration lines for the two new routes. Route and scope censuses were not run."
+  ],
+  "owner_questions": [
+    "Is a role row still enough to show school membership for an approver? Default taken (PROVISIONAL, FR-090): yes, beside the grant store, because schools provisioned before the grant store depend on it.",
+    "Which named school capability records a conduct policy version? Default taken: none added; reported as a missing binding.",
+    "May the named approver read the school's purpose grants and assignments with staff names to pick the record to act on? Default taken (PROVISIONAL, FR-023): only the families they are named for, after the nomination is decided, behind the release fence."
+  ],
+  "owner_must_add": [
+    "The requirement registration that lifts conduct.authority.catalogue_pending (register and release profile are protected paths)."
+  ],
+  "design_choices": [
+    "Naming screen under /admin/role-grants so the existing route ownership admits it and no navigation binding changes; the page itself asks BP-GRANT-ISSUE-001.",
+    "The naming screen offers the three conduct families only; feature/cloud-connect-admissions-20261222 may build a naming screen too, and the join should keep one.",
+    "The naming list shows a person's name when they are among the 100 staff the picker loaded, otherwise the id (the list route returns ids only).",
+    "The desk staff search reads the first 50 name matches and answers at most 20, saying when it was cut."
+  ],
+  "not_done": [
+    "The named approver's act screen and its entry.",
+    "Recording a conduct policy version for a grant-only school.",
+    "Any admission, enablement or activation."
+  ]
+}

@@ -34,9 +34,9 @@
       "line": 133,
       "clause": "verifier check 2",
       "severity": "low",
-      "command": "remove the scope from the final sign updateMany (also policy-intent.helper.ts:58, the replay result read); run policy-signer.spec.ts",
-      "last_line": "Tests: 25 passed, 25 total",
-      "what": "These two predicates have no failing test. Both sit behind an earlier scoped read of the same id (the draft row, or the intent row that holds result_ref), so they are a second layer. Base-branch code."
+      "command": "remove the scope from the final sign updateMany (run policy-signer, policy-signing and persistence tests); separately remove it from policy-intent.helper.ts:58, the replay result read (same three files)",
+      "last_line": "Tests: 25 passed; 12 passed; 5 passed (neither mutant fails any of the three)",
+      "what": "No test in those three files fails for either predicate. Both sit behind an earlier scoped read of the same id (the draft row, or the intent row that holds result_ref), so they are a second layer. Base-branch code."
     },
     {
       "file": "backend/src/wiring/wave-o.release-refusal.spec.ts",
@@ -67,7 +67,7 @@
     {
       "id": "AC4",
       "result": "PASS",
-      "proof": "release-refusal spec 12 passed; five routes, before and after the fragment. Mutants caught: admission guard returns true (6 failed), operation guard defers every route (4 failed), sign handler marked as a release probe (2 failed), sign planted in the admitted set (1 failed)."
+      "proof": "release-refusal spec 12 passed; five routes, before and after the fragment. Mutants caught: admission guard returns true (6 failed), operation guard defers every route (4 failed), sign handler marked as a release probe (2 failed), sign planted in the admitted set (1 failed). For GET current, which the compiled catalogue already lists, the refusal holds only while no activated manifest admits it (the production-mode census records publication.policy.current.read as ADMITTED under its seeded manifest). Wave o did not change that."
     },
     {
       "id": "AC5",
@@ -130,9 +130,7 @@
     "Known red checks the builder did list, re-run at head: check-openapi-freshness (FAIL, first difference is the pending GET), generate-operation-catalogue --check (STALE), release-operation-disabled.census.G5.5.spec (3 failed, 3 passed; 3241 to 3242, 3070 to 3071, 3236 to 3237). The builder's claim about check-release-catalogue against a regenerated inventory and the shared and dart generators was not re-run.",
     "check-migration-order not run to a verdict: origin/dev is not fetched in this checkout.",
     "The whole of scripts/ci-local-gates.sh, the full backend and repository-contract suites and the semgrep ratchet were not run. Only the tests for the change, the gate [71] block and a selection of static checks were run, so other red gates cannot be ruled out.",
-    "Real PostgreSQL, Docker, staging, a live seed run, device and browser checks."
-  ],
-  "notes": [
+    "Real PostgreSQL, Docker, staging, a live seed run, device and browser checks.",
     "The repository guard hook refused git checkout, so this branch was created with git worktree add in a scratch directory. Each mutant was applied to that worktree, one at a time, and the original bytes restored; git status was clean before this report was written."
   ]
 }

@@ -395,6 +395,10 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
 
+### Open question from the cloud screens build (2026-12-23, PROVISIONAL)
+
+- **OQ-SCREENS-88-1** (PROVISIONAL default: nobody new is admitted). Which named capability, held by whom, creates a course registration (`POST /tertiary/registrations/submit`) and changes one (add, drop, swap, withdraw, correct)? These routes are gated by role labels only, and the provisional OWNER-GRANT-001 catalogue lists no capability for them; `TERTIARY_DRAFT_DELEGATE` has no holder there; the learner's own path stays excluded (LB-08). Until answered, the routes are unchanged and no portal screen is built for them.
+
 ---
 
 ## Testing Strategy & Quality Gates

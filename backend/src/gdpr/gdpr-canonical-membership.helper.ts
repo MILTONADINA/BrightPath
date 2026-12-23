@@ -8,6 +8,32 @@ type Grant = {
   version: number;
 };
 
+/** What an erasure ends: A's active, unrevoked grants, scheduled ones included. */
+const endableGrants = (userId: string, tenantId: string) => Prisma.sql`
+  g.principal_id = ${userId}::uuid AND g.tenant_id = ${tenantId}::uuid
+  AND g.status = 'ACTIVE'
+  AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
+    WHERE r.tenant_id = g.tenant_id AND r.grant_id = g.id)`;
+
+/**
+ * The school of each grant an erasure would end; null is a grant of tenant
+ * scope, which names no school. A canonical grant has no user_roles row, so a
+ * school reached only this way is found nowhere else.
+ */
+export async function erasedTenantGrantSchools(
+  db: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  userId: string,
+  tenantId: string,
+): Promise<Array<string | null>> {
+  const rows = await db.$queryRaw<
+    Array<{ organization_id: string | null }>
+  >(Prisma.sql`
+    SELECT DISTINCT g.organization_id FROM public.access_grants g
+    WHERE ${endableGrants(userId, tenantId)}
+  `);
+  return rows.map((row) => row.organization_id);
+}
+
 /** End A's canonical memberships, including scheduled grants, without deleting history. */
 export async function endErasedTenantGrants(
   tx: Prisma.TransactionClient,
@@ -21,10 +47,7 @@ export async function endErasedTenantGrants(
     const rows: Grant[] = await tx.$queryRaw(Prisma.sql`
       SELECT g.id, g.organization_id, g.role, g.version
       FROM public.access_grants g
-      WHERE g.principal_id = ${userId}::uuid AND g.tenant_id = ${tenantId}::uuid
-        AND g.status = 'ACTIVE'
-        AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
-          WHERE r.tenant_id = g.tenant_id AND r.grant_id = g.id)
+      WHERE ${endableGrants(userId, tenantId)}
         AND (${cursor}::uuid IS NULL OR g.id > ${cursor}::uuid)
       ORDER BY g.id LIMIT 100
     `);

@@ -36,15 +36,24 @@ const FUTURE = new Date('2099-01-01T00:00:00Z');
 type Row = Record<string, unknown>;
 type Query = { where?: Row; select?: Record<string, boolean> };
 
+const isRow = (value: unknown): value is Row =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const noRows = (): Row[] => [];
+type GrantSchool = { organization_id: string | null };
+const noGrants = (): GrantSchool[] => [];
+/** A school column, which a case or profile may leave empty. */
+const nullable = (school: string | null): string | null => school;
+
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, cond]) => {
-    if (key === 'OR') return (cond as Row[]).some((arm) => matches(row, arm));
+    if (key === 'OR' && Array.isArray(cond))
+      return cond.some((arm) => isRow(arm) && matches(row, arm));
     const value = row[key];
     if (cond === null) return value === null || value === undefined;
-    if (typeof cond !== 'object') return value === cond;
-    const [[op, operand], ...more] = Object.entries(cond as Row);
-    if (more.length === 0 && op === 'in')
-      return (operand as unknown[]).includes(value);
+    if (!isRow(cond)) return value === cond;
+    const [[op, operand], ...more] = Object.entries(cond);
+    if (more.length === 0 && op === 'in' && Array.isArray(operand))
+      return operand.includes(value);
     if (more.length === 0 && op === 'gt' && operand instanceof Date)
       return value instanceof Date && value > operand;
     throw new Error(`unsupported filter on ${key}.${op}`);
@@ -79,7 +88,7 @@ function world() {
       {
         id: CASE_ID,
         tenant_id: TENANT,
-        organization_id: SCHOOL as string | null,
+        organization_id: nullable(SCHOOL),
         case_type: 'ERASURE',
         status: 'FULFILLING',
         decision: 'GRANTED',
@@ -96,19 +105,20 @@ function world() {
         deleted_at: null,
       },
     ],
-    staff: [] as Row[],
-    guardians: [] as Row[],
-    roles: [] as Row[],
+    staff: noRows(),
+    guardians: noRows(),
+    roles: noRows(),
     profiles: [
       {
         id: SUBJECT,
         tenant_id: TENANT,
-        organization_id: SCHOOL as string | null,
+        organization_id: nullable(SCHOOL),
       },
     ],
-    visits: [] as Row[],
-    holds: [] as Row[],
-    completions: [] as Row[],
+    visits: noRows(),
+    holds: noRows(),
+    completions: noRows(),
+    grants: noGrants(),
   };
   const register = reader(data.holds);
   const effects = {
@@ -165,9 +175,11 @@ function world() {
       Promise.resolve(
         q.sql.includes('authority_generations')
           ? [{ generation: 1n }]
-          : q.sql.includes('access_grants')
-            ? []
-            : [{ id: SUBJECT }],
+          : q.sql.includes('DISTINCT g.organization_id')
+            ? data.grants
+            : q.sql.includes('access_grants')
+              ? []
+              : [{ id: SUBJECT }],
       ),
     ),
     $executeRaw: jest.fn().mockResolvedValue(0),
@@ -282,6 +294,15 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
     expectNothingErased(w);
   });
 
+  it('AC1 honours a hold on the user id when the case names the learner record', async () => {
+    const w = world();
+    w.data.cases[0].subject_ref = LEARNER;
+    w.data.holds.push(hold({ subject_ref: SUBJECT }));
+
+    await expect(refusal(w)).resolves.toEqual(heldRefusal);
+    expectNothingErased(w);
+  });
+
   it('AC1 honours a hold on the case subject reference, even one the profile no longer owns', async () => {
     const w = world();
     w.data.cases[0].dedupe_key = rightsCaseDedupeKey(
@@ -337,6 +358,23 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
           organization_id: SECOND_SCHOOL,
         }),
     ],
+    [
+      'the approved case itself',
+      (w: ReturnType<typeof world>) => {
+        w.data.cases[0].organization_id = SECOND_SCHOOL;
+      },
+    ],
+    [
+      'their profile',
+      (w: ReturnType<typeof world>) => {
+        w.data.profiles[0].organization_id = SECOND_SCHOOL;
+      },
+    ],
+    [
+      'a canonical grant',
+      (w: ReturnType<typeof world>) =>
+        w.data.grants.push({ organization_id: SECOND_SCHOOL }),
+    ],
   ])(
     'AC1 honours the hold of another school where the person has %s',
     async (_name, arrange) => {
@@ -361,6 +399,11 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
         }),
     ],
     [
+      'the person has a grant of tenant scope',
+      (w: ReturnType<typeof world>) =>
+        w.data.grants.push({ organization_id: null }),
+    ],
+    [
       'the person has no school at all',
       (w: ReturnType<typeof world>) => {
         w.data.students.length = 0;
@@ -374,6 +417,79 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
     w.data.holds.push(hold({ organization_id: SIBLING }));
 
     await expect(refusal(w)).resolves.toEqual(heldRefusal);
+  });
+
+  /** A row of another tenant that would add a school or an id if it were read. */
+  const elsewhere = { tenant_id: OTHER_TENANT, organization_id: SIBLING };
+
+  it.each([
+    [
+      'learner',
+      SUBJECT,
+      SIBLING,
+      (w: ReturnType<typeof world>) =>
+        w.data.students.push({
+          id: SOMEONE,
+          profile_id: SUBJECT,
+          deleted_at: null,
+          ...elsewhere,
+        }),
+    ],
+    [
+      'staff',
+      SUBJECT,
+      SIBLING,
+      (w: ReturnType<typeof world>) =>
+        w.data.staff.push({ id: STAFF, user_id: SUBJECT, ...elsewhere }),
+    ],
+    [
+      'guardian',
+      GUARDIAN,
+      SCHOOL,
+      (w: ReturnType<typeof world>) =>
+        w.data.guardians.push({ id: GUARDIAN, user_id: SUBJECT, ...elsewhere }),
+    ],
+    [
+      'role',
+      SUBJECT,
+      SIBLING,
+      (w: ReturnType<typeof world>) =>
+        w.data.roles.push({ id: 'r9', user_id: SUBJECT, ...elsewhere }),
+    ],
+    [
+      'profile',
+      SUBJECT,
+      SIBLING,
+      (w: ReturnType<typeof world>) =>
+        w.data.profiles.unshift({ id: SUBJECT, ...elsewhere }),
+    ],
+    [
+      'clinic-visit',
+      SUBJECT,
+      SIBLING,
+      (w: ReturnType<typeof world>) =>
+        w.data.visits.push({ student_id: LEARNER, ...elsewhere }),
+    ],
+  ])(
+    'AC3 reads no %s row of another tenant',
+    async (_name, ref, school, arrange) => {
+      const w = world();
+      arrange(w);
+      w.data.holds.push(hold({ subject_ref: ref, organization_id: school }));
+
+      await expect(erase(w)).resolves.toMatchObject({ success: true });
+    },
+  );
+
+  it('binds the canonical-grant read to the caller tenant and the subject', async () => {
+    const w = world();
+    await erase(w);
+
+    const reads = w.tx.$queryRaw.mock.calls
+      .map(([query]) => query)
+      .filter((query) => query.sql.includes('DISTINCT g.organization_id'));
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).toHaveProperty('values', [SUBJECT, TENANT]);
   });
 
   it('AC1 keeps a future-dated hold in force', async () => {

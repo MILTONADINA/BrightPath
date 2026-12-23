@@ -7,6 +7,7 @@ import type { Prisma } from '@prisma/client';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper';
 import { readSubjectLegalHold } from '../platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds';
+import { erasedTenantGrantSchools } from './gdpr-canonical-membership.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 
 /**
@@ -106,6 +107,7 @@ export type HoldReader = Pick<
   | 'user_roles'
   | 'profiles'
   | 'clinic_visits'
+  | '$queryRaw'
 >;
 
 /**
@@ -164,6 +166,13 @@ export async function assertNoErasureLegalHold(
     distinct: ['organization_id'],
   });
 
+  // Canonical grants have no user_roles row; the erasure ends them too.
+  const grantSchools = await erasedTenantGrantSchools(
+    tx,
+    subjectUserId,
+    tenantId,
+  );
+
   const schools = [
     approved,
     ...learners,
@@ -173,10 +182,13 @@ export async function assertNoErasureLegalHold(
     ...(profile ? [profile] : []),
   ]
     .map((row) => row.organization_id)
+    .concat(grantSchools)
     .filter((id): id is string => Boolean(id));
-  // A tenant-wide role, or no school at all, leaves no school to narrow to.
+  // A tenant-wide role or grant, or no school at all, leaves none to narrow to.
   const anySchool =
-    roles.some((row) => row.organization_id === null) || schools.length === 0;
+    roles.some((row) => row.organization_id === null) ||
+    grantSchools.includes(null) ||
+    schools.length === 0;
 
   const reading = await readSubjectLegalHold(tx, {
     tenantId,

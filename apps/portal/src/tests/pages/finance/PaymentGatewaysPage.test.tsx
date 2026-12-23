@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { PaymentGateway, PaymentTransaction } from '@/lib/api/financial';
@@ -66,6 +66,14 @@ function gatewayRow(provider: string): HTMLElement {
   if (!row) throw new Error(`no row for ${provider}`);
   return row;
 }
+
+// Dates are shown in the reader's local time: pin it so the expected day does not depend on the machine.
+const originalTimezone = process.env.TZ;
+beforeAll(() => { process.env.TZ = 'UTC'; });
+afterAll(() => {
+  if (originalTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimezone;
+});
 
 beforeEach(() => {
   st.gateways = [mpesa, stripe];

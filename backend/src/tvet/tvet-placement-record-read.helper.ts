@@ -57,9 +57,7 @@ export async function governedPlacementRows(
   const status = filter.status ?? null;
   const date = filter.cursor?.startDate.slice(0, 10) ?? null;
   const id = filter.cursor?.id ?? null;
-  const rows = await prisma.$queryRaw<
-    GovernedRow[]
-  >(Prisma.sql`
+  const rows = await prisma.$queryRaw<GovernedRow[]>(Prisma.sql`
     SELECT a.id, a.status, a.start_date, a.end_date, a.created_at,
       s.id AS student_id, s.first_name, s.last_name, p.id AS partner_id, p.company_name
     FROM (${inForce(tenantId, at)}) r

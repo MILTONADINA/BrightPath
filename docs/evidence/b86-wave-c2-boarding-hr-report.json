@@ -13,7 +13,7 @@
       "file": "backend/src/boarding/assignment-routes.repo-contract.test.ts",
       "grant_only": "27 passed, 27 total on the staff admission delta (before it: 24 failed, 3 passed)",
       "control_with_role_rows": "27 passed, 27 total",
-      "mutation": "self check removed: 3 failed (AC9), 24 passed; admission declaration removed from the welfare controller: 8 failed (welfare), 19 passed"
+      "mutation": "self check removed: the 3 AC9 cases fail; admission declaration removed from the welfare controller: its 8 fail; from the placement and HR controllers: their 16 fail"
     },
     {
       "file": "backend/src/boarding/placement-route-scope.repo-contract.test.ts",
@@ -27,6 +27,10 @@
     {
       "step": "related and catalogue specs, 207 files",
       "result": "200 passed, 7 failed; see reds_left"
+    },
+    {
+      "step": "backend/src/common/errors",
+      "result": "88 passed, 88 total (app.module, common/errors and the census file were left out of the related step: it selected 5324 specs with them)"
     }
   ],
   "reds_left": [
@@ -39,20 +43,16 @@
       "cause": "the six assignment routes have no OpenAPI operation until openapi.json is exported (integration)"
     },
     {
+      "check": "G3.3 first half, G2-6 effect fence, INV-AUTHZ-350, INV-AUTHZ-353, staging release catalogue adapter",
+      "cause": "red on the staff admission head 143e8b0e42 alone"
+    },
+    {
       "check": "production-mode admission census",
-      "cause": "matrix rows for the six assignment operations and the operator draft operations are not written (integration and the admission owner)"
+      "cause": "red on 143e8b0e42 alone; this slice adds its own six operations without matrix rows"
     },
     {
-      "check": "G3.3 first half, G2-6 effect fence",
-      "cause": "operator draft entries of the staff admission branch have no row or pin; named in the failure, none is from this slice"
-    },
-    {
-      "check": "INV-AUTHZ-350 and 353 platform route censuses",
-      "cause": "tenant lifecycle routes with no role-name gate are missing from the assessed population; none is from this slice"
-    },
-    {
-      "check": "staging release catalogue adapter",
-      "cause": "cause not traced; no operation of this slice appears by name in the failure"
+      "check": "push-checks: migration order, persistence contract [72]",
+      "cause": "the admission branch's migrations 20261223014000 and 20261223030000 and tables platform_operator_roster_marks and platform_operator_drafts"
     }
   ],
   "read_not_run": {
@@ -71,5 +71,6 @@
     "eight boarding capabilities named by feature-06 have no catalogue id; the request goes to the catalogue's owner",
     "assignment-http.spec.ts stubs RolesGuard and the G3.3 assignment rows seed role rows and call the service; neither is an admitting case",
     "the app-wide guards (release, BFF intake, throttle) are not mounted in the route proof"
-  ]
+  ],
+  "role_gate": "the six routes now list school roles only; with every app role listed, a tenant-less vendor passed RolesGuard on them"
 }

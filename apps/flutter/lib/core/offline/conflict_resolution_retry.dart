@@ -16,6 +16,11 @@ import 'sync_operation.dart';
 ///   (security-round-observations.service.ts:58-59, :152-166); its only write
 ///   is a create (:68), and a lost race reconciles (:97-101).
 
+/// Shown for a tried-again row whose outcome the server could not confirm.
+const retryUnconfirmedMessage =
+    'It could not be confirmed that this was saved. It is kept on this device '
+    'and will not be sent again by itself.';
+
 /// A row carrying any of these was written to overwrite, not to append.
 const _overwriteMarkers = [
   '_base_updated_at',

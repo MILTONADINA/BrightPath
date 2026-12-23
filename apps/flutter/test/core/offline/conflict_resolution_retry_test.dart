@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/offline/offline_record_schema.dart';
 import 'package:brightpath/core/offline/sync_attendance_commit.dart';
+import 'package:brightpath/core/offline/sync_attention_state.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
@@ -179,18 +180,25 @@ void main() {
   });
 
   test(
-      "today's server keeps a refused key claimed: nothing is recorded and the "
-      'row is kept', () async {
+      "today's server keeps a refused key claimed: the row is held as not "
+      'confirmed, kept, and never re-sent by itself', () async {
     final server = _ObservationServer(releasesRefusedKeys: false);
     final queue = await _refused(server);
+    final sentData = Map<String, dynamic>.of(queue.all.single.data);
     server.assigned = true;
 
     expect(await _tryAgain(queue), isTrue);
     await _service(server, queue).processQueue(force: true);
+    await queue.requeueFailed(userId: _me, tenantId: _tenant);
+    await _service(server, queue).processQueue(force: true);
 
     expect(server.keys, ['op-1', 'op-1']);
     expect(server.stored, isEmpty);
-    expect(queue.all.single.data['id'], _observation);
+    final row = queue.all.single;
+    expect(row.data, sentData);
+    final item = attentionList(queue.all, maxRetries: 5).single;
+    expect(item.reason, AttentionReason.indeterminate);
+    expect(item.nextAction, AttentionNextAction.waitForReconciliation);
   });
 
   test('keep mine is never offered for a pure-append kind', () async {

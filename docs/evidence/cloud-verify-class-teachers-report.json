@@ -1,0 +1,89 @@
+{
+  "verdict": "ACCEPT",
+  "head": "edb1da921a",
+  "portal_head": "9c70af4f10 (moved from the pinned b5ccee86bf: one merge and one test stand-in line, FR-010.boundScreenEntries.test.tsx; no product code differs; portal tests and type check were run at b5ccee86bf)",
+  "criteria": [
+    {
+      "criterion": "1. Tenant AND school on every query",
+      "result": "HOLDS",
+      "evidence": "backend/src/academic-versions/class-teacher-write.helper.ts:31-40 (section school), :67-70 (section read and write), :71-76 (intent key), :98-101 (staff), :112-116 (audit), :131 (intent row from the key). class-teacher-list.helper.ts:35-42 (sections), :95-100 (staff names). The profiles name read (:104-107) carries tenant only, over profile ids taken from school-scoped staff rows. School resolved from the granted schools: class-teacher.service.ts:28."
+    },
+    {
+      "criterion": "2. A two-school administrator cannot name school B's staff on school A's section, by either route",
+      "result": "HOLDS for every section a product route creates",
+      "evidence": "Staff are matched in the resolved school (class-teacher-write.helper.ts:100). The import route takes the school from the section, not the caller (misc/misc-staff-assignment-write.helper.ts:66-73). Both spec cases pass. See follow-up 1 for a section whose class and programme are in different schools."
+    },
+    {
+      "criterion": "3. An ended, removed or inactive staff member cannot be named",
+      "result": "HOLDS",
+      "evidence": "academic-versions/academic-setup-reads.helper.ts:129-154 (eligibleStaffWhere), the same predicate as the choices read (:169), applied at class-teacher-write.helper.ts:98-101 for both routes. The seven ineligible people in the spec answer 404 on both routes."
+    },
+    {
+      "criterion": "4. Impersonation refused before the guard's grant read",
+      "result": "HOLDS",
+      "evidence": "auth/role-grants/school-capability.guard.ts:83 (requestGrantPrincipalId) runs before :99 (grant read). common/request-identity.ts:24-42 refuses actorSub or impersonationSessionId. The spec exercises impersonationSessionId only."
+    },
+    {
+      "criterion": "5. The write touches class_teacher_id on that section ONLY",
+      "result": "HOLDS",
+      "evidence": "class-teacher-write.helper.ts:107-111: updateMany with data { class_teacher_id }, same tenant, school and id predicate as the read, count must be 1. The database trigger set_class_sections_updated_at also moves updated_at (20260403000001_add_missing_updated_at.sql:154). The spec compares the whole row before and after."
+    },
+    {
+      "criterion": "6. The intent replay cannot cross tenants, schools or sections",
+      "result": "HOLDS",
+      "evidence": "Key is tenant, school, operation, intent (class-teacher-write.helper.ts:71-76; unique index academic_effect_intents_key_key). The digest holds section and staff (class-teacher.service.ts) and is compared before the stored answer is returned (class-teacher-write.helper.ts:85). The spec covers another person and another section; tenant and school rest on the key, judged by reading."
+    },
+    {
+      "criterion": "7. The old route's 404 for 200 null: does any caller depend on the old answer",
+      "result": "NO CALLER DEPENDS ON IT",
+      "evidence": "Only in-repository caller: apps/portal/e2e/seed/seed-data.ts:172, which wraps the call in must() and names an active teacher it has just provisioned on a section of that school (by reading; the seed was not run). No portal, Flutter, marketing or edge-function source calls it; packages hold generated operations only. No external client was checked."
+    },
+    {
+      "criterion": "8. The migration against gate [72] and the review rules",
+      "result": "HOLDS",
+      "evidence": "supabase/migrations/20261223220000_academic_class_teacher_intent.sql changes one CHECK; its list is the five operations of 20261215120000 plus the two new ones. No row, policy or grant change. scripts/check-domain-persistence-contract.mjs: '554 findings ... 554 recorded debt'. scripts/check-migration-review.mjs: 'PASS: migration review - 956 reviewed tables, 0 baselined findings'. Migration test 5 of 5."
+    },
+    {
+      "criterion": "9. Portal: ClassTeachersPanel on /academic/staff-assignments, staff picker, stand-ins, screen tests",
+      "result": "HOLDS, with follow-ups 2 to 4",
+      "evidence": "Panel gated on BP-ACADEMIC-ASSIGNMENT-001 (ClassTeachersPanel.tsx:45); names are picked, no id typed; the capability stand-in drops ids the server cannot emit (tests/support/capability-stand-in.ts); the list stand-in matches ClassTeacherPageDto. class-teachers.test.tsx 3 of 3, portal-setup-journey.test.tsx 8 of 8, BP-ACADEMIC-ASSIGNMENT-001.StaffAssignmentsPage.test.tsx 5 of 5; pages/academic/versions plus tests/setup-pickers 26 of 26; portal typecheck 0 errors. The brief's 59 was not reproduced."
+    },
+    {
+      "criterion": "10. The admitting case runs the real guard chain with access_grants rows only",
+      "result": "HOLDS",
+      "evidence": "class-teacher.FR-001.spec.ts uses AcademicVersionsModule and the import controller through moduleOver (auth/role-grants/named-grant-route.spec-helper.ts): only SupabaseGuard is replaced, with the database and provider; SchoolCapabilityGuard is real; no user_roles row is seeded."
+    },
+    {
+      "criterion": "Mutants (one each, restored; tree identical to edb1da921a afterwards)",
+      "result": "ALL THREE KILLED",
+      "evidence": "School term of eligibleStaffWhere removed: 4 failed, 52 passed. Section school check of schoolSectionWhere removed: 2 failed, 54 passed. Intent body comparison removed: 3 failed, 53 passed."
+    },
+    {
+      "criterion": "Spec tests, type check, the two required checks",
+      "result": "PASS except the two known inventory rows",
+      "evidence": "class-teacher.FR-001.spec.ts 56 of 56; academic-setup-reads.FR-001 35 of 35; academic-year-create 20 of 20; misc-staff-import-write 31 of 31; grant-review.GRANT-REV-F4 9 of 9; release-catalogue-fr-007 6 of 6; release-catalogue-rows15-22 70 of 72 (the two failures are academic.class_teacher.assign and .clear missing from the generated inventory, line 397, the known red). Backend tsc exit 0. 'PASS: 8337 backend files, 1720 findMany calls, zero unbounded'. 'PASS: 8286 source files scanned with four per-tree floors'."
+    },
+    {
+      "criterion": "Six-point bar",
+      "result": "1 to 5 hold. 6 holds only once feature/cohort-derives-class-20261223 is joined.",
+      "evidence": "1: real routes and the routed screen. 2: stored grant through the real guard. 3: BP-ACADEMIC-ASSIGNMENT-001. 4: the school administrator grant of the operator chain carries it (first-school-role.catalogue.ts:208). 5: sidebar entry 'Teaching Assignments' (useRoleNavigation/nav-bound-screens.ts) bound to the same id. 6: on edb1da921a the only writer that creates a class section is POST /classes (classes/class-scoped-write.helper.ts:29), behind RolesGuard role labels (classes.controller.ts:31-35), so a grant-only school has no section to name a teacher for. The grant-gated producer is publishing a cohort (BP-ACADEMIC-COHORT-001) on feature/cohort-derives-class-20261223 (55a31414), academic-cohort-class-derive.helper.ts; that branch is not in this head, was not judged here, and its values leave class_teacher_id alone."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. LOW now, a school boundary if the data ever exists: a section whose class is in school A and programme in school B passes the school check for both (class-teacher-write.helper.ts:39). The import route admits a school B grant through the programme (misc-staff-assignment-write.helper.ts:23-35) and then writes as school A, taken from the class first (:66-67), without checking A is granted. No product route writes class_sections.program_id, so it was not reached; by reading, not run. Fix: take the school class-first everywhere and require it to be in scope.",
+    "2. MEDIUM, portal, by reading: pick a person, Cancel, Choose again. staffId is kept (ClassTeachersPanel.tsx:132) while the remounted picker is empty (AssignmentChoices.tsx:41 and :55), so 'Save class teacher' stays enabled (:129) and saves a person not shown on screen. Fix: Cancel clears staffId and takes a new assign intent; add that case to class-teachers.test.tsx.",
+    "3. LOW, portal, by reading: the row label joins class and section names (ClassTeachersPanel.tsx:40). POST /classes names the section '<class> - Stream A' and a cohort-derived section has the class's own name, so the class name shows twice.",
+    "4. LOW, portal, by reading: a failed section read shows the server's notice with no retry (ClassTeachersPanel.tsx:62). After a lost response, the kept intent can replay an old answer after someone else changed the teacher: the screen reports success and nothing is written.",
+    "5. LOW: two concurrent writes can both record the same previous_staff_id in the audit fact; the section read takes no row lock.",
+    "6. Outside this diff: attendance matches the teacher's staff row on deleted_at only (attendance/attendance-grant-cohort.helper.ts, teacherAssignedToCohort), so ended employment does not by itself end class teacher access while the teacher grant stands.",
+    "7. A two-school administrator acts only at the profile school (attendance-configured-session-read.helper.ts:37); there is no school choice on these routes.",
+    "8. Join steps: backend/openapi.json on edb1da921a does not publish /academic/class-teachers, which the portal calls; regenerate the contract, inventory and clients. The CHECK is drop-and-recreate, so another migration redefining it must keep CLASS_TEACHER_ASSIGN and CLASS_TEACHER_CLEAR."
+  ],
+  "not_done": [
+    "Paging census, G3.6, admission census and check-release-catalogue known reds were not run.",
+    "role-grant-rebinding.spec.ts and tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts, which mention the old route, were not run.",
+    "No database run: the in-memory world proves the predicates, not Postgres constraints. No browser run.",
+    "feature/cohort-derives-class-20261223 was read only for six-point 6."
+  ]
+}

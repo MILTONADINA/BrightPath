@@ -4558,6 +4558,7 @@
 "apps/portal/src/pages/vendor/VendorDashboard.tsx",
 "apps/portal/src/release/enabled-screens.ts",
 "apps/portal/src/retire-legacy-sw.ts",
+"apps/portal/src/routes/ClosedScreenGate.tsx",
 "apps/portal/src/routes/academic-versions.routes.tsx",
 "apps/portal/src/routes/admin.routes.tsx",
 "apps/portal/src/routes/admissions.routes.tsx",

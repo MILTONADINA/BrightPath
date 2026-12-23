@@ -29,3 +29,10 @@ Sections [6], [36], [43], [44] and every section your files feed that needs no D
 ## Done means registered (CTO 12-23, binding)
 
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it.
+
+## Gate sections (CTO 12-23, binding; supersedes any list of single sections above)
+
+Run EVERY section of `scripts/ci-local-gates.sh` that the piece's changed files feed and that needs no Docker. Whenever the
+piece adds or changes a file under `backend/src`, that is at least the three ratchets [36] (every backend suite reaches
+product), [43] (every table is defined in a migration) and [44] (no source-only proof). List each section's last line in
+your report. A red the piece causes is a failure; add no baseline, allow or exception entry.

@@ -1,0 +1,108 @@
+{
+  "verdict": "FIX",
+  "head": "bdd80235cd5362f703745275e5026d43f0a54ef1",
+  "base_branch": "feature/owner-cells-row17-packet-20261223",
+  "dev_head_checked": "c2d77b06cecd141c73ccb6687c96f869c91f3ddf",
+  "packet_merge_base_with_dev": "d01e226abb3c63be429a51431a91cff1d52d1ce9",
+  "criteria": [
+    {
+      "id": 1,
+      "question": "Is the receipt DRAFT's text exact and limited to the two cells?",
+      "result": "NOT EXACT (limited: yes)",
+      "detail": "Limited to the two cells: docs/evidence/owner-cells-packet-20261223/OWNER-CELLS-ROW17.draft.md:17-20 names register line 6, profile row 17, AC-005 and AC-006, PENDING to APPLIES, both confirmed against the register, FIRST_SCHOOL_PORTAL_V1.md:104, the reconciliation JSON (AGREE, APPLIES) and answer sheet questions 3 and 4. Listed evidence files exist and the bound sha256 values match the tree and the tool pins. Not exact: lines 27-28 and 36-38 are false on current dev (finding F1)."
+    },
+    {
+      "id": 2,
+      "question": "Does the patch change only those two cells and their mirror in the code table?",
+      "result": "PASS",
+      "detail": "cells.patch changes one register row, columns BP_GLOBAL_AC_005 and BP_GLOBAL_AC_006 only (PENDING to APPLIES), and in locale-policy-operations.catalogue.ts one code line ('BP-ACADEMIC-SUBJECT-001': ATOMIC to OWNER_SETTLED_ALL_APPLIES, which differs from ATOMIC by criteria 5 and 6 only) plus its comment. It applies cleanly on dev c2d77b06ce."
+    },
+    {
+      "id": 3,
+      "question": "Can the apply script be made to run WITHOUT a valid owner signature?",
+      "result": "YES, past the signature gate and into step 3 (finding F3)",
+      "detail": "Refused as they should be: unsigned commit, stranger key, edited bound bytes, edited receipt, signed REJECT (packet tests 8-13); forged allowed-signers holding a stranger key, owner plus stranger, or two keys on one line; no flag; a dirty tree after a valid signature (stops at step 2, state unchanged). Accepted and wrong: a PGP-armoured commit made by a fake gpg.program, with --allowed-signers holding only the owner's public key."
+    },
+    {
+      "id": 4,
+      "question": "Does anything under docs/product/receipts, the register or a release profile differ from dev on the branch?",
+      "result": "PASS (nothing differs)",
+      "detail": "git diff --stat origin/dev HEAD -- docs/product and git diff --stat origin/dev...HEAD -- docs/product are both empty."
+    },
+    {
+      "id": 5,
+      "question": "Does nothing in the packet let a test or gate pass as if the cells were closed?",
+      "result": "PASS",
+      "detail": "Register and code table stay PENDING on the branch; rebind.patch is not applied. The sign-owner-receipt.test.mjs relaxation (exit 2 accepted for ROW17 show only) still checks ROW17 pins. After an apply, the k14 freshness gate (scripts/ci-local-gates.sh:1998) re-runs the verifier without --allowed-signers, which accepts an SSH signature only."
+    },
+    {
+      "id": 6,
+      "question": "Degraded-network evidence cited only by a commit on dev; MISSING is right until then",
+      "result": "CURRENT TEXT PASS, TOOLING FAILS (finding F4)",
+      "detail": "The draft reads EVIDENCE-DEGRADED-PORTAL: MISSING and no file in the packet cites a branch head."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "must fix",
+      "title": "The text the owner would sign says no operation is admitted without a signed manifest; on current dev that is false",
+      "where": "OWNER-CELLS-ROW17.draft.md:27-28 and 36-38; OWNER-DECISION.md (What yes does NOT do); apply-after-owner-decision.sh:89 and 125",
+      "evidence": "dev backend/src/locale-policy/locale-policy-admission.guard.ts:38 (ADM-1, merged after the packet was cut) admits, outside a release-restricted runtime, every locale operation whose requirement has no PENDING cell. With cells.patch applied on the merge of dev and the packet, LOCALE_SUBJECT_CREATE, SUPERSEDE, ARCHIVE and READ are admitted under NODE_ENV=development and test with no manifest. 'It activates nothing for production' remains true.",
+      "fix": "Say that in runtimes not marked release-restricted the four subject operations become admitted as soon as the cells read APPLIES (ADM-1, PROVISIONAL, ledger BM-057); keep the manifest statement for release-restricted runtimes only. Re-pin ROW17_DRAFT_SHA256. Re-word the decision page and the apply script messages the same way."
+    },
+    {
+      "id": "F2",
+      "severity": "must fix",
+      "title": "On current dev the follow-up patch leaves three suites red; the apply script can never finish, and two of the three are not run by it",
+      "where": "rebind.patch; apply-after-owner-decision.sh step 6",
+      "evidence": "Scratch merge of bdd80235cd and dev c2d77b06ce with cells.patch and rebind.patch applied: locale-policy.ADM-1.non-restricted-admission.spec.ts 2 failed of 14 (not in step 6, not rebound); runtime-operation-admission.helper.spec.ts 1 failed, line 298, Expected RELEASE.OPERATION.DISABLED Received null (in step 6, so the script stops and restores); feature-24-fr-004-audit-atomicity.spec.ts:341 1 failed, a denial now resolves true (not in step 6, not rebound). The same three files on the same merge without the patches: 3 suites, 32 of 32 passed. The other step 6 suites, both repo-contract suites and nine further subject-naming specs passed. git apply --check succeeding on dev did not show this.",
+      "fix": "Merge current dev into the packet branch, rebind the three specs in rebind.patch, add ADM-1 and FR-004 to step 6, update the ADM-1 sentence in features/feature-24-locale-policy.md ('Today this opens the four BP-ACADEMIC-LEVEL-001 operations only'), re-bind the draft's sha256 rows and re-run the scratch apply on the merged tree."
+    },
+    {
+      "id": "F3",
+      "severity": "must fix",
+      "title": "The row 17 gate accepts a commit the owner never signed when --allowed-signers is given",
+      "where": "verify-owner-commit.py:119 -> scripts/owner-cells-accept.py owner_signed -> scripts/sign-adr007-amendment-4.py:182 verified_commit",
+      "evidence": "git picks the signature format from the commit's armour, not from -c gpg.format=ssh. A commit carrying a PGP armour block is checked by gpg.program from git config, which may be any script that prints GOODSIG status lines and the expected 'Good \"git\" signature for owner with ED25519 key <fingerprint>' line. With --allowed-signers the SSH-only embedded_signer step is skipped, so the gate printed OWNER ACCEPT VERIFIED (exit 0). The apply script then passed steps 1 and 2 and applied rebind.patch in step 3; in the throwaway repository it stopped at a missing later file and restored. In a full tree reconcile.py --write calls the verifier without the flag, which refuses (read from the code, not run), so no lasting forged state follows. This falsifies SPEC.md AC5 'refuses before any write unless the owner's signed commit verifies'. Fingerprint and public key are public; no private key is needed.",
+      "reproduce": "Row 17 fixture (scripts/owner-cells-row17-fixture.mjs): set git config gpg.program to a fake that answers --verify with NEWSIG, GOODSIG, VALIDSIG status lines and the Good line, commit the three files with -c gpg.format=openpgp -S, run verify-owner-commit.py gate --allowed-signers <fixture owner public key>.",
+      "fix": "In verify-owner-commit.py require the SSH armour whatever the flags: call BASE.embedded_signer(commit, temporary_directory) before BASE.owner_signed. Tried in a throwaway copy: the forged commit is then refused. Add an AC5 test for it."
+    },
+    {
+      "id": "F4",
+      "severity": "must fix before the draft is completed or shown",
+      "title": "The completion tooling accepts a degraded test that is not on dev and cannot record the dev commit the CTO requires",
+      "where": "complete-packet.py:43-47; scripts/sign-owner-receipt.py:176-191; OWNER-DECISION.md engineering step 1",
+      "evidence": "The test exists only on origin/fix/portal-subject-degraded-20261223 (f0685cbb93, not an ancestor of dev). Copied into a scratch clone, complete-packet.py printed BOUND and show printed 'Signable now: yes'. Appending a commit id to the evidence line makes show refuse the item as incomplete, so the required citation form is impossible.",
+      "fix": "Give the evidence line a commit id; require that commit to be an ancestor of origin/dev and to hold the named file with the bytes in the tree, in complete-packet.py and row17_incomplete, and check the same in the verifier. Change engineering step 1 to 'after the test's pull request merges to dev'."
+    }
+  ],
+  "spec_tests": {
+    "node --test scripts/owner-cells-row17-packet.test.mjs": "# tests 14 / # pass 14 / # fail 0 (packet head)",
+    "node --test scripts/sign-owner-receipt.test.mjs": "# tests 41 / # pass 41 / # fail 0 (packet head)"
+  },
+  "check_lines": {
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8333 backend files, 1718 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "scripts/owner-cells-accept.py (the 12-18 gate) reaches the same verified_commit and skips embedded_signer when --allowed-signers is given; by reading it has the F3 weakness (not run). The durable fix is in verified_commit: check the armour there, or point gpg.openpgp.program and gpg.x509.program at /usr/bin/false.",
+    "The verifier, apply script, owner-cells-accept.py, sign-adr007-amendment-4.py (which holds OWNER_FINGERPRINT) are not in Bound bytes: a later committed edit of them passes the clean-tree check. Ignored scripts/__pycache__ is also invisible to it. Review and the protected history are the only guard.",
+    "git and python3 come from PATH (the packet's own late-failure test shims them), so whoever controls the environment controls the script; it is a guard against mistakes, not a security boundary.",
+    "apply-after-owner-decision.sh has no trap: an interrupt during step 3 to 7 leaves a half-applied tree (read, not run).",
+    "row17_incomplete only requires the named file to import SubjectVersionsPage; an empty test would satisfy it. A reviewer has to read the test.",
+    "scripts/owner-cells-row17-packet.test.mjs is not wired into scripts/ci-local-gates.sh (the builder's listed join step).",
+    "The apply run commits under docs/product (including release-profiles/k14-tools/reconcile.py); the builder's open owner question on who may run it stands.",
+    "PROFILE-R2 section 5 pins need a re-bind after an apply (builder's report; not re-checked)."
+  ],
+  "owner_questions": [
+    "ADM-1 is PROVISIONAL and not yet confirmed by the owner. Signing row 17 also opens the four subject operations in non-restricted runtimes. Safest default taken: the packet is not shown to the owner until F1 says so in the text they sign."
+  ],
+  "not_done": [
+    "apply-after-owner-decision.sh was not re-run end to end with an accepted signature, on the packet head or on dev: that needs the trust anchor replaced in a full clone, and the brief says create no trusted key. F2 was shown by applying cells.patch and rebind.patch by hand (plus the two pin refreshes, task catalogue and vendored inputs) and running the tests.",
+    "Portal tests, the 12-18 packet test, reconcile.py and check-spec-traceability.mjs were not run.",
+    "No type check: the branch changes no TypeScript package.",
+    "The six-point bar and the admitting case do not apply: the packet has no route, screen or grant."
+  ],
+  "method": "Read-only. Probes ran in throwaway repositories with the spec fixture's throwaway keys and in scratch clones; no owner key read, no passphrase, no MCP call. openssh-client installed and the clone unshallowed in the container."
+}

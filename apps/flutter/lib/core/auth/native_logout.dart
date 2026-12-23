@@ -61,25 +61,31 @@ class NativeLogout {
     required Future<void> Function() beforeRevocation,
     required Future<void> Function() providerSignOut,
     required Future<void> Function({required bool purgeOwnerQueue}) wipeLocal,
+    // Typed intents and outbox rows. A caller that omits it counts none, so
+    // its [wipeLocal] must not purge any typed row.
+    Future<UnsyncedIntentCount> Function()? loadTypedCount,
   }) async {
     UnsyncedIntentCount? unsynced;
     try {
-      unsynced = UnsyncedIntentCount.of(
-        await loadIntents(),
+      unsynced = await countUnsyncedWork(
         userId: userId,
         tenantId: tenantId,
+        loadIntents: loadIntents,
+        loadTypedCount: loadTypedCount ?? () async => UnsyncedIntentCount.none,
       );
     } catch (e) {
       debugPrint('[Auth] Unsynced count unavailable; keeping queue: $e');
     }
-    // Unknown count: never discard. Known work: discard only on confirmation;
-    // with no confirmer the work stays fenced to its owner (no discard).
+    // Unknown count: never discard, but tell the person before signing out.
+    // Known work: discard only on confirmation; with no confirmer the work
+    // stays fenced to its owner (no discard).
     var discard = unsynced != null && unsynced.total == 0;
-    if (unsynced != null && unsynced.total > 0 && confirmDiscard != null) {
-      if (!await confirmDiscard(unsynced)) {
-        return LogoutResult(LogoutStatus.cancelled, unsynced: unsynced);
+    final shown = unsynced ?? UnsyncedIntentCount.unreadable;
+    if (!discard && confirmDiscard != null) {
+      if (!await confirmDiscard(shown)) {
+        return LogoutResult(LogoutStatus.cancelled, unsynced: shown);
       }
-      discard = true;
+      discard = shown.readable;
     }
     var tombstoneRecorded = false;
     var ack = RevocationAck.indeterminate;

@@ -21,19 +21,17 @@ describe('Named approver effect-time transaction and invitation recovery', () =>
       user: { tenant_id: TENANT },
     });
     await expect(
-      named.requireNamedApprover(SCHOOL, FAMILY, PERSON, NOW, effect.tx),
+      named.requireNamedApprover(SCHOOL, FAMILY, PERSON, effect.tx),
     ).rejects.toMatchObject({
       response: {
         code: 'APPROVER_NOT_NAMED_YET',
-        recovery: {
-          action: 'INVITE_AND_NAME_APPROVER',
-          family: FAMILY,
-        },
+        message: 'No approver named yet. Invite a person and name them as an approver.',
       },
     });
     expect(pool.db.organizations.findFirst).not.toHaveBeenCalled();
     expect(pool.db.access_grants.findMany).not.toHaveBeenCalled();
-    expect(effect.db.$executeRaw).toHaveBeenCalledTimes(1);
+    // Two locks: the school, then the person (their duties).
+    expect(effect.db.$executeRaw).toHaveBeenCalledTimes(2);
     expect(effect.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
       effect.db.organizations.findFirst.mock.invocationCallOrder[0],
     );
@@ -69,7 +67,7 @@ describe('Named approver effect-time transaction and invitation recovery', () =>
       user: { tenant_id: TENANT },
     });
     await expect(
-      named.requireNamedApprover(SCHOOL, FAMILY, PERSON, NOW, w.tx),
+      named.requireNamedApprover(SCHOOL, FAMILY, PERSON, w.tx),
     ).rejects.toMatchObject({
       response: { code: 'APPROVER_NOT_NAMED_YET' },
     });
@@ -90,25 +88,24 @@ describe('Named approver effect-time transaction and invitation recovery', () =>
       user: { tenant_id: TENANT },
     });
     await expect(
-      named.requireNamedApprover(SCHOOL, FAMILY, ADMIN, NOW),
+      named.requireNamedApprover(SCHOOL, FAMILY, ADMIN),
     ).rejects.toMatchObject({
       response: {
         code: 'APPROVER_NOT_NAMED_YET',
-        message: 'No approver named yet',
-        recovery: { action: 'INVITE_AND_NAME_APPROVER', family: FAMILY },
+        message: 'No approver named yet. Invite a person and name them as an approver.',
       },
     });
     w.nominated({ operations: [approverOperation(FAMILY)] });
     await expect(
-      named.requireNamedApprover(SCHOOL, FAMILY, ADMIN, NOW),
+      named.requireNamedApprover(SCHOOL, FAMILY, ADMIN),
     ).rejects.toMatchObject({
       response: {
         code: 'APPROVER_NOT_NAMED',
-        recovery: { action: 'CONTACT_NAMED_APPROVER', family: FAMILY },
+        message: 'Named approver required',
       },
     });
     await expect(
-      named.requireNamedApprover(SCHOOL, FAMILY, PERSON, NOW),
+      named.requireNamedApprover(SCHOOL, FAMILY, PERSON),
     ).resolves.toBeUndefined();
   });
 

@@ -82,6 +82,8 @@ try {
     await db.query('INSERT INTO auth.users(id) VALUES ($1)', [person]);
     await seed('profiles', { id: person, tenant_id: tenant, status: 'active', email: `${person}@example.invalid` });
   }
+  // The frozen check also asks that the approver is a member of this school.
+  await seed('user_roles', { id: id(216), tenant_id: tenant, organization_id: school, user_id: approver, role: 'teacher' });
   await seed('access_grants', {
     id: id(210), tenant_id: tenant, organization_id: school, scope_kind: 'SCHOOL', principal_id: approver,
     role: null, operations: [approverOperation('lms.discussion_policy')], effective_from: past,
@@ -130,7 +132,7 @@ try {
   // The in-transaction grant check through real Prisma SQL.
   const named = new NamedApproverService(prisma, { user: { tenant_id: tenant } });
   const check = () => prisma.$transaction((tx) =>
-    named.decision(school, 'lms.discussion_policy', approver, new Date(), tx));
+    named.decision(school, 'lms.discussion_policy', approver, tx));
   assert.equal(await check(), 'NAMED_APPROVER');
   await db.exec('SET session_replication_role = replica');
   await seed('access_grant_revocations', {

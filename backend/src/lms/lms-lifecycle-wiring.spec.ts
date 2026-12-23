@@ -133,10 +133,7 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
       ).rejects.toMatchObject({
         response: {
           code: 'APPROVER_NOT_NAMED_YET',
-          recovery: {
-            action: 'INVITE_AND_NAME_APPROVER',
-            family: expectedFamilies[family],
-          },
+          message: 'No approver named yet. Invite a person and name them as an approver.',
         },
       });
       w.nominated({
@@ -171,10 +168,7 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
       ).rejects.toMatchObject({
         response: {
           code: 'APPROVER_NOT_NAMED_YET',
-          recovery: {
-            action: 'INVITE_AND_NAME_APPROVER',
-            family: expectedFamilies[family],
-          },
+          message: 'No approver named yet. Invite a person and name them as an approver.',
         },
       });
       w.nominated({
@@ -209,19 +203,11 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
     'issues the new closed family %s through the existing issuer, never a new grant ledger',
     async (family) => {
       const issuer = module.get(ApproverGrantsService);
-      const at = new Date();
-      await issuer.issue(
-        actor(),
-        input({
-          family,
-          effectiveFrom: at,
-          effectiveTo: new Date(at.getTime() + 60000),
-        }),
-        at,
-      );
+      // The fixture's window starts at the fixture database clock.
+      await issuer.issue(actor(), input({ family }));
       const named = await module.resolve(NamedApproverService, context);
       await expect(
-        named.isNamedApprover(SCHOOL, family, PERSON, at),
+        named.isNamedApprover(SCHOOL, family, PERSON),
       ).resolves.toBe(true);
       expect(w.db.access_grant_events.rows).toHaveLength(1);
       expect(w.db.audit_logs.rows).toHaveLength(1);

@@ -196,7 +196,7 @@ describe('governed publication window', () => {
 });
 
 describe('governed authority binding', () => {
-  it('authority sentinel: the issuer refuses every governed family until it lists it', async () => {
+  it('authority sentinel: the issuer lists every governed family, and refuses an unlisted one', async () => {
     const named = new NamedApproverService(asPrisma({}), {
       user: { tenant_id: 'tenant' },
     });
@@ -205,8 +205,13 @@ describe('governed authority binding', () => {
       await expect(
         authority.requireNamedApprover(id, family.approver, 'person'),
       ).rejects.toMatchObject({
-        response: { code: 'APPROVER_FAMILY_UNKNOWN' },
+        response: { code: 'APPROVER_NOT_NAMED' },
       });
+    await expect(
+      authority.requireNamedApprover(id, 'lms.not_a_family', 'person'),
+    ).rejects.toMatchObject({
+      response: { code: 'APPROVER_FAMILY_UNKNOWN' },
+    });
   });
 
   it('passes no time argument with the transaction', async () => {
@@ -218,7 +223,6 @@ describe('governed authority binding', () => {
       id,
       'family',
       'person',
-      undefined,
       tx,
     );
   });

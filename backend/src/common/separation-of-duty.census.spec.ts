@@ -127,7 +127,10 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'tvet.placement_record_request.review',
     proofs: PLACEMENT_RECORD_PROOFS,
   },
-  { id: 'alumni.directory_disclosure_policy.draft', proofs: [DISCLOSURE_PROOF] },
+  {
+    id: 'alumni.directory_disclosure_policy.draft',
+    proofs: [DISCLOSURE_PROOF],
+  },
   {
     id: 'alumni.directory_disclosure_policy.publish',
     proofs: [DISCLOSURE_PROOF, ALUMNI_APPROVERS_PROOF],

@@ -267,6 +267,16 @@ try {
       } finally {
         process.env.STRIPE_SECRET_KEY = KEY;
       }
+      // A live-mode school key is not the platform's sandbox custody either.
+      const live = await card();
+      process.env.STRIPE_SECRET_KEY = ['sk', 'live', 'fixture'].join('_');
+      try {
+        const read = await live.service.reconcile(live.scope, 'stripe');
+        assert.equal(read.settlement, 'unsettled');
+        await stillOwed(live.scope, 'live-mode key');
+      } finally {
+        process.env.STRIPE_SECRET_KEY = KEY;
+      }
       assert.equal(
         (await service.reconcile(scope, 'stripe')).settlement,
         'settled',
@@ -427,6 +437,33 @@ try {
         ),
         'unsettled',
       );
+    },
+  );
+  await section(
+    'AC4 a late success on a given-up attempt never reaches the next payment',
+    async () => {
+      const bill = await h.invoice('GH');
+      const transport = h.stripeStub();
+      const { service, initiation } = h.stripeService(transport);
+      const collected = async () => {
+        const scope = await h.platform(bill);
+        await service.collect(scope, 'stripe');
+        const secret = await initiation.checkout(scope);
+        return { scope, intent: h.intents.get(secret.payment_intent_id) };
+      };
+      const report = ({ scope, intent }, status, received) => {
+        Object.assign(intent, { status, amount_received: received });
+        return service.reconcile(scope, 'stripe');
+      };
+      const given = await collected();
+      assert.equal((await report(given, 'canceled', 0)).status, 'failed');
+      const late = await report(given, 'succeeded', 10000);
+      assert.equal(late.status, 'quarantined');
+      const next = await collected();
+      assert.equal((await report(next, 'succeeded', 10000)).status, 'paid');
+      assert.equal(await binding.settle(ownerOf(next.scope)), 'settled');
+      await paidOnce(next.scope, next.intent.id);
+      assert.equal((await row(given.scope)).status, 'failed');
     },
   );
   await section(

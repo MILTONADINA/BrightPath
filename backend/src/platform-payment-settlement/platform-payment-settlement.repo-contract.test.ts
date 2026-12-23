@@ -23,6 +23,7 @@ const SECTIONS = [
   'AC4 a contradicted success is never settled',
   'AC4 never across a tenant or a school',
   'AC4 a payment is never settled from another payment of the same school',
+  'AC4 a late success on a given-up attempt never reaches the next payment',
   'AC2 the reference is taken only from the marker of this payment',
   'S-6 a row another path completed is never written again',
   'S-7 money for an invoice already paid is held for refund, not applied',

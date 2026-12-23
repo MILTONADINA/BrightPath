@@ -26,6 +26,7 @@ import {
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
 import { useOnline } from './LocalePolicyScreenState.helpers';
+import { LevelSupersedeAction } from './LocaleTransitionActions';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -127,6 +128,7 @@ export default function LevelStructuresPage() {
   };
 
   const rows = structures.data?.data ?? [];
+  const current = rows.find((s) => s.status === 'current');
   return (
     <Box component="main" aria-labelledby="level-structure-title" sx={{ p: { xs: 2, md: 3 } }}>
       <Typography id="level-structure-title" variant="h4" component="h1" gutterBottom>
@@ -176,6 +178,9 @@ export default function LevelStructuresPage() {
           ))}
         </Stack>
       )}
+      {/* Outside the list, which is hidden offline: an open draft must stay on screen. */}
+      {current && organizationId && <LevelSupersedeAction key={current.id} row={current}
+        organizationId={organizationId} online={online} variants={available} />}
       {structures.isSuccess && rows.length === 0 && (
         <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-structure-title" sx={{ mt: 3 }}>
           <Typography id="create-structure-title" component="h2" variant="h6" gutterBottom>

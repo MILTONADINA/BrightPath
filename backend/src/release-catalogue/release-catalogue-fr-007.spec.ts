@@ -198,6 +198,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/ops/signal-inventory-drafts',
   'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
   // Feature 30 approver naming, listed and on no release list.
+  'progression.policy.version.draft':
+    'POST /api/v1/progression/policy-versions',
+  'progression.policy.version.approve':
+    'POST /api/v1/progression/policy-versions/:id/approve',
+  'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
+  'progression.policy.version.read':
+    'GET /api/v1/progression/policy-versions/:id',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':

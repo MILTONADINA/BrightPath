@@ -23,6 +23,7 @@
  * own read/write) are proven per route in G6.3 and the per-feature specs, not
  * here; this census does not claim them.
  */
+import { ProgressionPoliciesController } from '../../learner-membership/progression-policies.controller';
 import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../errors/error-codes';
@@ -92,6 +93,9 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
+  // School-named approver, read in the service (feature 22 FR-012); the rows
+  // are in G3.3.progression-rows.spec-helper.
+  | 'ProgressionPolicyHandlerAdmission'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
@@ -110,6 +114,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
+  ProgressionPolicyHandlerAdmission: 4,
   TimetableCapabilityGuard: 13,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
@@ -118,7 +123,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-const CATALOGUED_TENANT_ROUTES = 122;
+// The four progression policy rows (pending registration): 122 -> 126.
+const CATALOGUED_TENANT_ROUTES = 126;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -157,6 +163,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (r.controller === ProgressionPoliciesController)
+    return 'ProgressionPolicyHandlerAdmission';
   return 'NONE';
 }
 

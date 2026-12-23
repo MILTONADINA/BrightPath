@@ -165,6 +165,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  {
+    id: 'progression.policy.version.approve',
+    proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -347,6 +351,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.current_read',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
+  // A policy draft takes effect only on another person's approval; two reads.
+  'progression.policy.version.draft',
+  'progression.policy.versions.list',
+  'progression.policy.version.read',
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.

@@ -399,3 +399,51 @@ describe('FR-005 every read of the own cohort set is bounded', () => {
       expect(query?.take).toBeLessThanOrEqual(100);
   });
 });
+
+// The one-class reader the configured session open uses holds the same three
+// relationship predicates as the set reader.
+describe('FR-005 the one-class teacher assignment is bounded', () => {
+  async function open(w: TeacherWorld, classId: string) {
+    seedTeacherGrant(w);
+    const grants = await requireAttendanceCaptureGrants(
+      w.prisma,
+      TEACHER,
+      TENANT_A,
+    );
+    return resolveGrantedAttendanceCohort(
+      w.prisma,
+      TEACHER,
+      TENANT_A,
+      classId,
+      grants,
+    );
+  }
+  const NOT_ASSIGNED =
+    'You can only take attendance for a class you are assigned to';
+
+  it('FR-005 reads the staff record of the request tenant only', async () => {
+    const w = teacherWorld();
+    const elsewhere = seedStaff(w, TEACHER, TENANT_B);
+    seedClass(w, { id: 'class-a', homeroom: elsewhere });
+    await expect(open(w, 'class-a')).rejects.toThrow(NOT_ASSIGNED);
+  });
+
+  it('FR-002 a departed staff record opens no homeroom class', async () => {
+    const w = teacherWorld();
+    seedClass(w, { id: 'class-a', homeroom: seedStaff(w) });
+    w.db.staff.rows[0].deleted_at = new Date();
+    await expect(open(w, 'class-a')).rejects.toThrow(NOT_ASSIGNED);
+  });
+
+  it('FR-005 reads the section homeroom of the request tenant only', async () => {
+    const w = teacherWorld();
+    seedClass(w, { id: 'class-a' });
+    w.db.class_sections.rows.push({
+      id: 'section-of-another-tenant',
+      class_id: 'class-a',
+      tenant_id: TENANT_B,
+      class_teacher_id: seedStaff(w),
+    });
+    await expect(open(w, 'class-a')).rejects.toThrow(NOT_ASSIGNED);
+  });
+});

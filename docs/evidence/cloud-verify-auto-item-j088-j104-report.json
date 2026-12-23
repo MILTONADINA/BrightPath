@@ -1,0 +1,287 @@
+{
+  "verdict": "FIX",
+  "joinable": "NO: the head is red on its own gates.",
+  "head": "0ae663566cfcb626638e45900f24f96b9dfc0e0b",
+  "findings": [
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-accommodation.module.ts",
+      "line": 25,
+      "clause": "Feature 13 FR-003; feature 06 FR-018; gate [84]",
+      "severity": "high",
+      "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 84",
+      "last_line": "release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts:136 Expected - 0 / Received + 14",
+      "what": "NOT REPORTED BY THE BUILDER and not in proposed_patch. The four controllers are wrapped in familyControllersInBuild('BP-DEPT-BOARDING-001'), so a release-restricted build registers none of them, while all 14 bindings are listed in RELEASE_CATALOGUE_ENTRIES. FR-003 requires every catalogued HTTP binding to be routed in that build. It passes on the base. The direction is safe (routes withheld), but admitting the 14 ids could not give them a route while the family is NOT_LISTED. Needs a decision: keep the family wrap and change what is catalogued or what FR-003 expects, or drop the wrap and rely on manifest admission."
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "line": 0,
+      "clause": "INV-VERIFY (suite red on head); builder brief 'Done means registered'",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest <spec> --ci --maxWorkers=2 (one spec per command, head and base)",
+      "last_line": "head: eight suites failed, 18 tests failed; base: the same eight suites passed",
+      "what": "Reported by the builder. Failed/total on head: catalogue-scope-census 2/10, finance-guard-scope-matrix 2/7, finance-declared-chain 1/15, first-half-operations 7/97, release-operation-disabled.census.G5.5 3/6, release-catalogue-fr-007 1/6, separation-of-duty.census 1/6, production-mode-admission-census 1/3. The builder's proposed_patch covers six of them, not first-half-operations or the admission census; I did not apply or verify the patch."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-allocations.service.ts",
+      "line": 85,
+      "clause": "gate [5]; CLAUDE.md 'Return unbounded result sets'",
+      "severity": "high",
+      "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 5",
+      "last_line": "FAIL: unbounded findMany queries (no top-level `take`)",
+      "what": "NOT REPORTED BY THE BUILDER. Also tertiary-residency.service.ts:69. Base passes. A bare take would truncate the bed-uniqueness check (released rows accumulate), so ask for the one bed (findFirst) and count the rest instead of adding take or an allow marker."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-accommodation.guard.ts",
+      "line": 1,
+      "clause": "INV-SEC-003; gate [89]",
+      "severity": "medium",
+      "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 89",
+      "last_line": "tertiary-accommodation.guard.ts is a guard with no admission proof and is NOT in scripts/.guard-preservation-baseline.json",
+      "what": "NOT REPORTED BY THE BUILDER. No spec imports TertiaryAccommodationGuard and asserts that it admits."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 0,
+      "clause": "INV-VERIFY-078; gate [93]",
+      "severity": "medium",
+      "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 93",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale",
+      "what": "NOT REPORTED BY THE BUILDER. The new DTOs map hostel_allocations.check_in_date and check_out_date: inventory stale, mappedFloor 34 below measured 36, two baseline rows to drop. Base passes. The builder rules forbid changing inventories, so the joiner or owner has to regenerate (floor only rises)."
+    },
+    {
+      "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+      "line": 20,
+      "clause": "gate [41]",
+      "severity": "medium",
+      "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 41 ; render() of scripts/profile-r2-per-id-traceability.mjs into scratch, then diff",
+      "last_line": "CHECK DRIFT docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+      "what": "NOT REPORTED BY THE BUILDER. The only difference is the SHA-256 line for release-catalogue.entries.ts. Regenerate with the script. Base passes this check."
+    },
+    {
+      "file": "docs/security/inventories/portal-release-calls.json",
+      "line": 14,
+      "clause": "INV-AUTHZ-169; gate [6]",
+      "severity": "medium",
+      "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 6 ; node --test scripts/check-portal-release-calls.test.mjs",
+      "last_line": "not ok 21 - real-tree inventory is deterministic, complete by verdict (# pass 20 # fail 1)",
+      "what": "NOT REPORTED BY THE BUILDER. The retained inventory records catalogue_entry_count 176 and the tree now has 190. Base: # pass 21 # fail 0. Another retained inventory the builder rules forbade changing."
+    },
+    {
+      "file": "packages/shared/src/api/generated/operations.ts",
+      "line": 0,
+      "clause": "contract projection freshness; gate [27]",
+      "severity": "medium",
+      "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 27",
+      "last_line": "FAIL: shared TypeScript operation projection freshness (exit 1) ... drifted operations (14)",
+      "what": "Reported by the builder (rules forbade packages/**). Base passes this check. The Dart sub-checks of [27] could not run here (dart not on PATH) on head or base."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-accommodation-invoice.helper.ts",
+      "line": 27,
+      "clause": "brief check 2; CLAUDE.md tenant isolation (explicit school/resource predicate)",
+      "severity": "medium",
+      "command": "temporary probe spec, 4 cases; pnpm --filter backend exec jest <probe> --maxWorkers=2",
+      "last_line": "Tests: 4 passed, 4 total (each case asserts the unwanted behaviour is present)",
+      "what": "The invoice lookup filters on tenant_id and invoice_number only: no organization_id, student_id or fee category. Probe (b): a sibling school's invoice for another learner, numbered ACC-{id}-1 with the same fee version, is returned by charge (total 999.00) to this school's officer. Probe (c): a hand-entered ACC number with no version blocks charge and cancel. Precondition: a writer that lets a caller pick invoice_number. The legacy POST /api/v1/finance/invoices does (invoice-create-serialized.helper.ts:334-337 spreads the DTO into invoices.create) but, by reading, is not in RELEASE_CATALOGUE_ENTRIES and cannot set fee_policy_version_id, so (b) needs a writer I did not find. Fix: add the school and learner predicates and map the unique-key error to 409."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-hostels.service.ts",
+      "line": 54,
+      "clause": "brief check 2 'remove one predicate and show a test fails'; INV-VERIFY mutation proof",
+      "severity": "medium",
+      "command": "python3 -I <scratch>/mutate.py (one mutant at a time in a scratch worktree, restored; four tertiary specs)",
+      "last_line": "7 of 34 predicate mutants killed (P01 P02 P04 P07 P20 P25 P26); 27 survived",
+      "what": "Most survivors are redundant behind an earlier scoped read. These are the only protection and no test notices their removal: P09 create-replay school predicate (hostels:54, returns a sibling school's hostel), P17 room close/reopen hostel_id (rooms:149, a room of another hostel becomes closable), P29 invoice lookup tenant (invoice helper:28), P11 retire count tenant (hostels:133), P18 close count tenant (rooms:157). Add cross-school and cross-tenant cases."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-accommodation-charge.service.ts",
+      "line": 86,
+      "clause": "NEW-CLAUSE; compare BP-BLUEPRINT-0253-R01-AC-001 (never charged twice)",
+      "severity": "medium",
+      "command": "temporary probe spec, case (a)",
+      "last_line": "two live pending invoices for one learner and one fee version",
+      "what": "A live batch obligation (term null) for the same published fee version does not stop the hostel charge. The canonical batch path refuses that case (finance-obligation-issue.helper.ts, existing_obligation). FR-016 keys the rule per allocation, and a per-learner-per-version rule would block a second semester, so this is an owner money decision that the spec should state, not a silent code change."
+    },
+    {
+      "file": "backend/src/students/student-soft-delete.helper.ts",
+      "line": 0,
+      "clause": "CLAUDE.md soft-delete cascades to active memberships (beds)",
+      "severity": "medium",
+      "command": "git grep -n hostel_allocations -- backend/src/students",
+      "last_line": "no match",
+      "what": "Reported by the builder as outside its lane. Soft-deleting a learner leaves the hostel allocation held, so the bed stays taken and the hostel cannot retire or the room close until someone cancels or checks out."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/dto/tertiary-accommodation.dto.ts",
+      "line": 68,
+      "clause": "CLAUDE.md rule 9 DTO validation",
+      "severity": "low",
+      "command": "temporary probe spec, case (d)",
+      "last_line": "validation errors: 0 for {hostel_name: null}",
+      "what": "@IsOptional on AmendHostelDto.hostel_name admits null and the service passes it to the write of a NOT NULL column. Expect a 500 instead of a 400 (not run against PostgreSQL)."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-hostels.service.ts",
+      "line": 94,
+      "clause": "catalogue idempotency INTENT_ID and gate intent-idempotency",
+      "severity": "low",
+      "command": "grep -ri 'intent|idempot' backend/src/tertiary-accommodation",
+      "last_line": "no match",
+      "what": "The 14 entries declare INTENT_ID for mutations but no DTO takes an intent id (timetable DTOs do); replay safety rests on natural keys. Amend has none: every repeat writes another audit fact and a delayed retry overwrites a later amendment."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-allocations.service.ts",
+      "line": 0,
+      "clause": "brief check 5 'nobody acts on themselves'",
+      "severity": "low",
+      "command": "grep -rnE 'user_id|staff|actorId ===' backend/src/tertiary-accommodation",
+      "last_line": "only audit user_id (tertiary-accommodation.helper.ts:113)",
+      "what": "No identity comparison exists anywhere in the module. No FR-014..018 clause asks for one, the duty census proposal files all 14 ids single-actor, and no grant source exists, so it is unreachable today. State the rule before a grant source is added."
+    },
+    {
+      "file": "backend/src/tertiary-accommodation/tertiary-accommodation-invoice.helper.ts",
+      "line": 29,
+      "clause": "mutation proof",
+      "severity": "low",
+      "command": "python3 -I <scratch>/mutate.py (B30, B32, B33)",
+      "last_line": "SURVIVED",
+      "what": "No test notices removal of the 20-invoice limit, the soft-deleted-invoice-is-not-live rule, or the finance writer lock."
+    }
+  ],
+  "criteria": [
+    {
+      "check": 1,
+      "result": "PASS with exceptions",
+      "proof": "Head: 'Test Suites: 4 passed, 4 total; Tests: 59 passed, 59 total'. Business-rule mutants of FR-014..018 (locks, audit, scope lists, capacity, bed, dates, states, cancel/charge rules, version rules, guard, applicability, projections, paging mode, money) each turned a test red. Exceptions: B30, B32, B33 survived; B15 and B16 survive alone but die as a pair."
+    },
+    {
+      "check": 2,
+      "result": "FAIL",
+      "proof": "Invoice lookup has no school or learner predicate; sole-protection predicates P09 P11 P17 P18 P29 can be removed with every test green."
+    },
+    {
+      "check": 3,
+      "result": "PASS",
+      "proof": "The guard reads capabilities, no role. Guard mutants (empty grants admitted, narrowing removed, wrong or missing capability, charge without applicability) turned tests red."
+    },
+    {
+      "check": 4,
+      "result": "PASS",
+      "proof": "Bound grant source is DenyAll (mutant killed); read errors propagate; no catch returns empty or zero."
+    },
+    {
+      "check": 5,
+      "result": "FAIL (low)",
+      "proof": "No self-action rule or test; see finding. Unreachable today."
+    },
+    {
+      "check": 6,
+      "result": "PASS with note",
+      "proof": "Static messages, no identifiers; codes are the generic CONFLICT / NOT_FOUND / BAD_REQUEST, the same bare Nest exceptions the sibling boarding module uses. Clients cannot tell one 409 from another."
+    },
+    {
+      "check": 7,
+      "result": "PASS",
+      "proof": "No cast, suppression, skip, only or todo in added lines; no baseline, floor or count file changed."
+    },
+    {
+      "check": 8,
+      "result": "PASS",
+      "proof": "14 catalogue entries listed, none admitted (admission is per operation id in a signed manifest); four capability ids added with no grant source; no release profile, role or flag changed. The admission census shows ADMITTED/200 only because it overrides every route guard with canActivate true and its test profile enables every entry. Note: the charge is gated by BP-INVOICE-ISSUE-001 applicability while its catalogue row is filed under BP-BOARDING-PLACE-001."
+    },
+    {
+      "check": 9,
+      "result": "PASS",
+      "proof": "No file under supabase/ and no schema change in the diff."
+    },
+    {
+      "check": 10,
+      "result": "PASS",
+      "proof": "The verify brief names no separate lane; every changed file is module code, its spec clauses, the regenerated catalogue and OpenAPI, the catalogue entries, app.module.ts or the builder report."
+    },
+    {
+      "check": "stands alone against origin/dev (5e4c37e8)",
+      "result": "PASS",
+      "proof": "12 commits, 33 files (+6012 -3); git merge-tree --write-tree merges cleanly."
+    },
+    {
+      "check": "module registered",
+      "result": "PASS",
+      "proof": "TertiaryAccommodationModule imported in backend/src/app.module.ts; generate-operation-catalogue --check: count=3340 unclassified=67 check. In release-restricted builds it registers no controller (first finding)."
+    }
+  ],
+  "gates_on_head": "red: [caused by the change: [5], [6], [27], [41], [84], [89], [93]; environment, also red on the base: [27] Dart sub-checks, [41] detector contract proofs, [84] boot-baseline-v2, [98] needs Docker; environment, not run on the base: [6] PostgreSQL lock sub-check (initdb not installed)]",
+  "gate_last_lines": {
+    "[1]": "PASS (1334 files)",
+    "[2]": "PASS: 8240 source files scanned with four per-tree floors",
+    "[5]": "RED (change): FAIL: unbounded findMany queries (no top-level `take`)",
+    "[5a]": "PASS (0 frozen findings)",
+    "[6]": "RED (change): portal release-call census 20/21. RED (environment): initdb ENOENT. Build receipt CURRENT for head",
+    "[8]": "exit 0",
+    "[10]": "PASS",
+    "[11]": "PASS",
+    "[14]": "PASS",
+    "[15a]": "PASS: backend, portal and script lint at zero warnings (rerun alone; the first run was killed, exit 137, while other jobs held memory)",
+    "[16]": "PASS",
+    "[23]": "PASS",
+    "[25]": "PASS (4/4, floor 4)",
+    "[26]": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "[27]": "RED (change): shared TypeScript operation projection stale, 14 operations. RED (both trees): dart not on PATH",
+    "[31]": "PASS",
+    "[34b]": "PASS",
+    "[36]": "PASS: 627 Flutter test files - 0 orphans",
+    "[37]": "PASS",
+    "[38]": "exit 0",
+    "[41]": "RED (change): CHECK DRIFT PROFILE-R2-PER-ID-TRACEABILITY.md. RED (both trees): 4 detector contract proofs",
+    "[42]": "PASS",
+    "[43]": "PASS",
+    "[44]": "PASS",
+    "[46]": "PASS",
+    "[47]": "PASS",
+    "[48]": "NOT RUN TO COMPLETION: still 'Waiting for control-plane test' at the 1500 s bound",
+    "[52]": "PASS",
+    "[53]": "OK",
+    "[54]": "OK",
+    "[55]": "PASS",
+    "[56]": "PASS",
+    "[57]": "PASS",
+    "[63]": "PASS (18/18)",
+    "[64]": "PASS (11/11)",
+    "[67]": "PASS (17 tests)",
+    "[68]": "PASS",
+    "[72]": "exit 0, 554 recorded debt",
+    "[83]": "PASS (2/2)",
+    "[84]": "RED (change): FR-003 route survival, separation-of-duty.census, G3.3.first-half-operations. RED (both trees): boot-baseline-v2",
+    "[85]": "PASS",
+    "[87]": "PASS (8/8)",
+    "[89]": "RED (change): tertiary-accommodation.guard.ts has no admission proof; base PASS",
+    "[90]": "PASS",
+    "[91]": "exit 0",
+    "[92]": "PASS (1/1)",
+    "[93]": "RED (change): wire-contract inventory and baseline stale; base PASS",
+    "[94]": "exit 0, baseline intact",
+    "[96]": "PASS (15/15)",
+    "[97]": "PASS",
+    "[98]": "RED (environment, both trees): needs Docker",
+    "[99]": "security inventories: current",
+    "[graph_proof]": "SKIP: exact PR base/head SHAs not supplied",
+    "production build (scratch worktree, outside the gates)": "PASS: operation catalogue matches the built artifact (count=3340 built_routes=2916 withheld=340)"
+  },
+  "not_done": [
+    "Nothing that needs Docker: canonical backend verification, [98], coverage.",
+    "Nothing against PostgreSQL: concurrency, the advisory and row locks, the unique keys and the null hostel_name write rest on an in-memory double or on reading. The tenant-wide advisory lock against the default transaction timeout is unmeasured.",
+    "[48] did not finish within 1500 s. [graph_proof] skipped. Dart checks (no dart) and the PostgreSQL sub-check of [6] (no initdb) did not run.",
+    "The full backend and portal test suites were not run.",
+    "The builder's proposed_patch was neither applied nor verified.",
+    "Release-restricted refusal of the legacy POST /api/v1/finance/invoices is inferred from the catalogue, not executed."
+  ],
+  "process_notes": [
+    "Gate sections ran through a scratch harness that splits scripts/ci-local-gates.sh with its helper functions, not through the script itself. Its first split missed helpers, so [41] and [48] were rerun.",
+    "Mutation runs used a scripted one-mutant-at-a-time loop in scratch worktrees, four spec files per run, not one file per command. Every mutant was restored and the worktrees ended clean.",
+    "Some early shell commands chained steps, against the one-plain-command rule.",
+    "Installed openssh-client with apt (a gate needs ssh-keygen) and ran pnpm install with the frozen lockfile.",
+    "Started the full backend suite once and stopped it without a result.",
+    "The eight failing specs ran on head while the gate runner was using the same tree; both read only.",
+    "No MCP tool was called, no pull request opened, nothing merged."
+  ]
+}

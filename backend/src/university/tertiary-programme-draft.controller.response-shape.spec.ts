@@ -1,16 +1,25 @@
+import { Test } from '@nestjs/testing';
+import { RolesGuard } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  ACTOR,
+  PROGRAMME,
+  SCHOOL,
+  TENANT,
+  buildWriterPrisma,
+  emptyState,
+} from './tertiary-programme-draft.spec-helper';
 import { TertiaryProgrammeDraftController } from './tertiary-programme-draft.controller';
 import { UniversityProgrammeDraftService } from './university-programme-draft.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
-import { tertiaryShapeController } from './university-tertiary-shape.spec-helper';
-
-const TENANT = 'tenant-1';
-const SCHOOL = 'school-a';
 
 const draft = (intent: string, base: number) => ({
   intent_id: intent,
   organization_id: SCHOOL,
   programme_key: 'BSC-CS',
+  academic_program_id: PROGRAMME,
   base_version: base,
   components: ['MTH101'],
   rule_provenance: ['rule-catalogue-2027-01'],
@@ -21,22 +30,20 @@ const draft = (intent: string, base: number) => ({
 /** INV-CONTRACT-023: the programme draft route publishes `ProgrammeDraftWriteResult`. */
 describe('INV-CONTRACT-023 tertiary programme draft response matches its published DTO', () => {
   it('createVersion: version 1, its replay and version 2', async () => {
-    const controller = await tertiaryShapeController(
-      TertiaryProgrammeDraftController,
-      [UniversityProgrammeDraftService],
-      {
-        organizations: [{ id: SCHOOL, tenant_id: TENANT }],
-        tertiary_course_versions: [
-          {
-            tenant_id: TENANT,
-            organization_id: SCHOOL,
-            course_key: 'MTH101',
-            version: 1,
-          },
-        ],
-      },
-    );
-    const req = universityTestRequest(TENANT, 'user-1', 'registrar', SCHOOL);
+    const moduleRef = await Test.createTestingModule({
+      controllers: [TertiaryProgrammeDraftController],
+      providers: [
+        UniversityProgrammeDraftService,
+        { provide: PrismaService, useValue: buildWriterPrisma(emptyState()) },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const controller = moduleRef.get(TertiaryProgrammeDraftController);
+    const req = universityTestRequest(TENANT, ACTOR, 'registrar', SCHOOL);
     const v1 = await controller.createVersion(draft('pd-1', 0), req);
     const replay = await controller.createVersion(draft('pd-1', 0), req);
     const v2 = await controller.createVersion(draft('pd-2', 1), req);

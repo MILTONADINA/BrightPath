@@ -1,4 +1,3 @@
-import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import {
   ConflictException,
   ForbiddenException,
@@ -7,6 +6,9 @@ import {
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import request from 'supertest';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { refusalOf } from '../institution-rules/academic-programme.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -14,6 +16,24 @@ import { CreateProgrammeDraftVersionDto } from './dto/tertiary-programme-draft.d
 import { TertiaryProgrammeDraftController } from './tertiary-programme-draft.controller';
 import { UniversityProgrammeDraftService } from './university-programme-draft.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import {
+  ACTOR,
+  CLOSED_PROGRAMME,
+  FOREIGN_PROGRAMME,
+  FUTURE_PROGRAMME,
+  OTHER_SCHOOL,
+  OTHER_SCHOOL_PROGRAMME,
+  PROGRAMME,
+  SCHOOL,
+  SECOND_PROGRAMME,
+  TENANT,
+  UNKNOWN_PROGRAMME,
+  UNPUBLISHED_PROGRAMME,
+  buildWriterPrisma,
+  emptyState,
+  programmeTables,
+  type State,
+} from './tertiary-programme-draft.spec-helper';
 
 /*
  * FR-019 / BP-TERTIARY-PROGRAMME-VERSION-001: immutable same-leaf programme draft
@@ -22,20 +42,6 @@ import { universityTestRequest } from './university-test-context.spec-helper';
  * refusal is checked for zero writes.
  */
 
-type Row = Record<string, unknown>;
-
-interface State {
-  programmes: Row[];
-  courses: Row[];
-  schools: Row[];
-  audit: Row[];
-  seq: number;
-}
-
-const TENANT = 'tenant-1';
-const ACTOR = 'user-1';
-const SCHOOL = 'school-a';
-const OTHER_SCHOOL = 'school-b';
 const PROG_V1_INTENT = 'intent-programme-v1-01';
 const PROG_V2_INTENT = 'intent-programme-v2-01';
 const PROG_OTHER_INTENT = 'intent-programme-other-01';
@@ -45,95 +51,17 @@ const PROG_NOPROV_INTENT = 'intent-programme-noprov-01';
 const PROG_INTERVAL_INTENT = 'intent-programme-interval-01';
 const PROG_SCOPE_INTENT = 'intent-programme-scope-01';
 
-function matches(row: Row, where: Record<string, unknown>): boolean {
-  return Object.entries(where).every(([key, cond]) => {
-    if (cond && typeof cond === 'object') {
-      const c = cond as { in?: unknown[]; not?: unknown };
-      if (c.in) return c.in.includes(row[key]);
-      if (c.not !== undefined) return row[key] !== c.not;
-    }
-    return row[key] === cond;
-  });
-}
-
-function buildPrisma(state: State) {
-  const tx = {
-    organizations: {
-      findFirst: ({ where }: { where: Row }) =>
-        state.schools.find((s) => matches(s, where)) ?? null,
-    },
-    tertiary_course_versions: {
-      findMany: ({ where }: { where: Row }) =>
-        state.courses.filter((c) => matches(c, where)),
-    },
-    tertiary_programme_versions: {
-      findFirst: ({ where }: { where: Row }) =>
-        state.programmes.find((p) => matches(p, where)) ?? null,
-      findMany: ({ where }: { where: Row }) =>
-        state.programmes.filter((p) => matches(p, where)),
-      create: ({ data }: { data: Row }) => {
-        state.seq += 1;
-        const row = { id: `programme-version-${state.seq}`, ...data };
-        state.programmes.push(row);
-        return row;
-      },
-    },
-    ...auditFactsFake(),
-    audit_logs: {
-      create: ({ data }: { data: Row }) => {
-        state.audit.push(data);
-        return data;
-      },
-    },
-  };
-  return {
-    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => {
-      const snapshot = structuredClone(state);
-      try {
-        return await fn(tx);
-      } catch (error) {
-        Object.assign(state, snapshot);
-        throw error;
-      }
-    },
-  };
-}
-
 async function setup() {
-  const state: State = {
-    programmes: [],
-    courses: [
-      {
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        course_key: 'MTH101',
-        version: 1,
-      },
-      {
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        course_key: 'PHY201',
-        version: 1,
-      },
-      {
-        tenant_id: TENANT,
-        organization_id: OTHER_SCHOOL,
-        course_key: 'CHM301',
-        version: 1,
-      },
-    ],
-    schools: [
-      { id: SCHOOL, tenant_id: TENANT },
-      { id: OTHER_SCHOOL, tenant_id: TENANT },
-    ],
-    audit: [],
-    seq: 0,
-  };
+  const state: State = emptyState();
+  const programmes = programmeTables();
   const moduleRef = await Test.createTestingModule({
     controllers: [TertiaryProgrammeDraftController],
     providers: [
       UniversityProgrammeDraftService,
-      { provide: PrismaService, useValue: buildPrisma(state) },
+      {
+        provide: PrismaService,
+        useValue: buildWriterPrisma(state, programmes),
+      },
     ],
   })
     .overrideGuard(SupabaseGuard)
@@ -150,6 +78,7 @@ async function setup() {
       intent_id: PROG_V1_INTENT,
       organization_id: SCHOOL,
       programme_key: 'BSC-CS',
+      academic_program_id: PROGRAMME,
       base_version: 0,
       components: ['MTH101', 'PHY201'],
       rule_provenance: ['rule-catalogue-2027-01'],
@@ -157,7 +86,15 @@ async function setup() {
       effective_to: '2027-12-31',
       ...overrides,
     }) as CreateProgrammeDraftVersionDto;
-  return { state, controller, asRegistrar, asTenantWide, draft };
+  return {
+    state,
+    programmes,
+    moduleRef,
+    controller,
+    asRegistrar,
+    asTenantWide,
+    draft,
+  };
 }
 
 function codeOf(error: unknown): string | undefined {
@@ -316,6 +253,7 @@ describe('FR-019 immutable programme draft versions (BP-TERTIARY-PROGRAMME-VERSI
         draft({
           intent_id: PROG_SCOPE_INTENT,
           organization_id: OTHER_SCHOOL,
+          academic_program_id: OTHER_SCHOOL_PROGRAMME,
           components: ['CHM301'],
         }),
         asRegistrar(SCHOOL),
@@ -332,6 +270,7 @@ describe('FR-019 immutable programme draft versions (BP-TERTIARY-PROGRAMME-VERSI
       draft({
         intent_id: PROG_OTHER_INTENT,
         organization_id: OTHER_SCHOOL,
+        academic_program_id: OTHER_SCHOOL_PROGRAMME,
         components: ['CHM301'],
       }),
       asTenantWide(),
@@ -351,5 +290,159 @@ describe('FR-019 immutable programme draft versions (BP-TERTIARY-PROGRAMME-VERSI
     expect(messages).toEqual(
       expect.arrayContaining(['programme_key', 'effective_from']),
     );
+  });
+});
+
+/*
+ * STRUCT-PROG-004: a new tertiary programme version names its academic-programmes
+ * record, checked by the real lookup (audit item J084).
+ */
+describe('STRUCT-PROG-004 the programme version writer names its programme record', () => {
+  async function httpApp() {
+    const context = await setup();
+    const app = context.moduleRef.createNestApplication();
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    const actor = universityTestRequest(TENANT, ACTOR, 'registrar', SCHOOL);
+    app.use((req: object, _res: unknown, next: () => void) => {
+      Object.assign(req, actor);
+      next();
+    });
+    await app.init();
+    const post = (body: object) =>
+      request(app.getHttpServer())
+        .post('/tertiary/programme-drafts/versions')
+        .send(body);
+    return { ...context, app, post };
+  }
+
+  it.each([
+    ['without academic_program_id', undefined],
+    ['with a value that is not a UUID', 'BSC-CS'],
+  ])('AC1 refuses a draft %s and writes nothing', async (_name, value) => {
+    const { app, post, state, draft } = await httpApp();
+    const response = await post(draft({ academic_program_id: value }));
+    await app.close();
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(response.body)).toContain(
+      '"path":"academic_program_id","code":"VALIDATION.FIELD_INVALID","constraint":"isUuid"',
+    );
+    expect(state.programmes).toHaveLength(0);
+    expect(state.audit).toHaveLength(0);
+  });
+
+  it('AC1 accepts the same draft when it names a programme UUID', async () => {
+    const { app, post, state, draft } = await httpApp();
+    const response = await post(draft({}));
+    await app.close();
+    expect(response.status).toBe(200);
+    expect(state.programmes).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'an unknown programme',
+      UNKNOWN_PROGRAMME,
+      '404 ACADEMIC_PROGRAMME_NOT_FOUND',
+    ],
+    [
+      'a programme of another school',
+      OTHER_SCHOOL_PROGRAMME,
+      '404 ACADEMIC_PROGRAMME_NOT_FOUND',
+    ],
+    [
+      'a programme of another tenant',
+      FOREIGN_PROGRAMME,
+      '404 ACADEMIC_PROGRAMME_NOT_FOUND',
+    ],
+    [
+      'a programme never published',
+      UNPUBLISHED_PROGRAMME,
+      '422 ACADEMIC_PROGRAMME_NOT_PUBLISHED',
+    ],
+    [
+      'a programme not yet in force',
+      FUTURE_PROGRAMME,
+      '422 ACADEMIC_PROGRAMME_NOT_PUBLISHED',
+    ],
+    [
+      'a programme not offered',
+      CLOSED_PROGRAMME,
+      '422 ACADEMIC_PROGRAMME_NOT_OFFERED',
+    ],
+  ])(
+    'AC2 refuses %s, writing nothing and auditing no success',
+    async (_name, programmeId, refusal) => {
+      const { state, controller, asRegistrar, draft } = await setup();
+      const work = controller.createVersion(
+        draft({ academic_program_id: programmeId }),
+        asRegistrar(SCHOOL),
+      );
+      expect(await refusalOf(work)).toBe(refusal);
+      expect(state.programmes).toHaveLength(0);
+      expect(state.audit).toHaveLength(0);
+    },
+  );
+
+  it('AC3 writes the programme record on the version row and in the audit', async () => {
+    const { state, controller, asRegistrar, draft } = await setup();
+    await controller.createVersion(draft({}), asRegistrar(SCHOOL));
+    expect(state.programmes[0]).toMatchObject({
+      academic_program_id: PROGRAMME,
+    });
+    expect(state.audit[0]).toMatchObject({
+      changes: { academic_program_id: PROGRAMME },
+    });
+  });
+
+  it('AC4 replays the same intent and programme, also after the programme stops being offered', async () => {
+    const { state, programmes, controller, asRegistrar, draft } = await setup();
+    await controller.createVersion(draft({}), asRegistrar(SCHOOL));
+    for (const row of programmes.data.academic_programme_drafts) {
+      row.is_offered = false;
+    }
+    const replay = await controller.createVersion(
+      draft({}),
+      asRegistrar(SCHOOL),
+    );
+    expect(replay).toMatchObject({ status: 'replayed', version: 1 });
+    // The same id written in capitals is the same record.
+    const upper = await controller.createVersion(
+      draft({ academic_program_id: PROGRAMME.toUpperCase() }),
+      asRegistrar(SCHOOL),
+    );
+    expect(upper).toMatchObject({ status: 'replayed', version: 1 });
+    expect(state.programmes).toHaveLength(1);
+    expect(state.audit).toHaveLength(1);
+  });
+
+  it('AC4 refuses another programme under the same intent', async () => {
+    const { state, controller, asRegistrar, draft } = await setup();
+    await controller.createVersion(draft({}), asRegistrar(SCHOOL));
+    const reused = controller.createVersion(
+      draft({ academic_program_id: SECOND_PROGRAMME }),
+      asRegistrar(SCHOOL),
+    );
+    expect(await refusalOf(reused)).toBe('409 INTENT_ID_REUSED');
+    expect(state.programmes).toHaveLength(1);
+  });
+
+  it('AC4 replays an earlier row that names no record, even if the programme is not offered', async () => {
+    const { state, controller, asRegistrar, draft } = await setup();
+    state.programmes.push({
+      id: 'earlier',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      programme_key: 'BSC-CS',
+      academic_program_id: null,
+      version: 1,
+      intent_id: PROG_V1_INTENT,
+    });
+    const replay = await controller.createVersion(
+      draft({ academic_program_id: CLOSED_PROGRAMME }),
+      asRegistrar(SCHOOL),
+    );
+    expect(replay).toMatchObject({ status: 'replayed', version: 1 });
+    expect(state.programmes).toHaveLength(1);
+    expect(state.audit).toHaveLength(0);
   });
 });

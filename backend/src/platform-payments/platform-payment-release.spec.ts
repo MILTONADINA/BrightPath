@@ -263,9 +263,10 @@ describe('INV-MONEY-271 what frees a claim', () => {
     await ledger.release(expected, 'rejected');
     const recover = jest.spyOn(provider, 'recover');
     const undispatched = jest.spyOn(ledger, 'releaseUndispatched');
-    await expect(
-      service.reconcile(expected, 'stripe'),
-    ).resolves.toMatchObject({ released: 'rejected', binding: null });
+    await expect(service.reconcile(expected, 'stripe')).resolves.toMatchObject({
+      released: 'rejected',
+      binding: null,
+    });
     expect(recover).not.toHaveBeenCalled();
     expect(undispatched).not.toHaveBeenCalled();
   });

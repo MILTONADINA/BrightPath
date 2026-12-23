@@ -37,6 +37,37 @@ const h = await harness();
 const stripe = h.stripeStub();
 const mpesa = h.mpesaStub();
 
+// Stand in for the wrapped provider clients too, so no run can reach a
+// provider however a sandbox initiation calls out. Any other host throws.
+const axios = require('axios');
+const hosts = { 'api.stripe.com': stripe, 'sandbox.safaricom.co.ke': mpesa };
+const answer = (input) => {
+  const { hostname } = new URL(input.url);
+  if (!hosts[hostname]) throw new Error(`unstubbed provider call: ${hostname}`);
+  return hosts[hostname].request(input);
+};
+const viaAxios = async (input) => {
+  const result = await answer(input);
+  if (result.status !== 200)
+    throw Object.assign(new Error('provider refused'), {
+      response: { status: result.status, data: result.body },
+    });
+  return { data: result.body };
+};
+axios.post = (url, body, config) =>
+  viaAxios({ method: 'POST', url, body, headers: config.headers });
+axios.get = (url, config) =>
+  viaAxios({ method: 'GET', url, headers: config.headers });
+globalThis.fetch = async (url, init) => {
+  const result = await answer({
+    method: init.method === 'POST' ? 'POST' : 'GET',
+    url: String(url),
+    headers: init.headers,
+    body: init.body,
+  });
+  return new Response(JSON.stringify(result.body), { status: result.status });
+};
+
 const binding = (stores) => {
   const card = new StripeSandboxSubscriptionInitiation(
     h.runtime,

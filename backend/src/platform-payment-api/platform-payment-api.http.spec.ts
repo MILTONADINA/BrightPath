@@ -50,6 +50,7 @@ describe('platform payment routes', () => {
   });
   afterEach(async () => {
     for (const made of apps.splice(0)) await made.app.close();
+    jest.restoreAllMocks();
   });
 
   const start = (

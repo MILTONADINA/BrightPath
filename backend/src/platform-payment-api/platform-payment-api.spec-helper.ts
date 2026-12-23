@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import axios from 'axios';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,6 +24,7 @@ import type {
   PlatformPaymentBinding,
   PlatformPaymentExpected,
   PlatformPaymentScope,
+  PlatformPaymentTransport,
   PlatformSettlementState,
 } from '../platform-payments/platform-payment-contract';
 import { PlatformPaymentError } from '../platform-payments/platform-payment-helper';
@@ -226,6 +228,69 @@ export class MemoryPlatformStores implements PlatformPaymentStores {
   };
 }
 
+type Sent = Parameters<PlatformPaymentTransport['request']>[0];
+
+/**
+ * Stands in for the wrapped provider clients too, so no test here can reach a
+ * provider, however a sandbox initiation calls out. Any other host throws.
+ */
+function holdProviderClients(
+  stripe: PlatformPaymentTransport,
+  mpesa: PlatformPaymentTransport,
+) {
+  const hosts: Record<string, PlatformPaymentTransport> = {
+    'api.stripe.com': stripe,
+    'sandbox.safaricom.co.ke': mpesa,
+  };
+  const answer = (input: Sent) => {
+    const { hostname } = new URL(input.url);
+    const target = hosts[hostname];
+    return target
+      ? target.request(input)
+      : Promise.reject(new Error(`unstubbed provider call: ${hostname}`));
+  };
+  const text = (headers: object = {}) =>
+    Object.fromEntries(
+      Object.entries(headers).map(([name, value]) => [name, String(value)]),
+    );
+  const viaAxios = async (input: Sent) => {
+    const result = await answer(input);
+    if (result.status !== 200)
+      throw Object.assign(new Error('provider refused'), {
+        response: { status: result.status, data: result.body },
+      });
+    return { data: result.body };
+  };
+  jest.spyOn(axios, 'post').mockImplementation((url, body, config) =>
+    viaAxios({
+      method: 'POST',
+      url,
+      body: String(body),
+      headers: text(config?.headers),
+      timeoutMs: 15000,
+    }),
+  );
+  jest.spyOn(axios, 'get').mockImplementation((url, config) =>
+    viaAxios({
+      method: 'GET',
+      url,
+      headers: text(config?.headers),
+      timeoutMs: 15000,
+    }),
+  );
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const result = await answer({
+      method: init?.method === 'POST' ? 'POST' : 'GET',
+      url:
+        typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
+      headers: Object.fromEntries(new Headers(init?.headers)),
+      body: typeof init?.body === 'string' ? init.body : undefined,
+      timeoutMs: 15000,
+    });
+    return new Response(JSON.stringify(result.body), { status: result.status });
+  });
+}
+
 /** Provider simulators behind the piece's own sandbox initiations. */
 export function simulator(now: () => Date) {
   const stripe = new StripeSimulator();
@@ -242,6 +307,7 @@ export function simulator(now: () => Date) {
     ResultCode: '0',
     CustomerMessage: 'Request accepted',
   };
+  holdProviderClients(stripe, mpesa);
   const binding: PlatformPaymentProviderBinding = (stores) => {
     const runtime = { mode: 'practice' as const, now };
     const ledger = new PlatformPaymentJournalLedger(stores.journal, runtime);

@@ -65,6 +65,7 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
       'AttendancePolicyController_current',
     ],
     operations: {
+      AttendanceCommitReadController_committed: 'BP-ATTENDANCE-CORRECT-001',
       AttendanceConfiguredCommitController_commit: 'BP-ATTENDANCE-COMMIT-001',
       AttendanceConfiguredSessionController_get: 'BP-ATTENDANCE-PROJECTION-001',
       AttendanceConfiguredSessionController_open: 'BP-ATTENDANCE-SESSION-001',

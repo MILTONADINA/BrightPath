@@ -1,0 +1,108 @@
+{
+  "verdict": "ACCEPT",
+  "head": "27179aa635257ee4683826e3253fc1398c60d8ce",
+  "branch_verified": "fix/approver-school-member-by-grant-20261223",
+  "rule_judged_against": "A person is a school member for nomination when they hold a live staff role grant at the school OR an existing label row; nothing else changes (CTO ruling in the r2 brief).",
+  "dev_note": "The pinned base branch has not moved. dev is now d01e226abb (earlier report: bda4527579). Judged the pinned head only. For information: dev adds functions to school-capability-holding.helper.ts and leaves isStaffMemberOfSchool unchanged; git merge-tree of this head with that dev reports no conflict. The merged tree was not compiled or tested.",
+  "criteria": [
+    {
+      "id": 1,
+      "text": "The rule holds everywhere membership is decided for nomination; nothing else changed",
+      "result": "HOLDS",
+      "evidence": "Paths below are under backend/src/approver-grants. Two functions decide membership: schoolMember (approver-grants-read.helper.ts:207-220: label row, else isStaffMemberOfSchool) and anyUsableNominee (:225-251: any active nominee with a label row, else isStaffMemberOfSchool per nominee). Callers: naming, correction included (approver-grants-store.helper.ts:189-193, reached from approver-grants-lifecycle.helper.ts:95); the approval check (named-approver.service.ts:100); the usable-nominee count (:108-114). The only user_roles read outside specs in the module is labelledAtSchool (approver-grants-read.helper.ts:192), with the same tenant, school and person predicate as before. A staff grant means operational leaf school, live profile and a live SCHOOL_ROLES grant (auth/role-grants/school-capability-holding.helper.ts:43-78; first-school-role.catalogue.ts:145-150), with tenant and school predicates (role-grant.resolver.ts:124-127). Temporary cases: a guardian grant and a learner grant with no label row are refused. Product diff besides the two functions: the decision time passed through (lifecycle:95, store:190, service:100 and :113), FR-022 text, a test double and the new spec."
+    },
+    {
+      "id": 2,
+      "text": "After a staff grant is revoked, and also ended by date, with no label row, every nomination reader refuses the person",
+      "result": "HOLDS",
+      "readers": [
+        {
+          "reader": "Naming: POST /access/schools/{school}/approvers, assertNominee -> schoolMember(at), approver-grants-store.helper.ts:190",
+          "revoked": "piece spec 'refuses a revoked staff grant'; temporary case: correction by supersedes_id and a retried intent also answer 403 APPROVER_PERSON_NOT_IN_SCHOOL",
+          "ended": "piece spec 'refuses an ended staff grant'; temporary case: correction and retried intent also refused"
+        },
+        {
+          "reader": "Approval check for the named person: NamedApproverService.decision -> schoolMember(at), named-approver.service.ts:100; reached by isNamedApprover, requireNamedApprover, requireNamedApproverInTransaction, requireNamedApproverForWork",
+          "revoked": "piece spec 'stops counting a nominee once their staff grant is revoked' (with and without tx); temporary case covers all four entry forms",
+          "ended": "piece spec 'stops counting a nominee once their staff grant ends' (without tx); temporary case covers with tx and all four entry forms"
+        },
+        {
+          "reader": "Usable-nominee count: decision -> anyUsableNominee(at), named-approver.service.ts:108-114",
+          "revoked": "piece spec: another person is told APPROVER_NOT_NAMED_YET; temporary case repeats it with and without tx",
+          "ended": "piece spec, same; temporary case repeats it with and without tx"
+        },
+        {
+          "reader": "Exported schoolMember called with no evaluation time (database clock), approver-grants-read.helper.ts:215; no caller on this head",
+          "revoked": "temporary case: false",
+          "ended": "temporary case: false"
+        }
+      ],
+      "not_membership_readers": "The nomination list (approver-nominations-read.helper.ts:114-147), withdrawal (approver-grants-lifecycle.helper.ts:179-244) and exit or erasure ending (approver-grants-ending.helper.ts) decide no nominee membership."
+    },
+    {
+      "id": 3,
+      "text": "Earlier criterion 1 (staff path, sibling school, other tenant, ended, revoked, self)",
+      "result": "STILL HOLDS",
+      "evidence": "Same head; approver-grants-read.helper.ts:207-220; piece spec 8/8."
+    },
+    {
+      "id": 4,
+      "text": "Earlier criterion 3 (the shared staff reader is called, not copied)",
+      "result": "STILL HOLDS",
+      "evidence": "Same head; approver-grants-read.helper.ts:219 and :248."
+    },
+    {
+      "id": 5,
+      "text": "Earlier criterion 4 (no unlisted membership place)",
+      "result": "STILL HOLDS",
+      "evidence": "Same head; grep of user_roles and of the membership functions across backend/src; approver-grants-read.helper.ts:192."
+    },
+    {
+      "id": 6,
+      "text": "Earlier criterion 5 (tenant and school predicates; no baseline or inventory edit)",
+      "result": "STILL HOLDS",
+      "evidence": "Same head; approver-grants-read.helper.ts:192-197; role-grant.resolver.ts:124-127 and :136. access_grant_revocations is unique on grant_id, so the revocation read's take of 200 cannot drop a revocation for a page of 200 grants."
+    }
+  ],
+  "earlier_finding": {
+    "was": "The admitting case stubs SupabaseGuard (approver-nominations.grant-member.http.spec.ts:67).",
+    "now": "Not a finding under the current rules text (THE ADMITTING CASE), which allows stubbing SupabaseGuard only to supply the session. The stub sets sub, tenant_id and sessionId and nothing else (:67-77); no authorization guard is overridden; no label row exists (:49)."
+  },
+  "six_points": {
+    "1_real_route": "Holds for naming. Does not hold for the approval check: nothing outside approver-grants consumes NamedApproverService on this head, so it is tested as a service.",
+    "2_stored_holder": "Holds with real module wiring over an in-memory Prisma double; no real database was run.",
+    "3_capability_id": "Not applicable: this piece adds no screen.",
+    "4_designed_chain": "Holds for the nominee's staff grant, its revocation and the nomination, all written through routes. The administrator's grant and the profiles are seeded.",
+    "5_way_in": "Not applicable: this piece adds no screen.",
+    "6_record_producible": "Holds for the staff grant and the nomination."
+  },
+  "ledger_notes": [
+    "PROVISIONAL label path (ruled to stay, to be removed): a person with a user_roles row at the school stays a member after their staff grant is revoked or ended, at naming, at the approval check and in the usable-nominee count (approver-grants-read.helper.ts:216 and :245).",
+    "New label rows can still be written, for example by onboarding/onboarding-invitation-acceptance.service.ts:164, so the residue is not limited to rows stored today. A search also shows user_roles writes in users/, auth/principal-transfer-role.helper.ts, auth/role-context-scope.helper.ts, principal/, owner/, organization/ and SQL signup functions (not traced to routes).",
+    "The path admits any label: guardians/guardian-import.helper.ts:226 writes a 'parent' row at the school, so an imported guardian can be named as an approver."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "A retried naming intent for a person who has since left is refused at membership (approver-grants-lifecycle.helper.ts:95, before the prior-intent lookup at :101), not answered with the first result as FR-024 says. The order predates this piece.",
+    "The nomination list still reports ACTIVE for a nominee who has lost membership; it reports the nomination's state and confers nothing.",
+    "anyUsableNominee calls the shared reader once per active nominee, up to 200 in sequence, holding the school and person locks when a transaction is passed. Duration not measured.",
+    "The approval check needs a route-level case when a consumer of NamedApproverService is mounted.",
+    "The branch prefix fix/* is listed as retired in CLAUDE.md, so a pull request to dev may need a feature/* name."
+  ],
+  "tests_run": [
+    "pnpm --filter backend exec jest src/approver-grants/approver-nominations.grant-member.http.spec.ts --maxWorkers=2: Tests: 8 passed, 8 total",
+    "pnpm --filter backend exec jest src/approver-grants/approver-grants-refusals.spec.ts --maxWorkers=2: Tests: 23 passed, 23 total",
+    "Same first command with 4 temporary cases appended in the working tree (revoked, ended, guardian grant, learner grant): Tests: 12 passed, 12 total. The added lines were then removed; the file's blob equals the head's (44f1690c)."
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8327 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8283 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No type check: the verifier changed no source; the builder reports tsc exit 0.",
+    "The builder's failing (red) lines were not reproduced.",
+    "No other spec, mutation, database or Docker run.",
+    "The global APP_GUARD entries of app.module.ts are not mounted by the spec and were not traced; this piece does not change them.",
+    "The unmerged admissions branches that call schoolMember were not checked."
+  ]
+}

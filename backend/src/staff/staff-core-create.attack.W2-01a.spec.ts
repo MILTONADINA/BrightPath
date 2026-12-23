@@ -115,10 +115,6 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
   commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 
-beforeEach(() => {
-  process.env.FRONTEND_URL = 'https://portal.example.test';
-});
-
 describe('W2-01a staff identity custody', () => {
   beforeEach(() => {
     jest
@@ -245,4 +241,10 @@ describe('W2-01a staff identity custody', () => {
       expect(f.foreign).toEqual(f.original);
     },
   );
+});
+
+// At the end so the line numbers the tenancy allowlist pins do not move; a
+// root hook applies to every test in the file.
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
 });

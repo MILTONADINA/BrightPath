@@ -5,7 +5,9 @@
 -- All tenant data is school (leaf organization) scoped. Browser roles get no
 -- direct access, including calendars; backend authorization remains independent.
 -- Existing feature-93 subscription_terms/collection_intents remain canonical.
+-- Scope classes:
 --   billing_term_calendars CONTROL_PLANE owner: platform billing
+--
 -- Forward recovery: stop the billing period jobs. Periods, events and accounts
 -- are invoice history and stay.
 BEGIN;

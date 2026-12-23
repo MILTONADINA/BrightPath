@@ -238,6 +238,24 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
     });
   });
 
+  it('refuses a lowered lower bound until the approver names it', async () => {
+    const { db, service, approve, publish } = build();
+    await publish(1);
+    const draft = await service.draft(
+      'drafter',
+      content(2, {
+        parameters: parameters({
+          'bff.session.idle_seconds': { min: 50, max: 200 },
+        }),
+      }),
+    );
+    expect(await refusalOf(approve(3, draft.id))).toMatchObject({
+      code: 'SECURITY.VERSION.WEAKENING_UNACKNOWLEDGED',
+      details: { weakened_settings: ['bff.session.idle_seconds'] },
+    });
+    expect(db.rows('security_profile_versions')).toHaveLength(1);
+  });
+
   it('compares against the version a deployment is bound to as well', async () => {
     const { service, approve, publish } = build();
     await publish(1, { evidence_max_age_seconds: 100 });

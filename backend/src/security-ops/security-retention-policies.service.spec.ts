@@ -183,6 +183,33 @@ describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
     ).toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
   });
 
+  it.each([
+    [
+      'listDrafts',
+      (service: SecurityRetentionPoliciesService) =>
+        service.listDrafts(actorOf('stranger'), {}),
+    ],
+    [
+      'listVersions',
+      (service: SecurityRetentionPoliciesService) =>
+        service.listVersions(actorOf('stranger'), 'incident_evidence', {}),
+    ],
+    [
+      'inForce',
+      (service: SecurityRetentionPoliciesService) =>
+        service.inForce(actorOf('stranger'), 'incident_evidence'),
+    ],
+  ])(
+    'AC2 refuses %s to a stranger with no capability and no approver naming',
+    async (_name, read) => {
+      const { service, publish } = build();
+      await publish(1);
+      expect(await refusalOf(read(service))).toMatchObject({
+        code: 'SECURITY.CAPABILITY.REQUIRED',
+      });
+    },
+  );
+
   it('AC4 another school or tenant reads nothing and publishes nothing', async () => {
     const { db, service, publish } = build();
     await publish(1);

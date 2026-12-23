@@ -25,6 +25,7 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AdmitsGuardian } from '../auth/role-grants/guardian-route';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
@@ -74,6 +75,7 @@ export class AttendanceController {
   }
 
   @Get('student/:studentId/records')
+  @AdmitsGuardian()
   @Roles(...ATTENDANCE_WRITE_ROLES, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   @ApiStudentAttendanceRecords()

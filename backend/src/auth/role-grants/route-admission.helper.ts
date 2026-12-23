@@ -4,6 +4,7 @@ import { isImpersonatedRequest } from '../../common/request-identity';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { RoleScopedRequest } from '../roles.guard';
 import { admitRecordedTenantOwner } from './recorded-owner-route.helper';
+import { admitGuardian } from './guardian-route';
 import { admitStaffByGrant } from './staff-grant-route';
 
 /**
@@ -21,6 +22,7 @@ export async function admitOnRoleRefusal(
   if (isImpersonatedRequest(request)) return false;
   return (
     (await admitRecordedTenantOwner(deps, context, request, principal)) ||
-    (await admitStaffByGrant(deps, context, request, principal))
+    (await admitStaffByGrant(deps, context, request, principal)) ||
+    (await admitGuardian(deps, context, request, principal))
   );
 }

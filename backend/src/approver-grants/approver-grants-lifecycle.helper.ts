@@ -25,7 +25,8 @@ export interface NominationInput {
   family: string;
   personId: string;
   intentId: string;
-  effectiveFrom: Date;
+  /** Omitted: the database time read under the school lock (FR-031). */
+  effectiveFrom?: Date;
   effectiveTo: Date;
   reason: string;
   supersedesGrantId?: string;
@@ -41,10 +42,11 @@ export class ApproverGrantsLifecycle {
   async issue(actor: PrincipalActor, input: NominationInput) {
     const operation = approverOperation(input.family);
     requireReason(input.reason);
+    const given = input.effectiveFrom;
     if (
-      !Number.isFinite(input.effectiveFrom.getTime()) ||
+      (given && !Number.isFinite(given.getTime())) ||
       !Number.isFinite(input.effectiveTo.getTime()) ||
-      input.effectiveTo <= input.effectiveFrom
+      (given && input.effectiveTo <= given)
     )
       throw new ConflictException({ code: 'APPROVER_WINDOW_INVALID' });
     const digest = requestDigest({
@@ -76,8 +78,11 @@ export class ApproverGrantsLifecycle {
           throw new ConflictException({ code: 'APPROVER_INTENT_CONFLICT' });
         return prior;
       }
-      if (input.effectiveFrom < at)
+      if (given && given < at)
         throw new ConflictException({ code: 'APPROVER_BACKDATE_REFUSED' });
+      const effectiveFrom = given ?? at;
+      if (input.effectiveTo <= effectiveFrom)
+        throw new ConflictException({ code: 'APPROVER_WINDOW_INVALID' });
       if (input.supersedesGrantId) {
         const parent = await nominationTarget(
           tx,
@@ -117,7 +122,7 @@ export class ApproverGrantsLifecycle {
         forbidden_purposes: [],
         delegable: false,
         mfa_condition: 'NONE',
-        effective_from: input.effectiveFrom,
+        effective_from: effectiveFrom,
         effective_to: input.effectiveTo,
       };
       const { grant } = await issueGrantIn(

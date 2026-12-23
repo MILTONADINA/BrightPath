@@ -60,6 +60,10 @@ function matches(row: Row, where: Row = {}): boolean {
         return JSON.stringify(value) === JSON.stringify(bound);
       if (operator === 'in' && Array.isArray(bound))
         return bound.includes(value);
+      if (operator === 'hasSome' && Array.isArray(bound))
+        return (
+          Array.isArray(value) && value.some((item) => bound.includes(item))
+        );
       if (operator === 'not') return value !== bound;
       if (operator === 'lte' && value instanceof Date && bound instanceof Date)
         return value <= bound;

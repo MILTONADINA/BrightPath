@@ -108,6 +108,10 @@ Decision of 2026-12-22: each school, and each institution, names its own approve
 - **FR-027** (BP-GRANT-ISSUE-001): Where nobody who is still an active member of the school is named for the family, others' refusal MUST carry the stable code `APPROVER_NOT_NAMED_YET` and the prompt to invite and name an approver; where another usable approver is named, `APPROVER_NOT_NAMED`. A one-person school is refused at the approval step only.
 - **FR-028** (BP-GRANT-ISSUE-001): An approval of a piece of work MUST be refused when the approver is one of its authors (`APPROVER_OWN_WORK`) and when its authors are not known (`APPROVER_WORK_AUTHOR_UNKNOWN`). A module that approves work MUST use this check and supply every author from its own record, never from the caller's request body.
 - **FR-029** (BP-GRANT-ISSUE-001): The closed list MUST carry every family for which a consuming lifecycle asks a school to name a person, under exactly one spelling; a consumer using another spelling MUST map it to the listed one. Listing a family only lets a school name a person for it: it admits no operation, supplies no rule or legal basis and enables no workflow. Platform, release-profile and capability authorities are not school families and MUST NOT be listed. A census over the production backend source MUST fail when a call site passes a family that is not listed or that cannot be resolved to a string; a port types its family as `ApproverFamily`. The check refuses an unlisted value with `APPROVER_FAMILY_UNKNOWN` before any read.
+- **FR-030** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A school MUST be able to name and withdraw its approvers over HTTP at `/access/schools/{school}/approvers`. Only the person FR-020 allows may name or withdraw, after step-up. The school is the one in the path, checked against that person's own live administrator grant there; no body or query field may select or widen it. Each write carries a UUID `intent_id` and an `Idempotency-Key` and is applied once. The routes claim no release admission: in a release runtime they are refused until the operation catalogue admits them.
+- **FR-031** (BP-GRANT-ISSUE-001): A nomination sent with no start MUST start at the database time read under the school grant lock, and a retry of it MUST return the first result. A start that is given stays subject to FR-023.
+- **FR-032** (BP-GRANT-ISSUE-001): The person FR-020 allows (no step-up needed to read) MUST be able to list that school's nominations, keyset-paged at 25 by default and 100 at most, each with its state at the database time (scheduled, active, ended or withdrawn). No row of another school or tenant appears.
+- **FR-033** (BP-GRANT-ISSUE-001): A module that writes on the answer of the approval check MUST ask through the in-transaction form, which refuses a call without a transaction (`APPROVER_TRANSACTION_INVALID`) and a tenant other than the caller's.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -703,6 +707,31 @@ These scenarios have no register acceptance id yet; the register owner assigns t
 *   **When** the school's administrator names another person for it
 *   **Then** that person passes the check and a second person does not
 *   **And** a platform or release authority name, or a second spelling, is refused with `APPROVER_FAMILY_UNKNOWN`
+
+#### Scenario: FR-030: the school names and withdraws an approver over HTTP
+
+*   **Given** the school's administrator with a fresh step-up, and a colleague in the same school
+*   **When** the administrator names the colleague for a family, repeats the request, and later withdraws it
+*   **Then** one nomination and one withdrawal are recorded
+*   **And** naming themselves, a missing step-up, a missing intent or key, and a release runtime are each refused
+
+#### Scenario: FR-031: a nomination with no start begins now
+
+*   **Given** a nomination request with no start
+*   **When** it is applied and then retried
+*   **Then** it starts at the database time read under the lock and the retry returns the same nomination
+
+#### Scenario: FR-032: the school lists its nominations
+
+*   **Given** nominations in two schools
+*   **When** one school's administrator lists them
+*   **Then** only that school's rows are returned, at most 100 a page, each with its state
+
+#### Scenario: FR-033: a write rests on an answer taken in its transaction
+
+*   **Given** a module about to write on an approval
+*   **When** it asks without a transaction, or for another tenant
+*   **Then** the check refuses
 
 ---
 

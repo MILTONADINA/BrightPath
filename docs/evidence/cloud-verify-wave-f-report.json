@@ -71,8 +71,8 @@
     {
       "point": "3",
       "result": "PASS",
-      "command": "read report keys reds_left, changed_in_code_under_independent_review, changes_beyond_the_criteria, not_done, and owner list blocks_merging_alone",
-      "last_line": "No listed item is blocking by itself; each is under follow_ups or not_done. Three gate reds caused by new files are NOT listed by the report (see ruling-iv)."
+      "command": "read report keys reds_left, changed_in_code_under_independent_review, changes_beyond_the_criteria, not_done and owner list blocks_merging_alone",
+      "last_line": "None is blocking by itself. Acceptable: publication re-asks authority in its transaction; record lists paginate; LMS approver ports, chainId pipe, version maxima; tertiary rule 400 refusal; files-storage hold (a held path makes the removal report an error, the upload is still refused, no record is written, and a path that already has a record returns before the check). Follow-up: new published reads (point 2); engagement SQL (tenant and school bound, but gate 43 red); 40001-as-P2010 proven only against a fake; persistence mjs edited outside the brief; list-paging and dto-invariants reds; restore notes (now measured, 24 problems); security verifiers for platform ops round 2 and LMS round 4 had not reported (still open, this does not replace them); keyset paging; 91 error rows; no real PostgreSQL, canonical run or whole gate script. Ruling items: census reds (ii), message lock reds (1.AC8). Joiner: count pins, classifications, stale generated files."
     },
     {
       "point": "4",
@@ -101,17 +101,17 @@
     {
       "point": "ruling-iv",
       "result": "FAIL",
-      "command": "node scripts/check-applied-schema-deps.mjs ; python3 scripts/code-quality-subgates.py unbounded-queries ; node scripts/scan-unbounded-materialization.mjs ; also check-migration-rls, check-migration-review, check-release-catalogue and others",
-      "last_line": "gate 43: 4 TABLE names defined in NO migration; unbounded-queries: 22 sites, exit 1; unbounded materialisation 2 > baseline 0. RLS classification, stale registry entry and stale operation-catalogue.json reds are the joiner's and are not counted."
+      "command": "run one by one: check-applied-schema-deps, code-quality-subgates (unbounded-queries, god-files), scan-unbounded-materialization, scan-capped-result-completeness, scan-unapplied-schema-deps, scan-query-contract-drift, check-endpoint-dto-binding, check-controller-dto-bindings, check-dto-column-bounds, check-migration-rls, check-migration-review, check-migration-order, check-migration-only-ddl, check-grant-before-rls, check-guard-preservation, check-role-reachability, check-release-catalogue, check-tenancy-invariants, check-direct-db-calls, check-test-double-reimplementation, check-attendance-day-resolution, semgrep-invariants-ratchet (semgrep 1.190.0); tsc --noEmit; eslint --max-warnings=0 on the changed backend files",
+      "last_line": "RED from new files: gate 43 (4 TABLE names defined in NO migration); unbounded-queries (22 sites, exit 1); unbounded materialisation (2 > baseline 0). RED left to the joiner: migration-rls classification, migration-review stale registry entry, release-catalogue against the stale operation-catalogue.json. The others pass, semgrep 0 findings."
     }
   ],
   "findings": [
     {
       "kind": "sign-in-or-permission",
       "file": "backend/src/lms/access-grants/lms-access.controller.ts",
-      "line": 119,
-      "severity": "high (latent: LMS_ACCESS_ADMISSION is bound to refuse)",
-      "what": "The second person of the two-person rule is a request-body field. POST lms/access policies, guardian decisions and accommodation decisions take dto.requestedBy and only check that it is an active profile of the tenant (any school). No draft by that person exists. One school-named approver can publish alone and the append-only row records a second person who did nothing. Proven by a temporary probe on the wave's test app (PGlite), where the admission port and the named-approver check both allow: status 201, actor_id = the signed-in approver, requested_by = another uuid chosen by the caller. docs/evidence/module-build-lms-access-20261222.md says requestedBy must be server-derived, not browser input, but neither the owner list nor the report records this as a condition for binding the port. Fix: derive the requester from a stored draft made by that signed-in person."
+      "line": 118,
+      "severity": "high, latent: not reachable today, LMS_ACCESS_ADMISSION is bound to refuse",
+      "what": "The second person of the two-person rule is a request-body field. POST lms/access policies, guardian decisions and accommodation decisions take dto.requestedBy and only check that it is an active profile of the tenant (any school). No draft by that person exists. One school-named approver can publish alone and the append-only row records a second person who did nothing. Proven by a temporary probe on the wave in-memory test app, with the admission port set to allow (the named-approver service is the real one over a seeded school grant; sign-in and audit were stubbed, and a jest mock added two unrelated families to the closed list only because the harness seeds grants for them): status 201, actor_id = the signed-in approver, requested_by = another uuid chosen by the caller. The approver families lms.guardian_access and lms.accommodations are already on the closed list, so binding the admission port is the one step left. It blocks, unlike the tertiary impersonation follow-up, because the new write code itself lets the caller invent the second person of a two-person rule, while impersonation acting as its target is the platform-wide support design. docs/evidence/module-build-lms-access-20261222.md says requestedBy must be server-derived, not browser input, but neither the owner list nor the report records this as a condition for binding the port. Fix: derive the requester from a stored draft made by that signed-in person."
     },
     {
       "kind": "not-fixed",
@@ -165,9 +165,9 @@
     },
     {
       "file": "backend/src/attendance/tertiary-engagement-compute.service.ts",
-      "line": 41,
+      "line": 44,
       "severity": "low (latent)",
-      "what": "Engagement compute and capture flows accept an impersonated request and use the target's capability (actor id from sub). Grant and rule routes refuse. Decide whether impersonation may write here; no capability grant can be created through the app today."
+      "what": "Engagement compute and capture flows accept an impersonated request and use the target's capability (actor id from sub). Grant and rule routes refuse through the named-approver check. Not blocking: acting as the target is what support impersonation does across the platform, the indicator decides nothing about a learner, and no capability grant can be created through the app today (its family tertiary_attendance_capability_grant is not in approver-families.ts). Decide whether impersonation may write here."
     },
     {
       "file": "backend/src/analytics/dto/governed-kcse-results.dto.ts",
@@ -216,12 +216,18 @@
       "line": 0,
       "severity": "low",
       "what": "Capability is school-wide for batch draft, publish, session correction and NFC batch (owner decision); any student of the school can store rejected QR responses; cohort_key keeps the client's UUID casing; room_id is not checked against the school."
+    },
+    {
+      "file": "scripts/check-restore-note-dependencies.mjs",
+      "line": 0,
+      "severity": "medium, rollback documentation",
+      "what": "24 problems, each an older restore note that does not say to revert a wave migration first. Not a section of ci-local-gates.sh; the report under review had not measured it."
     }
   ],
   "not_done": [
     "real-PostgreSQL regression (merge path, locks, 40001 mapping)",
     "canonical backend run and /verify (need Docker)",
-    "scripts/ci-local-gates.sh as a whole; only the sections listed were run",
+    "scripts/ci-local-gates.sh as a whole; only the checks named in ruling-iv were run, so other sections may also be fed by the new files",
     "the tertiary route trace is a static read; no tertiary request was executed",
     "no staging or hosted service was touched",
     "the mutant runs and some early runs batched several spec files in one command, against the one-file rule; the green counts and the AC8 red counts quoted here were re-run one file per command"

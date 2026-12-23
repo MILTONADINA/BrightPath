@@ -56,8 +56,9 @@ import {
 // Standalone academic.year.create adds POST /api/v1/academic/calendar-years: 3238 -> 3239 (measured).
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
-// The three operator draft routes (feature 30 FR-062): 3241 -> 3244.
-const COMPILED_BINDINGS = 3244;
+// The three approver naming routes are mounted: 3241 -> 3244 (measured).
+// The three operator draft routes (feature 30 FR-062): 3244 -> 3247.
+const COMPILED_BINDINGS = 3247;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -80,8 +81,9 @@ const COMPILED_BINDINGS = 3244;
 // Catalogue owner pass 1: two school-own reads and three manifest-gated
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
-// Three operator draft bindings: 169 -> 172. Listing is not enabling.
-const TYPED_CATALOGUE_BINDINGS = 172;
+// Approver naming types its three routes, none admitted: 169 -> 172 (measured).
+// Three operator draft bindings: 172 -> 175. Listing is not enabling.
+const TYPED_CATALOGUE_BINDINGS = 175;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

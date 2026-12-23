@@ -195,6 +195,13 @@ const PINNED: Record<string, string> = {
   'operations.signal_inventory.draft':
     'POST /api/v1/ops/signal-inventory-drafts',
   'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
+  // Feature 30 approver naming, listed and on no release list.
+  'access.named_approver.read':
+    'GET /api/v1/access/schools/:organizationId/approvers',
+  'access.named_approver.issue':
+    'POST /api/v1/access/schools/:organizationId/approvers',
+  'access.named_approver.withdraw':
+    'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
   'learner.onboard.create':
     'POST /api/v1/schools/:organizationId/learner-onboarding',

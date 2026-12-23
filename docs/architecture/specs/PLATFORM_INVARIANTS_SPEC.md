@@ -3724,6 +3724,54 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/gdpr/gdpr-consents-scope.SEC-089.spec.ts`, `backend/src/settings/tenant-settings-kind.SEC-089.spec.ts`, `backend/src/students/child-consent-policy.controller.spec.ts`, explicitly registered in `scripts/ci-local-gates.sh` (controller through real consent services with predicate-evaluating in-memory persistence; conditional SQL predicates evaluated by the repository SQL evaluator; guard-removal mutation proofs).
 
+### INV-TENANCY-099 — Every release-catalogue entry MUST have an executed authority scenario row
+
+**Applies to:** every entry of `RELEASE_CATALOGUE_ENTRIES`, whatever its
+position in the catalogue, its operation class or the kind of its authority.
+
+**Normative:** (dated 2026-12-23) Every catalogue entry MUST have exactly one row,
+keyed by its catalogue operation id, that executes the real class that decides
+the operation's authority (the route guard, or the in-handler check) over a
+test double that applies the predicates the backend sends. A row for an
+operation with a school-scoped principal MUST record the positive,
+sibling-school, foreign-tenant, impersonation and revocation answers; where an
+answer is not a refusal, the row MUST state the measured answer rather than omit
+the scenario. A scenario that has no meaning for the operation is replaced, not
+silently dropped, by the refusals of its real gate: platform (tenant-less)
+authority has no sibling school and records a principal without the grant; an
+operation without a principal (provider signature, invitation or ceremony-link
+capability) records the refusal of a missing, wrong, expired or revoked
+credential with no effect, and that no request field names the tenant; a
+disabled operation records the refusal of its guard and of its handler; a
+session's own-record read records the session guard's answers and that no other
+account's or tenant's record is returned. Where the production grant source grants nothing
+(OWNER-GRANT-001 open), the row MUST prove that refusal and MAY prove the
+positive path only through a test source bound to the decider's own port.
+Coverage MUST NOT depend on an entry's index, on the catalogue's size or on a
+half of it: a proof that is split across files MUST be split by a stable key. An
+entry without a row MUST fail by naming its operation id, and so MUST a row
+without an entry. The only entries outside this rule are the ids named in the
+proof's `NOT_PROVEN` set, each with its compiled guard list pinned and each a
+member of the proof's closed id list; that set MAY shrink and MUST NOT grow or
+swap a member. A source-text assertion is never a row
+(INV-VERIFY-024).
+
+**Falsified by:** adding a catalogue entry without a row and the proof staying
+green; an existing operation losing its proof because other entries were added;
+removing an operation's deciding guard or in-handler check without its row
+failing; a selection by index or by half; or a new id in `NOT_PROVEN`.
+
+**Why:** (added 2026-12-23) the G3.3 proof covered the first floor(N/2)
+entries. Each wave that added entries pulled older operations, with no row, into
+the proven half: eleven at N=200. The proof failed for operations the wave had
+not added, and the entries of the other half had no row at all.
+
+**Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh` runs
+`backend/src/common/tenancy/G3.3.first-half-operations.spec.ts` (the file keeps
+its historical name because the gate names it by path; it covers the whole
+catalogue). These are local guard-boundary proofs over test doubles, not release
+admission and not a canonical receipt.
+
 ### INV-SEC-185 — Backend message-link builders MUST have a current classified inventory
 
 **Applies to:** URL builders, interpolated HTML anchor targets and notification deep links in backend email, SMS, push and in-app message senders and renderers.

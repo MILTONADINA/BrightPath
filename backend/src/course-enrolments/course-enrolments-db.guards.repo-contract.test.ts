@@ -199,7 +199,8 @@ const BEFORE: Step[] = [
   sql('origin', 'SET session_replication_role = DEFAULT'),
   sql(
     'platform-default-grants',
-    `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role`,
+    `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role`,
   ),
 ];
 
@@ -319,9 +320,9 @@ const RULES: Step[] = [
 ];
 
 /** Re-added keys fire last, so the end facts' own tenant cascade runs first. */
-const readdTenantKey = (label: string, table: string): Step =>
+const readdTenantKey = (table: string): Step =>
   sql(
-    label,
+    `readd-${table}`,
     `ALTER TABLE public.${table} DROP CONSTRAINT ${table}_tenant_id_fkey;
      ALTER TABLE public.${table} ADD CONSTRAINT ${table}_tenant_id_fkey
        FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;`,
@@ -340,10 +341,7 @@ const tenantRemoval = (reorder: boolean): Step[] => [
      END $$`,
   ),
   ...(reorder
-    ? [
-        readdTenantKey('readd-students', 'students'),
-        readdTenantKey('readd-enrolments', 'tertiary_course_enrolments'),
-      ]
+    ? [readdTenantKey('students'), readdTenantKey('tertiary_course_enrolments')]
     : []),
   sql('tenant-removed', `DELETE FROM public.tenants WHERE id = '${TENANT}'`),
   records('after-tenant-removed'),

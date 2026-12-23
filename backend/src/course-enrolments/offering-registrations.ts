@@ -1,17 +1,35 @@
 import { readCompleteSet } from '../common/complete-read.helper';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Its own budget: importing the university read helpers would put their tables
 // into the import closure of the timetable view operation.
 const ENROLMENT_READ = { pageSize: 500, ceiling: 20_000 } as const;
 
+const COURSE_ENROLMENTS_MIGRATION =
+  '20261223016000_tertiary_course_enrolments.sql';
+
 /**
  * FR-020 (feature 89): the offerings of a learner's course enrolments in force
  * in one school. Enrolments are append-only and end by a separate end fact, so
  * every enrolment is read (a page limit could drop a live one behind ended ones)
- * and the ended ones are subtracted. Both reads name tenant and school.
+ * and the ended ones are subtracted. Both reads name tenant and school. Where
+ * the tables are not applied the refusal names their migration.
  */
-export async function offeringRegistrations(
+export function offeringRegistrations(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string,
+  studentId: string,
+): Promise<string[]> {
+  return requireAppliedSchema(
+    'Course enrolments',
+    COURSE_ENROLMENTS_MIGRATION,
+    () => inForce(prisma, tenantId, organizationId, studentId),
+  );
+}
+
+async function inForce(
   prisma: PrismaService,
   tenantId: string,
   organizationId: string,

@@ -1,0 +1,86 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The four points of the brief only. It is not a statement that the head can be joined: the repair report's item 2 (eight red pin and census suites) is still open.",
+  "head": "3228a92707afaeb8d11e00c7eaae6b2b24a5b2e1",
+  "diffed": "0ae663566cfcb626638e45900f24f96b9dfc0e0b...3228a92707afaeb8d11e00c7eaae6b2b24a5b2e1",
+  "criteria": [
+    {
+      "criterion": "The controllers are routed in a restricted build",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --runTestsByPath src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests: 1 passed, 1 total",
+      "note": "The rules' plain jest command reports 'No tests found' for this file, because it needs the repo-contract config."
+    },
+    {
+      "criterion": "Routing opens no unguarded handler",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/tertiary-accommodation/tertiary-accommodation.FR-017-018.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 10 passed, 10 total",
+      "note": "By reading: 13 handlers sit behind SupabaseGuard and TertiaryAccommodationGuard, whose bound grant source is DenyAllTertiaryAccommodationGrants (tertiary-accommodation.module.ts:38). The charge sits behind SupabaseGuard, FinanceCollectionApplicabilityGuard and FinanceCollectionCapabilityGuard (finance.invoice.issue). The controller files and the guard are not in the repair diff."
+    },
+    {
+      "criterion": "No unbounded findMany",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8296 backend files, 1698 findMany calls, zero unbounded",
+      "note": "The two reads named by the first verifier are now findFirst plus count (tertiary-allocations.service.ts:89 and :98, tertiary-residency.service.ts:77 and :84), with no take-only cut and no allow marker. HELD_ALLOCATION still counts a null or unknown status as held, as the old filter did."
+    },
+    {
+      "criterion": "A sibling school's invoice is never returned",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/tertiary-accommodation/tertiary-accommodation-charge.FR-016.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 31 passed, 31 total",
+      "note": "accommodationInvoices now filters on tenant, hostel school, allocation learner and number (tertiary-accommodation-invoice.helper.ts:36-37), for both charge and cancel. These are the module's only invoice reads besides hasLiveFeeObligation, which is scoped the same way. A number held outside that scope hits the (tenant_id, invoice_number) unique key and answers 409."
+    },
+    {
+      "criterion": "A live batch obligation stops the hostel charge",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/tertiary-accommodation/tertiary-accommodation-charge.FR-016.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 31 passed, 31 total",
+      "note": "By reading: hasLiveFeeObligation matches tenant, school, learner and published version for any term, skips only deleted, cancelled, void and refunded rows and ACC- numbers, and the charge refuses before the insert (tertiary-accommodation-charge.service.ts:105). The charge (:60) and the batch item decision (finance-obligation-issue.helper.ts:103) take the same finance writer lock."
+    },
+    {
+      "criterion": "Allocation behaviour after the bounded reads",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/tertiary-accommodation/tertiary-allocations.FR-015.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 23 passed, 23 total"
+    },
+    {
+      "criterion": "The changed surface compiles",
+      "result": "PASS",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "tsc exit 0 (no diagnostics)"
+    },
+    {
+      "criterion": "God files",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8240 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "kind": "owner money question, already disclosed by the repairer",
+      "what": "The reverse order is not stopped. After a hostel charge (term_id null), a term-scoped obligation batch from the same version would issue a second live invoice, because the batch looks only for its own term_id (finance-obligation-issue.helper.ts:76-88). By reading, a year batch (term_id null) is refused. The file is not changed by the repair, and the batch ledger already keys an obligation on version and term. Decide this before the charge and term batches are both admitted."
+    },
+    {
+      "kind": "owner money question, not in either earlier report",
+      "what": "One learner can be charged twice for one semester after a room move. By reading: check out, allocate again in the same semester (HELD_ALLOCATION excludes checked_out), then charge the new allocation. The first invoice stays live (check-out changes no money), and hasLiveFeeObligation skips it because its number starts with ACC-. This follows FR-016's one-live-invoice-per-allocation rule and its 'no proration or refund rule is assumed', and the base head allowed it too. It needs an explicit second charge by an officer. Today no grant source allows an allocation through these routes. Not run: the owner order allows no probes."
+    },
+    {
+      "kind": "join blocker, outside this brief's point",
+      "what": "The repair report says eight pin and census suites are still red (18 tests) and lists the join_steps in docs/evidence/cloud-item-j088-j104-fix1-report.json. I did not run them."
+    },
+    {
+      "kind": "test command",
+      "what": "A brief or join step that names a *.repo-contract.test.ts file needs -c jest.repo-contract.config.js."
+    }
+  ],
+  "not_done": [
+    "No mutants, probes, sweeps, gate sections or related suites (owner order 05:45 12-23). The red-before lines in the repair report were not reproduced.",
+    "Nothing ran against PostgreSQL or Docker. Locking, the unique-key mapping and the case-insensitive bed match are proven only on the in-memory double or by reading.",
+    "The other findings of the first verifier's report were not re-checked.",
+    "No MCP tool was called, no pull request was opened and nothing was merged."
+  ]
+}

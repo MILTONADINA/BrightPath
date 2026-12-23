@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { publishCatalogueVersion } from './catalogue-publication.helper';
 import {
@@ -21,15 +22,19 @@ import {
  * The default commercial-source and reviewer bindings refuse. Other source
  * families resolve persisted reviewed imports. No role label
  * grants approval; tenant families require the institution's named approver.
+ * Where the review binding is request-scoped, so is this service. The caller
+ * derives `actorId` from the authenticated principal, never from a body.
  */
 @Injectable()
 export class CataloguePublicationService {
   private readonly source: PublicationSourcePort;
-  private readonly review: PublicationReviewPort;
+  private readonly review: PublicationReviewPort<Prisma.TransactionClient>;
   constructor(
     private readonly prisma: PrismaService,
     @Optional() @Inject(PUBLICATION_SOURCE_PORT) source?: PublicationSourcePort,
-    @Optional() @Inject(PUBLICATION_REVIEW_PORT) review?: PublicationReviewPort,
+    @Optional()
+    @Inject(PUBLICATION_REVIEW_PORT)
+    review?: PublicationReviewPort<Prisma.TransactionClient>,
   ) {
     this.source = source ?? new DatabasePublicationSource();
     this.review = review ?? new NoPublicationReview();

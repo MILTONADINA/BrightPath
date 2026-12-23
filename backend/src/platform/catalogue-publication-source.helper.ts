@@ -68,12 +68,12 @@ function publication(body: StoredDraft, d: DecisionRow): ReviewedPublication {
     state: d.decision,
   };
 }
-async function authorized(
-  tx: PublicationTx,
+async function authorized<Tx extends PublicationTx>(
+  tx: Tx,
   p: CatalogueProjection,
   person: string,
   ref: string,
-  review: PublicationReviewPort,
+  review: PublicationReviewPort<Tx>,
 ) {
   const scope = publicationScope(p);
   const allowed = scope
@@ -95,11 +95,11 @@ function nonCommercial(r: PublicationRequest): void {
 }
 /** Stage one immutable source version. It is not publishable until separately
  * reviewed. Authoring authority is explicit and confers no self-review power. */
-export async function stageCatalogueSource(
-  tx: PublicationTx,
+export async function stageCatalogueSource<Tx extends PublicationTx>(
+  tx: Tx,
   actorId: string,
   draft: CatalogueSourceDraft,
-  review: PublicationReviewPort,
+  review: PublicationReviewPort<Tx>,
 ) {
   const r = {
     actorId,
@@ -115,8 +115,10 @@ export async function stageCatalogueSource(
     draft.catalogueKey !== catalogueIdentity(draft.projection)
   )
     refusePublication('CATALOGUE_SOURCE_BINDING_MISMATCH');
-  await authorized(tx, draft.projection, actorId, draft.provenanceRef, review);
+  // Source lock first, as in decide and publish: a binding may take its own
+  // grant lock, and two orders would deadlock a re-stage against a decision.
   await lockSource(tx, r);
+  await authorized(tx, draft.projection, actorId, draft.provenanceRef, review);
   const scope = publicationScope(draft.projection);
   const scopeKey = scope
     ? `${scope.tenantId}:${scope.organizationId}`
@@ -146,10 +148,10 @@ export async function stageCatalogueSource(
 }
 /** Approval/revocation appends a decision while holding the very lock the
  * publication reader uses. A revoked source version cannot be re-approved. */
-export async function decideCatalogueSource(
-  tx: PublicationTx,
+export async function decideCatalogueSource<Tx extends PublicationTx>(
+  tx: Tx,
   r: SourceDecision,
-  review: PublicationReviewPort,
+  review: PublicationReviewPort<Tx>,
   now: Date,
 ) {
   validatePublicationRequest(r);

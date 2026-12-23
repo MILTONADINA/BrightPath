@@ -156,15 +156,18 @@ export interface PublicationSourcePort {
     request: PublicationRequest,
   ): Promise<ReviewedPublication | null>;
 }
-export interface PublicationReviewPort {
+/** `Tx` is the transaction a binding needs; it is always the publication's. */
+export interface PublicationReviewPort<
+  Tx extends PublicationTx = PublicationTx,
+> {
   isPlatformReviewer(
-    tx: PublicationTx,
+    tx: Tx,
     family: PublicationFamily,
     personId: string,
     reviewRef: string,
   ): Promise<boolean>;
   isNamedApprover(
-    tx: PublicationTx,
+    tx: Tx,
     schoolOrInstitutionId: string,
     family: PublicationFamily,
     personId: string,

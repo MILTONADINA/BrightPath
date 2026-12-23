@@ -113,7 +113,10 @@ describe('persisted authoritative catalogue sources', () => {
             : 'CATALOGUE_REVIEWER_REQUIRED',
         ),
       );
-      expect(f.execute).not.toHaveBeenCalled();
+      // Only the source lock, taken before authority is read: no read, no write.
+      expect(f.execute.mock.calls.map(([sql]) => sql.text)).toEqual([
+        expect.stringContaining('pg_advisory_xact_lock'),
+      ]);
       expect(f.query).not.toHaveBeenCalled();
     },
   );

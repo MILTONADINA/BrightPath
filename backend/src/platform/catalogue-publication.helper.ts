@@ -19,11 +19,11 @@ import { insertCatalogueProjection } from './catalogue-publication-write.helper'
  * Pattern: academic-publication-policy.service.ts:115-153, with an immutable
  * publication fact instead of updating a signed policy or historical catalogue.
  */
-export async function publishCatalogueVersion(
-  tx: PublicationTx,
+export async function publishCatalogueVersion<Tx extends PublicationTx>(
+  tx: Tx,
   request: PublicationRequest,
   source: PublicationSourcePort,
-  review: PublicationReviewPort,
+  review: PublicationReviewPort<Tx>,
   now: Date,
 ): Promise<PublicationReceipt> {
   validatePublicationRequest(request);
@@ -31,13 +31,21 @@ export async function publishCatalogueVersion(
   if (!s) refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
   validatePublication(request, s, now);
   const scope = publicationScope(s.projection);
+  // A school family needs both people still named now: the reviewer who
+  // approved and the author who publishes, not only when the source was staged.
   const allowed = scope
-    ? await review.isNamedApprover(
+    ? (await review.isNamedApprover(
         tx,
         scope.organizationId,
         request.family,
         s.reviewerId,
-      )
+      )) &&
+      (await review.isNamedApprover(
+        tx,
+        scope.organizationId,
+        request.family,
+        s.authorId,
+      ))
     : await review.isPlatformReviewer(
         tx,
         request.family,

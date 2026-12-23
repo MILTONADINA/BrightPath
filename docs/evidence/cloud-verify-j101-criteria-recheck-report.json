@@ -1,0 +1,101 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The repair of F1 (the school bound on the thesis reads). It does not say the J101 item is finished under the six-point bar: see bar_six_points.",
+  "head": "353eaf5c96",
+  "compared_against": {
+    "prior_report": "origin/feature/cloud-verify-j101-criteria-20261222 (FIX at 417110da61)",
+    "origin_dev": "b197fcd8c6",
+    "merge_base": "4e2a45899b",
+    "note": "The base branch was still at 353eaf5c96 after the runs. Under backend/src/university, backend/src/academic and the feature 77 spec, dev has no change since the merge base."
+  },
+  "criteria": [
+    {
+      "id": 1,
+      "title": "The old school reads nothing of a moved thesis, on every read F1 named",
+      "result": "HOLDS by code. Partly pinned by test.",
+      "code": "backend/src/university/university-thesis-read.helper.ts:59-72: thesisWhere now requires the project's current programme (tenant-bound) to be in the caller's schools. countTheses and findTheses both use it, so it covers GET /university/dvc/stats (thesisSubmissions, pendingTheses), GET /university/dvc/thesis and GET /university/dvc/pending/thesis. The has_result, has_examiner and latest-version reads are only selected for rows that pass it. It is the same school definition as the write path (university-research-project-scope.helper.ts).",
+      "proved_by_test": "The list, for a re-anchored project (postgres spec:339). The total: it is compared with the list length. The unit specs assert the programme predicate on each statement.",
+      "proved_by_code_only": "pendingTheses and the pending page for the old school. Thesis 30 has a result (spec:283), so the assertion at spec:349 passes with or without the repair. The programme-move path (PATCH of programs.organization_id) is not seeded; it changes the same column the predicate reads."
+    },
+    {
+      "id": 2,
+      "title": "The new school reads all of it",
+      "result": "HOLDS. The submission day is cut in the old school's time zone (see old_school_field_leak).",
+      "code": "Status and latest version are read by project with no school bound (helper:41-47, :115-119). The list, count and pending statements share the one predicate.",
+      "proved_by_test": "The list: status result_issued and the later version's date (spec:354). A tenant-wide caller still reads it (spec:361).",
+      "proved_by_code_only": "The new school's total, pending page and pending count."
+    },
+    {
+      "id": 3,
+      "title": "The new school also sees the date of a version filed while the thesis was in the old school",
+      "result": "ACCEPT this choice. The history travels with the thesis, and FR-025 says a later version counts for its project's thesis whichever school stamped it. Nothing of the version itself is returned except its day.",
+      "proved_by_test": "Not pinned: thesis 30's latest version is stamped with the new school (spec:281). By code, the latest-version read has no school bound."
+    },
+    {
+      "id": 4,
+      "title": "The piece's spec tests pass",
+      "result": "PASS",
+      "runs": [
+        {
+          "file": "backend/src/university/university-thesis-read.helper.spec.ts",
+          "last_line": "Tests: 14 passed, 14 total"
+        },
+        {
+          "file": "backend/src/university/university-dvc-pending.helper.spec.ts",
+          "last_line": "Tests: 4 passed, 4 total"
+        },
+        {
+          "file": "backend/src/university/university.service.spec.ts",
+          "last_line": "Tests: 88 passed, 88 total"
+        },
+        {
+          "file": "backend/src/university/university-thesis-read.postgres.integration.spec.ts",
+          "last_line": "Tests: 26 passed, 26 total",
+          "note": "Disposable local PostgreSQL 16 cluster (no Docker), 740 migrations replayed, server stopped afterwards. 26 is the prior 22 plus the 4 new cases, which matches the floor move from 266 to 270."
+        },
+        {
+          "file": "scripts/r122-verification-wiring.test.mjs",
+          "last_line": "# pass 62 / # fail 0"
+        }
+      ],
+      "check_lines": [
+        "PASS: 8319 backend files, 1710 findMany calls, zero unbounded",
+        "PASS: 8282 source files scanned with four per-tree floors"
+      ]
+    }
+  ],
+  "old_school_field_leak": {
+    "answer": "yes",
+    "fields": [
+      "research_school_time_policies.timezone of the old school: applied to submission_date, not returned (university-thesis-read.helper.ts:120-125 keys the policy on the version 1 row's organization_id)"
+    ],
+    "effect": "The new school's and tenant-wide callers' submission day is cut in the old school's zone, and the new school's own policy is ignored. The day can differ by one. A policy the old school records after the move also changes it. No old-school record content is shown and nobody new is admitted, so this is a LOW follow-up and does not block ACCEPT.",
+    "travels_by_design": [
+      "The day of a version filed in the old school (criterion 3).",
+      "status under_review or result_issued from an examiner or result stamped with the old school (FR-025).",
+      "Title and student first and last name, from the project's current enrolment. The students row can still carry the old school's organization_id after a programme move."
+    ],
+    "not_returned": "organization_id, version number, content digest, receipt, submitter, outcome label, marks, reasons, issuer, examiner identity, the old school's time zone name."
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. Time zone of a moved thesis (LOW): take the policy from the project's current programme school, not s.organization_id (university-thesis-read.helper.ts:123). The programmes join is needed for tenant-wide callers too. FR-025 says 'the school's latest research time policy' and no longer says which school; name it. No case seeds a policy on either school of a moved thesis.",
+    "2. Test gap: a moved thesis with no result and no later version would pin the old school's pending page and pendingTheses, the new school's pending reads, and criterion 3.",
+    "3. School boundary outside F1's named reads, the same on dev: GET /university/research, the pending research queue and the researchProjects and pendingResearch counts are scoped by students.organization_id (university-dvc-pending.helper.ts:32; university-dvc-dashboard.helper.ts:25 and :80). After a programme move the old school can still read the project's title, status and dates there. These are research_projects columns, not thesis submissions.",
+    "4. Still open from the prior report and not re-examined beyond the unchanged files: the result replay is answered before the capability check, and any role row covering the school reaches the result service."
+  ],
+  "bar_six_points": {
+    "item": "J101 criteria: school bound on the thesis reads",
+    "1_real_route_or_screen": "Does not hold for the thesis reads: the cases call the route's helpers, not the three GET routes. The route test in the same file is for the result write.",
+    "2_stored_holder_in_real_wiring": "Not shown for the thesis reads. BP-TERTIARY is a later tranche, so the release gate refuses university routes in every runtime.",
+    "3_bp_capability_id": "Not applicable: the repair changes no screen.",
+    "4_admitting_record_written_by_product_routes": "Not shown: the moved rows are seeded by SQL (the product has PATCH paths for both moves), and the reads are admitted by role rows.",
+    "5_way_in": "Not applicable: the repair changes no screen.",
+    "6_record_produced_through_the_product": "Not assessed."
+  },
+  "not_done": [
+    "PostgreSQL proof ran on version 16, not the runner's 17, and as one spec file: the guarded-history floor of 270 was not run as a whole.",
+    "No type check, gate section, mutant or probe (owner order: the piece's spec tests only; no product file changed)."
+  ],
+  "owner_questions": []
+}

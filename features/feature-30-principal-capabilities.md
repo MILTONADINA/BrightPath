@@ -97,6 +97,10 @@
   2. **How.** A role grant ends by an appended revocation fact and a REVOKED event; the grant row is not rewritten. An operation grant, which readers judge by status, ends by the FR-014/FR-016 transition and its event; a school-named approver nomination ends by the FR-025 append path. The operations FR-017 preserves (own payslip, payroll recovery) stay; a not-yet-effective grant that mixes them with other operations keeps only those, from its own start.
   3. **Failure.** A revocation that cannot be written fails the whole exit, so an exit is never reported done while a grant survives. An exit that would leave a school with no current school administrator is refused. A removal that would end a `school_administrator` grant, live or scheduled, is refused unless the actor may revoke that role (BP-GRANT-ISSUE-001 ceiling; a legacy label is not a grantor), and an exit is refused for that before it is recorded. Every path that records an exit (the employment transition, the direct staff exit and the access exit fence) asks both administrator rules first. A due exit fence that may not end an administrator grant holds that grant alone, ends every other grant and the sessions, and is left in attention for someone who may; a due staff exit that is refused is recorded for attention, never only logged. The person's id is brought to one spelling before any comparison or lock. A grant written for the leaver, or a revocation at the school, that commits while the removal runs MUST NOT be overtaken by it. Running an exit again changes nothing.
   4. **Survivors.** A grant that survives elsewhere keeps the identity: the profile is not archived, no identity-wide ban follows and sessions of a tenant where authority survives are not ended on behalf of a school-scoped actor.
+- **FR-040** (BP-BLUEPRINT-0128-001, INV-AUTHZ-350): A platform route MUST admit only a tenant-less principal holding a live platform-operator grant; a `platform_admin` or `super_admin` role row without that grant, or a row scoped to a tenant or school, MUST create no authority.
+- **FR-041** (BP-GRANT-REVOKE-001, INV-AUTHZ-350): Revoking or expiring the platform-operator grant MUST end platform access on the next request, including cross-school money and tenant writes, without changing or deleting the role row.
+- **FR-042** (BP-BLUEPRINT-0135-001, INV-AUTHZ-350): Every direct reader of role rows (role-mutation ceilings, control-plane capability reads, the current-authority projection) MUST apply the same rule as the request snapshot, and a dropped label MUST NOT remove the second-factor requirement it carried.
+- **FR-043** (BP-BLUEPRINT-0128-001, INV-AUTHZ-353): `vendor` is a platform role with platform-wide aggregate reads only. A `vendor` row MUST create authority only for a tenant-less principal on a row with no tenant and no school, and a vendor MUST be admitted to the platform metrics, the subscription summary and the plan catalogue reads and to no route that returns per-school or personal data, including the principal transfer list. These reads are the one exception to FR-040.
 
 #### School-named approvers
 
@@ -652,6 +656,24 @@ BLUEPRINT.md sections 2.3 (identity, principal, membership and relation), 4.5 (r
 *   **And** it never falls back to role rank or tenant-only access
 *   **And** an operation declared without authorization metadata fails closed and fails the CI registry check
 *   **And** the outcome is recorded against `BP-BLUEPRINT-0138-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+#### Scenario: BP-BLUEPRINT-0128-AC-001 (platform operator): a role row without a live grant is refused (FR-040, FR-041, FR-042)
+
+*   **Given** principals holding only a `platform_admin` role row: with no grant, with a revoked grant, with an expired grant, and a school user whose row is scoped to their tenant
+*   **When** each calls every route that requires the platform role
+*   **Then** every route refuses every one of them
+*   **And** a tenant-less principal holding the row and a live platform-operator grant is answered as before
+*   **And** a revoked operator creates no invoice against a school, and a school user with a tenant-scoped row changes no other school's plan
+
+#### Scenario: BP-BLUEPRINT-0128-AC-001 (platform vendor): aggregates only, never a school or a person (FR-043)
+
+*   **Given** a `vendor` row filed in a school's tenant, and a tenant-less principal with a `vendor` row
+*   **When** each calls every route that names the vendor or the platform role
+*   **Then** the school account is refused everywhere
+*   **And** the tenant-less vendor reads only platform-wide metrics, the subscription summary and the plan catalogue
+*   **And** neither reads the principal transfer list, which carries other schools' names and e-mail addresses
 
 ---
 

@@ -93,6 +93,37 @@ export const APPROVER_FAMILIES = [
   'national_exam_result',
   'evidence_hold',
   'employment.assignments',
+  // Asked for by wave c2 (FR-029): research policy publication.
+  'decision_vocabularies',
+  'examiner_rules',
+  'supervision_rules',
+  'capstone_rules',
+  // Tertiary registration policy, one family per policy.
+  'tertiary.policy.workload',
+  'tertiary.policy.section',
+  'tertiary.policy.browse',
+  'tertiary.policy.waitlist',
+  'tertiary.policy.registration',
+  'tertiary.policy.late_transition',
+  // Qualification: deciding a fact, its policy and reading it are named apart.
+  'staff_research_qualification',
+  'staff_research_qualification.policy',
+  'staff_research_qualification.read',
+  'supervisor_conflict',
+  'supervisor_conflict.policy',
+  'supervisor_conflict.read',
+  'lecturer_qualification',
+  'lecturer_qualification.policy',
+  'lecturer_qualification.read',
+  'delivery_provider',
+  'delivery_provider.policy',
+  'delivery_provider.read',
+  'achievement',
+  'achievement.policy',
+  'achievement.read',
+  'prerequisite_waiver',
+  'prerequisite_waiver.policy',
+  'prerequisite_waiver.read',
 ] as const;
 export type ApproverFamily = (typeof APPROVER_FAMILIES)[number];
 export const APPROVER_OPERATION_PREFIX = 'school.named_approver.';

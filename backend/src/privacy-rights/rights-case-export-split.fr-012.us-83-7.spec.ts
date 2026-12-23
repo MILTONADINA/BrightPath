@@ -218,22 +218,26 @@ describe('FR-012 a case transition is a versioned, scoped compare-and-set with i
 
 describe('US-83.7 the decision plan is unchanged for erasure and requested stores', () => {
   it('erasure still plans the whole store inventory', () => {
-    const plan = planRightsWorkItems('ERASURE', {
-      expected_version: 1,
-      decision: 'GRANTED',
-      reason: 'r',
-    });
+    const plan = planRightsWorkItems(
+      'ERASURE',
+      { expected_version: 1, decision: 'GRANTED', reason: 'r' },
+      null,
+    );
     expect(plan.map((p) => p.store)).toContain('TOMBSTONE');
     expect(plan.length).toBe(9);
   });
 
   it('a duplicate requested store is planned once', () => {
-    const plan = planRightsWorkItems('ACCESS', {
-      expected_version: 1,
-      decision: 'GRANTED',
-      reason: 'r',
-      stores: ['DATABASE', 'DATABASE'],
-    });
+    const plan = planRightsWorkItems(
+      'ACCESS',
+      {
+        expected_version: 1,
+        decision: 'GRANTED',
+        reason: 'r',
+        stores: ['DATABASE', 'DATABASE'],
+      },
+      null,
+    );
     expect(plan).toEqual([
       { store: 'DATABASE', state: 'PENDING', lawfulExceptionRef: null },
     ]);

@@ -1,0 +1,81 @@
+{
+  "verdict": "ACCEPT",
+  "head": "c3f477b682",
+  "range": "git diff 35c153d528..c3f477b682 -- apps/portal scripts/portal-capability-id-census.mjs. The range also carries dev d01e226abb through merge dedfc0f4; the piece's own delta over that dev head (git diff d01e226abb c3f477b682) was read hardest.",
+  "criteria": {
+    "a_census_exception_table_and_hidden_row": {
+      "result": "HOLDS",
+      "evidence": [
+        "apps/portal/src/tests/capability-ids/portal-capability-id-census.test.ts:36 SIGNED_PROFILE_ONLY is {}.",
+        "Same file :42-43 HIDDEN_ON_STAGING has one row, 'BP-TENANT-RESTRICT-001 platform_operator'.",
+        "Same file :70-76 asserts the unpublished set EQUALS the listed rows in both directions. A green run means that screen is still hidden, not that it works; publishing the id makes the row fail.",
+        "The reason is real: backend/src/tenancy-lifecycle/tenant-restriction.controller.ts:47-48 (RolesGuard, @Roles PLATFORM_ADMIN).",
+        "Census 5/5 at head."
+      ],
+      "limits": "The check is per id, not per screen (:52 usersOf, :72 .some over holder roles), so publication to one holder role would cover another role's screen. No live instance: platform-grants pages do not mount the session-revoke panel."
+    },
+    "b_stand_in_and_old_publication": {
+      "result": "HOLDS, with the limits below",
+      "generator_level_mutation": "My emulation (the builder's exact mutation was not found in the repository): the operator branch of scripts/generate-portal-capability-ids.mjs:107 set to the pre-a9ec05c1 overlap (operator ids a school role also holds), list regenerated. Census RED at portal-capability-id-census.test.ts:76 (BP-OPS-SIGNAL-001, BP-SAAS-ACTIVATE-001, BP-TENANT-PROVISION-001 and the invitation route id unpublished). FR-010.firstAdministratorInvitation.test.tsx RED, 1 of 5 ('Unable to find a label with the text of: /Owner work email/'). Restored, list fresh.",
+      "helper_level_mutation": "BP-OPS-SIGNAL-001 added to NO_PLATFORM_ROUTE in backend/src/ux-journeys/staging-operator-publication.helper.ts:40-42: generator --check exits 1 (stale). Restored.",
+      "adapter_level_mutation": "currentPlatform in backend/src/ux-journeys/staging-release-catalogue.adapter.ts set back to platformPublished([...this.projection]): generator --check says fresh, census 5/5 and invitation journey 5/5 GREEN. Only backend staging-operator-projection.INV-AUTHZ-045.spec.ts went RED (6 failed, 17 passed; 23/23 at head). Restored.",
+      "meaning": "The portal list follows the backend helper CONSTANTS parsed as text, not what GET /me/capabilities answers. The runtime is pinned by a second hand list, BOOTSTRAP_OPERATOR at staging-operator-projection.INV-AUTHZ-045.spec.ts:84, which equals the JSON's staging.platform_operator today. Nothing compares the two lists.",
+      "stand_in_bound": "Only stagingFor(role) (capability-stand-in.ts:20-22) is bounded by the staging publication. emittable() (:12-14) filters by the union of all ids, so it can carry an id staging withholds from that person: tests/a11y/first-school-provisioning-round2.a11y.test.tsx:17 admits BP-TENANT-RESTRICT-001 without saying it is a release-runtime case. FR-009.a requires only the union, and no admission claim rests on that a11y case."
+    },
+    "c_lifecycle_restriction_link": {
+      "result": "HOLDS",
+      "evidence": [
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:50 asks the table's binding for /platform-admin/tenants/:id/restriction; :126-130 renders the link only when it admits.",
+        "Gate widened to (mayRestrict || tenantName !== ''): FR-010.provisionedTenantLinks.test.tsx:175 RED (1 of 7). Restored; 7/7 at head."
+      ],
+      "limits": "The test mounts the page without the route guards and stubs a tenant read that the real route refuses a grant-only operator (backend/src/platform/platform-tenants.controller.ts:93-95). The test says so itself (:147-149)."
+    },
+    "d_enabled_screens_unchanged": {
+      "result": "HOLDS",
+      "evidence": [
+        "git diff --quiet 35c153d528 c3f477b682 -- apps/portal/src/release/enabled-screens.ts exits 0.",
+        "The only changes under apps/portal/src/release/ are two test files whose stand-in now goes through emittable()."
+      ]
+    }
+  },
+  "six_points": {
+    "invitation_from_provisioning": {
+      "1_routed_screen": "holds: routed pages and route guards, transport stubbed",
+      "2_backend_admits_stored_holder": "publication holds in the backend spec (real route and adapters, stubbed session, faked database); provisioning and invitation POSTs were not run through the backend here (judged with the backend head)",
+      "3_bp_ids_the_server_emits": "server emits both ids; the invitation id is the route operation id identity.platform_administrator.invitation_issue, not a BP-* id (INV-AUTHZ-343 and 344 require that)",
+      "4_record_written_by_designed_chain": "not verified by this portal half",
+      "5_way_in": "holds for a tenant just provisioned (link on the provisioning result); the menu entry alone leads to the cannot-send page",
+      "6_needed_record_producible": "holds: provisioning names the tenant and school"
+    },
+    "lifecycle_page_grant_only_operator": "points 2 and 4 do NOT hold: the tenant read admits a role label only (platform-tenants.controller.ts:93-95), so no action panel renders.",
+    "restriction_page_grant_only_operator": "points 2 and 5 do NOT hold on staging: routes carry a role rule and the link is hidden. This is the listed state in criterion a."
+  },
+  "findings": [],
+  "follow_ups": [
+    "MEDIUM, introduced by this piece: PlatformTenantLifecyclePage.tsx:104-108 'Invite school administrator' still links to the invitation page with no navigation state, so it now always lands on the cannot-send page (before this piece the page had typed fields). BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx:169-174 still passes because the permanently disabled placeholder button has the same name; a temporary assertion confirmed the placeholder text, the disabled button and no email field. Seen only where the tenant read succeeds (role-labelled operator). Not rated HIGH: it admits nothing and FR-010.b specifies that page. Fix: drop the link or pass a target, and make the test require the email field.",
+    "Join step: tie the portal list to the runtime, for example have the backend spec read capability-ids.generated.json staging.platform_operator instead of its own BOOTSTRAP_OPERATOR.",
+    "The staging lists are upper bounds that assume a manifest naming everything: the generator adds the invitation route id unconditionally (generate-portal-capability-ids.mjs:107) and gives school roles their whole list; runtime needs the manifest to name the requirement, and at least one school capability before the staging catalogue is selected at all.",
+    "From the dev part of the range: a grant-only operator is offered 'Subscription and lifecycle' after provisioning and reaches a page whose tenant read is refused. FR-010.a says the new tenant leads to its lifecycle and restriction pages; on staging the restriction link is hidden.",
+    "Backend, outside this half: verified-release-catalogue.adapter.ts:242-252 applies no withoutRoleRefused, so a release runtime whose profile publishes BP-TENANT-RESTRICT-001 would answer it to a grant-only operator whom the route's RolesGuard refuses. Read, not run."
+  ],
+  "tests": {
+    "portal": "43 test files added or modified in the range, one vitest command each: 43 files passed, 385 tests passed",
+    "census": "Test Files 1 passed (1); Tests 5 passed (5)",
+    "freshness": "Test Files 1 passed (1); Tests 3 passed (3)",
+    "typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "backend_spec_for_b": "Test Suites: 1 passed, 1 total; Tests: 23 passed, 23 total"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8335 backend files, 1718 findMany calls, zero unbounded",
+    "god_files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "method_notes": [
+    "Read outside the diff where a criterion needed it: the generator, backend publication helpers, adapters, controllers, feature 41 and INV-AUTHZ-045/343.",
+    "Six tracked files were edited temporarily for the mutations and the one assertion, then restored by hand (a repository hook refused git restore); git status --porcelain was empty before this report was written."
+  ],
+  "not_done": [
+    "The real staging manifest is not compared with the generated staging lists.",
+    "The builder's exact mutation was not found; criterion b repeats it as described above.",
+    "No Docker, browser, whole-suite or gate run (owner order)."
+  ]
+}

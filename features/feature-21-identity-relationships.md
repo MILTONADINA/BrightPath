@@ -303,12 +303,13 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform for out-o
 
 ### Own profile read (effect-free)
 
-The caller reading their own profile row (`GET /users/me/profile`, "Get current user profile"). This section adds no register row, admits no operation and enables nothing: the route stays uncatalogued, so a release runtime still refuses it.
+The caller reading their own profile row (`GET /users/me/profile`, "Get current user profile"). This section adds no register row and enables nothing.
 
 - **OP-1 No effect**: the read writes nothing, for a person with a profile row and for a person without one.
 - **OP-2 No profile**: without a row the answer is `404` with code `NOT_FOUND` (an alias of `RESOURCE.NOT_FOUND`), whatever the provider holds for that subject.
 - **OP-3 The creating flow writes the row**: every flow that creates a person writes their row itself, before their first read: the invitation setup ceremonies, invitation acceptance, organisation onboarding, staff, staff-import, guardian-import, directory-user and bulk creation, and both first-operator bootstraps (the local one for a provider subject that has none). A sign-up made directly at the provider has no row until invitation acceptance or onboarding writes it.
 - **OP-4 A refusal is not "no profile"**: the portal treats only a `404` with `NOT_FOUND` or `RESOURCE.NOT_FOUND` as "this person has no profile" and offers onboarding. Every other answer, `RELEASE.OPERATION.DISABLED` included, is unavailable or an error, never "no profile".
+- **OP-5 In a release** PROVISIONAL (owner confirms before main): the read is the catalogued operation `identity.self.profile.read`, a school principal's own read. A release-restricted runtime refuses it until a signed manifest admits that id; a tenantless caller stays refused. The release list, the requirement register and the profile are the owner's (ledger BM-026).
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 

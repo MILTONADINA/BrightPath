@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { lockPersonDuties } from '../person-duty-lock.helper';
 import {
   isSchoolRole,
   ROLE_CAPABILITIES,
@@ -85,6 +86,8 @@ export async function writeRoleGrant(
     );
   }
   await lockSchoolGrants(tx, w.tenantId, w.organizationId);
+  // School first, then person: the order of every grant writer (FR-037).
+  await lockPersonDuties(tx, w.tenantId, w.principalId);
   await assertNoDuplicateOrDutyConflict(tx, {
     tenantId: w.tenantId,
     organizationId: w.organizationId,

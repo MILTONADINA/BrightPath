@@ -1,5 +1,6 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertNoDutyConflict, refuse } from './principal-capabilities.helper';
+import { assertNoHeldDutyConflict } from './principal-grant-issue.helper';
 import { type GrantRecord, type GrantStore } from './principal-grant.store';
 
 /**
@@ -29,4 +30,12 @@ export async function assertReinstatementDuties(
     live.flatMap((held) => held.operations),
     grant.operations,
   );
+  // Every school a tenant-wide grant covers, and grants not yet started.
+  await assertNoHeldDutyConflict(store, {
+    tenantId: grant.tenant_id,
+    principalId: grant.principal_id,
+    organizationId: grant.organization_id,
+    operations: grant.operations,
+    at: now,
+  });
 }

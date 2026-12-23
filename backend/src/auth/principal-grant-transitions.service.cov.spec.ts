@@ -51,6 +51,8 @@ function harness(found: unknown = grant()) {
       .fn()
       .mockResolvedValue({ grants: [], complete: true }),
     dutyConflicts: jest.fn().mockResolvedValue([]),
+    lockPerson: jest.fn().mockResolvedValue(undefined),
+    findHeldDuties: jest.fn().mockResolvedValue([]),
     transaction: jest.fn((fn: (s: unknown) => Promise<unknown>) => fn(store)),
   };
   const caps = {

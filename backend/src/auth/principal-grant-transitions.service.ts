@@ -137,6 +137,7 @@ export class PrincipalGrantTransitionsService {
           'Your own access changed; reload and retry',
         );
       }
+      await s.lockPerson(actor.tenantId, grant.principal_id);
       await assertReinstatementDuties(s, grant, now);
       return applyReinstatement(
         s,

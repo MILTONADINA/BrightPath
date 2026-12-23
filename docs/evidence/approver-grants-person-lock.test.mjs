@@ -1,8 +1,9 @@
-// Two real connections: another writer holds the per-person duty lock and
-// commits a forbidden duty while a naming, or a check inside a write, waits
-// (feature-30 FR-037). Real PostgreSQL, the whole migration chain, the real
-// PrismaService and services. Socket-only throwaway cluster, no Docker. Needs
-// initdb and pg_ctl on PATH and a non-root user. Run:
+// Real writers on both sides of the per-person duty lock (feature-30 FR-037,
+// FR-038): the real issue, reinstatement, role-grant and nomination services on
+// real PostgreSQL with the whole migration chain. A gate connection holds the
+// person lock until both writers wait on it, which fixes their order. Socket
+// only throwaway cluster, no Docker. Needs initdb and pg_ctl on PATH and a
+// non-root user. Run:
 //   TMPDIR=<short folder> node --test docs/evidence/approver-grants-person-lock.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -25,13 +26,14 @@ const source = (path) => require(join(root, 'backend/src', path));
 const home = mkdtempSync(join(tmpdir(), 'agl-'));
 const data = join(home, 'data');
 const FAMILY = 'university.research_panels';
-const DUTY = 'BP-PROBE-DUTY';
+const APPROVER = `school.named_approver.${FAMILY}`;
+const TENANT_DUTY = 'access.tenant_grant.revoke';
 const connect = async () => {
   const client = new Client({ host: home, user: userInfo().username, database: 'postgres' });
   await client.connect();
   return client;
 };
-let admin, writer, prisma;
+let admin, gate, prisma;
 let started = false;
 
 before(async () => {
@@ -44,7 +46,7 @@ before(async () => {
   });
   assert.deepEqual(failures, []);
   await admin.query('SET search_path = public');
-  writer = await connect();
+  gate = await connect();
   process.env.DATABASE_URL = `postgresql://${userInfo().username}@localhost/postgres?host=${encodeURIComponent(home)}`;
   const { PrismaService } = source('prisma/prisma.service.ts');
   prisma = new PrismaService();
@@ -52,7 +54,7 @@ before(async () => {
 
 after(async () => {
   await prisma?.$disconnect();
-  await writer?.end();
+  await gate?.end();
   await admin?.end();
   if (started) execFileSync('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop'], { stdio: 'ignore' });
 });
@@ -73,15 +75,16 @@ async function fill(table, values) {
   await admin.query(`INSERT INTO public."${table}" (${fields.map((f) => `"${f}"`).join(',')})
     VALUES (${fields.map((_, i) => `$${i + 1}`).join(',')})`, fields.map((f) => row[f]));
 }
-const insertGrant = (client, row) => {
+async function insertGrant(row) {
   const fields = Object.keys(row);
-  return client.query(`INSERT INTO public.access_grants (${fields.join(',')},effective_from)
-    VALUES (${fields.map((_, i) => `$${i + 1}`).join(',')},clock_timestamp() - interval '1 minute')`,
+  const { rows } = await admin.query(`INSERT INTO public.access_grants (${fields.join(',')},effective_from)
+    VALUES (${fields.map((_, i) => `$${i + 1}`).join(',')},clock_timestamp() - interval '1 minute') RETURNING id`,
     fields.map((name) => row[name]));
-};
+  return rows[0].id;
+}
 
-/** One tenant and school, its administrator, one member, and a forbidden pair. */
-async function fixture() {
+/** One tenant and school, a delegating administrator and one member. */
+async function fixture(forbidden) {
   const tenant = randomUUID(), school = randomUUID(), boss = randomUUID(), person = randomUUID(), other = randomUUID();
   await admin.query('SET session_replication_role = replica');
   try {
@@ -95,68 +98,115 @@ async function fixture() {
       await fill('user_roles', { user_id: id, tenant_id: tenant, organization_id: school, role: 'teacher' });
     }
   } finally { await admin.query('SET session_replication_role = origin'); }
-  const base = { tenant_id: tenant, status: 'ACTIVE', intent_id: randomUUID(), request_digest: 'd' };
-  await insertGrant(admin, { ...base, organization_id: school, scope_kind: 'SCHOOL', principal_id: boss,
-    role: 'school_administrator', operations: ['BP-GRANT-ISSUE-001'], granted_by: other, grant_key: `k-${tenant}` });
+  const base = () => ({ tenant_id: tenant, status: 'ACTIVE', granted_by: other, intent_id: randomUUID(),
+    request_digest: 'd', grant_key: `k-${randomUUID()}` });
+  await insertGrant({ ...base(), organization_id: school, scope_kind: 'SCHOOL', principal_id: boss,
+    role: 'school_administrator', operations: ['BP-GRANT-ISSUE-001'] });
+  // The administrator's own delegable tenant-wide grant.
+  await insertGrant({ ...base(), organization_id: null, scope_kind: 'TENANT', principal_id: boss,
+    operations: ['access.tenant_grant.issue', TENANT_DUTY], delegable: true });
   await admin.query('INSERT INTO public.access_duty_conflicts (tenant_id,operation_a,operation_b,created_by) VALUES ($1,$2,$3,$4)',
-    [tenant, DUTY, `school.named_approver.${FAMILY}`, boss]);
+    [tenant, forbidden, APPROVER, boss]);
   const { ApproverGrantsService } = source('approver-grants/approver-grants.service.ts');
   const { NamedApproverService } = source('approver-grants/named-approver.service.ts');
+  const { PrincipalCapabilitiesService } = source('auth/principal-capabilities.service.ts');
+  const { PrincipalGrantTransitionsService } = source('auth/principal-grant-transitions.service.ts');
+  const capabilities = new PrincipalCapabilitiesService(prisma, { channel: 'test', notifyGrantIssued: async () => {} });
+  const transitions = new PrincipalGrantTransitionsService(capabilities);
+  const approvers = new ApproverGrantsService(prisma);
+  const actor = { tenantId: tenant, principalId: boss, mfaVerified: true, impersonated: false };
+  const stamp = async () => (await capabilities.delegableSet(actor, 'TENANT', null)).authorityStamp;
+  const count = async (where) => (await admin.query(
+    `SELECT count(*)::int n FROM public.access_grants WHERE tenant_id=$1 AND principal_id=$2 AND status='ACTIVE' AND ${where}`,
+    [tenant, person])).rows[0].n;
   return {
-    tenant, school, person,
-    service: new ApproverGrantsService(prisma),
+    tenant, school, boss, person, actor,
     check: new NamedApproverService(prisma, { user: { tenant_id: tenant } }),
-    actor: { tenantId: tenant, principalId: boss, mfaVerified: true, impersonated: false },
-    body: { organizationId: school, family: FAMILY, personId: person, intentId: randomUUID(),
-      effectiveTo: new Date(Date.now() + 86_400_000), reason: 'lock proof' },
-    /** The other writer: a tenant-wide grant of the forbidden duty. */
-    other: { tenant_id: tenant, scope_kind: 'TENANT', organization_id: null, principal_id: person,
-      operations: [DUTY], status: 'ACTIVE', granted_by: boss, intent_id: randomUUID(), request_digest: 'd',
-      grant_key: `other-${tenant}` },
+    name: () => approvers.issue(actor, { organizationId: school, family: FAMILY, personId: person,
+      intentId: randomUUID(), effectiveTo: new Date(Date.now() + 86_400_000), reason: 'lock proof' }),
+    issue: async () => capabilities.issue(actor, { intent_id: randomUUID(), principal_id: person,
+      grantor_authority_stamp: await stamp(), scope_kind: 'TENANT', operations: [TENANT_DUTY], mfa_condition: 'REQUIRED' }),
+    /** A tenant-wide grant of the person that was revoked earlier. */
+    async revoked() {
+      const id = await insertGrant({ ...base(), organization_id: null, scope_kind: 'TENANT', principal_id: person,
+        operations: [TENANT_DUTY], status: 'REVOKED', mfa_condition: 'REQUIRED' });
+      return async () => transitions.reinstate(actor, id, { intent_id: randomUUID(), expected_version: 1,
+        grantor_authority_stamp: await stamp(), reason: 'back again' });
+    },
+    nominations: () => count('role IS NULL AND organization_id IS NOT NULL'),
+    tenantGrants: () => count('organization_id IS NULL'),
   };
 }
 
-/** Holds the person lock on the second connection, as another writer would. */
-async function holdPersonLock(f) {
-  await writer.query('BEGIN');
-  await writer.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`access-duty:${f.tenant}:${f.person}`]);
-}
-/** True once some backend waits for an advisory lock; false after 3 seconds. */
-async function someoneWaits() {
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const { rows } = await admin.query("SELECT count(*)::int n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted");
-    if (rows[0].n > 0) return true;
-    await sleep(50);
+/** How many backends wait for an advisory lock, once `wanted` do or after 3 s. */
+async function waiters(wanted) {
+  let seen = 0;
+  for (let attempt = 0; attempt < 60 && seen < wanted; attempt++) {
+    seen = (await admin.query("SELECT count(*)::int n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")).rows[0].n;
+    if (seen < wanted) await sleep(50);
   }
-  return false;
+  return seen;
+}
+const outcome = (promise) => promise.then(() => 'done', (error) => error.code ?? error.response?.code ?? error.message);
+
+/** Queues `first` then `second` on the person lock, then lets them run. */
+async function race(f, first, second) {
+  await gate.query('BEGIN');
+  await gate.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`access-duty:${f.tenant}:${f.person}`]);
+  let one, two, firstWaiting, bothWaiting;
+  try {
+    one = outcome(first());
+    firstWaiting = await waiters(1);
+    two = outcome(second());
+    bothWaiting = await waiters(2);
+  } finally { await gate.query('COMMIT'); }
+  const results = [await one, await two];
+  assert.deepEqual([firstWaiting, bothWaiting], [1, 2], `both writers must wait on the lock; they answered ${results}`);
+  return results;
 }
 
-test('a naming waits for the other writer and then sees its duty', async () => {
-  const f = await fixture();
-  await holdPersonLock(f);
-  const naming = f.service.issue(f.actor, f.body).then(() => 'named', (error) => error.code ?? error.response?.code);
-  let waited;
-  try {
-    waited = await someoneWaits();
-    await insertGrant(writer, f.other);
-  } finally { await writer.query('COMMIT'); }
-  assert.equal(waited, true, 'the naming did not wait for the person lock');
-  assert.equal(await naming, 'ACCESS.GRANT.DUTY_CONFLICT');
-  const { rows } = await admin.query('SELECT count(*)::int n FROM public.access_grants WHERE tenant_id=$1 AND principal_id=$2 AND role IS NULL AND organization_id IS NOT NULL', [f.tenant, f.person]);
-  assert.equal(rows[0].n, 0);
+test('naming first: the real issue waits, then refuses the tenant-wide grant', async () => {
+  const f = await fixture(TENANT_DUTY);
+  assert.deepEqual(await race(f, f.name, f.issue), ['done', 'ACCESS.GRANT.DUTY_CONFLICT']);
+  assert.deepEqual([await f.nominations(), await f.tenantGrants()], [1, 0]);
 });
 
-test('a check inside a write waits for the other writer and then refuses', async () => {
-  const f = await fixture();
-  await f.service.issue(f.actor, f.body);
+test('grant first: the real nomination waits, then refuses the person', async () => {
+  const f = await fixture(TENANT_DUTY);
+  assert.deepEqual(await race(f, f.issue, f.name), ['done', 'ACCESS.GRANT.DUTY_CONFLICT']);
+  assert.deepEqual([await f.nominations(), await f.tenantGrants()], [0, 1]);
+});
+
+test('naming first: the real reinstatement waits, then refuses', async () => {
+  const f = await fixture(TENANT_DUTY);
+  const reinstate = await f.revoked();
+  assert.deepEqual(await race(f, f.name, reinstate), ['done', 'ACCESS.GRANT.DUTY_CONFLICT']);
+  assert.deepEqual([await f.nominations(), await f.tenantGrants()], [1, 0]);
+});
+
+test('reinstatement first: the real nomination waits, then refuses the person', async () => {
+  const f = await fixture(TENANT_DUTY);
+  const reinstate = await f.revoked();
+  assert.deepEqual(await race(f, reinstate, f.name), ['done', 'ACCESS.GRANT.DUTY_CONFLICT']);
+  assert.deepEqual([await f.nominations(), await f.tenantGrants()], [0, 1]);
+});
+
+test('a check inside a write waits for the real role grant, then refuses', async () => {
+  const held = 'BP-FIN-CORRECTION-001:APPROVE';
+  const f = await fixture(held);
+  await f.name();
   assert.equal(await f.check.isNamedApprover(f.school, FAMILY, f.person), true);
-  await holdPersonLock(f);
-  const answer = prisma.$transaction((tx) => f.check.isNamedApprover(f.school, FAMILY, f.person, tx));
-  let waited;
-  try {
-    waited = await someoneWaits();
-    await insertGrant(writer, f.other);
-  } finally { await writer.query('COMMIT'); }
-  assert.equal(waited, true, 'the check did not wait for the person lock');
-  assert.equal(await answer, false);
+  const { writeRoleGrant } = source('auth/role-grants/role-grant-issue.helper.ts');
+  let answer;
+  const giveRole = () => prisma.$transaction((tx) => writeRoleGrant(tx, {
+    tenantId: f.tenant, organizationId: f.school, principalId: f.person, role: 'finance_approver',
+    grantedBy: f.boss, effectiveFrom: new Date(Date.now() - 1_000), effectiveTo: null,
+    intentId: randomUUID(), digest: 'd', now: new Date(), auditAction: 'access.role_grant.issued',
+  }));
+  const approve = () => prisma.$transaction(async (tx) => {
+    answer = await f.check.isNamedApprover(f.school, FAMILY, f.person, tx);
+  });
+  // The check takes the school lock first, which the role grant already holds.
+  assert.deepEqual(await race(f, giveRole, approve), ['done', 'done']);
+  assert.equal(answer, false);
 });

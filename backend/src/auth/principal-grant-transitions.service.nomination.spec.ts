@@ -10,6 +10,7 @@ import {
   grant,
   MemoryGrantStore,
   SCHOOL_A,
+  SCHOOL_B,
   T1,
   TEACHER,
 } from './principal-capabilities.spec-helper';
@@ -86,6 +87,87 @@ describe('a reinstatement beside a named approver (FR-037)', () => {
     });
     expect(revoked.status).toBe('REVOKED');
     expect(store.events).toHaveLength(0);
+  });
+
+  /** The same, for a tenant-wide grant being put back. */
+  function tenantWorld(
+    over: Partial<Parameters<typeof grant>[0]>,
+    pairSchool: string | null,
+  ) {
+    // A tenant grant holds tenant-scope operations only.
+    const TENANT_DUTY = 'access.tenant_grant.revoke';
+    const revoked = grant({
+      scope_kind: 'TENANT',
+      organization_id: null,
+      principal_id: TEACHER,
+      operations: [TENANT_DUTY],
+      status: 'REVOKED',
+    });
+    const nomination = grant({
+      principal_id: TEACHER,
+      operations: [FAMILY_OPERATION],
+      ...over,
+    });
+    const store = new MemoryGrantStore([
+      adminGrant(),
+      adminGrant({
+        scope_kind: 'TENANT',
+        organization_id: null,
+        operations: ['access.tenant_grant.issue', TENANT_DUTY],
+      }),
+      revoked,
+      nomination,
+    ]);
+    store.conflicts.push({
+      operation_a: TENANT_DUTY,
+      operation_b: FAMILY_OPERATION,
+      tenant_id: T1,
+      organization_id: pairSchool,
+    });
+    const { service: grants } = issueHarness(store);
+    const reinstate = async () => {
+      const { authorityStamp } = await grants.delegableSet(
+        actor(),
+        'TENANT',
+        null,
+        store,
+        new Date(),
+      );
+      return new PrincipalGrantTransitionsService(grants).reinstate(
+        actor(),
+        revoked.id,
+        { ...dto(), grantor_authority_stamp: authorityStamp },
+      );
+    };
+    return { store, revoked, reinstate };
+  }
+
+  it.each([
+    ['live, pair tenant-wide', {}, null],
+    ['live, pair recorded for the school', {}, SCHOOL_A],
+    ['at another school', { organization_id: SCHOOL_B }, null],
+    ['scheduled', { effective_from: new Date('2027-06-01Z') }, null],
+  ])(
+    'refuses a tenant-wide one beside a nomination %s',
+    async (_label, over, pairSchool) => {
+      const { store, revoked, reinstate } = tenantWorld(over, pairSchool);
+      await expect(reinstate()).rejects.toMatchObject({
+        code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      });
+      expect(revoked.status).toBe('REVOKED');
+      expect(store.events).toHaveLength(0);
+    },
+  );
+
+  it('takes the person lock before it reads what the person holds', async () => {
+    const { store, reinstate } = world(false, null);
+    const lock = jest.spyOn(store, 'lockPerson');
+    const read = jest.spyOn(store, 'findHeldDuties');
+    await reinstate();
+    expect(lock).toHaveBeenCalledWith(T1, TEACHER);
+    expect(lock.mock.invocationCallOrder[0]).toBeLessThan(
+      read.mock.invocationCallOrder[0],
+    );
   });
 
   it('refuses when the live read cannot show every duty held', async () => {

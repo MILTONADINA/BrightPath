@@ -17,7 +17,6 @@ import {
   LIST_CURSOR_RESPONSE_DESCRIPTION,
 } from '../../common/bound-list-cursor.helper';
 import { queryInt } from '../../common/dto/query-int.transform';
-import { PAGE_LIMIT_MAX } from '../../common/page-consistency.helper';
 import { EnrolmentPrerequisiteRecordView } from '../../enrolment-create/dto/enrolment-response.dto';
 
 /** Query of GET /enrolment-prerequisites (FR-021). */
@@ -43,13 +42,13 @@ export class ListEnrolmentPrerequisiteRecordsQueryDto {
   @ApiPropertyOptional({
     type: 'integer',
     minimum: 1,
-    maximum: PAGE_LIMIT_MAX,
+    maximum: 100,
     default: 25,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(PAGE_LIMIT_MAX)
+  @Max(100)
   @Transform(({ value }) => queryInt(value))
   limit?: number;
 }

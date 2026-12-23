@@ -1,8 +1,61 @@
 {
   "verdict": "DONE",
-  "out_of_lane": [
-    "apps/flutter/lib/l10n/app_{am,ar,en,fr,ha,sw,yo}.arb need keys for the strings in apps/flutter/lib/features/offline/presentation/offline_work_copy.dart (English in code for now)"
-  ],
+  "out_of_lane": [],
+  "second_round": {
+    "lane_added": "ARB files and generated localisations, lib/offline/typed_outbox_store.dart, features/offline_attention and its tests",
+    "localisation": {
+      "new_keys": [
+        "offlineWorkUnavailableTitle",
+        "offlineWorkUnavailableBody",
+        "offlineStatusUnavailable",
+        "offlineStatusChecking",
+        "offlineOtherWorkBody",
+        "offlineOtherWorkOpen",
+        "offlineWorkWaitingCount",
+        "offlineWorkDecisionCount",
+        "offlineWorkUnknownCount",
+        "offlineWorkLockedCount",
+        "offlineWorkStateWaiting",
+        "offlineWorkStateDecision",
+        "offlineWorkStateUnknown",
+        "offlineWorkStateLocked"
+      ],
+      "untranslated": "all 14 new keys carry the English text in am, ar, fr, ha, sw and yo",
+      "reused": "tryAgain is translated in all six; offlineStatusNeedsAttention was already English in all six"
+    },
+    "spec_map": [
+      {
+        "criterion": "R2-1 new strings are localisation keys",
+        "test": "apps/flutter/test/features/offline/offline_work_l10n_test.dart",
+        "red": "every saved-work string is a key in all seven locales: Expected: empty Actual: WhereIterable<String>:[...]",
+        "green": "00:00 +1: All tests passed!; arb_locale_key_coverage_test.dart +5, fr_012_locale_activation_gate_test.dart +7",
+        "commit": "0a0be87e56"
+      },
+      {
+        "criterion": "R2-2 an outbox write reaches the open section",
+        "test": "apps/flutter/test/features/offline/offline_section_unified_test.dart",
+        "red": "insert and save both re-read without reopening: Bad state: the condition never became true",
+        "green": "00:02 +12: All tests passed!; mutant r2-no-notify +11 -1",
+        "commit": "58aebf15b8"
+      },
+      {
+        "criterion": "R2-3 the attention screen lists the work the section counts",
+        "test": "apps/flutter/test/features/offline_attention/unified_attention_list_test.dart",
+        "red": "Found 0 widgets with key [<'attention-work-waiting'>]; section link: Found 0 widgets with key [<'attention-work-from-records'>]; unreadable queue: Found 0 widgets with key [<'offline-work-unavailable'>]",
+        "green": "00:01 +8: All tests passed!; fr_006_test.dart +7, fr_007_test.dart +3; mutants r2-carded-listed-twice, r2-denied-shows-work, r2-unread-says-nothing-needed, r2-checking-says-nothing-needed each fail one test",
+        "commit": "b7579a52fc"
+      },
+      {
+        "criterion": "R2-4 a stored error is attention in the section as on the screen",
+        "test": "apps/flutter/test/core/offline/unified_attention/unified_offline_counts_test.dart",
+        "red": "Expected: empty Actual: ['pending server said no']; Expected: {'grade.entry.record': '1/2', 'attendance.capture.commit': '1/1'} Actual: {'grade.entry.record': '3/0', 'attendance.capture.commit': '2/0'}",
+        "green": "00:00 +27: All tests passed!; in-flight mutants for records, intents and outbox each +26 -1",
+        "commit": "fb022772c9"
+      }
+    ],
+    "test_setup_change": "apps/flutter/test/features/offline_attention/attention_test_helpers.dart overrides the unified counts with an empty value, because appDatabaseProvider throws unless overridden; no assertion changed",
+    "other_runs": "offline_section_screen_test.dart +5, us_27_4_offline_entry_test.dart +2, feature27_native_us_27_4_rows_test.dart +4, feature27_cross_surface_rows_test.dart +11, typed_operation_record_test.dart +9, feature_39_row_proofs_test.dart +15, fr_002_outbox_screen_test.dart +8, feature42 sync tests +1, +1, +8; flutter analyze: No issues found!; god-files: PASS"
+  },
   "base": "44978dfb4c (branch fast-forwarded to origin/dev)",
   "items": [
     { "criterion": "AC1", "status": "FULLY CODED" },
@@ -81,13 +134,11 @@
     "An unknown principal, tenant or school shows 'could not be checked' instead of the earlier 'Ready'"
   ],
   "questions_for_the_owner": [
-    "A queued record with a stored error is attention on the attention screen (sync_attention_state.dart needsAttention) but waiting in the section: should the two agree?",
-    "A record with an empty organization_id matches no school and stays uncounted: show it as locked to its principal and tenant?"
+    "A record with an empty organization_id matches no school and stays uncounted: show it as locked to its principal and tenant?",
+    "Items without a queue card have no action on the attention screen and are not in 'copy details': should they be?"
   ],
   "what_the_other_owners_must_add": [
-    "Attention screen owner: apps/flutter/lib/features/offline_attention/offline_attention_provider.dart reads only the legacy queue, so the section's link opens a screen that does not list typed intent or outbox work",
-    "Outbox owner: apps/flutter/lib/offline/typed_outbox_store.dart (DriftTypedOutboxStore.insert and save) should call _db.notifyUpdates({const TableUpdate('operation_outbox')}) so the section updates while it is open",
-    "Localisation owner: ARB keys for offline_work_copy.dart"
+    "Translators: the 14 new keys and offlineStatusNeedsAttention in am, ar, fr, ha, sw, yo"
   ],
   "not_done": [
     "Device or emulator proof (TalkBack, VoiceOver, encrypted store)",

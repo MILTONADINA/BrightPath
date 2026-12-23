@@ -35,6 +35,10 @@ locked, then needs attention, then unknown outcome, then waiting.
 
 "Needs attention" in the section counts needs attention, unknown outcome and locked together.
 
+A stored error overrides "waiting" (second round): a queued record, a queued or pending intent, or a pending outbox
+row that an error already touched needs attention, as `needsAttention` in `sync_attention_state.dart` has it for the
+queue (FR-024). A send in flight stays waiting.
+
 Screen states:
 
 | State | When | What the section shows |
@@ -49,17 +53,22 @@ Screen states:
 
 A table that does not exist is empty. A read error is not.
 
+`/offline/attention` (second round) shows the queue's cards and then every item of this projection that has no card,
+work needing a person first. "Nothing needs attention" is said only when every store was read and none holds work;
+an unreadable queue with items elsewhere lists them and says the list may be short. A locked (denied) list shows
+nothing. The typed outbox store now notifies its own writes, so an open screen re-reads.
+
 ## Known limits
 
-- The outbox writes through `customStatement`, which does not notify drift streams. The section re-reads the outbox
-  when it is opened, on Try again, and whenever one of the two registered tables changes.
-- `/offline/attention` reads only the legacy queue, so it does not list typed intent or outbox rows.
+- An item without a queue card has no action on the attention screen, and "copy details" and the support screen
+  still cover the queue's items only.
 - A typed intent is locked when the store cannot open it, and only opening it shows that. With the default refusing
   sealer every retained intent therefore reads as locked, and each re-read opens every outstanding payload (the
   plaintext is discarded). `IntentStore.watchAttention` keeps payloads sealed.
 - Only stored states are read. A lock that is derived at send time (an expired preload window, a stale capture
   generation) shows once the owning engine records it.
-- A queued record that carries an error is "waiting" here; the attention screen lists it as attention.
+- The attention screen's queue cards are scoped by principal and tenant (unchanged); the listed items and the
+  section's counts are also scoped by school.
 - A record with an empty `organization_id` (written before school binding) matches no school and is not counted.
 - Device behaviour (TalkBack, VoiceOver, a real encrypted store) is not proven by host tests.
 

@@ -22,6 +22,7 @@ import { command } from './admissions-policy-publication.spec-helper';
 import type { PublicationKind } from './admissions-policy-publication-input.helper';
 import { loadOpenRequest } from './admissions-evidence-item-helper';
 import { assertCurrentBasis } from './admissions-decision-helper';
+import { inForce } from './admissions-effective-window.helper';
 
 // FR-025: the highest published version drives a dependent operation only inside
 // its effective window, and no earlier version takes its place.
@@ -114,6 +115,18 @@ describe.each(KINDS)('%s effective window', (kind) => {
   ])('drives the operation when the version is %s', async (_name, window) => {
     const w = await holding(kind, window);
     await expect(dependent(kind, w)).resolves.toBeDefined();
+  });
+});
+
+describe('the window is half open', () => {
+  const version = { effective_from: LONG_AGO, effective_to: LATER_THAT_DAY };
+
+  it('includes the instant it starts', () => {
+    expect(inForce(version, LONG_AGO)).toBe(version);
+  });
+
+  it('excludes the instant it ends', () => {
+    expect(inForce(version, LATER_THAT_DAY)).toBeNull();
   });
 });
 

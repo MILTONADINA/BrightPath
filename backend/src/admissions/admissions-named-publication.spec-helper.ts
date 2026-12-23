@@ -46,6 +46,8 @@ type Row = Record<string, unknown>;
 
 function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, condition]) => {
+    // Prisma drops an undefined filter, so the double must not narrow on one.
+    if (condition === undefined) return true;
     if (
       typeof condition === 'object' &&
       condition !== null &&

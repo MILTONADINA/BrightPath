@@ -284,6 +284,7 @@ describe('publication needs a fresh re-authentication (FR-022)', () => {
     ['it is stale', { authenticated_at: stale }],
     ['it belongs to another session', { session_id: 'another-session' }],
     ['it belongs to another tenant', { tenant_id: FOREIGN }],
+    ['it belongs to another person', { user_id: AUTHOR }],
   ])('refuses when %s', async (_name, change) => {
     const { w, dto } = await recorded();
     const proof = w.proofs.find(
@@ -293,6 +294,15 @@ describe('publication needs a fresh re-authentication (FR-022)', () => {
     if (change) Object.assign(proof, change);
     else w.proofs.splice(w.proofs.indexOf(proof), 1);
     await expect(approverPublishes(w, dto)).rejects.toMatchObject({
+      code: ErrorCode.AUTH_MFA_REQUIRED,
+    });
+    expect(w.published()).toBe(0);
+  });
+
+  it('refuses a request that carries no session', async () => {
+    const { w, dto } = await recorded();
+    const approver = await w.as(APPROVER, { sessionId: undefined });
+    await expect(approver.publisher.publish(actor, dto)).rejects.toMatchObject({
       code: ErrorCode.AUTH_MFA_REQUIRED,
     });
     expect(w.published()).toBe(0);

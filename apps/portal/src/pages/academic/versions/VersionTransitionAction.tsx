@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { SignedInOnly } from './SignedInOnly';
 
 export interface TransitionField {
   name: string;
@@ -24,6 +25,14 @@ export interface TransitionProps {
 
 /** The entry fails closed; once opened, a revoked operation keeps its draft but cannot submit. */
 export function VersionTransitionAction(props: TransitionProps) {
+  return (
+    <SignedInOnly>
+      <AdmittedTransitionAction {...props} />
+    </SignedInOnly>
+  );
+}
+
+function AdmittedTransitionAction(props: TransitionProps) {
   const admitted = useIsOperationAdmitted(props.operation);
   const [opened, setOpened] = useState(false);
   if (!opened) return admitted ? (

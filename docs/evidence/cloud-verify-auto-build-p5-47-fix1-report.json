@@ -1,0 +1,241 @@
+{
+  "verdict": "FIX",
+  "head": "1ced36851fb10080f3e577b3fff0bd460a3d17a7",
+  "summary": "4 of the 10 listed findings are fixed (F5, F6, F9, F10). F1, F2, F3, F4, F7 and F8 are not. No new blocking finding (money, tenant boundary, sign-in or permission). The regression run passes.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "git diff --name-only 0a3ded53 1ced3685 -- features apps backend/src/record-boundaries backend/prisma supabase ; grep -rn FR-027/FR-029 titles in backend/src/record-boundaries",
+      "last_line": "0 changed paths; titles still read 'BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN' and 'BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN'"
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "grep -n academic_resource_version backend/prisma/schema.prisma ; grep FR-038 titles in backend/src/academic-versions/FR-038.no-silent-booking-change.spec.ts",
+      "last_line": "only the model academic_resource_versions and its own indexes; the titles at lines 72-73 are still NOT_PROVEN"
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "node -e (count rows of docs/evidence/cloud-build-p5-47-criteria-map.json with test null)",
+      "last_line": "32 rows, rows without test 31. The repair added a test for one more row (14 FR-003, not yet in the map at this head); AC3 asks for one test per listed row"
+    },
+    {
+      "finding": "F4",
+      "result": "FAIL",
+      "command": "grep -n 'CONNECTED\\|preserved' docs/evidence/cloud-build-p5-47-report.json (at 1ced3685), for the condition the finding sets: a spec owner confirms the reading before the row is credited",
+      "last_line": "\"P5#47 14:FR-002\": \"CONNECTED: proven by ...\" with no spec-owner confirmation and no client retention run. The new test does turn red under M14 and M15; the failure is the unmet condition, not an insensitive test"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "mutate.py M9 (writer gets cached roles) ; M14 (writer gets ['owner']) ; M15 (committed-replay return removed), each against feature-14-fr-002-reconnect-authority.row-proof.spec.ts",
+      "last_line": "M9: 3 failed, 3 passed, 6 total ; M14: 4 failed, 2 passed, 6 total ; M15: 4 failed, 2 passed, 6 total ; unmutated: 6 passed, 6 total"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "mutate.py M16 (school binding at sync-operation-commit.helper.ts disabled) against sync-captured-school-target.FR-013.spec.ts",
+      "last_line": "Tests:       1 failed, 1 passed, 2 total ; unmutated: 2 passed, 2 total"
+    },
+    {
+      "finding": "F7",
+      "result": "FAIL",
+      "command": "sed -n 81,86p apps/flutter/lib/core/services/file_upload_reconciler.dart ; sed -n 30,40p backend/src/users/dto/update-profile.dto.ts",
+      "last_line": "data: {'avatar_url': result.fileUrl},  (unchanged; the server field still accepts any URL)"
+    },
+    {
+      "finding": "F8",
+      "result": "FAIL",
+      "command": "sed -n 36,62p backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts",
+      "last_line": "return directRecipientsInSchool(prisma, snapshot, related);  (file not in the repair diff; no block rule applied; read only, not executed)"
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "mutate.py M18 (offset rule removed from SyncPushRecordDto) ; M19 (removed from SyncPushSecurityRoundDto), each against dto/sync-push-round-time-offset.spec.ts",
+      "last_line": "M18: 4 failed, 14 passed, 18 total ; M19: 4 failed, 14 passed, 18 total ; unmutated: 18 passed, 18 total. openapi.json still matches a fresh export. The offline path reaches the DTO at sync-upsert.service.ts:119"
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "git log -1 --format='%h %s' 0a3ded53 ; grep -n 0a3ded53 docs/evidence/cloud-build-p5-47-report.json",
+      "last_line": "35:    \"0a3ded53 docs(evidence): list every commit in the p5-47 report\"  (at 0a3ded53 line 35 was a sentence; an evidence-file finding, so there is no automated test)"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 121,
+      "severity": "medium",
+      "what": "F1: 31 FR-027 and FR-029 still have only NOT_PROVEN titles. The earlier report says neither can be repaired in the builder lane (disabled in V1; FR-029 waits for a product decision). The same lane cannot close this."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 134,
+      "severity": "medium",
+      "what": "F2: 31 FR-038 is still unproven. No booking or timetable record references academic_resource_versions; this needs schema work outside the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/evidence/cloud-build-p5-47-criteria-map.json",
+      "line": 1,
+      "severity": "medium",
+      "what": "F3: AC3 is still partial. 14 FR-002 and FR-003 have tests; the other listed rows do not."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts",
+      "line": 226,
+      "severity": "medium",
+      "what": "F4: the finding asks for a spec owner to confirm that a terminal refusal of the intent id satisfies 'legitimate intent MUST be preserved' before the row is credited. No confirmation exists, client retention was not run, and at this head the builder report still says CONNECTED. The repair changed no behaviour. It added a test that the same work under a NEW intent id commits, which holds in the real schema (unique only on tenant_id, intent_id) but is not sensitive to a refusal bound to the idempotency key (see follow_ups). The builder cannot close this alone: it needs the spec owner."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "apps/flutter/lib/core/services/file_upload_reconciler.dart",
+      "line": 84,
+      "severity": "medium",
+      "what": "F7: the client still persists the signed download URL as avatar_url and the server still accepts any URL. Pre-existing, outside the lane, latent while file routes are refused in a release runtime."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts",
+      "line": 46,
+      "severity": "low",
+      "what": "F8: the direct branch of currentRecipients still applies no user block at dispatch or read. Pre-existing, outside the lane, direct messaging disabled in V1."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts",
+      "line": 100,
+      "severity": "low",
+      "what": "The harness intent store matches rows on tenant_id and intent_id only (the matches function), so a lookup by idempotency_key always finds nothing. Mutant M17 passes 6 of 6. Make the mock honour every predicate it is sent."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p5-47-fix1-report.json",
+      "line": 1,
+      "severity": "low",
+      "what": "The repair brief requires this report. It exists neither at 1ced3685 nor at the base branch tip 8ec52590, although the builder report at the tip refers to it."
+    },
+    {
+      "file": "backend/src/sync/dto/sync-push-record.dto.ts",
+      "line": 239,
+      "severity": "low",
+      "what": "Pre-existing: _base_updated_at (line 239) and _client_created_at (line 255), and base_version in sync-operation-record.dto.ts:140, carry @IsISO8601 with no offset rule. F9 named round_time only."
+    },
+    {
+      "file": "backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts",
+      "line": 677,
+      "severity": "low",
+      "what": "Intermittent in gate [84], not tied to this piece's files: the first full run at head gave 528/529 ('owner show ... exact baseline' got exit 1); the file alone passed 32/32 at head and on base, and the full gate rerun at head passed 529/529. Cause not investigated. The earlier verifier saw the same case red on base 44978dfb, before this piece's repair existed."
+    }
+  ],
+  "regression": {
+    "runner": "pnpm --filter backend exec jest <file> --maxWorkers=2",
+    "files": {
+      "src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts": "Tests: 6 passed, 6 total",
+      "src/sync/sync-captured-school-target.FR-013.spec.ts": "Tests: 2 passed, 2 total",
+      "src/sync/dto/sync-push-round-time-offset.spec.ts": "Tests: 18 passed, 18 total",
+      "src/sync/feature-14-fr-003-isolation.repo-contract.test.ts (jest.repo-contract.config.js)": "Tests: 10 passed, 10 total",
+      "src/sync/dto/sync-push-record.dto.spec.ts": "Tests: 15 passed, 15 total",
+      "src/sync/dto/sync-operation-record.dto.cov.spec.ts": "Tests: 1 passed, 1 total",
+      "src/sync/dto/sync-push.dto.spec.ts": "Tests: 3 passed, 3 total",
+      "src/sync/dto/sync-push-attendance.dto.spec.ts": "Tests: 6 passed, 6 total",
+      "src/sync/dto/sync-push-clinic.dto.spec.ts": "Tests: 5 passed, 5 total",
+      "src/sync/dto/sync-params.dto.spec.ts": "Tests: 8 passed, 8 total",
+      "src/sync/dto/native-offline-journeys.dto.spec.ts": "Tests: 4 passed, 4 total",
+      "src/sync/sync-security-round-race.spec.ts": "Tests: 2 passed, 2 total",
+      "src/sync/sync-generated-contract.integration.spec.ts": "Tests: 6 passed, 6 total"
+    },
+    "extra_sweep": "jest src/sync src/common/validation src/common/graph-api-sync-acceptance: Test Suites 116 passed; Tests 1416 passed, 1416 total",
+    "fr_003_non_vacuity": "tenant_id predicate removed from sync-operation-status.service.ts: 1 failed, 9 passed, 10 total",
+    "expectations": "The only removed lines in an existing spec are the harness argument and the single submit call, replaced by stricter assertions. The added backend lines hold none of the forbidden forms (as any, as unknown as, eslint-disable, @ts-ignore, skip, only, todo); no baseline, floor or gate file is in the repair diff."
+  },
+  "gate_sections": {
+    "method": "Each section's text was taken verbatim from scripts/ci-local-gates.sh, with its helper functions, and run in its own bash. flag 0 = the section left fail=0. Semgrep 1.172.0 was installed in a scratch venv for [8]. Red sections were rerun in a worktree at base 44978dfb.",
+    "required": {
+      "[36]": "flag 0: PASS: 3388 portal test files — 0 orphans; PASS: 61 portal Playwright suites — 0 orphans; PASS: 10 marketing suites — 0 orphans; PASS: 7173 backend suites — 0 orphans; last: PASS: 627 Flutter test files — 0 orphans",
+      "[43]": "flag 0: PASS",
+      "[44]": "flag 0: PASS"
+    },
+    "green": {
+      "[1]": "PASS (1329 files)",
+      "[2]": "PASS: 8231 source files scanned with four per-tree floors",
+      "[5]": "PASS (1/1, floor 1)",
+      "[5a]": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+      "[8]": "flag 0; semgrep invariants: 0 findings / 0 fingerprints; last: PASS: portal export boundary guard",
+      "[10]": "PASS (15445 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
+      "[11]": "PASS",
+      "[14]": "PASS",
+      "[15a]": "PASS: scripts/deploy zero-warning lint",
+      "[25]": "PASS (4/4, floor 4)",
+      "[26]": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "[31]": "PASS: vendored baseline carries the canonical public contract",
+      "[34b]": "PASS (improved, baseline not moved)",
+      "[35]": "PASS: all 109 gates parsed and 541 active gate sources scanned",
+      "[37]": "PASS: 19819 source files, every role-rank call site is declared",
+      "[38]": "Tests: 41 passed, 41 total (flag 0)",
+      "[42]": "PASS: 94 DTO->column bounds across 1193 DTO files, 4082 bounded decorators, and 1303 Prisma models",
+      "[46]": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes",
+      "[47]": "PASS: 3090 Prisma date/money native types match 474 applied tables",
+      "[51]": "OK: unbounded=0 trim=0 (baseline matched)",
+      "[52]": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+      "[53]": "OK: 0 advertised-but-rejected query keys (baseline 0)",
+      "[54]": "OK: 0 unvalidated binding(s) (baseline 0)",
+      "[55]": "PASS: 14576 executable sources contain no direct schema/privilege execution bypass",
+      "[56]": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+      "[57]": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "[62]": "PASS: migration RLS lint, 1465 public tables in 735 migrations",
+      "[63]": "PASS (18/18, floor 18)",
+      "[64]": "PASS (11/11, floor 11)",
+      "[67]": "PASS (17 tests, floor 17)",
+      "[68]": "PASS: no third-party source text in 1520 tracked Markdown files",
+      "[69]": "check-migration-order: PASS (735 migrations at HEAD, 0 added vs merge base)",
+      "[72]": "flag 0: domain persistence contract: 554 findings; 554 recorded debt",
+      "[74]": "PASS (12/12, floor 12)",
+      "[75]": "Tests: 28 passed, 28 total (flag 0)",
+      "[83]": "PASS (2/2, floor 2)",
+      "[84]": "rerun flag 0: PASS (529/529, floor 439). First run flag 1 (528/529), see follow_ups",
+      "[85]": "PASS: INV-VERIFY-010, 491 gate sources",
+      "[86]": "PASS: INV-VERIFY-001, 107 gates",
+      "[88]": "PASS: 735 migrations replayed; 0 tables end with an authenticated write privilege",
+      "[89]": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof",
+      "[90]": "PASS: no suite mocks its own subject",
+      "[91]": "Tests: 17 passed, 17 total (flag 0)",
+      "[92]": "PASS (1/1, floor 1)",
+      "[93]": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+      "[94]": "mutation score: allowlist 5 files, baseline intact",
+      "[96]": "PASS (15/15, floor 15)",
+      "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+      "[99]": "security inventories: current"
+    },
+    "red_also_on_base": {
+      "[6]": "flag 1 at head and base with the same four failures: hosted operator bootstrap platform-lock 0/1 (initdb and pg_ctl not on PATH), Amendment 4 signing script 3/13, owner signature receipt tool 2/35, owner-cells packet 2/12 (ssh-keygen ENOENT in the logs). Last line: PASS (21/21, floor 21)",
+      "[41]": "flag 1 at head and base: detector contract 4 of 141 failed, reconcile-cli 8/9, K14 freshness 0/3. The && chain stops at the detector tests, so the three commands after them were run by hand at head: all PASS. check-spec-traceability: 557 clauses, 0 UNENFORCED",
+      "[73]": "flag 1 at head and base: migration review mutation proof 38/39 (commit 68076acae8 is not in this shallow clone). Last line: PASS (21/21, floor 21)",
+      "[98]": "flag 1 at head and base: real provider per-account limiter isolation 0/1"
+    }
+  },
+  "other_checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0",
+    "backend lint:ci": "exit 0",
+    "eslint on the changed files": "the .ts files are covered by lint:ci; src/sync/feature-14-fr-003-rls-runner.mjs gives 'Parsing error: not found by the project service' when linted directly (lint:ci globs *.ts only)",
+    "prettier --check on the changed files": "All matched files use Prettier code style!",
+    "check-openapi-freshness": "PASS",
+    "generate-operation-catalogue.mjs --check": "sha256:030ce0a1... count=3326 unclassified=67 check (exit 0)"
+  },
+  "stands_alone": "Against origin/dev 08ccbd0a: merge-base 44978dfb, 11 commits, 9 files (2 modified DTOs, 5 new backend/src files, 2 new evidence files), no merge commits; git merge-tree with origin/dev is clean.",
+  "module_registered": "No new module or controller. SyncModule is registered at backend/src/app.module.ts:353.",
+  "not_done": [
+    "Base branch tip moved after the brief was written: feature/cloud-build-p5-47-fix1-20261222 is at 8ec525905d6e, one commit after the pinned 1ced3685. It was NOT verified, and this branch is cut from the pinned commit. It changes only two evidence JSON files, so it cannot change the F1, F2, F7 or F8 results. F3 and F4 were judged at the pinned head and read differently at the tip: there the criteria map lists the FR-003 test, and 14 FR-002 is no longer called CONNECTED but 'SERVER HALF PROVEN', waiting on a spec owner and a Flutter run.",
+    "No Flutter or Dart SDK: no Flutter test was run. F7 was judged by reading.",
+    "No Docker or hosted service: canonical backend verification, gates [28] and [28b] and [60], and the PostgreSQL platform-lock case were not run.",
+    "F8 was judged by reading; no dispatch or read test was executed.",
+    "Gate sections not run, judged not fed by two backend DTOs, backend test files and two evidence JSON files (their scanners were not each read to confirm it): graph proof, preflight, [3], [4], [7], [7b], [7c], [9], [12], [13], [16], [17], [18], [19], [19b], [20], [21], [22], [23], [24], [27], [29], [30], [32], [33], [34], [39], [40], [45], [45a], [48], [49], [50], [58], [59], [65], [66], [70], [71], [76], [77], [78], [79], [80], [81], [82], [87], [95]."
+  ],
+  "next_round_criteria": "The repair brief has no 'next round' section."
+}

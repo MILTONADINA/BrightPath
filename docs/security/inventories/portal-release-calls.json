@@ -14,10 +14,10 @@
   "catalogue_entry_count": 179,
   "counts": {
     "OK": 88,
-    "UNCATALOGUED": 4497,
+    "UNCATALOGUED": 4495,
     "NOT-ENABLED": 621
   },
-  "failures": 5118,
+  "failures": 5116,
   "screens": [
     {
       "route": "/teacher/home",
@@ -877,7 +877,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 71
+      "call_sites": 70
     },
     {
       "route": "/grading/scale",
@@ -894,7 +894,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 71
+      "call_sites": 70
     },
     {
       "route": "/teacher/assessments",
@@ -68851,27 +68851,6 @@
       "screen": "GradeScaleSnapshotPage",
       "route": "/grading/scale",
       "operation": "(no generated operation)",
-      "binding": "GET /api/v1/grades/list",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/reports.ts:204",
-      "column": 26,
-      "source_path": "/grades/list",
-      "expression": "backendApi.get<",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:81",
-        "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
-        "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/reports.ts:201"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "GradeScaleSnapshotPage",
-      "route": "/grading/scale",
-      "operation": "(no generated operation)",
       "binding": "GET /api/v1/grades/transcripts/requests",
       "catalogue_id": null,
       "requirement_id": null,
@@ -69013,7 +68992,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/reports.ts:221",
+        "apps/portal/src/lib/api/grades/reports.ts:205",
         "apps/portal/src/lib/api/students/pages.ts:25"
       ],
       "allowlist_reason": null
@@ -70449,27 +70428,6 @@
       "screen": "GradeVerificationPage",
       "route": "/grading/verification",
       "operation": "(no generated operation)",
-      "binding": "GET /api/v1/grades/list",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/reports.ts:204",
-      "column": 26,
-      "source_path": "/grades/list",
-      "expression": "backendApi.get<",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:80",
-        "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
-        "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/reports.ts:201"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "GradeVerificationPage",
-      "route": "/grading/verification",
-      "operation": "(no generated operation)",
       "binding": "GET /api/v1/grades/transcripts/requests",
       "catalogue_id": null,
       "requirement_id": null,
@@ -70611,7 +70569,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/reports.ts:221",
+        "apps/portal/src/lib/api/grades/reports.ts:205",
         "apps/portal/src/lib/api/students/pages.ts:25"
       ],
       "allowlist_reason": null

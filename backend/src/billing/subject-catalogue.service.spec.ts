@@ -26,7 +26,7 @@ const namedInA = {
   isNamedApprover: jest.fn(
     async (schoolId: string, family: string, personId: string) =>
       schoolId === SCHOOL_A &&
-      family === 'subject_catalogue' &&
+      family === 'academic.subject_catalogue' &&
       personId === APPROVER,
   ),
 };

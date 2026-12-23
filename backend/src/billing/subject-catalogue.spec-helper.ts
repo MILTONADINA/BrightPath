@@ -107,6 +107,7 @@ export function catalogueDb(seed: Record<string, Row[]> = {}) {
   };
   return {
     data,
+    client,
     prisma: asPrisma(client),
   };
 }

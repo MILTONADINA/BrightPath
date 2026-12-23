@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
 /**
  * Who may act on the governed records of this feature (LC-002). Every default
@@ -35,10 +36,12 @@ export type SchoolApproverFamily = 'privacy.legal_hold';
 export const NAMED_APPROVER = Symbol('LOCALE_POLICY_NAMED_APPROVER');
 
 export interface NamedApproverPort {
+  /** A caller that writes on the answer passes its own transaction. */
   isNamedApprover(
     schoolId: string,
     family: SchoolApproverFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

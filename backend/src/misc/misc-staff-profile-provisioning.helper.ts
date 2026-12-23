@@ -12,6 +12,7 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { StaffImportProfileDto } from './dto/misc-staff-import.dto';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
+import { requirePortalAddress } from '../onboarding/invitation-reissue-delivery.helper';
 import { APP_ROLES } from '../auth/app-roles';
 import { generateStaffNumber } from '../staff/staff-number.util';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
@@ -63,6 +64,7 @@ export async function provisionImportedStaffProfile(
     MISC_STAFF_IMPORT_AUTHORIZING_ROLES,
   );
 
+  const frontendUrl = requirePortalAddress(process.env.FRONTEND_URL);
   const begun = await beginBackendProvisioningSaga(prisma, {
     tenantId,
     operationId: `staff-import:${randomUUID()}`,
@@ -70,7 +72,7 @@ export async function provisionImportedStaffProfile(
     role,
     organizationId: organization.id,
     source: 'backend-staff-import',
-    frontendUrl: process.env.FRONTEND_URL ?? '',
+    frontendUrl,
     expectedResources: ['profile', 'public_user', 'staff'],
     effect: dto,
   });

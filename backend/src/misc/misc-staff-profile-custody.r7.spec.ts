@@ -154,6 +154,10 @@ function fixture() {
   };
 }
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('INV-TENANCY-001 R7 imported-staff rollback custody', () => {
   it('R7 attached identity: a transaction failure never destroys another principal', async () => {
     const f = fixture();

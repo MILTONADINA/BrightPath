@@ -1,4 +1,9 @@
-import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MeiliSearch, Index } from 'meilisearch';
 import { initializeSearchIndexes } from './search-index-bootstrap.helper';
@@ -25,7 +30,7 @@ export interface SearchResult {
 @Injectable()
 export class SearchService implements OnModuleInit {
   private readonly logger = new Logger(SearchService.name);
-  private client!: MeiliSearch;
+  private client?: MeiliSearch;
 
   readonly INDEXES = {
     STUDENTS: 'students',
@@ -40,14 +45,17 @@ export class SearchService implements OnModuleInit {
   constructor(private configService: ConfigService) {}
 
   async onModuleInit() {
-    const host = this.configService.get<string>(
-      'MEILISEARCH_HOST',
-      'http://localhost:7700',
-    );
-    const apiKey = this.configService.get<string>('MEILISEARCH_API_KEY');
+    const host = this.configService.get<string>('MEILISEARCH_HOST')?.trim();
+    const apiKey = this.configService
+      .get<string>('MEILISEARCH_API_KEY')
+      ?.trim();
+    if (!host || !apiKey) {
+      this.client = undefined;
+      return;
+    }
 
     this.client = new MeiliSearch({ host, apiKey });
-    this.logger.log(`Meilisearch client initialized: ${host}`);
+    this.logger.log('Meilisearch client initialized');
 
     // Index creation/settings updates are external provider mutations, not
     // harmless client initialization. While no production profile is approved,
@@ -65,16 +73,22 @@ export class SearchService implements OnModuleInit {
   }
 
   private async initializeIndexes() {
-    await initializeSearchIndexes(this.client, this.INDEXES);
+    await initializeSearchIndexes(this.getClient(), this.INDEXES);
     this.logger.log('Search indexes initialized');
   }
 
   getClient(): MeiliSearch {
+    if (!this.client) {
+      throw new ServiceUnavailableException({
+        code: 'SEARCH_NOT_CONFIGURED',
+        message: 'SEARCH_NOT_CONFIGURED',
+      });
+    }
     return this.client;
   }
 
   getIndex(indexName: string): Index {
-    return this.client.index(indexName);
+    return this.getClient().index(indexName);
   }
 
   async search(
@@ -111,7 +125,7 @@ export class SearchService implements OnModuleInit {
       limit: q.limit ? Math.min(q.limit, SearchService.MAX_LIMIT) : 20,
       filter: q.filter,
     }));
-    const results = await this.client.multiSearch({ queries: searches });
+    const results = await this.getClient().multiSearch({ queries: searches });
     return results.results as SearchResult[];
   }
 
@@ -136,7 +150,7 @@ export class SearchService implements OnModuleInit {
 
   async healthCheck(): Promise<boolean> {
     try {
-      await this.client.health();
+      await this.getClient().health();
       return true;
     } catch {
       return false;
@@ -144,7 +158,7 @@ export class SearchService implements OnModuleInit {
   }
 
   async getStats() {
-    return await this.client.getStats();
+    return await this.getClient().getStats();
   }
 
   // ── Indexing delegate helpers (consumed by SearchIndexingService) ──

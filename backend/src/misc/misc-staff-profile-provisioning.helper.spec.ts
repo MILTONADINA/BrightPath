@@ -61,7 +61,26 @@ function makeSupabase(inviteResult: unknown) {
 const dto = { full_name: 'Amina Otieno', email: 'amina@school.ke' } as any;
 
 describe('provisionImportedStaffProfile', () => {
+  beforeEach(() => {
+    process.env.FRONTEND_URL = 'https://portal.example.test';
+  });
   afterEach(() => jest.useRealTimers());
+
+  it('refuses with no portal address: nothing is sent or written', async () => {
+    delete process.env.FRONTEND_URL;
+    const prisma = makePrisma();
+    const supabase = makeSupabase({ data: { user: null }, error: null });
+
+    await expect(
+      provisionImportedStaffProfile(prisma, supabase, 'u1', dto),
+    ).rejects.toMatchObject({
+      status: 503,
+      response: { code: 'FRONTEND_NOT_CONFIGURED' },
+    });
+    expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
+  });
 
   describe('INV-SEC-005 — the provider error text stays out of the response', () => {
     // Real GoTrue prose: names the internal table, the constraint and the row.

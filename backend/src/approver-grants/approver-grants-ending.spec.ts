@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, PayloadTooLargeException } from '@nestjs/common';
 import {
   endNominations,
   isApproverNomination,
@@ -133,6 +133,32 @@ describe('the exit adapter ending (FR-025)', () => {
       new Set(w.db.access_grant_revocations.rows.map((row) => row.grant_id))
         .size,
     ).toBe(201);
+  });
+
+  it('refuses past the materialisation ceiling instead of ending part of the list (INV-TRUTH-006)', async () => {
+    const w = world();
+    const row = w.nominated();
+    // Full pages beyond 200,000 rows, then the end of the table.
+    let pages = 0;
+    w.db.access_grants.findMany.mockImplementation(() => {
+      const page = pages++;
+      return Promise.resolve(
+        page > 1000
+          ? []
+          : Array.from({ length: 200 }, (_, index) => ({
+              ...row,
+              id: `grant-${page}-${index}`,
+            })),
+      );
+    });
+    // Without a ceiling the run stops at this clock, not after 200,000 writes.
+    w.db.$queryRaw.mockResolvedValue([]);
+    await expect(endNominations(w.tx, erasure())).rejects.toBeInstanceOf(
+      PayloadTooLargeException,
+    );
+    expect(pages).toBe(1001);
+    expect(w.db.$executeRaw).not.toHaveBeenCalled();
+    expect(w.db.access_grant_revocations.rows).toHaveLength(0);
   });
 
   it('recognises a nomination by its operation, whatever family', () => {

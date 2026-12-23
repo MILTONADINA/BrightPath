@@ -91,6 +91,10 @@ import {
 import { SECURITY_CONTENT_SIGNALS } from './security-content.signals';
 import { admitUploadOrThrow } from './upload-disposition.helper';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 const SRC = path.resolve(__dirname, '..', '..');
 const NOW = new Date('2026-11-12T00:00:00Z');
 const PE = Buffer.concat([

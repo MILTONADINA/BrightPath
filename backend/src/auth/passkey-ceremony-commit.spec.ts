@@ -149,6 +149,7 @@ describe('real-signature passkey commit boundary [PENDING MIGRATION — NOT DEPL
     'FRONTEND_URL',
     'WEBAUTHN_RP_ID',
     'WEBAUTHN_ORIGIN',
+    'WEBAUTHN_RP_NAME',
     'ENCRYPTION_KEY',
   ] as const;
   const previous = new Map(names.map((name) => [name, process.env[name]]));
@@ -156,6 +157,7 @@ describe('real-signature passkey commit boundary [PENDING MIGRATION — NOT DEPL
     process.env.FRONTEND_URL = RP.origins[0];
     process.env.WEBAUTHN_RP_ID = RP.rpId;
     process.env.WEBAUTHN_ORIGIN = RP.origins[0];
+    process.env.WEBAUTHN_RP_NAME = 'Test school';
     process.env.ENCRYPTION_KEY = 'test-only-passkey-commit-encryption-key';
   });
   afterAll(() => {

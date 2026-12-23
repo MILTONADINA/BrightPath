@@ -99,6 +99,9 @@ describe('main.ts bootstrap', () => {
     delete process.env.PORT;
     delete process.env.FRONTEND_URL;
     delete process.env.MARKETING_URL;
+    // Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+    process.env.TRUST_PROXY_HOPS = '1';
+    process.env.API_PUBLIC_URL = 'https://api.example.test';
   });
 
   afterAll(() => {

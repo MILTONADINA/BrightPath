@@ -23,22 +23,28 @@ export class FinancialMpesaStatusService {
   private readonly mpesaConsumerKey: string | undefined;
   private readonly mpesaConsumerSecret: string | undefined;
   private readonly mpesaPasskey: string | undefined;
-  private readonly mpesaShortcode: string;
-  private readonly mpesaBaseUrl: string;
+  private readonly mpesaShortcode: string | undefined;
+  private readonly mpesaBaseUrl: string | undefined;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
   ) {
-    this.mpesaConsumerKey = this.config.get<string>('MPESA_CONSUMER_KEY');
-    this.mpesaConsumerSecret = this.config.get<string>('MPESA_CONSUMER_SECRET');
-    this.mpesaPasskey = this.config.get<string>('MPESA_PASSKEY');
-    this.mpesaShortcode =
-      this.config.get<string>('MPESA_SHORTCODE') || '174379';
+    this.mpesaConsumerKey = this.config
+      .get<string>('MPESA_CONSUMER_KEY')
+      ?.trim();
+    this.mpesaConsumerSecret = this.config
+      .get<string>('MPESA_CONSUMER_SECRET')
+      ?.trim();
+    this.mpesaPasskey = this.config.get<string>('MPESA_PASSKEY')?.trim();
+    this.mpesaShortcode = this.config.get<string>('MPESA_SHORTCODE')?.trim();
+    const environment = this.config.get<string>('MPESA_ENVIRONMENT')?.trim();
     this.mpesaBaseUrl =
-      this.config.get<string>('MPESA_ENVIRONMENT') === 'production'
+      environment === 'production'
         ? 'https://api.safaricom.co.ke'
-        : 'https://sandbox.safaricom.co.ke';
+        : environment === 'sandbox'
+          ? 'https://sandbox.safaricom.co.ke'
+          : undefined;
   }
 
   async checkMpesaStatus(
@@ -72,7 +78,9 @@ export class FinancialMpesaStatusService {
     if (
       !this.mpesaConsumerKey ||
       !this.mpesaConsumerSecret ||
-      !this.mpesaPasskey
+      !this.mpesaPasskey ||
+      !this.mpesaShortcode ||
+      !this.mpesaBaseUrl
     ) {
       throw mpesaStatusUnavailable();
     }

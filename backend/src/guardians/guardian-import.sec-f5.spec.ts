@@ -44,6 +44,10 @@ function harness(
   };
 }
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('SEC-F5 guardian import authorizes the learner school from route rows only', () => {
   it('SEC-F5 ADMIN@A + PARENT@B cannot make anyone the primary guardian of a school-B learner', async () => {
     const h = harness([

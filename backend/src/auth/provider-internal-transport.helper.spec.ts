@@ -200,7 +200,7 @@ it('SEC-060 routes backend ceremonies privately without changing the public issu
 it('SEC-060 preserves hosted transport and rejects non-auth, confused origins and unsafe targets', async () => {
   const fetcher = jest.fn<typeof fetch>();
   const hosted = providerInternalTransport(
-    { SUPABASE_URL: env.SUPABASE_URL },
+    { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_INTERNAL_URL: env.SUPABASE_URL },
     fetcher,
   );
   await hosted(`${env.SUPABASE_URL}/auth/v1/token`, {

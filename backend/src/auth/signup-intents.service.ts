@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -9,7 +13,6 @@ import {
 } from '../common/security-content/return-target.helper';
 import { signupResumeResendStamp } from '../communication/email/system-email/resolvers/signup-resume-generation.helper';
 import {
-  DEFAULT_PORTAL_BASE_URL,
   SIGNUP_RESUME_LINK_SUBJECT,
   SIGNUP_RESUME_PATH,
   signupResumeLinkContent,
@@ -66,6 +69,12 @@ export class SignupIntentsService {
    * cannot be used to enumerate which emails have started signup.
    */
   async sendResume(email: string): Promise<{ success: boolean }> {
+    const frontendUrl = this.config.get<string>('FRONTEND_URL')?.trim();
+    if (!frontendUrl)
+      throw new ServiceUnavailableException({
+        code: 'FRONTEND_NOT_CONFIGURED',
+        message: 'FRONTEND_NOT_CONFIGURED',
+      });
     const now = new Date();
     const row = await this.prisma.signup_intents.findFirst({
       where: {
@@ -91,8 +100,6 @@ export class SignupIntentsService {
     // nothing and answer exactly like a missing intent.
     if (stamped.count !== 1) return { success: true };
 
-    const frontendUrl =
-      this.config.get<string>('FRONTEND_URL') || DEFAULT_PORTAL_BASE_URL;
     // Feature 79 FR-008: the resume link is admitted by the exact allowlist.
     // A refusal sends nothing and answers like a missing row (anti-enumerate);
     // the payload-free `redirect.refused` signal is the operator evidence.

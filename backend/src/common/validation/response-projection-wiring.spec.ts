@@ -36,7 +36,10 @@ describe('FR-006 projected routes return only their response DTO', () => {
             get: jest.fn((key: string, fallback?: unknown) => {
               if (key.endsWith('_CURRENT')) return '2.0.0';
               if (key.endsWith('_MINIMUM')) return '1.5.0';
-              return key.startsWith('APP_STORE_URL_') ? undefined : fallback;
+              // Explicit synthetic listing: none is compiled in (INV-TRUTH-247).
+              return key.startsWith('APP_STORE_URL_')
+                ? 'https://store.example.test/app'
+                : fallback;
             }),
           },
         },

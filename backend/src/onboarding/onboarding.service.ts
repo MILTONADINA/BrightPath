@@ -17,6 +17,7 @@ import { normalizeRole } from '../auth/app-roles';
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import { admitPortalReturnTarget } from '../common/security-content/return-target.helper';
 import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
+import { requirePortalUrl } from './invitation-reissue-delivery.helper';
 import {
   INVITATION_EXPIRY_HOURS,
   INVITATION_EXPIRY_MS,
@@ -99,8 +100,7 @@ export class OnboardingService {
     // so a refused target (REDIRECT_NOT_ALLOWED) leaves no orphan invitation.
     const acceptBase = await admitPortalReturnTarget(
       this.redirects,
-      this.configService.get<string>('FRONTEND_URL') ||
-        'https://bright-path-ten.vercel.app',
+      requirePortalUrl(this.configService),
       '/accept',
     );
     const token = issueInvitationToken();

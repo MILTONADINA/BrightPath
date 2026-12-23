@@ -242,3 +242,9 @@ describe('W2-01a staff identity custody', () => {
     },
   );
 });
+
+// At the end so the line numbers the tenancy allowlist pins do not move; a
+// root hook applies to every test in the file.
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});

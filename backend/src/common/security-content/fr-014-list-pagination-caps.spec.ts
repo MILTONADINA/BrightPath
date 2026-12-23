@@ -54,6 +54,10 @@ import { SportsEventsQueryDto } from '../../activities/dto/activities.dto';
 import { EventFeedQueryDto } from '../../events/dto/event-feed.dto';
 import { SmsMessagesQueryDto } from '../../communication/sms/dto/sms-messages-query.dto';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 const LIST_PAGE_MAX = 100;
 
 // ----------------------------------------------------------------- checks --

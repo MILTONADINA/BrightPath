@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
@@ -98,6 +99,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       create: jest.fn(),
     },
     research_ethics_approvals: { findMany: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     user_roles: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -129,6 +131,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     // The configured research.grant.issue authority of the issuer (FR-022).
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       {
+        id: 'capability-fixture',
         organization_id: ORG,
         valid_from: new Date(0),
         valid_to: null,

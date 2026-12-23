@@ -12254,7 +12254,14 @@ model boarding_welfare_assignments {
   granted_by      String    @db.Uuid
   granted_at      DateTime  @default(now()) @db.Timestamptz(6)
   revoked_at      DateTime? @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  intent_id       String?   @db.Uuid
+  decision_request Json?
+  prior_id        String?   @db.Uuid
+  endings         boarding_welfare_assignment_endings[]
 
+  @@unique([tenant_id, organization_id, id], map: "boarding_welfare_assignment_scope_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "boarding_welfare_assignment_intent_key")
   @@index([tenant_id, organization_id, dormitory_id, staff_user_id, capability], map: "boarding_welfare_assignments_lookup_idx")
   @@schema("public")
 }
@@ -12287,7 +12294,14 @@ model boarding_placement_assignments {
   granted_by      String    @db.Uuid
   granted_at      DateTime  @default(now()) @db.Timestamptz(6)
   revoked_at      DateTime? @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  intent_id       String?   @db.Uuid
+  decision_request Json?
+  prior_id        String?   @db.Uuid
+  endings         boarding_placement_assignment_endings[]
 
+  @@unique([tenant_id, organization_id, id], map: "boarding_placement_assignment_scope_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "boarding_placement_assignment_intent_key")
   @@index([tenant_id, organization_id, dormitory_id, staff_user_id, capability], map: "boarding_placement_assignments_lookup_idx")
   @@schema("public")
 }
@@ -19918,6 +19932,14 @@ model hr_staff_assignments {
   effective_to    DateTime? @db.Date
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  actor_id        String?   @db.Uuid
+  intent_id       String?   @db.Uuid
+  decision_request Json?
+  prior_id        String?   @db.Uuid
+  endings         hr_staff_assignment_endings[]
+
+  @@unique([tenant_id, organization_id, id], map: "hr_staff_assignment_scope_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "hr_staff_assignment_intent_key")
   @@index([tenant_id, organization_id, employment_id])
   @@schema("public")
 }
@@ -29558,6 +29580,32 @@ model system_email_budgets {
   @@schema("public")
 }
 
+model research_policy_events {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  programme_id    String    @db.Uuid
+  family          String
+  revision        Int
+  transition      String
+  previous_id     String?   @db.Uuid
+  draft_id        String?   @db.Uuid
+  actor_id        String    @db.Uuid
+  reason          String
+  evidence        Json
+  payload         Json
+  request         Json
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  intent_id       String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_id, family, id], map: "research_policy_events_scope")
+  @@unique([tenant_id, organization_id, programme_id, family, revision], map: "research_policy_events_revision")
+  @@unique([tenant_id, organization_id, programme_id, family, intent_id], map: "research_policy_events_intent")
+  @@schema("public")
+}
+
 model webhook_deliveries_legacy {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id     String    @db.Uuid
@@ -29574,5 +29622,255 @@ model webhook_deliveries_legacy {
 
   @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
+  @@schema("public")
+}
+
+/// Append-only A2/A3 research governance decisions; ending never rewrites a grant.
+model research_governance_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  subject_user_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  approver_grant_id String  @db.Uuid
+  action          String
+  project_id      String?  @db.Uuid
+  capability      String?
+  resource_id     String   @db.Uuid
+  supersedes_id   String?  @unique @db.Uuid
+  reason          String
+  evidence        String
+  provenance      String
+  valid_from      DateTime @db.Timestamptz(6)
+  valid_to        DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_content String
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id])
+  @@index([tenant_id, organization_id, resource_id])
+  @@schema("public")
+}
+
+/// Institution-authored immutable policy drafts and independently reviewed decisions.
+/// Partial unique head and append-only triggers are migration-owned.
+model tertiary_policy_facts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String   @db.VarChar(32)
+  programme_key   String   @db.VarChar(64)
+  revision        Int
+  kind            String   @db.VarChar(16)
+  base_id         String?  @db.Uuid
+  draft_id        String?  @db.Uuid
+  actor_id        String   @db.Uuid
+  reason          String   @db.VarChar(500)
+  evidence        String[]
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  values          Json
+  intent_id       String   @db.VarChar(128)
+  request         Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "tertiary_policy_facts_intent_key")
+  @@unique([tenant_id, organization_id, family, programme_key, revision], map: "tertiary_policy_facts_revision_key")
+  @@schema("public")
+}
+
+/// Institution-published qualification vocabulary. Immutable; no legacy row import.
+model university_qualification_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  programme_id    String   @db.Uuid
+  version         Int
+  supersedes_id   String?  @db.Uuid
+  codes           String[]
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  reason          String
+  evidence        Json
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request         String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  draft_id        String   @db.Uuid
+
+  @@unique([tenant_id, organization_id, family, programme_id, version], map: "uq_qualification_policy_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_policy_intent")
+  @@unique([tenant_id, organization_id, family, programme_id, id], map: "uq_qualification_policy_scope")
+  @@unique([tenant_id, organization_id, draft_id], map: "uq_qualification_policy_draft")
+  @@schema("public")
+}
+
+/// One named approver drafts; another publishes. Immutable.
+model university_qualification_policy_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  programme_id    String   @db.Uuid
+  version         Int
+  supersedes_id   String?  @db.Uuid
+  codes           String[]
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  reason          String
+  evidence        Json
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request         String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_draft_intent")
+  @@unique([tenant_id, organization_id, family, programme_id, id], map: "uq_qualification_draft_scope")
+  @@schema("public")
+}
+
+/// Append-only governed facts; existing legacy tables are not rewritten.
+model university_qualification_facts {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  family            String
+  programme_id      String   @db.Uuid
+  subject_id        String   @db.Uuid
+  subject_person_id String   @db.Uuid
+  criterion         String
+  purpose           String
+  related_person_id String?  @db.Uuid
+  version           Int
+  supersedes_id     String?  @db.Uuid
+  policy_id         String   @db.Uuid
+  declaration_id    String?  @db.Uuid
+  state             String
+  effective_from    DateTime @db.Timestamptz(6)
+  effective_to      DateTime @db.Timestamptz(6)
+  reason            String
+  evidence          Json
+  details           Json
+  actor_id          String   @db.Uuid
+  intent_id         String   @db.VarChar(128)
+  request           String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, programme_id, subject_id, criterion, purpose, related_person_id, version], map: "uq_qualification_fact_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_fact_intent")
+  @@unique([tenant_id, organization_id, id], map: "uq_qualification_fact_scope")
+  @@schema("public")
+}
+
+model boarding_welfare_assignment_endings {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  assignment_id    String   @db.Uuid
+  effective_at     DateTime @db.Timestamptz(6)
+  actor_id         String   @db.Uuid
+  intent_id        String   @db.Uuid
+  decision_request Json
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  assignment       boarding_welfare_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "boarding_welfare_ending_intent_key")
+  @@unique([tenant_id, organization_id, assignment_id], map: "boarding_welfare_ending_assignment_key")
+  @@schema("public")
+}
+
+model boarding_placement_assignment_endings {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  assignment_id    String   @db.Uuid
+  effective_at     DateTime @db.Timestamptz(6)
+  actor_id         String   @db.Uuid
+  intent_id        String   @db.Uuid
+  decision_request Json
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  assignment       boarding_placement_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "boarding_placement_ending_intent_key")
+  @@unique([tenant_id, organization_id, assignment_id], map: "boarding_placement_ending_assignment_key")
+  @@schema("public")
+}
+
+model hr_staff_assignment_endings {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  assignment_id    String   @db.Uuid
+  effective_at     DateTime @db.Date
+  actor_id         String   @db.Uuid
+  intent_id        String   @db.Uuid
+  decision_request Json
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  assignment       hr_staff_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "hr_staff_ending_intent_key")
+  @@unique([tenant_id, organization_id, assignment_id], map: "hr_staff_ending_assignment_key")
+  @@schema("public")
+}
+
+/// Practice-only, platform control-plane immutable published boundaries; RLS denies browser access.
+model billing_term_calendars {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  country String @db.Char(2)
+  version String
+  starts_at DateTime @db.Timestamptz(6)
+  ends_at DateTime @db.Timestamptz(6)
+  published_at DateTime @default(now()) @db.Timestamptz(6)
+  provenance String
+  @@unique([country, version, starts_at])
+  @@schema("public")
+}
+
+/// Scoped FKs and append-only guards are authored in the additive SQL migration.
+model platform_billing_accounts {
+  subscription_id String @id @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  @@unique([tenant_id, school_id])
+  @@unique([tenant_id, school_id, subscription_id])
+  @@schema("public")
+}
+
+/// Includes one immutable practice invoice per period; expression uniqueness and RLS in SQL.
+model platform_billing_periods {
+  id String @id @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  subscription_id String @db.Uuid
+  starts_at DateTime @db.Timestamptz(6)
+  ends_at DateTime @db.Timestamptz(6)
+  snapshot Json
+  @@unique([subscription_id, starts_at])
+  @@unique([tenant_id, school_id, id])
+  @@index([tenant_id, school_id, starts_at], map: "platform_billing_periods_scope_start")
+  @@schema("public")
+}
+
+model platform_billing_period_events {
+  revision Int @id @default(autoincrement())
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  period_id String @db.Uuid
+  kind String
+  payload Json
+  actor_kind String @default("job")
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([period_id, kind])
+  @@index([tenant_id, school_id, revision], map: "platform_billing_period_events_scope_revision")
+  @@schema("public")
+}
+
+model platform_billing_standing_revisions {
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  revision Int @default(1)
+  @@id([tenant_id, school_id])
   @@schema("public")
 }

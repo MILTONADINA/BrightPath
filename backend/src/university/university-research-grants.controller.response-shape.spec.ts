@@ -1,4 +1,5 @@
 import type { research_data_grants } from '@prisma/client';
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { UniversityResearchGrantsController } from './university-research-grants.controller';
 import { UniversityResearchGrantsService } from './university-research-grants.service';
@@ -46,12 +47,16 @@ describe('INV-CONTRACT-023 university research grant responses match their publi
     // FR-024: a current research.grant.issue capability of the caller in ORG.
     fake.research_capability_grants.findMany.mockResolvedValue([
       {
+        id: ROW_ID,
         organization_id: ORG,
         valid_from: AT,
         valid_to: null,
         revoked_at: null,
       },
     ]);
+    fake.research_governance_decisions.findFirst.mockImplementation(
+      governedResearchFixture().research_governance_decisions.findFirst,
+    );
     // FR-024: the holder is a member of the tenant in ORG.
     fake.user_roles.findFirst.mockResolvedValue({ id: OTHER_ID });
     const prisma = asPrisma(fake);

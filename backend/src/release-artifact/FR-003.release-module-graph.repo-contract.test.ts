@@ -22,6 +22,7 @@ const PLACEHOLDER_ENV: Readonly<Record<string, string>> = {
   NODE_ENV: 'production',
   DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test?connect_timeout=1',
   SUPABASE_URL: 'https://test.supabase.co',
+  SUPABASE_INTERNAL_URL: 'https://test.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'di-graph-placeholder',
   SUPABASE_JWT_SECRET: 'di-graph-placeholder-secret-32-characters-long',
   ENCRYPTION_KEY: 'di-graph-placeholder-key-32-characters-long',

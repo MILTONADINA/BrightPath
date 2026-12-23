@@ -143,7 +143,25 @@ function harness(
 }
 
 describe('GuardianImportService canonical atomic import', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.FRONTEND_URL = 'https://portal.example.test';
+  });
+
+  it('refuses with no portal address: nothing is sent or written', async () => {
+    delete process.env.FRONTEND_URL;
+    const h = harness();
+
+    await expect(
+      h.service.importLink(dto, 'admin-1', 'tenant-1'),
+    ).rejects.toMatchObject({
+      status: 503,
+      response: { code: 'FRONTEND_NOT_CONFIGURED' },
+    });
+    expect(h.prisma.security_audit_events.create).not.toHaveBeenCalled();
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    expect(h.inviteUserByEmail).not.toHaveBeenCalled();
+  });
 
   it('reuses one normalized guardian identity for distinct children', async () => {
     const h = harness({

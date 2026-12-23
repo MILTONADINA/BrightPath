@@ -301,9 +301,180 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'show_field_errors',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.OPERATION_NOT_AVAILABLE,
+    status: ERROR_STATUS_MAP[ErrorCode.OPERATION_NOT_AVAILABLE],
+    meaning:
+      'Server state or an unpublished policy refuses this; the same request gets the same answer',
+    message_key: 'error.operation.not_available',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.SERVICE_NOT_CONFIGURED,
+    status: ERROR_STATUS_MAP[ErrorCode.SERVICE_NOT_CONFIGURED],
+    meaning:
+      'A required deployment setting is absent; only an operator can change the outcome',
+    message_key: 'error.service.not_configured',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.APPROVER_NOMINATION_REQUIRED,
+    status: ERROR_STATUS_MAP[ErrorCode.APPROVER_NOMINATION_REQUIRED],
+    meaning: 'No person the school named for this kind of decision is acting',
+    message_key: 'error.approver.nomination_required',
+    // The screen offers to invite and name an approver from these two.
+    details: ['family', 'next_action'],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'safe_fields_only',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
 ]);
+
+const bind = (
+  target: string,
+  codes: readonly string[],
+): Array<[string, string]> => codes.map((code) => [code, target]);
+
+/**
+ * The approver grant and university lifecycle codes, emitted as they are and
+ * bound to a registered class: an entry of their own would need an ErrorCode
+ * value and its status row. Binding a code also limits its details to that
+ * class's allowlist. Kept in this file because the release-authority import
+ * closure measures it and no sibling module.
+ */
+const APPROVER_AND_UNIVERSITY_ALIASES: Readonly<Record<string, string>> =
+  Object.fromEntries([
+    ...bind(ErrorCode.OPERATION_NOT_PERMITTED, [
+      'APPROVER_FAMILY_UNKNOWN',
+      'APPROVER_SELF_NAMING',
+      'APPROVER_ISSUER_REQUIRED',
+      'APPROVER_GRANT_NOT_FOUND',
+      'APPROVER_PERSON_UNAVAILABLE',
+      'APPROVER_PERSON_NOT_IN_SCHOOL',
+      'APPROVER_NOT_NAMED',
+      'APPROVER_WORK_AUTHOR_UNKNOWN',
+      'APPROVER_OWN_WORK',
+      'RESEARCH_GOVERNANCE_APPROVER_REQUIRED',
+      'RESEARCH_GOVERNANCE_SELF_DECISION',
+      'RESEARCH_GOVERNANCE_SCOPE_REQUIRED',
+      'QUALIFICATION_NAMED_APPROVER_REQUIRED',
+      'TERTIARY_POLICY_AUTHORITY_REFUSED',
+      'UNIVERSITY_POLICY_PROPOSER_REQUIRED',
+      'RESEARCH.POLICY.APPROVER_REQUIRED',
+      'RESEARCH.POLICY.SELF_APPROVAL',
+    ]),
+    ...bind(ErrorCode.RESOURCE_NOT_FOUND, [
+      'RESEARCH_GOVERNANCE_SUBJECT_NOT_FOUND',
+      'RESEARCH_GOVERNANCE_NOT_FOUND',
+      'QUALIFICATION_VERSION_NOT_FOUND',
+      'RESEARCH.POLICY.NOT_FOUND',
+    ]),
+    ...bind(ErrorCode.VALIDATION_FAILED, [
+      'RESEARCH_GOVERNANCE_INPUT_INVALID',
+      'QUALIFICATION_INPUT_INVALID',
+      'QUALIFICATION_RESOURCE_NOT_AVAILABLE',
+      'QUALIFICATION_SUBJECT_NOT_AVAILABLE',
+      'QUALIFICATION_WINDOW_INVALID',
+      'QUALIFICATION_PROVENANCE_REQUIRED',
+      'QUALIFICATION_CONFLICT_SCOPE_REQUIRED',
+      'QUALIFICATION_DECLARATION_REQUIRED',
+      'QUALIFICATION_CONFLICT_NOT_CLEARED',
+      'QUALIFICATION_FACT_STATE_INVALID',
+      'QUALIFICATION_ACHIEVEMENT_PROVENANCE_REQUIRED',
+      'QUALIFICATION_ACHIEVEMENT_NOT_CURRENT',
+      'QUALIFICATION_WAIVER_EVIDENCE_REQUIRED',
+      'QUALIFICATION_WAIVER_EVIDENCE_STALE',
+      'QUALIFICATION_POLICY_INVALID',
+      'QUALIFICATION_CURRENT_EVIDENCE_REQUIRED',
+      'QUALIFICATION_CRITERION_INVALID',
+      'QUALIFICATION_SELF_APPROVAL_REFUSED',
+      'QUALIFICATION_DRAFT_REQUIRED',
+      'QUALIFICATION_POLICY_NOT_PUBLISHED',
+      'QUALIFICATION_CODE_NOT_PUBLISHED',
+      'QUALIFICATION_EVIDENCE_NOT_CURRENT',
+      'TERTIARY_POLICY_INVALID',
+      'RESEARCH.POLICY.INVALID',
+      'RESEARCH.POLICY.WINDOW_CONFLICT',
+    ]),
+    ...bind(ErrorCode.SYNC_CONFLICT, [
+      'APPROVER_WINDOW_INVALID',
+      'APPROVER_INTENT_CONFLICT',
+      'APPROVER_BACKDATE_REFUSED',
+      'APPROVER_CORRECTION_SUBJECT_MISMATCH',
+      'APPROVER_ALREADY_NAMED',
+      'APPROVER_ALREADY_REVOKED',
+      'APPROVER_REASON_REQUIRED',
+      'RESEARCH_GOVERNANCE_BASE_CONFLICT',
+      'RESEARCH_GOVERNANCE_INTENT_CONFLICT',
+      'RESEARCH_GOVERNANCE_BACKDATE_REFUSED',
+      'RESEARCH_GOVERNANCE_RETRY',
+      'QUALIFICATION_VERSION_OR_INTENT_CONFLICT',
+      'TERTIARY_POLICY_CHANGED',
+      'TERTIARY_POLICY_INTENT_REUSED',
+      'RESEARCH.POLICY.INTENT_CONFLICT',
+      'RESEARCH.POLICY.VERSION_CONFLICT',
+      'RESEARCH.POLICY.DRAFT_REQUIRED',
+    ]),
+    // Deterministic: never a retry, never a conflict to resolve.
+    ...bind(ErrorCode.OPERATION_NOT_AVAILABLE, [
+      'APPROVER_ISOLATION_UNSUPPORTED',
+      'APPROVER_TRANSACTION_INVALID',
+      'APPROVER_ENDING_INCOMPLETE',
+      'APPROVER_GRANT_INVALID',
+      'APPROVER_LOOKUP_INCOMPLETE',
+      'TERTIARY_POLICY_NOT_AVAILABLE',
+      'RESEARCH.POLICY.NOT_AVAILABLE',
+    ]),
+    ...bind(ErrorCode.INTERNAL_ERROR, ['APPROVER_CLOCK_UNAVAILABLE']),
+    ...bind(ErrorCode.RELEASE_OPERATION_DISABLED, [
+      'RESEARCH_PANEL_LIFECYCLE_NOT_AVAILABLE',
+      'RESEARCH_CAPABILITY_LIFECYCLE_NOT_AVAILABLE',
+    ]),
+  ]);
+
+/**
+ * Boarding and HR assignment refusals and the configuration refusals, emitted
+ * under their own names and bound to a registered class. ASSIGNMENT_VERSION_
+ * CONFLICT is not bound here: LMS emits the same code with a current_version
+ * detail that the conflict class would drop.
+ */
+const ASSIGNMENT_AND_CONFIGURATION_ALIASES: Readonly<Record<string, string>> =
+  Object.fromEntries([
+    ...bind(ErrorCode.APPROVER_NOMINATION_REQUIRED, [
+      'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
+      'APPROVER_NOT_NAMED_YET',
+    ]),
+    ...bind(ErrorCode.OPERATION_NOT_PERMITTED, [
+      'ASSIGNMENT_SELF_APPROVAL_REFUSED',
+    ]),
+    ...bind(ErrorCode.RESOURCE_NOT_FOUND, [
+      'HR_ASSIGNMENT_TARGET_NOT_AVAILABLE',
+    ]),
+    ...bind(ErrorCode.VALIDATION_FAILED, [
+      'ASSIGNMENT_DECISION_INVALID',
+      'HR_ASSIGNMENT_DATE_REQUIRED',
+    ]),
+    ...bind(ErrorCode.SERVICE_NOT_CONFIGURED, [
+      'GEMINI_NOT_CONFIGURED',
+      'FRONTEND_NOT_CONFIGURED',
+      'SEARCH_NOT_CONFIGURED',
+      'PROVIDER_NOT_CONFIGURED',
+      'EMAIL_SENDER_NOT_CONFIGURED',
+      'SMS_SENDER_NOT_CONFIGURED',
+    ]),
+    ...bind(ErrorCode.PROVIDER_SERVICE_DEGRADED, ['GEMINI_UNAVAILABLE']),
+  ]);
 
 /**
  * Codes emitted today in legacy form, bound to their registered entry. A
@@ -331,6 +502,8 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
+    ...APPROVER_AND_UNIVERSITY_ALIASES,
+    ...ASSIGNMENT_AND_CONFIGURATION_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

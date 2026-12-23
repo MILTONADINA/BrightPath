@@ -190,6 +190,55 @@ test('the not-a-deployment-setting list holds only names the backend still decla
   assert.deepEqual(stale, [], `stale entries: ${stale.join(', ')}`);
 });
 
+// INV-TRUTH-247: a setting the backend refuses without must be providable here. Most names are read
+// from the backend's own refusing readers; the rest are read by plain lookups and are listed.
+const REFUSING_READ = /\brequired(?:Setting|Duration|Environment)\(\s*(?:env,\s*)?'([A-Z][A-Z0-9_]+)'/g;
+const APP_PLATFORMS = ['ANDROID', 'IOS', 'WINDOWS', 'MACOS', 'UNKNOWN'];
+const LISTED_REQUIRED = [
+  'TRUST_PROXY_HOPS', 'API_PUBLIC_URL', 'SUPABASE_URL', 'SUPABASE_INTERNAL_URL', 'SUPABASE_SERVICE_ROLE_KEY',
+  'FRONTEND_URL', 'MAIL_FROM', 'WEBAUTHN_RP_ID', 'WEBAUTHN_RP_NAME', 'WEBAUTHN_ORIGIN',
+  'MEILISEARCH_HOST', 'MEILISEARCH_API_KEY', 'GEMINI_API_KEY',
+  'AFRICASTALKING_API_KEY', 'AFRICASTALKING_USERNAME', 'AFRICASTALKING_SENDER_ID',
+  'MTN_COLLECTION_SUBSCRIPTION_KEY', 'MTN_TARGET_ENVIRONMENT',
+  ...APP_PLATFORMS.flatMap((p) => [`APP_VERSION_${p}_CURRENT`, `APP_VERSION_${p}_MINIMUM`, `APP_STORE_URL_${p}`]),
+];
+const refusingReads = new Set(
+  shippedSources().flatMap((file) => [...readFileSync(file, 'utf8').matchAll(REFUSING_READ)].map((m) => m[1])),
+);
+const requiredNames = [...new Set([...LISTED_REQUIRED, ...refusingReads])];
+
+function templateValues() {
+  return new Map(
+    readFileSync(join(SELFHOST, '.env.example'), 'utf8')
+      .split('\n')
+      .map((l) => /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(l))
+      .filter(Boolean)
+      .map((m) => [m[1], m[2]]),
+  );
+}
+
+test('every setting the backend refuses without is passed and documented', () => {
+  assert.ok(refusingReads.size >= 10, `only ${refusingReads.size} refusing reads found under backend/src`);
+  const unpassed = requiredNames.filter((n) => !passed.has(n));
+  assert.deepEqual(unpassed, [], `not passed by docker-compose.yml: ${unpassed.join(', ')}`);
+  // A name compose fills from another template name (SUPABASE_URL from API_EXTERNAL_URL) is set there.
+  const source = (n) => /\$\{([A-Z0-9_]+)/.exec(passed.get(n))?.[1] ?? n;
+  const undocumentedRequired = requiredNames.filter((n) => !documented.has(n) && !documented.has(source(n)));
+  assert.deepEqual(undocumentedRequired, [], `missing from .env.example: ${undocumentedRequired.join(', ')}`);
+});
+
+test('.env.example gives the settings the stack boots on a usable practice value', () => {
+  const template = templateValues();
+  assert.match(template.get('TRUST_PROXY_HOPS') ?? '', /^(10|[0-9])$/);
+  for (const name of ['BFF_LOGIN_ATTEMPT_SECONDS', 'BFF_REFRESH_ATTEMPT_SECONDS', 'BFF_PROVIDER_TIMEOUT_MS']) {
+    assert.match(template.get(name) ?? '', POSITIVE_INT, name);
+  }
+  const portal = new URL(template.get('FRONTEND_URL'));
+  assert.equal(template.get('WEBAUTHN_RP_ID'), portal.hostname);
+  assert.equal(template.get('WEBAUTHN_ORIGIN'), portal.origin);
+  assert.ok(template.get('WEBAUTHN_RP_NAME'));
+});
+
 // Feature 05 FR-013 / AUTH-CEREMONY-LIFETIMES. The BFF web-ceremony reader takes most of its names
 // from a map (WEB_CEREMONY_ENV), which the *_ENV scan above does not see; the names are read from
 // that exported map (ceremony-reader-env.mjs), never restated here.

@@ -1,3 +1,12 @@
+let configurationEnv: NodeJS.ProcessEnv;
+beforeEach(() => {
+  configurationEnv = { ...process.env };
+  process.env.MAIL_FROM = 'sender@example.test';
+});
+afterEach(() => {
+  process.env = configurationEnv;
+});
+
 import {
   ExecutionContext,
   INestApplication,

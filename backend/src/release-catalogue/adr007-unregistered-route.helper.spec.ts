@@ -120,6 +120,7 @@ describe('O-53-4: unregistered routes answer the registered disabled code', () =
 
   beforeAll(async () => {
     for (const k of HOSTING) delete process.env[k];
+    process.env.TRUST_PROXY_HOPS = '1';
     // The real build exclusion: only liveness is admitted, so readiness (GET /health/detailed) is
     // build-absent (route metadata deleted) exactly as in a release build.
     excludeNonAdmittedHandlers(

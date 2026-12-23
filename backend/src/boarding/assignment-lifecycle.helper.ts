@@ -1,0 +1,107 @@
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+
+export interface AssignmentContext {
+  tenantId: string;
+  schoolId: string;
+  actorId: string;
+  scope: ActorOrganizationScope;
+}
+
+export interface AssignmentDecisionInput {
+  intent_id: string;
+  reason: string;
+  evidence_ref: string;
+  evidence_provenance: string;
+  effective_from: Date;
+  effective_to: Date | null;
+  prior_id: string | null;
+  action: 'ISSUE' | 'CORRECT' | 'REVOKE';
+}
+
+export function assignmentConflict(): never {
+  throw new ConflictException({ code: 'ASSIGNMENT_VERSION_CONFLICT' });
+}
+
+/** P2028: the wait for the school lock outlived the transaction; nothing was
+ * written, so the caller reads and tries again.
+ */
+export function assignmentLockWait(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2028'
+  )
+    assignmentConflict();
+  throw error;
+}
+
+/** A3: evidence references record provenance, never an inferred clear result. */
+export function validateAssignmentDecision(
+  input: AssignmentDecisionInput,
+): void {
+  const strings = [
+    input.intent_id,
+    input.reason,
+    input.evidence_ref,
+    input.evidence_provenance,
+  ];
+  if (
+    strings.some((v) => typeof v !== 'string' || !v.trim() || v.length > 500) ||
+    !Number.isFinite(input.effective_from?.getTime()) ||
+    (input.effective_to !== null &&
+      (!Number.isFinite(input.effective_to?.getTime()) ||
+        input.effective_to <= input.effective_from)) ||
+    !['ISSUE', 'CORRECT', 'REVOKE'].includes(input.action) ||
+    (input.action === 'ISSUE' ? input.prior_id !== null : !input.prior_id) ||
+    (input.action === 'REVOKE' && input.effective_to !== null)
+  ) {
+    throw new BadRequestException({ code: 'ASSIGNMENT_DECISION_INVALID' });
+  }
+}
+
+/** Canonical semantic request; actor and scope are part of durable replay. */
+export function assignmentRequest(
+  context: AssignmentContext,
+  input: AssignmentDecisionInput,
+  subject: Record<string, string>,
+) {
+  return {
+    tenant_id: context.tenantId,
+    organization_id: context.schoolId,
+    actor_id: context.actorId,
+    ...subject,
+    action: input.action,
+    prior_id: input.prior_id,
+    effective_from: input.effective_from.toISOString(),
+    effective_to: input.effective_to?.toISOString() ?? null,
+    reason: input.reason,
+    evidence_ref: input.evidence_ref,
+    evidence_provenance: input.evidence_provenance,
+  };
+}
+
+/** JSONB reorders keys; compare values rather than its serialized key order. */
+export function sameAssignmentRequest(
+  stored: unknown,
+  request: ReturnType<typeof assignmentRequest>,
+): boolean {
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored))
+    return false;
+  return (
+    Object.keys(stored).length === Object.keys(request).length &&
+    Object.entries(request).every(
+      ([field, value]) => Reflect.get(stored, field) === value,
+    )
+  );
+}
+
+/** Shared half-open validity predicate; legacy rows retain their old revocation. */
+export function liveBoardingAssignmentWhere(at = new Date()) {
+  return {
+    revoked_at: null,
+    granted_at: { lte: at },
+    OR: [{ effective_to: null }, { effective_to: { gt: at } }],
+    endings: { none: { effective_at: { lte: at } } },
+  };
+}

@@ -18,6 +18,10 @@ import {
 import { HttpExceptionFilter } from '../filters/http-exception.filter';
 import { DEFAULT_JSON_BODY_CAP_BYTES } from './body-cap.middleware';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 /**
  * SEC-030 and the SEC-028 payload-code extension (CTO deduplication accepted).
  * BP-ERROR-CONTRACT-001 FR-001..003 / SECURITY_SPEC section 4.

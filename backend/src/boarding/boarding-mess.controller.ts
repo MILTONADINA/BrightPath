@@ -24,6 +24,7 @@ import {
   boardingRequestScope,
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { BoardingTertiaryAccommodationUnavailableGuard } from './boarding-owner-boundary.guard';
 
 @BoardingApiController()
 @Controller('boarding')
@@ -32,6 +33,7 @@ export class BoardingMessController {
   constructor(private readonly boardingService: BoardingService) {}
 
   @Post('mess-bills')
+  @UseGuards(BoardingTertiaryAccommodationUnavailableGuard)
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Create a new mess bill' })
   @ApiResponse({ status: 201, description: 'Mess bill created' })
@@ -73,6 +75,7 @@ export class BoardingMessController {
   }
 
   @Patch('mess-bills/:id')
+  @UseGuards(BoardingTertiaryAccommodationUnavailableGuard)
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Update a mess bill' })
   @ApiParam({ name: 'id', format: 'uuid' })

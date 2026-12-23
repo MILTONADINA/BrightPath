@@ -86,7 +86,13 @@ describe('SEC-049 malformed route input', () => {
         SearchService,
         {
           provide: ConfigService,
-          useValue: { get: (_key: string, fallback?: string) => fallback },
+          useValue: {
+            get: (_key: string, fallback?: string) =>
+              ({
+                MEILISEARCH_HOST: 'https://search.example.test',
+                MEILISEARCH_API_KEY: 'test-key',
+              })[_key] ?? fallback,
+          },
         },
         { provide: StudentsService, useValue: students },
         { provide: PrismaService, useValue: prisma },

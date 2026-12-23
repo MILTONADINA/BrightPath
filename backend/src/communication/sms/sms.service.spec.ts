@@ -11,6 +11,9 @@ import { CommunicationProviderAdmissionService } from '../communication-provider
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.AFRICASTALKING_SENDER_ID = 'School';
+
 describe('SmsService', () => {
   let service: SmsService;
 

@@ -108,17 +108,16 @@ export async function dispatchThroughAdapter(
  * SmsSenderService's constructor unchanged.
  */
 export function createAfricasTalkingClientFromEnv(): AfricasTalkingClient | null {
-  if (
-    !process.env.AFRICASTALKING_API_KEY ||
-    !process.env.AFRICASTALKING_USERNAME
-  ) {
+  const apiKey = process.env.AFRICASTALKING_API_KEY?.trim();
+  const username = process.env.AFRICASTALKING_USERNAME?.trim();
+  if (!apiKey || !username) {
     return null;
   }
   // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
   const AfricasTalking = require('africastalking');
   // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return AfricasTalking({
-    apiKey: process.env.AFRICASTALKING_API_KEY,
-    username: process.env.AFRICASTALKING_USERNAME,
+    apiKey,
+    username,
   }) as AfricasTalkingClient;
 }

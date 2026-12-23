@@ -1,3 +1,15 @@
+let configurationEnv: NodeJS.ProcessEnv;
+beforeAll(() => {
+  configurationEnv = { ...process.env };
+  Object.assign(process.env, {
+    TRUST_PROXY_HOPS: '0',
+    API_PUBLIC_URL: 'https://api.example.test',
+  });
+});
+afterAll(() => {
+  process.env = configurationEnv;
+});
+
 /**
  * HTTP-level proof of the fee-policy list `limit` query parameter
  * (BP-FEE-POLICY-DRAFT-001).

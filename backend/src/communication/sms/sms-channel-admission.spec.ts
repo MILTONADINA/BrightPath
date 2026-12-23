@@ -1,5 +1,8 @@
 import { SmsSenderService } from './sms-sender.service';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.AFRICASTALKING_SENDER_ID = 'School';
+
 /**
  * features/feature-09 FR-022 (BP-COMMS-PROVIDER-CHANNEL-001, chapter 10
  * preamble): installing a provider SDK or naming a provider must not enable the

@@ -21,13 +21,20 @@ describe('AppVersionController', () => {
           provide: ConfigService,
           useValue: {
             // CURRENT and MINIMUM differ so the response mapping is pinned;
-            // URL keys return undefined so the helper falls back to
-            // defaultStoreUrl.
+            // Every store address is an explicit synthetic setting.
             get: jest.fn((key: string, def?: unknown) => {
               if (key === 'APP_STORE_URL_IOS') {
                 return 'https://apps.apple.com/ke/app/brightpath/id1234567890';
               }
-              if (key.startsWith('APP_STORE_URL_')) return undefined;
+              if (key === 'APP_STORE_URL_ANDROID') {
+                return 'https://play.google.com/store/apps/details?id=school.brightpath.brightpath';
+              }
+              if (key === 'APP_STORE_URL_WINDOWS') {
+                return 'https://apps.microsoft.com/store/detail/brightpath/0000';
+              }
+              if (key === 'APP_STORE_URL_MACOS') {
+                return 'https://marketing-plum-sigma.vercel.app/download';
+              }
               if (key.endsWith('_CURRENT')) return '2.0.0';
               if (key.endsWith('_MINIMUM')) return '1.5.0';
               return def;
@@ -304,14 +311,14 @@ describe('AppVersionController', () => {
   });
 
   describe('helpers (real functions, no swallowed errors)', () => {
-    it('defaultStoreUrl returns the per-platform store URL', () => {
-      expect(helpers.defaultStoreUrl('android')).toContain('play.google.com');
-      expect(helpers.defaultStoreUrl('ios')).toContain('vercel.app');
-      expect(helpers.defaultStoreUrl('windows')).toContain(
-        'apps.microsoft.com',
-      );
-      expect(helpers.defaultStoreUrl('macos')).toContain('vercel.app');
-    });
+    it.each(['android', 'ios', 'windows', 'macos', 'unknown'] as const)(
+      'defaultStoreUrl refuses instead of naming a built-in %s store',
+      (platform) => {
+        expect(() => helpers.defaultStoreUrl(platform)).toThrow(
+          `APP_STORE_URL_${platform.toUpperCase()}_NOT_CONFIGURED`,
+        );
+      },
+    );
 
     it('compareSemver orders strict versions', () => {
       expect(helpers.compareSemver('1.0.0', '1.0.0')).toBe(0);

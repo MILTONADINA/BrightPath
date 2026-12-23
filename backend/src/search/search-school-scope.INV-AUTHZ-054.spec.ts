@@ -108,7 +108,13 @@ describe('INV-AUTHZ-054 search school scope', () => {
         SearchService,
         {
           provide: ConfigService,
-          useValue: { get: (_k: string, d?: string) => d },
+          useValue: {
+            get: (_k: string, d?: string) =>
+              ({
+                MEILISEARCH_HOST: 'https://search.example.test',
+                MEILISEARCH_API_KEY: 'test-key',
+              })[_k] ?? d,
+          },
         },
       ],
     })

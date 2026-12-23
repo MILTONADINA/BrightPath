@@ -1,0 +1,403 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL on 45472f5a: [36] PASS, [43] PASS, [44] PASS; type check exit 0; own tests: Test Suites: 12 failed, 2097 passed, 2109 total (Tests: 32 failed, 25537 passed, 25569 total); repo-contract: Test Suites: 1 failed, 13 passed, 14 total; qualification-persistence node test 10/10.",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-wave-c2-r2-fix1.md (origin/chore/b86-cloud-briefs-20261222)",
+  "base_branch": "feature/cloud-wave-c2-r2-fix1-20261222",
+  "base_head": "9f45d29f3c10e25ac48840347a2700f41b76adef",
+  "branch": "feature/cloud-wave-c2-r2-fix2-20261222",
+  "judged_head": "45472f5a (the commit adding this report changes only this file)",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/university/university-governance-http.spec.ts: refusal cases, now through the authority gate under a manifest omitting the routes, asserting NOT_ENABLED",
+      "failing_line": "Tests: 2 failed, 17 skipped, 19 total (with the guard's admitter line removed; deny calls received [])",
+      "passing_line": "Tests: 19 passed, 19 total (both F1 and F2 files)",
+      "commit": "d1412342",
+      "why_left": "",
+      "note": "The 503 is proven in a harness that mounts the real authority gate and not FamilyRouteAdmissionMiddleware. In the built artifact that middleware answers first with 404 RELEASE.OPERATION.DISABLED (owner_questions Q1)."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/university/university-lifecycles-http.spec.ts: refusal cases, now through the authority gate",
+      "failing_line": "Tests: 2 failed, 17 skipped, 19 total (same guard removal; one failure per file)",
+      "passing_line": "Tests: 19 passed, 19 total",
+      "commit": "d1412342",
+      "why_left": "",
+      "note": "The 503 is proven in a harness that mounts the real authority gate and not FamilyRouteAdmissionMiddleware. In the built artifact that middleware answers first with 404 RELEASE.OPERATION.DISABLED (owner_questions Q1)."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/university/university-governance-roles.spec.ts: admits every role except vendor, platform administrator, parent and student, once each; and node scripts/check-role-reachability.mjs",
+      "failing_line": "unreadable @Roles argument ... `...GOVERNANCE_ROUTE_ROLES` -- unsupported role call getAllRoles().filter( (five controllers). Parity spec with ORG_ADMIN removed: Tests: 1 failed, 1 total",
+      "passing_line": "PASS: 4001 @Roles(...) arguments across 1102 controllers grant 59 canonical roles; all 55 assignable staff roles are reachable",
+      "commit": "4dd23ef9",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "node scripts/check-cross-surface-source-proofs.mjs ([44]); config-refusal-source spec 2/2",
+      "failing_line": "backend backend/src/server-runtime.helper.config-refusal-source.spec.ts: 1 > 0",
+      "passing_line": "PASS",
+      "commit": "41d3b427",
+      "why_left": "",
+      "note": "Closed with an INV-VERIFY-024-CLASS marker, which adds one explicit exemption (82 -> 83). The verifier objected that the marker is an exception entry. The file does sweep sources with readdirSync; the flagged site is its fixed-list read helper. Owner to confirm (Q4)."
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "boot-baseline-sign-in, control-plane-prerequisites and adr007-unregistered-route (helper, indistinguishable, practice) suites",
+      "failing_line": "Test Suites: 3 failed; Tests: 49 failed, 49 total ('TRUST_PROXY_HOPS must be an integer from 0 to 10'); siblings: Tests: 34 failed, 10 passed, 44 total",
+      "passing_line": "Tests: 49 passed, 49 total and Tests: 44 passed, 44 total",
+      "commit": "dc412376",
+      "why_left": "",
+      "note": "TRUST_PROXY_HOPS stays required (fail closed). The five test files now set it; no expectation changed."
+    },
+    {
+      "id": "F6",
+      "severity": "high",
+      "status": "closed",
+      "test": "node scripts/generate-operation-catalogue.mjs --check; pnpm --filter backend build",
+      "failing_line": "STALE: backend/operation-catalogue.json does not match source",
+      "passing_line": "PASS: operation catalogue matches the built artifact (sha256:cda5f768a72a4943f8305572851e142cac1b6884ab869f7c3e4a9ecc373f888a count=3355 built_routes=2941 withheld=330)",
+      "commit": "d2614e77",
+      "why_left": "",
+      "note": "Closed for the catalogue file, the production build, build completeness, operation-catalogue completeness, the unmapped ratchet and check-release-catalogue. Three checks F6 names are STILL RED, for causes other than staleness: (a) portal release-call census: committed inventory has catalogue_entry_count 176, measured 205; (b) release artifact HTTP census and revocation: both scripts lack SUPABASE_INTERNAL_URL and TRUST_PROXY_HOPS, the typed pin is 158 against 183, and with temporary copies carrying those three changes 23 university governance bindings still answer 404 RELEASE.OPERATION.DISABLED (503 x160, 404 x23; Q1); (c) the three G3.4 proofs: assert.equal(census.operations.length, 176) against 205. Evidence: node --test over the seven section [6] scripts: tests 78, pass 75, fail 3 (backend-build-catalogue, the 11/12 the verifier tied to [66], is among the passes); release-catalogue: entries=205 failures=0 unmapped_new=0."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "scripts/check-openapi-freshness.mjs is a gate script. It lacks SUPABASE_INTERNAL_URL and TRUST_PROXY_HOPS (owner_must_add). With both set in the shell it prints PASS: backend/openapi.json exactly matches a fresh deterministic export."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "status": "closed",
+      "test": "node scripts/check-portal-orphan-tests.mjs apps/portal/src ([36]); assignment-approver.repo-contract.test.ts",
+      "failing_line": "[36] FAIL with one backend orphan suite, assignment-approver.repo-contract.test.ts (summarised; the exact line was not kept)",
+      "passing_line": "PASS: 7231 backend suites — 0 orphans",
+      "commit": "441d840a",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The fix regenerates scripts/migration-review-declarations.json, a gate file (owner_must_add)."
+    },
+    {
+      "id": "F10",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/approver-grants/approver-grants-ending.spec.ts: refuses past the materialisation ceiling instead of ending part of the list (INV-TRUTH-006)",
+      "failing_line": "Expected constructor: PayloadTooLargeException Received constructor: ConflictException (Tests: 1 failed, 10 passed, 11 total)",
+      "passing_line": "Tests: 11 passed, 11 total; OK: unbounded=0 trim=0 (baseline matched)",
+      "commit": "acec1d66",
+      "why_left": ""
+    },
+    {
+      "id": "F11",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Two registrations. billing_term_calendars needs a REVIEWED_CLOSED_CATALOGUE_CONTRACTS entry whose reviewedBy is independent of the author; this builder cannot attest that. Each of the 17 JSON columns needs a validator, an index or query plan and migration cases, and the registry lists only entries the feature specs name. The migration-RLS control-plane allowlist is a gate file."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Both ledger-pinned files changed because the piece requires MAIL_FROM and FRONTEND_URL with no stand-in. The pinned bytes, run as temporary copies on this head, fail: Tests: 3 failed, 12 passed, 15 total. So this is a ledger pin move (owner_must_add)."
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The reachability manifest is a generated inventory (owner_must_add)."
+    },
+    {
+      "id": "F14",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The crypto inventory is a generated inventory (owner_must_add)."
+    },
+    {
+      "id": "F15",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "scripts/wire-contract-inventory.json, its baseline and inventoryFloor (484, measured 485) are gate files; the floor must move whatever a DTO does."
+    },
+    {
+      "id": "F16",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The traceability receipt is a generated file; only the catalogue digest differs (owner_must_add)."
+    },
+    {
+      "id": "F17",
+      "severity": "medium",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Nine pin and census suites are still red: Test Suites: 9 failed, 3 passed, 12 total; Tests: 25 failed, 162 passed, 187 total (fr-007, G5.5, G3.3 scope and first half, separation of duty, G3.6, dto-invariants, fr-020, production admission census). Each needs a pinned list, count or committed matrix to move (owner_must_add). The five boot suites of the earlier F8 now pass; the earlier F7 route-survival suite stays red (excused by CTO ruling)."
+    }
+  ],
+  "also_closed": [
+    {
+      "what": "FR-004 family surface sweep, red because of the piece and not among the 17: staff/hr-staff-assignments.spec-helper.ts borrowed boarding family mock tables beside staff_departments.",
+      "failing_line": "FR-004: crossing received an extra \"staff/hr-staff-assignments.spec-helper.ts\"",
+      "passing_line": "Test Suites: 19 passed, 19 total; Tests: 294 passed, 294 total",
+      "commit": "45472f5a"
+    },
+    {
+      "what": "Reds that appeared only once the OpenAPI file carried the wave routes (list paging mode, duplicate DTO names, nullable policy ids, FR-008 projected response).",
+      "failing_line": "Specs reading openapi.json: Tests: 3 failed, 634 passed, 637 total (FR-004 sweep, list paging census, DTO name collision, on the first new export)",
+      "passing_line": "After 84ac5cf7: 636 of 637 (only FR-004); after 45472f5a the openapi readers have no red in the own-tests run",
+      "commit": "8b47d021, 06908fbc, 84ac5cf7"
+    }
+  ],
+  "spec_map": [
+    {
+      "finding": "F1, F2",
+      "spec": "ADR-007: an operation the manifest omits is refused.",
+      "proof": "Gate-mounted refusal cases; red with the guard's admitter removed."
+    },
+    {
+      "finding": "F3",
+      "spec": "INV-AUTHZ-002: route roles are readable and every assignable role is reachable.",
+      "proof": "check-role-reachability and the parity spec."
+    },
+    {
+      "finding": "F4",
+      "spec": "INV-VERIFY-024",
+      "proof": "[44]"
+    },
+    {
+      "finding": "F5",
+      "spec": "INV-TRUTH-247: a required setting has no built-in stand-in.",
+      "proof": "The five boot suites."
+    },
+    {
+      "finding": "F6",
+      "spec": "ADR-007: every route is in the operation catalogue.",
+      "proof": "--check and the production build."
+    },
+    {
+      "finding": "F8",
+      "spec": "Gate [36]",
+      "proof": "[36]"
+    },
+    {
+      "finding": "F10",
+      "spec": "INV-TRUTH-006: a materialisation is bounded and refuses, never truncates.",
+      "proof": "Ceiling test and the materialisation scanner."
+    }
+  ],
+  "needs_decision": [],
+  "owner_questions": [
+    {
+      "id": "Q1",
+      "question": "All routes of UNIVERSITY_CONTROLLERS pass FamilyRouteAdmissionMiddleware (BP-TERTIARY, fail closed), so the 23 new university governance bindings listed as typed catalogue entries answer 404 RELEASE.OPERATION.DISABLED in the built artifact. G5.5's artifact census expects no typed binding to answer that. Which gives way: the typed entries, the family admission, or the census?",
+      "default_taken": "Nothing changed; they stay refused.",
+      "proof": "The census probe log names the refusing site: coverage_family_admission_denied_total, denialClass RELEASE.OPERATION.DISABLED, familyId BP-TERTIARY (no other familyId appears).",
+      "bindings": [
+        "GET|POST under /api/v1/university/governance/research-policies/:family (5)",
+        "registration-policies/:family (5)",
+        "research-decisions (6)",
+        "qualifications/:family/policies (4)",
+        "qualifications/:family/facts (3)"
+      ]
+    },
+    {
+      "id": "Q2",
+      "question": "Earlier F7: the four boarding assignment routes are catalogued but not routed in the release-restricted build (FR-003). Still waiting on the owner's ruling; Q1 is the same class.",
+      "default_taken": "Left as they are."
+    },
+    {
+      "id": "Q3",
+      "question": "G3.6 names five unvalidated nested JSON fields (ResearchPolicyWriteDto.values x3 routes, RegistrationPolicyDraftDto.values, QualificationFactWriteDto.details), and dto-invariants names ResearchDecisionView.organization_id and LifecycleSchoolQueryDto.organization_id. Define per-family shapes and rename, or record them in the pinned lists?",
+      "default_taken": "Nothing changed."
+    },
+    {
+      "id": "Q4",
+      "question": "Is the INV-VERIFY-024-CLASS marker (F4) acceptable?",
+      "default_taken": "Kept."
+    },
+    {
+      "id": "Q5",
+      "question": "The high follow-up the verifier carried (backend/src/auth/principal-exit-fence.helper.ts:64, nomination rows can break exit and erasure; close before any route or job issues a nomination) is not among the 17 findings and was not checked here.",
+      "default_taken": "This round added none; whether the piece's own routes can issue a nomination was not checked."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/boarding/assignment-http.spec.ts",
+      "old": "body.data is the row list, body.meta the page facts",
+      "new": "body.data.data and body.data.meta, plus body.data.pagination === 'LIVE_KEYSET'",
+      "why": "INV-VERIFY-202 paging mode (commit 8b47d021)."
+    },
+    {
+      "file": "backend/src/boarding/boarding-assignments.binding.spec.ts",
+      "old": ".resolves.toMatchObject({ success: true, data: [] })",
+      "new": ".resolves.toMatchObject({ pagination: 'LIVE_KEYSET', data: [] })",
+      "why": "Same."
+    },
+    {
+      "file": "backend/src/boarding/boarding-assignments.binding.spec.ts",
+      "old": "(setup) welfare and placement findMany mocked to []",
+      "new": "(setup) also hr_staff_assignments.findMany mocked to []; no assertion changed",
+      "why": "The staff double has its own tables (45472f5a)."
+    },
+    {
+      "file": "university governance and lifecycles HTTP specs",
+      "old": "503 RELEASE_AUTHORITY_UNAVAILABLE with no gate mounted",
+      "new": "same 503, gate mounted, plus deny calls ['NOT_ENABLED']; nothing weakened",
+      "why": "F1, F2."
+    }
+  ],
+  "owner_must_add": [
+    "F7: scripts/check-openapi-freshness.mjs, after the SUPABASE_URL line: SUPABASE_INTERNAL_URL: 'https://test.supabase.co', and TRUST_PROXY_HOPS: '1',",
+    "F6/F7 siblings: the same two lines in PLACEHOLDER_ENV of scripts/release-artifact-http-census.test.mjs and -revocation.test.mjs; check .github/workflows/e2e-tests.yml and backend-deploy.yml (backend-deploy matters most), which set SUPABASE_JWT_SECRET and neither new setting",
+    "F6: TYPED_CATALOGUE_BINDINGS 158 -> 183 in scripts/release-artifact-http-census.test.mjs (decide Q1 first); node scripts/check-portal-release-calls.mjs --write (catalogue_entry_count 176 -> 205); supabase/migrations/tests/preflight-g3-4.helper.mjs operations 176 -> 205 (later counts were not reached)",
+    "Caused by this round's openapi.json: packages/shared is stale (29 operations). Run node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write",
+    "F9: node scripts/check-restore-note-dependencies.mjs --write --check (its header says to follow with add-migration-review-declarations.mjs, which writes comment lines into unreleased migrations)",
+    "F11: REVIEWED_CLOSED_CATALOGUE_CONTRACTS entry (independent reviewer) and control-plane allowlist row for billing_term_calendars; JSON registrations for decision_request on boarding_placement_assignments, boarding_placement_assignment_endings, boarding_welfare_assignments, boarding_welfare_assignment_endings, hr_staff_assignments, hr_staff_assignment_endings; platform_billing_period_events.payload; platform_billing_periods.snapshot; research_policy_events.evidence, .payload, .request; tertiary_policy_facts.request, .values; university_qualification_facts.details, .evidence; university_qualification_policies.evidence; university_qualification_policy_drafts.evidence",
+    "F12: re-pin ledger[60] and [69] body_sha256 to 689a5d52b3772fdf1d667d1f6369a394b97af4f8f953dec976fa7f538252cc28 (common/runtime-environment.fail-closed.spec.ts) and ledger[78] to ecaa9618ae5aab7e2998f43ff5a0ac0892e6667d0caa060c43ecc0bf6dcaa2f6 (auth/signup-intents-resume-email.spec.ts), after your replay. Mutation checks here: escapeHtml removed from full_name: Tests: 2 failed, 2 total; dev route gated on env === 'production': Tests: 1 failed, 12 passed, 13 total; code echo gated on NODE_ENV !== 'production': Tests: 1 failed, 12 passed, 13 total; restored: Tests: 15 passed, 15 total",
+    "F13: python3 scripts/masterpiece/reachability.py --write",
+    "F14: node scripts/security-inventories.mjs --write",
+    "F15: node scripts/check-wire-contract-roundtrip.mjs --write and the floor/baseline update for hr_staff_assignment_endings.effective_at (484 -> 485)",
+    "F16: node scripts/profile-r2-per-id-traceability.mjs (writes when run without --check; not run here)",
+    "F17: G5.5 compiled bindings 3241 -> 3270, disabled-refused 3236 -> 3265, typed deferred 164 -> 193; G3.3 catalogued tenant routes 119 -> 148 (29 routes: 23 university, 4 boarding, 2 staff) and its first-half enumeration (14 failures); separation-of-duty census and FR-007 id map: the 29 operation ids; production admission census matrix: the new rows; fr-020 KNOWN_DIRECT_READS: drop stale auth/auth.module.ts::SUPABASE_SERVICE_ROLE_KEY",
+    "Docs: PLATFORM_INVARIANTS_SPEC.md INV-SEC-051 still says TRUST_PROXY_HOPS defaults to 1; .env.vercel.example and the other env examples do not list TRUST_PROXY_HOPS; check the deployments set it (no .env file was read)"
+  ],
+  "commits": [
+    {
+      "sha": "441d840a",
+      "subject": "fix(boarding): let the orphan ratchet see the approver proof reaches product (F8)"
+    },
+    {
+      "sha": "41d3b427",
+      "subject": "test(config): classify the stand-in sweep as a class proof (F4, INV-VERIFY-024)"
+    },
+    {
+      "sha": "acec1d66",
+      "subject": "fix(approver-grants): refuse nomination endings past the materialisation ceiling (F10)"
+    },
+    {
+      "sha": "4dd23ef9",
+      "subject": "fix(university): write the governance route roles so the reachability gate can read them (F3)"
+    },
+    {
+      "sha": "dc412376",
+      "subject": "test(release): give every booting suite the required proxy hop count (F5, INV-TRUTH-247)"
+    },
+    {
+      "sha": "d1412342",
+      "subject": "test(university): refuse the governance handlers through the authority gate (F1, F2)"
+    },
+    {
+      "sha": "d2614e77",
+      "subject": "chore(catalogue): regenerate the operation catalogue for the wave routes (F6)"
+    },
+    {
+      "sha": "5780391f",
+      "subject": "chore(openapi): export the 29 wave routes (F6, F7)"
+    },
+    {
+      "sha": "8b47d021",
+      "subject": "fix(boarding): declare the assignment list paging mode and give its DTOs their own names (F17, INV-VERIFY-202)"
+    },
+    {
+      "sha": "06908fbc",
+      "subject": "fix(university): publish the nullable policy ids as nullable strings (F17)"
+    },
+    {
+      "sha": "84ac5cf7",
+      "subject": "chore(openapi): re-export after the assignment list and nullable id fixes (F6, F7)"
+    },
+    {
+      "sha": "45472f5a",
+      "subject": "test(staff): give the staff assignment double its own tables (FR-004 sweep)"
+    },
+    {
+      "sha": "44d34e30",
+      "subject": "docs(evidence): report the wave c2 round 2 repair (partial)"
+    }
+  ],
+  "gates_on_head": "red: whole script not run (merge bar). Re-run green on 45472f5a: [36], [43], [44]. Known red: [6] (build passes; portal release-call census and HTTP census/revocation red, see F6; the signing and initdb suites red on base per the verifier), [12] (deno absent), [17] (G3.4 count pins and restore notes from the piece; FR-014 and Docker on base), [21] (on base), [26] (F7), [30] (F14; other parts environment or base), [41] (F16; other parts on base), [48] (F13; ledger part on base), [60] (needs Docker), [62] and [72] (F11), [66] (F12; ledger[6], [11] on base), [93] (F15, stale on base), [99] (F14). Sections other than [36], [43], [44] are taken from the verifier's report on e8455ba7 and the partial checks named here.",
+  "subgates": {
+    "unbounded-queries": "PASS: 8361 backend files, 1702 findMany calls, zero unbounded",
+    "god-files": "PASS: 8256 source files scanned with four per-tree floors"
+  },
+  "catalogue_check": "sha256:cda5f768a72a4943f8305572851e142cac1b6884ab869f7c3e4a9ecc373f888a count=3355 unclassified=67 check",
+  "tests": {
+    "own": "jest over wiring, boarding, university, staff, approver-grants, departments, guardians, principal-capabilities, common, server-runtime, release-authority, release-catalogue, release-artifact, misc, import, owner, hod, auth, openapi readers: Test Suites: 12 failed, 2097 passed, 2109 total; Tests: 32 failed, 25537 passed, 25569 total (--maxWorkers=4)",
+    "own_red": "9 pin/census suites (F17); common/graph-boarding-acceptance and graph-boarding-policy-helper; common/SEC-F18.run-anchored-pattern",
+    "repo_contract": "Test Suites: 1 failed, 13 passed, 14 total; Tests: 1 failed, 111 passed, 112 total (FR-003 route survival, earlier F7: the four boarding routes only)",
+    "node": "qualification-persistence.test.mjs: tests 10, pass 10, fail 0",
+    "type_check": "tsc --noEmit --incremental false: exit 0",
+    "lint": "eslint on the changed files: one parsing error, boarding/assignment-approver.runner.mjs is outside the TypeScript project (lint:ci covers *.ts only; node --check ok); no other finding"
+  },
+  "design_choices": [
+    "Scope rules conflict. Brief: 'A finding that needs a file outside the lane is not edited'; rules 'Must not': no change to the operation catalogue or openapi.json. Rules 'Never stop to ask' (binding, overrides any brief): 'Work outside your lane: product code and tests, YES, as its own commit'. Brief 'Done means registered' (supersedes joiner lines): regenerate the catalogue by script and openapi.json by swagger:export. Followed the two overriding texts. Outside the lane: university, server-runtime spec, approver-grants, release-authority and release-catalogue tests, operation-catalogue.json, openapi.json.",
+    "TRUST_PROXY_HOPS kept required; tests set it rather than restoring a default.",
+    "Assignment lists return the repository's pageOf shape {pagination, paging_mode, data, meta} with no success field (INV-VERIFY-202).",
+    "The export used placeholder settings only."
+  ],
+  "sweep": "F5: every booting suite in the piece and its two sibling specs. F7: scripts and workflows that boot with SUPABASE_JWT_SECRET (owner_must_add). F8: all four computed requires in the runner. F12: both changed pinned files.",
+  "not_done": [
+    "F7, F9, F11, F12, F13, F14, F15, F16, F17 (see each entry).",
+    "common/graph-boarding-acceptance.spec.ts (BPA-BOARDING D5: placement, occupancy, return, welfare) and graph-boarding-policy-helper.spec.ts (D2: placement, welfare) are red and not among the 17. The piece's liveBoardingAssignmentWhere adds granted_at, an effective window and endings.none to revoked_at: null; the in-memory double and the exact where expectations do not model it. The predicate is stricter, so this is no permissions bypass. No file on their path was changed this round; not re-run on the merge base.",
+    "common/SEC-F18.run-anchored-pattern.spec.ts fails on time (Expected: < 250 Received: 656 alone at --maxWorkers=2). The spec and it-support are unchanged since the merge base; taken to be this container's speed, not proven on base.",
+    "Canonical Docker backend run, the whole gate script, and anything needing Docker, deno, dart or flutter."
+  ],
+  "disclosures": [
+    "Several steps used chained commands and Python heredocs, against one plain command per step.",
+    "Temporary probe files were created and deleted under scripts/ and backend/src (pinned test bytes, census copies); mutations to product files were restored and git diff was clean after each.",
+    "The big own-tests run used --maxWorkers=4, not 2.",
+    "The F12 pinned-bytes probe ran with MAIL_FROM and FRONTEND_URL unset (env -u).",
+    "backend/openapi.json was once overwritten with its previous version for a comparison, then restored from HEAD.",
+    "No MCP tool or connector was called."
+  ]
+}

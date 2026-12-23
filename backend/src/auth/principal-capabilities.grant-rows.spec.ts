@@ -517,3 +517,8 @@ describe('feature 30 grant issue and revoke rows', () => {
     }
   });
 });
+
+// The staff import row needs a configured portal address (root hook).
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});

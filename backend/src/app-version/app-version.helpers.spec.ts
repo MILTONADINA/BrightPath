@@ -7,38 +7,39 @@ import {
 
 describe('app-version.helpers', () => {
   describe('defaultStoreUrl', () => {
-    it('returns Google Play URL for android', () => {
-      expect(defaultStoreUrl('android')).toBe(
-        'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
+    it('refuses a missing android listing', () => {
+      expect(() => defaultStoreUrl('android')).toThrow(
+        'APP_STORE_URL_ANDROID_NOT_CONFIGURED',
       );
     });
-    it('returns App Store URL for ios', () => {
-      expect(defaultStoreUrl('ios')).toBe(
-        'https://marketing-plum-sigma.vercel.app/download',
+    it('refuses a missing ios listing', () => {
+      expect(() => defaultStoreUrl('ios')).toThrow(
+        'APP_STORE_URL_IOS_NOT_CONFIGURED',
       );
     });
-    it('returns Microsoft Store URL for windows', () => {
-      expect(defaultStoreUrl('windows')).toBe(
-        'https://apps.microsoft.com/store/detail/brightpath/0000',
+    it('refuses a missing windows listing', () => {
+      expect(() => defaultStoreUrl('windows')).toThrow(
+        'APP_STORE_URL_WINDOWS_NOT_CONFIGURED',
       );
     });
-    it('returns marketing fallback for macos', () => {
-      expect(defaultStoreUrl('macos')).toBe(
-        'https://marketing-plum-sigma.vercel.app/download',
+    it('refuses a missing macos listing', () => {
+      expect(() => defaultStoreUrl('macos')).toThrow(
+        'APP_STORE_URL_MACOS_NOT_CONFIGURED',
       );
     });
-    it('returns marketing fallback for unknown', () => {
-      expect(defaultStoreUrl('unknown')).toBe(
-        'https://marketing-plum-sigma.vercel.app/download',
+    it('refuses a missing unknown-platform listing', () => {
+      expect(() => defaultStoreUrl('unknown')).toThrow(
+        'APP_STORE_URL_UNKNOWN_NOT_CONFIGURED',
       );
     });
   });
 
   describe('getVersionConfig', () => {
-    const mockConfig = (overrides: Record<string, string | undefined> = {}) =>
-      ({
-        get: jest.fn((key: string) => overrides[key]),
-      }) as unknown as ConfigService;
+    const mockConfig = (overrides: Record<string, string | undefined> = {}) => {
+      const config = new ConfigService(overrides);
+      jest.spyOn(config, 'get');
+      return config;
+    };
 
     it('returns env values when present for android', () => {
       const config = mockConfig({
@@ -66,10 +67,16 @@ describe('app-version.helpers', () => {
       expect(result.updateUrl).toBe('https://example.com/ios');
     });
 
-    it('falls back to default version when env unset', () => {
-      const result = getVersionConfig(mockConfig(), 'android');
-      expect(result.currentVersion).toBe('1.0.0');
-      expect(result.minimumVersion).toBe('1.0.0');
+    it('refuses either version when env is unset', () => {
+      expect(() => getVersionConfig(mockConfig(), 'android')).toThrow(
+        'APP_VERSION_ANDROID_CURRENT',
+      );
+      expect(() =>
+        getVersionConfig(
+          mockConfig({ APP_VERSION_ANDROID_CURRENT: '1.0.0' }),
+          'android',
+        ),
+      ).toThrow('APP_VERSION_ANDROID_MINIMUM');
     });
 
     it.each([
@@ -96,7 +103,11 @@ describe('app-version.helpers', () => {
       (url) => {
         expect(() =>
           getVersionConfig(
-            mockConfig({ APP_STORE_URL_ANDROID: url }),
+            mockConfig({
+              APP_VERSION_ANDROID_CURRENT: '2.0.0',
+              APP_VERSION_ANDROID_MINIMUM: '1.0.0',
+              APP_STORE_URL_ANDROID: url,
+            }),
             'android',
           ),
         ).toThrow('APP_STORE_URL_ANDROID must be a valid HTTPS URL');
@@ -106,6 +117,8 @@ describe('app-version.helpers', () => {
     it('trims surrounding whitespace from the store URL', () => {
       const result = getVersionConfig(
         mockConfig({
+          APP_VERSION_ANDROID_CURRENT: '2.0.0',
+          APP_VERSION_ANDROID_MINIMUM: '1.0.0',
           APP_STORE_URL_ANDROID: '  https://example.com/android\n',
         }),
         'android',
@@ -113,12 +126,17 @@ describe('app-version.helpers', () => {
       expect(result.updateUrl).toBe('https://example.com/android');
     });
 
-    it('falls back to the default store URL when it is only whitespace', () => {
-      const result = getVersionConfig(
-        mockConfig({ APP_STORE_URL_ANDROID: '   ' }),
-        'android',
-      );
-      expect(result.updateUrl).toContain('play.google.com');
+    it('refuses a store URL that is only whitespace', () => {
+      expect(() =>
+        getVersionConfig(
+          mockConfig({
+            APP_VERSION_ANDROID_CURRENT: '2.0.0',
+            APP_VERSION_ANDROID_MINIMUM: '1.0.0',
+            APP_STORE_URL_ANDROID: '   ',
+          }),
+          'android',
+        ),
+      ).toThrow('APP_STORE_URL_ANDROID_NOT_CONFIGURED');
     });
 
     it('rejects a minimum newer than the current release', () => {
@@ -134,7 +152,7 @@ describe('app-version.helpers', () => {
     it('requires both mobile versions in production', () => {
       expect(() =>
         getVersionConfig(mockConfig({ NODE_ENV: 'production' }), 'android'),
-      ).toThrow('are required in production');
+      ).toThrow('APP_VERSION_ANDROID_CURRENT');
     });
 
     it('rejects a missing or placeholder iOS listing in production', () => {
@@ -144,7 +162,7 @@ describe('app-version.helpers', () => {
         APP_VERSION_IOS_MINIMUM: '3.0.0',
       };
       expect(() => getVersionConfig(mockConfig(base), 'ios')).toThrow(
-        'real HTTPS apps.apple.com listing',
+        'APP_STORE_URL_IOS_NOT_CONFIGURED',
       );
       expect(() =>
         getVersionConfig(
@@ -176,23 +194,35 @@ describe('app-version.helpers', () => {
       });
     });
 
-    it('falls back to default store URL when APP_STORE_URL_* unset (windows)', () => {
-      const result = getVersionConfig(mockConfig(), 'windows');
-      expect(result.updateUrl).toBe(
-        'https://apps.microsoft.com/store/detail/brightpath/0000',
-      );
+    it('refuses a missing windows store URL', () => {
+      expect(() =>
+        getVersionConfig(
+          mockConfig({
+            APP_VERSION_WINDOWS_CURRENT: '2.0.0',
+            APP_VERSION_WINDOWS_MINIMUM: '1.0.0',
+          }),
+          'windows',
+        ),
+      ).toThrow('APP_STORE_URL_WINDOWS_NOT_CONFIGURED');
     });
 
-    it('falls back to marketing site default for unknown platform when env unset', () => {
-      const result = getVersionConfig(mockConfig(), 'unknown');
-      expect(result.updateUrl).toBe(
-        'https://marketing-plum-sigma.vercel.app/download',
-      );
+    it('refuses a missing unknown-platform store URL', () => {
+      expect(() =>
+        getVersionConfig(
+          mockConfig({
+            APP_VERSION_UNKNOWN_CURRENT: '2.0.0',
+            APP_VERSION_UNKNOWN_MINIMUM: '1.0.0',
+          }),
+          'unknown',
+        ),
+      ).toThrow('APP_STORE_URL_UNKNOWN_NOT_CONFIGURED');
     });
 
     it('uppercases the platform name when reading env', () => {
       const config = mockConfig({
         APP_VERSION_MACOS_CURRENT: '1.5.2',
+        APP_VERSION_MACOS_MINIMUM: '1.0.0',
+        APP_STORE_URL_MACOS: 'https://listing.example.test/app',
       });
       const result = getVersionConfig(config, 'macos');
       expect(result.currentVersion).toBe('1.5.2');

@@ -1,0 +1,92 @@
+{
+  "round": 2,
+  "nothing_enabled": "29 catalogue entries are listed; being listed admits nothing. No manifest, admission or activation was added. In a release runtime the application's admission guard refuses every one of these routes.",
+  "connected_by_this_wave": {
+    "application": "backend/src/app.module.ts imports WaveC2WiringModule (backend/src/wiring/wave-c2.wiring.module.ts)",
+    "catalogue": "backend/src/release-catalogue/release-catalogue.entries.ts carries the text of backend/src/release-catalogue/fragments/wave-c2.entries.ts, because scripts/check-release-catalogue.mjs refuses a runtime import there",
+    "shared_file_commits": ["9a6d2147aa wiring(wave-c2): connecting lines", "04190e731a wiring(wave-c2): connecting lines, corrected gates"],
+    "not_connected": "platform billing periods has no Nest module and no route; nothing composes it",
+    "approver_families": "already on the closed list in this branch (16 university.* in the approver-grants base list, 28 more added by 9e827c4e60). Nothing to compose. The brief's figure of 29 does not match the 28 lines of that commit."
+  },
+  "joiner_regenerates": [
+    "backend/operation-catalogue.json (STALE; until then check-release-catalogue reports 29 UNRECOGNIZED_BINDING and production-mode-admission-census cannot find the build operations). Proved against a scratch regeneration: entries=205 failures=0 unmapped_new=0",
+    "backend/openapi.json (the draft route and the publish body changed; G3.6 route census reports 29 unresolved until then)",
+    "packages/shared TypeScript projection and both Dart SDKs",
+    "docs/security/inventories/crypto-inventory.json (node scripts/security-inventories.mjs --write)"
+  ],
+  "joiner_pins_to_move": [
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts PINNED: add the 29 lines in pinned_catalogue_ids below",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: compiled binding count and typed binding count (+29 typed, +29 bindings over batch head)",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts: the first half is floor(N/2) of the catalogue, so 29 new entries move later ids into a half that has no proofs for them",
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts: CATALOGUED_TENANT_ROUTES 119 to 148, and the decider partition (see security_decision)",
+    "backend/src/common/separation-of-duty.census.spec.ts: classify 29 entries",
+    "backend/src/release-authority/production-mode-admission-census.spec.ts committed matrix",
+    "scripts/preflight-g3-4.helper.mjs and supabase/migrations/tests: census for the new tables",
+    "backend/src/common/validation/dto-invariants authority-field baseline: ResearchDecisionView.organization_id, LifecycleSchoolQueryDto.organization_id",
+    "backend/src/common/fr-020-no-direct-secret-env.spec.ts: drop the stale entry auth/auth.module.ts::SUPABASE_SERVICE_ROLE_KEY"
+  ],
+  "boarding_conflict": "FR-003.release-catalogue-route-survival requires every catalogued HTTP route to exist in the release build. The boarding welfare and placement assignment controllers are family controllers (BP-DEPT-BOARDING-001) and are left out of it. Either keep the four entries and change the rule or the build, or remove them from the fragment and the catalogue and add their four bindings to backend/release-catalogue-unmapped.baseline, which is otherwise only allowed to shrink.",
+  "confirm_before_pinning": "operation ids, requirement rows, data_class TENANT_RECORD for welfare and HR, effect_class ZERO_OR_ONE",
+  "security_decision": "G3.3 requires every catalogued tenant operation to be decided by a current-grant guard, or by a named in-handler decider. The 29 wave routes decide inside their services (school-named approver, proposer role, or school scope for the four research and registration policy reads), so the census lists them as NONE. A reviewer has to accept a new decider with per-operation proofs, or the routes need a guard. This wave changed neither the census nor the routes.",
+  "registrations": {
+    "control_plane_allowlist": "billing_term_calendars in scripts/migration-rls-control-plane-allowlist.json, with its pins (check-migration-rls: unclassified-no-tenant-id)",
+    "reviewed_scope_contract": "billing_term_calendars CONTROL_PLANE in backend/src/common/domain-persistence-contract/scope-class.helper.ts (FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED)",
+    "json_columns": [
+      "research_policy_events.evidence", "research_policy_events.payload", "research_policy_events.request",
+      "tertiary_policy_facts.values", "tertiary_policy_facts.request",
+      "university_qualification_policy_drafts.evidence", "university_qualification_policies.evidence",
+      "university_qualification_facts.evidence", "university_qualification_facts.details"
+    ],
+    "new_tables": [
+      "research_governance_decisions", "research_policy_events", "tertiary_policy_facts",
+      "university_qualification_policy_drafts", "university_qualification_policies", "university_qualification_facts",
+      "billing_term_calendars", "platform_billing_accounts", "platform_billing_periods",
+      "platform_billing_period_events", "platform_billing_standing_revisions",
+      "boarding_welfare_assignment_endings", "boarding_placement_assignment_endings", "hr_staff_assignment_endings"
+    ],
+    "issuer_catalogue": "backend/src/auth/role-grants/first-school-role.catalogue.ts: the approver families"
+  },
+  "joiner_settings_and_gates": [
+    "TRUST_PROXY_HOPS in: adr007-unregistered-route.helper and .indistinguishable specs (34 tests), control-plane-prerequisites (29), adr007-unregistered-route.practice (17), boot-baseline-sign-in (3)",
+    "scripts/check-openapi-freshness.mjs and the release-artifact census/revocation tests: the settings listed in round 1",
+    "Swagger export needs TRUST_PROXY_HOPS, API_PUBLIC_URL, SUPABASE_URL, SUPABASE_INTERNAL_URL, SUPABASE_SERVICE_ROLE_KEY (placeholders)",
+    "scripts/ci-local-gates.sh: register qualification-persistence.test.mjs and the university lifecycle and approver specs",
+    "DEPLOYMENT: FRONTEND_URL must be set; staff create, staff import and guardian import now refuse without it"
+  ],
+  "other_jobs": {
+    "approver-grants round 4": "list employment.assignments (both HR routes answer 403 APPROVER_FAMILY_UNKNOWN until then), then delete the jest.mock and runtime push of that name in the boarding binding spec and assignment-approver.runner.mjs; apply docs/evidence/b86-wave-c2-approver-prompt.patch; F1 (exit and erasure of a named approver); approver-grants-store.helper.ts compares personId === actor.principalId without folding case",
+    "bld-auth-authority-sources": "research capability line",
+    "bld-nb-academic-structure": "requireOfferableProgramme"
+  },
+  "pinned_catalogue_ids": {
+    "university.research_policies.draft": "POST /api/v1/university/governance/research-policies/:family/drafts",
+    "university.research_policies.publish": "POST /api/v1/university/governance/research-policies/:family/publications",
+    "university.research_policies.withdraw": "POST /api/v1/university/governance/research-policies/:family/withdrawals",
+    "university.research_policies.current": "GET /api/v1/university/governance/research-policies/:family/current",
+    "university.research_policies.version": "GET /api/v1/university/governance/research-policies/:family/versions/:id",
+    "university.registration_policies.draft": "POST /api/v1/university/governance/registration-policies/:family/drafts",
+    "university.registration_policies.publish": "POST /api/v1/university/governance/registration-policies/:family/publications",
+    "university.registration_policies.withdraw": "POST /api/v1/university/governance/registration-policies/:family/withdrawals",
+    "university.registration_policies.current": "GET /api/v1/university/governance/registration-policies/:family/current",
+    "university.registration_policies.version": "GET /api/v1/university/governance/registration-policies/:family/versions/:id",
+    "university.research_decisions.appoint": "POST /api/v1/university/governance/research-decisions/appointments",
+    "university.research_decisions.end": "POST /api/v1/university/governance/research-decisions/endings",
+    "university.research_decisions.issue_capability": "POST /api/v1/university/governance/research-decisions/capability-issues",
+    "university.research_decisions.revoke_capability": "POST /api/v1/university/governance/research-decisions/capability-revocations",
+    "university.research_decisions.current": "GET /api/v1/university/governance/research-decisions/current",
+    "university.research_decisions.version": "GET /api/v1/university/governance/research-decisions/versions/:id",
+    "university.qualification_policies.draft": "POST /api/v1/university/governance/qualifications/:family/policies/drafts",
+    "university.qualification_policies.publish": "POST /api/v1/university/governance/qualifications/:family/policies",
+    "university.qualification_policies.current": "GET /api/v1/university/governance/qualifications/:family/policies/current",
+    "university.qualification_policies.version": "GET /api/v1/university/governance/qualifications/:family/policies/versions/:id",
+    "university.qualification_facts.record": "POST /api/v1/university/governance/qualifications/:family/facts",
+    "university.qualification_facts.current": "GET /api/v1/university/governance/qualifications/:family/facts/current",
+    "university.qualification_facts.version": "GET /api/v1/university/governance/qualifications/:family/facts/versions/:id",
+    "boarding.welfare_assignments.decide": "POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions",
+    "boarding.welfare_assignments.history": "GET /api/v1/boarding/schools/:schoolId/welfare-assignments",
+    "boarding.placement_assignments.decide": "POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions",
+    "boarding.placement_assignments.history": "GET /api/v1/boarding/schools/:schoolId/placement-assignments",
+    "staff.hr_assignments.decide": "POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions",
+    "staff.hr_assignments.history": "GET /api/v1/staff/schools/:schoolId/hr-assignments"
+  }
+}

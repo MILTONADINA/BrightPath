@@ -72,6 +72,7 @@ const providers = [
   ['Airtel', queryAirtelWithConfig],
 ] as const;
 const config = {
+  environment: 'sandbox',
   collection_url: 'https://synthetic-gateway.example/status',
   api_key: 'synthetic-provider-fixture',
 };

@@ -42,17 +42,19 @@ export function resolvePasskeyRelyingParty(
     // `?? ''`: an absent NODE_ENV in the given env is production; it must not
     // fall through to the helper's process.env default (INV-SEC-057).
     const production = !isExplicitDevelopmentOrTest(env.NODE_ENV ?? '');
-    const frontend = env.FRONTEND_URL;
-    if (!frontend) throw new Error('FRONTEND_URL is required');
+    const frontend = env.FRONTEND_URL?.trim();
+    const rpId = env.WEBAUTHN_RP_ID?.trim().toLowerCase();
+    const rpName = env.WEBAUTHN_RP_NAME?.trim();
+    const origin = env.WEBAUTHN_ORIGIN?.trim();
+    if (!frontend || !rpId || !rpName || !origin) {
+      throw new Error('WebAuthn deployment configuration is required');
+    }
     const frontendOrigin = canonicalOrigin(frontend, production);
-    const rpId = (env.WEBAUTHN_RP_ID || new URL(frontendOrigin).hostname)
-      .trim()
-      .toLowerCase();
     if (!/^(?:localhost|[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)$/.test(rpId)) {
       throw new Error('WEBAUTHN_RP_ID is not a valid hostname');
     }
 
-    const configured = (env.WEBAUTHN_ORIGIN || '')
+    const configured = origin
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean);
@@ -60,10 +62,6 @@ export function resolvePasskeyRelyingParty(
       frontendOrigin,
       ...configured.map((value) => canonicalOrigin(value, production)),
     ]);
-    if (!production && rpId === 'localhost') {
-      origins.add('http://localhost:8080');
-      origins.add('http://localhost:5173');
-    }
     if ([...origins].some((origin) => !originBelongsToRp(origin, rpId))) {
       throw new Error(
         'Every WebAuthn origin must belong to the configured RP ID',
@@ -71,7 +69,7 @@ export function resolvePasskeyRelyingParty(
     }
     return {
       rpId,
-      rpName: (env.WEBAUTHN_RP_NAME || 'BrightPath').trim() || 'BrightPath',
+      rpName,
       origins: [...origins].sort(),
     };
   } catch {

@@ -25,6 +25,7 @@ import {
   runDraftSerializable,
   type RegistrationDraftView,
 } from './university-registration-draft.helper';
+import { publishedVersion } from './registration-policies/policy-read.helper';
 
 /**
  * UniversityRegistrationDraftService — FR-023 / BP-TERTIARY-REGISTRATION-DRAFT-001.
@@ -96,14 +97,16 @@ export class UniversityRegistrationDraftService {
         message: 'The learner has no active membership in this programme',
       });
     }
+    const version = await publishedVersion(
+      tx,
+      leaf,
+      'section',
+      new Date(),
+      dto.programme_key,
+    );
     const [policy, published] = await Promise.all([
       tx.tertiary_section_policies.findFirst({
-        where: {
-          ...leaf,
-          programme_key: dto.programme_key,
-          effective_from: { lte: new Date() },
-        },
-        orderBy: { version: 'desc' },
+        where: { ...leaf, programme_key: dto.programme_key, version },
       }),
       tx.tertiary_offering_publications.findMany({
         where: {

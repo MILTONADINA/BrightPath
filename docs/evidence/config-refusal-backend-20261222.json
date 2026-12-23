@@ -1,0 +1,546 @@
+{
+  "verdict": "PARTIAL",
+  "base_commit": "a8ab815ae7a6b6dc0c274578aa8a787c3f54ba83",
+  "commits": [],
+  "commit_note": "This pre-commit evidence is included by the single commit identified in the final response.",
+  "fixed": [
+    {
+      "finding": "F-007",
+      "file": "backend/src/analytics/insights-gemini.service.ts",
+      "test": "backend/src/analytics/insights-gemini.service.config-refusal.spec.ts",
+      "scope": "adapter only; caller still masks refusal"
+    },
+    {
+      "finding": "F-008",
+      "file": "backend/src/search/search.service.ts",
+      "test": "backend/src/search/search.service.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-009",
+      "file": "backend/src/finance/payment-provider-query.service.ts",
+      "test": "backend/src/finance/payment-provider-query.service.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-010",
+      "file": "backend/src/finance/payment-provider-query.service.ts",
+      "test": "backend/src/finance/payment-provider-query.service.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-013",
+      "file": "backend/src/communication/email/email-sender.service.ts",
+      "test": "backend/src/communication/email/email-sender.service.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-016",
+      "file": "backend/src/supabase/supabase.service.ts",
+      "test": "backend/src/supabase/supabase.service.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-017",
+      "file": "backend/src/supabase/supabase.service.ts",
+      "test": "backend/src/supabase/supabase.service.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-025",
+      "file": "backend/src/server-runtime.helper.ts",
+      "test": "backend/src/server-runtime.helper.config-refusal.spec.ts",
+      "scope": "backend only; edge callback hop default remains"
+    },
+    {
+      "finding": "F-028",
+      "file": "backend/src/app-setup.ts",
+      "test": "backend/src/app-setup.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-030",
+      "file": "backend/src/app-version/app-version.helpers.ts",
+      "test": "backend/src/app-version/app-version.helpers.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-031",
+      "file": "backend/src/app-version/app-version.helpers.ts",
+      "test": "backend/src/app-version/app-version.helpers.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-034",
+      "file": "backend/src/communication/sms/sms-sender-dispatch.helper.ts",
+      "test": "backend/src/communication/sms/sms-sender-dispatch.helper.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    },
+    {
+      "finding": "F-040",
+      "file": "backend/src/auth/bff-web-session.runtime.ts",
+      "test": "backend/src/auth/bff-web-session.runtime.config-refusal.spec.ts",
+      "scope": "in-lane implementation and regression proof"
+    }
+  ],
+  "not_fixed": [
+    {
+      "finding": "F-007",
+      "why": "The allowed Gemini adapter refuses, but the out-of-lane InsightsService caller masks that refusal. No end-to-end feature refusal is claimed."
+    },
+    {
+      "finding": "F-025",
+      "why": "TRUST_PROXY_HOPS is fixed; MPESA_CALLBACK_TRUSTED_HOPS is implemented in an out-of-lane Edge helper."
+    },
+    {
+      "finding": "module integration/coverage acceptance",
+      "why": "Required configuration makes out-of-lane fixtures fail and lowers several module coverage results. The no-regression module acceptance criterion is not met."
+    }
+  ],
+  "siblings_outside_lane": [
+    {
+      "file": "backend/src/analytics/insights.service.ts:62",
+      "why": "getInsights catches the stable provider configuration refusal and returns cached/rule-based data; must propagate configuration refusal rather than present it as successful AI output."
+    },
+    {
+      "file": "supabase/functions/_shared/source-ip-allowlist.ts:43",
+      "why": "MPESA_CALLBACK_TRUSTED_HOPS default is outside the backend lane (F-025 edge portion)."
+    },
+    {
+      "file": "backend/src/finance/payment-provider-query-http.helper.ts:256",
+      "why": "Tenant MTN query helper independently substitutes sandbox when environment is absent."
+    },
+    {
+      "file": "backend/src/finance/finance-reminder-delivery.helper.ts:189",
+      "why": "Separate effect path still supplies a built-in sender instead of sender configuration refusal."
+    },
+    {
+      "file": "backend/src/financial/financial-mpesa-status.service.ts:37",
+      "why": "Status shortcode fallback identified by the wiring-list row; outside this lane."
+    },
+    {
+      "file": "backend/src/auth/auth.module.ts:217",
+      "why": "Separate injected Supabase client still selects public/build aliases if internal routing is absent."
+    },
+    {
+      "file": "backend/src/auth/provider-internal-transport.helper.ts:19",
+      "why": "Separate provider auth transport still selects the public origin if internal routing is absent."
+    },
+    {
+      "file": "backend/src/auth/signup-intents.service.ts:95",
+      "why": "Missing FRONTEND_URL selects an embedded portal target."
+    },
+    {
+      "file": "backend/src/auth/passkey-config.helper.ts:74",
+      "why": "Deployment display identity has a built-in fallback; candidate for the separate passkey configuration lane."
+    },
+    {
+      "file": "backend/src/communication/email/system-email/resolvers/signup-resume-link.provider.ts:37",
+      "why": "Missing FRONTEND_URL selects a built-in portal target."
+    },
+    {
+      "file": "backend/src/communication/email/system-email/resolvers/onboarding-verification-code.provider.ts:47",
+      "why": "Same portal target fallback."
+    },
+    {
+      "file": "backend/src/communication/email/system-email/resolvers/signup-verification-code.provider.ts:46",
+      "why": "Same portal target fallback."
+    },
+    {
+      "file": "backend/src/communication/sms/sms-provider-adapter.ts:112",
+      "why": "Provider account presence check does not trim whitespace before SDK construction."
+    }
+  ],
+  "follow_ups": [
+    "Update affected out-of-lane fixtures with explicit synthetic configuration; preserve their authorization, tenancy, parsing and lifecycle assertions. No test baseline, threshold or suppression was changed.",
+    "Propagate the Gemini configuration refusal at the insights caller; remove the Edge callback hop default in its owning lane.",
+    "Refresh generated backend/openapi.json server metadata through canonical generation in the owning lane; do not hand-edit the generated artifact.",
+    "The general absent-provider configuration rule needs the supervising lane to reconcile its canonical invariant/spec traceability; only the task-authorized source/test/evidence paths were changed.",
+    "Whole-project type checking, whole-backend tests and Docker were prohibited here and remain supervisor checks."
+  ],
+  "affected_out_of_lane_test_files": [
+    "backend/src/analytics/insights.service.spec.ts",
+    "backend/src/app-version/app-version.controller.spec.ts",
+    "backend/src/auth/adr007-bearer-alone-503.spec.ts",
+    "backend/src/auth/adr007-bearer-alone-ceremony-routes.spec.ts",
+    "backend/src/auth/adr007-budget-503.spec.ts",
+    "backend/src/auth/adr007-credential-predicates.spec.ts",
+    "backend/src/auth/adr007-lost-refresh-cookie.spec.ts",
+    "backend/src/auth/adr007-preprincipal-503-log-tokens.spec.ts",
+    "backend/src/auth/adr007-preprincipal-503-single-body.spec.ts",
+    "backend/src/auth/adr007-preprincipal-account-oracle.spec.ts",
+    "backend/src/auth/adr007-preprincipal-probe-outcomes.spec.ts",
+    "backend/src/auth/adr007-preprincipal-refresh-unclassified.spec.ts",
+    "backend/src/auth/bff-error-catalogue.SEC-028.http.spec.ts",
+    "backend/src/auth/bff-session-lifecycle.timing.spec.ts",
+    "backend/src/auth/bff-subject-reference.helper.spec.ts",
+    "backend/src/auth/bff-web-session.pending-school.spec.ts",
+    "backend/src/auth/public-surface-part4a.G25.spec.ts",
+    "backend/src/auth/r2-response-control-http.spec.ts",
+    "backend/src/auth/role-grants/role-grant-rebinding.spec.ts",
+    "backend/src/auth/web-ceremonies/elevation-ceremony.controller.spec.ts",
+    "backend/src/auth/web-ceremonies/recovery-ceremony.timing.spec.ts",
+    "backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts",
+    "backend/src/auth/web-ceremonies/release-control-runtime-wiring.INV-AUTHZ-044.spec.ts",
+    "backend/src/communication/FR-015.channel-admission.spec.ts",
+    "backend/src/communication/email/email-smtp-sink.helper.spec.ts",
+    "backend/src/communication/email/email-system-dispatch.spec.ts",
+    "backend/src/communication/email/email.service.spec.ts",
+    "backend/src/communication/outbox/sec019-future-clock.spec.ts",
+    "backend/src/communication/provider-callback/comm-provider-callback-raw-bytes.spec.ts",
+    "backend/src/communication/provider-callback/comm-provider-callback-uniform-refusal.spec.ts",
+    "backend/src/communication/sms/sms-budget-limits.spec.ts",
+    "backend/src/communication/sms/sms-budget.spec.ts",
+    "backend/src/communication/sms/sms-channel-admission.spec.ts",
+    "backend/src/communication/sms/sms-provider-acceptance.spec.ts",
+    "backend/src/communication/sms/sms.service.spec.ts",
+    "backend/src/finance/finance-fee-policy-list.http.spec.ts",
+    "backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts",
+    "backend/src/finance/payment-cleanup.service.spec.ts",
+    "backend/src/search/malformed-input.SEC-049.spec.ts",
+    "backend/src/search/search-school-scope.INV-AUTHZ-054.spec.ts",
+    "backend/src/supabase/supabase-internal-url.spec.ts"
+  ],
+  "module_statement_coverage": [
+    {
+      "base": "Statements   : 98.58% ( 3960/4017 )",
+      "working": "Statements   : 98.58% ( 3958/4015 )",
+      "module": "analytics",
+      "statement_coverage_not_lower_at_reported_precision": true,
+      "base_text_summary": [
+        "Statements   : 98.58% ( 3960/4017 )",
+        "Branches     : 83.43% ( 2287/2741 )",
+        "Functions    : 98.11% ( 675/688 )",
+        "Lines        : 98.7% ( 3589/3636 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 98.58% ( 3958/4015 )",
+        "Branches     : 83.43% ( 2287/2741 )",
+        "Functions    : 98.11% ( 675/688 )",
+        "Lines        : 98.7% ( 3587/3634 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module analytics --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+    },
+    {
+      "base": "Statements   : 94.44% ( 187/198 )",
+      "working": "Statements   : 93.59% ( 190/203 )",
+      "module": "search",
+      "statement_coverage_not_lower_at_reported_precision": false,
+      "base_text_summary": [
+        "Statements   : 94.44% ( 187/198 )",
+        "Branches     : 88.37% ( 76/86 )",
+        "Functions    : 100% ( 50/50 )",
+        "Lines        : 96.06% ( 171/178 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 93.59% ( 190/203 )",
+        "Branches     : 84.78% ( 78/92 )",
+        "Functions    : 96% ( 48/50 )",
+        "Lines        : 95.08% ( 174/183 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module search --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+    },
+    {
+      "base": "Statements   : 98.79% ( 14825/15006 )",
+      "working": "Statements   : 98.77% ( 14832/15016 )",
+      "module": "finance",
+      "statement_coverage_not_lower_at_reported_precision": false,
+      "base_text_summary": [
+        "Statements   : 98.79% ( 14825/15006 )",
+        "Branches     : 89.54% ( 8903/9943 )",
+        "Functions    : 98.88% ( 2213/2238 )",
+        "Lines        : 99.08% ( 13696/13823 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 98.77% ( 14832/15016 )",
+        "Branches     : 89.52% ( 8908/9950 )",
+        "Functions    : 98.83% ( 2214/2240 )",
+        "Lines        : 99.06% ( 13702/13832 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module finance --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-x3rs9njl"
+    },
+    {
+      "base": "Statements   : 100% ( 121/121 )",
+      "working": "Statements   : 100% ( 114/114 )",
+      "module": "app-version",
+      "statement_coverage_not_lower_at_reported_precision": true,
+      "base_text_summary": [
+        "Statements   : 100% ( 121/121 )",
+        "Branches     : 88.46% ( 69/78 )",
+        "Functions    : 100% ( 11/11 )",
+        "Lines        : 100% ( 113/113 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 100% ( 114/114 )",
+        "Branches     : 85% ( 51/60 )",
+        "Functions    : 100% ( 11/11 )",
+        "Lines        : 100% ( 106/106 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module app-version --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+    },
+    {
+      "base": "Statements   : 97.9% ( 7293/7449 )",
+      "working": "Statements   : 97.45% ( 7266/7456 )",
+      "module": "communication",
+      "statement_coverage_not_lower_at_reported_precision": false,
+      "base_text_summary": [
+        "Statements   : 97.9% ( 7293/7449 )",
+        "Branches     : 85.75% ( 4327/5046 )",
+        "Functions    : 97.89% ( 1160/1185 )",
+        "Lines        : 98.67% ( 6713/6803 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 97.45% ( 7266/7456 )",
+        "Branches     : 85.1% ( 4298/5050 )",
+        "Functions    : 97.47% ( 1156/1186 )",
+        "Lines        : 98.22% ( 6687/6808 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module communication --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+    },
+    {
+      "base": "Statements   : 98.32% ( 9137/9293 )",
+      "working": "Statements   : 98.08% ( 9120/9298 )",
+      "module": "auth",
+      "statement_coverage_not_lower_at_reported_precision": false,
+      "base_text_summary": [
+        "Statements   : 98.32% ( 9137/9293 )",
+        "Branches     : 91.13% ( 5117/5615 )",
+        "Functions    : 98.15% ( 1435/1462 )",
+        "Lines        : 99.07% ( 8392/8470 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 98.08% ( 9120/9298 )",
+        "Branches     : 90.62% ( 5095/5622 )",
+        "Functions    : 97.88% ( 1432/1463 )",
+        "Lines        : 98.83% ( 8375/8474 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module auth --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+    },
+    {
+      "base": "Statements   : 73.91% ( 17/23 )",
+      "working": "Statements   : 80% ( 24/30 )",
+      "module": "supabase",
+      "statement_coverage_not_lower_at_reported_precision": true,
+      "base_text_summary": [
+        "Statements   : 73.91% ( 17/23 )",
+        "Branches     : 92.85% ( 13/14 )",
+        "Functions    : 100% ( 3/3 )",
+        "Lines        : 78.94% ( 15/19 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 80% ( 24/30 )",
+        "Branches     : 87.5% ( 7/8 )",
+        "Functions    : 100% ( 5/5 )",
+        "Lines        : 84% ( 21/25 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module supabase --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+    },
+    {
+      "base": "Statements   : 100% ( 78/78 )",
+      "working": "Statements   : 100% ( 84/84 )",
+      "module": "bootstrap",
+      "statement_coverage_not_lower_at_reported_precision": true,
+      "base_text_summary": [
+        "Statements   : 100% ( 78/78 )",
+        "Branches     : 93.1% ( 27/29 )",
+        "Functions    : 100% ( 7/7 )",
+        "Lines        : 100% ( 76/76 )"
+      ],
+      "working_text_summary": [
+        "Statements   : 100% ( 84/84 )",
+        "Branches     : 92.85% ( 26/28 )",
+        "Functions    : 100% ( 8/8 )",
+        "Lines        : 100% ( 81/81 )"
+      ],
+      "evidence_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py {base|working} --module bootstrap --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+    }
+  ],
+  "coverage_limitations": [
+    "The initial scratch baseline intentionally omitted environment templates and accidentally omitted .prisma input; auth template/schema-related baseline failures are not classified as inherited product defects.",
+    "The finance comparison was rerun with schema input included and NODE_OPTIONS=--max-old-space-size=8192 after a Jest worker memory failure.",
+    "The corrected isolated auth baseline exceeded its 300-second command timeout; no successful corrected auth baseline is claimed.",
+    "The first combined working module command exceeded 600 seconds before completing auth/bootstrap/supabase; isolated working auth, bootstrap and supabase results supersede that incomplete run."
+  ],
+  "mutation_proofs": [
+    {
+      "file": "analytics/insights-gemini.service.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "search/search.service.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "finance/payment-provider-query.service.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "communication/email/email-sender.service.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "supabase/supabase.service.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "server-runtime.helper.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "app-setup.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "app-version/app-version.helpers.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "communication/sms/sms-sender-dispatch.helper.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    },
+    {
+      "file": "auth/bff-web-session.runtime.ts",
+      "defect_exit": 1,
+      "restored_exit": 0
+    }
+  ],
+  "uncovered_changed_statements_and_functions": [
+    {
+      "file": "analytics/insights-gemini.service.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "search/search.service.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "finance/payment-provider-query.service.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "communication/email/email-sender.service.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "supabase/supabase.service.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "server-runtime.helper.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "app-setup.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "app-version/app-version.helpers.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "communication/sms/sms-sender-dispatch.helper.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    },
+    {
+      "file": "auth/bff-web-session.runtime.ts",
+      "uncovered_statements": [],
+      "uncovered_functions": []
+    }
+  ],
+  "evidence_directories": [
+    "/Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p",
+    "/Users/milton/.hermes/cache/scratch/config-refusal-backend-x3rs9njl"
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Formatter output masking replaced a fixture token with a non-TypeScript sentinel.",
+      "instance_fix": "Restored the exact low-entropy fixture with a direct patch.",
+      "tool_cause": "Transport masking of terminal formatter output; do not round-trip output containing sensitive-shaped property names through source edits.",
+      "class_check": "Changed-file ESLint and the complete config-refusal selector; the invalid sentinel caused TS1109 before restoration."
+    },
+    {
+      "anomaly": "System python tarfile does not accept extractall(filter=...).",
+      "instance_fix": "Archive only explicitly selected tracked text/source files and validate archive entry paths/types before writing the scratch tree.",
+      "tool_cause": "docs/evidence/config-refusal-backend-verify.py base_tree used a version-specific tarfile API.",
+      "class_check": "Real baseline extraction and module execution succeeded after repair; no claim is made for unavailable environment templates."
+    },
+    {
+      "anomaly": "Large diagnostic module run lost its final aggregate on command timeout.",
+      "instance_fix": "Persist each module result immediately and add --module for isolated foreground commands.",
+      "tool_cause": "docs/evidence/config-refusal-backend-verify.py module_runs originally persisted only after all modules.",
+      "class_check": "Isolated working auth/bootstrap/supabase commands emitted their own result lines; corrected auth baseline remains explicitly timed out."
+    }
+  ],
+  "verification_evidence": {
+    "focused_tests": {
+      "evidence_command": "cd backend && python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --testPathPatterns='(config-refusal.spec.ts$|search.service.spec.ts$|payment-provider-query.service.spec.ts$|email-sender.service.spec.ts$|supabase.service.spec.ts$|server-runtime.helper.spec.ts$|app-version.helpers.spec.ts$|bff-web-session.runtime.spec.ts$|app-setup[^/]*.spec.ts$)'",
+      "evidence_log_line": "Tests:       352 passed, 352 total"
+    },
+    "eslint": {
+      "evidence_command": "cd backend && python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm exec eslint src/analytics/insights-gemini.service.ts src/app-setup-callback-raw-parser.row-77c.spec.ts src/app-setup-trust-proxy.spec.ts src/app-setup.cov.spec.ts src/app-setup.spec.ts src/app-setup.ts src/app-version/app-version.helpers.spec.ts src/app-version/app-version.helpers.ts src/auth/bff-web-session.runtime.spec.ts src/auth/bff-web-session.runtime.ts src/communication/email/email-sender.service.spec.ts src/communication/email/email-sender.service.ts src/communication/sms/sms-sender-dispatch.helper.ts src/finance/payment-provider-query.service.ts src/search/search.service.spec.ts src/search/search.service.ts src/server-runtime.helper.spec.ts src/server-runtime.helper.ts src/supabase/supabase.service.spec.ts src/supabase/supabase.service.ts src/analytics/insights-gemini.service.config-refusal.spec.ts src/app-setup.config-refusal.spec.ts src/app-version/app-version.helpers.config-refusal.spec.ts src/auth/bff-web-session.runtime.config-refusal.spec.ts src/communication/email/email-sender.service.config-refusal.spec.ts src/communication/sms/sms-sender-dispatch.helper.config-refusal.spec.ts src/finance/payment-provider-query.service.config-refusal.spec.ts src/search/search.service.config-refusal.spec.ts src/server-runtime.helper.config-refusal.spec.ts src/supabase/supabase.service.config-refusal.spec.ts --max-warnings=0",
+      "evidence_log_line": "CHANGED_BACKEND_ESLINT_EXIT=0"
+    },
+    "mount_scope": {
+      "evidence_command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7081 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    "test_registration": {
+      "evidence_command": "node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "\u2139 pass 15"
+    },
+    "mutation_command": "nice -n 10 python3 docs/evidence/config-refusal-backend-verify.py mutations --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p",
+    "changed_coverage_command": "python3 docs/evidence/config-refusal-backend-verify.py analyze --directory /Users/milton/.hermes/cache/scratch/config-refusal-backend-g8btk_6p"
+  },
+  "changed_files": [
+    "backend/src/analytics/insights-gemini.service.config-refusal.spec.ts",
+    "backend/src/analytics/insights-gemini.service.ts",
+    "backend/src/app-setup-callback-raw-parser.row-77c.spec.ts",
+    "backend/src/app-setup-trust-proxy.spec.ts",
+    "backend/src/app-setup.config-refusal.spec.ts",
+    "backend/src/app-setup.cov.spec.ts",
+    "backend/src/app-setup.spec.ts",
+    "backend/src/app-setup.ts",
+    "backend/src/app-version/app-version.helpers.config-refusal.spec.ts",
+    "backend/src/app-version/app-version.helpers.spec.ts",
+    "backend/src/app-version/app-version.helpers.ts",
+    "backend/src/auth/bff-web-session.runtime.config-refusal.spec.ts",
+    "backend/src/auth/bff-web-session.runtime.spec.ts",
+    "backend/src/auth/bff-web-session.runtime.ts",
+    "backend/src/communication/email/email-sender.service.config-refusal.spec.ts",
+    "backend/src/communication/email/email-sender.service.spec.ts",
+    "backend/src/communication/email/email-sender.service.ts",
+    "backend/src/communication/sms/sms-sender-dispatch.helper.config-refusal.spec.ts",
+    "backend/src/communication/sms/sms-sender-dispatch.helper.ts",
+    "backend/src/finance/payment-provider-query.service.config-refusal.spec.ts",
+    "backend/src/finance/payment-provider-query.service.ts",
+    "backend/src/search/search.service.config-refusal.spec.ts",
+    "backend/src/search/search.service.spec.ts",
+    "backend/src/search/search.service.ts",
+    "backend/src/server-runtime.helper.config-refusal.spec.ts",
+    "backend/src/server-runtime.helper.spec.ts",
+    "backend/src/server-runtime.helper.ts",
+    "backend/src/supabase/supabase.service.config-refusal.spec.ts",
+    "backend/src/supabase/supabase.service.spec.ts",
+    "backend/src/supabase/supabase.service.ts",
+    "docs/evidence/config-refusal-backend-20261222.json",
+    "docs/evidence/config-refusal-backend-verify.py"
+  ]
+}

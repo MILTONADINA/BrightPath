@@ -21,7 +21,7 @@ describe('SignupIntentsService.sendResume escapes full_name (INV-SEC-060)', () =
         updateMany: jest.fn(async () => ({ count: 1 })),
       },
     };
-    const config = { get: jest.fn(() => undefined) };
+    const config = { get: jest.fn(() => 'https://portal.example.test') };
     const email = {
       sendEmail: jest.fn(async (_msg: { html: string }) => undefined),
     };

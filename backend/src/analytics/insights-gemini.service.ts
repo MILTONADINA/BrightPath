@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { Insight } from './insights.service';
@@ -16,8 +16,6 @@ function formatExactMoneyText(value: string): string {
  */
 @Injectable()
 export class InsightsGeminiService {
-  private readonly logger = new Logger(InsightsGeminiService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
@@ -28,12 +26,12 @@ export class InsightsGeminiService {
   }
 
   async callGemini(data: Record<string, unknown>): Promise<Insight[]> {
-    const apiKey = this.config.get<string>('GEMINI_API_KEY');
+    const apiKey = this.config.get<string>('GEMINI_API_KEY')?.trim();
     if (!apiKey) {
-      this.logger.warn(
-        'GEMINI_API_KEY not configured — returning fallback insights',
-      );
-      return this.buildFallbackFromData(data);
+      throw new ServiceUnavailableException({
+        code: 'GEMINI_NOT_CONFIGURED',
+        message: 'GEMINI_NOT_CONFIGURED',
+      });
     }
 
     const { GoogleGenerativeAI } = await import('@google/generative-ai');

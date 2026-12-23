@@ -1,10 +1,14 @@
-import { Injectable, OnModuleInit, type Provider } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  ServiceUnavailableException,
+  type Provider,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedirectAllowlistService } from '../../../../common/security-content/redirect-allowlist.service';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { SystemEmailCodeCustody } from '../system-email-code-custody.helper';
 import { SystemEmailResolverRegistry } from '../system-email-resolver.registry';
-import { DEFAULT_PORTAL_BASE_URL } from './signup-resume-link.template';
 import { OnboardingVerificationCodeResolver } from './onboarding-verification-code.resolver';
 
 /**
@@ -43,8 +47,15 @@ export const ONBOARDING_VERIFICATION_CODE_PROVIDERS: Provider[] = [
         db: prisma,
         custody,
         redirects,
-        portalBaseUrl: () =>
-          config.get<string>('FRONTEND_URL') || DEFAULT_PORTAL_BASE_URL,
+        portalBaseUrl: () => {
+          const url = config.get<string>('FRONTEND_URL')?.trim();
+          if (!url)
+            throw new ServiceUnavailableException({
+              code: 'FRONTEND_NOT_CONFIGURED',
+              message: 'FRONTEND_NOT_CONFIGURED',
+            });
+          return url;
+        },
       }),
   },
   OnboardingVerificationCodeResolverProvider,

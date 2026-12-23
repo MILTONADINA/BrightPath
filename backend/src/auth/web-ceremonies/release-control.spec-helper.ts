@@ -15,6 +15,11 @@ const ENV = {
   BFF_IDLE_TIMEOUT_SECONDS: '1800',
   BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
   SUPABASE_URL: 'https://provider.example.test',
+  SUPABASE_INTERNAL_URL: 'https://provider.example.test',
+  // Explicit synthetic attempt windows: none is compiled in (INV-TRUTH-247).
+  BFF_LOGIN_ATTEMPT_SECONDS: '60',
+  BFF_REFRESH_ATTEMPT_SECONDS: '30',
+  BFF_PROVIDER_TIMEOUT_MS: '10000',
   SUPABASE_ANON_KEY: 'unit-test-placeholder',
 };
 

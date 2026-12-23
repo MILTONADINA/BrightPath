@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
@@ -19,6 +20,7 @@ const CONTEXT = universityTestContext('tenant-1', 'user-1', 'admin', ORG);
 describe('FR-001 research capability catalogue (UniversityResearchCapabilityService)', () => {
   let service: UniversityResearchCapabilityService;
   const mockPrisma = {
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
@@ -35,6 +37,7 @@ describe('FR-001 research capability catalogue (UniversityResearchCapabilityServ
     service = module.get(UniversityResearchCapabilityService);
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       {
+        id: 'capability-fixture',
         organization_id: ORG,
         valid_from: new Date('2020-01-01T00:00:00Z'),
         valid_to: null,

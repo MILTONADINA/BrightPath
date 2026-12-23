@@ -20,6 +20,9 @@ import { wireSystemEmailBoundary } from '../communication/email/system-email/sys
 import { invitationDeliveryBinding } from './invitation-capture-delivery.adapter';
 import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery.adapter';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.MAIL_FROM = 'sender@example.test';
+
 /**
  * Roadmap P1 #2: the invitation-acceptance and password-recovery journeys run
  * on ONE local staging configuration (deploy/selfhost/docker-compose.staging.yml

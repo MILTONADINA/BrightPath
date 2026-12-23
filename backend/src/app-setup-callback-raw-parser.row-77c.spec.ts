@@ -64,8 +64,14 @@ const ROUTES: Array<[string, string, number]> = [
 describe('signed provider callback prefixes keep raw bytes and refuse uniformly (row 77c)', () => {
   jest.setTimeout(60000);
   let app: INestApplication;
+  const original = process.env;
 
   beforeAll(async () => {
+    process.env = {
+      ...original,
+      TRUST_PROXY_HOPS: '0',
+      API_PUBLIC_URL: 'https://api.example.test',
+    };
     const moduleRef = await Test.createTestingModule({
       controllers: [CallbacksStub, PaymentProvidersStub, VideoWebhookStub],
     }).compile();
@@ -75,6 +81,7 @@ describe('signed provider callback prefixes keep raw bytes and refuse uniformly 
   });
   afterAll(async () => {
     await app.close();
+    process.env = original;
   });
 
   const post = (

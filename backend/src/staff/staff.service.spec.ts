@@ -52,6 +52,10 @@ function freshInvite(id: string) {
   );
 }
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('StaffService', () => {
   let service: StaffService;
   const tenantWideScope = { tenantWide: true, organizationIds: [] };

@@ -64,6 +64,13 @@
     "STORAGE_BACKEND": "file",
     "GLOBAL_S3_BUCKET": "uploads",
     "GLOBAL_S3_ENDPOINT": "https://ACCOUNT_ID.r2.cloudflarestorage.com",
-    "S3_REGION": "auto"
+    "S3_REGION": "auto",
+    "TRUST_PROXY_HOPS": "1",
+    "WEBAUTHN_RP_ID": "app.example.org",
+    "WEBAUTHN_RP_NAME": "BrightPath",
+    "WEBAUTHN_ORIGIN": "https://app.example.org",
+    "BFF_LOGIN_ATTEMPT_SECONDS": "60",
+    "BFF_REFRESH_ATTEMPT_SECONDS": "30",
+    "BFF_PROVIDER_TIMEOUT_MS": "10000"
   }
 }

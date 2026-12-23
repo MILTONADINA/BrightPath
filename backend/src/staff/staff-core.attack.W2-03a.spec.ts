@@ -178,6 +178,10 @@ async function harness(
   };
 }
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('W2-03a staff provisioning ownership', () => {
   it.each(['concurrent', 'equal'])(
     'R3 staff: %s foreign creation is held despite echoed metadata',

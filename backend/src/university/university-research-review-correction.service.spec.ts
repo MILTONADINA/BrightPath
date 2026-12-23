@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityResearchReviewCorrectionService } from './university-research-review-correction.service';
@@ -61,6 +62,7 @@ describe('FR-006 review corrections keep the original outcome (UniversityResearc
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_panel_members: { findFirst: jest.fn() },
     research_proposal_reviews: { findFirst: jest.fn() },
     research_review_corrections: { findFirst: jest.fn(), findMany: jest.fn() },

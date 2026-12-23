@@ -34,6 +34,10 @@ import { APP_VERSION_PLATFORMS } from './app-version-check-query.dto';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '0';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 /** Maps the env-var key structure expected by AppVersionController */
@@ -57,6 +61,7 @@ function buildConfigServiceMock(
     APP_STORE_URL_MACOS: 'https://marketing-plum-sigma.vercel.app/download',
     APP_VERSION_UNKNOWN_CURRENT: '1.0.0',
     APP_VERSION_UNKNOWN_MINIMUM: '1.0.0',
+    APP_STORE_URL_UNKNOWN: 'https://marketing-plum-sigma.vercel.app/download',
     ...overrides,
   };
 
@@ -575,7 +580,9 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
           ? '1.9.0'
           : key === 'APP_VERSION_ANDROID_CURRENT'
             ? '2.0.0'
-            : undefined,
+            : key === 'APP_STORE_URL_ANDROID'
+              ? 'https://store.example.test/android'
+              : undefined,
       );
       const res = await request(app.getHttpServer())
         .get('/api/v1/app/version-check')
@@ -613,11 +620,10 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
     });
   });
 
-  // ── 6. Environment variable defaults ─────────────────────────────────
+  // ── 6. Absent environment variables ──────────────────────────────────
 
-  describe('version defaults when environment variables are not set', () => {
-    it('falls back to "1.0.0" for currentVersion when env var is not configured', async () => {
-      // Build a config service that returns undefined for all keys
+  describe('version settings that are not configured', () => {
+    it('answers 500 rather than advertising a built-in version or store', async () => {
       const emptyConfig = { get: jest.fn().mockReturnValue(undefined) };
 
       const moduleRef = await Test.createTestingModule({
@@ -637,13 +643,10 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       const res = await request(testApp.getHttpServer())
         .get('/api/v1/app/version-check')
         .query({ platform: 'android', currentVersion: '1.0.0' })
-        .expect(200);
+        .expect(500);
 
-      expect(res.body.data.currentVersion).toBe('1.0.0');
-      expect(res.body.data.minimumVersion).toBe('1.0.0');
-      expect(res.body.data.updateUrl).toBe(
-        'https://play.google.com/store/apps/details?id=school.brightpath.brightpath',
-      );
+      expect(res.body.success).toBe(false);
+      expect(res.body.data).toBeNull();
 
       await request(testApp.getHttpServer())
         .get('/api/v1/app/version-check')

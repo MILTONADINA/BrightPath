@@ -9,7 +9,6 @@ import { escapeHtml } from '../../../../common/escape-html';
  * must derive the bytes from this module rather than from copies that can
  * drift (`assertCompatibleSystemOptions`).
  */
-export const DEFAULT_PORTAL_BASE_URL = 'https://bright-path-ten.vercel.app';
 export const SIGNUP_RESUME_PATH = '/resume-signup';
 export const SIGNUP_RESUME_LINK_SUBJECT = 'Resume your BrightPath signup';
 export const SIGNUP_RESUME_LINK_TEMPLATE_VERSION = 'signup-resume-link-v1';

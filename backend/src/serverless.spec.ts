@@ -98,8 +98,81 @@ afterEach(() => {
   }
 });
 
+// Synthetic deployment settings: the entry has no origin of its own.
+function configureOrigins(): void {
+  process.env.FRONTEND_URL = 'https://bright-path-ten.vercel.app/';
+  process.env.MARKETING_URL = 'https://marketing.example.org';
+  process.env.VERCEL_PREVIEW_SCOPE = 'miltons-projects-42574343';
+}
+
+async function preflight(origin: string) {
+  const { handler } = load();
+  const res = makeRes();
+  await handler({ method: 'OPTIONS', headers: { origin } }, res);
+  return res;
+}
+
+const accessHeaders = (res: ReturnType<typeof makeRes>): string[] =>
+  Object.keys(res.headers).filter((h) => h.startsWith('Access-Control-'));
+
+const PREVIEW =
+  'https://bright-path-ten-abc123-miltons-projects-42574343.vercel.app';
+
+describe('serverless handler — INV-TRUTH-247 no built-in origin', () => {
+  it.each([
+    'https://bright-path-ten.vercel.app',
+    'https://marketing-plum-sigma.vercel.app',
+    PREVIEW,
+  ])('refuses %s when no origin is configured', async (origin) => {
+    const res = await preflight(origin);
+    expect(accessHeaders(res)).toEqual([]);
+    expect(res.statusCode).toBe(204);
+  });
+
+  it.each(['', '   '])(
+    'treats %p origin settings as none configured',
+    async (blank) => {
+      process.env.FRONTEND_URL = blank;
+      process.env.MARKETING_URL = blank;
+      process.env.VERCEL_PREVIEW_SCOPE = blank;
+      expect(accessHeaders(await preflight(PREVIEW))).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['VERCEL_PREVIEW_SCOPE', undefined],
+    ['VERCEL_PREVIEW_SCOPE', '.*'],
+    ['FRONTEND_URL', undefined],
+    ['FRONTEND_URL', 'https://portal.example.org'],
+    ['FRONTEND_URL', 'https://a.b.vercel.app'],
+  ])('admits no preview origin when %s is %p', async (name, value) => {
+    configureOrigins();
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+    expect(accessHeaders(await preflight(PREVIEW))).toEqual([]);
+  });
+
+  it('takes the preview project from a configured vercel.app origin', async () => {
+    process.env.MARKETING_URL = 'https://other-project.vercel.app';
+    process.env.VERCEL_PREVIEW_SCOPE = 'some-team';
+    const origin = 'https://other-project-git-dev-some-team.vercel.app';
+    const res = await preflight(origin);
+    expect(res.headers['Access-Control-Allow-Origin']).toBe(origin);
+  });
+
+  it('admits exactly the configured origins', async () => {
+    process.env.MARKETING_URL = ' https://marketing.example.org/ ';
+    const res = await preflight('https://marketing.example.org');
+    expect(res.headers['Access-Control-Allow-Origin']).toBe(
+      'https://marketing.example.org',
+    );
+  });
+});
+
 describe('serverless handler — CORS', () => {
-  it('echoes an allowed production-alias origin on a preflight and 204s without bootstrapping', async () => {
+  beforeEach(configureOrigins);
+
+  it('echoes a configured origin on a preflight and 204s without bootstrapping', async () => {
     const { handler, core } = load();
     const res = makeRes();
     await handler(
@@ -291,6 +364,8 @@ describe('serverless handler — FR-009 CORS bound to the BFF origin', () => {
 });
 
 describe('serverless handler — bootstrap + forwarding', () => {
+  beforeEach(configureOrigins);
+
   it('bootstraps the Nest app and forwards a GET to the Express adapter', async () => {
     const { handler, core, appSetup, sentry } = load();
     const req = {

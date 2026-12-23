@@ -40,6 +40,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   writeFileSync.mockReset();
   process.env = { ...ORIGINAL_ENV, NODE_ENV: 'production' };
+  process.env.TRUST_PROXY_HOPS = '1';
+  process.env.API_PUBLIC_URL = 'https://api.example.test';
   delete process.env.SWAGGER_EXPORT;
 });
 afterAll(() => {

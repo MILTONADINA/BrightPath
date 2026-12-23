@@ -184,6 +184,7 @@ function bootEnv(
 ): Record<string, string | undefined> {
   return {
     NODE_ENV: 'production',
+    TRUST_PROXY_HOPS: '1',
     BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: practice.PRACTICE_INSTANCE_ID,
     BRIGHTPATH_RELEASE_ENVIRONMENT: practice.PRACTICE_RELEASE_ENVIRONMENT,
     BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE: join(out, 'boot-policy.json'),

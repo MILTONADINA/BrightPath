@@ -7,6 +7,9 @@ import {
 } from './email-smtp-sink.helper';
 import { EmailSenderService } from './email-sender.service';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.MAIL_FROM = 'sender@example.test';
+
 jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
 const createTransport: jest.Mock = nodemailer.createTransport as never;
 

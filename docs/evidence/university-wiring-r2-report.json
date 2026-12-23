@@ -1,0 +1,190 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "REQUIRED FOR AC9 IN A REAL DATABASE: apply docs/evidence/university-wiring-ac9-migration.sql as supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql. Until then the ledger CHECK research_governance_decisions_check2 refuses a direct ending (fails closed, as an unmapped database error). It widens a CHECK, which is not the pre-answered allowed-values extension, so it needs the CTO; the brief names no reserved migration block. Shared owners also need the migration review declaration and restore note.",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts is RED because of the 22 new routes: compiled bindings 3241 -> 3263, denied 3070 -> 3092, emergency-disable refused 3236 -> 3258 (pins belong to the catalogue owner)",
+    "backend/operation-catalogue.json is STALE (generate-operation-catalogue.mjs --check); openapi.json, TypeScript projection and Dart SDKs need regeneration",
+    "docs/security/inventories/crypto-inventory.json was regenerated and committed outside the brief's lane under the job-rules inventory pre-answer (egress inventory unchanged)",
+    "docs/evidence/module-build-university-exam-policies-persistence.mjs is now stale (fails at line 69: it expects a draft to call the approver, and lets a publisher withdraw their own publication). Replace it with docs/evidence/university-wiring-r2-exam-probe.mjs",
+    "The school-effective proposer rule has no clause of its own; PLATFORM_INVARIANTS_SPEC.md and features/ are outside this lane"
+  ],
+  "why_partial": "AC1-AC8 are built and tested; AC9 is built and tested in code but the database refuses it until the proposed migration is applied. Catalogue pins and generated contracts are left to their owners, most readers named in the part evidence files are not wired, and there is no list route or screen.",
+  "attention": [
+    "The previous round's reader change required a ledger origin for every panel row and capability grant. research-capability.helper.ts:8-9 says grants are recorded outside the code (OWNER-GRANT-001), so that would have revoked live authority. e497651a9b narrows both readers to recorded endings only, as the panels evidence asked. The only application writer found for the two tables is panels/research-governance-write.helper.ts.",
+    "Draft authority uses TERTIARY_STRUCTURE_ROLES (admin, registrar, vice_chancellor, deputy_vice_chancellor). Owners, principals and TVET registrars cannot draft.",
+    "Governance routes refuse student, parent, vendor and platform_admin, including reads of published policies."
+  ],
+  "spec_map_note": "The SPEC line's ids are examination and registration requirements. None of them states module registration, approver binding or route authority word for word; each entry names the nearest one, or none. No clause was written (owning files are outside the lane).",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "brief AC1; no matching requirement id",
+      "test": "backend/src/university/university-lifecycles.wiring.spec.ts :: UniversityModule imports the lifecycle providers and the shared approver module is instantiated exactly once",
+      "red": "mutation (import removed): 1 failed; Expected value: [Function UniversityLifecyclesModule]",
+      "green": "Test Suites: 288 passed, 288 total; Tests: 2716 passed, 2716 total",
+      "code": "backend/src/university/university-lifecycles.module.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "standing answer A2; no matching requirement id",
+      "test": "university-lifecycles-http.spec.ts (research, registration), university-governance-http.spec.ts (panels, capabilities, qualifications)",
+      "red": "binding removed, per module: expected 403, got 200. Own-work refusal removed, per module: research 4 failed (expected 422 got 200), registration 6 failed (expected 403 got 200), panels 1 failed, qualifications 1 failed",
+      "green": "Test Suites: 2 passed; Tests: 19 passed, 19 total",
+      "code": "university-named-approver.adapters.ts, approver-grants/named-approver-check.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "BP-BLUEPRINT-0505-001 (one explicitly scoped snapshot, nearest); INV-TENANCY-002",
+      "test": "university-governance-http.spec.ts :: another tenant's row under the same school id is never returned; per-route tenant and sibling-school cases in both HTTP specs",
+      "red": "tenant predicate removed from panel exact, panel current and qualification reads: 1 failed, 6 skipped each",
+      "green": "Tests: 19 passed, 19 total",
+      "code": "dto/, panels/research-governance-query.service.ts, qualifications/university-qualification-reads.service.ts",
+      "note": "No route returns a list, so the 100-item cap has nothing to apply to."
+    },
+    {
+      "criterion": "AC4",
+      "clause": "standing answer A6; no matching requirement id",
+      "test": "both HTTP specs :: the real release guard refuses every handler",
+      "red": "ReleaseOperationGuard removed from the harness: 2 failed; Expected: 404",
+      "green": "Tests: 2716 passed, 2716 total",
+      "code": "no catalogue entry added"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "BP-BLUEPRINT-0559-001 (version provenance, nearest); standing answer A4",
+      "test": "university-governance-http.spec.ts :: newer publication (research, registration), qualifications, research issue (panel decisions)",
+      "red": "exact read returns the latest, in each of the four modules: 1 failed, 5 skipped",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "examination-policies.service.ts bound, registration-policies/policy-read.helper.ts, the two query services"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief AC6",
+      "test": "git status after the last commit",
+      "red": "not applicable: a disposition criterion",
+      "green": "every inherited file is committed; none dropped",
+      "code": "commits 9e827c4e60..6769844c98"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "INV-TENANCY-002",
+      "test": "university-policy-proposer.spec.ts :: the service refuses a draft from ...; accepts a draft from ...",
+      "red": "Received promise resolved instead of rejected (student, parent, lecturer, administrator of another school)",
+      "green": "Tests: 211 passed, 211 total",
+      "code": "university-governance-roles.ts requirePolicyProposer, registration-policies/policy-authority.helper.ts"
+    },
+    {
+      "criterion": "AC8",
+      "clause": "INV-TENANCY-002",
+      "test": "university-policy-proposer.spec.ts :: only proposer roles reach the draft route; no route admits a student or a parent; refusal over HTTP",
+      "red": "Tests: 12 failed, 3 passed, 15 total (before the fix)",
+      "green": "Tests: 211 passed, 211 total",
+      "code": "the five controllers, examination-policies.service.ts"
+    },
+    {
+      "criterion": "AC9",
+      "clause": "standing answer A3 (append-only, superseding records); CLAUDE.md rule 10; no matching requirement id",
+      "test": "backend/src/university/university-out-of-ledger-ending.spec.ts",
+      "red": "Tests: 7 failed, 7 total (BadRequestException RESEARCH_GOVERNANCE_INPUT_INVALID). Mutants, each 'end: ...' first: tenant predicate removed 2 failed, 6 passed; school predicate removed 2 failed, 6 passed; already-recorded check removed 3 failed, 5 passed",
+      "green": "included in Test Suites: 289 passed, 289 total; Tests: 2724 passed, 2724 total",
+      "code": "panels/research-governance-command.ts, panels/research-governance-write.helper.ts outOfLedgerResource, dto resource_id",
+      "database_probe": "PGlite, committed ledger migration: before 'revoke without supersedes_id: refused ... research_governance_decisions_check2'; with the proposed SQL 'accepted', second ending 'refused: duplicate key', ledger update 'refused: RESEARCH_GOVERNANCE_APPEND_ONLY'. This probe stubs the referenced tables; it is not a whole-chain replay.",
+      "rules_applied": "Only the family's school-named approver may end; the holder is refused for themselves (RESEARCH_GOVERNANCE_SELF_DECISION). No existing row is written or backfilled.",
+      "limit": "The holder must still have a role row (and, for a panel, a staff row) in the school; a holder who has left cannot be ended through this path."
+    }
+  ],
+  "sweep_for_AC7_AC8_shapes": [
+    "Registration requirePolicyAuthority returned early for draft: fixed.",
+    "Research ExaminationPoliciesService.transition skipped authority for draft: fixed.",
+    "All five new controllers admitted every role: restricted; both draft routes are limited to proposer roles.",
+    "Panel, qualification, publish and withdraw paths need a school-named grant. A conflict self-declaration needs actor equal to the subject staff member."
+  ],
+  "helpers_cited": [
+    "scopeFromRoleRowsForCapabilities and scopeCoversOrganization, backend/src/common/organization-scope.helper.ts",
+    "TERTIARY_STRUCTURE_ROLES, backend/src/university/university-tertiary-roles.ts"
+  ],
+  "bound_ports": [
+    "PolicyApproverPort -> ResearchPolicyNamedApprover",
+    "QualificationApproverPort -> QualificationNamedApprover",
+    "panels and registration policies call requireSchoolNamedApprover inside their transaction"
+  ],
+  "routes": {
+    "base": "/university/governance",
+    "research-policies": ["POST :family/drafts", "POST :family/publications", "POST :family/withdrawals", "GET :family/current", "GET :family/versions/:id"],
+    "registration-policies": ["POST :family/drafts", "POST :family/publications", "POST :family/withdrawals", "GET :family/current", "GET :family/versions/:id"],
+    "research-decisions": ["POST appointments", "POST endings", "POST capability-issues", "POST capability-revocations", "GET current", "GET versions/:id"],
+    "qualifications": ["POST :family/policies", "GET :family/policies/current", "GET :family/policies/versions/:id", "POST :family/facts", "GET :family/facts/current", "GET :family/facts/versions/:id"],
+    "note": "Panels and qualifications have no draft state in their schema. Qualification revocation and correction are facts with a state."
+  },
+  "readers_wired": [
+    "university-research-capability.service.ts holdsCapability (recorded revocations)",
+    "university-research-review.helper.ts findLivePanelRow (recorded endings)"
+  ],
+  "readers_left": [
+    "Not attempted, no blocker found: research-supervisor-facts.helper.ts supervisionVerdict; university-research-examiner.service.ts appointment; university-research-supervision-read.service.ts readiness; university-catalogue-reads.helper.ts readLecturerQualifications and readAchievementEvidence; university-offering-publication.helper.ts providerAdmitted and lecturerFacts; university-registration-sources.helper.ts and university-prerequisite-evaluation.helper.ts receipts",
+    "Not attempted, no blocker found: university-lecturer-assignment.helper.ts currentWorkloadRule; university-offering-publication-write.helper.ts workload lookup; university-registration-draft.service.ts and university-section-allocation.helper.ts section policy; university-offering-browse.service.ts browse; university-waitlist.helper.ts waitlistPolicy; university-course-draft.helper.ts and university-registration-sources.helper.ts registration policy; university-registration-late-override.helper.ts",
+    "Not attempted, no blocker found: university-research-decision.service.ts and university-research-defence.service.ts vocabulary binding; university-research-examiner.service.ts and university-research-review-receipt.helper.ts examiner rule; university-research-capstone.helper.ts loadCapstoneRule",
+    "Panels authority-status availability projection: not wired; ResearchGovernanceAvailabilityService still says issuing is not available although the routes exist"
+  ],
+  "catalogue_entries_needed": [
+    "The 22 routes above, each with its typed release binding",
+    "Issuer catalogue (backend/src/auth/role-grants/first-school-role.catalogue.ts) for the new approver families"
+  ],
+  "regeneration_needed": [
+    "backend/operation-catalogue.json, openapi.json, TypeScript projection, Dart SDKs",
+    "G5.5 census pins (see out_of_lane)"
+  ],
+  "coverage": {
+    "selector_head": "src/university src/approver-grants + response-projection-route-wide.spec.ts",
+    "head": "statements 98.97, branches 87.53, functions 99.84, lines 99.26 (final run, after AC9)",
+    "base_3879f87089": "statements 98.94, branches 87.81, functions 99.83, lines 99.24",
+    "selector_difference": "The base run also included src/release-catalogue and G5.5, so the two selectors differ; extra suites can only raise the base figures. Branches are lower at head by 0.28.",
+    "uncovered_changed_lines": "none (per-line script on the final run: 67 changed files checked, nothing listed)"
+  },
+  "tests": {
+    "jest src/university src/approver-grants + projection (final)": "Test Suites: 289 passed, 289 total; Tests: 2724 passed, 2724 total",
+    "jest -c jest.repo-contract.config.js": "suites failed 1 of 90 | tests failed 1 passed 516 of 517 (inherited, below)",
+    "jest release-catalogue + G5.5 + projection + separation-of-duty (before the projection fix)": "Test Suites: 4 failed, 34 passed, 38 total; the projection one is fixed, G5.5 (3 tests) is caused by the new routes, list-paging and rows-views are inherited",
+    "tsc --noEmit --incremental false": "exit 0, no output",
+    "eslint src/university/**/*.ts": "exit 0; approver-grants *.ts had no findings in the last run that included it",
+    "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs": "pass 319, fail 0",
+    "node --test qualification-persistence.test.mjs": "pass 9, fail 0",
+    "node --test <23 files that name ci-local-gates.sh>": "tests 470, pass 468, fail 2 (both K14, below)",
+    "check-release-catalogue.mjs": "entries=176 failures=0 unmapped_new=0",
+    "check-tenancy-invariants.mjs": "114 current / 114 recorded identities",
+    "security-inventories.mjs --check": "security inventories: current",
+    "check-backend-jest-mount-scope.mjs": "PASS: 7084 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "generate-operation-catalogue.mjs --check": "STALE: backend/operation-catalogue.json does not match source",
+    "node docs/evidence/module-build-university-panels-persistence.mjs": "PASS: RLS enabled and authenticated business-data access refused (all 5 PASS lines)",
+    "node docs/evidence/university-wiring-r2-exam-probe.mjs": "PASS: explicit non-capstone classification persists without fabricating a capstone rule (all PASS lines)",
+    "bash -n scripts/ci-local-gates.sh": "exit 0"
+  },
+  "inherited_red": [
+    "release-catalogue-list-paging.census.spec.ts (attendance NO_MODE): same failure on base 3879f87089",
+    "release-catalogue-rows-views.spec.ts row 41: same failure on base",
+    "surface-repo-conformance.repo-contract.test.ts dart tree digest: same failure and same digest on base",
+    "k14-reconciliation-freshness.test.mjs (2 tests, CHECK DRIFT): none of its input files differ from the base. No base failure line was taken (the base copy is not a git checkout), so this is half of the required proof."
+  ],
+  "not_run": "scripts/run-r124-finance-postgres-regression.sh (the brief rules out Docker); the whole-chain PGlite replay of the AC9 write (a focused probe was run instead).",
+  "disclosures": [
+    "A prettier glob reformatted unrelated delegation specs; their committed content was written back before any commit (git show HEAD:<file> > <file>).",
+    "Another job overwrote a helper script in the shared $TMPDIR; helpers moved to this session's scratch folder. Commit subjects were checked.",
+    "Commit ca6bac11fd used -m, not a message file.",
+    "A test committed in this round that asserted the origin requirement was rewritten in e497651a9b to assert the narrowed rule."
+  ],
+  "follow_ups": [
+    "Wire the readers listed above.",
+    "Retire or update ResearchGovernanceAvailabilityService.",
+    "Write clauses for the approver binding and the school-effective proposer rule."
+  ],
+  "commits": [
+    "9e827c4e60", "9c06997da3", "4ea9b5b982", "b57de43cc8", "2624c9fcbe", "65f58c1ce3", "254527bf59", "6769844c98",
+    "7bc8a1edd2", "1b5a3c2dbc", "48d6102c9e", "65b14e4c5c", "ca6bac11fd", "79af1f19e0", "e497651a9b", "326b03e012",
+    "087eb0337c", "plus the commit that carries this final report"
+  ],
+  "LESSONS": [
+    "another job overwrote my helper in the shared $TMPDIR | moved to the session scratch folder | rules point scratch files at the shared $TMPDIR | rules change needed: per-job folder | mutate.py changed size between two calls",
+    "prettier with a module glob rewrote 45 clean specs | committed content written back | committed specs are not all prettier-formatted | pass changed files only | git status showed only my files afterwards",
+    "a reader change would have revoked owner-recorded grants, and the narrowed rule left them unendable | readers honour endings only; decide() ends an out-of-ledger row | writers were looked for only in application code (research-capability.helper.ts:8-9) | university-governance-readers.spec.ts and university-out-of-ledger-ending.spec.ts | 3 and 7 failing before, all pass after"
+  ]
+}

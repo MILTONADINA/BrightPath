@@ -23,6 +23,10 @@ describe('EmailSenderService (BPB-API-REPLAY email effect boundary)', () => {
   let boundary: { reserve: jest.Mock; initiate: jest.Mock };
   const ORIGINAL_ENV = { ...process.env };
 
+  beforeEach(() => {
+    process.env.MAIL_FROM = 'sender@example.test';
+  });
+
   const build = async (withBoundary = true): Promise<EmailSenderService> => {
     prisma = {
       broadcast_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -54,22 +58,20 @@ describe('EmailSenderService (BPB-API-REPLAY email effect boundary)', () => {
   });
 
   describe('from address', () => {
-    it('uses MAIL_FROM, then EMAIL_FROM, then a fixed default', async () => {
+    it('uses MAIL_FROM, then EMAIL_FROM, with no built-in sender', async () => {
       process.env.MAIL_FROM = 'a@x.test';
       expect((await build()).defaultFrom).toBe('a@x.test');
       delete process.env.MAIL_FROM;
       process.env.EMAIL_FROM = 'b@x.test';
       expect((await build()).defaultFrom).toBe('b@x.test');
       delete process.env.EMAIL_FROM;
-      expect((await build()).defaultFrom).toBe(
-        'BrightPath <noreply@brightpath.app>',
-      );
+      expect((await build()).defaultFrom).toBe('');
     });
   });
 
   describe('sendEmail with an effect context (the only initiating path)', () => {
     it('reserves first, then initiates through the boundary with the default from', async () => {
-      delete process.env.MAIL_FROM;
+      process.env.MAIL_FROM = 'sender@example.test';
       delete process.env.EMAIL_FROM;
       const sender = await build();
       const result = await sender.sendEmail(
@@ -91,7 +93,7 @@ describe('EmailSenderService (BPB-API-REPLAY email effect boundary)', () => {
         effect.scope,
         'effect-1',
         expect.objectContaining({
-          from: 'BrightPath <noreply@brightpath.app>',
+          from: 'sender@example.test',
           to: 'p@x.test',
         }),
       );

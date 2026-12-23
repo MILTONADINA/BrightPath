@@ -19,10 +19,13 @@ import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export { BFF_WEB_SESSION_RUNTIME } from './bff-web-session.token';
 
-/** Owner-supplied attempt windows (not configured by bff-config). */
-const LOGIN_ATTEMPT_MS = 60_000;
-const REFRESH_ATTEMPT_MS = 30_000;
-const PROVIDER_TIMEOUT_MS = 10_000;
+/** Required policy projection; never substitute a compiled attempt window. */
+function requiredDuration(env: Env, name: string, multiplier = 1): number {
+  const raw = env[name]?.trim();
+  const value = raw && /^[1-9]\d*$/.test(raw) ? Number(raw) * multiplier : NaN;
+  if (!Number.isSafeInteger(value)) throw new BffConfigError([name]);
+  return value;
+}
 
 export interface BffWebSessionRuntime {
   readonly policy: BffHttpPolicy;
@@ -58,19 +61,33 @@ export function createBffWebSessionRuntime(
     throw new BffConfigError(['BFF_WEB_SESSION_ENABLED']);
   }
   const lifetime = config.lifetime;
+  const loginAttemptMs = requiredDuration(
+    env,
+    'BFF_LOGIN_ATTEMPT_SECONDS',
+    1000,
+  );
+  const refreshAttemptMs = requiredDuration(
+    env,
+    'BFF_REFRESH_ATTEMPT_SECONDS',
+    1000,
+  );
+  const providerTimeoutMs = requiredDuration(env, 'BFF_PROVIDER_TIMEOUT_MS');
   // Feature 42 FR-013: refuse boot when any limit is longer than the
   // approved OPS-KEYS-001 policy (shortening is always allowed).
   const drift = compareBffSessionPolicy({
     idleMs: lifetime.idleSeconds * 1000,
     absoluteMs: lifetime.absoluteSeconds * 1000,
-    loginAttemptMs: LOGIN_ATTEMPT_MS,
-    refreshAttemptMs: REFRESH_ATTEMPT_MS,
-    providerTimeoutMs: PROVIDER_TIMEOUT_MS,
+    loginAttemptMs,
+    refreshAttemptMs,
+    providerTimeoutMs,
   });
   if (drift.length > 0) {
     const names: Record<string, string> = {
       idleMs: 'BFF_IDLE_TIMEOUT_SECONDS',
       absoluteMs: 'BFF_ABSOLUTE_TIMEOUT_SECONDS',
+      loginAttemptMs: 'BFF_LOGIN_ATTEMPT_SECONDS',
+      refreshAttemptMs: 'BFF_REFRESH_ATTEMPT_SECONDS',
+      providerTimeoutMs: 'BFF_PROVIDER_TIMEOUT_MS',
     };
     throw new BffConfigError(
       drift.map((d) => names[d.field] ?? 'BFF_WEB_SESSION_ENABLED'),
@@ -100,7 +117,7 @@ export function createBffWebSessionRuntime(
       new BffProviderExchange(
         env.SUPABASE_URL ?? '',
         env.SUPABASE_ANON_KEY ?? '',
-        PROVIDER_TIMEOUT_MS,
+        providerTimeoutMs,
         providerInternalTransport(env),
       ),
   );
@@ -130,8 +147,8 @@ export function createBffWebSessionRuntime(
     {
       idleMs,
       absoluteMs: lifetime.absoluteSeconds * 1000,
-      loginAttemptMs: LOGIN_ATTEMPT_MS,
-      refreshAttemptMs: REFRESH_ATTEMPT_MS,
+      loginAttemptMs,
+      refreshAttemptMs,
     },
   );
   const subjectReference = BffSubjectReference.fromEnv(env);

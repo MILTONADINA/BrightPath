@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -38,6 +39,7 @@ describe('FR-001 / FR-002 / US-77.1 research authority status (UniversityResearc
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_panel_members: { findFirst: jest.fn() },
     research_proposal_versions: { findMany: jest.fn() },
     research_ethics_approvals: { findMany: jest.fn() },

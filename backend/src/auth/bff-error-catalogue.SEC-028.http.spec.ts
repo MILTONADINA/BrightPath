@@ -1,3 +1,15 @@
+let configurationEnv: NodeJS.ProcessEnv;
+beforeEach(() => {
+  configurationEnv = { ...process.env };
+  Object.assign(process.env, {
+    TRUST_PROXY_HOPS: '0',
+    API_PUBLIC_URL: 'https://api.example.test',
+  });
+});
+afterEach(() => {
+  process.env = configurationEnv;
+});
+
 /**
  * SEC-028 / BP-ERROR-CONTRACT-001 / feature 25 FR-002, SEC-ERR-AC-001.
  * HTTP regressions preserve refusal and validation while requiring registration.

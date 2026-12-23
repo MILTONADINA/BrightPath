@@ -1,0 +1,35 @@
+diff --git a/backend/src/approver-grants/named-approver-check.helper.ts b/backend/src/approver-grants/named-approver-check.helper.ts
+--- a/backend/src/approver-grants/named-approver-check.helper.ts
++++ b/backend/src/approver-grants/named-approver-check.helper.ts
+@@ -94,16 +94,21 @@ export function namedApproverRefused(
+   family: string,
+ ): never {
+   new Logger('NamedApprover').warn(`approval denied: ${code}`);
+-  throw new ForbiddenException({
+-    code,
+-    message:
+-      code === 'APPROVER_NOT_NAMED_YET'
+-        ? 'No approver named yet'
+-        : 'Named approver required',
+-    ...(code === 'APPROVER_NOT_NAMED_YET'
+-      ? { next_action: 'invite_and_name_approver', family }
+-      : {}),
+-  });
++  if (code !== 'APPROVER_NOT_NAMED_YET')
++    throw new ForbiddenException({ code, message: 'Named approver required' });
++  const next_action = 'invite_and_name_approver';
++  throw Object.assign(
++    new ForbiddenException({
++      code,
++      message:
++        'No approver named yet. Invite a person and name them as an approver.',
++      next_action,
++      family,
++      // The error filter passes details only for a proven no-effect refusal.
++      details: { family, next_action },
++    }),
++    { provenNoEffect: true as const },
++  );
+ }
+
+ export async function requireSchoolNamedApprover(

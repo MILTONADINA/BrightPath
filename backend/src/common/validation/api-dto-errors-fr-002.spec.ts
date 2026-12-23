@@ -51,7 +51,8 @@ describe('FR-002 the shared bootstrap installs the strict pipe', () => {
 
   it('BP-BLUEPRINT-0387-001 FR-002 configureApp registers exactly one BrightPathValidationPipe with whitelist, forbidNonWhitelisted and transform on', async () => {
     process.env = { ...ORIGINAL_ENV, NODE_ENV: 'production' };
-    delete process.env.TRUST_PROXY_HOPS;
+    process.env.TRUST_PROXY_HOPS = '1';
+    process.env.API_PUBLIC_URL = 'https://api.example.test';
     delete process.env.SWAGGER_EXPORT;
     const moduleRef = await Test.createTestingModule({}).compile();
     const app = moduleRef.createNestApplication();

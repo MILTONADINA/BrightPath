@@ -31,9 +31,16 @@ import { machineRouteIntake } from './common/machine-route-intake.helper';
 // Keeping both entries identical avoids drift in security headers, CORS,
 // validation, and the global prefix between the two deployment shapes.
 
-const SWAGGER_PROD_SERVER =
-  process.env.API_PUBLIC_URL?.replace(/\/+$/, '') ||
-  'https://brightpath-backend-delta.vercel.app';
+export function resolveSwaggerServer(): string {
+  const value = process.env.API_PUBLIC_URL?.trim();
+  if (!value) throw new Error('API_PUBLIC_URL_NOT_CONFIGURED');
+  try {
+    if (new URL(value).protocol !== 'https:') throw new Error();
+  } catch {
+    throw new Error('API_PUBLIC_URL_INVALID');
+  }
+  return value.replace(/\/+$/, '');
+}
 
 /** Apply every global pipe/interceptor/middleware to a created Nest app. */
 export function configureApp(
@@ -46,7 +53,7 @@ export function configureApp(
   app.useGlobalInterceptors(new LoggingInterceptor());
 
   // Behind a proxy (Vercel, or Cloudflare Tunnel + Caddy when self-hosted), trust
-  // exactly the configured number of X-Forwarded-For hops (default 1) so req.ip
+  // exactly the configured number of X-Forwarded-For hops so req.ip
   // is the real client IP. Without this the rate limiter (ThrottlerGuard) and
   // request logging key on the proxy IP, so every client shares one bucket —
   // making per-IP limits either useless or accidentally global. A malformed
@@ -250,8 +257,7 @@ function maybeSetupSwagger(
       },
       BFF_SESSION_SECURITY,
     )
-    .addServer('http://localhost:3000', 'Local development')
-    .addServer(SWAGGER_PROD_SERVER, 'Production')
+    .addServer(resolveSwaggerServer(), 'Deployment')
     .build();
 
   const document = createBrightPathOpenApiDocument(app, swaggerConfig);

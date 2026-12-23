@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { randomUUID } from 'node:crypto';
 
@@ -79,6 +80,7 @@ function table(rows: Row[]) {
 export function fakeResearchPrisma() {
   const db = {
     research_projects: table([]),
+    ...governedResearchFixture(),
     research_capability_grants: table([]),
     research_data_grants: table([]),
     user_roles: table([]),

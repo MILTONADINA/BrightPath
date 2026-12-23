@@ -66,7 +66,8 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
     const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
     const tampered = result.lines.map((l) =>
-      l.kind === 'TAX' && l.employeeId === 'emp-1'
+      l.kind === 'TAX' &&
+      l.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? { ...l, amount: '100.01' }
         : l,
     );
@@ -81,8 +82,16 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
       mode: MODE,
     });
     expect(mismatches).toEqual([
-      { employeeId: 'emp-1', kind: 'TAX', ruleId: 'tax-1' },
-      { employeeId: 'emp-1', kind: 'NET', ruleId: null },
+      {
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
+        kind: 'TAX',
+        ruleId: 'tax-1',
+      },
+      {
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
+        kind: 'NET',
+        ruleId: null,
+      },
     ]);
   });
 
@@ -111,7 +120,7 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
         code: 'payroll.input_invalid',
         issues: [
           expect.objectContaining({
-            path: 'emp-1.base',
+            path: 'e1111111-1111-4111-8111-111111111111.base',
             reason: 'MALFORMED',
           }),
         ],
@@ -193,8 +202,16 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
         mode: MODE,
       }),
     ).toEqual([
-      { employeeId: 'emp-1', kind: 'TAX', ruleId: 'tax-boundary' },
-      { employeeId: 'emp-1', kind: 'NET', ruleId: null },
+      {
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
+        kind: 'TAX',
+        ruleId: 'tax-boundary',
+      },
+      {
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
+        kind: 'NET',
+        ruleId: null,
+      },
     ]);
   });
 });

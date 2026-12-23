@@ -36,7 +36,7 @@ const sandbox = () => ({
 const OTHER = '00000000-0000-4000-8000-000000000099';
 const DENIED = { code: ErrorCode.OPERATION_NOT_PERMITTED };
 
-describe('FR-023 NOT_PROVEN (in-memory fixture and in-process lease expiry only; real PostgreSQL and separate-process worker-death evidence not run, see fr-023-gate-recheck.spec.ts) BP-COMMS-PROVIDER-CHANNEL-001 BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 reference acceptance', () => {
+describe('FR-023 (in-memory fixture and in-process lease expiry; real PostgreSQL and process death are proved by comm-outbox-worker-death.postgres.integration.spec.ts) BP-COMMS-PROVIDER-CHANNEL-001 BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 reference acceptance', () => {
   it('keeps reference-dispatch queue payloads content-free and resolves accepted content for sending', async () => {
     const f = await referenceFixture();
     await f.service.accept(TENANT, ACTOR, REQUEST);

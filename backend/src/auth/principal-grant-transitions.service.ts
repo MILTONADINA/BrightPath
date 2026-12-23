@@ -21,6 +21,9 @@ import {
   authorizeOnGrantFor,
   transitionInput,
 } from './principal-grant-authorize.helper';
+import { canonicalActor } from './canonical-ids.helper';
+import { assertReinstatementDuties } from './principal-grant-transitions.service-duty.helper';
+import { refusingNominations } from './principal-grant-transitions.service-nomination.helper';
 
 const toDate = (value?: string | null) => (value ? new Date(value) : null);
 
@@ -45,7 +48,11 @@ export class PrincipalGrantTransitionsService {
     now: Date,
   ): Promise<GrantRecord> {
     const deps = { grants: this.grants, logger: this.logger };
-    return authorizeOnGrantFor(deps, store, actor, grantId, action, now);
+    return refusingNominations(
+      () => authorizeOnGrantFor(deps, store, actor, grantId, action, now),
+      () => store.findGrant(actor.tenantId, grantId),
+      this.logger,
+    );
   }
 
   private input(
@@ -89,10 +96,11 @@ export class PrincipalGrantTransitionsService {
   }
 
   async reinstate(
-    actor: PrincipalActor,
+    caller: PrincipalActor,
     grantId: string,
     dto: PrincipalCapabilitiesReinstateGrantDto,
   ) {
+    const actor = canonicalActor(caller);
     if (actor.impersonated)
       refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
     const digest = requestDigest({ grantId, ...dto, action: 'reinstate' });
@@ -131,6 +139,8 @@ export class PrincipalGrantTransitionsService {
           'Your own access changed; reload and retry',
         );
       }
+      await s.lockPerson(actor.tenantId, grant.principal_id);
+      await assertReinstatementDuties(s, grant, now);
       return applyReinstatement(
         s,
         this.input(actor, grant, dto, digest, now),
@@ -140,10 +150,11 @@ export class PrincipalGrantTransitionsService {
   }
 
   async narrow(
-    actor: PrincipalActor,
+    caller: PrincipalActor,
     grantId: string,
     dto: PrincipalCapabilitiesNarrowGrantDto,
   ) {
+    const actor = canonicalActor(caller);
     const digest = requestDigest({ grantId, ...dto, action: 'narrow' });
     return this.grants.store().transaction(async (s) => {
       const replay = await replayTransition(

@@ -36,7 +36,9 @@ function withEmp1(patch: Record<string, unknown>) {
   return {
     ...dto,
     members: dto.members.map((m) =>
-      m.employeeId === 'emp-1' ? { ...m, ...patch } : m,
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
+        ? { ...m, ...patch }
+        : m,
     ),
   };
 }
@@ -110,12 +112,13 @@ describe('feature 29 requirement rows FR-010..FR-016', () => {
     expect(check(calc.result.lines)).toEqual([]);
     // An injected float-rounding defect is detected by the oracle.
     const tampered = calc.result.lines.map((l) =>
-      l.kind === 'TAX' && l.employeeId === 'emp-1'
+      l.kind === 'TAX' &&
+      l.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? { ...l, amount: '100.01' }
         : l,
     );
     expect(check(tampered)).toContainEqual({
-      employeeId: 'emp-1',
+      employeeId: 'e1111111-1111-4111-8111-111111111111',
       kind: 'TAX',
       ruleId: 'tax-1',
     });
@@ -172,7 +175,9 @@ describe('feature 29 requirement rows FR-010..FR-016', () => {
     );
     expect(
       signed.calc.result.lines.find(
-        (l) => l.sourceRef === 'member:emp-1:adj:adj-1',
+        (l) =>
+          l.sourceRef ===
+          'member:e1111111-1111-4111-8111-111111111111:adj:adj-1',
       ),
     ).toMatchObject({ kind: 'EARNING', amount: '-50.00', currency: 'ZAR' });
 
@@ -190,7 +195,12 @@ describe('feature 29 requirement rows FR-010..FR-016', () => {
       }
       expect(body).toMatchObject({
         code: 'payroll.input_invalid',
-        issues: [{ path: 'emp-1.base', reason: 'NEGATIVE_PROHIBITED' }],
+        issues: [
+          {
+            path: 'e1111111-1111-4111-8111-111111111111.base',
+            reason: 'NEGATIVE_PROHIBITED',
+          },
+        ],
       });
       expect(g.db.__tables.payroll_calculations).toEqual([]);
     } finally {
@@ -216,7 +226,7 @@ describe('feature 29 requirement rows FR-010..FR-016', () => {
       issues: [
         {
           code: 'payroll.input_invalid',
-          path: 'emp-1.adjustments.usd-bonus',
+          path: 'e1111111-1111-4111-8111-111111111111.adjustments.usd-bonus',
           reason: 'CURRENCY_MISMATCH',
         },
       ],
@@ -236,7 +246,12 @@ describe('feature 29 requirement rows FR-010..FR-016', () => {
         missing = (e as { getResponse: () => unknown }).getResponse();
       }
       expect(missing).toMatchObject({
-        issues: [{ path: 'emp-1.base', reason: 'MISSING' }],
+        issues: [
+          {
+            path: 'e1111111-1111-4111-8111-111111111111.base',
+            reason: 'MISSING',
+          },
+        ],
       });
       expect(g.db.__tables.payroll_lines).toEqual([]);
     } finally {

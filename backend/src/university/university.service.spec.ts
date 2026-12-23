@@ -972,7 +972,7 @@ describe('UniversityService', () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(20);
       mockPrismaService.university_courses.count.mockResolvedValue(100);
 
-      const result = await service.getVCStats(TENANT);
+      const result = await service.getVCStats(TENANT, null);
 
       expect(result.students).toBe(500);
       expect(result.staff).toBe(50);

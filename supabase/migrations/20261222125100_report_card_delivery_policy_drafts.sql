@@ -1,5 +1,8 @@
 -- J169 / A2; feature 31 FR-045. The server-held draft that names who prepared a
 -- delivery policy. New table only: nothing stored is moved, rewritten or deleted.
+-- Forward recovery: additive. To withdraw the feature, stop its writers and keep
+-- the table: saved drafts are history and are not dropped. A defect is corrected
+-- by a later migration, never by editing this one.
 BEGIN;
 CREATE TABLE public.report_card_delivery_policy_drafts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

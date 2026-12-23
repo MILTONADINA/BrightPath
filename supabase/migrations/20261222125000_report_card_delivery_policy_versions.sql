@@ -1,5 +1,8 @@
 -- J169 / A1-A4; feature 31 FR-031. New immutable policy versions only.
 -- No stored record is moved, rewritten or deleted. No retention period is chosen.
+-- Forward recovery: additive. To withdraw the feature, stop its writers and keep
+-- the table: published versions are history and are not dropped. A defect is
+-- corrected by a later migration, never by editing this one.
 BEGIN;
 CREATE TABLE public.report_card_delivery_policy_versions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

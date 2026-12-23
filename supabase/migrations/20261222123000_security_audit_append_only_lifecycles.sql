@@ -2,7 +2,9 @@
 -- security_round_assignment_revocations: tenant/school transactional history.
 -- operation_evidence_publications: tenant/school collector provenance for the
 -- existing OPERATION_EVIDENCE control-plane links (opaque references only).
--- Review declarations and restore notes are owned by the migration owner lane.
+-- Forward recovery: additive. To withdraw the feature, stop its writers and
+-- keep both tables: their rows are append-only history and are not dropped. A
+-- defect is corrected by a later migration, never by editing this one.
 BEGIN;
 
 CREATE TABLE public.security_round_assignment_revocations (

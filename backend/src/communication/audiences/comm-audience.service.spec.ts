@@ -505,3 +505,51 @@ describe('AC5 and AC6 audience reads', () => {
     ).rejects.toThrow('COMM_AUDIENCE_DRAFT_NOT_FOUND');
   });
 });
+
+/**
+ * Feature 53 FR-004: `organization_id` of the draft, publish and list requests
+ * is a school selector, never authority. It is checked against the principal.
+ */
+describe('FR-004 the audience school named in a request is checked', () => {
+  const sibling = { organization_id: IDS.otherSchool };
+
+  it('draft: refuses another tenant school and a sibling school, writing nothing', async () => {
+    const w = await world();
+    w.rows.user_roles[0].organization_id = null;
+    await expect(w.drafts.draft(DRAFTER, draftDto(sibling))).rejects.toThrow(
+      'COMM_CAPABILITY_NOT_GRANTED',
+    );
+    w.rows.organizations[0].tenant_id = IDS.otherTenant;
+    await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
+      'COMM_SCHOOL_NOT_AVAILABLE',
+    );
+    expect(w.rows.comm_audience_drafts).toHaveLength(0);
+  });
+
+  it('publish: refuses another tenant school and a sibling school, writing nothing', async () => {
+    const w = await world();
+    const draft = await w.drafts.draft(DRAFTER, draftDto());
+    await expect(
+      w.publisher.publish(APPROVER, draft.id, publishDto(2, sibling)),
+    ).rejects.toThrow('COMM_APPROVER_REQUIRED_INVITE_AND_NAME');
+    w.rows.organizations[0].tenant_id = IDS.otherTenant;
+    await expect(
+      w.publisher.publish(APPROVER, draft.id, publishDto(3)),
+    ).rejects.toThrow('COMM_SCHOOL_NOT_AVAILABLE');
+    expect(w.rows.comm_dispatch_audiences).toHaveLength(0);
+  });
+
+  it('lists: refuses another tenant school and a sibling school', async () => {
+    const w = await world();
+    for (const list of [
+      () => w.reads.listDrafts(APPROVER, sibling),
+      () => w.reads.listPublished(APPROVER, sibling),
+    ]) {
+      await expect(list()).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
+    }
+    w.rows.organizations[0].tenant_id = IDS.otherTenant;
+    await expect(
+      w.reads.listDrafts(APPROVER, { organization_id: IDS.school }),
+    ).rejects.toThrow('COMM_SCHOOL_NOT_AVAILABLE');
+  });
+});

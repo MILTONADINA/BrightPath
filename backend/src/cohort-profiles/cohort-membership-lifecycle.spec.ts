@@ -266,6 +266,45 @@ describe('FR-011 writes and lists', () => {
   });
 });
 
+/**
+ * Feature 53 FR-004: `tenant_id` names the subject of a control-plane record. It
+ * is honoured only for a person named at platform scope; a name held anywhere
+ * else opens no tenant, neither their own nor another.
+ */
+describe('FR-004 the tenant named in a membership request is checked', () => {
+  it('refuses a person with no platform name for every tenant, before any read', async () => {
+    const asked: string[] = [];
+    const namedElsewhere = (scope: string) => {
+      asked.push(scope);
+      return Promise.resolve(scope !== 'platform');
+    };
+    const { prisma, service } = harness({
+      ...named,
+      isNamedDrafter: namedElsewhere,
+      isNamedApprover: namedElsewhere,
+    });
+    const denied = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
+    for (const tenant_id of [TENANT, DRAFT]) {
+      await expect(
+        service.draft(DRAFTER, Object.assign({}, draftDto, { tenant_id })),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        service.publish(APPROVER, DRAFT, { ...publishDto, tenant_id }),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        service.listDrafts(APPROVER, { tenant_id }),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        service.listVersions(APPROVER, { tenant_id }),
+      ).rejects.toMatchObject(denied);
+    }
+    expect(new Set(asked)).toEqual(new Set(['platform']));
+    expect(prisma.cohort_membership_drafts.findFirst).not.toHaveBeenCalled();
+    expect(prisma.cohort_membership_drafts.findMany).not.toHaveBeenCalled();
+    expect(prisma.cohort_membership_versions.findMany).not.toHaveBeenCalled();
+  });
+});
+
 describe('FR-011 replays', () => {
   it('returns the committed row of a replayed draft and publication', async () => {
     const { prisma, service } = harness();

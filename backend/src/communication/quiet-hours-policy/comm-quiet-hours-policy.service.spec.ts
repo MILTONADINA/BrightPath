@@ -359,3 +359,50 @@ describe('AC5 and AC6 quiet-hours reads', () => {
     ).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
   });
 });
+
+/**
+ * Feature 53 FR-004: `organization_id` of the draft, sign and list requests is
+ * a school selector, never authority. It is checked against the principal.
+ */
+describe('FR-004 the quiet-hours school named in a request is checked', () => {
+  const sibling = { organization_id: IDS.otherSchool };
+
+  it('draft: refuses another tenant school and a sibling school, writing nothing', async () => {
+    const w = await world();
+    await expect(w.drafts.draft(DRAFTER, draftDto(sibling))).rejects.toThrow(
+      'COMM_CAPABILITY_NOT_GRANTED',
+    );
+    w.rows.organizations[0].tenant_id = IDS.otherTenant;
+    await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
+      'COMM_SCHOOL_NOT_AVAILABLE',
+    );
+    expect(w.rows.comm_quiet_hours_policy_drafts).toHaveLength(0);
+  });
+
+  it('sign: refuses another tenant school and a sibling school, writing nothing', async () => {
+    const w = await world();
+    const draft = await w.drafts.draft(DRAFTER, draftDto());
+    await expect(
+      w.signer.sign(APPROVER, draft.id, signDto(2, sibling)),
+    ).rejects.toThrow('COMM_APPROVER_REQUIRED_INVITE_AND_NAME');
+    w.rows.organizations[0].tenant_id = IDS.otherTenant;
+    await expect(w.signer.sign(APPROVER, draft.id, signDto(3))).rejects.toThrow(
+      'COMM_SCHOOL_NOT_AVAILABLE',
+    );
+    expect(w.rows.comm_quiet_hours_policies).toHaveLength(0);
+  });
+
+  it('lists: refuses another tenant school and a sibling school', async () => {
+    const w = await world();
+    for (const list of [
+      () => w.reads.listDrafts(APPROVER, sibling),
+      () => w.reads.listSigned(APPROVER, sibling),
+    ]) {
+      await expect(list()).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
+    }
+    w.rows.organizations[0].tenant_id = IDS.otherTenant;
+    await expect(
+      w.reads.listSigned(APPROVER, { organization_id: IDS.school }),
+    ).rejects.toThrow('COMM_SCHOOL_NOT_AVAILABLE');
+  });
+});

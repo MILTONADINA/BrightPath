@@ -146,6 +146,20 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
+  {
+    id: 'profile.locale.evidence_submit',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'operations.signal_inventory.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'release.manifest.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */

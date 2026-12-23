@@ -10,6 +10,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import {
   localeEvidenceDraft,
@@ -51,7 +52,7 @@ export class OperatorDraftsController {
   @ApiOperation({
     summary: 'Submit locale evidence for another operator to admit',
   })
-  @ApiResponse({ status: 201, type: CohortProfilesOperatorDraftView })
+  @ProjectedResponse(CohortProfilesOperatorDraftView, { created: true })
   async submitLocaleEvidence(
     @Req() req: IdentityRequest,
     @Param() params: CohortProfilesLocaleParamDto,
@@ -72,7 +73,7 @@ export class OperatorDraftsController {
   @ApiOperation({
     summary: 'Draft a signal inventory for another operator to approve',
   })
-  @ApiResponse({ status: 201, type: CohortProfilesOperatorDraftView })
+  @ProjectedResponse(CohortProfilesOperatorDraftView, { created: true })
   async draftSignalInventory(
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesApproveSignalInventoryDto,
@@ -92,7 +93,7 @@ export class OperatorDraftsController {
   @ApiOperation({
     summary: 'Draft a release manifest for another operator to admit',
   })
-  @ApiResponse({ status: 201, type: CohortProfilesOperatorDraftView })
+  @ProjectedResponse(CohortProfilesOperatorDraftView, { created: true })
   async draftManifest(
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesDraftManifestDto,

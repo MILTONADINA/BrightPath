@@ -144,6 +144,8 @@ describe('tenant state controllers', () => {
   it('LifecycleTimelineController pages with defaults and requires the read grant', async () => {
     const a = authority();
     const s = svc('page');
+    // FR-060: the owner view reads the page's items.
+    s.page.mockResolvedValue({ items: [], next_cursor: null });
     const c = new LifecycleTimelineController(a as never, s as never);
     await c.list(TENANT, {} as any, req);
     expect(a.assertGranted).toHaveBeenCalledWith(

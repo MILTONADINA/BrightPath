@@ -21,7 +21,7 @@
       "id": 3,
       "question": "Can the apply script be made to run WITHOUT a valid owner signature?",
       "result": "YES, past the signature gate and into step 3 (finding F3)",
-      "detail": "Refused as they should be: unsigned commit, stranger key, edited bound bytes, edited receipt, signed REJECT (packet tests 8-13); forged allowed-signers holding a stranger key, owner plus stranger, or two keys on one line; no flag; a dirty tree after a valid signature (stops at step 2, state unchanged). Accepted and wrong: a PGP-armoured commit made by a fake gpg.program, with --allowed-signers holding only the owner's public key."
+      "detail": "Refused as they should be: unsigned commit, stranger key, edited bound bytes, edited receipt, signed REJECT (packet tests 8-13); forged allowed-signers holding a stranger key, owner plus stranger, or two keys on one line; no flag; a dirty tree after a valid signature (stops at step 2, state unchanged). Accepted and wrong: a PGP-armoured commit made by a fake gpg.program, with --allowed-signers holding only the owner's public key. By the brief's list: unsigned commit refused; another key refused; forged allowed-signers path refused; dirty tree refused at step 2; environment overrides: the verifier and signing module drop GIT_* variables (read), git and python3 still resolve from PATH (follow-up; the packet's own late-failure test shims them), and git config is honoured for gpg.program (F3)."
     },
     {
       "id": 4,
@@ -33,7 +33,7 @@
       "id": 5,
       "question": "Does nothing in the packet let a test or gate pass as if the cells were closed?",
       "result": "PASS",
-      "detail": "Register and code table stay PENDING on the branch; rebind.patch is not applied. The sign-owner-receipt.test.mjs relaxation (exit 2 accepted for ROW17 show only) still checks ROW17 pins. After an apply, the k14 freshness gate (scripts/ci-local-gates.sh:1998) re-runs the verifier without --allowed-signers, which accepts an SSH signature only."
+      "detail": "Register and code table stay PENDING on the branch; rebind.patch is not applied. The sign-owner-receipt.test.mjs relaxation (exit 2 accepted for ROW17 show only) still checks ROW17 pins. After an apply, the k14 freshness gate (scripts/ci-local-gates.sh:1998) re-runs the verifier without --allowed-signers, which accepts an SSH signature only. The k14 gate statement rests on reading rebind.patch (reconcile.py OWNER_VERIFIERS) and the gate line; the freshness test itself was neither read nor run."
     },
     {
       "id": 6,
@@ -64,9 +64,10 @@
       "severity": "must fix",
       "title": "The row 17 gate accepts a commit the owner never signed when --allowed-signers is given",
       "where": "verify-owner-commit.py:119 -> scripts/owner-cells-accept.py owner_signed -> scripts/sign-adr007-amendment-4.py:182 verified_commit",
-      "evidence": "git picks the signature format from the commit's armour, not from -c gpg.format=ssh. A commit carrying a PGP armour block is checked by gpg.program from git config, which may be any script that prints GOODSIG status lines and the expected 'Good \"git\" signature for owner with ED25519 key <fingerprint>' line. With --allowed-signers the SSH-only embedded_signer step is skipped, so the gate printed OWNER ACCEPT VERIFIED (exit 0). The apply script then passed steps 1 and 2 and applied rebind.patch in step 3; in the throwaway repository it stopped at a missing later file and restored. In a full tree reconcile.py --write calls the verifier without the flag, which refuses (read from the code, not run), so no lasting forged state follows. This falsifies SPEC.md AC5 'refuses before any write unless the owner's signed commit verifies'. Fingerprint and public key are public; no private key is needed.",
+      "evidence": "git picks the signature format from the commit's armour, not from -c gpg.format=ssh. A commit carrying a PGP armour block is checked by gpg.program from git config, which may be any script that prints GOODSIG status lines and the expected 'Good \"git\" signature for owner with ED25519 key <fingerprint>' line. With --allowed-signers the SSH-only embedded_signer step is skipped, so the gate printed OWNER ACCEPT VERIFIED (exit 0). The apply script then passed steps 1 and 2 and applied rebind.patch in step 3; in the throwaway repository it stopped at a missing later file and restored. In a full tree reconcile.py --write calls the verifier without the flag, which refuses (read from the code, not run), so no lasting forged state follows. This falsifies SPEC.md AC5 'refuses before any write unless the owner's signed commit verifies'. Fingerprint and public key are public; no private key is needed. Step 2 passed in the throwaway repository only with the 1033ef052 commit lookup stood in by a git shim (that commit does not exist there).",
       "reproduce": "Row 17 fixture (scripts/owner-cells-row17-fixture.mjs): set git config gpg.program to a fake that answers --verify with NEWSIG, GOODSIG, VALIDSIG status lines and the Good line, commit the three files with -c gpg.format=openpgp -S, run verify-owner-commit.py gate --allowed-signers <fixture owner public key>.",
-      "fix": "In verify-owner-commit.py require the SSH armour whatever the flags: call BASE.embedded_signer(commit, temporary_directory) before BASE.owner_signed. Tried in a throwaway copy: the forged commit is then refused. Add an AC5 test for it."
+      "fix": "In verify-owner-commit.py require the SSH armour whatever the flags: call BASE.embedded_signer(commit, temporary_directory) before BASE.owner_signed. Tried in a throwaway copy: the forged commit is then refused. Add an AC5 test for it.",
+      "precondition": "Write access to the git config (gpg.program) where the apply runs, plus --allowed-signers. Still must-fix: the tool pins ssh-keygen against git config on purpose, and a PGP armour walks round that pin."
     },
     {
       "id": "F4",
@@ -104,5 +105,5 @@
     "No type check: the branch changes no TypeScript package.",
     "The six-point bar and the admitting case do not apply: the packet has no route, screen or grant."
   ],
-  "method": "Read-only. Probes ran in throwaway repositories with the spec fixture's throwaway keys and in scratch clones; no owner key read, no passphrase, no MCP call. openssh-client installed and the clone unshallowed in the container."
+  "method": "Read-only. Probes ran in throwaway repositories with the spec fixture's throwaway keys and in scratch clones; no owner key read, no passphrase, no MCP call. openssh-client installed and the clone unshallowed in the container. Beyond the two spec tests, backend jest was run only on a scratch merge with dev, to judge AC6 (dependents rebound) on the current head: the apply script's step 6 suites, ADM-1, and the other specs naming subject operations. The F2 control had both patches reversed, with the four files written by the pin refresh, task catalogue and vendoring steps still modified."
 }

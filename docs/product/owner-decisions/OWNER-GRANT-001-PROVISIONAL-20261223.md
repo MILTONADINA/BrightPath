@@ -747,6 +747,19 @@ grant outside its school; a wildcard; a self-grant.
 | `release.manifest.read` | feature 30 FR-043 as amended (not yet on dev); feature 36 for the SaaS rows | no school grant: platform operator authority only | - | - |
 | `release.cohort.read` | feature 30 FR-043 as amended (not yet on dev); feature 36 for the SaaS rows | no school grant: platform operator authority only | - | - |
 
+### finance-governance (finance governance routes, unmerged (J175, J196))
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `finance.governance.fund_policy.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund_policy.publish` |
+| `finance.governance.fund_policy.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund_policy.draft` |
+| `finance.governance.provider_policy.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider_policy.publish` |
+| `finance.governance.provider_policy.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider_policy.draft` |
+| `finance.governance.fund.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund.publish` |
+| `finance.governance.fund.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund.draft` |
+| `finance.governance.provider.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider.publish` |
+| `finance.governance.provider.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider.draft` |
+
 ## 4. Bindings that are not capability grants
 
 | Binding | Served by |

@@ -1,0 +1,108 @@
+{
+  "verdict": "FIX",
+  "head": "861eb029043b25be1aa3c7ea8b05c3113c22ae62",
+  "base_branch": "feature/q-wave-c2-boarding-hr-20261223",
+  "base_note": "The base branch still points at the pinned head. origin/dev has moved on to db162397a7 (4 files; none under supabase/migrations or backend/src/approver-grants, boarding or staff). The pinned head was judged.",
+  "criteria": [
+    {
+      "criterion": "1. Tenant AND school predicate on every query of the six routes",
+      "result": "HOLDS",
+      "evidence": "Read: welfare and placement services lines 45-160 (lock, dormitory FOR UPDATE, staff, intent, prior, ending, overlap, create, audit); hr-staff-assignments.service.ts:43-181; hr-staff-assignment-target.helper.ts:38-113; assignment-history.service.ts:31-100 (school by id and tenant, rows and nested endings by tenant and organization_id); nominations() at approver-grants-read.helper.ts:104-148. Person-level reads (profile, person duty lock, tenant-wide duties) are tenant scoped by design; subjects has no organization_id and is reached through a school-scoped class.",
+      "mutation": "Removed the organization_id filter from nominations() (approver-grants-read.helper.ts:127), the filter commit 60a05dae names. Ran G3.3.first-half-operations.spec.ts with -t boarding.welfare_assignments.decide: 1 failed, siblingSchool expected '403 effects=0', received 'ADMIT effects=1'. Restored byte for byte, git status --porcelain empty, the row passed again. The other five rows were not mutated here."
+    },
+    {
+      "criterion": "2. Earliest ending wins",
+      "result": "HOLDS for authority, extension and concurrency; an authorised revocation can still be refused (F1)",
+      "evidence": "Endings are written only inside append() after requireAssignmentApprover (self refused, school-named approver) in the writing transaction: welfare and placement services :65 and :113, HR service :66 and :115. anon and authenticated have no grant on the endings tables. A later ending cannot extend access: live means no ending at or before now (assignment-lifecycle.helper.ts:112-118), a REVOKE needs every existing ending to be later than the new one and a CORRECT needs none (:105-109). Two writes at once: the school advisory transaction lock decides (lockApproverSchool, role-grant-rules.helper.ts:126-136; taken at welfare and placement :50, HR :48), then FOR UPDATE on the dormitory or employment, READ COMMITTED. No unique constraint or exclusion constraint decides it; the endings index is not unique."
+    },
+    {
+      "criterion": "3. History is append-only",
+      "result": "HOLDS",
+      "evidence": "Endings: BEFORE UPDATE OR DELETE and BEFORE TRUNCATE triggers in all three migrations. Governed assignment rows (intent_id not null): immutable triggers; TRUNCATE refused on the three parent tables. The three services only create. Rows that predate the slice (intent_id null) stay mutable by design."
+    },
+    {
+      "criterion": "4. RLS, tenant_id, migration order",
+      "result": "HOLDS",
+      "evidence": "Three new tables have tenant_id NOT NULL with a tenants FK, organization_id NOT NULL, a composite (tenant_id, organization_id, assignment_id) FK, RLS enabled, deny-all policy and REVOKE ALL from anon and authenticated. Versions 20261223220800, 220900, 221000 follow 20261223121000 and are after 20261223210000; bp_hr_append_only_guard comes from 20261110124427. Edits to four older migrations are comment lines only. assignment-approver runner: whole-chain replay, 743 migrations, zero failures."
+    },
+    {
+      "criterion": "5. Six catalogue entries",
+      "result": "HOLDS",
+      "evidence": "release-catalogue.entries.ts waveC2Entries(): TENANT_SCHOOL_RESOURCE, TENANT_RECORD, decide ZERO_OR_ONE with INTENT_ID, history effect NONE and idempotency NONE; listed, not admitted. The history handler performs no write (assignment-history.service.ts:26-118)."
+    },
+    {
+      "criterion": "6. Duty entries (three two-actor, three single-actor)",
+      "result": "HOLDS with a gap: no spec line found for the single-actor three",
+      "evidence": "Two-actor: ASSIGNMENT_SELF_APPROVAL_REFUSED (assignment-approver.port.ts:67-80), proved by the runner and the ownAssignment tenancy rows. Single-actor: the three history reads. No line in features/ found by searching for 'assignment history' and 'named approver' names these reads. They rest on the census definition (separation-of-duty.census.spec.ts:16-18, the duty text names no second actor) and on the reads having no effect."
+    },
+    {
+      "criterion": "7. No shrink-only list grew",
+      "result": "HOLDS",
+      "evidence": "The diff from 8dfddb4a adds rows to the TWO_ACTOR and SINGLE_ACTOR classification lists (every catalogue entry must be in one), to coverage rows and to measured counts. FINDINGS, the timetable lists and DENY_ONLY_BINDINGS are unchanged; no baseline file changed."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "area": "permission: revocation refused",
+      "title": "After the assigned person is offboarded, no product route can end their boarding assignment",
+      "where": [
+        "backend/src/boarding/boarding-welfare-assignments.service.ts:58-64",
+        "backend/src/boarding/boarding-placement-assignments.service.ts:58-64",
+        "backend/src/staff/hr-staff-assignments.service.ts:61-65",
+        "backend/src/staff/staff-offboarding-exit-report.helper.ts:109-204"
+      ],
+      "what": "Every action, REVOKE included, first requires a staff row with deleted_at null and answers 404 without one. Offboarding stamps deleted_at and removes roles but writes no assignment ending. staff.user_id is unique (20260117000000_baseline.sql:9823), and no path that clears deleted_at or creates a second row for the same user was found, so the refusal does not lapse. The row stays live: the capability readers test the assignment only (boarding-welfare-capability.helper.ts:40-48, boarding-placement-capability.helper.ts:29-39, boarding-placement-list.helper.ts:74-104), not the staff row.",
+      "effect": "Access is cut at offboarding because the roles in the actor's scope are deleted. The welfare or placement grant is latent: if the same account later holds a role at that school that the route admits, the old grant applies again with no new decision, and the named approver still cannot revoke it. A role that survives offboarding (for example a tenant-wide one that a school-scoped actor does not delete) would keep it usable; whether authorizeOffboarding permits that case was not traced.",
+      "how_found": "Reading the code; not executed (no probe tests under the owner order).",
+      "suggested_repair": "For REVOKE, take the subject from the prior assignment row and do not require a live staff row (keep the tenant, school, dormitory or employment, self-refusal and approver checks). Keep the live-staff requirement for ISSUE and CORRECT. Decide separately whether offboarding and scheduled exit should append endings.",
+      "spec": "features/feature-30-principal-capabilities.md FR-013 and FR-017 (exit fences and revokes access)."
+    }
+  ],
+  "known_seen": [
+    "Seen: a REVOKE ends only the named prior_id row, so a replacement scheduled by a correction stays and starts on its date (welfare service :94-126, same shape in placement and HR).",
+    "Seen: the employment view selects assignments without endings (employment-relationships-read.service.ts:52-66).",
+    "Gate [93] wire contract F15, gate [72] FR-008 six JSON columns and the regenerated artefacts were not run or checked."
+  ],
+  "six_points": {
+    "J122_welfare": { "holds": [1, 2], "not_shown": [3, 4, 5, 6] },
+    "J123_placement": { "holds": [1, 2], "not_shown": [3, 4, 5, 6] },
+    "J164_staff": { "holds": [1, 2], "not_shown": [3, 4, 5, 6] },
+    "note": "3 and 5: no portal screen or entry in this slice. 4: the routes test seeds the issuer's school_administrator grant directly and names approvers through ApproverGrantsService, not the HTTP naming route. 6: dormitory, staff, employment and department rows are seeded by SQL in the routes test."
+  },
+  "follow_ups": [
+    "The G3.3 assignment rows seed their targets at the attempted school (G3.3.assignment-rows.spec-helper.ts:114-137), so from reading they would not catch a dropped school predicate on a route's own query; they guard the nomination's school.",
+    "Dormitory delete counts bed_allocations and dormitory_assignments only (boarding-room-delete.helper.ts:30-48). With a governed assignment and none of those, the cascade should hit the immutable trigger and surface as an unhandled error. By reading.",
+    "Boarding decision CHECK lacks coalesce, so a missing JSON key passes (20261223220800 and 220900); the HR migration has coalesce.",
+    "Liveness uses the application clock (assignment-lifecycle.helper.ts:112), not the database clock.",
+    "effective_from may be in the past for ISSUE, CORRECT and REVOKE, so history can date access before the decision.",
+    "hr-staff-assignments.module.ts comment still says employment.assignments is not on the closed family list; it is."
+  ],
+  "spec_tests": [
+    { "file": "src/boarding/assignment-routes.repo-contract.test.ts", "last_line": "Tests: 12 passed, 12 total" },
+    { "file": "src/boarding/assignment-approver.repo-contract.test.ts", "last_line": "Tests: 1 passed, 1 total" },
+    { "file": "src/boarding/assignment-http.spec.ts", "last_line": "Tests: 101 passed, 101 total" },
+    { "file": "src/boarding/boarding-assignments.binding.spec.ts", "last_line": "Tests: 36 passed, 36 total" },
+    { "file": "src/boarding/boarding-assignments.module.spec.ts", "last_line": "Tests: 1 passed, 1 total" },
+    { "file": "src/boarding/boarding-welfare-assignments.service.spec.ts", "last_line": "Tests: 23 passed, 23 total" },
+    { "file": "src/boarding/boarding-placement-assignments.service.spec.ts", "last_line": "Tests: 23 passed, 23 total" },
+    { "file": "src/staff/hr-staff-assignments.service.spec.ts", "last_line": "Tests: 20 passed, 20 total" },
+    { "file": "src/boarding/boarding-placement-capability.spec.ts", "last_line": "Tests: 5 passed, 5 total" },
+    { "file": "src/boarding/boarding-welfare-event.helper.spec.ts", "last_line": "Tests: 10 passed, 10 total" },
+    { "file": "src/common/tenancy/G3.3.first-half-operations.spec.ts", "last_line": "Tests: 190 passed, 190 total" },
+    { "file": "src/common/tenancy/G3.3.catalogue-scope-census.spec.ts", "last_line": "Tests: 10 passed, 10 total" },
+    { "file": "src/common/separation-of-duty.census.spec.ts", "last_line": "Tests: 6 passed, 6 total" },
+    { "file": "src/common/guards/release-operation-disabled.census.G5.5.spec.ts", "last_line": "Tests: 6 passed, 6 total" },
+    { "file": "src/release-catalogue/release-catalogue-fr-007.spec.ts", "last_line": "Tests: 6 passed, 6 total" }
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8348 backend files, 1715 findMany calls, zero unbounded",
+    "god_files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "F1 was not reproduced by a test.",
+    "No type check: no product file is changed on this branch.",
+    "Gates [72] and [93], regenerated artefacts, Docker and browser sections were not run."
+  ]
+}

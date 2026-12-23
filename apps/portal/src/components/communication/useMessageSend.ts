@@ -50,5 +50,8 @@ export function useMessageSend() {
     return false;
   };
 
-  return { sendMessage, smsAccess, whatsappAccess };
+  // The composer shows this in place of a channel that cannot send.
+  const sendUnavailable: string | null = "Neither SMS nor WhatsApp can be sent from here.";
+
+  return { sendMessage, smsAccess, whatsappAccess, sendUnavailable };
 }

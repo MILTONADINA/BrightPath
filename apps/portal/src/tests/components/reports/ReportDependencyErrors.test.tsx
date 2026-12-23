@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 
 const { queryStates, academicHooks, generateBulkReportCards } = vi.hoisted(() => {
   const state = () => ({
@@ -206,30 +206,45 @@ describe('reachable report dependency states', () => {
     expect(queryStates['class-performance'].refetch).toHaveBeenCalledTimes(1);
   });
 
+  // Feature 52 FR-020: the Bulk tab offers no export, so it has no selector
+  // state of its own: it says the export is not available, whatever the reads.
+  function expectBulkNotAvailable(view: ReturnType<typeof render>) {
+    expect(view.getByRole('alert').textContent).toContain('Bulk report card export is not available here.');
+    expect(view.queryByRole('combobox')).toBeNull();
+    expect(view.queryByRole('button')).toBeNull();
+    expect(generateBulkReportCards).not.toHaveBeenCalled();
+  }
+
   it.each([
     ['class selector', 'classes', 'Class sections unavailable'],
     ['term selector', 'terms', 'Terms unavailable'],
-  ] as const)('shows and retries the Bulk tab %s outage', (_label, key, title) => {
+  ] as const)('says the Bulk tab is not available, not a %s outage', (_label, key, title) => {
     fail(academicHooks[key], `${key} outage`);
     const view = render(<BulkReportGenerator />);
 
-    expect(view.getByRole('alert').textContent).toContain(title);
-    expect(view.getByRole('button', { name: /Generate All Report Cards/ })).toBeDisabled();
-    fireEvent.click(view.getByRole('button', { name: 'Retry' }));
-    expect(academicHooks[key].refetch).toHaveBeenCalledTimes(1);
+    expectBulkNotAvailable(view);
+    expect(view.queryByText(title)).toBeNull();
+    expect(academicHooks[key].refetch).not.toHaveBeenCalled();
   });
 
   it.each([
     ['Financial', () => render(<FinancialReportCard />), queryStates['financial-report-terms'], 'No academic terms are available for financial reports.'],
     ['Attendance', () => render(<AttendanceReportCard />), queryStates['class-sections'], 'No class sections are available for attendance reports.'],
     ['Class', () => render(<ClassReportCard />), queryStates['class-sections'], 'No class sections are available for class reports.'],
-    ['Bulk', () => render(<BulkReportGenerator />), academicHooks.classes, 'No class sections are available for bulk reports.'],
   ] as const)('preserves the %s tab verified-empty selector state', (_label, mount, state, message) => {
     succeed(state, []);
     const view = mount();
 
     expect(view.queryByRole('alert')).toBeNull();
     expect(view.getByRole('status').textContent).toContain(message);
+  });
+
+  it('claims no verified-empty class list on the Bulk tab', () => {
+    succeed(academicHooks.classes, []);
+    const view = render(<BulkReportGenerator />);
+
+    expectBulkNotAvailable(view);
+    expect(view.queryByText('No class sections are available for bulk reports.')).toBeNull();
   });
 
   it('preserves successful report data and enabled actions in every tab', () => {
@@ -270,28 +285,14 @@ describe('reachable report dependency states', () => {
     classReport.unmount();
 
     const bulk = render(<BulkReportGenerator />);
-    const bulkSelects = bulk.getAllByRole('combobox');
-    choose(bulkSelects[0], 'class-tagged');
-    choose(bulkSelects[1], 'term-tagged');
-    expect(bulk.getByRole('button', { name: /Generate All Report Cards/ })).not.toBeDisabled();
+    expectBulkNotAvailable(bulk);
   });
 
-  it('passes the visible bulk section selections into generation', async () => {
-    generateBulkReportCards.mockResolvedValue(undefined);
+  it('offers no bulk section selections and never calls generation', () => {
     const view = render(<BulkReportGenerator />);
-    const selects = view.getAllByRole('combobox');
-    choose(selects[0], 'class-tagged');
-    choose(selects[1], 'term-tagged');
-    fireEvent.click(view.getByLabelText('Grades and Performance'));
-    fireEvent.click(view.getByLabelText('Teacher Comments'));
-    fireEvent.click(view.getByRole('button', { name: /Generate All Report Cards/ }));
 
-    await waitFor(() => {
-      expect(generateBulkReportCards).toHaveBeenCalledWith(
-        'class-tagged',
-        'term-tagged',
-        { grades: false, attendance: true, comments: false }
-      );
-    });
+    expect(view.queryByLabelText('Grades and Performance')).toBeNull();
+    expect(view.queryByLabelText('Teacher Comments')).toBeNull();
+    expectBulkNotAvailable(view);
   });
 });

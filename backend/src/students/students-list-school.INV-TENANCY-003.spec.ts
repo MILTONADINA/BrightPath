@@ -139,7 +139,10 @@ describe('INV-TENANCY-003 GET /students for one named school', () => {
       });
     await expect(check(SCHOOL_A)).resolves.toEqual([]);
     await expect(check('school-a')).resolves.toMatchObject([
-      { property: 'organization_id', constraints: { isUuid: expect.any(String) } },
+      {
+        property: 'organization_id',
+        constraints: { isUuid: expect.any(String) },
+      },
     ]);
   });
 });

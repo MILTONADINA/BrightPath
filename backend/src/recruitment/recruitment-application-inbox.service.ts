@@ -15,6 +15,7 @@ import {
   scopedRequisitionWhere,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 interface InboxPolicy {
   version_no: number;
@@ -110,7 +111,7 @@ export class RecruitmentApplicationInboxService {
       },
       orderBy: [{ submitted_at: 'asc' }, { id: 'asc' }],
       take: limit + 1,
-      ...(query.after ? { cursor: { id: query.after }, skip: 1 } : {}),
+      ...callerCursorArgs(query.after),
     });
     const policyRow = await publishedPolicyOf(
       this.prisma,

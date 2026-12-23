@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 29,
-      "random": 515,
+      "random": 514,
       "signature": 17,
       "webcrypto": 49
     },
@@ -12070,10 +12070,9 @@
           "category": "random",
           "operation": "uuid-v4",
           "algorithm": "UUIDV4",
-          "count": 2,
+          "count": 1,
           "lines": [
-            55,
-            96
+            37
           ]
         }
       ],
@@ -12233,8 +12232,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            125,
-            129
+            129,
+            130
           ]
         }
       ],

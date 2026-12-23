@@ -295,14 +295,14 @@ void main() {
       expect(run.queue.all.single.status, SyncStatus.conflicted);
     });
 
-    test('clinic visit: the refused version is captured and applied once',
+    test('security round: the refused version is captured and applied once',
         () async {
       final server = FakeSyncServer();
       final visit = {'id': 'visit-1', 'student_id': 's-1', 'complaint': 'a'};
       final t0 = server.write('visit-1', visit);
       final t1 = server.write('visit-1', {...visit, 'complaint': 'b'});
       final queue = await makeQueue([
-        _op('clinic_visits', {
+        _op('security_rounds', {
           ...visit,
           'complaint': 'mine',
           '_base_updated_at': t0,
@@ -317,7 +317,7 @@ void main() {
       expect(server.sent.last.containsKey('_client_intent'), isFalse);
       expect(server.effects, 1);
       expect(server.rows['visit-1']!.fields['complaint'], 'mine');
-      // A clinic create is held until the read model shows it, never resent.
+      // A round create is held until the read model shows it, never resent.
       expect(queue.all.single.status, SyncStatus.committed);
     });
 

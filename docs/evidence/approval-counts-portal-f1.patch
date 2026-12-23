@@ -1,0 +1,107 @@
+diff --git a/apps/portal/src/hooks/usePrincipalDashboard.ts b/apps/portal/src/hooks/usePrincipalDashboard.ts
+index 6329afc6..c9a8b0e0 100644
+--- a/apps/portal/src/hooks/usePrincipalDashboard.ts
++++ b/apps/portal/src/hooks/usePrincipalDashboard.ts
+@@ -100,11 +100,17 @@ export function usePrincipalDashboard() {
+   const feeCollectionRate = feeStats
+     ? (exactMoneyRatioPercent(feeStats.totalCollected, feeStats.totalInvoiced) ?? 0)
+     : 0;
+-  const pendingCount = approvalsError
+-    ? null
+-    : (pendingApprovals?.assessments ?? 0) +
+-      (pendingApprovals?.expenses ?? 0) +
+-      (pendingApprovals?.leaveRequests ?? 0);
++  // DLP-3a / INV-TRUTH-001: a null section was not counted. A sum that is
++  // missing a section is not the total, so no total (and no "All clear") exists.
++  const sections = [
++    pendingApprovals?.assessments,
++    pendingApprovals?.expenses,
++    pendingApprovals?.leaveRequests,
++  ];
++  const pendingCount =
++    !approvalsError && sections.every((count): count is number => typeof count === 'number')
++      ? sections.reduce((total, count) => total + count, 0)
++      : null;
+ 
+   return {
+     isLoading,
+diff --git a/apps/portal/src/lib/api/principal-portal/dashboard.ts b/apps/portal/src/lib/api/principal-portal/dashboard.ts
+index 15f4ceea..18f33361 100644
+--- a/apps/portal/src/lib/api/principal-portal/dashboard.ts
++++ b/apps/portal/src/lib/api/principal-portal/dashboard.ts
+@@ -42,12 +42,12 @@ export interface OverdueFees {
+ export const principalPortalService = {
+   async getPendingApprovals(
+     schoolId: string
+-  ): Promise<{ assessments: number; expenses: number; leaveRequests: number }> {
++  ): Promise<{ assessments: number; expenses: number | null; leaveRequests: number | null }> {
+     try {
+       const { data } = await backendApi.get<{
+         assessments: number;
+-        expenses: number;
+-        leaveRequests: number;
++        expenses: number | null;
++        leaveRequests: number | null;
+       }>(`/principal/approvals/counts`, { params: { schoolId } });
+       return data;
+     } catch {
+diff --git a/apps/portal/src/lib/api/principal.ts b/apps/portal/src/lib/api/principal.ts
+index 78680a53..c555e2c4 100644
+--- a/apps/portal/src/lib/api/principal.ts
++++ b/apps/portal/src/lib/api/principal.ts
+@@ -13,8 +13,10 @@ import { backendApi } from './backendApi';
+ 
+ export interface PendingApprovals {
+   assessments: number;
+-  expenses: number;
+-  leaveRequests: number;
++  /** null: not counted for this caller. Never show it as zero. */
++  expenses: number | null;
++  /** null: no named leave reader. Never show it as zero. */
++  leaveRequests: number | null;
+ }
+ 
+ export interface RecentCommunication {
+diff --git a/apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts b/apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts
+index 2227153a..b69cda71 100644
+--- a/apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts
++++ b/apps/portal/src/tests/hooks/usePrincipalDashboard.test.ts
+@@ -1,5 +1,5 @@
+ import { beforeEach, describe, it, expect, vi } from 'vitest';
+-import { renderHook, waitFor } from '@testing-library/react';
++import { act, renderHook, waitFor } from '@testing-library/react';
+ import React from 'react';
+ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+ 
+@@ -184,6 +184,31 @@ describe('usePrincipalDashboard', () => {
+     expect(result.current.pendingCount).toBeNull();
+   });
+ 
++  it.each([
++    ['every counted figure is zero', { assessments: 0, expenses: null, leaveRequests: null }],
++    ['a counted figure is not zero', { assessments: 4, expenses: 2, leaveRequests: null }],
++  ])('reports no total when a section was not counted and %s', async (_label, counts) => {
++    principalService.getPendingApprovals.mockResolvedValue(counts);
++    const client = new QueryClient();
++    const settled = ({ children }: { children: React.ReactNode }) =>
++      React.createElement(QueryClientProvider, { client }, children);
++
++    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper: settled });
++
++    // null is also the pending value, so assert only after the answer is rendered.
++    await waitFor(() =>
++      expect(client.getQueriesData({ queryKey: ['pending-approvals'] })[0]?.[1]).toEqual(counts),
++    );
++    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
++    expect(result.current.pendingCount).toBeNull();
++  });
++
++  it('totals the three sections when every one was counted', async () => {
++    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
++
++    await waitFor(() => expect(result.current.pendingCount).toBe(6));
++  });
++
+   it('exposes alert and overdue-fee failures while preserving successful empty communications and events', async () => {
+     const alertOutage = new Error('alerts unavailable');
+     const feeOutage = new Error('overdue fees unavailable');

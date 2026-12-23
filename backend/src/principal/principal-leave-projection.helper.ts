@@ -6,16 +6,21 @@ import {
   WORK_LEAVE_CAPABILITIES,
   type WorkLeaveGrantPort,
 } from '../common/capabilities/work-and-leave.capabilities';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrincipalApprovalScope } from './principal-approval-scope.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
-/** J097 / A2: leave read authority comes from the governed grant, not a title. */
-export async function requirePrincipalLeaveScope(
+/**
+ * J097 / A2: leave read authority comes from the governed grant, not a title.
+ * `scope` is null when the caller has none (DLP-3). The tenant it was resolved
+ * for is still returned, so DLP-4 can compare it. Grant-source failures throw.
+ */
+export async function resolvePrincipalLeaveAuthority(
   prisma: PrismaService,
   grants: WorkLeaveGrantPort,
   userId: string,
-): Promise<PrincipalApprovalScope> {
+): Promise<{ tenantId: string | null; scope: ActorOrganizationScope | null }> {
   const tenantId = userId ? await resolveProfileTenantId(prisma, userId) : null;
   const scope = tenantId
     ? await grants.scopeFor(
@@ -24,15 +29,28 @@ export async function requirePrincipalLeaveScope(
         WORK_LEAVE_CAPABILITIES.LEAVE_READ,
       )
     : null;
-  if (
-    !tenantId ||
-    !scope ||
-    (!scope.tenantWide && !scope.organizationIds.length)
-  ) {
+  if (!scope || (!scope.tenantWide && !scope.organizationIds.length)) {
     Logger.warn(
       'Leave dashboard read denied: capability unavailable',
       'PrincipalLeaveProjection',
     );
+    return { tenantId, scope: null };
+  }
+  return { tenantId, scope };
+}
+
+/** The leave-only reads: missing authority refuses the whole request. */
+export async function requirePrincipalLeaveScope(
+  prisma: PrismaService,
+  grants: WorkLeaveGrantPort,
+  userId: string,
+): Promise<PrincipalApprovalScope> {
+  const { tenantId, scope } = await resolvePrincipalLeaveAuthority(
+    prisma,
+    grants,
+    userId,
+  );
+  if (!tenantId || !scope) {
     throw new ForbiddenException({
       code: 'WORK_LEAVE.CAPABILITY.NOT_GRANTED',
       message:

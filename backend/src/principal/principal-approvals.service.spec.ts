@@ -59,8 +59,10 @@ describe('PrincipalApprovalsService', () => {
   });
 
   describe('assessmentsCount', () => {
-    it('returns 0 when tenant is empty', async () => {
-      expect(await service.assessmentsCount('')).toEqual({ count: 0 });
+    it('refuses an empty tenant instead of answering an uncounted zero', async () => {
+      await expect(service.assessmentsCount('')).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(mockPrisma.assessments.count).not.toHaveBeenCalled();
     });
 
@@ -78,8 +80,11 @@ describe('PrincipalApprovalsService', () => {
   });
 
   describe('expensesCount', () => {
-    it('returns 0 when tenant is empty', async () => {
-      await expect(service.expensesCount('')).resolves.toEqual({ count: 0 });
+    it('refuses an empty tenant instead of answering an uncounted zero', async () => {
+      await expect(service.expensesCount('')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('counts the real tenant-scoped applied expense table', async () => {
@@ -96,8 +101,10 @@ describe('PrincipalApprovalsService', () => {
   });
 
   describe('leaveRequestsCount', () => {
-    it('returns 0 when tenant is empty', async () => {
-      expect(await service.leaveRequestsCount('')).toEqual({ count: 0 });
+    it('refuses an empty tenant instead of answering an uncounted zero', async () => {
+      await expect(service.leaveRequestsCount('')).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(mockPrisma.leave_requests.count).not.toHaveBeenCalled();
     });
 
@@ -116,12 +123,11 @@ describe('PrincipalApprovalsService', () => {
   });
 
   describe('counts', () => {
-    it('returns zeros when tenant is empty', async () => {
-      expect(await service.counts('')).toEqual({
-        assessments: 0,
-        expenses: 0,
-        leaveRequests: 0,
-      });
+    it('refuses an empty tenant instead of answering three uncounted zeros', async () => {
+      await expect(service.counts('')).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.assessments.count).not.toHaveBeenCalled();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+      expect(mockPrisma.leave_requests.count).not.toHaveBeenCalled();
     });
 
     it('aggregates assessment, expense and leave counts', async () => {
@@ -176,7 +182,7 @@ describe('PrincipalApprovalsService', () => {
 
       await expect(service.countsForUser('principal-a-tag')).resolves.toEqual({
         assessments: 2,
-        expenses: 0,
+        expenses: null,
         leaveRequests: 3,
       });
       expect(mockPrisma.assessments.count).toHaveBeenCalledWith({

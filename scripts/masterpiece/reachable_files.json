@@ -6954,6 +6954,8 @@
 "backend/src/common/iso-currency.ts",
 "backend/src/common/joined-transaction.helper.ts",
 "backend/src/common/jsonb-merge.util.ts",
+"backend/src/common/keyset-cursor-scope.helper.ts",
+"backend/src/common/keyset-cursor-state.helper.ts",
 "backend/src/common/keyset-pagination.helper.ts",
 "backend/src/common/linear-tag-strip.helper.ts",
 "backend/src/common/lock-live-student.helper.ts",

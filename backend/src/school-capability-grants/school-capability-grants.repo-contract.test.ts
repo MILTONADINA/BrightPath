@@ -1019,15 +1019,6 @@ describe('FR-084 drafting and approving one record are two people', () => {
     'a named approver is refused %s (family %s)',
     async (capability, family) => {
       const w = await asAdmin();
-      // Naming asks for a role row at the school.
-      await prisma.user_roles.create({
-        data: {
-          tenant_id: w.tenantId,
-          organization_id: w.a,
-          user_id: w.staff,
-          role: 'teacher',
-        },
-      });
       // Named through the naming service itself, as an administrator does.
       await new ApproverGrantsLifecycle(prisma).issue(
         {

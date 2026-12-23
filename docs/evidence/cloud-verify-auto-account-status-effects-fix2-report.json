@@ -2,13 +2,13 @@
   "verdict": "ACCEPT",
   "head": "8ce9897de7d52a2a908ca7820ce8223ba015fbf6",
   "point": "No cross-tenant read selects the response of the account status change.",
-  "summary": "The point holds. reachesElsewhere is gone and nothing replaces it: the shipped custody source returns false without touching the database. Each application read on the applied and routed paths is either filtered to the caller's tenant, keyed on the actor's own platform authority, or a row lock whose result is discarded. No invariant, gate, baseline, allowlist, generated file or migration changed. The three spec test files pass, the backend type check exits 0 and both check scripts pass.",
+  "summary": "The point holds. reachesElsewhere is gone and nothing replaces it: the shipped custody source returns false without touching the database. Each application read made before the status write is either filtered to the caller's tenant, keyed on the actor's own platform authority, or a row lock whose result is discarded. One database read across tenants can still refuse the write: the provisioning custody fence trigger on profiles. It does not block: INV-TENANCY-001 itself requires that deny-only fence of every profile writer, this repair does not change it, and the status write reaches it only once a custody source answers true, which none bound does. No invariant, gate, baseline, allowlist, generated file or migration changed. The three spec test files pass, the backend type check exits 0 and both check scripts pass.",
   "reads_judged": [
     "identity-account-status-transition.helper.ts: profiles.findFirst (id + tenant_id) and the replay audit_logs.findFirst (tenant_id).",
     "identity-account-status-check.helper.ts (routed refusal): profiles.findFirst (id + tenant_id), then the tenant-scoped actor and subject reads; no custody source is consulted and nothing is written.",
     "identity-account-status-authority.helper.ts: actor role rows and canonical school grants (tenant_id + actor); subject user_roles and access_grants (tenant_id on both branches); organizations page, successor profiles and school-admin grants (tenant_id); both owner reads (tenant_id). auth.users FOR UPDATE has no tenant predicate; it is a lock on an id already proven in the caller's tenant and its result is not used.",
     "grantorAuthorized: the school branch carries tenant and school. The platform branch reads the ACTOR's own platform grant (tenant_id null), its revocation facts and the actor's own profile liveness. No row about the subject or another tenant is read there.",
-    "Effects (session revocation, trusted devices, provider revoke, authority bump, notice, audit) run only after the custody source says true; none of them feeds a field of the response."
+    "Effects run only after the custody source says true and the status is written; their results feed no field of the response. The notice read is filtered to the caller's tenant OR a null tenant, and only decides whether a notice is written."
   ],
   "criteria": [
     {
@@ -78,6 +78,10 @@
     "No mutants, probes or red-before-green reproduction (owner order 05:45, 12-23); the builder's failing lines were not re-run",
     "Only the three spec test files were run; other specs that import the changed service or module were not",
     "No full suite, gate sections, ESLint, semgrep or Docker verification",
-    "No real PostgreSQL server; nothing hosted or staging was contacted"
+    "No real PostgreSQL server; nothing hosted or staging was contacted",
+    "The bodies of the effect helpers revokeBffSessionsForScope, recordNativeSessionEnds, bumpGenerationRow, writeLifecycleAudit and enqueueInTransaction were not read; they run after the status write and only on a true custody answer"
+  ],
+  "rule_deviations": [
+    "Some steps chained several commands, and this report was edited with a python script."
   ]
 }

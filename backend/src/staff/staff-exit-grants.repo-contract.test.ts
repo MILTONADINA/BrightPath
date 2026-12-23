@@ -490,6 +490,24 @@ describe('FR-019 a staff exit ends the grants at the school left', () => {
     ).toBe(0);
   });
 
+  it('a preserved payslip grant survives the exit and keeps the identity', async () => {
+    const t = await tenant();
+    const a = await school(t);
+    const user = await person(t);
+    await role(user, a);
+    const payslip = await grant(user, a, {
+      role: null,
+      operations: ['payroll.payslip.read-own'],
+    });
+    const { transitionId } = await dueExit(user, a, await admin(t, null));
+
+    await fence(t, transitionId);
+
+    expect(await untouched(payslip)).toBe(true);
+    expect(await profile(user)).toMatchObject({ status: 'active' });
+    expect(ban).not.toHaveBeenCalled();
+  });
+
   it('a grant held only in the grant store elsewhere keeps the identity', async () => {
     const t = await tenant();
     const elsewhere = await school(await tenant());

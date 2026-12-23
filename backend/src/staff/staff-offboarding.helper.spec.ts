@@ -163,6 +163,18 @@ describe('offboardStaff', () => {
     expect(updateUserById).not.toHaveBeenCalled();
   });
 
+  it('refuses to report an exit done when the staff record names no school', async () => {
+    await expect(
+      offboardStaff(
+        prisma,
+        supabase,
+        { id: 'staff-1', user_id: 'user-1', organization_id: null },
+        't-1',
+      ),
+    ).rejects.toThrow('Cannot determine which school');
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
   it('deletes ONLY this tenant’s user_roles (a user may hold roles elsewhere)', async () => {
     await offboardStaff(
       prisma,

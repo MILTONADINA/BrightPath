@@ -22,6 +22,8 @@ Verbatim: "can you just focus on building and mergin. not doing any other sort o
 - A red you already hold is not passed on: fix its cause, rerun that one test. A problem outside your piece: one line in
   the report, and carry on.
 - A question you would stop on: take the safest default, mark it PROVISIONAL in the piece's spec file and list it under `owner_questions`. Never edit the register, the release profile or `docs/product/receipts`.
+- GRANT SOURCES (CTO): never write your own grant store and never bind a grant source to role labels. A test or a build that needs a grant
+  which the real wiring refuses stops there and reports the binding it lacks (module, provider token, file and line) as `missing_bindings`.
 - MIGRATIONS (CTO 07:1x): If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
 - Report short: head, the spec tests with their last lines, the two check lines, what is not done. No gate state is needed.
 

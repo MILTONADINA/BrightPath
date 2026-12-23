@@ -1,0 +1,186 @@
+import { applyCallerCursorScope } from './keyset-cursor-scope.helper';
+import {
+  callerCursor,
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from './keyset-pagination.helper';
+import { RecognitionAudiencePrismaStore } from '../analytics/recognition-audience-prisma.store';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  cursorNaming,
+  type FakeRow,
+  fakeTable,
+} from './testing/scoped-cursor-fake.spec-helper';
+
+const NOBODY = '99999999-9999-4999-8999-999999999999';
+
+function row(id: string, tenant: string, school: string, day: number): FakeRow {
+  return {
+    id,
+    tenant_id: tenant,
+    organization_id: school,
+    status: 'open',
+    deleted_at: null,
+    created_at: new Date(Date.UTC(2026, 0, day)),
+  };
+}
+
+function setup() {
+  const rows = [
+    row('a1', 'tenant-a', 'school-1', 9),
+    row('a2', 'tenant-a', 'school-1', 7),
+    row('a3', 'tenant-a', 'school-1', 5),
+    row('a4', 'tenant-a', 'school-1', 3),
+    row('b1', 'tenant-b', 'school-9', 6),
+    row('s2', 'tenant-a', 'school-2', 6),
+  ];
+  const items = fakeTable(rows);
+  const tx = { items };
+  const client = applyCallerCursorScope({
+    items,
+    $transaction: async (run: (inner: typeof tx) => Promise<unknown>) =>
+      run(tx),
+  });
+  return { rows, items, client };
+}
+
+const WHERE = {
+  tenant_id: 'tenant-a',
+  organization_id: { in: ['school-1'] },
+  deleted_at: null,
+  status: 'open',
+};
+
+type Client = ReturnType<typeof setup>['client'];
+
+async function list(client: Client, after?: string, limit = 2) {
+  const rows = await client.items.findMany({
+    where: WHERE,
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    ...createdAtCursorArgs(decodeCreatedAtCursor(after)),
+    take: limit + 1,
+  });
+  const page = toCursorPage(
+    rows as FakeRow[] & { created_at: Date }[],
+    limit,
+    4,
+  );
+  return { ids: page.data.map((r) => r.id), meta: page.meta };
+}
+
+describe('API-PAGE-AC-002: a caller cursor is resolved in the caller scope', () => {
+  it('answers another tenant row id exactly as an id that names no row', async () => {
+    const { client } = setup();
+    const foreign = await list(client, cursorNaming('b1'));
+    const nobody = await list(client, cursorNaming(NOBODY));
+    expect(foreign).toEqual(nobody);
+    expect(foreign.ids).toEqual([]);
+  });
+
+  it('answers a sibling school row id exactly as an id that names no row', async () => {
+    const { client } = setup();
+    expect(await list(client, cursorNaming('s2'))).toEqual(
+      await list(client, cursorNaming(NOBODY)),
+    );
+  });
+
+  it('keeps a soft-deleted foreign row indistinguishable from no row', async () => {
+    const { client, rows } = setup();
+    rows.find((r) => r.id === 'b1')!.deleted_at = new Date();
+    expect(await list(client, cursorNaming('b1'))).toEqual(
+      await list(client, cursorNaming(NOBODY)),
+    );
+  });
+
+  it('continues an in-scope traversal without skip or repeat', async () => {
+    const { client } = setup();
+    const first = await list(client);
+    const second = await list(client, first.meta.nextCursor!);
+    expect([...first.ids, ...second.ids]).toEqual(['a1', 'a2', 'a3', 'a4']);
+  });
+
+  it.each([
+    ['soft-deleted', { deleted_at: new Date() }],
+    ['moved to another status', { status: 'closed' }],
+  ])(
+    'still positions the next page when the cursor row is %s',
+    async (_name, change) => {
+      const { client, rows } = setup();
+      const first = await list(client);
+      Object.assign(
+        rows.find((r) => r.id === 'a3')!,
+        change,
+      );
+      const second = await list(client, first.meta.nextCursor!);
+      expect(second.ids).toEqual(['a4']);
+    },
+  );
+
+  it('does not look up a cursor the server built from a row it read', async () => {
+    const { client, items } = setup();
+    await client.items.findMany({
+      where: WHERE,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...createdAtCursorArgs({ id: 'a2' }),
+    });
+    await client.items.findMany({ where: WHERE });
+    expect(items.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('resolves the cursor in scope inside an interactive transaction', async () => {
+    const { client } = setup();
+    const rows = await client.$transaction(async (tx) =>
+      tx.items.findMany({
+        where: WHERE,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        ...createdAtCursorArgs(decodeCreatedAtCursor(cursorNaming('b1'))),
+      }),
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it('resolves a cursor id a caller supplied outside the createdAt codec', async () => {
+    const { client } = setup();
+    const rows = await client.items.findMany({
+      where: WHERE,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...createdAtCursorArgs(callerCursor('b1')),
+    });
+    expect(rows).toEqual([]);
+  });
+
+  it('resolves the forgeable recognition audience cursor in scope', async () => {
+    const awards = fakeTable(
+      [
+        row('a1', 'tenant-a', 'school-1', 9),
+        row('a2', 'tenant-a', 'school-1', 3),
+        row('a3', 'tenant-a', 'school-1', 1),
+        row('b1', 'tenant-b', 'school-9', 6),
+      ].map((r) => ({ ...r, student_id: 'learner', definition_id: 'def' })),
+    );
+    const client = applyCallerCursorScope({
+      recognition_awards: {
+        ...awards,
+        // The fake models flat filters only; drop the audience_history join.
+        findMany: (args: { where: Record<string, unknown> }) => {
+          const { audience_history: _join, ...where } = args.where;
+          return awards.findMany({ ...args, where });
+        },
+        findFirst: (args: { where: { AND: Record<string, unknown>[] } }) => {
+          const [{ audience_history: _join, ...where }, anchor] =
+            args.where.AND;
+          return awards.findFirst({ where: { AND: [where, anchor] } });
+        },
+      },
+      recognition_definitions: fakeTable([]),
+    });
+    const store = new RecognitionAudiencePrismaStore(
+      client as unknown as PrismaService,
+    );
+    const scope = { tenantId: 'tenant-a', organizationId: 'school-1' };
+    expect(
+      await store.listVisibleAwards(scope as never, 'learner', 5, 'b1'),
+    ).toEqual([]);
+  });
+});

@@ -73,6 +73,11 @@ export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
   }
 }
 
+/** A cursor position named by a caller outside the createdAt cursor codec. */
+export function callerCursor(id: string): CreatedAtCursor {
+  return { id };
+}
+
 export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
   cursor?: { id: string };
   skip?: number;

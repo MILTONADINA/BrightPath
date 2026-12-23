@@ -67,6 +67,8 @@ describe('FR-001 server-derived scope and explicit predicates', () => {
       TENANT,
       'a',
       'academic.level.read',
+      false,
+      'LOCALE_LEVEL_STRUCTURE_READ',
     );
     expect(req.organizationScope).toEqual({
       tenantWide: false,

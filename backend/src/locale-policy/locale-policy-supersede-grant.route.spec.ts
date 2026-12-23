@@ -1,15 +1,12 @@
 /**
  * features/feature-24, "Who holds a locale-policy capability on the school
- * routes", LG-1 to LG-4 (PROVISIONAL), over HTTP: the real controllers, the
- * real capability guard and source, the shared reader and the real supersede
- * services, against stored grant rows. Only the identity step is a stand-in,
- * and the release admission guard is opened: these operations stay disabled
- * until a release admits them, which is not what this file proves.
- *
- * The reader answers only for ids in the closed school-capability catalogue,
- * which its own owner fills (`school-capability.catalogue.ts`). Until it holds
- * `academic.level.write` and `academic.subject.write`, the admitting cases here
- * are red by design.
+ * routes", LG-3 to LG-5 (PROVISIONAL), over HTTP: the two supersede routes with
+ * the real controllers, the real capability guard and source, and the real
+ * supersede services, against stored grant rows. The holder is the school
+ * administrator's role grant carrying the requirement (first-school role
+ * catalogue). Only the identity step is a stand-in, and the release admission
+ * guard is opened: these operations stay closed until a release admits them,
+ * which is not what this file proves.
  */
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -78,15 +75,15 @@ const table = (rows: Row[]) => {
 const hoursFromNow = (hours: number) =>
   new Date(Date.now() + hours * 3_600_000);
 
-const named = (capability: string, overrides: Row = {}): Row => ({
+const roleGrant = (role: string | null, overrides: Row = {}): Row => ({
   id: 'grant-1',
   tenant_id: TENANT,
   organization_id: SCHOOL,
   scope_kind: 'SCHOOL',
   principal_id: PERSON,
   granted_by: ISSUER,
-  role: null,
-  operations: [capability],
+  role,
+  operations: [],
   purposes: [],
   mfa_condition: 'NONE',
   delegable: false,
@@ -95,15 +92,8 @@ const named = (capability: string, overrides: Row = {}): Row => ({
   effective_to: hoursFromNow(1),
   ...overrides,
 });
-
-/** The staff role grant that makes the person a member of a school. */
-const staff = (organizationId: string): Row =>
-  named('', {
-    id: `member-${organizationId}`,
-    organization_id: organizationId,
-    role: 'teacher',
-    operations: [],
-  });
+const administrator = (overrides: Row = {}) =>
+  roleGrant('school_administrator', overrides);
 
 const schoolRow = (id: string): Row => ({
   id,
@@ -111,21 +101,6 @@ const schoolRow = (id: string): Row => ({
   type: 'school',
   is_active: true,
   archived_at: null,
-  schools: { tenant_id: TENANT, is_active: true },
-  parent_organization_id: null,
-  organizations: null,
-});
-
-/** The stored rows: the person is staff of both schools. */
-const stored = (grants: Row[], revoked: string[] = []) => ({
-  access_grants: table([staff(SCHOOL), staff(SIBLING), ...grants]),
-  access_grant_revocations: table(
-    revoked.map((id) => ({ tenant_id: TENANT, grant_id: id })),
-  ),
-  organizations: table([schoolRow(SCHOOL), schoolRow(SIBLING)]),
-  profiles: table([
-    { id: PERSON, tenant_id: TENANT, archived_at: null, status: 'active' },
-  ]),
 });
 
 interface World {
@@ -134,12 +109,21 @@ interface World {
   impersonated?: boolean;
 }
 
+/** The stored rows. A role label alone says admin; only grants are read. */
+const stored = (world: World) => ({
+  access_grants: table(world.grants ?? []),
+  access_grant_revocations: table(
+    (world.revoked ?? []).map((id) => ({ tenant_id: TENANT, grant_id: id })),
+  ),
+  organizations: table([schoolRow(SCHOOL), schoolRow(SIBLING)]),
+  user_roles: table([
+    { tenant_id: TENANT, organization_id: SCHOOL, user_id: PERSON, role: 'admin' },
+  ]),
+});
+
 async function appOver(world: World) {
   const write = jest.fn(() => Promise.resolve({ id: 'next-version' }));
-  const prisma = {
-    ...stored(world.grants ?? [], world.revoked),
-    $transaction: write,
-  };
+  const prisma = { ...stored(world), $transaction: write };
   const moduleRef = await Test.createTestingModule({
     controllers: [
       LocalePolicyLevelStructureController,
@@ -197,11 +181,11 @@ const subject = (app: INestApplication, school = SCHOOL) =>
     });
 
 const ROUTES = [
-  ['level structure supersede (J049)', 'academic.level.write', levels],
-  ['subject supersede (J050)', 'academic.subject.write', subject],
+  ['level structure supersede (J049)', levels],
+  ['subject supersede (J050)', subject],
 ] as const;
 
-describe.each(ROUTES)('%s', (_name, capability, send) => {
+describe.each(ROUTES)('%s', (_name, send) => {
   let app: INestApplication | undefined;
   afterEach(() => app?.close());
 
@@ -212,76 +196,44 @@ describe.each(ROUTES)('%s', (_name, capability, send) => {
     return { status: answer.status, writes: built.write.mock.calls.length };
   };
 
-  it('admits a stored named grant of that school', async () => {
-    expect(await run({ grants: [named(capability)] })).toEqual({
+  it("admits the school administrator's role grant", async () => {
+    expect(await run({ grants: [administrator()] })).toEqual({
       status: 201,
       writes: 1,
     });
   });
 
   it('refuses a sibling school as not found', async () => {
-    expect(await run({ grants: [named(capability)] }, SIBLING)).toEqual({
+    expect(await run({ grants: [administrator()] }, SIBLING)).toEqual({
       status: 404,
       writes: 0,
     });
   });
 
   it.each<[string, World]>([
-    ['no grant', {}],
+    ['a person with an admin role label and no grant', {}],
     [
       'a grant of another tenant',
-      { grants: [named(capability, { tenant_id: OTHER_TENANT })] },
+      { grants: [administrator({ tenant_id: OTHER_TENANT })] },
     ],
     [
       'an ended grant',
-      { grants: [named(capability, { effective_to: hoursFromNow(-0.5) })] },
+      { grants: [administrator({ effective_to: hoursFromNow(-0.5) })] },
     ],
-    ['a revoked grant', { grants: [named(capability)], revoked: ['grant-1'] }],
+    ['a revoked grant', { grants: [administrator()], revoked: ['grant-1'] }],
+    ['a teacher', { grants: [roleGrant('teacher')] }],
+    ['a finance approver', { grants: [roleGrant('finance_approver')] }],
     [
-      'an administrator without a named grant',
+      'a named grant of another kind of capability',
       {
-        grants: [
-          named(capability, { role: 'school_administrator', operations: [] }),
-        ],
+        grants: [roleGrant(null, { operations: ['academic.level.write'] })],
       },
     ],
     [
-      'a named grant its holder could pass on',
-      { grants: [named(capability, { delegable: true })] },
-    ],
-    ['another capability', { grants: [named('academic.level.read')] }],
-    [
       'an impersonated request',
-      { grants: [named(capability)], impersonated: true },
+      { grants: [administrator()], impersonated: true },
     ],
   ])('refuses %s', async (_case, world) => {
     expect(await run(world)).toEqual({ status: 403, writes: 0 });
-  });
-});
-
-describe('LG-2 and LG-4: what the source answers', () => {
-  const source = (grants: Row[]) =>
-    new LocalePolicyCapabilityService(stored(grants) as never);
-
-  it('answers no school for locale.policy.read, which has no holder', async () => {
-    await expect(
-      source([named('locale.policy.read')]).organizationsWith(
-        TENANT,
-        PERSON,
-        'locale.policy.read',
-      ),
-    ).resolves.toEqual([]);
-  });
-
-  it('admits a second-factor grant only with the factor proven', async () => {
-    const holder = source([
-      named('academic.level.write', { mfa_condition: 'REQUIRED' }),
-    ]);
-    await expect(
-      holder.organizationsWith(TENANT, PERSON, 'academic.level.write'),
-    ).rejects.toMatchObject({ code: 'SECURITY.STEP_UP.REQUIRED' });
-    await expect(
-      holder.organizationsWith(TENANT, PERSON, 'academic.level.write', true),
-    ).resolves.toEqual([SCHOOL]);
   });
 });

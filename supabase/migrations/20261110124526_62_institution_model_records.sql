@@ -6,7 +6,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261110124545_62_institution_model_bindings).
+--   (20261223210001_programme_version_programme_record, 20261223210000_academic_programme_versions,
+--   20261110124545_62_institution_model_bindings).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   It removes the tables registration_evidence_bindings, registration_checklist_items,

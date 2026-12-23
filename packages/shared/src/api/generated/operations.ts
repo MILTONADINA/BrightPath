@@ -205,6 +205,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/grade-levels/{id}',
     tags: ['Academic'],
   },
+  AcademicProgrammeController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/programmes/drafts',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/programmes/drafts',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_list: {
+    method: 'GET',
+    path: '/api/v1/university/programmes',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/programmes/drafts/{draftId}/publish',
+    tags: ['Academic programmes'],
+  },
   AcademicProgramsCoursesController_createProgram: {
     method: 'POST',
     path: '/api/v1/academic/programs',
@@ -9220,6 +9240,51 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/video/webhooks/{accountRef}',
     tags: ['Integrations - Video'],
   },
+  LocalePolicyJurisdictionLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/jurisdiction-profiles/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyJurisdictionLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/jurisdiction-profiles/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyJurisdictionLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/jurisdiction-profiles/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyJurisdictionLifecycleController_published: {
+    method: 'GET',
+    path: '/api/v1/platform/jurisdiction-profiles',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_draft: {
+    method: 'POST',
+    path: '/api/v1/privacy/legal-holds/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_drafts: {
+    method: 'GET',
+    path: '/api/v1/privacy/legal-holds/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_lift: {
+    method: 'POST',
+    path: '/api/v1/privacy/legal-holds/{id}/lift',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_list: {
+    method: 'GET',
+    path: '/api/v1/privacy/legal-holds',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyLegalHoldController_publish: {
+    method: 'POST',
+    path: '/api/v1/privacy/legal-holds/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
   LocalePolicyLevelStructureController_create: {
     method: 'POST',
     path: '/api/v1/academic/level-structures',
@@ -9298,6 +9363,26 @@ export const API_OPERATIONS = {
   LocalePolicySubjectInForceController_inForce: {
     method: 'GET',
     path: '/api/v1/academic/subject-versions/in-force',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_published: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants',
     tags: ['Locale Policy'],
   },
   LogsController_logDebug: {
@@ -10588,6 +10673,26 @@ export const API_OPERATIONS = {
   ParticipationContestsController_review: {
     method: 'POST',
     path: '/api/v1/analytics/participation/contests/{contestId}/review',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_draft: {
+    method: 'POST',
+    path: '/api/v1/analytics/participation/definition-drafts',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/analytics/participation/definition-drafts',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_listVersions: {
+    method: 'GET',
+    path: '/api/v1/analytics/participation/definition-versions',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_publish: {
+    method: 'POST',
+    path: '/api/v1/analytics/participation/definition-drafts/{draftId}/publication',
     tags: ['Analytics'],
   },
   ParticipationIndicatorContestsController_raise: {
@@ -13276,6 +13381,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/students/{id}/transcript-info',
     tags: ['Students'],
+  },
+  SubjectCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts/{draftId}/publish',
+    tags: ['Subject catalogue'],
   },
   SubjectsAdminController_create: {
     method: 'POST',

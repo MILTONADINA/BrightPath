@@ -1,6 +1,7 @@
 // API-PAGE-AC-002, health records: the clinical list reads resolve a caller
 // cursor inside the learner's own tenant and school. The Prisma double is
 // wrapped as PrismaService wraps itself; no database.
+import { BadRequestException } from '@nestjs/common';
 import { applyCallerCursorScope } from '../common/keyset-cursor-scope.helper';
 import { fakeTable } from '../common/testing/scoped-cursor-fake.spec-helper';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -94,7 +95,10 @@ describe.each([
   };
 
   it('answers a foreign-tenant id exactly as an unknown id', async () => {
-    expect(await page(FOREIGN)).toEqual(await page(UNKNOWN));
+    // Refused, not answered empty: empty would read as the end of the list.
+    const refused = new BadRequestException('Invalid pagination cursor');
+    await expect(page(FOREIGN)).rejects.toThrow(refused);
+    await expect(page(UNKNOWN)).rejects.toThrow(refused);
   });
 
   it('still positions a page at an id of the learner', async () => {

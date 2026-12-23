@@ -55,6 +55,13 @@ function wrapped<T extends object>(tables: T): PrismaService {
 
 const ids = (list: ReadonlyArray<{ id: string }>) => list.map((r) => r.id);
 
+/** Both ids are refused alike: an empty page would read as the list's end. */
+async function refusesBoth(page: (cursor: string) => Promise<unknown>) {
+  const refused = new BadRequestException('Invalid pagination cursor');
+  await expect(page(FOREIGN)).rejects.toThrow(refused);
+  await expect(page(UNKNOWN)).rejects.toThrow(refused);
+}
+
 describe('API-PAGE-AC-002: a foreign id and an unknown id answer alike', () => {
   it('inline cursor (active sessions)', async () => {
     const prisma = wrapped({
@@ -70,8 +77,7 @@ describe('API-PAGE-AC-002: a foreign id and an unknown id answer alike', () => {
     });
     const page = (cursor: string) =>
       fetchActiveSessionPage(prisma, 'user', 'tenant-a', { cursor });
-    expect(await page(FOREIGN)).toEqual(await page(UNKNOWN));
-    expect((await page(UNKNOWN)).items).toEqual([]);
+    await refusesBoth(page);
   });
 
   it.each([
@@ -91,7 +97,7 @@ describe('API-PAGE-AC-002: a foreign id and an unknown id answer alike', () => {
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         ...build(cursor),
       });
-    expect(await page(FOREIGN)).toEqual(await page(UNKNOWN));
+    await refusesBoth(page);
     expect(ids(await page(id(2)))).toEqual([id(3)]);
   });
 
@@ -109,7 +115,7 @@ describe('API-PAGE-AC-002: a foreign id and an unknown id answer alike', () => {
         5,
         after,
       );
-    expect(await page(FOREIGN)).toEqual(await page(UNKNOWN));
+    await refusesBoth(page);
     expect(ids((await page(id(2))).data)).toEqual([id(3)]);
   });
 
@@ -133,8 +139,7 @@ describe('API-PAGE-AC-002: a foreign id and an unknown id answer alike', () => {
       }),
     );
     const page = (after: string) => service.list('user', { after });
-    expect(await page(FOREIGN)).toEqual(await page(UNKNOWN));
-    expect((await page(UNKNOWN)).data).toEqual([]);
+    await refusesBoth(page);
     expect(ids((await page(id(2))).data)).toEqual([id(3)]);
     expect($transaction).not.toHaveBeenCalled();
   });

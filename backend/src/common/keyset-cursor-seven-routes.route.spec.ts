@@ -2,7 +2,7 @@
 // services, list helpers and authorization guards. Only SupabaseGuard is
 // stubbed, to say who is signed in. The operator-chain holder has access_grants
 // rows and no user_roles row. The Prisma double is wrapped as PrismaService
-// wraps its client. Three routes are still OPEN here (second branch).
+// wraps its client.
 import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -245,7 +245,7 @@ describe('API-PAGE-AC-002: the seven reachable list routes', () => {
   const listed = (body: { data: { id: string }[] }) =>
     body.data.map((row) => row.id);
 
-  /** The four routes whose cursor this branch resolves in scope. */
+  /** The four routes that page on the codec cursor. */
   const closed = [
     {
       route: 'GET /messages/conversations',
@@ -329,32 +329,36 @@ describe('API-PAGE-AC-002: the seven reachable list routes', () => {
     expect(listed(second.body)).toEqual([uuid('2', 4), uuid('2', 5)]);
   });
 
-  // Still OPEN on this branch: these three hand the raw id to Prisma, so their
-  // foreign cursor is closed on the second branch. Only unknown and own here.
+  // These three page on a bare row id. The onboarding lists are scoped by the
+  // user alone, so row 7 (another user's) is their one foreign row.
   describe.each(['/onboarding/state', '/onboarding/status'])(
-    'GET %s (foreign cursor still OPEN here: second branch)',
+    'GET %s',
     (path) => {
-      it('answers an unknown id with no rows and continues from an own id', async () => {
+      it("refuses another user's id as an unknown one and continues from an own id", async () => {
         const unknown = await get(path, { cursor: NOBODY });
-        expect(unknown.status).toBe(200);
-        expect(unknown.body.data).toEqual([]);
+        expect(unknown.status).toBe(400);
+        expect(unknown.body.message).toBe('Invalid pagination cursor');
+        expect(await get(path, { cursor: uuid('5', 7) })).toEqual(unknown);
         const own = await get(path, { cursor: uuid('5', 3) });
         expect(listed(own.body)).toEqual([uuid('5', 4), uuid('5', 5)]);
       });
     },
   );
 
-  describe('GET /enrollments/batches/options (foreign cursor still OPEN here: second branch)', () => {
+  describe('GET /enrollments/batches/options', () => {
     const options = (after: string) =>
       get('/enrollments/batches/options', {
         organization_id: SCHOOL_A,
         sections_after: after,
       });
 
-    it('answers an unknown id with no sections and continues from an own id', async () => {
+    it('refuses foreign and sibling ids as an unknown one and continues from an own id', async () => {
       const unknown = await options(NOBODY);
-      expect(unknown.status).toBe(200);
-      expect(unknown.body.class_sections).toEqual([]);
+      expect(unknown.status).toBe(400);
+      expect(unknown.body.message).toBe('Invalid pagination cursor');
+      for (const n of [8, 7]) {
+        expect(await options(uuid('6', n))).toEqual(unknown);
+      }
       const own = await options(uuid('6', 3));
       expect(own.body.class_sections.map((s: { id: string }) => s.id)).toEqual([
         uuid('6', 4),

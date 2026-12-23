@@ -1,9 +1,11 @@
 {
-  "verdict": "DONE",
-  "summary": "The portal grade list (GradesTable) reads the paged published-grades projection for one chosen assessment and the /grades/list reader is gone. Read this with two facts: the page that hosts the list (AssessmentsManagement) is mounted by no route, and the portal release-call inventory is now stale, so ci-local-gates fails at its census test until it is regenerated (owner_must_add 1).",
+  "verdict": "PARTIAL",
+  "summary": "PARTIAL. The portal grade list (GradesTable) reads the paged published-grades projection for one chosen assessment and the /grades/list reader is gone. Open: AC3 (a student or guardian seeing their own published grades). Also: the page that hosts the list (AssessmentsManagement) is mounted by no route, and the portal release-call inventory is now stale, so ci-local-gates fails at its census test until it is regenerated (owner_must_add 1).",
   "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
   "branch": "feature/cloud-item-j006-20261222",
-  "items": ["J006"],
+  "items": [
+    "J006"
+  ],
   "spec_map": [
     {
       "criterion": "AC1: the portal grade list uses the paged published-grades read",
@@ -19,7 +21,8 @@
       "test": "apps/portal/src/tests/lib/api/grades.test.ts > retired grade list read > exposes no reader of GET /grades/list",
       "red": "AssertionError: expected [ 'bulkEnterGrades', …(56) ] to not include 'fetchGradesWithRelations'",
       "green": "Tests 86 passed (86)",
-      "code": "apps/portal/src/lib/api/grades/reports.ts (fetchGradesWithRelations deleted); git grep grades/list in apps/portal/src finds tests only"
+      "code": "apps/portal/src/lib/api/grades/reports.ts (fetchGradesWithRelations deleted); git grep grades/list in apps/portal/src finds tests only",
+      "note": "No server route ever existed: backend/openapi.json publishes no /api/v1/grades/list (docs/evidence/portal-three-fixes-round2-20261221.md:44 records the same), so there is no backend or catalogue change."
     },
     {
       "criterion": "AC3: a student or guardian sees only their own published grades",
@@ -27,7 +30,9 @@
       "test": "GradesTable.test.tsx > student and guardian sessions > shows no grade row or value when the server refuses the published read",
       "red": "AssertionError: expected [ '/grades/list', …(1) ] to not include '/grades/list'",
       "green": "Tests 14 passed (14)",
-      "code": "apps/portal/src/components/assessments/GradesTable.tsx:32 and :77. The server rule is unchanged and was not re-run here: backend/src/academic-publication/academic-publication-actor.helper.ts:63-95 admits the published read only through a school capability grant; backend/src/grades/learner-grade-channel.guard.ts refuses learner-only sessions on the legacy reads; learner-grade-publication.helper.ts:15-18 leaves LEARNER_GRADE_AUDIENCES empty."
+      "code": "apps/portal/src/components/assessments/GradesTable.tsx:32 and :77. Server rule, unchanged and not re-run here: backend/src/academic-publication/academic-publication-actor.helper.ts:49-86 (admitAcademicOperation; refuses without a school capability grant at :72); backend/src/grades/learner-grade-channel.guard.ts (LearnerGradeChannelClosedGuard on the legacy reads); backend/src/academic-publication/learner-grade-publication.helper.ts:17-19 (LEARNER_GRADE_AUDIENCES is empty).",
+      "status": "OPEN",
+      "proves": "Only that a server refusal of the published read renders no row and no grade value, and that /grades/list is not called. Its red line is the AC2 defect. The test has no student or guardian session and does not exercise own-scoping. No learner or guardian can see their own published grades (see waits_on)."
     },
     {
       "criterion": "AC4: a failed or refused read is never shown as empty (rules file, INV-TRUTH-001)",
@@ -45,7 +50,8 @@
     "other_tests": "tests/a11y/tables-accessibility.test.tsx 6 passed (its GradesTable case runs axe on the loading state only); tests/pages/assessments/AssessmentsManagement.test.tsx 3 passed",
     "reachability": "python3 scripts/masterpiece/reachability.py --check: reachable manifest: exact current-tree match",
     "release_call_census": "STALE_INVENTORY docs/security/inventories/portal-release-calls.json and .md on this branch; CURRENT on the base commit. node --test scripts/check-portal-release-calls.test.mjs: 20 pass, 1 fail (real-tree inventory is deterministic)",
-    "not_run": "ci-local-gates.sh, the /verify battery (needs Docker), backend tests (no backend file changed), a real browser"
+    "not_run": "ci-local-gates.sh, the /verify battery (needs Docker), backend tests (no backend file changed), a real browser",
+    "feature_file_gates": "node scripts/check-masterpiece-lifecycle.mjs: PASS; node --test scripts/check-masterpiece-lifecycle.test.mjs: 34 pass, 0 fail; node scripts/check-third-party-source-text.mjs: PASS. FR-019 sits in the FR list only, like FR-013 to FR-018: the Test Coverage Map is keyed by register acceptance ids, and this adds none."
   },
   "design_choices": [
     "Per assessment: the published read requires assessment_id (AcademicPublicationPublishedQueryDto), so the list asks for one assessment. It does not fan out across assessments to imitate the old cross-assessment list.",
@@ -54,7 +60,8 @@
     "The Edit and View row actions are removed: Edit used a legacy grade id and a published grade is not edited in place.",
     "The school's own band letter is kept (INV-CONTRACT-006), now as a neutral MUI chip. The old colour split at 50 percent is removed because it was a pass mark no school set (FR-014).",
     "Student and guardian: only the server decides. No learner route, audience or role check was added (FR-014, nothing admitted), so they see no grade here today.",
-    "RELEASE.OPERATION.DISABLED and RELEASE_AUTHORITY_UNAVAILABLE show the release message; every other failure, including 403, shows 'Could not load. Try again.' with Retry."
+    "RELEASE.OPERATION.DISABLED and RELEASE_AUTHORITY_UNAVAILABLE show the release message; every other failure, including 403, shows 'Could not load. Try again.' with Retry.",
+    "The Grade band is computed in the client from the effective scale. The published projection carries no letter, and the staff published table shows none."
   ],
   "changed_assertions": [
     {
@@ -93,14 +100,17 @@
   "commits": [
     "ae0a72341b4ea6ad516740609fd645873cba1f43",
     "5a8ab5c11cb4c6f8dc4674d586130c1f52b06509",
-    "abacb7b6d60653c55698b1e33a93f89ca91f0272"
+    "abacb7b6d60653c55698b1e33a93f89ca91f0272",
+    "0c6edd74d23de063071cd755260f0583aa656f47"
   ],
   "owner_must_add": [
-    "1. Regenerate the portal release-call inventory: node scripts/check-portal-release-calls.mjs --write (docs/security/inventories/portal-release-calls.json and .md). Not done here because the rules forbid inventory changes. Until then check-portal-release-calls.test.mjs fails (scripts/ci-local-gates.sh:487).",
+    "1. Regenerate the portal release-call inventory: node scripts/check-portal-release-calls.mjs --write (docs/security/inventories/portal-release-calls.json and .md). Not done here because the rules forbid inventory changes. Until then check-portal-release-calls.test.mjs fails (scripts/ci-local-gates.sh:487). Measured delta, base to branch: UNCATALOGUED 4485 to 4483 and failures 5106 to 5104 (the two /grades/list rows, GradeScaleSnapshotPage and GradeVerificationPage); OK=88 and NOT-ENABLED=621 unchanged; line numbers in reports.ts shift.",
     "2. Decide whether to mount the list: apps/portal/src/pages/assessments/AssessmentsManagement.tsx is imported by no route (scripts/masterpiece/dead_candidates.json), so no user reaches GradesTable today. Not mounted here: it is outside this brief."
   ],
   "not_done": [
+    "AC3 open: a student or guardian cannot see their own published grades anywhere in the portal under this change; the list shows them nothing.",
     "No learner or guardian view of their own grades (see waits_on).",
-    "Seen, not fixed (outside this brief): apps/portal/src/pages/parent/ParentGrades.tsx reads grades without handling the query error, so a failed or refused read renders as no grades (INV-TRUTH-001)."
+    "Seen, not fixed (outside this brief): apps/portal/src/pages/parent/ParentGrades.tsx reads grades without handling the query error, so a failed or refused read renders as no grades (INV-TRUTH-001).",
+    "The new clause adds 4 lines after line 213 of the feature file, so older evidence and audit documents that cite later line numbers of it are off by 4."
   ]
 }

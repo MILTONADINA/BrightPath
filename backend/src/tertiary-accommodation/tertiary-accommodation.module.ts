@@ -30,7 +30,7 @@ export const TERTIARY_ACCOMMODATION_CONTROLLERS = [
 
 @Module({
   imports: [PrismaModule, FinanceCollectionModule],
-  controllers: TERTIARY_ACCOMMODATION_CONTROLLERS,
+  controllers: [...TERTIARY_ACCOMMODATION_CONTROLLERS],
   providers: [
     TertiaryAccommodationGuard,
     {

@@ -374,6 +374,8 @@ Budgets and thresholds below are targets to be measured and versioned as profile
 
 ## Dependencies, Risks & Open Questions
 
+**PROVISIONAL (J078 transcript data, 2026-12-23; the owner confirms).** Nobody is admitted to a transcript data read: no transcript read capability has a holder in the first-school role catalogue or the provisional OWNER-GRANT-001 table, and FIRST_SCHOOL_PORTAL_V1 leaves transcripts out. Until a holder is named, `GET /reports/transcript-data/{studentId}` is not built and the portal call to that unpublished path stays a recorded gap.
+
 - **Upstream:** published result versions (BPA-ACADEMIC-PUBLICATION), registration and credits (BPB-TERTIARY-REGISTRATION), issuer keys and trust decisions (ADR-007, LB-10), document issuance lifecycle (BPB-API-FILE-ISSUANCE). **Downstream:** recognition, standing, scholarship/transfer recipients, alumni outcomes (BPB-ALUMNI-OUTCOMES-INTERNATIONAL).
 - **Risk: wrong grades/GPA published** - mitigated by determinism, frozen sets, lineage and supersession. **Risk: forged transcripts** - mitigated by signature verification and key custody. **Risk: jurisdictional rules on disclosure/fees** - mitigated by LB-08 matrix and policy data. **Risk: institution cannot supply complete rules** - mitigated by refusing calculations rather than guessing.
 - **OPEN question 1:** issuer model (physical seal vs cryptographic signature), key custody and verification service - owner: accountable owner + counsel; decision ids ADR-007 / LB-10 (trust decisions DECIDED in the record, receipts pending; transcript issuer specifics not decided - proposed OWNER-TRANSCRIPT-001).

@@ -345,6 +345,8 @@ Tenant-scoped (`tenant_id`, applicable `organization_id`), RLS enabled, migratio
 
 ## Dependencies, Risks & Open Questions
 
+**PROVISIONAL (J077 report card data, 2026-12-23; the owner confirms).** Nobody is admitted to a single-learner report card data read: this specification names no holder, `record-boundaries.report-card.*` is granted to no one, and the provisional OWNER-GRANT-001 table lists no report card read. Until a holder is named, `GET /reports/report-card-data/{studentId}/{termId}` is not built and the portal call to that unpublished path stays a recorded gap.
+
 **Upstream:** BPA-ACADEMIC-STRUCTURE, BPA-LEARNER-MEMBERSHIP, BPA-ACADEMIC-PUBLICATION, BPA-FINANCE-COLLECTION/ADJUSTMENTS, BPA-COMMUNICATION-MODERATION, BPB-API-SYNC; owner decisions LB-07 values, F-01 onboarding. **Downstream:** timetable, grade publication, reports, tertiary attendance (BPB-TERTIARY-ATTENDANCE-CAPTURE/DECISIONS), LMS.
 
 | Risk | Mitigation |

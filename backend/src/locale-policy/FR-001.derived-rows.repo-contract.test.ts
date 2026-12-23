@@ -38,11 +38,11 @@ const STRUCTURE_RECORD = 'academic_level_structure';
 
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
-let tenantId = '';
-let school = '';
-let sibling = '';
-let person = '';
-let variantId = '';
+let tenantId: string;
+let school: string;
+let sibling: string;
+let person: string;
+let variantId: string;
 let levels: LocalePolicyLevelStructureService;
 let subjects: LocalePolicySubjectService;
 

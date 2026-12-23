@@ -6,6 +6,7 @@
  * school's date is derived: a later start is refused.
  */
 import type { Prisma } from '@prisma/client';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import {
   resolveTenantTimezone,
   tenantCalendarDate,
@@ -99,7 +100,8 @@ export async function deriveSubject(
   const holder = await tx.subjects.findFirst({
     where: {
       tenant_id: scope.tenantId,
-      code: { equals: version.code, mode: 'insensitive' },
+      // Literal match: `_` and `%` in a code are not wildcards (INV-SEC-101).
+      code: exactInsensitive(version.code),
       ...(own ? { id: { not: own.id } } : {}),
     },
     select: { id: true },

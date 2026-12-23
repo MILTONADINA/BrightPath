@@ -35,12 +35,12 @@ const CAPABILITY = 'BP-ACADEMIC-CALENDAR-001';
 let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 let app: INestApplication;
-let acting = { sub: '', tenant_id: '' };
-let tenantId = '';
-let school = '';
-let sibling = '';
-let admin = '';
-let siblingAdmin = '';
+let acting: { sub: string; tenant_id: string };
+let tenantId: string;
+let school: string;
+let sibling: string;
+let admin: string;
+let siblingAdmin: string;
 
 beforeAll(async () => {
   db = await startWholeChain();
@@ -48,7 +48,8 @@ beforeAll(async () => {
   const own = await signUpSchool(prisma);
   tenantId = own.tenant;
   school = own.school;
-  admin = own.person;
+  // Grant-only: a person with the grant and no role label.
+  admin = await tenantPerson(prisma, tenantId, school);
   await grantSchoolAdministrator(prisma, {
     tenantId,
     schoolId: school,

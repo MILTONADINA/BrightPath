@@ -173,7 +173,7 @@ the sync, attention, banner, localisation, capability and router tests: `+347: A
 - Under the release policy a failed change can be seen and retried, not deleted.
 - At the join `sync_queue.dart` would be about 202 lines: conflict modes adds `tryAgainAtomically`.
 - `core/debug/sync_debug_overlay.dart` clears the whole queue in debug builds.
-- Six locales carry the English text of the 21 sync keys.
+- Six locales carry the English text of the 22 sync keys.
 - The conflict sheet's older words are still hard-coded English.
 
 ## Limits

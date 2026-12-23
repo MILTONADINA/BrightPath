@@ -67,7 +67,7 @@
   ],
   "picks_for_the_owner": [],
   "what_the_other_owners_must_add": ["See out_of_lane and join_checks"],
-  "untranslated_keys": "All 21 keys of lib/l10n/sync/sync_en.arb, in am, ar, fr, ha, sw and yo",
+  "untranslated_keys": "All 22 keys of lib/l10n/sync/sync_en.arb, in am, ar, fr, ha, sw and yo",
   "not_done": [
     "Device, emulator or release-build proof: none",
     "Independent verification: not run by this builder",

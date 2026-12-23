@@ -22,16 +22,6 @@ import type {
   SchoolRecordFamily,
 } from './school-record.types';
 
-/**
- * SIMULATION: `staff_department` joins the closed list with the approver-grants
- * branch. Delete this block at the join; everything else is real.
- */
-jest.mock('../../approver-grants/approver-families', () => ({
-  APPROVER_FAMILIES: ['staff_department'],
-  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
-  approverOperation: (family: string) => `school.named_approver.${family}`,
-}));
-
 jest.setTimeout(240_000);
 
 describe('school record publication and a withdrawn nomination', () => {

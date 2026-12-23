@@ -16,13 +16,6 @@ import { MilestoneDefinitionController } from './milestone-definition.controller
 import { MilestoneDefinitionModule } from './milestone-definition.module';
 import { MILESTONE_DEFINITION_DRAFTERS } from './milestone-definition.service';
 
-/** SIMULATION: see departments/school-records/department-membership.module.spec.ts. */
-jest.mock('../../../approver-grants/approver-families', () => ({
-  APPROVER_FAMILIES: ['developmental_milestone'],
-  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
-  approverOperation: (family: string) => `school.named_approver.${family}`,
-}));
-
 async function setup() {
   const w = world();
   w.nominated({

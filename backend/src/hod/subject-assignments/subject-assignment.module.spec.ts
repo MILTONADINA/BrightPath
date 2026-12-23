@@ -16,13 +16,6 @@ import { SubjectAssignmentController } from './subject-assignment.controller';
 import { SubjectAssignmentModule } from './subject-assignment.module';
 import { SUBJECT_ASSIGNMENT_DRAFTERS } from './subject-assignment.service';
 
-/** SIMULATION: see department-membership.module.spec.ts. */
-jest.mock('../../approver-grants/approver-families', () => ({
-  APPROVER_FAMILIES: ['staff_subject_assignment'],
-  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
-  approverOperation: (family: string) => `school.named_approver.${family}`,
-}));
-
 async function setup() {
   const w = world();
   w.nominated({

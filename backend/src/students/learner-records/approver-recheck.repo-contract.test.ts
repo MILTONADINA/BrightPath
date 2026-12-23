@@ -27,16 +27,6 @@ import { TestAuthority } from './learner-record-world.spec-helper';
 import type { LearnerRecordFamily } from './learner-record.types';
 import { LearnerRecordsService } from './learner-records.service';
 
-/**
- * SIMULATION: `student-achievement` joins the closed list with the
- * approver-grants branch. Delete this block at the join; everything else is real.
- */
-jest.mock('../../approver-grants/approver-families', () => ({
-  APPROVER_FAMILIES: ['student-achievement'],
-  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
-  approverOperation: (family: string) => `school.named_approver.${family}`,
-}));
-
 jest.setTimeout(240_000);
 
 describe('learner record publication and a withdrawn nomination', () => {

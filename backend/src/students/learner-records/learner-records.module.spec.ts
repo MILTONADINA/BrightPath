@@ -18,17 +18,6 @@ import { LearnerRecordController } from './learner-record.controller';
 import { LearnerRecordsModule } from './learner-records.module';
 import { LEARNER_RECORD_FAMILIES } from './learner-record.types';
 
-/** SIMULATION: see departments/school-records/department-membership.module.spec.ts. */
-jest.mock('../../approver-grants/approver-families', () => ({
-  APPROVER_FAMILIES: [
-    'student-achievement',
-    'student-certificate',
-    'sports-team-membership',
-  ],
-  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
-  approverOperation: (family: string) => `school.named_approver.${family}`,
-}));
-
 const VERSION = '40000000-0000-4000-8000-000000000001';
 const INTENT = '40000000-0000-4000-8000-000000000002';
 

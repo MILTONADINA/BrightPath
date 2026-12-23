@@ -1,0 +1,93 @@
+{
+  "verdict": "ACCEPT",
+  "piece": "lead-held-verify-onboarding-state-tenant-r2 (BM-154), the delta",
+  "head": "6b940064c0e854a32a6d153022382d495c781b0a",
+  "base_branch": "fix/onboarding-state-tenant-20261223",
+  "judged": "git diff 30953181a0..HEAD. The piece's own content is 20 files (e7bec434, 2d7a94f7, 8044e4dd, 6a14936b); the rest arrives by dev merges. The one file both sides changed (onboarding.service.spec.ts) merged cleanly.",
+  "head_moved": "The base moved during this run, from d143ff03 to 6b940064 (merge of dev b1381a0371 and a builder report update). Product code differs between the two heads, but no file under backend/src/onboarding, organization or analytics, nor supabase.strategy.ts or features/feature-37. The report branch was fast-forwarded to 6b940064 and all 11 spec files were rerun there. The mutation was run at d143ff03, on identical piece files.",
+  "criteria": [
+    {
+      "criterion": "Adopts only the user's OWN NULL-tenant row (same user and persona)",
+      "result": "holds",
+      "evidence": "Every adoption filter sits beside the caller's user_id: onboarding-state-page.helper.ts:29-33 and :46-49, organization-onboarding.service.ts:62-64 and :120-123, organization-onboarding-read.service.ts:21-27, analytics-onboarding-state.service.ts:74-77 (user_id, persona, tenant_id null) and :89-94. The subject comes from the session."
+    },
+    {
+      "criterion": "The write sets the tenant in the same transaction as the update",
+      "result": "holds",
+      "evidence": "PATCH, initialize and complete put tenant_id in the data of the same update statement (organization-onboarding.service.ts:85-90, 106-109, 133-140). The analytics upsert runs updateMany and the upsert inside one $transaction (analytics-onboarding-state.service.ts:72-80). Reads write nothing."
+    },
+    {
+      "criterion": "Never another user's row",
+      "result": "holds",
+      "evidence": "As above. Test: \"another user's row with no tenant is neither read nor taken\"."
+    },
+    {
+      "criterion": "A row with another tenant is invisible and a write refuses with a conflict",
+      "result": "holds for a session with a tenant",
+      "evidence": "Read filters are OR [session tenant, NULL]. The org writes call assertNoUnreachableRow (409) when nothing is in scope. The analytics path has updateMany limited to tenant_id null and ON CONFLICT DO UPDATE ... WHERE os.tenant_id = EXCLUDED.tenant_id, then 409. The cursor lookup uses the same scope. A session with NO tenant is outside FR-004.a: see follow_ups."
+    },
+    {
+      "criterion": "Impersonation adopts nothing",
+      "result": "holds in code, exercised only through the stubbed session",
+      "evidence": "ownTenantFilter drops the NULL term and the analytics updateMany is skipped. In real wiring supabase.strategy.ts sets impersonationSessionId to undefined, and impersonation tokens and live support elevations are refused with 403 (INV-AUTHZ-351), so the branch is defence in depth."
+    },
+    {
+      "criterion": "No migration or backfill",
+      "result": "holds",
+      "evidence": "No file of the piece is under supabase/ or backend/prisma/; git diff c898248525..d143ff03 has none."
+    },
+    {
+      "criterion": "Can two sessions of two tenants race to adopt one row?",
+      "result": "No in ordinary operation; one theoretical window, not reachable by any demonstrated path",
+      "evidence": "A session's tenant is profiles.tenant_id (request-authorization-snapshot.helper.ts:235), one value at a time, and every adoption is filtered by that same user_id, so another user cannot compete. Concurrent founder signups cannot give one user two tenants: guard_profile_tenant_binding (20261208010000, amended 20261208020000) refuses a change from a non-null tenant outside deprovision/gdpr_erasure, which rolls back the second signup RPC. Read from SQL, not run. The only window is a governed move of the profile from A to B (users-deprovision.helper.ts) between two in-flight requests of the same user. In it the analytics path is compare-and-set and the loser gets 409. The organization path relies on update({where:{id, OR:[tenant, null]}}) putting that predicate into the UPDATE itself; this was not observed on Postgres (see not_done). The row at stake is the user's own."
+    }
+  ],
+  "spec_tests": {
+    "head": "6b940064",
+    "onboarding/onboarding-state-adoption.http.spec.ts": "Tests: 17 passed, 17 total",
+    "onboarding/onboarding-state-tenant.http.spec.ts": "Tests: 13 passed, 13 total",
+    "onboarding/onboarding-otp.service.spec.ts": "Tests: 29 passed, 29 total",
+    "onboarding/onboarding.service.spec.ts": "Tests: 39 passed, 39 total",
+    "onboarding/onboarding.controller.spec.ts": "Tests: 18 passed, 18 total",
+    "organization/organization.service.spec.ts": "Tests: 65 passed, 65 total",
+    "organization/organization-onboarding.controller.spec.ts": "Tests: 9 passed, 9 total",
+    "organization/organization.controller.spec.ts": "Tests: 19 passed, 19 total",
+    "organization/organization-init.service.spec.ts": "Tests: 11 passed, 11 total",
+    "analytics/analytics-onboarding-state.service.spec.ts": "Tests: 10 passed, 10 total",
+    "analytics/analytics-onboarding.controller.spec.ts": "Tests: 6 passed, 6 total"
+  },
+  "mutation": {
+    "change": "onboarding-state-adoption.helper.ts: the non-impersonated branch of ownTenantFilter returns {} (tenant term dropped)",
+    "result": "Tests: 3 failed, 14 passed, 17 total. Red: \"another tenant's row is never adopted\" (stays invisible to every read; PATCH refuses with 409; onboarding-complete refuses with 409).",
+    "restored": "yes, by editing the line back (a repository hook refuses git checkout --); git status and git diff were empty afterwards"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8352 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "six_points": {
+    "1_real_route": "holds over HTTP with real controllers, services, RolesGuard and validation pipe; only SupabaseGuard is replaced. The store is in memory and the signup RPC and upsert SQL are modelled.",
+    "2_stored_holder": "holds for the founder: the organization and onboarding routes are @SkipRoles; the analytics routes pass the real RolesGuard with a role row. No guard is overridden.",
+    "3_capability_ids": "not applicable: no screen",
+    "4_designed_chain": "partly: the founder's row is saved through PATCH /organization/onboarding-state, but most cases apply the signup RPC's effect directly (bindTenant), role row included. The invited-administrator case uses the same seeded label; this piece changes no authorization decision, and its writes there are @SkipRoles.",
+    "5_way_in": "not applicable: no new screen",
+    "6_record_producible": "holds: PATCH /organization/onboarding-state and POST /organization/initialize"
+  },
+  "findings": [],
+  "follow_ups": [
+    "Spec wording is wider than the code: FR-004.a says every onboarding-state read returns the user's own row, but GET /organization/onboarding-state answers a synthetic completed state for an unfinished row once the profile has a tenant (organization-onboarding-read.service.ts, Fallback 2; older behaviour). The new test covers only a finished row.",
+    "POST /organization/initialize writes current_step 1 and completed_steps ['0'] over the founder's saved row, so later progress saved before it is not kept.",
+    "A session with no tenant still reads and writes its own rows whatever tenant they carry, through /organization/onboarding-state and onboarding-complete (own = {}). Older behaviour, outside FR-004.a.",
+    "onboarding-validation.service.ts:61 reads onboarding_state by user_id alone, so another tenant's rows count in validation. Older behaviour.",
+    "A former-tenant user who founds a new school and holds an old-tenant school_admin row now gets 409 (before: 500) from initialize after the tenant is committed. Nothing is overwritten. Read from code, not run.",
+    "In the two-tenant window above, if Prisma does carry the predicate into the UPDATE, the organization path's loser gets P2025, likely a 500 and not the 409 the analytics path gives. Two first saves of one persona can likewise answer 500 on the unique index.",
+    "The adoption code keys on impersonationSessionId only; other guards test actorSub or impersonationSessionId. Align if support access returns.",
+    "bindTenant seeds role school_admin, while the signup RPCs write admin or owner. All three are in the analytics @Roles lists. Those lists are label-only, so a grant-only administrator was not shown to be admitted there (unchanged by this piece).",
+    "Join step carried from the builder: drop the stale TENANCY-001 identity for onboarding-otp.service.ts from scripts/tenancy-invariants-baseline.json.",
+    "The base branch uses the fix/ prefix, which the branching rules reject."
+  ],
+  "not_done": [
+    "Nothing run on Postgres: the SQL Prisma emits for update with id plus OR, the interactive transaction, the raw upsert and the binding trigger were read or modelled only.",
+    "Gates [36], [43], [44] and the backend type check were not run here (owner order: spec tests only); the builder reports them passing at 29463efe."
+  ]
+}

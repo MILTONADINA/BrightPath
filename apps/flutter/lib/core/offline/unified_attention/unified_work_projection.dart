@@ -88,6 +88,7 @@ UnifiedOfflineCounts mergeOfflineWork(
         ),
     },
     states: states,
+    items: List.unmodifiable(merged.values),
     unreadable: unreadable,
   );
 }

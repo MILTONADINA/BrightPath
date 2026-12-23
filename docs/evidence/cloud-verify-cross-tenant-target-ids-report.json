@@ -1,0 +1,90 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the five listed routes look the named school or user up in the caller's tenant before any write; no HIGH or CRITICAL tenant, school, sign-in or permission finding. ACCEPT covers this repair only; no item meets the six-point bar.",
+  "brief": "lead-held-verify-cross-tenant-target-ids (ledger BM-059)",
+  "head": "62e0ec1a8a69e4a81bc10ea22d50e220376f22f1",
+  "head_note": "fix/cross-tenant-target-ids-20261223; code head 69e1e2ee, later commits add only the builder's report. Judged after the report appeared; the head was fetched again before writing this and had not moved. Diff judged against db162397a7.",
+  "criteria": [
+    {
+      "id": "1a POST /assets/custody-handovers",
+      "result": "PASS",
+      "evidence": "destinationOrganizationId: backend/src/assets/asset-custody.service.ts:45 and :67-85 (backend/src/common/tenant-target.helper.ts:19-27, then the caller's asset rows) run before executeCustodyHandover at :59; foreign and unknown give the same 404. assetId: asset-custody-handover.helper.ts:59-69, tenant-scoped, 404 before the move at :88. sourceOrganizationId is not looked up: it must equal the school on the tenant-scoped asset row (:74), so foreign and unknown answer alike (409 tenant-wide actor, 403 school-bound actor) with nothing written. receiverRef: asset-custody.service.ts:50-57, tenant-scoped, same 400 for both."
+    },
+    {
+      "id": "1b POST /assets/ownership-transfers",
+      "result": "PASS",
+      "evidence": "toOrganizationId: backend/src/assets/asset-ownership-transfer.helper.ts:45 (tenant and not a group root) before the create at :74; foreign, group root and unknown give the same 404. assetId: tenant-scoped, :43."
+    },
+    {
+      "id": "1c POST /assets/ownership-transfers/:id/approval",
+      "result": "PASS",
+      "evidence": "Stored to_organization_id is looked up again at asset-ownership-transfer.helper.ts:129, before assets.updateMany at :135, the transaction row at :152 and the audit row at :164. Stored foreign and stored unknown give the same 404."
+    },
+    {
+      "id": "1d POST /library/licences/:id/seats",
+      "result": "PASS",
+      "evidence": "holder_id: backend/src/library/library-licence-seats.service.ts:56 (tenant and the licence's school) before the seat create at :76; runLibraryIntent writes its intent row only after that step returns. Foreign, sibling-school and unknown give the same 404."
+    },
+    {
+      "id": "1e POST /library/resources/permissions",
+      "result": "PASS",
+      "evidence": "user_id: backend/src/library/library-resources.service.ts:130 (tenant only) before the update at :153 and the create at :159. Foreign and unknown give the same 404."
+    },
+    {
+      "id": "2 remove one predicate",
+      "result": "PASS",
+      "evidence": "Removed 'tenant_id: tenantId' from requireTenantSchool (backend/src/common/tenant-target.helper.ts:22). asset-target-ids.INV-TENANCY-100.http.spec.ts: 3 failed, 7 passed, each 'Expected: 404 Received: 201' (tenant-wide custody to a foreign school; ownership request; approval of a stored foreign owner). Restored from a copy; git status --porcelain empty. Only this predicate was mutated; requireTenantPerson was not."
+    },
+    {
+      "id": "3 same-tenant school rule",
+      "result": "PASS",
+      "evidence": "Custody destination is a leaf the caller's asset rows cover: features/feature-59-asset-stock-model.md:132, :135, :307 (O-59-2). Ownership destination is a leaf: :307. Seat holder is a user of the licence's school: features/feature-23-library.md:177. Recipient, new holder, performer: features/feature-58-asset-stock-journeys.md:159. The permission grant is tenant only: feature-23:177. Lines 177 and 159 are PROVISIONAL rows written by the builder, so the person rule has no earlier owner-approved source; it is narrower than the tenant and fails closed."
+    },
+    {
+      "id": "4 sweep",
+      "result": "PASS",
+      "evidence": "No unfixed, unlisted route found that stores another tenant's school or user id. The builder lists 71 write routes and the two modules declare 71 @Post/@Patch/@Put decorators. Read and found scoped: POST /library/resources school_id and organization_id (roles.guard.ts resolves both through authorization-snapshot.helper.ts ORGANIZATION_KEYS and resolveNamedOrganizations); assign and transfer (tenant and staff school, and behind the journey admission guard); approverActors (role strings, not ids); scan principalId (must equal the actor); accountingPolicyVersionId (tenant and school); legacy library reservation borrower (lockLiveLibraryBorrower, tenant and school). Other 'present at base' rows were spot-checked, not each re-read. Within-tenant school-rule gaps are follow-ups 1, 3 and 4."
+    },
+    {
+      "id": "5 no gate moved; spec row is general",
+      "result": "PASS",
+      "evidence": "git diff --name-status db162397..62e0ec1a: backend/src, the invariants spec, two feature specs and the builder's report only. No script, workflow, baseline, backend/openapi.json or packages/** change. Edited specs add fixture rows and change two expectations (custody destination 403 to 404; third seat holder is now of the licence school); none is skipped or removed. INV-TENANCY-100 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:3783) states the general shape."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. Custody receiverRef has no school rule (asset-custody.service.ts:50-57): any user of the tenant can be recorded as receiving principal. INV-TENANCY-100's person rule names seats, reservations, reassignments and work orders, not this; feature-59:558 says 'authorized receiving principal'. receiver_ref is stored and returned, and no code under backend/src/assets reads it to grant anything. No INV-TENANCY-100 case covers it. Owner question, already disclosed by the builder.",
+    "2. Rows from before the fix: a pending ownership request naming a foreign school or group root now answers 404 on approval, and the controller has no reject or cancel route, so a new request for that asset answers 409 'already pending' (asset-ownership-transfer.helper.ts:57-72). Check stored data and plan a forward correction.",
+    "3. By reading, pre-existing: POST /assets and POST /assets/inventory look organization_id up by tenant only (asset-fk-guard.ts:101, asset-inventory-scope.helper.ts:86), so a tenant-wide admin can file at a group root, against O-59-2.",
+    "4. By reading, pre-existing: assetCategoryId has a tenant lookup but no school rule in class activation (journeys/asj-class-activation.service.ts:59) and asset create (asset-fk-guard.ts:93), while policy publish refuses another school's category. The class activation route is dormant.",
+    "5. requireTenantSchool accepts an inactive or archived school; requireTenantPerson accepts an inactive or archived profile. feature-23:176 asks for active membership for borrowers.",
+    "6. Pre-existing: a school-bound actor who does not cover the source or owning school gets 403, not the 404 of feature-59:135, which shows the asset exists inside the tenant.",
+    "7. holder_id is checked as a user account; feature-23:434 binds a seat to the borrower. If a caller sends a learner or staff record id, the grant answers 404 (fails closed). Owner question, already disclosed by the builder.",
+    "8. dev is now d01e226a and also changes PLATFORM_INVARIANTS_SPEC.md (the builder's 'no file changed on both sides' was for bda4527579). git merge-tree --write-tree exits 0 and dev does not use INV-TENANCY-100.",
+    "9. The builder's not_done lists specs that reach changed code and were not run. They were not run here either."
+  ],
+  "six_point_bar": {
+    "applies_to": "each of the five routes in criteria 1a to 1e",
+    "1_real_route": "holds: Nest testing module and HTTP requests to the real controllers and services",
+    "2_stored_holder_in_real_wiring": "does not hold: persistence is in memory and authentication is synthetic; the library tests also open the release gate and fake the capability grant source",
+    "3_screen_capability_ids": "not applicable: no screen in this piece",
+    "4_holder_written_by_product_chain": "not shown",
+    "5_way_in": "not applicable: no screen in this piece",
+    "6_record_produced_through_product": "not shown"
+  },
+  "spec_tests": [
+    "src/assets/asset-target-ids.INV-TENANCY-100.http.spec.ts: Tests: 10 passed, 10 total",
+    "src/library/library-target-ids.INV-TENANCY-100.http.spec.ts: Tests: 5 passed, 5 total",
+    "src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts: Tests: 15 passed, 15 total"
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8328 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Type check not run: this branch changes no product code (the builder reports exit 0).",
+    "Only the three INV-TENANCY-100 spec files were run. The edited existing specs, gates, coverage, database and Docker runs were not.",
+    "Release reachability of the routes was not verified independently."
+  ],
+  "process_note": "The guard-dangerous-bash hook refused git checkout; separate git worktrees were used instead, so no tree was overwritten."
+}

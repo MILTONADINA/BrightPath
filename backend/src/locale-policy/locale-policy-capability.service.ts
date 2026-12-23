@@ -1,20 +1,49 @@
 import { Injectable } from '@nestjs/common';
+import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import {
+  grantSchools,
+  schoolCapabilityGrants,
+} from '../auth/role-grants/school-capability-grants.helper';
+import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-policy.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Source of locale-policy capabilities. OWNER-GRANT-001 is OPEN: until it is
- * decided, role labels create no authority, so this service grants no
- * capability from any source and every operation that needs one is refused.
- * There is no grant table and no grant route. Tests supply their own stub.
+ * Source of locale-policy capabilities (features/feature-24 LG-1 to LG-5,
+ * PROVISIONAL). A role-held act reads the current role grant, as the other
+ * first-school routes do; every other act reads a stored named grant through
+ * the one school-capability reader. A role label creates no authority.
  */
 @Injectable()
 export class LocalePolicyCapabilityService {
-  /** The schools of the tenant in which the actor holds the capability. */
-  organizationsWith(
-    _tenantId: string,
-    _actorId: string,
-    _capability: LocalePolicyCapabilityId,
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * The schools of the tenant in which the actor may do the act.
+   * `actorId` is the real signed-in person.
+   */
+  async organizationsWith(
+    tenantId: string,
+    actorId: string,
+    capability: LocalePolicyCapabilityId,
+    secondFactorVerified = false,
+    roleHeld?: RoleCapability,
   ): Promise<string[]> {
-    return Promise.resolve([]);
+    if (roleHeld)
+      return grantSchools(
+        await schoolCapabilityGrants(this.prisma, {
+          tenantId,
+          principalId: actorId,
+          capabilities: [roleHeld],
+        }),
+      );
+    return schoolsHolding(
+      tenantId,
+      actorId,
+      capability,
+      new Date(),
+      this.prisma,
+      secondFactorVerified,
+    );
   }
 }

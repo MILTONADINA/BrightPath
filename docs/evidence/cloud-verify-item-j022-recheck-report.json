@@ -1,0 +1,75 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the three holding findings are repaired. One wording mismatch: the PGlite proof does NOT run inside the backend-only mount; it runs on the host under gate [84], a route the repair brief named. ACCEPT covers these three only, not joinability.",
+  "head": "188e1e0a6705b0e99f7c878bdd4c44abcb13beec",
+  "base_branch": "feature/cloud-item-j022-fix1-20261222",
+  "repair_diff": "c336e74f16ffb27267e2c53a882ad15ff6f80c1b...188e1e0a6705b0e99f7c878bdd4c44abcb13beec",
+  "criteria": [
+    {
+      "criterion": "1. The three research routes are catalogued as not admitted, each citing a registered requirement that is on no release list; no baseline line was added",
+      "result": "PASS",
+      "evidence": [
+        "release-catalogue.entries.ts: university.research_catalogue.activation_list, .activate and .revoke cite BP-BLUEPRINT-0595-001 / BP-BLUEPRINT-0595-AC-001, have no boot_rule (so only a manifest could admit them) and client_versions []. The three operation ids appear in no other catalogue or manifest source.",
+        "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv line 456: the requirement is registered, disposition APPROVED_REQUIREMENT, record_kind CONTROL_PREREQUISITE, profile_id FULL_SCOPE_PROPOSAL_UNAPPROVED. git grep finds it in no file under docs/product/release-profiles or docs/product/receipts.",
+        "backend/release-catalogue-unmapped.baseline: unchanged from 44978dfb to 188e1e0a and holds no research-catalogue line."
+      ],
+      "commands": [
+        { "command": "node --test scripts/check-release-catalogue-unmapped.test.mjs", "last_line": "# tests 10 / # pass 10 / # fail 0" },
+        { "command": "node scripts/check-release-catalogue.mjs", "last_line": "release-catalogue: entries=179 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)" },
+        { "command": "pnpm --filter backend exec jest src/university/research-catalogue/research-catalogue.http.spec.ts --maxWorkers=2", "last_line": "Tests:       11 passed, 11 total (includes: the shipped module answers RELEASE.OPERATION.DISABLED)" },
+        { "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2", "last_line": "Tests:       17 passed, 17 total" },
+        { "command": "pnpm --filter backend exec jest src/university/research-catalogue/research-catalogue.spec.ts --maxWorkers=2", "last_line": "Tests:       20 passed, 20 total" }
+      ]
+    },
+    {
+      "criterion": "2. The PGlite proof runs inside the backend-only mount and was not weakened",
+      "result": "PASS on the repair's intent; the words 'inside the mount' are false",
+      "evidence": [
+        "The spec was renamed to research-catalogue.pglite.repo-contract.test.ts. The canonical run collects *.spec.ts only, so it no longer runs in the mount. jest.repo-contract.config.js collects it and gate [84] runs that whole config on the host; .github/workflows/code-quality-gates.yml runs ci-local-gates.sh. Its runner reads supabase/migrations and scripts/lib, both outside backend/.",
+        "The repair brief (lead-repair-item-j022.md, item 2) names a repo-contract test name as an accepted way to do this. The canonical run no longer collects a spec that reads outside backend/, which was the HIGH finding.",
+        "Not weakened: the test file is the same blob before and after (6013e457), the runner is the same blob (804be6a0), and jest.repo-contract.config.js and ci-local-gates.sh are unchanged. 10 tests executed. See follow_ups for the floor."
+      ],
+      "commands": [
+        { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7080 backend jest specs read only inside backend/ (INV-VERIFY-097)" },
+        { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts --maxWorkers=2", "last_line": "Tests:       10 passed, 10 total" }
+      ]
+    },
+    {
+      "criterion": "3. The restore note of the older migration is true and was written by the tool",
+      "result": "PASS",
+      "evidence": [
+        "True: 20261223060000_research_family_activation_lifecycle.sql adds columns, constraints, triggers and a referencing table on research_family_activations, and it is the only later migration that names that table.",
+        "Written by the tool: in a scratch worktree at c336e74f, the two write commands below reproduced scripts/migration-review-declarations.json and the migration byte for byte as at 188e1e0a. Only comment lines of the migration changed."
+      ],
+      "commands": [
+        { "command": "node --test supabase/migrations/tests/restore_note_dependencies.test.mjs", "last_line": "# tests 7 / # pass 7 / # fail 0" },
+        { "command": "node scripts/check-restore-note-dependencies.mjs --write --check (scratch worktree)", "last_line": "PASS: restore-note dependencies - 292 notes, 0 problems" },
+        { "command": "node scripts/add-migration-review-declarations.mjs (scratch worktree)", "last_line": "wrote 1 of 293 files" },
+        { "command": "node scripts/add-migration-review-declarations.mjs --check (on the head)", "last_line": "PASS: migration review declarations - 293 files, 0 differ from scripts/migration-review-declarations.json" }
+      ]
+    }
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8281 backend files, 1696 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "findings": [],
+  "follow_ups": [
+    "Criterion 2 wording: if 'inside the mount' was meant literally, it is not met, and the whole-chain replay would need its outside inputs vendored into backend/.",
+    "Gate [84] floor is still 439 although ten tests moved under it. Its stated convention is the exact number of moved tests, so until it is raised the floor may not notice their removal.",
+    "Not joinable on its own, as the repair report says: release-catalogue-fr-007.spec.ts (pinned) and separation-of-duty.census.spec.ts reported red, and census pins and generated inventories stale. Those are join steps; not re-run here.",
+    "Migration 20261223060000 is older than the 20261223210000 naming block in the cloud rules. If it is renamed at join, regenerate the restore note with both scripts.",
+    "university.research_catalogue.revoke is classed TENANT_SCHOOL although its path names an activationId (PROVISIONAL in the repair report). The G3.3 census collects TENANT_SCHOOL_RESOURCE only; the classification wants an owner's confirmation.",
+    "backend/openapi.json changed (pagination: LIVE_KEYSET), which goes past the repair brief's letter. It is additive; the shared and Dart projections are listed as stale in the join steps.",
+    "The earlier verification's medium and low findings remain open ledger rows; this recheck did not re-judge them."
+  ],
+  "not_done": [
+    "Canonical Docker backend verification and the local gate run.",
+    "OpenAPI freshness, pinned and other census specs, Dart and shared projections.",
+    "No mutants, probes or sweeps (owner order 05:45), and no merge check against dev or wave c2."
+  ],
+  "notes": [
+    "The brief file is named lead-held-verify-item-j022-fix1.md but its text carries no HELD mark and it was dispatched by name, so it was worked."
+  ]
+}

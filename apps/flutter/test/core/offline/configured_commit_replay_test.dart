@@ -48,6 +48,10 @@ Map<String, Object?> _viewJson(String intentId) => {
       'entry_count': 2,
       'status': 'committed',
       'committed_at': '2026-11-22T08:00:00.000Z',
+      'committed_by': {
+        'person_id': 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        'display_name': 'Amina Otieno',
+      },
       'marks': {
         'pagination': 'LIVE_KEYSET',
         'paging_mode': 'LIVE_KEYSET',

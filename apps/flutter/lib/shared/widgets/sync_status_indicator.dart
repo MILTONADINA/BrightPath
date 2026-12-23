@@ -2,13 +2,25 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../l10n/l10n_context.dart';
 import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
-import 'sync_accept_server_refresh.dart';
 import 'sync_conflict_sheet.dart';
+
+/// What a "keep mine" did. A row the queue would not send stays in review; one
+/// that is no longer conflicted was already handled elsewhere.
+SyncConflictResolution keepMineOutcome({
+  required bool resolved,
+  required bool stillConflicted,
+}) {
+  if (resolved) return SyncConflictResolution.resolved;
+  return stillConflicted
+      ? SyncConflictResolution.stays
+      : SyncConflictResolution.stale;
+}
 
 /// Compact sync status indicator for the app bar
 /// Per UX_SPEC.md: small icon, non-intrusive, shows pending count
@@ -19,8 +31,9 @@ import 'sync_conflict_sheet.dart';
 /// teacher/nurse's dropped offline edit was completely invisible. Now a
 /// conflict shows a distinct amber `sync_problem` badge that opens a resolution
 /// sheet — the user can keep their change (re-apply on top of the server value)
-/// or discard it (accept the server value). Conflicts are surfaced ABOVE the
-/// green synced state so they are never masked.
+/// or open the conflicts screen. Nothing here discards a conflicted change.
+/// Conflicts are surfaced ABOVE the green synced state so they are never
+/// masked.
 class SyncStatusIndicator extends ConsumerWidget {
   const SyncStatusIndicator({super.key});
 
@@ -107,44 +120,21 @@ class SyncStatusIndicator extends ConsumerWidget {
             userId: userId,
             tenantId: tenantId,
           );
-          if (!resolved) {
-            return queue
-                    .conflictedFor(userId, tenantId)
-                    .any((op) => op.id == operation.id)
-                ? SyncConflictResolution.failed
-                : SyncConflictResolution.stale;
-          }
           // Drain immediately so the re-applied change syncs now (best-effort;
           // the periodic timer also picks it up). Resolution is already durable,
           // so a slow 3G request must not lock every other row in this sheet.
-          unawaited(_drainQueueBestEffort(ref));
-          return SyncConflictResolution.resolved;
-        },
-        onAcceptServer: (operation) async {
-          if (!_sameSessionScope(userId, tenantId)) {
-            return SyncConflictResolution.sessionChanged;
-          }
-          try {
-            await refreshBeforeAcceptingServer(ref, operation);
-          } catch (_) {
-            // Do not discard the only durable conflict until mounted editors
-            // have stopped carrying the rejected local value.
-            return SyncConflictResolution.failed;
-          }
-          if (!_sameSessionScope(userId, tenantId)) {
-            return SyncConflictResolution.sessionChanged;
-          }
-          final resolved = await queue.discardConflictById(
-            operation.id,
-            userId: userId,
-            tenantId: tenantId,
+          if (resolved) unawaited(_drainQueueBestEffort(ref));
+          return keepMineOutcome(
+            resolved: resolved,
+            stillConflicted: queue
+                .conflictedFor(userId, tenantId)
+                .any((op) => op.id == operation.id),
           );
-          if (resolved) return SyncConflictResolution.resolved;
-          return queue
-                  .conflictedFor(userId, tenantId)
-                  .any((op) => op.id == operation.id)
-              ? SyncConflictResolution.failed
-              : SyncConflictResolution.stale;
+        },
+        onReview: () {
+          final router = GoRouter.of(context);
+          Navigator.of(sheetContext).pop();
+          unawaited(router.push<void>('/sync/conflicts'));
         },
       ),
     );

@@ -59,7 +59,8 @@ import {
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
 // The three operator draft routes (feature 30 FR-062): 3244 -> 3247.
 // Wave n mounts its four progression policy routes: 3247 -> 3251 (measured).
-const COMPILED_BINDINGS = 3251;
+// The two school capability grant routes (dev e686d7eb19): 3251 -> 3253 (measured).
+const COMPILED_BINDINGS = 3253;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -88,7 +89,8 @@ const COMPILED_BINDINGS = 3251;
 // Three operator draft bindings: 173 -> 176. Listing is not enabling.
 // The two portal shell reads (own profile, own capabilities) are typed: 176 -> 178.
 // The four progression policy rows (pending registration): 178 -> 182.
-const TYPED_CATALOGUE_BINDINGS = 182;
+// Their two typed rows: 182 -> 184 (measured).
+const TYPED_CATALOGUE_BINDINGS = 184;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The three operator draft routes (feature 30 FR-062) are deny-only too, like

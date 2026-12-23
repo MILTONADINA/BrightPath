@@ -13,6 +13,7 @@ part 'progression_policy_page_dto.g.dart';
 /// ProgressionPolicyPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [nextCursor]
 /// * [complete] - True when no further page exists
@@ -20,6 +21,10 @@ part 'progression_policy_page_dto.g.dart';
 abstract class ProgressionPolicyPageDto
     implements
         Built<ProgressionPolicyPageDto, ProgressionPolicyPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  ProgressionPolicyPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<ProgressionPolicyViewDto> get data;
 
@@ -60,6 +65,11 @@ class _$ProgressionPolicyPageDtoSerializer
     ProgressionPolicyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(ProgressionPolicyPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -103,6 +113,14 @@ class _$ProgressionPolicyPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ProgressionPolicyPageDtoPaginationEnum),
+          ) as ProgressionPolicyPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -153,4 +171,20 @@ class _$ProgressionPolicyPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class ProgressionPolicyPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ProgressionPolicyPageDtoPaginationEnum LIVE_KEYSET =
+      _$progressionPolicyPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ProgressionPolicyPageDtoPaginationEnum> get serializer =>
+      _$progressionPolicyPageDtoPaginationEnumSerializer;
+
+  const ProgressionPolicyPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<ProgressionPolicyPageDtoPaginationEnum> get values =>
+      _$progressionPolicyPageDtoPaginationEnumValues;
+  static ProgressionPolicyPageDtoPaginationEnum valueOf(String name) =>
+      _$progressionPolicyPageDtoPaginationEnumValueOf(name);
 }

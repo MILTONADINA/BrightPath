@@ -246,9 +246,11 @@ A first reading (`7ee9a91c3e`) also sent transport captures and observations. `8
 writers, screens, words and tests are byte-identical to `dev` again, which also undoes round 4's wording change to
 them. Those words ("will be sent", "we will confirm") are unreachable in this release.
 
-**No source-proof marker** (`8069182cd0`). The delegate check pumps both real app roots. The freshness test runs
-`gen_l10n.sh --check` and proves it fails on a stale file. The two censuses are Semgrep rules under `INV-DATA-041`,
-with canaries and mutation proofs. Explicit exemptions are back to 26.
+**No source-proof marker** (`8069182cd0`, then the 05:45 order). The delegate check pumps both real app roots. The
+freshness test runs `gen_l10n.sh --check` and proves it fails on a stale file. The two censuses are removed and their
+claims dropped: nothing now fails when a second caller of the queue delete, or a second appender, is added. **This
+drops the brief's AC5.** Semgrep rules written for them in `8069182cd0` are taken out again. Explicit exemptions are
+back to 26.
 
 **Narrowed to the ruling.** `sendsWithoutJournal` first held for any record the queue would refuse, so another
 person's session or a restoring one skipped the queue and sent (4 failing cases). It now holds only for the signed-in
@@ -258,9 +260,8 @@ person's own record when the session has no school.
 into `driftSyncQueue`, is held, listed, counted, copied, deleted after the warning, and absent when the queue is
 reopened on the same database (mutant: a delete that removes nothing fails it).
 
-**What the Semgrep rules do not see, which the removed tests did:** two deletes on one line, a call hidden by a block
-comment on its line, and that the school-less delete uses the owner-scoped removals (its default branch still calls
-`markCompleted`, for a quarantined or not yet held row).
+The school-less delete takes failed and conflicted rows out by the owner-scoped removals; a quarantined or not yet
+held row, which has none, goes by `markCompleted` after the owner is matched.
 
 **Runs.** Whole suite on `8069182cd0`: `12:02 +5078: All tests passed!`. Changes after it: the "Retrying safely"
 wording on an unkept upload and the narrowing above, each with a failing test first, and the production-store case.

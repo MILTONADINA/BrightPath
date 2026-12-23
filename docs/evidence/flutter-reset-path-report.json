@@ -28,32 +28,31 @@
     {"criterion": "catalogued, no school: sent online, not journaled", "clause": "feature 27 FR-005 school binding", "test": "online_writers_test.dart (production queue and store)", "red": "file upload, no school: Expected: contains '/files/upload' Actual: {}", "green": "+15: All tests passed!", "commit": "7ee9a91c3e, narrowed by 8cdb247e1a"},
     {"criterion": "no retry promised by an unkept upload", "clause": "feature 27 FR-005 school binding", "test": "online_writers_test.dart", "red": "Actual: 'File uploaded, but its download link is not ready. Retrying safely.'", "green": "+340: All tests passed!", "commit": "the commit holding this report"},
     {"criterion": "school-less rows listed, copied, deleted, counted", "clause": "feature 27 FR-005 school binding", "test": "unmatched_work_test.dart", "red": "Found 0 widgets with text \"Cannot be matched to a school\"", "green": "+148: All tests passed!", "commit": "ceea8056e5"},
-    {"criterion": "school-less delete by owner-scoped removal", "clause": "INV-DATA-041", "test": "unmatched_work_test.dart", "red": "with an open editor that cannot reload, lost-conflict is kept: Expected <true> Actual <false>", "green": "+261: All tests passed!", "commit": "3068a5f5fd"},
+    {"criterion": "school-less delete by owner-scoped removal", "clause": "feature 27 FR-005 school binding","test": "unmatched_work_test.dart", "red": "with an open editor that cannot reload, lost-conflict is kept: Expected <true> Actual <false>", "green": "+261: All tests passed!", "commit": "3068a5f5fd"},
     {"criterion": "no dead link", "clause": "feature 41 FR-009", "test": "custody_links_test.dart, sync_routes_admission_test.dart", "red": "Actual: '/capability-unavailable'", "green": "+148: All tests passed!", "commit": "ceea8056e5"},
-    {"criterion": "delete and append paths", "clause": "INV-DATA-041 (new)", "test": "scripts/test_brightpath_semgrep_rules.py", "red": "brightpath-flutter-failed-delete-owner missed positive canaries", "green": "PASS: Semgrep rule behavior + 62 live mutation proofs", "commit": "8069182cd0"},
+    {"criterion": "AC5, no second caller of the queue delete", "status": "DROPPED by the CTO's 05:45 ruling: the census test is removed and no claim replaces it"},
     {"criterion": "sync words registered", "clause": "feature 27 FR-005", "test": "reset_path_words_test.dart", "red": "delegate removed from both roots: +2 -2", "green": "+4: All tests passed!", "commit": "8069182cd0"},
     {"criterion": "committed Dart is current", "clause": "CTO ruling", "test": "test/i18n/gen_l10n_freshness_test.dart", "red": "Expected: <0> Actual: <64> (no --check mode)", "green": "+7: All tests passed!", "commit": "8069182cd0"}
   ],
-  "no_source_proof_marker": "explicit exemptions 26, as on dev; 3 debt files, all pre-existing. reset_path_census_test.dart is removed; its claims are the INV-DATA-041 Semgrep rules",
+  "no_source_proof_marker": "explicit exemptions 26, as on dev; 3 debt files, all pre-existing. reset_path_census_test.dart and the appender census are removed and their claims dropped; no Semgrep rule or clause was kept",
   "changed_expectations_round_4_and_5": [
     {"test": "held_and_unbound_records_test, school-less case", "old": "counted and shown in neither", "new": "counted in neither; listed apart", "why": "ruling"},
     {"test": "attention_school_scope_test", "old": "a school-less row is not listed; a session with no school is shown nothing", "new": "listed apart; only its own school-less row, apart", "why": "ruling"},
     {"test": "sync_routes_admission_test", "old": "support and side states refused; school-less rows nowhere", "new": "admitted by exact name; on Needs attention only", "why": "ruling on the dead links and the school-less heading"},
     {"test": "/sync/repair other-school count", "old": "included school-less rows", "new": "other schools only", "why": "they match no school"},
-    {"test": "deletion census", "old": "one caller of each delete", "new": "a second, the confirmed school-less delete; now Semgrep, not a test", "why": "one-row delete ruling, then the no-marker ruling"},
+    {"test": "deletion census", "old": "one caller of each delete", "new": "no census; the claim is dropped", "why": "05:45 ruling"},
     {"test": "failed_send_words_test", "old": "cases for a transport record and transport and observation words", "new": "removed with round 4's edits to those writers", "why": "those writers are dev's again"}
   ],
   "runs": {
     "whole_suite": "on 8069182cd0: 12:02 +5078: All tests passed!",
     "after_the_last_change": "sync_repair, core services and shared widgets: +340: All tests passed!; flutter analyze: No issues found!",
-    "gates": "semgrep invariant ratchet 0 findings; semgrep canaries and ratchet regression; source proofs; behavioural proofs; spec traceability 558 clauses 0 unenforced; masterpiece lifecycle; flutter god files; async test waits; release calls; transport trust"
+    "gates": "source proofs; behavioural proofs; spec traceability; masterpiece lifecycle; god files; async test waits; release calls; transport trust"
   },
   "review_fixes": [
     {"fix": "sendsWithoutJournal held for any stamp refusal; now only the signed-in person's own record with no school", "test": "online_writers_test.dart", "red": "incident and file upload sent while the session belonged to another person or was restoring: Expected: false Actual: <true> (4 cases)", "green": "+16: All tests passed!"},
     {"fix": "school-less row proven on the production store", "test": "unmatched_work_test.dart", "red": "mutant, delete removes nothing: Expected: no matching candidates", "green": "+16: All tests passed!"}
   ],
-  "semgrep_rules_do_not_see": ["two deletes on one line", "a block comment on the same line", "that the school-less delete uses owner-scoped removals (its default branch calls markCompleted)"],
-  "lane_additions": "sync queue files (sync_queue, _commit, _scoped_ops, _school_stamp), file_upload_service and parts, file_upload_models, image_picker widget and failure mapping, incident_save_service, offline_attention files, offline section wrapper, sync_repair and sync_conflicts files, capability_destination_rules, app_root and startup_recovery, l10n sync set, tool/gen_l10n.sh, .claude/semgrep/brightpath-invariants.yml, scripts/test_brightpath_semgrep_rules.py, PLATFORM_INVARIANTS_SPEC.md, features 27 and 41, the offline-attention evidence note and three of its tests, feature_42_credentials_test.dart, sync_status_indicator_test.dart",
+  "lane_additions": "sync queue files (sync_queue, _commit, _scoped_ops, _school_stamp), file_upload_service and parts, file_upload_models, image_picker widget and failure mapping, incident_save_service, offline_attention files, offline section wrapper, sync_repair and sync_conflicts files, capability_destination_rules, app_root and startup_recovery, l10n sync set, tool/gen_l10n.sh, features 27 and 41, the offline-attention evidence note and three of its tests, feature_42_credentials_test.dart, sync_status_indicator_test.dart",
   "writer_sweep": {
     "device queue": "every new record passes boundAtCreation (sync_queue_commit.dart)",
     "offline_intents": "intent_partition.dart tryCreate returns null on an empty school; intent_author.dart author refuses",
@@ -83,8 +82,7 @@
     "conflict modes: a held row makes requeueConflictById return false; that is the 'stays' case",
     "conflict modes: fill server_version from op.conflict.server?.updatedAt in sync_conflict_discard.dart",
     "conflict modes: SyncConflictSheet takes onReview, not onAcceptServer",
-    "notification inbox: take tool/gen_l10n.sh and test/i18n from this head (the tool gained --check and the freshness test changed)",
-    "INV-DATA-041 is a new clause id; a parallel branch may have taken it"
+    "notification inbox: take tool/gen_l10n.sh and test/i18n from this head (the tool gained --check and the freshness test changed)"
   ],
   "questions_for_the_owner": [
     "Under the release policy a failed change of this school can be seen and retried but not deleted, while a school-less one can be deleted. Is that intended?"

@@ -41,12 +41,14 @@ export class LifecycleEvidenceDto {
 }
 export class ResearchPolicyWriteDto extends ResearchPolicyQueryDto {
   @ApiProperty() @IsUUID() intent_id!: string;
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsUUID()
   expected_head_id?: string | null;
-  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsUUID() draft_id?:
-    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  draft_id?: string | null;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) reason!: string;
   @ApiProperty({ type: [LifecycleEvidenceDto], maxItems: 100 })
   @IsArray()
@@ -84,8 +86,10 @@ export class RegistrationPolicyQueryDto extends LifecycleSchoolQueryDto {
   programme_key!: string;
 }
 export class RegistrationPolicyDecisionDto extends RegistrationPolicyQueryDto {
-  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsUUID() base_id?:
-    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  base_id?: string | null;
   @ApiProperty() @IsUUID() draft_id!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(128) intent_id!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) reason!: string;
@@ -99,8 +103,10 @@ export class RegistrationPolicyDecisionDto extends RegistrationPolicyQueryDto {
   evidence!: string[];
 }
 export class RegistrationPolicyDraftDto extends RegistrationPolicyQueryDto {
-  @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsUUID() base_id?:
-    string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsUUID()
+  base_id?: string | null;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(128) intent_id!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(500) reason!: string;
   @ApiProperty({ type: [String], maxItems: 100 })

@@ -7,7 +7,6 @@ import {
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
-  ValidationPipe,
 } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -18,6 +17,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReleaseAuthorityFenceInterceptor } from '../release-authority/release-authority-fence.interceptor';
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
@@ -48,7 +48,9 @@ jest.mock('../auth/bff-request-intake.guard', () => ({
  * manifest, on PGlite holding the whole migration chain. The person is admitted
  * by a nomination the issuer service stored. Only sign-in stands in: the
  * provider token cannot be verified here. This file reads supabase/, so it is a
- * repo-contract test (gate [84]).
+ * repo-contract test (gate [84]). The boarding controllers are registered
+ * because this runtime is a test one: a release build registers no
+ * department-family controller until its family is admitted.
  */
 const REPO = resolve(__dirname, '../../..');
 const SERVER = join(
@@ -271,13 +273,7 @@ async function application(): Promise<INestApplication> {
     });
     requestAuthorizationSnapshot(prisma, req).then(() => next(), next);
   });
-  nest.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  nest.useGlobalPipes(new BrightPathValidationPipe());
   nest.useGlobalInterceptors(
     module.get(ReleaseAuthorityFenceInterceptor),
     new ResponseInterceptor(),
@@ -365,7 +361,10 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     await expect(stored()).resolves.toEqual([]);
   });
 
-  it('refuses the named person at the sibling school, and writes nothing', async () => {
+  // The role scope refuses here, before the nomination is read: a person with
+  // roles in two schools has no single leaf school for the release gate. The
+  // nomination's own school filter is proven by the G3.3 assignment rows.
+  it('refuses the named person at a sibling school outside their role scope, and writes nothing', async () => {
     caller = named;
     // Not disclosed: the answer is the one a school that does not exist gets.
     const answer = await decide(sibling);

@@ -41,10 +41,6 @@ const { Test } = require('@nestjs/testing');
 const { ContextIdFactory } = require('@nestjs/core');
 const { Logger } = require('@nestjs/common');
 Logger.overrideLogger(false);
-const { APPROVER_FAMILIES } = source('approver-grants/approver-families.ts');
-// JOIN: approver-grants round 4 lists employment.assignments. Delete this then.
-if (!APPROVER_FAMILIES.includes('employment.assignments'))
-  APPROVER_FAMILIES.push('employment.assignments');
 const { ApproverGrantsService } = source(
   'approver-grants/approver-grants.service.ts',
 );

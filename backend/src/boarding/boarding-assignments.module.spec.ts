@@ -11,14 +11,6 @@ import { BoardingAssignmentsModule } from './boarding-assignments.module';
 import { BoardingPlacementAssignmentsService } from './boarding-placement-assignments.service';
 import { BoardingWelfareAssignmentsService } from './boarding-welfare-assignments.service';
 
-// JOIN: employment.assignments is listed by approver-grants round 4. Delete this
-// mock when that list is on the branch.
-jest.mock('../approver-grants/approver-families', () => ({
-  APPROVER_FAMILIES: ['employment.assignments'],
-  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
-  approverOperation: (family: string) => `school.named_approver.${family}`,
-}));
-
 /** The mountable unit: an owner imports these two modules and nothing else. */
 describe('assignment modules', () => {
   it('resolve every service from Nest DI with the school-named approver adapter bound', async () => {

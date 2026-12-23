@@ -10709,6 +10709,7 @@
 "backend/src/release-catalogue/release-catalogue-admission.service.ts",
 "backend/src/release-catalogue/release-catalogue-binding.helper.ts",
 "backend/src/release-catalogue/release-catalogue-denial.helper.ts",
+"backend/src/release-catalogue/release-catalogue-excluded-family.helper.ts",
 "backend/src/release-catalogue/release-catalogue-gate.helper.ts",
 "backend/src/release-catalogue/release-catalogue-gate.service.ts",
 "backend/src/release-catalogue/release-catalogue-startup.helper.ts",

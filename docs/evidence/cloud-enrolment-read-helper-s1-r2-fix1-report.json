@@ -138,6 +138,11 @@
       "reason": "The first round's census reads source text, which the gate counted as new debt (2 > 0). INV-VERIFY-024 calls an enumerated class sweep legitimate when text is not the only proof. PLEASE CHECK: the gate counts this marker as an 'explicit exemption'. No baseline or allow file changed. If the CTO's 'no exception entry' covers the marker, delete line 1 of that file and [44] is red again (checked)."
     }
   ],
+  "sweep": [
+    "Every in-lane read of legacy rows takes the bound from excludingSuperseded or supersededClauses, so F2 is repaired there too: attendance session roster and direct entry, grade draft cohort, grade roster and learner assert, fee capture and issue, current enrolments, student list column and class filter, and the other-active-enrolment count at withdrawal.",
+    "One reader outside the lane hides by learner id instead: common/student-taught-by-staff.helper.ts (see owner_must_add).",
+    "The not-yet-started case (F1) in reads with no date is under needs_decision; dated reads (attendance) already skipped a membership that had not begun."
+  ],
   "needs_decision": [
     {
       "topic": "A readmission that records no new legacy row stays hidden (what is left of F2)",

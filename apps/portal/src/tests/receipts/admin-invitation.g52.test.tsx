@@ -10,6 +10,9 @@ vi.mock('@/lib/api/backendApi', () => api);
 vi.mock('@/lib/web-session/step-up-broker', () => broker);
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { capabilityRouteOwnsPath } from '@/hooks/useCapabilities/capability-route-policy';
+import { ADMIN_ROLES } from '@/hooks/useCapabilities/roles-admin';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const SCHOOL = '00000000-0000-4000-8000-000000000002';
@@ -33,8 +36,16 @@ describe('operator administrator invitation receipt', () => {
     broker.withStepUp.mockReset().mockImplementation((_purpose, run) => run());
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
   });
-  it('mounts a separately bound operator route', () => {
-    expect(NAV_OPERATION_BINDINGS['/platform-admin/administrator-invitations']).toBe('BP-INVITATION-ISSUE-001');
+  it('mounts the operator route without a grant binding that would admit a school administrator', () => {
+    // BP-INVITATION-ISSUE-001 is held by school_administrator and never by platform_operator
+    // (first-school-role.catalogue.ts), so a binding would open this operator page to school
+    // administrators and to no operator. platform_admin route ownership keeps it reachable.
+    const page = '/platform-admin/administrator-invitations';
+    const holder = { status: 'ready' as const, admitted: new Set(['BP-INVITATION-ISSUE-001']), fetchedAtMs: 10_000 };
+    expect(routeAdmittedByGrant('/identity/invitations', holder, NAV_OPERATION_BINDINGS, 10_000)).toBe(true);
+    expect(routeAdmittedByGrant(page, holder, NAV_OPERATION_BINDINGS, 10_000)).toBe(false);
+    expect(NAV_OPERATION_BINDINGS[page]).toBeUndefined();
+    expect(ADMIN_ROLES.platform_admin.routes.some((root) => capabilityRouteOwnsPath(root, page))).toBe(true);
     const routes = readFileSync(new NodeURL('../../routes/identity.routes.tsx', import.meta.url), 'utf8');
     expect(routes).toContain('rbacRoute("/platform-admin/administrator-invitations", AdministratorInvitationPage)');
     const lifecycle = readFileSync(new NodeURL('../../pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx', import.meta.url), 'utf8');

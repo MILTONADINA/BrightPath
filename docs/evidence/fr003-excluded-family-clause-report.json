@@ -1,0 +1,145 @@
+{
+  "first_line": "CORRECTION: startup never blocked waves b and c2. With no build allow-list the dev release build is already refused (MISSING_MAPPING=2759), and with an allow-list the new exemption is skipped, so this change alters no boot that starts today; \"the restricted runtime starts\" holds only for the planted, catalogue-complete fixture. OUT-OF-LANE: features/feature-39-typed-offline.md:66 (FR-008) and :131 (SC-002) still say startup fails on any unrecognized mapping and need the FR-003 exception.",
+  "for_the_joiner": "scripts/masterpiece/reachable_files.json will conflict with waves that add files: regenerate it with python3 scripts/masterpiece/reachability.py --write, do not hand-merge it",
+  "wave_heads_own_reds": "src/release-catalogue on the wave heads with this branch's files laid over: b 1 failed (release-catalogue-fr-007), c2 35 failed in 3 suites (fr-007 and the two adr007-unregistered-route specs). Each count is the same with the wave's own startup service restored, so they are not from this change",
+  "job": "fr003 excluded family clause",
+  "verdict": "DONE (clause, route contract, startup check, 22-entry proof on both real waves)",
+  "branch": "fix/fr003-excluded-family-clause-20261223",
+  "base": "origin/dev 44978dfb4c",
+  "commits": [
+    "40caf0bc6a clause and planted route cases (red on purpose)",
+    "cd6ec7837c rule applied to the real-build route contract",
+    "af69641be2 first report",
+    "abdc6dfdfc fail-closed planted rows (red on purpose)",
+    "8377862955 disabled means plain manifest admission only",
+    "75d412e5ed report naming the startup check",
+    "ced80f0372 FR-003 at startup, sentence and planted cases (red on purpose)",
+    "41c8e852b0 startup accepts only the excluded-family entries of (b); rule moved into production code",
+    "14a29f8039 tests for family route discovery",
+    "5afa47bea7 reachability manifest, one path",
+    "0e9ecd2ea5 report",
+    "the next commit: startup cases stay true after a wave merges (before: 11 of 44 failed on wave b, 2 of 44 on c2; after: 47 of 47 on both, with the cov spec)",
+    "this report"
+  ],
+  "clause_text": {
+    "file": "features/feature-13-department-policy.md, FR-003",
+    "kept": "A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in.",
+    "added": "In the release catalogue: (a) every catalogued operation that any release list or profile can admit MUST exist in the release build; (b) every catalogued operation of a department family that the release build excludes MUST be disabled (no boot route, no boot rule other than manifest admission, and no control-plane or scheduled declaration), MUST carry no requirement id that any release list admits, and MUST be on no release list or profile, directly or as a dependency of an operation that is; an excluded-family operation that is enabled, admissible or listed fails the check. A catalogued operation that is not of an excluded family MUST exist in the release build. The same exception, and no other, holds at startup: with no build allow-list set, the startup catalogue check (feature 39 FR-008) MUST accept an unrouted entry only if it is an excluded-family operation that meets every condition of (b), and MUST refuse to start on any other unrouted entry.",
+    "dated_line": "Amended 2026-12-23 (CTO under the owner's delegation): (a) and (b) replace the reading \"every catalogued route exists in the release build\", which cannot hold once every operation is catalogued while the release build leaves the department families out."
+  },
+  "code": {
+    "rule": "backend/src/release-catalogue/release-catalogue-excluded-family.helper.ts: catalogueSurvival() and releaseLists(), used by both the startup service and the route contract",
+    "startup": "release-catalogue-startup.service.ts check(): only when the parsed allow-list is null, the exempt unrouted bindings count as compiled for the totality verdict; every other finding is unchanged and nothing is mounted",
+    "family_routes_at_startup": "familyRouteOwners(): the class metadata of declaredFamilyControllers(), and the withheld route metadata of legacy family handlers on registered controllers"
+  },
+  "sources_of_truth": {
+    "release_build": "createReleaseArtifactModule() over AppModule with NODE_ENV=production; the route contract compares it with the NODE_ENV=test build",
+    "family_exclusion": "common/department-family-release.helper.ts familyInBuild() over DEPARTMENT_FAMILY_CATALOGUE_INPUT; membership is the compiled owner of the binding, never a path or id prefix",
+    "admission_by_requirement_id": "LIST_A_OPERATION_IDS, BP-RELEASE-TCB-001, IDENTITY_REQUIREMENT_IDS (the signed staging manifest; its finance rows are part of list A)",
+    "admission_by_operation_id_or_profile": "ACTIVE_RELEASE_PROFILE.enabled_operation_ids (empty today) and, when set, the build allow-list; dependencies are closed over. The route contract also checks that every id the hosted release root's buildAllowlist() ships is reached by these lists",
+    "disabled": "This job's reading, because CatalogueEntry has no state field: no control_plane, no scheduled_control_plane, no boot_route_kind, and boot_rule unset or MANIFEST_ADMITTED. VERIFIER: please confirm"
+  },
+  "spec_map": [
+    { "criterion": "AC1 enabled excluded-family operation fails (route and startup)", "clause": "FR-003 (b)", "test": "release-catalogue-excluded-family.spec.ts :: FR-003 planted (i); release-catalogue-startup.spec.ts :: FR-003 startup (ii) enabled", "red": "route: - Array [ \"planted.family.decide EXCLUDED_FAMILY_ENABLED\" ] + Array [] ; startup: + Received + 21", "green": "Tests: 44 passed, 44 total (the two spec files)", "code": "release-catalogue-excluded-family.helper.ts" },
+    { "criterion": "AC2 admissible by requirement id fails", "clause": "FR-003 (b)", "test": "planted (ii); startup (ii) admissible, TCB requirement, staging identity row", "red": "- Array [ \"planted.family.decide EXCLUDED_FAMILY_ADMISSIBLE\" ] + Array [] ; startup: + Received + 21", "green": "Tests: 44 passed, 44 total", "code": "release-catalogue-excluded-family.helper.ts" },
+    { "criterion": "AC3 disabled, unlisted, not admissible passes; startup: the 22 wave entries planted as they are start", "clause": "FR-003 (b) and the startup sentence", "test": "planted (iii); startup (i)", "red": "RELEASE.CATALOGUE.REFUSED: UNRECOGNIZED_BINDING=22", "green": "Tests: 44 passed, 44 total", "code": "release-catalogue-startup.service.ts" },
+    { "criterion": "AC4 an unrouted entry of no excluded family fails as before", "clause": "FR-003 (a) and the startup sentence", "test": "planted (iv); startup (iii)", "red": "route, with (a) removed: - Array [ \"GET /api/v1/planted/students\" ] + Array [] ; startup, before the change: + Received + 22 (it refused, but named all 22 as well)", "green": "Tests: 44 passed, 44 total", "code": "release-catalogue-excluded-family.helper.ts" },
+    { "criterion": "AC5 listed: named by a list or the allow-list, or a dependency of an admitted operation, fails", "clause": "FR-003 (b)", "test": "named by a release list or profile; depends on at any depth; startup (ii) dependency and allow-list", "red": "- Array [ \"planted.family.decide EXCLUDED_FAMILY_LISTED\" ] + Array []", "green": "Tests: 44 passed, 44 total", "code": "release-catalogue-excluded-family.helper.ts" },
+    { "criterion": "AC6 the route contract and startup cannot drift", "clause": "the startup sentence", "test": "FR-003.release-catalogue-route-survival.repo-contract.test.ts (real builds, real startup service)", "red": "startup ignoring requirement ids, and startup missing legacy doors: each Tests: 1 failed, 1 total", "green": "Tests: 1 passed, 1 total", "code": "release-catalogue-excluded-family.helper.ts" }
+  ],
+  "mutants_on_final_structure": [
+    "family-in-build test removed at startup: 1 failed, 42 passed",
+    "disabled condition removed: 10 failed, 33 passed",
+    "admissible condition removed: 5 failed, 38 passed",
+    "listed condition removed: 4 failed, 39 passed",
+    "BP-RELEASE-TCB-001 removed from the lists: 1 failed, 42 passed",
+    "identity requirement ids removed from the lists: 1 failed, 42 passed",
+    "allow-list guard removed: 1 failed, 42 passed",
+    "startup exemption removed: 11 failed, 32 passed",
+    "family membership removed: 9 failed, 34 passed",
+    "legacy door discovery removed: 2 failed, 42 passed (rerun after the last refactor)",
+    "refused entries exempted: 9 failed, 34 passed",
+    "drift: startup ignores requirement ids: route contract 1 failed",
+    "drift: startup misses legacy doors: route contract 1 failed",
+    "route contract without its dist/ stand-in: fails on the sentinel id"
+  ],
+  "waves": {
+    "method": "cp -cR of each whole wave checkout with this branch's helper, startup service and route contract laid over it, and a temporary dump in the scratch copy only. Copies are in ~/.Trash/fr003-amend-20261223/.",
+    "wave_b": "ed5f5cb057: old route contract FAIL with exactly 18; new contract PASS. Real startup service: 18 unrouted before, 0 after, 18 exempt",
+    "wave_c2": "69c8b4b412: new contract PASS. Real startup verdict: 4 unrouted before, 0 after, 4 exempt",
+    "columns": "operation id | requirement id | routed in release build | enabled | requirement admissible | listed or profiled | satisfies (b)",
+    "rows": [
+      "security.entry_procedure.draft.create | BP-SECURITY-VISITOR-ENTRY-001 | no | no | no | no | yes",
+      "security.entry_procedure.publish | BP-SECURITY-VISITOR-ENTRY-001 | no | no | no | no | yes",
+      "security.entry_procedure.draft.read | BP-SECURITY-VISITOR-ENTRY-001 | no | no | no | no | yes",
+      "security.entry_procedure.version.read | BP-SECURITY-VISITOR-ENTRY-001 | no | no | no | no | yes",
+      "security.entry_procedure.in_force.read | BP-SECURITY-VISITOR-ENTRY-001 | no | no | no | no | yes",
+      "security.retention_policy.draft.create | BP-SECURITY-OPERATION-PRIVACY-001 | no | no | no | no | yes",
+      "security.retention_policy.publish | BP-SECURITY-OPERATION-PRIVACY-001 | no | no | no | no | yes",
+      "security.retention_policy.draft.read | BP-SECURITY-OPERATION-PRIVACY-001 | no | no | no | no | yes",
+      "security.retention_policy.version.read | BP-SECURITY-OPERATION-PRIVACY-001 | no | no | no | no | yes",
+      "security.retention_policy.in_force.read | BP-SECURITY-OPERATION-PRIVACY-001 | no | no | no | no | yes",
+      "facility.workorder_type.publish | BP-FACILITY-WORK-ORDER-001 | no | no | no | no | yes",
+      "facility.workorder_type.read | BP-FACILITY-WORK-ORDER-001 | no | no | no | no | yes",
+      "facility.workorder.safety.record | BP-FACILITY-WORK-ORDER-001 | no | no | no | no | yes",
+      "facility.workorder.safety.read | BP-FACILITY-WORK-ORDER-001 | no | no | no | no | yes",
+      "security.round.assignment.issue | BP-SECURITY-ROUND-001 | no | no | no | no | yes",
+      "security.round.assignment.read | BP-SECURITY-ROUND-001 | no | no | no | no | yes",
+      "security.round.assignment.revoke | BP-SECURITY-ROUND-001 | no | no | no | no | yes",
+      "security.round.assignment.reassign | BP-SECURITY-ROUND-001 | no | no | no | no | yes",
+      "boarding.welfare_assignments.decide | BP-BOARDING-WELFARE-001 | no | no | no | no | yes",
+      "boarding.welfare_assignments.history | BP-BOARDING-WELFARE-001 | no | no | no | no | yes",
+      "boarding.placement_assignments.decide | BP-BOARDING-PLACE-001 | no | no | no | no | yes",
+      "boarding.placement_assignments.history | BP-BOARDING-PLACE-001 | no | no | no | no | yes"
+    ]
+  },
+  "findings_for_a_later_rehearsal": [
+    {
+      "status": "read, not booted",
+      "finding": "deploy/selfhost/docker-compose.yml runs NODE_ENV=production with no RELEASE_BUILD_ALLOWLIST_JSON and passes no BFF_WEB_SESSION_ENABLED, so that restricted runtime would already be refused on dev (the 11 web-session routes are not compiled without the switch, and see the next finding)."
+    },
+    {
+      "status": "measured on the dev release build in jest, no stack booted",
+      "finding": "The real startup service refuses a release-restricted boot without an allow-list on dev with MISSING_MAPPING=2759 (routes with no catalogue entry; the unmapped baseline lists 3066). This holds with the web-session switch on, before and after this branch, and is the same on waves b and c2. Such a boot cannot start until those routes are catalogued or the deployment sets the allow-list. The hosted function sets it (backend/api/index.js) and the practice-release compose requires it; the staging compose is NODE_ENV=development.",
+      "correction": "The first report of this job said the 22 wave entries would stop such a boot. It already did not start; they would have added 22 findings to it. That report filtered for UNRECOGNIZED_BINDING only."
+    }
+  ],
+  "other_enforcers_checked": {
+    "backend/scripts/verify-build-catalogue.js:186-233": "reads operation-catalogue.json, not the release catalogue; an unregistered family controller is withheld, not failed",
+    "release-catalogue/adr007-release-build.helper.ts:50-59,163-175": "requires only the allow-list projection",
+    "release-catalogue/adr007-release-exclusion.helper.ts:9-21,28-46": "subtractive only",
+    "scripts/check-release-catalogue.mjs": "run: failures=0, unmapped_new=0"
+  },
+  "coverage_release_catalogue_module": "statements 53.69 to 59.65, branches 77.11 to 80.12, functions 53.24 to 57.64, lines 52.65 to 58.19 (base 44978dfb4c to this branch, one selector); no uncovered statement or function in the helper or the startup service",
+  "commands": [
+    { "command": "npx jest src/release-catalogue src/release-artifact src/release-authority/tcb-import-closure src/release-authority/release-auth-p2-serve.e2e.spec.ts src/common/department-family-release.helper.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts", "last_line": "Test Suites: 43 passed, 43 total; Tests: 525 passed, 525 total" },
+    { "command": "npx jest -c jest.repo-contract.config.js src/release-catalogue src/release-artifact", "last_line": "Test Suites: 6 passed, 6 total; Tests: 30 passed, 30 total" },
+    { "command": "npx tsc --noEmit --incremental false", "last_line": "exit 0" },
+    { "command": "python3 scripts/masterpiece/reachability.py --check", "last_line": "reachable manifest: exact current-tree match" },
+    { "command": "node scripts/security-inventories.mjs --check", "last_line": "security inventories: current" },
+    { "command": "python3 scripts/code-quality-subgates.py god-files", "last_line": "PASS: 8231 source files scanned with four per-tree floors" },
+    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7079 backend jest specs read only inside backend/ (INV-VERIFY-097)" },
+    { "command": "node scripts/check-spec-traceability.mjs", "last_line": "PASS" },
+    { "command": "python3 features/check_specs.py <checkout> BPA-DEPARTMENT-POLICY", "last_line": "problems: 0" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "tests 15, pass 15, fail 0" }
+  ],
+  "not_changed": "No gate script, workflow, baseline, signed file, docs/product/receipts, catalogue entry or TCB-measured module.",
+  "limits_and_undetermined": [
+    "Id lists written under deploy/ (practice TCB_ALLOWED, publication and step-up ids) are not fed to the check; the practice core exports only buildPracticeRoot. By reading they are auth, probe and operator ids. A family id added only there would not be seen.",
+    "A signed profile manifest or a database row that names an operation is not read at startup; such an operation has no route, so it would answer not found.",
+    "Only HTTP bindings are excused or checked. A catalogued non-HTTP operation of a family has no compiled route owner and is treated as before.",
+    "/departments is not a department family: a catalogued route of it missing from the build still fails.",
+    "Not run: ci-local-gates.sh, the canonical whole-backend coverage, real-PostgreSQL regression (no schema change)."
+  ],
+  "rule_slips": [
+    "One python edit script was written to the job scratch folder with a shell heredoc. It was never run."
+  ],
+  "lessons": [
+    "stale dist/ behind a stand-in | sentinel row | a clone of w-devtip carries an old backend/dist that hosted-release-root.cjs reads | the sentinel assertion | stand-in removed: red",
+    "startup check missed in the first report | built in this round | one rule encoded twice with no link | the drift guard in the route contract | two mutants red",
+    "filtered a verdict to one defect and drew a conclusion about the whole boot | corrected here | my own habit | none built | before and after table",
+    "heredoc used to write a script | not run | habit | none built | none",
+    "startup spec assumed the waves were not merged | base filtered of the planted bindings | the wave proofs overlaid the code but not the spec | none built: overlay every changed spec when proving on a wave | 11 and 2 red before, green after",
+    "commit-graph warning in the checkout | git commit-graph write --reachable --split=replace | clone borrows the main repository's objects through alternates | none built | git status clean"
+  ]
+}

@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { inForce } from './admissions-effective-window.helper';
 import { releaseOfferReservation } from './admissions-capacity-helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
@@ -71,14 +72,16 @@ export class AdmissionsOfferService {
       );
     }
 
-    const policy = await this.prisma.admission_policy_versions.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: dto.organization_id,
-        policy_kind: 'OFFER_TERMS',
-      },
-      orderBy: { version: 'desc' },
-    });
+    const policy = inForce(
+      await this.prisma.admission_policy_versions.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: dto.organization_id,
+          policy_kind: 'OFFER_TERMS',
+        },
+        orderBy: { version: 'desc' },
+      }),
+    );
     if (!policy || !policy.terms_version) {
       throw new DomainException(
         ErrorCode.ADMISSIONS_POLICY_NOT_CONFIGURED,

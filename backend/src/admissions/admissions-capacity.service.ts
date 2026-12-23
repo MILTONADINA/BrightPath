@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { inForce } from './admissions-effective-window.helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { isUniqueViolation } from './admissions-write-error.helper';
@@ -49,7 +51,7 @@ export class AdmissionsCapacityService {
       'Offer not found.',
     );
     for (let attempt = 1; ; attempt += 1) {
-      const replay = await this.findReplay(tenantId, dto.intent_id);
+      const replay = await this.findReplay(tenantId, dto);
       if (replay) return reservationReplayOrConflict(replay, offerId, dto);
       try {
         return await this.reserveOnce(tenantId, offerId, dto, actorId);
@@ -86,28 +88,33 @@ export class AdmissionsCapacityService {
         'Only a current offer can hold a place.',
       );
     }
-    const version = await this.prisma.admission_capacity_versions.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: dto.organization_id,
-        programme_id: dto.programme_id,
-        period_id: dto.period_id,
-      },
-      orderBy: { version: 'desc' },
-    });
-    if (!version) {
-      throw new DomainException(
-        ErrorCode.ADMISSIONS_CAPACITY_NOT_CONFIGURED,
-        'No capacity is published for this programme and period.',
-      );
-    }
     const place = {
       tenant_id: tenantId,
       organization_id: dto.organization_id,
       programme_id: dto.programme_id,
       period_id: dto.period_id,
     };
-    return this.prisma.$transaction(async (tx) => {
+    const reserve = async (tx: Prisma.TransactionClient) => {
+      // Match publication/reservation INSERT guards before selecting a version.
+      // A policy committed while this lock waits must govern this reservation.
+      const school = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM public.organizations
+        WHERE tenant_id = ${tenantId}::uuid AND id = ${dto.organization_id}::uuid
+          AND type = 'school' AND is_active IS NOT FALSE AND archived_at IS NULL
+        FOR UPDATE`;
+      if (school.length !== 1) throw offerNotFound();
+      const version = inForce(
+        await tx.admission_capacity_versions.findFirst({
+          where: place,
+          orderBy: { version: 'desc' },
+        }),
+      );
+      if (!version) {
+        throw new DomainException(
+          ErrorCode.ADMISSIONS_CAPACITY_NOT_CONFIGURED,
+          'No capacity is published for this programme and period.',
+        );
+      }
       const mine = await tx.admission_capacity_reservations.findFirst({
         where: {
           tenant_id: tenantId,
@@ -161,12 +168,19 @@ export class AdmissionsCapacityService {
         'ADMISSION_CAPACITY_RESERVED',
       );
       return toReservationView(row);
+    };
+    return this.prisma.$transaction(reserve, {
+      isolationLevel: 'ReadCommitted',
     });
   }
 
-  private findReplay(tenantId: string, intentId: string) {
+  private findReplay(tenantId: string, dto: ReserveCapacityDto) {
     return this.prisma.admission_capacity_reservations.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: dto.organization_id,
+        intent_id: dto.intent_id,
+      },
     });
   }
 

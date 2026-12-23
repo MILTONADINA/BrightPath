@@ -196,6 +196,12 @@
     "capability": "release.manifest.transition",
     "criteria": [
       {
+        "criterion": "module binds the drafter store and the step-up",
+        "test_file": "backend/src/cohort-profiles/cohort-profiles.module.spec.ts",
+        "test_title": "CohortProfilesModule binds the drafter store and the platform step-up of the acting session",
+        "last_passing_line": "PASS backend/src/cohort-profiles/cohort-profiles.module.spec.ts :: CohortProfilesModule binds the drafter store and the platform step-up of the acting session"
+      },
+      {
         "criterion": "grant plus platform step-up",
         "test_file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
         "test_title": "AS-R4-AC2 release.manifest.transition is admitted with a fresh platform step-up of the acting session",

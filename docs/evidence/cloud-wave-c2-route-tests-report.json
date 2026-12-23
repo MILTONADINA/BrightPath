@@ -1,0 +1,85 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "No route test was added. Through UniversityModule, the module that registers these routes, all five items are refused 404 RELEASE.OPERATION.DISABLED before authentication, for every caller. The brief says to name the missing binding and stop. The branch carries the families and wave merge, the regenerated OpenAPI and catalogue, and one updated test.",
+  "heads": {
+    "base_branch": "feature/cloud-wave-c2-families-20261222",
+    "base_head": "6088ef0e19437744fa57939340b0037dc03c13f6",
+    "merged_branch": "feature/cloud-wave-c2-r2-fix2-20261222",
+    "merged_head": "ffc7812e4c76c8c2ff5271417a0340d0a4590e0b",
+    "head_before_this_report": "7c325d69b2eb373505294a2a2a709396b3fc797f"
+  },
+  "missing_binding": {
+    "what": "BP-TERTIARY is not an admissible family, so the family admission middleware refuses every /university route that UniversityModule registers.",
+    "lines": [
+      "backend/src/university/university.module.ts:147-148 both qualification controllers are in UNIVERSITY_CONTROLLERS",
+      "backend/src/university/university.module.ts:286 ACTIVE_RELEASE_PROFILE_PROVIDER binds the profile",
+      "backend/src/university/university.module.ts:295-296 FamilyRouteAdmissionMiddleware is applied to UNIVERSITY_CONTROLLERS",
+      "backend/src/common/active-release-profile.ts:51 the bound value is the unsigned empty profile",
+      "backend/src/common/family-route-admission.helper.ts:40 university maps to BP-TERTIARY",
+      "backend/src/common/family-route-admission.helper.ts:95 a state outside ADMISSIBLE_FAMILY_STATES is refused before the profile is read",
+      "backend/src/common/full-platform-coverage-register.ts:1382-1383 BP-TERTIARY is LATER_TRANCHE"
+    ],
+    "note": "A signed profile row alone cannot admit these routes: the register state is checked first. Nothing past the middleware was tested."
+  },
+  "attempt": {
+    "command": "pnpm --filter backend exec jest src/university/university-qualification-module-attempt.spec.ts --maxWorkers=2 --coverage=false",
+    "setup": "imports [UniversityModule]; only PrismaService replaced, by lifecycleDatabase().prisma; a stored nomination school.named_approver.<family>.policy for the caller; a valid body; POST /api/v1/university/governance/qualifications/<family>/policies/drafts",
+    "last_line": "Tests:       5 failed, 5 total",
+    "file": "Not committed: a red test would break the branch."
+  },
+  "spec_map": [
+    { "criterion": "J019", "clause": "feature-61 FR-003 refuses; family supervisor_conflict", "test": "attempt: J019: a named approver drafts the supervisor_conflict policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
+    { "criterion": "J150", "clause": "feature-61 FR-003 refuses; family lecturer_qualification", "test": "attempt: J150: a named approver drafts the lecturer_qualification policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
+    { "criterion": "J151", "clause": "feature-61 FR-003 refuses; family delivery_provider", "test": "attempt: J151: a named approver drafts the delivery_provider policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
+    { "criterion": "J155", "clause": "feature-61 FR-003 refuses; family achievement", "test": "attempt: J155: a named approver drafts the achievement policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" },
+    { "criterion": "J156", "clause": "feature-61 FR-003 refuses; family prerequisite_waiver", "test": "attempt: J156: a named approver drafts the prerequisite_waiver policy through UniversityModule", "red": "status 404, code RELEASE.OPERATION.DISABLED", "green": null, "code": "backend/src/university/university.module.ts:295" }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/approver-grants/approver-grants-ending.spec.ts",
+      "old_title": "refuses past the materialisation ceiling instead of ending part of the list (INV-TRUTH-006)",
+      "new_title": "does not refuse at a ceiling: it reads past 200,000 rows to the database clock (FR-036)",
+      "old": "rejects PayloadTooLargeException; pages 1001; $executeRaw not called; no revocation rows",
+      "new": "rejects with code APPROVER_ENDING_INCOMPLETE (the test gives no database time); pages 1002; no revocation rows. The $executeRaw assertion is gone because the school lock is now taken before that stop",
+      "reason": "FR-036 on the families branch: a path that removes access MUST NOT refuse at a ceiling.",
+      "before": "Tests:       1 failed, 12 passed, 13 total",
+      "after": "Tests:       13 passed, 13 total"
+    }
+  ],
+  "commits": [
+    "337eca2476c66127395810fc72e4f7e22d7a70d2 merge of the wave into the families branch, four conflicts resolved",
+    "e54263d7a58005e3785fdafb23c65c210f955e35 re-export openapi.json and regenerate the operation catalogue (3358 operations, 67 unclassified)",
+    "7c325d69b2eb373505294a2a2a709396b3fc797f the updated ending test"
+  ],
+  "design_choices": [
+    "PERMISSION CODE, please verify: approver-grants-ending.helper.ts is the families side, whole. It pages without accumulating and has no ceiling (FR-036). The wave's ceiling (acec1d66, F10) is dropped, its family-list filter is replaced by the operation prefix, and endNominations returns a count, not ids.",
+    "error-contract.registry.ts keeps all three alias tables (the families side's one and the wave side's two).",
+    "operation-catalogue.json: took the families side to conclude the merge, then regenerated it.",
+    "crypto-inventory.json: took the families side and did not regenerate it (inventory).",
+    "The attempt used UniversityModule, not the lifecycleApp harness: that harness mounts the controllers outside their module and replaces SupabaseGuard and RolesGuard."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should the five success tests be written one layer down (UniversityLifecyclesModule with the two real controllers, both real guards, a stored nomination)? They would not pass through the family admission that refuses the routes in the application.",
+      "default_taken": "Not written."
+    }
+  ],
+  "owner_must_add": [
+    "Only if the five items must pass through UniversityModule: an owner decision that moves BP-TERTIARY to an admissible state, and a signed profile row for it. Nothing was changed."
+  ],
+  "join_steps": [
+    "node scripts/security-inventories.mjs --write (crypto inventory not regenerated after the merge)",
+    "packages/shared and packages/dart-sdk were not regenerated or checked against the re-exported openapi.json",
+    "scripts/check-openapi-freshness.mjs failed to boot on the merged tree until SUPABASE_INTERNAL_URL and TRUST_PROXY_HOPS were set in the environment; it does not set them itself"
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8399 backend files, 1717 findMany calls, zero unbounded",
+    "god_files": "PASS: 8281 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "J019, J150, J151, J155, J156: no successful-write route test (family admission refuses everyone).",
+    "No other test of the families branch or the wave was run on the merged tree; only approver-grants-ending.spec.ts.",
+    "No migration added."
+  ]
+}

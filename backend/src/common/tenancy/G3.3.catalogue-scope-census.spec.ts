@@ -50,6 +50,11 @@ import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dis
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
+import { RolesGuard } from '../../auth/roles.guard';
+import { SubjectCatalogueController } from '../../billing/subject-catalogue.controller';
+import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
+import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
+import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -87,7 +92,11 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
+  | 'SubjectCatalogueRoleScope' // RolesGuard role scope + the controller's assertSchool
+  | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
+  | 'ParticipationDefinitionApprover'; // lifecycle service assertApprover in all four methods
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -99,18 +108,24 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
-  LocalePolicyCapabilityGuard: 7,
+  // Wiring wave a2 adds sixteen school-scoped routes: five legal-hold routes
+  // under LocalePolicyCapabilityGuard and eleven decided as named below.
+  LocalePolicyCapabilityGuard: 12,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  InstitutionRulesCapabilityGuard: 3,
+  SubjectCatalogueRoleScope: 2,
+  NamedApproverOnWrite: 2,
+  ParticipationDefinitionApprover: 4,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+const CATALOGUED_TENANT_ROUTES = 135;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -144,6 +159,21 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (guards.includes(InstitutionRulesCapabilityGuard))
+    return 'InstitutionRulesCapabilityGuard';
+  if (
+    guards.includes(RolesGuard) &&
+    (r.handler === SubjectCatalogueController.prototype.draft ||
+      r.handler === SubjectCatalogueController.prototype.list)
+  )
+    return 'SubjectCatalogueRoleScope';
+  if (
+    r.handler === SubjectCatalogueController.prototype.publish ||
+    r.handler === AcademicProgrammeController.prototype.publish
+  )
+    return 'NamedApproverOnWrite';
+  if (r.controller === ParticipationDefinitionController)
+    return 'ParticipationDefinitionApprover';
   return 'NONE';
 }
 

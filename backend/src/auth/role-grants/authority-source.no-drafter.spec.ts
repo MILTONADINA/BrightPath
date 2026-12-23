@@ -14,6 +14,7 @@ import {
 } from './authority-source.world.spec-helper';
 import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
 import { RoleGrantCohortProfilesGrants } from './role-grant-module-adapters';
+import { steppedUp } from '../../cohort-profiles/testing/operator-write.spec-helper';
 
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW });
@@ -62,13 +63,21 @@ describe.each(DRAFTERLESS)('AS-R3-AC5 %s', (capability) => {
   });
 });
 
-/** The routes that have no drafter to pass refuse, with no effect. */
-describe('AS-R3-AC5 routes with no drafter record', () => {
-  function setup(capability: (typeof DRAFTERLESS)[number]) {
+/**
+ * FR-063: the approval routes pass the stored drafter. With none, or with the
+ * approver's own draft, they refuse with no effect.
+ */
+describe('AS-R4-AC3 approval routes and the stored drafter', () => {
+  function setup(
+    capability: (typeof DRAFTERLESS)[number],
+    stored: string | undefined,
+  ) {
     const world = authorityWorld();
     world.grant(capability);
     const access = new CohortProfilesAccessService(
       new RoleGrantCohortProfilesGrants({} as never, world.resolver),
+      steppedUp,
+      { drafterFor: () => Promise.resolve(stored) },
     );
     const effect = jest.fn(() => Promise.resolve({}));
     const service = {
@@ -81,32 +90,49 @@ describe('AS-R3-AC5 routes with no drafter record', () => {
   const req = { user: { sub: OPERATOR_PERSON } };
   const refused = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
 
-  it('manifest admission', async () => {
-    const { access, service, effect } = setup('release.manifest.admit');
-    const c = new CohortProfileReleaseControlController(
-      access,
-      service,
-      service,
-      service,
-      {} as never,
-    );
-    await expect(c.admit(req, {} as never)).rejects.toMatchObject(refused);
-    expect(effect).not.toHaveBeenCalled();
-  });
+  type Setup = ReturnType<typeof setup>;
+  const ROUTES = [
+    [
+      'release.manifest.admit',
+      ({ access, service }: Setup) =>
+        new CohortProfileReleaseControlController(
+          access,
+          service,
+          service,
+          service,
+          {} as never,
+        ).admit(req, { manifest: '{}' } as never),
+    ],
+    [
+      'profile.locale.admit',
+      ({ access, service }: Setup) =>
+        new ProfileEvidenceController(access, service, service).admitLocale(
+          req,
+          { locale: 'en' },
+          {} as never,
+        ),
+    ],
+    [
+      'ops.signal_inventory.approve',
+      ({ access, service }: Setup) =>
+        new OpsSignalsController(access, service).approve(req, {} as never),
+    ],
+  ] as const;
 
-  it('locale admission', async () => {
-    const { access, service, effect } = setup('profile.locale.admit');
-    const c = new ProfileEvidenceController(access, service, service);
-    await expect(
-      c.admitLocale(req, { locale: 'en' }, {} as never),
-    ).rejects.toMatchObject(refused);
-    expect(effect).not.toHaveBeenCalled();
-  });
+  describe.each(ROUTES)('%s', (capability, run) => {
+    it.each([
+      ['no draft', undefined],
+      ["the approver's own draft", OPERATOR_PERSON],
+    ])('refuses with %s', async (_name, stored) => {
+      const w = setup(capability, stored);
+      await expect(run(w)).rejects.toMatchObject(refused);
+      expect(w.effect).not.toHaveBeenCalled();
+    });
 
-  it('signal inventory approval', async () => {
-    const { access, service, effect } = setup('ops.signal_inventory.approve');
-    const c = new OpsSignalsController(access, service);
-    await expect(c.approve(req, {} as never)).rejects.toMatchObject(refused);
-    expect(effect).not.toHaveBeenCalled();
+    it("admits another operator's draft", async () => {
+      const w = setup(capability, 'another-operator');
+      await expect(run(w)).resolves.toEqual({});
+      expect(w.effect).toHaveBeenCalledTimes(1);
+    });
   });
 });

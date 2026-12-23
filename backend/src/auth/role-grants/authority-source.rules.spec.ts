@@ -223,10 +223,7 @@ describe('AS-R4-AC6 roster deployment target (FR-065)', () => {
     ],
     ['a null target', { target: null }],
     ['no target', { target: undefined }],
-    [
-      'a policy naming two targets',
-      { installed: [INSTALLED_TARGET, staging] },
-    ],
+    ['a policy naming two targets', { installed: [INSTALLED_TARGET, staging] }],
     ['a policy naming no target', { installed: [] }],
   ])('refuses %s', (_name, options) => {
     expect(

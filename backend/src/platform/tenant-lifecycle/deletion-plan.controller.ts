@@ -127,8 +127,6 @@ export class DeletionPlanController {
     const actor = requestGrantPrincipalId(req);
     const own = ownPathTenant(req, tenantId, 'tenant.delete');
     await this.authority.assert(actor, 'tenant.delete', req, own);
-    return ownerDeletionPlan(
-      await this.plans.execute(own, planId, actor, dto),
-    );
+    return ownerDeletionPlan(await this.plans.execute(own, planId, actor, dto));
   }
 }

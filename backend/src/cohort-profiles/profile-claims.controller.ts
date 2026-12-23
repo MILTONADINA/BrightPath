@@ -119,7 +119,11 @@ export class ProfileClaimsController {
     @Body() dto: CohortProfilesCheckClaimsDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.access.requirePlatform(actorId, 'profile.claims.check');
+    await this.access.requireOperatorWrite(
+      actorId,
+      'profile.claims.check',
+      req,
+    );
     return this.claims.checkClaims(actorId, dto);
   }
 }

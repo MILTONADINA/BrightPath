@@ -118,11 +118,7 @@ export class LifecycleTimelineController {
       req,
       own,
     );
-    const page = await this.timeline.page(
-      own,
-      query.limit ?? 25,
-      query.cursor,
-    );
+    const page = await this.timeline.page(own, query.limit ?? 25, query.cursor);
     return ownerTimelinePage(page, actor);
   }
 }

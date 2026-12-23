@@ -204,11 +204,12 @@ export class RoleGrantCohortProfilesGrants implements CohortProfilesCapabilityGr
   platformGranted(
     actorUserId: string,
     capability: CohortProfileCapability,
+    drafterId?: string,
   ): Promise<boolean> {
     const operation = COHORT_PROFILES_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);
     if (!this.sources) return Promise.resolve(false);
-    return this.sources.holdsForCaller(actorUserId, capability);
+    return this.sources.holdsForCaller(actorUserId, capability, { drafterId });
   }
 
   /** The tenant is the caller's verified tenant; no list A capability here. */

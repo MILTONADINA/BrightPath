@@ -90,8 +90,21 @@ export function authorityWorld() {
   const manifests = {
     findUnique: jest.fn((a: { where: { id: string } }) => {
       const admitter = state.manifests[a.where.id];
-      return Promise.resolve(admitter ? { admitted_by: admitter } : null);
+      return Promise.resolve(
+        admitter
+          ? {
+              admitted_by: admitter,
+              manifest_digest: `digest-of-${a.where.id}`,
+            }
+          : null,
+      );
     }),
+  };
+  /** FR-063: nobody drafted anything unless a test says so. */
+  const drafts = {
+    findFirst: jest.fn((_query: unknown): Promise<{ id: string } | null> =>
+      Promise.resolve(null),
+    ),
   };
   // No role grant of any kind exists in this world.
   const empty = { findMany: jest.fn(() => Promise.resolve([])) };
@@ -136,6 +149,7 @@ export function authorityWorld() {
     tenancy,
     profiles,
     manifests,
+    drafts,
     request,
     writes: () => writes.length,
     grant(capability: SourcedCapability) {

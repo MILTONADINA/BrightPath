@@ -83,9 +83,7 @@ function world(caller: string, facts: Facts) {
     },
   ]);
   const versions = table([
-    ...(facts.submitted === false
-      ? []
-      : [version('staff-row-7', 'submitted')]),
+    ...(facts.submitted === false ? [] : [version('staff-row-7', 'submitted')]),
     version('staff-row-9', 'approved'),
   ]);
   const created = jest.fn(({ data }: { data: Row }) =>

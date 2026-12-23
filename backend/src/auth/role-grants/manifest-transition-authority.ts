@@ -1,8 +1,9 @@
 /**
- * Feature 30 FR-051: the check the manifest transition route calls with its
- * target. The drafter is whoever admitted the manifest, read from the stored
- * control-plane record; an unknown or unreadable one refuses. Its own class,
- * so only a caller of this check reaches the manifest table.
+ * Feature 30 FR-051 / FR-063: the check the manifest transition route calls
+ * with its target. The person who admitted the manifest and everyone who
+ * drafted it are its drafters, read from the stored control-plane records; an
+ * unknown or unreadable one refuses. Its own class, so only a caller of this
+ * check reaches the manifest table.
  */
 import { Injectable } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -21,16 +22,7 @@ export class ManifestTransitionAuthority {
     personId: string,
     manifestId: string,
   ): Promise<boolean> {
-    let drafterId: string | undefined;
-    try {
-      const manifest = await this.prisma.release_manifests.findUnique({
-        where: { id: manifestId },
-        select: { admitted_by: true },
-      });
-      drafterId = manifest?.admitted_by;
-    } catch {
-      drafterId = undefined;
-    }
+    const drafterId = await this.drafterOf(personId, manifestId);
     const capability = 'release.manifest.transition';
     const question = { capability, personId, drafterId };
     return (await this.sources.decide(question)).granted;
@@ -43,5 +35,30 @@ export class ManifestTransitionAuthority {
       ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
       'This operation is not granted to the caller.',
     );
+  }
+
+  /** The caller themself when they drafted it, else whoever admitted it. */
+  private async drafterOf(
+    personId: string,
+    manifestId: string,
+  ): Promise<string | undefined> {
+    try {
+      const manifest = await this.prisma.release_manifests.findUnique({
+        where: { id: manifestId },
+        select: { admitted_by: true, manifest_digest: true },
+      });
+      if (!manifest) return undefined;
+      const own = await this.prisma.platform_operator_drafts.findFirst({
+        where: {
+          kind: 'RELEASE_MANIFEST',
+          content_digest: manifest.manifest_digest,
+          drafted_by: personId,
+        },
+        select: { id: true },
+      });
+      return own ? personId : manifest.admitted_by;
+    } catch {
+      return undefined;
+    }
   }
 }

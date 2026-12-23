@@ -100,15 +100,27 @@ export class AuthoritySourceResolver {
   async holdsForCaller(
     personId: string,
     capability: string,
-    acting: { request?: Request; tenantId?: string; records?: boolean } = {},
+    acting: {
+      request?: Request;
+      tenantId?: string;
+      records?: boolean;
+      drafterId?: string;
+    } = {},
   ): Promise<boolean> {
     const entry = authoritySourceOf(capability);
-    const { request, records } = acting;
+    const { request, records, drafterId } = acting;
     let tenantId = acting.tenantId;
     if (!tenantId && entry?.routeBindsCallerTenant) {
       tenantId = await this.callerTenant(personId, request);
     }
-    const question = { capability, personId, tenantId, request, records };
+    const question = {
+      capability,
+      personId,
+      tenantId,
+      request,
+      records,
+      drafterId,
+    };
     return (await this.decide(question)).granted;
   }
 

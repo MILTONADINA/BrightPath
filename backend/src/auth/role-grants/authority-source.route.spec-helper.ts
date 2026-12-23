@@ -74,7 +74,11 @@ type Where = { id: string; tenant_id: string | null };
 export function elevationWorld(
   holder: 'owner' | 'operator',
   capability: string,
-  options: { rostered?: boolean; ownerPersonId?: string } = {},
+  options: {
+    rostered?: boolean;
+    ownerPersonId?: string;
+    platformGrant?: boolean;
+  } = {},
 ) {
   const person = holder === 'owner' ? OWNER : OPERATOR;
   const sessionTenant = holder === 'owner' ? TENANT : null;
@@ -119,7 +123,7 @@ export function elevationWorld(
       } as never,
       elevations: store,
       platformOperator: (userId: string) =>
-        Promise.resolve(userId === OPERATOR),
+        Promise.resolve(options.platformGrant !== false && userId === OPERATOR),
     }),
   };
   const roster = rosterFixture({
@@ -206,6 +210,8 @@ export function elevationWorld(
     authority,
     ownerOf,
     controllers,
+    resolver,
+    runtime,
     effects: () => spy.mock.calls.length,
     request: () =>
       ({

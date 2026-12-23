@@ -19,7 +19,10 @@ function setup() {
   const world = authorityWorld();
   world.grant(CAPABILITY);
   const check = new ManifestTransitionAuthority(
-    { release_manifests: world.manifests } as never,
+    {
+      release_manifests: world.manifests,
+      platform_operator_drafts: world.drafts,
+    } as never,
     world.resolver,
   );
   const adapter = new RoleGrantCohortProfilesGrants(
@@ -42,8 +45,25 @@ describe('AS-R2-AC3 manifest transition drafter', () => {
     await expect(check.transitionGranted('op-1', 'm1')).resolves.toBe(true);
     expect(world.manifests.findUnique).toHaveBeenCalledWith({
       where: { id: 'm1' },
-      select: { admitted_by: true },
+      select: { admitted_by: true, manifest_digest: true },
     });
+  });
+
+  it('refuses whoever drafted the manifest, though another admitted it', async () => {
+    const { world, check } = setup();
+    world.state.manifests = { m1: 'op-2' };
+    world.drafts.findFirst.mockResolvedValue({ id: 'draft-1' });
+    await expect(check.transitionGranted('op-1', 'm1')).resolves.toBe(false);
+    expect(world.drafts.findFirst).toHaveBeenCalledWith({
+      where: {
+        kind: 'RELEASE_MANIFEST',
+        content_digest: 'digest-of-m1',
+        drafted_by: 'op-1',
+      },
+      select: { id: true },
+    });
+    world.drafts.findFirst.mockRejectedValue(new Error('unreachable'));
+    await expect(check.transitionGranted('op-1', 'm1')).resolves.toBe(false);
   });
 
   it('refuses an unknown manifest and an unreadable one', async () => {

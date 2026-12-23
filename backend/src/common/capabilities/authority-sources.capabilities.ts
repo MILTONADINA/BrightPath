@@ -70,8 +70,24 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     writes: true,
   },
-  // FR-059: no stored record names who drafted the evidence, the inventory or
-  // the manifest, so these three refuse everyone until one does.
+  // FR-062: storing a draft approves nothing and needs no drafter of its own.
+  'profile.locale.submit': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  'ops.signal_inventory.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  'release.manifest.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  // FR-059 / FR-063: an approval passes only with the stored drafter of what
+  // is approved, and never to that person.
   'profile.locale.admit': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',

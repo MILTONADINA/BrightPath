@@ -44,6 +44,8 @@ const PROFILE: Row[] = [
   ['profile.claims.check', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['profile.budget.record', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['profile.locale.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'NO_DRAFTER'],
+  // FR-062: storing a draft approves nothing, so it needs no drafter.
+  ['profile.locale.submit', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const OPS: Row[] = [
@@ -53,9 +55,11 @@ const OPS: Row[] = [
     'PLATFORM',
     'NO_DRAFTER',
   ],
+  ['ops.signal_inventory.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const RELEASE: Row[] = [
+  ['release.manifest.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['release.manifest.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'NO_DRAFTER'],
   // The route port carries no manifest, so no drafter (FR-051).
   ['release.manifest.transition', 'PLATFORM_OPERATOR', 'PLATFORM', 'NO_TARGET'],

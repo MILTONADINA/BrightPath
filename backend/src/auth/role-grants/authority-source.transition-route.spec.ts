@@ -29,14 +29,20 @@ function setup(admitter: string | null) {
   world.grant('release.manifest.transition');
   if (admitter) world.state.manifests[ID] = admitter;
   const transition = jest.fn(() => Promise.resolve({ id: ID }));
-  const access = { requirePlatform: jest.fn(() => Promise.resolve()) };
+  const access = {
+    requirePlatform: jest.fn(() => Promise.resolve()),
+    requireStepUp: jest.fn(() => Promise.resolve()),
+  };
   const controller = new CohortProfileReleaseControlController(
     access as never,
     {} as never,
     { transition } as never,
     {} as never,
     new ManifestTransitionAuthority(
-      { release_manifests: world.manifests } as never,
+      {
+        release_manifests: world.manifests,
+        platform_operator_drafts: world.drafts,
+      } as never,
       world.resolver,
     ),
   );

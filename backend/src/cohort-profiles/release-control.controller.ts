@@ -25,7 +25,12 @@ import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
-import { ApiManifestTransitionCreated } from './release-control-docs.helper';
+import {
+  ApiManifestAdmitted,
+  ApiManifestTransitionCreated,
+  RELEASE_CONTROL_REFUSALS,
+} from './release-control-docs.helper';
+import { releaseManifestDraft } from './operator-draft.helper';
 import {
   CohortProfilesAdmitManifestDto,
   CohortProfilesControlPageQueryDto,
@@ -35,13 +40,8 @@ import {
 import {
   CohortMemberPageView,
   ReleaseManifestPageView,
-  ReleaseManifestView,
 } from './dto/cohort-profiles-response.dto';
 type IdentityRequest = { user?: { sub?: string | null } };
-const VERIFY_REFUSALS =
-  'RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, ' +
-  'RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, ' +
-  'RELEASE.WINDOW.INVALID, RELEASE.ROLLBACK.UNAUTHORIZED, RELEASE.PROVENANCE.BROKEN';
 
 /**
  * Release control plane (feature 08 FR-005, FR-009). Platform scope only, never
@@ -51,9 +51,7 @@ const VERIFY_REFUSALS =
 @ApiTags('Release Control')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({
-  description: `PROFILE.CAPABILITY.NOT_GRANTED or ${VERIFY_REFUSALS}`,
-})
+@ApiForbiddenResponse({ description: RELEASE_CONTROL_REFUSALS })
 @Controller('control')
 @UseGuards(SupabaseGuard)
 export class CohortProfileReleaseControlController {
@@ -71,19 +69,19 @@ export class CohortProfileReleaseControlController {
     summary:
       'Verify and admit a signed release manifest (idempotent by intent_id)',
   })
-  @ApiResponse({
-    status: 201,
-    type: ReleaseManifestView,
-    description: 'Admitted or replayed',
-  })
-  @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
-  @ApiResponse({ status: 422, description: 'RELEASE.MANIFEST.INVALID' })
+  @ApiManifestAdmitted()
   async admit(
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesAdmitManifestDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.access.requirePlatform(actorId, 'release.manifest.admit');
+    const draft = releaseManifestDraft(dto.manifest);
+    await this.access.requireApproval(
+      actorId,
+      'release.manifest.admit',
+      draft,
+      req,
+    );
     return this.admission.admit(actorId, dto);
   }
 
@@ -105,6 +103,8 @@ export class CohortProfileReleaseControlController {
   ) {
     const actorId = requestGrantPrincipalId(req);
     await this.drafters.assertTransition(actorId, params.id);
+    const capability = 'release.manifest.transition';
+    await this.access.requireStepUp(actorId, capability, req);
     return this.transitions.transition(actorId, params.id, dto);
   }
 

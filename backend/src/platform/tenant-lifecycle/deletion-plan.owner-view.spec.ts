@@ -90,9 +90,7 @@ describe('AS-R4-AC1 deletion plan', () => {
       reason: 'exit',
       intent_id: 'p-2',
     });
-    const execute = jest
-      .spyOn(w.service, 'execute')
-      .mockResolvedValue(full);
+    const execute = jest.spyOn(w.service, 'execute').mockResolvedValue(full);
     noReference(
       await w.controller.execute(TENANT, full.id, { intent_id: 'x' }, w.req),
     );

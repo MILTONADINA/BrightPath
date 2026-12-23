@@ -7,7 +7,7 @@
   "must_fix": [
     {
       "what": "backend/src/common/errors/error-contract-wave-a1.spec.ts fails 2 tests: 'finds the codes of all four branches' (expected 23 approver codes, received 24) and 'APPROVER_SCOPE_INVALID is registered' (received null).",
-      "cause": "backend/src/approver-grants/approver-grants-ids.helper.ts:57 throws APPROVER_SCOPE_INVALID. It came with c8bee6c4, which is on dev and was already in e13d5322a9. The list in backend/src/common/errors/error-contract-wave-a1-rows.ts:70-106 has no row for it, so this red is older than the six commits after e13d5322a9.",
+      "cause": "backend/src/approver-grants/approver-grants-ids.helper.ts:57 throws APPROVER_SCOPE_INVALID. It came with c8bee6c4, which is on dev and was already in e13d5322a9. The list in backend/src/common/errors/error-contract-wave-a1-rows.ts:70-106 has no row for it, so this red is older than the six commits after e13d5322a9. It is not a base red: neither the spec nor error-contract-wave-a1-rows.ts exists on origin/dev c2d77b06ce; the wave adds both.",
       "effect": "Merging brings a failing spec into dev. At run time the code reaches a client as message_key 'error.unregistered' with registered false, and logs registry_unknown_code (backend/src/common/filters/error-envelope.helper.ts:46-68). It grants nothing.",
       "suggested_change_not_tried": "Add ['SCOPE_INVALID', E.APPROVER_NOMINATION_SCOPE_INVALID, 'conflict'] to APPROVER in error-contract-wave-a1-rows.ts; add APPROVER_NOMINATION_SCOPE_INVALID = 'APPROVER.NOMINATION.SCOPE_INVALID' with status 409 in backend/src/common/errors/error-codes.ts; change 23 to 24 at error-contract-wave-a1.spec.ts:37. A new enum member may move error-contract censuses or generated files."
     }
@@ -43,14 +43,14 @@
     {
       "id": "5 five migrations, gate [72] and row security",
       "result": "HOLDS",
-      "evidence": "All five read in full (20261223215700, 215800, 215900, 220000, 220100). No json or jsonb column (developmental indicators is TEXT[]); no money or currency column; ids, family and action are typed columns with CHECKs. Every new table has tenant_id and organization_id NOT NULL, RLS enabled and no anon or authenticated grant (20261223220000 adds deny policies; the learner tables have a service_role-only policy); service_role gets SELECT and INSERT only; UPDATE, DELETE and TRUNCATE are refused by trigger. All sort after dev's newest (20261223215300). node scripts/check-domain-persistence-contract.mjs: exit 0, 554 findings and 554 recorded debt. node scripts/check-migration-review.mjs: PASS, 963 reviewed tables, 0 baselined findings."
+      "evidence": "All five read in full (20261223215700, 215800, 215900, 220000, 220100). No json or jsonb column (developmental indicators is TEXT[]); no money or currency column; ids, family and action are typed columns with CHECKs. Every new table has tenant_id and organization_id NOT NULL, RLS enabled and no anon or authenticated grant (20261223220000 adds deny policies; the learner tables have a service_role-only policy); service_role gets SELECT and INSERT only; UPDATE, DELETE and TRUNCATE are refused by trigger. All sort after dev's newest (20261223215300). node scripts/check-domain-persistence-contract.mjs: exit 0, 554 findings and 554 recorded debt; the wave changes neither the checker nor scripts/domain-persistence-contract-baseline.json, so it adds no debt. node scripts/check-migration-review.mjs: PASS, 963 reviewed tables, 0 baselined findings."
     },
     {
       "id": "6 tenant and school predicates, six drafting routes and the lists",
       "result": "HOLDS",
       "evidence": [
         "Tenant and actor come from the verified principal only (school-record-actor.helper.ts:19-24; learner-record.controller.ts caller()).",
-        "School records draft (school-record.lifecycle.ts:66-137): the path school must be a drafting school of the actor and the actor live staff of it in the tenant; staff, department and class are proven by tenant and school, subject and academic year by tenant (they have no school column); the series and the insert carry tenant and school.",
+        "School records draft (school-record.lifecycle.ts:66-137): the path school must be a drafting school of the actor and the actor live staff of it in the tenant; staff, department and class are proven by tenant and school, subject and academic year by tenant (no school column: backend/prisma/schema.prisma models subjects at line 6911 and academic_years at line 246; terms at 7311 and sports_teams at 6245 have none either); the series and the insert carry tenant and school.",
         "replayDraft (school-record.lifecycle.ts:139-151) reads by tenant and intent_id only; the digest covers school and actor, so another school gets INTENT_REUSED and no content.",
         "School records publish and list: find by id, tenant, path school and family (lines 230-245); list by tenant, path school and family (lines 282-289) after a drafter or named-approver check for that school.",
         "Learner drafts: the school is derived by the server (learner-records.service.ts:48); the learner is read by tenant and school (lines 64-70); a correction chain by tenant, school, family, record and learner (learner-record-next-version.helper.ts:30-36); year, term and team by tenant (feature 03 FR-012).",
@@ -60,7 +60,7 @@
     {
       "id": "Wave spec files and two type checks",
       "result": "FAILS",
-      "evidence": "Every spec or test file changed since b197fcd8c6 (60 files, a superset of the builder's 38) plus dto-invariants.spec.ts. Backend unit: 'Test Suites: 1 failed, 50 passed, 51 total' / 'Tests: 2 failed, 619 passed, 621 total'. Backend repo-contract: 'Test Suites: 9 passed, 9 total' / 'Tests: 67 passed, 67 total'. Portal: 'Test Files 1 passed (1)' / 'Tests 15 passed (15)'. Backend tsc --noEmit: exit 0. Portal typecheck: '0 errors (baseline 0)', PASS. The red file rerun alone: 'Tests: 2 failed, 62 passed, 64 total'."
+      "evidence": "Every spec or test file changed since b197fcd8c6 (60 files) plus dto-invariants.spec.ts. The builder's list of 38 wave spec files was not found in the evidence files, so whether it includes the red one is unknown. Backend unit: 'Test Suites: 1 failed, 50 passed, 51 total' / 'Tests: 2 failed, 619 passed, 621 total'. Backend repo-contract: 'Test Suites: 9 passed, 9 total' / 'Tests: 67 passed, 67 total'. Portal: 'Test Files 1 passed (1)' / 'Tests 15 passed (15)'. Backend tsc --noEmit: exit 0. Portal typecheck: '0 errors (baseline 0)', PASS. The red file rerun alone: 'Tests: 2 failed, 62 passed, 64 total'."
     }
   ],
 
@@ -103,7 +103,7 @@
   "follow_ups": [
     "Merging with current dev conflicts in backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts (git merge-tree, dry run). scripts/masterpiece/reachable_files.json auto-merges; regenerate it. Rerun the traceability --check after the merge.",
     "Refuse an impersonated session on the version lists (see list_read_ruling).",
-    "Six wave spec files override RolesGuard: exams/practice-catalogue-refusal.transport.spec.ts, principal/principal-approvals-counts.http.spec.ts, principal/principal-leave-paging.spec.ts, principal/principal-leave-projection.helper.spec.ts, students/learner-records/learner-record-membership.spec-helper.ts and learner-record.routes.spec.ts. None is the admitting case of a wave a1 operation. They cannot count as admitting cases for their routes.",
+    "Six wave spec files override RolesGuard: exams/practice-catalogue-refusal.transport.spec.ts, principal/principal-approvals-counts.http.spec.ts, principal/principal-leave-paging.spec.ts, principal/principal-leave-projection.helper.spec.ts, students/learner-records/learner-record-membership.spec-helper.ts and learner-record.routes.spec.ts. None exercises any of the 14 wave a1 operations; they cover existing principal, practice, student record and sports routes. principal-leave-projection.helper.spec.ts stubs RolesGuard while proving that the leave reader grant is rechecked after revocation, so it cannot stand as that grant's admitting case.",
     "public.school_record_versions and school_record_publications have no foreign key to tenants or organizations; the learner record tables do.",
     "The drafting-routes spec should use BrightPathValidationPipe.",
     "The brief names b8e14b08e1; that commit does not exist. The regeneration commit is b8b14e08b1."

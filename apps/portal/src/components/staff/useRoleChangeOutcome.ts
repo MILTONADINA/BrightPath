@@ -25,7 +25,7 @@ export function useRoleChangeOutcome(subjectId: string | undefined, open: boolea
       for (const queryKey of staleKeys) void queryClient.invalidateQueries({ queryKey });
       return true;
     },
-    [queryClient, subjectId],
+    [queryClient, subjectId]
   );
 
   return { unconfirmed: !!subjectId && unconfirmedFor === subjectId, reset, handleUnknown };

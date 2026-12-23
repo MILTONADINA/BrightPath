@@ -63,7 +63,9 @@ function mount(dialog: ReactElement) {
 const onOpenChange = vi.fn();
 
 async function saveFromManageRoles() {
-  mount(<ManageRolesDialog open onOpenChange={onOpenChange} userId="user-1" organizationId={SCHOOL} />);
+  mount(
+    <ManageRolesDialog open onOpenChange={onOpenChange} userId="user-1" organizationId={SCHOOL} />
+  );
   // Selected by id: the dialog's label is not the checkbox's accessible name.
   await waitFor(() => expect(document.getElementById('role-teacher')).not.toBeNull());
   fireEvent.click(document.getElementById('role-teacher') as HTMLElement);
@@ -98,7 +100,7 @@ describe('role replacement receipt', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
       await waitFor(() => expect(toasts.success).toHaveBeenCalledTimes(1));
       expect(api.put.mock.calls[1]).toEqual(api.put.mock.calls[0]);
-    },
+    }
   );
 
   it.each(UNKNOWN)(
@@ -112,7 +114,7 @@ describe('role replacement receipt', () => {
       expect(toasts.success).not.toHaveBeenCalled();
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(api.put).toHaveBeenCalledTimes(1);
-    },
+    }
   );
 
   it('G5.2 BP-GRANT-REVOKE-001 manage roles: a coded 409 is a refusal, not an unconfirmed save', async () => {

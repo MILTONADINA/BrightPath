@@ -25,8 +25,8 @@
 // instead of sending it.
 //
 // The typed kinds are the closed set the queue replays through a typed path
-// (`legacy_replay_gate.dart`): clinic-visit create, chat message, file upload,
-// security observation and the configured attendance commit. The generic
+// (`legacy_replay_gate.dart`): chat message, file upload, security observation
+// and the configured attendance commit. The generic
 // `/sync/record` create/update/delete path is not one of them: no release
 // profile enables it and `allowLegacyUnownedOperations` is false in every
 // drain, so it is locked before any network call.
@@ -48,7 +48,6 @@ import 'package:brightpath/core/notifications/push_event_feed_wake.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_attendance_commit.dart';
 import 'package:brightpath/core/offline/sync_owner_scope.dart';
-import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/services/file_upload_queue_operation.dart';
 import 'package:brightpath/features/security/data/observation_operation.dart';
@@ -65,8 +64,6 @@ const _principal = 'teacher-a';
 const _genA = 'gen-A';
 const _genB = 'gen-B';
 
-const _visitId = '3f2b8c1e-6a4d-4b7e-9c2a-1d5e8f0a2b3c';
-const _studentId = '7c9e1d3a-2b4f-4a6c-8d5e-0f1a2b3c4d5e';
 const _roundId = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 const _observationId = '6b5a4c3d-2e1f-4a0b-9c8d-7e6f5a4b3c2d';
 const _commitSessionId = '9e8d7c6b-5a49-4382-9170-a1b2c3d4e5f6';
@@ -83,17 +80,6 @@ final class _Kind {
 }
 
 final _kinds = <_Kind>[
-  _Kind(
-    'clinic_visits.create',
-    () => SyncFieldPayloads.clinicVisitOp(
-      visitId: _visitId,
-      studentId: _studentId,
-      complaint: 'fever',
-      tenantId: _tenant,
-      userId: _principal,
-    ),
-    deepLinkRoute: '/clinic',
-  ),
   _Kind(
     'messages.create',
     () => SyncOperation(

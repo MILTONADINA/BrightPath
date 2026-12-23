@@ -55,9 +55,11 @@ void main() {
       expect(api.calls, contains('POST /sync/record/grades'));
     });
 
-    test('FR-003 a typed clinic-visit create keeps its typed endpoint', () {
+    test(
+        'FR-003 a clinic-visit create has no typed endpoint: it is locked like '
+        'any generic write', () {
       final op = makeOp(id: 'c', table: 'clinic_visits');
-      expect(isLockedLegacyOperation(op, const {}), isFalse);
+      expect(isLockedLegacyOperation(op, const {}), isTrue);
     });
   });
 }

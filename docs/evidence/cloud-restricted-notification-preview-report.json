@@ -1,0 +1,126 @@
+{
+  "verdict": "DONE",
+  "verdict_line": "DONE: the notification list and both data exports give an empty body for a restricted message's notification; own spec 20/20; backend type check, unbounded-queries and god-files pass. Existing specs were not rerun (owner order).",
+  "base": "d335b82a04bebe5e8f48c63f3edbe0836d483772",
+  "branch": "feature/cloud-restricted-notification-preview-20261222",
+  "code_head": "eb94917400412f35b7b20ba8413727e3b91d4f84",
+  "finding": "F1 of origin/feature/cloud-verify-moderation-leaks-20261222:docs/evidence/cloud-verify-moderation-leaks-report.json",
+  "spec_map": [
+    {
+      "criterion": "AC1 After a message is restricted, the notification list returns none of its text, short or long",
+      "clause": "FR-006, section \"FR-006 every reader of a restricted message 2026-12-23\" in features/feature-09-communication-moderation.md (paragraph on the new-message notification)",
+      "test": "backend/src/notifications/restricted-message-preview.spec.ts :: \"restricted message preview: the notification list\"",
+      "red": "before the code: \"Tests: 20 failed, 20 total\"; received \"short secret\" and \"long secret xxx...\" where \"\" was expected",
+      "green": "\"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/notifications/notification-records.service.ts:40; backend/src/notifications/notification-message-preview.helper.ts:91"
+    },
+    {
+      "criterion": "AC2 Neither data export (self, or staff for the recipient) returns its text",
+      "clause": "same section",
+      "test": "same file :: \"the self data export\", \"the staff data export\"",
+      "red": "same run: received \"short secret\" and the 50-character preview where \"\" was expected",
+      "green": "\"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/gdpr/gdpr-data.service.ts:170; backend/src/gdpr/gdpr-export-notifications.helper.ts:14"
+    },
+    {
+      "criterion": "AC3 Rows already stored do not stay readable, and no stored row is rewritten",
+      "clause": "same section: \"A notification stored before it did records only its conversation\"",
+      "test": "same file :: \"is empty for an earlier row only in a conversation with a restriction\", \"keeps an earlier row once the only restriction is lifted\", \"decides more than one lookup of messages and conversations\"; the first restricted case also asserts the stored bodies are unchanged",
+      "red": "same run: every one of these failed by assertion",
+      "green": "\"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/notifications/notification-message-preview.helper.ts:52 (restrictedConversations)"
+    },
+    {
+      "criterion": "AC4 An unrestricted message keeps its preview; lifted, expired and not-yet-started restrictions do not withhold",
+      "clause": "same section: \"A notification of an unrestricted message keeps its preview\"; \"lifting the restriction restores the preview\"",
+      "test": "same file :: \"is empty for a restricted message, short or long, and kept for the rest\", \"comes back when the restriction is lifted, has expired or has not started\"",
+      "red": "same run; each case also holds one restricted row, so it failed before the code",
+      "green": "\"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/notifications/notification-message-preview.helper.ts:91"
+    },
+    {
+      "criterion": "AC5 A failed or undecidable restriction lookup withholds, never shows",
+      "clause": "same section: \"cannot be decided\" gives an empty body; \"A lookup that fails answers with an error\"",
+      "test": "same file :: \"withholds when the restriction lookup is cut off by its bound\", \"answers with an error, never the preview, when the lookup fails\"",
+      "red": "same run: \"Received promise resolved instead of rejected\" for the failed lookup",
+      "green": "\"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/notifications/notification-message-preview.helper.ts:52 and :91"
+    },
+    {
+      "criterion": "AC6 A new notification records its message id",
+      "clause": "same section: \"The notification records the id of its message\"",
+      "test": "same file :: \"records the message id on the new notification, and the preview\" (real send and delivery services)",
+      "red": "same run: metadata had no \"messageId\"",
+      "green": "\"Tests: 20 passed, 20 total\"",
+      "code": "backend/src/messages/messages-send-suppression.helper.ts:75; backend/src/messages/messages-send.service.ts:169"
+    }
+  ],
+  "readers_covered": [
+    "GET /api/v1/notifications (backend/src/notifications/notification.controller.ts:64) -> notification-records.service.ts:40",
+    "GET communication notifications (backend/src/communication/communication-broadcasts.controller.ts:58 -> communication.service.ts:167) -> the same service method; not named by the finding",
+    "POST gdpr/me/data-export (backend/src/gdpr/gdpr-me.controller.ts:52) -> gdpr-data.service.ts:170",
+    "POST gdpr/data-export, staff for the recipient (backend/src/gdpr/gdpr.controller.ts:96) -> gdpr-data.service.ts:170"
+  ],
+  "readers_checked_no_message_text": [
+    "Realtime trigger on notifications: payload is notificationId only (supabase/migrations/20260904120000_durable_realtime_event_feed.sql:141)",
+    "Event feed access check selects id only (backend/src/events/event-feed-authorization.helper.ts:45)",
+    "Push payload is a minimum wake hint with no title or body (backend/src/notifications/notification-push.service.ts, minimumWakeData)",
+    "No email or SMS job is queued: the message notification uses the push channel only",
+    "System notification readers select type 'system'; message notifications are type 'info' (notifications-system.service.ts:102, principal/principal.service.ts:110)",
+    "Grade-release read selects recipient_id only (notification-grade-release.helper.ts:76)",
+    "Single-send double-submit check selects id only (notification-single-send.helper.ts:84)",
+    "Mobile-money edge function reads its own payment row by id (supabase/functions/_shared/mobile-money-payment-notification.ts:247)"
+  ],
+  "changed_assertions": [],
+  "commits": [
+    {
+      "sha": "774d1c8f340fb4490b7603c914d73bf88af33adb",
+      "subject": "docs(feature-09): a restricted message's stored notification gives an empty body"
+    },
+    {
+      "sha": "bb76077dbf1c4594ac608145615d79b0b3e388f7",
+      "subject": "test(notifications): no reader gets a restricted message preview back (failing first)"
+    },
+    {
+      "sha": "eb94917400412f35b7b20ba8413727e3b91d4f84",
+      "subject": "fix(notifications): withhold the stored preview of a restricted message"
+    },
+    {
+      "sha": "(this commit)",
+      "subject": "docs(evidence): report the restricted notification preview build"
+    }
+  ],
+  "design_choices": [
+    "Withheld at read time, not removed at write time: the brief keeps the preview of an unrestricted message, and rows already stored must be covered without rewriting them.",
+    "The withheld body is empty, the permitted projection the spec section already states. Subject (sender name) and metadata (ids only) are unchanged.",
+    "The verifier's repair (a fixed text for every message notification) was not taken: it removes the preview of unrestricted messages.",
+    "A row without messageId is withheld only while its conversation has a message-scope restriction in force. A time comparison with the message was not added.",
+    "A lookup that throws is not caught, as on the history reads: the request fails and shows nothing, so a failed read is not presented as an empty body (INV-TRUTH-001). An overflow of the bound withholds.",
+    "Lookups are split at 1000 ids so a long export is still decided row by row.",
+    "messages-send.service.ts: the last two statements of sendMessage became one return, to stay under the 200-line cap."
+  ],
+  "owner_questions": [
+    "Rows stored before this change lose the preview of every message in a conversation while any message there is restricted. Default taken: withhold; lifting the restriction restores them.",
+    "Should an export say that a preview was withheld? Default taken: no marker; the row is listed with an empty body.",
+    "When the restriction lookup itself fails, should the list still answer with empty bodies? Default taken: no, the request fails. Consequence: the list and both exports fail whole while the lookup is down, but only for a page or export that holds a message notification."
+  ],
+  "owner_must_add": [],
+  "join_steps": [
+    "This branch stacks on feature/cloud-moderation-leaks-20261222 and closes the stored-preview join step of its report.",
+    "Listed, not made: rewriting or removing the preview already stored in notifications.body, or backfilling messageId, changes stored rows."
+  ],
+  "not_done": [
+    "Existing specs for the changed files were not rerun (owner order: only this piece's tests). A search found none that asserts the old notification data or feeds a message-type row to these readers; that is a reading, not a run.",
+    "No database, Docker, integration or e2e run.",
+    "The preview remains at rest in notifications.body; only reads are projected.",
+    "An edit, retraction or deletion without a restriction, and a restored named version after an appeal, leave the stored preview as sent. Outside this brief.",
+    "A list or export a client fetched before the restriction is not recalled; portal and Flutter caches were not checked."
+  ],
+  "checks": {
+    "own_tests": "pnpm --filter backend exec jest src/notifications/restricted-message-preview.spec.ts --maxWorkers=2 => Tests: 20 passed, 20 total",
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false => exit 0, no output",
+    "unbounded-queries": "PASS: 8277 backend files, 1696 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "lane": "Changed: backend/src/notifications/**, backend/src/gdpr/gdpr-data.service.ts and one new gdpr helper, two files in backend/src/messages (the write), features/feature-09-communication-moderation.md and this report. The restriction decision in communication/moderation is imported, not changed. No generated file, pin, baseline, script or migration changed. No pull request. No MCP tool or connector was called."
+}

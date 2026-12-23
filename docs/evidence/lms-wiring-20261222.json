@@ -1,0 +1,452 @@
+{
+  "verdict": "PARTIAL",
+  "base_commit": "c8348d14af",
+  "commits": [],
+  "commit_note": "Evidence prepared before the required single commit; the final worker JSON supplies its resulting id.",
+  "bound_ports": [
+    {
+      "part_family": "lms_external_resource_registry",
+      "approver_family": "lms.external_resources",
+      "binding": "LMS_GOVERNANCE_APPROVERS -> LmsLifecycleApprovers -> NamedApproverService"
+    },
+    {
+      "part_family": "lms_transfer_limits",
+      "approver_family": "lms.transfer_limits",
+      "binding": "LMS_GOVERNANCE_APPROVERS -> LmsLifecycleApprovers -> NamedApproverService"
+    },
+    {
+      "part_family": "lms_guardian_material",
+      "approver_family": "lms.guardian_access",
+      "binding": "LmsAccessPolicyService / LmsGuardianGrantService factory -> LmsLifecycleApprovers -> NamedApproverService"
+    },
+    {
+      "part_family": "lms_accommodation",
+      "approver_family": "lms.accommodations",
+      "binding": "LmsAccessPolicyService / LmsAccommodationGrantService factory -> LmsLifecycleApprovers -> NamedApproverService"
+    },
+    {
+      "part_family": "discussion",
+      "approver_family": "lms.discussion_policy",
+      "binding": "LmsEvidenceWriter -> LmsLifecycleEvidenceAuthority -> NamedApproverService"
+    },
+    {
+      "part_family": "completion",
+      "approver_family": "lms.completion_evidence",
+      "binding": "LmsEvidenceWriter -> LmsLifecycleEvidenceAuthority -> NamedApproverService"
+    },
+    {
+      "part_family": "measurement",
+      "approver_family": "lms.measurement_evidence",
+      "binding": "LmsEvidenceWriter -> LmsLifecycleEvidenceAuthority -> NamedApproverService"
+    },
+    {
+      "part_family": "media",
+      "approver_family": "lms.media_representations",
+      "binding": "LmsEvidenceWriter -> LmsLifecycleEvidenceAuthority -> NamedApproverService"
+    }
+  ],
+  "routes": [],
+  "routes_note": "No controller route or DTO was added. Draft, publication/withdrawal/revocation, current and exact-version HTTP ceremonies and their isolation/validation/transport proofs remain owed. This is not a route-complete handoff.",
+  "readers_wired": [
+    {
+      "reader": "backend/src/lms/lms-unlocking-state.service.ts:state / lms-prerequisite-graph.helper.ts:computeLmsUnlockState",
+      "behavior": "Latest authoritative revocation blocks earlier accepted completion overrides. Fresh affirmative evidence can support a later correction. The bounded history refuses LMS_COMPLETION_READ_INCOMPLETE instead of claiming complete authority."
+    }
+  ],
+  "readers_left": [
+    {
+      "reader": "backend/src/lms/lms-content-config.helper.ts:loadEnabledLmsCapabilities/loadExternalRegistry",
+      "why": "Still uses legacy projections. Real admitted profile/artifact and retained governance source adapters do not exist at the joined boundary. Replace with current/exact-version governance reads without fallback; no legacy rows were mapped."
+    },
+    {
+      "reader": "backend/src/lms/lms-guardian-grant.helper.ts:guardianGrantedProjections/guardianGrantedMaterialIds; lms-material-access.helper.ts; lms-material-content.service.ts",
+      "why": "Legacy granting reads have NOT been replaced by exact-publication access-ledger decisions. This remains an activation blocker: do not enable guardian operations or merge the two authorities."
+    },
+    {
+      "reader": "backend/src/lms/access-grants/guardian-context.ts:assertGuardianContext",
+      "why": "The new ledger still depends on a legacy capability-profile projection. Must consume independently admitted guardian flags from the same bound governance version."
+    },
+    {
+      "reader": "backend/src/lms/lms-accommodation-partition.helper.ts; lms-assignment-transition-write.helper.ts; backend/src/assessments/lms-quiz-authoring-write.helper.ts",
+      "why": "New evaluations still need exact learner/current-decision validation, and in-flight evaluations must retain their original opaque reference. Quiz authoring is outside the lane; legacy partition reconciliation remains refused rather than imported."
+    },
+    {
+      "reader": "backend/src/lms/lms-offline-transfer.service.ts:evaluate",
+      "why": "Still uses legacy limits. Needs exact profile/artifact/version and real live storage-parity source; do not adopt or rewrite existing limits."
+    },
+    {
+      "reader": "backend/src/lms/lms-offline-claims.service.ts:claims",
+      "why": "Still needs exact deployed artifact, latest authoritative retained measurement version, persisted passed/accessibility outcomes, and independent conformance custody. A stored artifact cannot identify the deployed artifact."
+    },
+    {
+      "reader": "backend/src/lms/lms-offline-media.service.ts:representations/print",
+      "why": "Still needs current retained byte/material/artifact binding and supersession/withdrawal filtering. Existing unfiltered history is not an activation-ready reader."
+    },
+    {
+      "reader": "backend/src/lms/lms-offline-channel.service.ts",
+      "why": "The new explicit owner-decision refusal is registered but has not replaced this legacy reader. SMS/USSD stay unavailable in the bound release profile."
+    },
+    {
+      "reader": "backend/src/lms/lms-discussion-policy.helper.ts:currentLmsDiscussionPolicy",
+      "why": "Already reads the signed projection written by the lifecycle; no change claimed here. Proposal custody, public signing ceremony, and exact-version lifecycle routes are still absent."
+    }
+  ],
+  "tests": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --testPathPatterns='/(lms|approver-grants)/' --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --maxWorkers=3 --coverage --coverageDirectory=/Users/milton/.hermes/cache/scratch/lms-wiring-base-c8348d14af --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='lms/**/*.ts' --collectCoverageFrom='approver-grants/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.repo-contract.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222/backend",
+      "result": "pass",
+      "evidence_log_line": "Tests:       1614 passed, 1614 total",
+      "last_line": "Ran all test suites matching /(lms|approver-grants)/."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --testPathPatterns='/(lms|approver-grants)/' --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --maxWorkers=3 --coverage --coverageDirectory=/Users/milton/.hermes/cache/scratch/lms-wiring-head-final --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='lms/**/*.ts' --collectCoverageFrom='approver-grants/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.repo-contract.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}' --silent",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222/backend",
+      "result": "pass",
+      "evidence_log_line": "Tests:       1641 passed, 1641 total",
+      "last_line": "Time:        49.931 s, estimated 85 s",
+      "repaired_prior_run": {
+        "coverage_directory": "/Users/milton/.hermes/cache/scratch/lms-wiring-head-verified",
+        "evidence_log_line": "Tests:       5 failed, 1636 passed, 1641 total",
+        "last_line": "Time:        86.833 s",
+        "repair": "Kept opaque scope/preparer refusals before grant revalidation and updated the four correction fixtures to append fresh authoritative evidence rather than resurrect revoked proof. All assertions retained."
+      }
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=./node_modules/.pnpm/tslib@2.8.1/node_modules node --test docs/evidence/approver-grants-persistence.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "PASS family persistence: 47 closed families through the canonical issuer",
+      "last_line": "ℹ duration_ms 10631.888166"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/r122-verification-wiring.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 61",
+      "last_line": "ℹ duration_ms 5937.339042"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/backend-build-artifact.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 8",
+      "last_line": "ℹ duration_ms 291.978833"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/workspace-dev-audit-gate.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 7",
+      "last_line": "ℹ duration_ms 2666.592916"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/check-pr-spec-contract.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 105",
+      "last_line": "ℹ duration_ms 30041.097583"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/ci-local-gates-receipt.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 8",
+      "last_line": "ℹ duration_ms 8101.202"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/backend-build-receipt.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 27",
+      "last_line": "ℹ duration_ms 18760.697083"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/lint-node-scripts-gate.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 5",
+      "last_line": "ℹ duration_ms 2513.981292"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/check-spec-traceability-duplicate-gates.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 2",
+      "last_line": "ℹ duration_ms 5789.201791"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/check-instruction-paths.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 5",
+      "last_line": "ℹ duration_ms 322.718583"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/feature-80-fr-012-container-iac-scan.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 20",
+      "last_line": "ℹ duration_ms 5665.530041"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/hosted-project-guard.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 27",
+      "last_line": "ℹ duration_ms 5151.620541"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/runtime-toolchain.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 19",
+      "last_line": "ℹ duration_ms 357.84075"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/quick-verify.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 3",
+      "last_line": "ℹ duration_ms 261.061208"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/g62-flutter-workflow.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 1",
+      "last_line": "ℹ duration_ms 36005.381208"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/test-edge-functions.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 8",
+      "last_line": "ℹ duration_ms 2411.988875"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/portal-shard-runner.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 4",
+      "last_line": "ℹ duration_ms 2894.00175"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/loop-graph/graph.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 27",
+      "last_line": "ℹ duration_ms 1058.900541"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/portal-vercel-routing.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 9",
+      "last_line": "ℹ duration_ms 5439.136875"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/checker-removal-wiring.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "pass",
+      "evidence_log_line": "ℹ pass 45",
+      "last_line": "ℹ duration_ms 184984.699416"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-branch-graph-recurrence.py",
+      "result": "pass",
+      "last_line": "PASS: current verifier accepts the same omitted GitHub field"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_brightpath_semgrep_rules.py",
+      "result": "pass",
+      "last_line": "PASS: Semgrep rule behavior + 57 live mutation proofs (receiver alias, cross-surface parseFloat, calendar-day exclusion, service-layer IDOR, raw-SQL injection sinks; INV-CONC-037 void-function $queryRaw)"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 bash scripts/test-flutter-workflow-guards.sh",
+      "result": "pass",
+      "last_line": "PASS: Android keystore generator matches the Gradle signing contract"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js -c jest.repo-contract.config.js --runTestsByPath src/common/graph-department-acceptance-fr006.repo-contract.test.ts src/common/canonical-controls-fr-011-fr-014.repo-contract.test.ts --maxWorkers=3 --silent",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222/backend",
+      "result": "pass",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_line": "Time:        41.004 s"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test scripts/masterpiece/run-round.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "incomplete_timeout",
+      "evidence_log_line": "ℹ cancelled 1",
+      "last_line": "[Command timed out after 600s]"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-verification-workflow-guards.py",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-int-lms-wiring-1222",
+      "result": "inherited_red_inventory_subsuite",
+      "evidence_log_line": "# fail 1",
+      "last_line": "PASS: scripts/workflow-guards-dependency-scope.test.mjs (3/3, floor 3)"
+    }
+  ],
+  "mutation_proofs": [
+    {
+      "kind": "mutation",
+      "change": "Removed both real named-approver calls from the adapter temporarily; each of the eight family sentinels failed.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --runTestsByPath src/lms/lms-lifecycle-wiring.spec.ts --testNamePattern='binding mutation sentinel' --maxWorkers=3 --silent",
+      "evidence_log_line": "Tests:       8 failed, 7 skipped, 15 total"
+    },
+    {
+      "kind": "mutation",
+      "change": "Removed the latest-authoritative-revocation veto temporarily.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --runTestsByPath src/lms/lms-completion-reader-wiring.spec.ts --testNamePattern='completion reader mutation sentinel' --maxWorkers=3 --silent",
+      "evidence_log_line": "Tests:       1 failed, 6 skipped, 7 total"
+    },
+    {
+      "kind": "mutation",
+      "change": "Removed the school-grant transaction lock temporarily.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --runTestsByPath src/approver-grants/approver-grants-transaction.spec.ts --testNamePattern='lock mutation sentinel' --maxWorkers=3 --silent",
+      "evidence_log_line": "Tests:       1 failed, 3 skipped, 4 total"
+    },
+    {
+      "kind": "mutation",
+      "change": "Removed the incomplete-history refusal temporarily.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --runTestsByPath src/lms/lms-completion-reader-wiring.spec.ts --testNamePattern='capped history' --maxWorkers=3 --silent",
+      "evidence_log_line": "Tests:       1 failed, 6 skipped, 7 total"
+    },
+    {
+      "kind": "pass",
+      "change": "All four mutation targets were restored. The exact test command registered in gate [28] was exercised.",
+      "evidence_command": "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --runTestsByPath src/lms/lms-lifecycle-wiring.spec.ts src/lms/lms-completion-reader-wiring.spec.ts src/lms/evidence/lms-evidence-approver-handoff.spec.ts src/approver-grants/approver-grants-transaction.spec.ts --maxWorkers=3",
+      "evidence_log_line": "Tests:       27 passed, 27 total"
+    }
+  ],
+  "checks": [
+    {
+      "evidence_command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 pnpm exec tsc --noEmit --incremental false && printf 'LMS_WIRING_BACKEND_TSC_PASS\\n'",
+      "evidence_log_line": "LMS_WIRING_BACKEND_TSC_PASS"
+    },
+    {
+      "evidence_command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 pnpm exec tsc --noEmit --incremental false -p /Users/milton/.hermes/cache/scratch/lms-wiring-tests-tsconfig.json && printf 'LMS_WIRING_TEST_TYPES_PASS\\n'",
+      "evidence_log_line": "LMS_WIRING_TEST_TYPES_PASS"
+    },
+    {
+      "evidence_command": "cd backend && nice -n 10 pnpm exec eslint src/approver-grants/approver-families.ts src/approver-grants/named-approver.service.ts src/lms/evidence/lms-evidence-contract.ts src/lms/evidence/lms-evidence-write.helper.ts src/lms/evidence/lms-evidence.spec-helper.ts src/lms/governance/lms-governance.module.ts src/lms/lms-discussion-fr-014-unlocking.spec.ts src/lms/lms-discussion-requirement-proofs.spec.ts src/lms/lms-offline-experience.module.ts src/lms/lms-prerequisite-graph.helper.ts src/lms/lms-unlocking-state.service.ts src/lms/lms.module.ts src/lms/material-progress.controller.spec.ts src/lms/material-progress.service.spec.ts src/approver-grants/approver-grants-transaction.spec.ts src/lms/access-grants/lms-access-grants.module.ts src/lms/evidence/lms-evidence-approver-handoff.spec.ts src/lms/evidence/lms-evidence.module.ts src/lms/lms-approver-bindings.module.ts src/lms/lms-completion-reader-wiring.spec.ts src/lms/lms-lifecycle-approvers.ts src/lms/lms-lifecycle-wiring.spec.ts --max-warnings=0 && printf 'LMS_WIRING_ESLINT_PASS files=22\\n'",
+      "evidence_log_line": "LMS_WIRING_ESLINT_PASS files=22"
+    },
+    {
+      "evidence_command": "node scripts/check-tenancy-invariants.mjs --selftest",
+      "evidence_log_line": "selftest OK: 38 probe and ratchet cases hold"
+    },
+    {
+      "evidence_command": "node scripts/check-tenancy-invariants.mjs",
+      "evidence_log_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9340 tenant-scoped calls scanned"
+    },
+    {
+      "evidence_command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7086 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "evidence_command": "node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "ℹ pass 15"
+    },
+    {
+      "evidence_command": "node scripts/security-inventories.mjs --check (both current tree and scratch archive of c8348d14af)",
+      "evidence_log_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+    },
+    {
+      "evidence_command": "git diff --quiet c8348d14af -- docs/security/inventories scripts/security-inventories.mjs scripts/security-inventories.test.mjs scripts/lib/security-inventory-scan.mjs && printf 'INHERITED_SECURITY_INPUTS_UNCHANGED_FROM_c8348d14af\\n'",
+      "evidence_log_line": "INHERITED_SECURITY_INPUTS_UNCHANGED_FROM_c8348d14af"
+    }
+  ],
+  "coverage": {
+    "base_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --testPathPatterns='/(lms|approver-grants)/' --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --maxWorkers=3 --coverage --coverageDirectory=/Users/milton/.hermes/cache/scratch/lms-wiring-base-c8348d14af --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='lms/**/*.ts' --collectCoverageFrom='approver-grants/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.repo-contract.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+    "head_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules node node_modules/jest/bin/jest.js --testPathPatterns='/(lms|approver-grants)/' --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --maxWorkers=3 --coverage --coverageDirectory=/Users/milton/.hermes/cache/scratch/lms-wiring-head-final --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='lms/**/*.ts' --collectCoverageFrom='approver-grants/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.repo-contract.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}' --silent",
+    "base_lms_statements": "7305/7454 (98.001073%)",
+    "head_lms_statements": "7392/7521 (98.284803%)",
+    "base_approver_statements": "185/185 (100%)",
+    "head_approver_statements": "193/193 (100%)",
+    "head_summary": [
+      "Statements   : 98.32% ( 7585/7714 )",
+      "Branches     : 88.94% ( 4126/4639 )",
+      "Functions    : 98.45% ( 1085/1102 )",
+      "Lines        : 98.73% ( 6881/6969 )"
+    ],
+    "changed_source_files": 13,
+    "uncovered_changed_lines": [],
+    "analysis_command": "python3 /Users/milton/.hermes/cache/scratch/lms-wiring-coverage.py",
+    "analysis_evidence": "UNCOVERED_CHANGED_LINES=[]",
+    "canonical_backend_receipt_claimed": false
+  },
+  "catalogue_entries_needed": [
+    "lms.governance.lms_capability_profile.publish",
+    "lms.governance.lms_capability_profile.read",
+    "lms.governance.lms_external_resource_registry.publish",
+    "lms.governance.lms_external_resource_registry.read",
+    "lms.governance.lms_transfer_limits.publish",
+    "lms.governance.lms_transfer_limits.read",
+    "lms.access.policy.publish",
+    "lms.access.guardian.decide",
+    "lms.access.guardian.read",
+    "lms.access.accommodation.decide",
+    "lms.access.accommodation.read",
+    "lms.discussion.policy.publish",
+    "lms.completion.evidence.record",
+    "lms.measurement.evidence.record",
+    "lms.media.representation.record"
+  ],
+  "catalogue_note": "These are the predecessor-proposed internal identifiers only. Lifecycle HTTP read/draft/withdraw/revoke identities require catalogue-owner review; no additional ids were invented or registered. Catalogue, pins, generated projections, baselines and migrations were not edited.",
+  "regeneration_needed": [
+    "No OpenAPI/DTO source changed in this diff. Once owned HTTP/DTO contracts exist: canonical backend OpenAPI export, TypeScript projection, Dart contract/mobile projections and freshness checks in their owner lanes.",
+    "Inherited crypto inventory is stale on both c8348d14af and this tree; its owner must regenerate it canonically."
+  ],
+  "verification_gaps": [
+    "The standalone 54-test run-round suite did not complete within the foreground 600-second limit. No passing result or cause is invented.",
+    "Workflow-guard verification is red through its security-inventory subsuite; the identical crypto-inventory assertion was reproduced on a scratch archive of c8348d14af.",
+    "No Docker, canonical whole-backend suite/receipt, whole CI run, deployed runtime, release admission or client-screen completeness is claimed.",
+    "Full route-specific tenant-isolation and lifecycle mutation coverage is not supplied because those routes do not exist in this change."
+  ],
+  "follow_ups": [
+    "Complete the listed remaining readers and mediated lifecycle routes, preserving current and bound versions without legacy adoption.",
+    "Implement retained institution-authored proposals, authoritative completion criteria/outcomes, exact-artifact verification/media custody, admitted-profile evidence and storage parity through their owning boundaries. Default refusal is intentional, not successful wiring of these source ports.",
+    "Before activation, governance approval also needs transaction-bound grant revalidation at append time; its predecessor port has no effect transaction. This change binds the real check but does not claim that race closed.",
+    "Keep every new operation unadmitted until catalogue review and full authorization/effect-time fences. Do not use administrators or platform operators as approver substitutes.",
+    "Complete approver management and visible invite-and-name flow in portal/native clients. The stable missing-approver response carries recovery.action=INVITE_AND_NAME_APPROVER and the closed family.",
+    "Portal unlocking clients need a dedicated LMS_COMPLETION_READ_INCOMPLETE recovery state and transport proof; these callers are outside the lane.",
+    "Reconcile immutable named nominations with principal exit/GDPR append-only revocation before activation, as the approver predecessor handoff already requires.",
+    "Obtain a completed standalone run-round receipt; refresh the inherited crypto inventory and rerun the workflow-guard battery; run the supervisor-owned real PostgreSQL/canonical backend gates."
+  ],
+  "out_of_lane": [
+    "backend/src/assessments/lms-quiz-authoring-write.helper.ts",
+    "backend/src/release-catalogue/**",
+    "backend/src/release-control/**",
+    "backend/src/auth/principal-exit-fence.helper.ts",
+    "backend/src/gdpr/gdpr-canonical-membership.helper.ts",
+    "backend/openapi.json",
+    "packages/shared/**",
+    "packages/dart-sdk/**",
+    "apps/portal/src/lib/api/lms/unlocking.ts",
+    "apps/portal/src/components/lms/unlocking/UnlockStateList.tsx",
+    "apps/portal/src/components/lms/unlocking/ModuleAccessSection.tsx",
+    "apps/flutter/**",
+    "docs/security/inventories/crypto-inventory.json"
+  ],
+  "source_trace": [
+    "BLUEPRINT.md:5773-5826",
+    "features/feature-66-lms-content.md:68-76",
+    "features/feature-69-lms-offline-experience.md:79-85",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:4396 (INV-AUTHZ-023)",
+    "Existing INV-TRUTH-004, INV-TENANCY-013 and INV-VERIFY-010; no new gate number or invariant semantic is proposed.",
+    "Published immutable signing pattern: backend/src/lms/lms-content-policy.service.ts:99-139.",
+    "Canonical issuer: backend/src/approver-grants/approver-grants-lifecycle.helper.ts:43; canonical family map: backend/src/lms/lms-lifecycle-approvers.ts:22."
+  ],
+  "LESSONS": [
+    "Untyped zero-argument Jest mocks failed production tsc | typed both authority mocks from the actual port signatures | lms-evidence.spec-helper.ts:125 was included in production checking | strict non-incremental tsc | initial TS2322, restored LMS_WIRING_BACKEND_TSC_PASS.",
+    "Moving approval ahead of scoped existence checks changed opaque 404 to 409 | retain scope/preparer checks before approval and take the audit lock after approval | lms-evidence-write.helper.ts lock ordering | original wrong-tenant/preparer assertions plus the real effect-connection handoff sentinel | first module run had 5 failures; repaired focused run had 79/79 and module run 1641/1641.",
+    "Legacy correction fixtures selected revoked v1 without fresh authoritative evidence | append v3 in those synthetic scenarios and retain all positive/history assertions | four feature-67/material-progress specs encoded the obsolete resurrection behavior | new completion reader sentinel and independent foreign-scope cases | guard removal failed with unlocked=true; restoration passed.",
+    "A set-sized history can omit the decisive revocation | refuse at the existing bound, retaining the bound itself | lms-unlocking-state.service.ts:91 | 5000-fact refusal test | guard removal resolved unexpectedly; restoration passed.",
+    "Scratch typecheck could not locate Jest ambient declarations | point scratch config to installed backend @types without changing repository compiler settings | scratch config resolution, not a missing package | strict check of all four new specs | initial TS2582, repaired LMS_WIRING_TEST_TYPES_PASS.",
+    "Security inventory was already stale on the joined head | no out-of-lane rewrite; reproduce exact inventory assertion on c8348d14af | inherited source/inventory mismatch | unchanged-input git proof and isolated inventory suite on both trees | identical stale-inventory assertion; owner handoff remains open.",
+    "Standalone run-round verification exceeded the available foreground window | retain cancellation and timeout instead of inventing a pass | cause not established in this lane | exact standalone command with 600-second timeout | cancelled=1 and exit 124; follow-up required."
+  ]
+}

@@ -359,6 +359,35 @@ describe('canonical grant lifecycle specialization', () => {
     ).rejects.toMatchObject({ response: { code: 'APPROVER_INTENT_CONFLICT' } });
   });
 
+  it('self-naming typed in another case is refused by name, before any write', async () => {
+    const w = world();
+    const lettered = 'abcdefab-0000-4000-8000-00000000000a';
+    w.db.profiles.rows.push({
+      id: lettered,
+      tenant_id: TENANT,
+      status: 'active',
+    });
+    w.db.user_roles.rows.push({
+      id: 'role-lettered',
+      user_id: lettered,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    w.seed({
+      principal_id: lettered,
+      intent_id: 'intent-lettered',
+      grant_key: 'test-key-lettered',
+    });
+    await expect(
+      new ApproverGrantsService(w.prisma).issue(
+        actor(lettered),
+        input({ personId: lettered.toUpperCase() }),
+        NOW,
+      ),
+    ).rejects.toMatchObject({ response: { code: 'APPROVER_SELF_NAMING' } });
+    expect(w.db.access_grant_events.rows).toHaveLength(0);
+  });
+
   it('self-naming is refused and an administrator can be nominated only by another administrator', async () => {
     const w = world();
     const service = new ApproverGrantsService(w.prisma);

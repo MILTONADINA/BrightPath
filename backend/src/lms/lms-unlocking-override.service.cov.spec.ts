@@ -1,6 +1,8 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { lmsRequestDigest } from './lms-discussion-unlocking.helper';
+import { holdsCapability } from './lms-discussion.spec-helper';
 
 const actor = {
   tenantId: 't1',
@@ -18,15 +20,20 @@ const base = {
 
 function setup() {
   const tx = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date() }]),
     lms_unlock_overrides: { findFirst: jest.fn(), create: jest.fn() },
     lms_prerequisite_graph_versions: { findFirst: jest.fn() },
     lms_completion_evidence: { findFirst: jest.fn() },
     courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
     course_units: { count: jest.fn().mockResolvedValue(1) },
   };
-  const svc = new LmsUnlockingOverrideService({
-    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
-  } as never);
+  const svc = new LmsUnlockingOverrideService(
+    asPrisma({
+      $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    }),
+    holdsCapability,
+  );
   return { svc, tx };
 }
 
@@ -116,7 +123,7 @@ describe('LmsUnlockingOverrideService.override', () => {
   it('requires a learner and matching completion evidence for a completion override', async () => {
     const { svc, tx } = setup();
     tx.lms_unlock_overrides.findFirst.mockResolvedValue(null);
-    const dto = { ...base, kind: 'completion' };
+    const dto = { ...base, kind: 'completion', seen_evidence_version: 3 };
     await expect(svc.override(actor, 'c1', dto as never)).rejects.toMatchObject(
       { code: expect.stringContaining('INVALID') },
     );
@@ -124,7 +131,10 @@ describe('LmsUnlockingOverrideService.override', () => {
     await expect(
       svc.override(actor, 'c1', { ...dto, learner_id: 'l1' } as never),
     ).rejects.toMatchObject({ code: expect.stringContaining('INVALID') });
-    tx.lms_completion_evidence.findFirst.mockResolvedValue({ id: 'e' });
+    tx.lms_completion_evidence.findFirst.mockResolvedValue({
+      id: 'e',
+      evidence_version: 3,
+    });
     tx.lms_unlock_overrides.create.mockResolvedValue({
       id: 'new',
       supersedes_id: null,
@@ -132,8 +142,18 @@ describe('LmsUnlockingOverrideService.override', () => {
     await expect(
       svc.override(actor, 'c1', { ...dto, learner_id: 'l1' } as never),
     ).resolves.toEqual({ override_id: 'new', supersedes_id: null });
+    // Named-version lookup, then the latest-version lookup, both fully scoped.
     expect(
       tx.lms_completion_evidence.findFirst.mock.calls.at(-1)![0].where,
+    ).toEqual({
+      tenant_id: 't1',
+      organization_id: 'o1',
+      course_id: 'c1',
+      module_id: 'm1',
+      learner_id: 'l1',
+    });
+    expect(
+      tx.lms_completion_evidence.findFirst.mock.calls.at(-2)![0].where,
     ).toMatchObject({
       tenant_id: 't1',
       organization_id: 'o1',

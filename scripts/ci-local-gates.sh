@@ -1484,6 +1484,23 @@ else
 fi
 
 hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+# INV-TENANCY-013 / INV-VERIFY-010: joined LMS ports must resolve under the
+# authenticated request tenant; registering a lifecycle never admits release.
+(cd backend && npx jest --runTestsByPath \
+  src/lms/lms-lifecycle-wiring.spec.ts \
+  src/lms/lms-completion-reader-wiring.spec.ts \
+  src/lms/lms-completion-override-order.spec.ts \
+  src/lms/lms-guardian-grant.helper.spec.ts \
+  src/lms/evidence/lms-evidence-approver-handoff.spec.ts \
+  src/approver-grants/approver-grants-transaction.spec.ts \
+  src/lms/lms-approver-revocation-race.spec.ts \
+  src/lms/lms-lifecycle-routes.spec.ts \
+  src/lms/lms-lifecycle-release.spec.ts \
+  src/lms/lms-decision-reread.spec.ts \
+  src/lms/lms-discussion-retention-governed.spec.ts \
+  src/lms/governed-records/lms-governed-records.spec.ts \
+  src/lms/governed-records/lms-governed-routes.spec.ts --maxWorkers=3)
+[ $? -ne 0 ] && fail=1
 echo "     INV-TENANCY-013: the specs run in the canonical backend jest run this receipt binds;"
 echo "     here every spec the clause names must at least exist on disk."
 tenancy013_missing=$(node -e '

@@ -27,6 +27,7 @@ import type { PostgresThrottlerStorage } from '../cache/postgres-throttler.stora
 import type { PrismaService } from '../prisma/prisma.service';
 import type { LmsOfflineCapabilityService } from './lms-offline-capability.service';
 import { LmsOfflineChannelService } from './lms-offline-channel.service';
+import { recordedProofs } from './governed-records/lms-governed-records.spec-helper';
 import {
   LmsOfflineClaimsService,
   type LmsRetainedEvidenceSource,
@@ -290,6 +291,7 @@ function quizService(
   projection: Record<string, unknown> | null,
 ) {
   const prisma = {
+    lms_governed_records: recordedProofs(proofs),
     lms_offline_quiz_proofs: {
       findMany: jest
         .fn()

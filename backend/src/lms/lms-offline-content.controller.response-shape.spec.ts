@@ -5,6 +5,7 @@ import {
   OFFLINE_QUIZ_PROOF_KINDS,
 } from '../common/graph-lms-offline-experience-policy-helper';
 import { LmsOfflineContentController } from './lms-offline-content.controller';
+import { recordedProofs } from './governed-records/lms-governed-records.spec-helper';
 import {
   LmsOfflineQuizService,
   noOfflineQuizSource,
@@ -23,6 +24,7 @@ const QUIZ = '88888888-8888-4888-8888-888888888888';
 
 function controllerWith(profile = FIRST_SCHOOL_PORTAL_V1_LMS_OFFLINE) {
   const prisma = {
+    lms_governed_records: recordedProofs(profile.offlineQuizProofKinds),
     lms_offline_quiz_proofs: {
       findMany: jest.fn(() =>
         Promise.resolve(

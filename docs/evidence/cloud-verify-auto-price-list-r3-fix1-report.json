@@ -1,0 +1,203 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F5 is not fixed (four repository checks and one checker self-test are red on this head and on a trial merge with dev), F6, F9 and F10 are still partly or wholly open, and the repair's new price-in-force rule silently cancels a scheduled price. F1, F2, F3, F4, F7 and F8 are fixed and each has a test that fails when the repair is removed.",
+  "head": "fff39c4fcb7b04d50a4e17adeb59e5bb1e2d5677",
+  "changes_to_product": "none; this report is the only file on the verifier branch",
+  "method": {
+    "removals": "In a scratch worktree at the head, one repair was removed at a time, its test was run and the file bytes were restored. All 41 such removals each failed a named test. SQL removals ran `node --test --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs` (the 'repair proof'); TypeScript removals ran `jest src/platform-pricing/<spec> --maxWorkers=2`.",
+    "builder_mutants": "platform-price-list-repair-mutations.mjs 52/0 survivors, lifecycle-mutations.mjs 20/0 survivors, mutations.mjs (persistence) 39 killed/0 survivors; unmutated exit 0 in all three."
+  },
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "repair proof with e.status IN ('enrolled','active') reduced to = 'enrolled' in 20261223211003",
+      "last_line": "not ok 5 - F1 an enrolment still holding the legacy status active is billed (# pass 26 # fail 1); unremoved: # pass 27 # fail 0"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "repair proof with the old 'any later approved version blocks' rule put back in platform_price_approve (20261223211002); and with the reader ordering by effective_at instead of version",
+      "last_line": "not ok 6 and not ok 27 (# pass 25 # fail 2); not ok 7 (# pass 26 # fail 1). The far-future lock-out is gone. The rule chosen to remove it has a money side effect, see findings."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "repair proof without CREATE TRIGGER platform_school_offer_approval_guard",
+      "last_line": "not ok 10 - F3 a price list offer cannot leave draft outside the price list approval (# pass 26 # fail 1)"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "repair proof without each of the three approval joins in platform_pricing_public_prices, and without the REVOKE on platform_pricing_publish",
+      "last_line": "price list join: not ok 1 and 2; region map join: not ok 1; trial terms join: not ok 1; no REVOKE: not ok 4 - AC3 the backend role cannot publish by itself"
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "node scripts/check-migration-rls.mjs; node scripts/check-migration-review.mjs; node scripts/generate-operation-catalogue.mjs --check; node scripts/check-restore-note-dependencies.mjs",
+      "last_line": "head: FAIL: migration RLS lint; FAIL: migration review (6 SCOPE_INVALID); STALE: backend/operation-catalogue.json; FAIL: restore-note dependencies - 292 notes, 3 problems. Trial merge with origin/dev 44978dfb: the same, with 2 restore problems (both this piece's). All four pass on origin/dev alone."
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "node docs/evidence/platform-price-list-repair-mutations.mjs; git grep -c platform-price-list -- scripts .github package.json backend/package.json",
+      "last_line": "guards half fixed: MUTANTS: 52; SURVIVORS: 0; UNMUTATED EXIT: 0. Collection half open: the grep returns no hit, so no gate, CI job or package script runs any price list proof."
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "jest price-list.controller.spec.ts / price-list.service.spec.ts with each refusal removed: impersonation on 6 routes, 3 ParseUUIDPipe, both intent_id patterns, valid_from, tax_code (both bounds), terms_ref, entitlements, 6 authority asserts, the permissive default authority",
+      "last_line": "every removal failed by test name (no dead worker), e.g. 'refuses an impersonated actor on post /platform/pricing/schools/:id/offers' 1 failed, 47 passed, 48 total; 'a refusing authority stops every operation before the database' 1 failed, 15 passed, 16 total"
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "repair proof with the offer_altered refusal replaced by NULL",
+      "last_line": "not ok 11 - F8 a draft offer row changed after it was priced is not approved (# pass 26 # fail 1)"
+    },
+    {
+      "finding": "F9",
+      "result": "FAIL",
+      "command": "repair proof without each approval re-check (school live, second school, currency, country)",
+      "last_line": "partly fixed: the four re-checks each fail not ok 12 or 13 when removed. Still open: student recount, activation after the price is superseded, maximum validity (all owner decisions under needs_decision), and activation of an offer approved before its school was archived (tenancy-lifecycle, outside the lane)."
+    },
+    {
+      "finding": "F10",
+      "result": "FAIL",
+      "command": "git diff --stat 6f4239992296..HEAD -- backend/src/tenancy-lifecycle apps/portal packages; grep OFFER_BILLING_PERIODS",
+      "last_line": "not fixed: no file changed; commercial-offer.dto.ts:22 is still ['agreement','month','year'] and TenantOffersPanel.tsx PERIOD_LABEL has no 'term' (outside the builder's lane)"
+    },
+    {
+      "finding": "F11",
+      "result": "PASS",
+      "command": "git diff --stat 6f4239992296...fff39c4f",
+      "last_line": "a lane note with no code change required; the repair's 20 files are inside the r3/r4 lanes and its own report; no inventory, pin, baseline or floor changed"
+    },
+    {
+      "finding": "r4-AC1",
+      "result": "PASS",
+      "command": "the F4 removals above",
+      "last_line": "public read, quote and accept use approved versions in force only; each removed join fails a test"
+    },
+    {
+      "finding": "r4-AC2",
+      "result": "PASS",
+      "command": "repair-mutations ac2_replay",
+      "last_line": "KILLED | ac2_replay | not ok 3 - AC2 a quote accepted earlier keeps its stored amount after a new approved version"
+    },
+    {
+      "finding": "r4-AC3",
+      "result": "PASS",
+      "command": "repair proof without the REVOKE on platform_pricing_publish",
+      "last_line": "not ok 4 - AC3 the backend role cannot publish by itself; approval still publishes"
+    },
+    {
+      "finding": "r4-AC4",
+      "result": "PASS",
+      "command": "jest platform-pricing.service.spec.ts with the partial-document refusal removed, then with the 'Pricing unavailable' mapping removed",
+      "last_line": "3 failed, 7 passed, 10 total; 1 failed, 9 passed, 10 total"
+    },
+    {
+      "finding": "r4-AC5",
+      "result": "PASS",
+      "command": "read the cited lines of bootstrap-hosted-operator.mjs, deploy/selfhost/seed.sh, role-grants.controller.ts, platform-grant-issue.helper.ts",
+      "last_line": "citations are accurate; a statement for the owner, the grant route was read and not run"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261222135000_platform_pricing.sql",
+      "line": 180,
+      "severity": "blocker",
+      "what": "F5. EXECUTE format(...) at lines 180 and 183 cannot be replayed by the RLS lint; six pricing tables are unclassified; the operation catalogue is stale; 20261223211001 and 20261223211003 each add a restore-note dependency. Also red, and not mentioned by either earlier report: node --test scripts/check-migration-rls.test.mjs, not ok 47 (70/71; 71/71 at the piece base), same EXECUTE. The exact changes are listed under owner_must_add in the repair report; they were not re-tried here."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/evidence/platform-price-list-repair.test.mjs",
+      "line": 1,
+      "severity": "medium",
+      "what": "F6, second half. The three SQL proofs that carry every red/green line for F1-F4, F8 and F9 are run by no gate, so a later change can undo any of these repairs unnoticed. Needs scripts/ci-local-gates.sh (27, 11 and 26 test floors)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261223211003_platform_school_offer_repairs.sql",
+      "line": 92,
+      "severity": "low-medium",
+      "what": "F9 remainder: approval does not recount students, an approved offer still activates after its price is superseded or its school is archived (backend/src/tenancy-lifecycle/activation-offers.service.ts:65 filters on state only), and validity has no maximum. Three wait for an owner decision; no builder work can close them first."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts",
+      "line": 22,
+      "severity": "low-medium",
+      "what": "F10: 'term' is stored and returned but not declared; the portal shows the raw word and the generated Dart enum has no value for it."
+    },
+    {
+      "kind": "money",
+      "file": "supabase/migrations/20261223211002_platform_price_approved_only.sql",
+      "line": 118,
+      "severity": "medium",
+      "what": "New with this repair. Probe on the replayed chain: two operators approve a rise (12000) for a later time, then draft and approve an interim correction (10500) for an earlier time. The approval answers ok with no refusal or notice; after the rise time the price in force is still 10500 and the rise is listed 'superseded'. It never applies, so schools are billed the wrong price unless someone notices the list and drafts the rise again. Before the repair the second approval was refused (effective_not_later). The builder chose this rule and rewrote FR-025 to match, although repair rule 5 says a money rule is not changed by choice; it is listed under needs_decision for the owner. If the owner confirms option_a knowing this case, this entry falls away; otherwise the approval must say which scheduled version it cancels, or require that to be stated."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/app.module.ts",
+      "line": 0,
+      "severity": "join step",
+      "what": "Join check: PlatformPricingModule is imported nowhere outside its folder, so no price list route exists in the running application. This is by the original lane rule (registration belongs to the wiring owner), not builder work; it must be done, with the catalogue entries, when the piece is joined. DI resolution inside AppModule was not exercised."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/tenancy-lifecycle/commercial-offer.service.ts",
+      "line": 127,
+      "severity": "low",
+      "what": "The catalogue approval of a price list offer is now refused by the database trigger with 42501, which this service does not map: expect HTTP 500 instead of a stable 409 (read, not run over HTTP). Latent: saas.catalog.approve has no grant source. Already in the builder's owner_must_add."
+    },
+    {
+      "file": "supabase/migrations/20261223211002_platform_price_approved_only.sql",
+      "line": 92,
+      "severity": "low",
+      "what": "Older than this repair: a stale draft dated LATER than a correction can still be approved after it and takes over (probe: trial length 90 from the stale draft, not the corrected 14). The design note 'a stale draft cannot undo a decision it never saw' holds only for earlier-dated drafts."
+    },
+    {
+      "file": "supabase/migrations/20261223211002_platform_price_approved_only.sql",
+      "line": 92,
+      "severity": "low",
+      "what": "No test names concurrency: removing the advisory locks fails nothing on a single-connection database (unchanged from round 3)."
+    }
+  ],
+  "regression": [
+    { "command": "node --test --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs", "last_line": "# tests 27 # pass 27 # fail 0 # skipped 0" },
+    { "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-lifecycle.test.mjs", "last_line": "# tests 11 # pass 11 # fail 0 # skipped 0" },
+    { "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-persistence.test.mjs", "last_line": "# tests 26 # pass 26 # fail 0 # skipped 0" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/platform-pricing.service.spec.ts --maxWorkers=2", "last_line": "Tests: 10 passed, 10 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/platform-pricing.module.spec.ts --maxWorkers=2", "last_line": "Tests: 1 passed, 1 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list-authority.spec.ts --maxWorkers=2", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list.controller.spec.ts --maxWorkers=2", "last_line": "Tests: 48 passed, 48 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list.service.spec.ts --maxWorkers=2", "last_line": "Tests: 16 passed, 16 total" },
+    { "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2", "last_line": "Tests: 6 passed, 6 total" },
+    { "command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "# tests 15 # pass 15 # fail 0" },
+    { "command": "node --test scripts/check-migration-rls.test.mjs", "last_line": "# tests 71 # pass 70 # fail 1 (piece-caused, F5)" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit 0" },
+    { "command": "pnpm --filter backend exec eslint <the 9 backend files the repair changed>", "last_line": "exit 0 (one synckit environment warning)" },
+    { "command": "node scripts/check-tenancy-invariants.mjs; node scripts/security-inventories.mjs --check; node scripts/check-spec-traceability.mjs", "last_line": "114 current / 114 recorded identities; security inventories: current; PASS" }
+  ],
+  "changed_expectations": "The repair's changed assertions are declared in its report and follow the required behaviour (approved-only reads, no single-actor publish). One follows the unconfirmed money rule: persistence 'a version effective no later than the previous one is refused' now accepts an earlier date. No added skip, only, todo, cast or suppression found in the repair diff; all three services stay under 200 lines and both controllers under 150.",
+  "join_checks": {
+    "stands_alone": "origin/dev..HEAD is 22 commits and 39 files (+6540 -28). The piece base 1ff0723bee is already in origin/dev, which is 132 commits further on; a trial merge with 44978dfb has no conflicts. On that merged tree the three SQL proofs (27, 11, 26) and jest src/platform-pricing (78) pass, and the F5 checks fail.",
+    "ratchet_43": "check-applied-schema-deps: --selftest ok; 0 RPC / 0 table / 0 column unapplied; PASS (head and trial merge)",
+    "ratchet_44": "check-behavioural-proofs: PASS. check-cross-surface-source-proofs: FAIL on five files this piece does not touch (release-catalogue specs, one portal test, two Flutter tests), with the same five lines at base 1ff0723bee: inherited.",
+    "module_registered": "no, see findings"
+  },
+  "not_done": [
+    "No Docker: no real PostgreSQL regression (scripts/run-r124-finance-postgres-regression.sh) and no multi-connection concurrency proof",
+    "Staging and every hosted service",
+    "HTTP end to end through AppModule (module not registered)",
+    "Semgrep (not installed), whole-backend tests and coverage, and the full scripts/ci-local-gates.sh run",
+    "The F5 owner_must_add changes were not applied or re-tried",
+    "No MCP tool, connector or documentation lookup was called"
+  ]
+}

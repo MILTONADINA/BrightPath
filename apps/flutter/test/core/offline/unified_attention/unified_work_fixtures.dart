@@ -42,8 +42,15 @@ const foreignScopes = <String, Scope>{
   'school': Scope(school: 'school-2'),
 };
 
+/// A release that admits every operation offline, so a queued record is one the
+/// queue will replay.
+bool replaysAll(String catalogueOperationId) => true;
+
 class WorkStores {
-  WorkStores() : db = memoryDb();
+  /// [replayRule] null keeps the app's own default rule.
+  WorkStores({this.replayRule = replaysAll}) : db = memoryDb();
+
+  final bool Function(String)? replayRule;
 
   final AppDatabase db;
   final FakeSealer sealer = FakeSealer();
@@ -140,6 +147,8 @@ class WorkStores {
           authProvider.overrideWith(() => authFor(scope)),
           appDatabaseProvider.overrideWithValue(db),
           intentPayloadSealerProvider.overrideWithValue(sealer),
+          if (replayRule case final rule?)
+            offlineRecordReplayRuleProvider.overrideWithValue(rule),
         ],
       );
 

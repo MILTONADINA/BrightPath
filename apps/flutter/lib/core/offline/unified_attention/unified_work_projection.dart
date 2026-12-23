@@ -19,6 +19,7 @@ Future<UnifiedOfflineCounts> readUnifiedOfflineCounts(
   AppDatabase db,
   IntentPartition partition,
   IntentPayloadSealer sealer,
+  bool Function(String catalogueOperationId) replays,
 ) async {
   final rows = <OfflineWorkRow>[];
   final unreadable = <OfflineWorkStore>{};
@@ -35,7 +36,7 @@ Future<UnifiedOfflineCounts> readUnifiedOfflineCounts(
 
   await read(
     OfflineWorkStore.operationRecords,
-    () => readOperationRecords(db, partition),
+    () => readOperationRecords(db, partition, replays),
   );
   await read(
     OfflineWorkStore.typedIntents,
@@ -100,6 +101,7 @@ Stream<UnifiedOfflineCounts> watchUnifiedOfflineCounts(
   AppDatabase db,
   IntentPartition partition,
   IntentPayloadSealer sealer,
+  bool Function(String catalogueOperationId) replays,
 ) {
   StreamSubscription<Set<TableUpdate>>? updates;
   late final StreamController<void> ticks;
@@ -119,6 +121,6 @@ Stream<UnifiedOfflineCounts> watchUnifiedOfflineCounts(
     onCancel: () => updates?.cancel(),
   );
   return ticks.stream.asyncMap(
-    (_) => readUnifiedOfflineCounts(db, partition, sealer),
+    (_) => readUnifiedOfflineCounts(db, partition, sealer, replays),
   );
 }

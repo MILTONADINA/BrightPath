@@ -37,6 +37,13 @@ class OfflineSectionEntry {
   final int queued;
 }
 
+/// Whether the device queue replays a waiting record of an operation by itself.
+/// The production queue (`driftSyncQueue`) is given no rule of its own, so this
+/// is its store's default: a release that admits an operation changes both.
+final offlineRecordReplayRuleProvider = Provider<bool Function(String)>(
+  (ref) => NativeOfflineBoundary.firstSchoolPortalV1.mayQueue,
+);
+
 /// Live counts per operation across every durable mutation store, for the
 /// signed-in principal, tenant and leaf school only (a
 /// [UnifiedOfflineCounts]). Nothing is read while any of the three is unknown.
@@ -62,6 +69,7 @@ final offlineOperationCountsProvider =
       ref.watch(appDatabaseProvider),
       partition,
       ref.watch(intentPayloadSealerProvider),
+      ref.watch(offlineRecordReplayRuleProvider),
     );
   },
   // An unreadable store is a shown state with a Try again, not a retry loop.

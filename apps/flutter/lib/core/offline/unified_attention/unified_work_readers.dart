@@ -45,9 +45,13 @@ Future<bool> _tableExists(AppDatabase db, String name) async {
   return found.isNotEmpty;
 }
 
+/// [replays] is the queue's own rule: a queued record whose operation it will
+/// not replay by itself is held, and needs a person, exactly as the queue
+/// shows it. A record bound to no school matches no partition.
 Future<List<OfflineWorkRow>> readOperationRecords(
   AppDatabase db,
   IntentPartition partition,
+  bool Function(String catalogueOperationId) replays,
 ) async {
   if (!await _tableExists(db, db.offlineOperationRecords.actualTableName)) {
     return const [];
@@ -70,6 +74,8 @@ Future<List<OfflineWorkRow>> readOperationRecords(
           state: offlineRecordOfRow(row) == null
               ? OfflineWorkState.locked
               : switch (row.state) {
+                  'queued' when !replays(row.catalogueOperationId) =>
+                    OfflineWorkState.needsAttention,
                   'queued' => _waitingUnlessStopped(row.lastError),
                   'syncing' => OfflineWorkState.waiting,
                   'indeterminate' => OfflineWorkState.unknownOutcome,

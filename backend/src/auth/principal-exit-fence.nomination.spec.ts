@@ -104,6 +104,32 @@ describe('the exit fence and school-named approvers (FR-025)', () => {
     ).toEqual([late.id]);
   });
 
+  it('completes for a leaver with 200 withdrawn nominations, and ends the role grant', async () => {
+    const w = exitWorld();
+    w.db.access_grants.rows.length = 1;
+    for (let index = 0; index < 200; index++) {
+      const id = `a-${String(index).padStart(3, '0')}`;
+      w.nominated({ id, version: 1 });
+      w.db.access_grant_revocations.rows.push({
+        id: `w-${index}`,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        grant_id: id,
+        intent_id: `withdrawn-${index}`,
+      });
+    }
+    // Sorts after every nomination, past the 200 of one capped read.
+    const role = w.seed({
+      id: 'z-role',
+      role: 'teacher',
+      principal_id: PERSON,
+    });
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(w.item.detail).toBe('FENCED_1');
+    expect(role.status).toBe('REVOKED');
+  });
+
   it('succeeds on a later run and ends nothing twice', async () => {
     const w = exitWorld();
     await runExitFence(w.tx, fence, NOW);

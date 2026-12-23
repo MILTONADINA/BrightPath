@@ -15,15 +15,18 @@
         "name": "feature 14 BP-BLUEPRINT-0030-001 FR-002"
       },
       "code": "backend/src/sync/sync-operation-authority.helper.ts, backend/src/sync/sync-operation-validate.helper.ts, backend/src/sync/dto/",
-      "missing": null
+      "missing": "Server half proven on POST /sync/intents. Outstanding: a spec owner to confirm that a terminal refusal for the intent id satisfies 'preserved', and a run of the Flutter client retention."
     },
     {
       "item": "P5#47",
       "clause": "14:FR-003 (BP-BLUEPRINT-0031-001)",
       "criterion": "AC3",
-      "test": null,
-      "code": null,
-      "missing": "The independent subject-to-RLS half needs a real database with non-bypass roles; this session has none (no Docker, no hosted database)."
+      "test": {
+        "file": "backend/src/sync/feature-14-fr-003-isolation.repo-contract.test.ts",
+        "name": "feature 14 BP-BLUEPRINT-0031-001 FR-003"
+      },
+      "code": "backend/src/sync/sync-operation-status.service.ts, the sync DTOs behind BrightPathValidationPipe, supabase/migrations (replayed)",
+      "missing": null
     },
     {
       "item": "P5#47",
@@ -31,7 +34,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Money round-trip across surfaces: the money code is outside the lane (finance modules, client trees)."
+      "missing": "Cross-surface half (portal, Flutter) not run. Round trip, mixed currency and country default cases pass in backend/src/common/FR-004.decimal-roundtrip.spec.ts:25, but that title holds BP-BLUEPRINT-0032-AC-001, not BP-BLUEPRINT-0032-001. Outside the lane."
     },
     {
       "item": "P5#47",
@@ -39,7 +42,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Versioned school calendar and due-date reads are outside the lane. In the lane, round_time at backend/src/sync/dto/sync-push-record.dto.ts:94 and sync-push-security-round.dto.ts:33 accepts an instant with no offset."
+      "missing": "Device-timezone and DST reads and the versioned school calendar across surfaces are not proven. The offset-less round_time gap is closed (backend/src/sync/dto/sync-push-round-time-offset.spec.ts). base_version, _base_updated_at and _client_created_at in backend/src/sync/dto still accept an instant with no offset."
     },
     {
       "item": "P5#47",
@@ -47,7 +50,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Needs migrations or schema (held). NOT_PROVEN at backend/src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts:151."
+      "missing": "The real schema keys some provider references without the merchant account: NOT_PROVEN at backend/src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts:151. Outside the lane; needs a migration that rewrites a uniqueness rule."
     },
     {
       "item": "P5#47",
@@ -55,7 +58,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Needs a live Postgres migration replay under non-bypass roles."
+      "missing": "Not built in this repair. It is NOT blocked by the environment: the whole chain replays into PGlite (scripts/lib/pglite-whole-chain-replay.mjs). Still to prove: a fixture table lacking RLS, WITH CHECK, a required index or a restore path fails migration review."
     },
     {
       "item": "P5#47",
@@ -63,7 +66,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Needs migrations or schema (held). NOT_PROVEN at backend/src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts:178."
+      "missing": "The real schema keeps status, authority, amount or relationship values in unregistered JSON: NOT_PROVEN at backend/src/common/domain-persistence-contract/feature-14-contract-rows.spec.ts:178. Outside the lane; needs schema work."
     },
     {
       "item": "P5#47",
@@ -95,7 +98,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Needs backup and restore tamper evidence from a real database."
+      "missing": "Not built in this repair. Chain columns and the append-only guard exist (supabase/migrations/20261110124408_78_security_audit_evidence.sql); tamper evidence across export, backup and restore is not proven. NOT blocked by the environment: Postgres 16 with pg_dump is installed here."
     },
     {
       "item": "P5#47",
@@ -111,7 +114,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "backend/src/queues/durable-lease/fr-005-durable-job-lease.spec.ts:52 has no requirement id, and the service it tests has no runtime consumer (the running claimer is backend/src/queues/job-lease.helper.ts). Outside the lane."
+      "missing": "The leased-job service has no runtime consumer (only backend/src/queues/queue.module.ts and durable-lease/index.ts name it) and the running claimer is backend/src/queues/job-lease.helper.ts. Outside the lane."
     },
     {
       "item": "P5#47",
@@ -119,7 +122,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Client custody criteria need Flutter and portal runs; apps/flutter/lib/core/services/file_upload_reconciler.dart:84 persists a signed URL. NOT_PROVEN at backend/src/files/usage/fr-006-file-attach.spec.ts:118 and :292."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/usage/fr-006-file-attach.spec.ts:118 and :292."
     },
     {
       "item": "P5#47",
@@ -127,7 +130,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Client custody: needs Flutter and portal runs; apps/flutter/lib/core/services/file_upload_reconciler.dart:84 persists a signed URL."
+      "missing": "A client persists a signed URL: apps/flutter/lib/core/services/file_upload_reconciler.dart:84. Outside the lane."
     },
     {
       "item": "P5#47",
@@ -135,7 +138,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Client custody criteria need Flutter and portal runs. NOT_PROVEN at backend/src/files/lifecycle/fr-009-file-confirmation.spec.ts:40."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/lifecycle/fr-009-file-confirmation.spec.ts:40."
     },
     {
       "item": "P5#47",
@@ -151,7 +154,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Client custody criteria need Flutter and portal runs. NOT_PROVEN at backend/src/files/lifecycle/feature-15-file-reserve-row.spec.ts:82."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/lifecycle/feature-15-file-reserve-row.spec.ts:82."
     },
     {
       "item": "P5#47",
@@ -159,7 +162,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Client custody criteria need Flutter and portal runs. NOT_PROVEN at backend/src/files/lifecycle/fr-012-file-scan-result.spec.ts:33 and :136."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/lifecycle/fr-012-file-scan-result.spec.ts:33 and :136."
     },
     {
       "item": "P5#47",
@@ -167,7 +170,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "backend/src/messages/message-versions/fr-013-message-edit.spec.ts:106 proves the row but its title lacks the requirement id. Outside the lane."
+      "missing": "backend/src/messages/message-versions/fr-013-message-edit.spec.ts:106 passes but its title lacks BP-MESSAGE-EDIT-001 (completeness against the row not checked). apps/portal/e2e/full-communication.spec.ts:110 keeps NOT_PROVEN. Outside the lane."
     },
     {
       "item": "P5#47",
@@ -175,7 +178,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "backend/src/messages/message-versions/fr-014-message-retract.spec.ts:115 proves the row but its title lacks the requirement id. Outside the lane."
+      "missing": "backend/src/messages/message-versions/fr-014-message-retract.spec.ts:115 passes but its title lacks BP-MESSAGE-RETRACT-001 (completeness against the row not checked). apps/portal/e2e/full-communication.spec.ts:110 keeps NOT_PROVEN. Outside the lane."
     },
     {
       "item": "P5#47",
@@ -183,7 +186,7 @@
       "criterion": "AC1",
       "test": null,
       "code": null,
-      "missing": "Outside the lane. Disabled in V1 (OWNER-COMMS-001), and a block made after accept is not applied at dispatch or read: backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54, direct branch of currentRecipients."
+      "missing": "Outside the lane and disabled in V1 (OWNER-COMMS-001). Proven by a throwaway probe: the direct branch of currentRecipients (backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54) keeps a blocked party."
     },
     {
       "item": "P5#47",
@@ -207,7 +210,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Needs a live Postgres with the actual client and maintenance roles. NOT_PROVEN at backend/src/common/bp-37-row-proofs.spec.ts:151."
+      "missing": "NOT blocked by the environment. NOT_PROVEN titles at backend/src/common/bp-37-row-proofs.spec.ts:151 and backend/src/common/rls-policy-review.row-proof-w15-37.spec.ts:4 are outside the lane, so they cannot be retired here."
     },
     {
       "item": "P5#47",

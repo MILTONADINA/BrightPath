@@ -1,0 +1,119 @@
+{
+  "verdict": "PARTIAL",
+  "items": [
+    {
+      "item": "P6#46",
+      "row": "spec 78 FR-005",
+      "status": "One enforcement gap built and proven (artifact identity at retrieval) and a smaller one (blank recipient or destination). Three parts of the row's lifecycle are still not enforced; see not_done.",
+      "release": "BP-AUDIT-EXPORT-001 stays disabled. Nothing admitted, enabled or activated."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 a manifest body changed with its digests recomputed, but not re-signed, releases nothing",
+      "clause": "features/feature-78-security-audit.md FR-005",
+      "test": "backend/src/audit/security-audit-fr-005-artifact-identity.spec.ts: refuses a manifest relabelled COMPLETE with its digests recomputed but not re-signed",
+      "red": "expect(received).toBeInstanceOf(expected) / Expected constructor: HttpException / Received constructor: Object (the artifact was released)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/audit/audit-export-purpose.helper.ts:106"
+    },
+    {
+      "criterion": "AC2 a manifest whose tail was cut, digest field left alone, releases nothing",
+      "clause": "FR-005",
+      "test": "same file: refuses a manifest whose tail was cut while its digest field was left alone",
+      "red": "Expected constructor: HttpException / Received constructor: Object",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/audit/audit-export-purpose.helper.ts:106"
+    },
+    {
+      "criterion": "AC3 a validly signed manifest of another snapshot releases nothing",
+      "clause": "FR-005",
+      "test": "same file: refuses a validly signed manifest of another snapshot placed on this row",
+      "red": "Expected constructor: HttpException / Received constructor: Object",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/audit/audit-export-purpose.helper.ts:87"
+    },
+    {
+      "criterion": "AC4 a row whose school or window no longer matches the signed manifest releases nothing",
+      "clause": "FR-005",
+      "test": "same file: refuses when the row was widened from one school to the whole tenant; refuses when the row window no longer matches the signed window",
+      "red": "Expected constructor: HttpException / Received constructor: Object (both tests)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/audit/audit-export-purpose.helper.ts:87"
+    },
+    {
+      "criterion": "AC5 a whitespace-only recipient or destination is refused",
+      "clause": "FR-005",
+      "test": "same file: refuses a recipient or destination made only of whitespace",
+      "red": "expect(received).toEqual(expected) // deep equality, expected [\"recipient\"], received []",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/audit/dto/security-audit.dto.ts:85 and :94"
+    }
+  ],
+  "control_tests": "'still releases the intact artifact ...' passed before and after the change. It guards against false refusals (jsonb key order, upper-case school id) and is not counted as proof of a criterion.",
+  "parts_already_proven_and_rerun": {
+    "snapshot, limits, expiry, acknowledgement, receipt before bytes": "feature-78-audit-export-lifecycle.spec.ts, security-audit-fr-005.spec.ts, bp-audit-export-001-proof-b.spec.ts",
+    "current purpose against the current grant": "security-audit-fr-005.row-proof.spec.ts",
+    "accessible irreversible-disclosure warning": "portal AuditExportWizard.test.tsx (5 passed), AuditExportResult.test.tsx (4 passed), AuditEvidenceDownloadWarning.test.tsx (4 passed)"
+  },
+  "changed_assertions": [
+    {
+      "note": "No assertion and no title changed. In four specs only the hand-built manifest fixture changed, because it had a placeholder digest and no signature, so it now fails the new check.",
+      "files": [
+        "backend/src/audit/security-audit-fr-005.spec.ts",
+        "backend/src/audit/security-audit-fr-005.row-proof.spec.ts",
+        "backend/src/audit/feature-78-audit-export-lifecycle.spec.ts",
+        "backend/src/audit/bp-audit-export-001-proof-b.spec.ts"
+      ],
+      "old_fixture": "object literal with digest and manifest_digest 'd'.repeat(64), no signature",
+      "new_fixture": "buildAuditExportManifest(...) signed with the test's own signer; manifest_digest: manifest.digest"
+    }
+  ],
+  "design_choices": [
+    "Which part was open: the brief and the repository name none. docs/evidence/cloud-reports/b80-cloud7-repair-row-builds-20261218.md says the two previously uncredited sentence parts are asserted. So each FR-005 clause was read against the code. Retrieval compared two stored strings (manifest.digest and manifest_digest) and never called auditManifestIntact.",
+    "Refusal: typed AUDIT.INTEGRITY.BREAK (409, class MANIFEST_MISMATCH, no payload) with a recorded, paged verification run, per the spec edge case 'the export stops with a typed integrity failure' and API Requirements. The existing digest-column mismatch still answers AUDIT.EXPORT.NOT_FOUND.",
+    "Placement: inside the existing audit-export-purpose.helper.ts, after purpose revalidation, with a one-for-one import swap in the service. docs/security/inventories/crypto-inventory.json pins line numbers and scripts/masterpiece/reachable_files.json must match the tree; neither may be edited here and both checks still pass.",
+    "The alert's sequence range comes from the snapshot row, not from the untrusted manifest.",
+    "UUIDs are compared case-insensitively: the request may spell them in upper case and the column reads back in lower case.",
+    "@Matches(/\\S/) replaces @MinLength(1) on recipient and destination. backend/openapi.json is unchanged.",
+    "Commits carry no attribution lines, as the rules require."
+  ],
+  "behaviour_changes": [
+    "A download now verifies the manifest signature even for an empty cohort. After a signing-key rotation, a snapshot signed with the previous key is refused and paged unless verify() still accepts that key version."
+  ],
+  "lane": [
+    "features/feature-78-security-audit.md (FR-005 line only)",
+    "backend/src/audit/audit-export-purpose.helper.ts",
+    "backend/src/audit/audit-export.service.ts",
+    "backend/src/audit/dto/security-audit.dto.ts",
+    "backend/src/audit/security-audit-fr-005-artifact-identity.spec.ts",
+    "the four fixture-only specs listed under changed_assertions",
+    "docs/evidence/cloud-item-p6-46-report.json"
+  ],
+  "waits_on": [
+    "Closing the concurrency limit needs a PostgreSQL proof (Docker), and its edit moves a line that crypto-inventory.json pins, so the inventory must be regenerated by whoever may."
+  ],
+  "commits": [
+    "655944dc docs(spec): feature 78 FR-005 says what artifact identity and confirmation mean",
+    "fc8aab75 fix(audit): refuse an export download whose manifest is not the signed one of its snapshot",
+    "(this report)"
+  ],
+  "catalogue_check_last_line": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+  "checks": {
+    "required_sections": "[36], [43], [44] of scripts/ci-local-gates.sh: PASS. No route changed, so nothing was regenerated.",
+    "tests": "new spec 7/7; backend/src/audit 74 suites, 549 tests passed; src/common/validation and src/common/graph-security-audit 21 suites, 423 passed; census pattern suites 226 suites, 2320 passed; three portal audit-export test files 13/13",
+    "static": "backend tsc --noEmit and eslint --max-warnings=0 on the changed files passed; openapi freshness PASS; spec traceability, security inventories, reachability, backend vacuous ratchet PASS",
+    "run_one_at_a_time_after_the_full_run_stopped": "DTO column bounds, controller DTO bindings, query contract drift, endpoint DTO binding, guard preservation, test double reimplementation, tenancy invariants, skip ratchet: PASS",
+    "full_gate_run": "Extra, not required by the brief. CI_LOCAL_GATES_PREFLIGHT=report bash scripts/ci-local-gates.sh was stopped by the 30-minute background limit during section [21], so it has no overall result. FAIL lines up to there came from this container: no Docker daemon, initdb/pg_ctl, ssh-keygen or deno, and commits missing from the shallow clone. Section [8] skipped its TypeScript semgrep ratchet because semgrep is not installed, so that ratchet was not evaluated for these files."
+  },
+  "owner_must_add": [
+    "A policy for 'current legal/retention state' at retrieval (BP-EXPORT-DOWNLOAD-001). purpose_reference is free text and no hold record is bound to an audit export, so a released hold does not stop a download.",
+    "The checkpoint signing key and write-once mirror (O-78-6, feature 80). Rotation must keep previous key versions verifiable for at least the 7-day snapshot lifetime."
+  ],
+  "not_done": [
+    "FR-005 limits: 'at most 3 concurrent exports per tenant' is a count followed by a separate insert (backend/src/audit/audit-export-release.helper.ts:107 and the DOWNLOAD receipt at :148), so parallel requests can all pass. Fix: recount and insert in one transaction under a per-tenant advisory lock. Read from the code; not reproduced by a test.",
+    "Revocation during a download (BP-EXPORT-DOWNLOAD-001, BP-FILE-REVOCATION-BOUNDARY-001): auditExportNdjson (audit-export-stream.helper.ts:148) does not re-check authority between pages.",
+    "BP-EXPORT-001 bindings: audit_export_snapshots has no data-class or encryption/key-custody column. Needs a migration and an owner key-custody decision.",
+    "Not run: canonical backend battery, any test against real PostgreSQL (so the jsonb round trip is proven only by a key-reorder double), coverage gate."
+  ]
+}

@@ -15,6 +15,7 @@ import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../../release-catalogue/release
 import { ReleaseCatalogueAdmissionService } from '../../release-catalogue/release-catalogue-admission.service';
 import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
 import { ReleaseDisableStateService } from '../../release-control/release-disable-state.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const pipe = new ValidationPipe({
   whitelist: true,
@@ -29,16 +30,17 @@ export const validate = (
 ): Promise<object> => pipe.transform(value, { type, metatype });
 
 /**
- * The answer of the two release guards, in the application's order, for one
- * handler in a release runtime. The operation guard only denies what is not
- * catalogued and defers a catalogued entry (INV-AUTHZ-028); admission is the
- * admission guard's decision, so both run. No admitter is bound, as for a route
- * that no signed manifest names.
+ * What the release controls answer for one handler, in two parts.
+ * `catalogue`: the catalogue's own verdict through the real admission service,
+ * `ADMITTED` or the refusal code. `request`: what a release runtime answers,
+ * through the admission guard and the operation guard in the application's
+ * order; the operation guard defers a catalogued entry (INV-AUTHZ-028), so a
+ * request is refused there by the admission guard.
  */
 export async function releaseAnswer(
   controller: Type<object>,
   handler: string,
-): Promise<unknown> {
+): Promise<{ catalogue: string; request: unknown }> {
   const moduleRef = await Test.createTestingModule({
     providers: [
       ReleaseOperationGuard,
@@ -47,7 +49,10 @@ export async function releaseAnswer(
         provide: ReleaseDisableStateService,
         useValue: { isDisabledFresh: () => Promise.resolve(false) },
       },
-      { provide: ReleaseCatalogueAdmissionService, useValue: {} },
+      {
+        provide: ReleaseCatalogueAdmissionService,
+        useValue: new ReleaseCatalogueAdmissionService(new PrismaService(), ''),
+      },
       {
         provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
         useValue: RELEASE_CATALOGUE_ENTRIES,
@@ -55,6 +60,7 @@ export async function releaseAnswer(
     ],
   }).compile();
   const guard = moduleRef.get(ReleaseOperationGuard);
+  const gate = moduleRef.get(ReleaseCatalogueGateService);
   const prototype: unknown = controller.prototype;
   if (typeof prototype !== 'object' || !prototype)
     throw new Error(`no prototype for ${handler}`);
@@ -62,13 +68,19 @@ export async function releaseAnswer(
   if (typeof method !== 'function') throw new Error(`no handler ${handler}`);
   const context = new ExecutionContextHost([{}], controller, method);
   const admission = new ReleaseAdmissionGuard(new Reflector());
+  const { verdict } = await gate.evaluate(context);
+  const catalogue = verdict.allow ? 'ADMITTED' : verdict.code;
+  const serve = async () =>
+    (await admission.canActivate(context)) &&
+    (await guard.canActivate(context));
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    return (
-      (await admission.canActivate(context)) &&
-      (await guard.canActivate(context))
+    const request = await serve().then(
+      () => 'SERVED',
+      (error: unknown) => error,
     );
+    return { catalogue, request };
   } finally {
     process.env.NODE_ENV = previous;
   }

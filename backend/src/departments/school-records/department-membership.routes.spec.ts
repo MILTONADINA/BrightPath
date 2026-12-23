@@ -98,8 +98,9 @@ describe('department membership routes', () => {
     for (const handler of ['draft', 'publish', 'list']) {
       await expect(
         releaseAnswer(DepartmentMembershipController, handler),
-      ).rejects.toMatchObject({
-        response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' },
+      ).resolves.toMatchObject({
+        catalogue: 'RELEASE.OPERATION.DISABLED',
+        request: { response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' } },
       });
     }
   });

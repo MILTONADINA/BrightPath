@@ -8,6 +8,10 @@ import {
   CohortMembershipDraftPageView,
   CohortMembershipVersionPageView,
 } from './dto/cohort-profiles-membership-response.dto';
+import type {
+  CohortProfilesMembershipDraftDto,
+  CohortProfilesMembershipPublishDto,
+} from './dto/cohort-profiles-membership.dto';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
 import type { CohortProfileLifecycleAuthorityPort } from './cohort-profile-lifecycle.port';
@@ -57,25 +61,29 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
     await db?.stop();
   });
 
-  const draft = (tenant: string, cohort: string, status = 'ACTIVE') =>
+  const draft = (
+    tenant: string,
+    cohort: string,
+    status: CohortProfilesMembershipDraftDto['status'] = 'ACTIVE',
+  ) =>
     members.draft(DRAFTER, {
       intent_id: randomUUID(),
       tenant_id: tenant,
       cohort_key: cohort,
       status,
       reason: 'cohort review',
-    } as never);
+    });
 
   const publish = (
     drafted: { id: string; tenant_id: string },
-    extra: Record<string, unknown> = {},
+    extra: Partial<CohortProfilesMembershipPublishDto> = {},
   ) =>
     members.publish(APPROVER, drafted.id, {
       intent_id: randomUUID(),
       tenant_id: drafted.tenant_id,
       receipt_ref: `signed:${drafted.id}`,
       ...extra,
-    } as never);
+    });
 
   const legacy = (tenant: string, cohort: string) =>
     db.prisma.cohort_members.create({
@@ -162,13 +170,13 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
   });
 
   it('applies a replayed write once', async () => {
-    const dto = {
+    const dto: CohortProfilesMembershipDraftDto = {
       intent_id: randomUUID(),
       tenant_id: A,
       cohort_key: 'coh.replay',
       status: 'ACTIVE',
       reason: 'cohort review',
-    } as never;
+    };
     const a = await members.draft(DRAFTER, dto);
     expect((await members.draft(DRAFTER, dto)).id).toBe(a.id);
     const body = {

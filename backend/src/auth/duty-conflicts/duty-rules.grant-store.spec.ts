@@ -1,3 +1,4 @@
+import { PendingMigrationException } from '../../common/pending-schema.helper';
 import {
   createPrismaGrantStore,
   type DutyConflictRecord,
@@ -15,6 +16,7 @@ import {
   pinClockToNow,
 } from '../principal-capabilities.spec-helper';
 import { issueHarness } from '../principal-capabilities.issue.spec-helper';
+import { injectedPrisma } from './injected-double.spec-helper';
 
 type Pairs = DutyConflictRecord[];
 const ISSUE_REVOKE = {
@@ -29,7 +31,8 @@ const READ_REVOKE = {
 /** Published versions in force, keyed the way the two SQL reads are bound. */
 function client(input: {
   legacy?: Pairs;
-  platform?: Pairs;
+  /** Whatever a stored version holds; the reader decides if it is readable. */
+  platform?: unknown;
   schools?: Record<string, Pairs>;
 }) {
   const seen: { text: string; values: unknown[] }[] = [];
@@ -57,8 +60,9 @@ class RuleStore extends MemoryGrantStore {
       grant({ principal_id: TEACHER, operations: ['access.grant.issue'] }),
     ]);
   }
-  dutyConflicts(tenantId: string, organizationId: string | null) {
-    return createPrismaGrantStore(this.db as never).dutyConflicts(
+  async dutyConflicts(tenantId: string, organizationId: string | null) {
+    const prisma = await injectedPrisma(this.db);
+    return createPrismaGrantStore(prisma).dutyConflicts(
       tenantId,
       organizationId,
     );
@@ -98,7 +102,8 @@ describe('J168 AC3 the grant store applies the version in force', () => {
 
   it('J168 AC3 reads the newest version in force at the database transaction time', async () => {
     const db = client({});
-    await createPrismaGrantStore(db as never).dutyConflicts(T1, SCHOOL_A);
+    const store = createPrismaGrantStore(await injectedPrisma(db));
+    await store.dutyConflicts(T1, SCHOOL_A);
     expect(db.seen).toHaveLength(2);
     for (const { text } of db.seen) {
       expect(text).toContain('effective_from <= transaction_timestamp()');
@@ -113,7 +118,8 @@ describe('J168 AC3 the grant store applies the version in force', () => {
     const db = client({});
     db.$queryRaw.mockRejectedValue(new Error('relation does not exist'));
     const { store, attempt } = await issueRevoke(db);
-    await expect(attempt).rejects.toThrow('relation does not exist');
+    // A missing relation is the pre-migration case: the registered refusal.
+    await expect(attempt).rejects.toBeInstanceOf(PendingMigrationException);
     expect(liveFor(store, TEACHER)).toHaveLength(1);
   });
 
@@ -122,10 +128,11 @@ describe('J168 AC3 the grant store applies the version in force', () => {
     ['a pair without both duties', [{ operation_a: 'a' }]],
     ['a null entry', [null]],
   ])('J168 AC3 refuses a stored version that is %s', async (_name, pairs) => {
-    const db = client({ platform: pairs as never });
-    await expect(
-      createPrismaGrantStore(db as never).dutyConflicts(T1, SCHOOL_A),
-    ).rejects.toThrow('duty rule version is unreadable');
+    const db = client({ platform: pairs });
+    const store = createPrismaGrantStore(await injectedPrisma(db));
+    await expect(store.dutyConflicts(T1, SCHOOL_A)).rejects.toThrow(
+      'duty rule version is unreadable',
+    );
   });
 });
 
@@ -149,9 +156,12 @@ describe('J168 AC4 school rules only add, and never cross a tenant or school', (
       platform: [ISSUE_REVOKE],
       schools: { [`${T1}/${SCHOOL_A}`]: [READ_REVOKE] },
     });
-    await expect(
-      createPrismaGrantStore(db as never).dutyConflicts(T1, SCHOOL_A),
-    ).resolves.toEqual([other, ISSUE_REVOKE, READ_REVOKE]);
+    const store = createPrismaGrantStore(await injectedPrisma(db));
+    await expect(store.dutyConflicts(T1, SCHOOL_A)).resolves.toEqual([
+      other,
+      ISSUE_REVOKE,
+      READ_REVOKE,
+    ]);
   });
 
   it.each([
@@ -166,9 +176,10 @@ describe('J168 AC4 school rules only add, and never cross a tenant or school', (
 
   it('J168 AC4 a tenant-wide read asks for no school rule', async () => {
     const db = client({ platform: [ISSUE_REVOKE] });
-    await expect(
-      createPrismaGrantStore(db as never).dutyConflicts(T1, null),
-    ).resolves.toEqual([ISSUE_REVOKE]);
+    const store = createPrismaGrantStore(await injectedPrisma(db));
+    await expect(store.dutyConflicts(T1, null)).resolves.toEqual([
+      ISSUE_REVOKE,
+    ]);
     expect(db.seen).toHaveLength(1);
   });
 });

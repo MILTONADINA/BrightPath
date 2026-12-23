@@ -8,13 +8,16 @@ import {
   METHOD_METADATA,
   PATH_METADATA,
 } from '@nestjs/common/constants';
-import { type ExecutionContext } from '@nestjs/common';
+import { type ExecutionContext, type Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { ReleaseOperationAdmissionGuard } from '../../common/guards/release-operation-admission.guard';
+import { ReleaseOperationAdmissionService } from '../../cohort-profiles/release-operation-admission.service';
+import { built, handlerRequest } from './injected-double.spec-helper';
 import {
   projectResponse,
   RESPONSE_DTO_KEY,
@@ -48,13 +51,15 @@ const handlersOf = (controller: (typeof CONTROLLERS)[number]) =>
 const contextOf = (
   controller: (typeof CONTROLLERS)[number],
   handler: Handler,
-) =>
-  ({
-    getType: () => 'http',
-    getHandler: () => handler,
-    getClass: () => controller,
-    switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
-  }) as never as ExecutionContext;
+): ExecutionContext => {
+  const context = new ExecutionContextHost(
+    [{ headers: {} }],
+    controller,
+    handler,
+  );
+  context.setType('http');
+  return context;
+};
 
 describe('J168 AC5 duty-rule operations in a release runtime', () => {
   const env = process.env;
@@ -85,10 +90,11 @@ describe('J168 AC5 duty-rule operations in a release runtime', () => {
       ).toThrow(expect.objectContaining({ status: 503 }));
 
       const admission = { decideForTenant: jest.fn() };
-      const operations = new ReleaseOperationAdmissionGuard(
-        new Reflector(),
-        admission as never,
-        {} as never,
+      const operations = await built(
+        ReleaseOperationAdmissionGuard,
+        [Reflector, new Reflector()],
+        [ReleaseOperationAdmissionService, admission],
+        [PrismaService, {}],
       );
       await expect(
         new ReleaseAdmissionGuard(
@@ -237,20 +243,20 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
   });
 
   it('J168 AC2 a school request without a session tenant is refused', () => {
-    const controller = new SchoolDutyRulesController(service as never);
+    const controller = app.get(SchoolDutyRulesController);
     expect(() =>
-      controller.list({ user: { sub: DRAFTER } } as never, {
+      controller.list(handlerRequest({ user: { sub: DRAFTER } }), {
         organization_id: SCHOOL,
       }),
     ).toThrow(expect.objectContaining({ status: 403 }));
     expect(() =>
-      controller.list({} as never, { organization_id: SCHOOL }),
+      controller.list(handlerRequest({}), { organization_id: SCHOOL }),
     ).toThrow(expect.objectContaining({ status: 403 }));
   });
 
   it('J168 AC2 a request with no verified user is refused', () => {
-    const controller = new PlatformDutyRulesController(service as never);
-    expect(() => controller.list({} as never, {})).toThrow(
+    const controller = app.get(PlatformDutyRulesController);
+    expect(() => controller.list(handlerRequest({}), {})).toThrow(
       expect.objectContaining({ status: 403 }),
     );
     expect(service.list).not.toHaveBeenCalled();
@@ -274,7 +280,10 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
     };
     for (const controller of CONTROLLERS) {
       for (const handler of handlersOf(controller)) {
-        const dto = Reflect.getMetadata(RESPONSE_DTO_KEY, handler) as never;
+        const dto: Type<unknown> = Reflect.getMetadata(
+          RESPONSE_DTO_KEY,
+          handler,
+        );
         expect(dto).toBeDefined();
         const body = projectResponse(
           dto,

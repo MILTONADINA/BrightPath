@@ -4,20 +4,18 @@ import {
   ROLE_DUTY_CONFLICTS,
   type SchoolRole,
 } from '../role-grants/first-school-role.catalogue';
-import { type RoleGrantTx } from '../role-grants/role-grant-rules.helper';
-import {
-  createPrismaGrantStore,
-  type GrantClient,
-} from '../principal-grant.store';
+import { createPrismaGrantStore } from '../principal-grant.store';
 import { pinClockToNow, T1 } from '../principal-capabilities.spec-helper';
 import { assertGrantKeepsDutiesApart } from './duty-grant-check.helper';
 import {
   CONFLICT,
   SCHOOL_A,
   TEACHER,
+  type Database,
   database,
   schoolGrant,
 } from './duty-held.spec-helper';
+import { injectedPrisma } from './injected-double.spec-helper';
 
 /** An operation `role` holds and `other` does not. */
 const only = (role: SchoolRole, other: SchoolRole) =>
@@ -25,18 +23,16 @@ const only = (role: SchoolRole, other: SchoolRole) =>
     (op) => !(ROLE_CAPABILITIES[other] as readonly string[]).includes(op),
   )[0];
 
-/** The call the role path has to add, on the client type it holds. */
-function roleCheck(tx: RoleGrantTx, requested: SchoolRole = 'teacher') {
-  return assertGrantKeepsDutiesApart(
-    createPrismaGrantStore(tx as GrantClient),
-    {
-      tenantId: T1,
-      principalId: TEACHER,
-      organizationId: SCHOOL_A,
-      operations: ROLE_CAPABILITIES[requested],
-      at: new Date(),
-    },
-  );
+/** The call the role path has to add, over the whole database double. */
+async function roleCheck(data: Database, requested: SchoolRole = 'teacher') {
+  const prisma = await injectedPrisma(data.db);
+  return assertGrantKeepsDutiesApart(createPrismaGrantStore(prisma), {
+    tenantId: T1,
+    principalId: TEACHER,
+    organizationId: SCHOOL_A,
+    operations: ROLE_CAPABILITIES[requested],
+    at: new Date(),
+  });
 }
 
 describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
@@ -79,9 +75,7 @@ describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
         platform: [pair],
         held: [schoolGrant({ operations: [...ROLE_CAPABILITIES[first]] })],
       });
-      await expect(roleCheck(data.db as never, second)).rejects.toMatchObject(
-        CONFLICT,
-      );
+      await expect(roleCheck(data, second)).rejects.toMatchObject(CONFLICT);
     },
   );
 
@@ -91,7 +85,7 @@ describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
       platform: [{ operation_a: adminOnly, operation_b: teacherOnly }],
       held: held(),
     });
-    await expect(roleCheck(data.db as never)).rejects.toMatchObject(CONFLICT);
+    await expect(roleCheck(data)).rejects.toMatchObject(CONFLICT);
   });
 
   it('J168 r2 AC3 allows the second role after the first is revoked by its fact', async () => {
@@ -101,6 +95,6 @@ describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
       held: rows,
       revoked: [{ tenant_id: T1, grant_id: rows[0].id }],
     });
-    await expect(roleCheck(data.db as never)).resolves.toBeUndefined();
+    await expect(roleCheck(data)).resolves.toBeUndefined();
   });
 });

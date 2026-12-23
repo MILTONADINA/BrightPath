@@ -8,6 +8,11 @@ import {
   ProfileCellDraftPageView,
   ProfileCellPublicationPageView,
 } from './dto/cohort-profiles-cells-response.dto';
+import type {
+  CohortProfilesCellDraftDto,
+  CohortProfilesCellDto,
+  CohortProfilesCellPublishDto,
+} from './dto/cohort-profiles-cells.dto';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
 import type { CohortProfileLifecycleAuthorityPort } from './cohort-profile-lifecycle.port';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
@@ -35,7 +40,9 @@ const authority: CohortProfileLifecycleAuthorityPort = {
   verifyChangeReceipt: () => Promise.resolve(false),
 };
 
-const cell = (subject: string, status: string) => ({
+type CellStatus = CohortProfilesCellDto['status'];
+
+const cell = (subject: string, status: CellStatus): CohortProfilesCellDto => ({
   dimension: 'locale',
   subject,
   label: `Language ${subject}`,
@@ -55,19 +62,22 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
     await db?.stop();
   });
 
-  const draft = (profileKey: string, status = 'EVIDENCED') =>
+  const draft = (profileKey: string, status: CellStatus = 'EVIDENCED') =>
     cells.draft(DRAFTER, {
       intent_id: randomUUID(),
       profile_key: profileKey,
       reason: 'evidence review',
       cells: [cell('en', status)],
-    } as never);
+    });
 
-  const publish = (draftId: string, extra: Record<string, unknown> = {}) =>
+  const publish = (
+    draftId: string,
+    extra: Partial<CohortProfilesCellPublishDto> = {},
+  ) =>
     cells.publish(APPROVER, draftId, {
       intent_id: randomUUID(),
       ...extra,
-    } as never);
+    });
 
   const sql = (text: string) => db.prisma.$executeRawUnsafe(text);
 
@@ -91,7 +101,7 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
   it('refuses the drafter as publisher in the service and in the database', async () => {
     const { id } = await draft('p.self');
     await expect(
-      cells.publish(DRAFTER, id, { intent_id: randomUUID() } as never),
+      cells.publish(DRAFTER, id, { intent_id: randomUUID() }),
     ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.NOT_PERMITTED' });
     await expect(
       sql(`INSERT INTO public.profile_cell_publications
@@ -104,7 +114,7 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
   it('refuses a person nobody named', async () => {
     const { id } = await draft('p.stranger');
     await expect(
-      cells.publish(STRANGER, id, { intent_id: randomUUID() } as never),
+      cells.publish(STRANGER, id, { intent_id: randomUUID() }),
     ).rejects.toMatchObject({ code: 'PROFILE.CAPABILITY.NOT_GRANTED' });
     expect(
       await db.prisma.profile_cells.count({
@@ -126,18 +136,18 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
   });
 
   it('applies a replayed write once', async () => {
-    const dto = {
+    const dto: CohortProfilesCellDraftDto = {
       intent_id: randomUUID(),
       profile_key: 'p.replay',
       reason: 'evidence review',
       cells: [cell('en', 'EVIDENCED')],
-    } as never;
+    };
     const a = await cells.draft(DRAFTER, dto);
     const b = await cells.draft(DRAFTER, dto);
     expect(b.id).toBe(a.id);
     const intent_id = randomUUID();
-    const one = await cells.publish(APPROVER, a.id, { intent_id } as never);
-    const two = await cells.publish(APPROVER, a.id, { intent_id } as never);
+    const one = await cells.publish(APPROVER, a.id, { intent_id });
+    const two = await cells.publish(APPROVER, a.id, { intent_id });
     expect(two.id).toBe(one.id);
     expect(
       await db.prisma.profile_cells.count({

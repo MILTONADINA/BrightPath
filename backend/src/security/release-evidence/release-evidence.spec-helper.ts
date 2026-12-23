@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
+import { injectedPrisma } from '../../auth/duty-conflicts/injected-double.spec-helper';
 import type { ReleaseEvidenceProducer } from './release-evidence-producer.port';
 import type { RecordReleaseEvidenceDto } from './record-release-evidence.dto';
 
@@ -33,15 +33,21 @@ export const uniqueViolation = () =>
 type Row = Record<string, unknown> & { id: string; captured_at: Date };
 
 /** In-memory release_evidence, release_profile_manifests and audit facts. */
-export function fakeStore() {
-  const store = {
-    records: [] as Row[],
-    audits: [] as Array<Record<string, unknown>>,
+export async function fakeStore() {
+  const store: {
+    records: Row[];
+    audits: Array<Record<string, unknown>>;
+    releaseReads: number;
+    catalogueDigest: string;
+    hideIntentOnce: boolean;
+    failWrite: Error | null;
+  } = {
+    records: [],
+    audits: [],
     releaseReads: 0,
     catalogueDigest: CATALOGUE,
     hideIntentOnce: false,
-    failWrite: null as Error | null,
-    prisma: asPrisma({}),
+    failWrite: null,
   };
   let clock = 0;
   const matches = (row: Row, where: Record<string, unknown>) =>
@@ -96,9 +102,10 @@ export function fakeStore() {
       },
     },
   };
-  store.prisma = asPrisma({
+  const prisma = await injectedPrisma({
     ...tables,
     $transaction: async (run: (tx: unknown) => Promise<unknown>) => run(tables),
   });
-  return store;
+  // The tables read `store` itself, so it is extended, never copied.
+  return Object.assign(store, { prisma });
 }

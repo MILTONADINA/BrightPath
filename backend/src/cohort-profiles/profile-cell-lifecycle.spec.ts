@@ -5,6 +5,11 @@
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Prisma } from '@prisma/client';
+import {
+  builtController,
+  injectedPrisma,
+} from '../auth/duty-conflicts/injected-double.spec-helper';
+import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { DenyingCohortProfileLifecycleAuthority } from './cohort-profile-lifecycle.port';
@@ -37,14 +42,14 @@ const draftRow = {
   cells: [{ dimension: 'locale', subject: 'en', label: 'English' }],
 };
 
-const draftDto = {
+const draftDto: CohortProfilesCellDraftDto = {
   intent_id: 'i-1',
   profile_key: 'p',
   reason: 'review',
   cells: [
     { dimension: 'locale', subject: 'en', label: 'E', status: 'PLANNED' },
   ],
-} as never;
+};
 
 const unique = () =>
   new Prisma.PrismaClientKnownRequestError('dup', {
@@ -52,20 +57,23 @@ const unique = () =>
     clientVersion: 'test',
   });
 
-function harness(authority = named) {
+async function harness(authority = named) {
   const prisma = cohortProfilesPrismaDouble();
   // Found by id (the publish path); not by intent id (no replay).
   prisma.profile_cell_drafts.findUnique.mockImplementation(
     (args: { where: { id?: string } }) =>
       Promise.resolve(args.where.id ? draftRow : null),
   );
-  const service = new ProfileCellLifecycleService(prisma as never, authority);
+  const service = new ProfileCellLifecycleService(
+    await injectedPrisma(prisma),
+    authority,
+  );
   return { prisma, service };
 }
 
 describe('FR-010 profile cell lifecycle refusals', () => {
   it('refuses everyone by default, before any read', async () => {
-    const { prisma, service } = harness(
+    const { prisma, service } = await harness(
       new DenyingCohortProfileLifecycleAuthority(),
     );
     const denied = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
@@ -87,7 +95,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
   });
 
   it('refuses the drafter as publisher and writes nothing', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     await expect(
       service.publish(DRAFTER, DRAFT, { intent_id: 'i' }),
     ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.NOT_PERMITTED' });
@@ -95,7 +103,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
   });
 
   it('answers not found for an unknown draft', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.profile_cell_drafts.findUnique.mockResolvedValue(null);
     await expect(
       service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
@@ -103,7 +111,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
   });
 
   it('turns a lost race into a conflict, or the winner into the replay', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.$transaction.mockRejectedValue(unique());
     await expect(
       service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
@@ -112,7 +120,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
   });
 
   it('propagates a fault that is not a duplicate', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.$transaction.mockRejectedValue(new Error('pool down'));
     await expect(
       service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
@@ -121,7 +129,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
   });
 
   it('refuses a replayed intent with another body', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.profile_cell_drafts.findUnique.mockResolvedValue({
       ...draftRow,
       request_digest: 'other',
@@ -134,7 +142,7 @@ describe('FR-010 profile cell lifecycle refusals', () => {
 
 describe('FR-010 writes and lists', () => {
   it('drafts on the latest published base with its audit fact', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.profile_cell_publications.findFirst.mockResolvedValue({
       profile_version: 4,
     });
@@ -154,7 +162,7 @@ describe('FR-010 writes and lists', () => {
   });
 
   it('publishes above every held version and copies the stored cells', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.profile_cells.findFirst.mockResolvedValue({ profile_version: 2 });
     prisma.release_manifests.findFirst.mockResolvedValue({
       profile_version: 6,
@@ -180,7 +188,7 @@ describe('FR-010 writes and lists', () => {
   });
 
   it('writes no cell for a stored value that is not a list', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.profile_cell_drafts.findUnique.mockImplementation(
       (args: { where: { id?: string } }) =>
         Promise.resolve(args.where.id ? { ...draftRow, cells: null } : null),
@@ -194,7 +202,7 @@ describe('FR-010 writes and lists', () => {
   });
 
   it('refuses a stale base and a backdated publication', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     await expect(
       service.publish(APPROVER, DRAFT, {
         intent_id: 'i',
@@ -215,7 +223,7 @@ describe('FR-010 writes and lists', () => {
       ...named,
       isNamedDrafter: () => Promise.resolve(false),
     };
-    const { prisma, service } = harness(approverOnly);
+    const { prisma, service } = await harness(approverOnly);
     const rows = [{ id: 'a' }, { id: 'b' }];
     prisma.profile_cell_drafts.findMany.mockResolvedValue(rows);
     prisma.profile_cell_publications.findMany.mockResolvedValue(rows);
@@ -232,11 +240,12 @@ describe('FR-010 writes and lists', () => {
   });
 
   it('keeps an unpublished key on its pending-free latest version', async () => {
-    const { prisma } = harness();
+    const { prisma } = await harness();
     prisma.profile_cell_publications.findMany.mockResolvedValue([
       { profile_version: 3 },
     ]);
-    await new ProfileClaimsService(prisma as never).checkClaims('a', {
+    const claims = new ProfileClaimsService(await injectedPrisma(prisma));
+    await claims.checkClaims('a', {
       profile_key: 'p',
       blocks: [],
     });
@@ -255,10 +264,10 @@ describe('FR-010 replays and the version in force', () => {
   });
 
   it('returns the committed row of a replayed draft and publication', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.profile_cell_drafts.findUnique.mockResolvedValue(
       stored('profile.cells.draft', {
-        ...(draftDto as object),
+        ...draftDto,
         actorId: DRAFTER,
       }),
     );
@@ -275,7 +284,7 @@ describe('FR-010 replays and the version in force', () => {
   });
 
   it('returns the winner of a lost race', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.$transaction.mockRejectedValue(unique());
     const draftLookup =
       prisma.profile_cell_drafts.findUnique.getMockImplementation()!;
@@ -284,7 +293,7 @@ describe('FR-010 replays and the version in force', () => {
       Promise.resolve(++lookups % 2 ? null : stored(operation, body));
     prisma.profile_cell_drafts.findUnique.mockImplementation(
       winner('profile.cells.draft', {
-        ...(draftDto as object),
+        ...draftDto,
         actorId: DRAFTER,
       }),
     );
@@ -301,11 +310,12 @@ describe('FR-010 replays and the version in force', () => {
   });
 
   it('reads the cells of the publication in force', async () => {
-    const { prisma } = harness();
+    const { prisma } = await harness();
     prisma.profile_cell_publications.findFirst.mockResolvedValue({
       profile_version: 2,
     });
-    await new ProfileClaimsService(prisma as never).checkClaims('a', {
+    const claims = new ProfileClaimsService(await injectedPrisma(prisma));
+    await claims.checkClaims('a', {
       profile_key: 'p',
       blocks: [],
     });
@@ -318,18 +328,19 @@ describe('FR-010 replays and the version in force', () => {
 });
 
 describe('FR-010 readers', () => {
-  const claims = () => {
+  const claims = async () => {
     const prisma = cohortProfilesPrismaDouble();
     prisma.cohort_members.findFirst.mockResolvedValue({ cohort_key: 'c' });
     prisma.release_manifests.findFirst.mockResolvedValue({
       profile_key: 'p',
       profile_version: 3,
     });
-    return { prisma, reader: new ProfileClaimsService(prisma as never) };
+    const reader = new ProfileClaimsService(await injectedPrisma(prisma));
+    return { prisma, reader };
   };
 
   it('shows no cell of a pinned version that is not yet in force', async () => {
-    const { prisma, reader } = claims();
+    const { prisma, reader } = await claims();
     prisma.profile_cell_publications.findFirst.mockResolvedValue({ id: 'x' });
     const view = await reader.claimsForTenant('t');
     expect(view.cells.every((c) => c.status === 'UNAVAILABLE')).toBe(true);
@@ -337,7 +348,7 @@ describe('FR-010 readers', () => {
   });
 
   it('reads as before while the publication table is not applied', async () => {
-    const { prisma, reader } = claims();
+    const { prisma, reader } = await claims();
     const missing = new Prisma.PrismaClientKnownRequestError('no table', {
       code: 'P2021',
       clientVersion: 'test',
@@ -353,7 +364,7 @@ describe('FR-010 readers', () => {
   });
 
   it('propagates a read fault', async () => {
-    const { prisma, reader } = claims();
+    const { prisma, reader } = await claims();
     prisma.profile_cell_publications.findFirst.mockRejectedValue(
       new Error('pool down'),
     );
@@ -439,7 +450,11 @@ describe('FR-010 routes, DTOs and release refusal', () => {
       listDrafts: jest.fn(),
       listPublications: jest.fn(),
     };
-    const controller = new ProfileCellsController(service as never);
+    const controller = await builtController(
+      ProfileCellsController,
+      SupabaseGuard,
+      [ProfileCellLifecycleService, service],
+    );
     const req = { user: { sub: APPROVER } };
     await controller.draft(req, draftDto);
     await controller.publish(req, { draftId: DRAFT }, { intent_id: 'i' });

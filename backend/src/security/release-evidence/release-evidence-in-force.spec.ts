@@ -1,5 +1,8 @@
+import {
+  handlerRequest,
+  injectedPrisma,
+} from '../../auth/duty-conflicts/injected-double.spec-helper';
 import { SecurityReleaseEvidenceService } from '../../auth/security-release-evidence.service';
-import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import {
   supplyChainEvidenceStates,
   supplyChainPostureFlags,
@@ -50,7 +53,7 @@ const row = (id: string, over: Partial<Row> = {}): Row => ({
 });
 
 const prismaWith = (evidence: () => Promise<Row[]>) =>
-  asPrisma({
+  injectedPrisma({
     release_evidence: { findMany: jest.fn(evidence) },
     encryption_key_versions: { findMany: jest.fn().mockResolvedValue([]) },
   });
@@ -59,7 +62,7 @@ describe('posture shows only evidence in force (FR-025)', () => {
   it('AC4 no record is NOT_AVAILABLE for every control, never a pass', async () => {
     expect(supplyChainEvidenceStates(RUNNING, [], NOW)).toEqual(NONE);
     const flags = await supplyChainPostureFlags(
-      prismaWith(async () => []),
+      await prismaWith(async () => []),
       RUNNING,
       NOW,
     );
@@ -69,7 +72,9 @@ describe('posture shows only evidence in force (FR-025)', () => {
   it('AC4 an unknown running artifact or an unreadable table is NOT_AVAILABLE', async () => {
     expect(supplyChainEvidenceStates(null, [row('1')], NOW)).toEqual(NONE);
     const flags = await supplyChainPostureFlags(
-      prismaWith(async () => Promise.reject(new Error('relation missing'))),
+      await prismaWith(async () =>
+        Promise.reject(new Error('relation missing')),
+      ),
       RUNNING,
       NOW,
     );
@@ -105,7 +110,7 @@ describe('posture shows only evidence in force (FR-025)', () => {
 
   it('AC4 the settings note tells a failing check from no evidence', async () => {
     const view = await enforcementWithSupplyChain(
-      prismaWith(async () => [row('1', { result: 'FAIL' })]),
+      await prismaWith(async () => [row('1', { result: 'FAIL' })]),
       RUNNING,
       NOW,
     );
@@ -119,7 +124,7 @@ describe('posture shows only evidence in force (FR-025)', () => {
   });
 
   it('AC4 the reader asks the database for the lineage it filters on', async () => {
-    const prisma = prismaWith(async () => []);
+    const prisma = await prismaWith(async () => []);
     await supplyChainPostureFlags(prisma, RUNNING, NOW);
     expect(prisma.release_evidence.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -130,14 +135,14 @@ describe('posture shows only evidence in force (FR-025)', () => {
 });
 
 describe('what the producer records is what the readers show (FR-023, FR-025)', () => {
-  const req = { user: { sub: 'op', tenant_id: 't' } } as never;
+  const req = handlerRequest({ user: { sub: 'op', tenant_id: 't' } });
 
   it('AC4 a recorded PASS is shown and its recorded correction replaces it', async () => {
-    const store = fakeStore();
+    const store = await fakeStore();
     const producer = new ReleaseEvidenceRecordService(store.prisma, {
       authorise: async () => PRODUCER,
     });
-    const reader = asPrisma({
+    const reader = await injectedPrisma({
       release_evidence: store.prisma.release_evidence,
       encryption_key_versions: { findMany: jest.fn().mockResolvedValue([]) },
     });
@@ -172,12 +177,11 @@ describe('what the producer records is what the readers show (FR-023, FR-025)', 
 });
 
 describe('the evidence endpoint shows only evidence in force (FR-025)', () => {
-  const req = { user: { sub: 'op', tenant_id: 't' } } as never;
-  const latest = (rows: Row[]) =>
-    new SecurityReleaseEvidenceService(prismaWith(async () => rows)).latest(
-      req,
-      { surface: 'backend' },
-    );
+  const req = handlerRequest({ user: { sub: 'op', tenant_id: 't' } });
+  const latest = async (rows: Row[]) =>
+    new SecurityReleaseEvidenceService(
+      await prismaWith(async () => rows),
+    ).latest(req, { surface: 'backend' });
   const at = (hour: number) =>
     new Date(`2026-12-22T${String(hour).padStart(2, '0')}:00:00Z`);
 

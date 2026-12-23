@@ -15,6 +15,7 @@ import {
   issueDto,
 } from '../principal-capabilities.spec-helper';
 import { type DutyPair } from './duty-rules.types';
+import { injectedPrisma } from './injected-double.spec-helper';
 
 /**
  * A database double for the REAL Prisma grant store: it applies exactly the
@@ -152,11 +153,12 @@ export type Database = ReturnType<typeof database>;
 /** The real service and transitions over the real store and this database. */
 export function services({ db }: Database) {
   const notifier = { channel: 'test', notifyGrantIssued: jest.fn() };
-  const service = new PrincipalCapabilitiesService(db as never, notifier);
-  const transitions = new PrincipalGrantTransitionsService(service);
+  const service = injectedPrisma(db).then(
+    (prisma) => new PrincipalCapabilitiesService(prisma, notifier),
+  );
   const stamp = async (organizationId: string | null) => {
     const kind = organizationId ? 'SCHOOL' : 'TENANT';
-    return (await service.delegableSet(actor(), kind, organizationId))
+    return (await (await service).delegableSet(actor(), kind, organizationId))
       .authorityStamp;
   };
   const issue = async (
@@ -164,7 +166,7 @@ export function services({ db }: Database) {
     operations: string[],
     overrides: Record<string, unknown> = {},
   ) =>
-    service.issue(actor(), {
+    (await service).issue(actor(), {
       ...issueDto({
         principal_id: TEACHER,
         scope_kind: organizationId ? 'SCHOOL' : 'TENANT',
@@ -178,11 +180,15 @@ export function services({ db }: Database) {
     target: GrantRecord,
     expectedVersion = target.version,
   ) =>
-    transitions.reinstate(actor(), target.id, {
-      intent_id: randomUUID(),
-      expected_version: expectedVersion,
-      grantor_authority_stamp: await stamp(target.organization_id),
-    });
+    new PrincipalGrantTransitionsService(await service).reinstate(
+      actor(),
+      target.id,
+      {
+        intent_id: randomUUID(),
+        expected_version: expectedVersion,
+        grantor_authority_stamp: await stamp(target.organization_id),
+      },
+    );
   return { issue, reinstate };
 }
 

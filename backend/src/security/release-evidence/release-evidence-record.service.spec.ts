@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
+import { handlerRequest } from '../../auth/duty-conflicts/injected-double.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { DomainException } from '../../common/errors/domain.exception';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -28,12 +29,13 @@ import {
   validBody,
 } from './release-evidence.spec-helper';
 
-const req = { user: { sub: 'u', tenant_id: 't' } } as never;
+const req = handlerRequest({ user: { sub: 'u', tenant_id: 't' } });
 
-function service(
+async function service(
   producer: ReleaseEvidenceProducer | null,
-  store = fakeStore(),
+  given?: Awaited<ReturnType<typeof fakeStore>>,
 ) {
+  const store = given ?? (await fakeStore());
   const authority = { authorise: jest.fn().mockResolvedValue(producer) };
   return {
     store,
@@ -54,7 +56,7 @@ async function refusalCode(run: Promise<unknown>): Promise<string> {
 
 describe('release evidence recording (FR-023)', () => {
   it('AC2 an authorised producer appends one record bound to the release', async () => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     const view = await s.record(req, validBody());
     expect(store.records).toHaveLength(1);
     expect(store.records[0]).toMatchObject({
@@ -82,7 +84,7 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it('AC2 the default producer authority refuses and nothing is read or written', async () => {
-    const store = fakeStore();
+    const store = await fakeStore();
     const s = new ReleaseEvidenceRecordService(
       store.prisma,
       new RefusingReleaseEvidenceProducerAuthority(),
@@ -101,7 +103,7 @@ describe('release evidence recording (FR-023)', () => {
     ['release_manifest_digest', 'z'.repeat(64)],
     ['tree_hash', 'a'.repeat(39)],
   ])('AC2 a malformed %s is refused and writes nothing', async (key, value) => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     expect(
       await refusalCode(s.record(req, { ...validBody(), [key]: value })),
     ).toBe('VALIDATION.FIELD_INVALID');
@@ -109,7 +111,7 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it('AC2 an unknown release is refused and writes nothing', async () => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     expect(
       await refusalCode(
         s.record(req, {
@@ -122,7 +124,7 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it("AC2 a digest that is not the release's artifact is refused", async () => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     expect(
       await refusalCode(
         s.record(req, { ...validBody(), artifact_digest: 'f'.repeat(64) }),
@@ -132,9 +134,9 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it('AC2 a release with no usable catalogue digest is not a release', async () => {
-    const store = fakeStore();
+    const store = await fakeStore();
     store.catalogueDigest = 'unknown';
-    const { service: s } = service(PRODUCER, store);
+    const { service: s } = await service(PRODUCER, store);
     expect(await refusalCode(s.record(req, validBody()))).toBe(
       'RELEASE.MANIFEST.NOT_FOUND',
     );
@@ -142,7 +144,7 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it('AC2 a replayed request is applied once and returns the same record', async () => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     const first = await s.record(req, validBody());
     const second = await s.record(req, validBody());
     expect(second).toEqual(first);
@@ -151,7 +153,7 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it('AC2 the same intent with other content or another producer is refused', async () => {
-    const { service: s, store, authority } = service(PRODUCER);
+    const { service: s, store, authority } = await service(PRODUCER);
     await s.record(req, validBody());
     expect(
       await refusalCode(s.record(req, { ...validBody(), result: 'FAIL' })),
@@ -167,8 +169,8 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it('AC2 a lost race on the same intent returns the winner', async () => {
-    const store = fakeStore();
-    const { service: s } = service(PRODUCER, store);
+    const store = await fakeStore();
+    const { service: s } = await service(PRODUCER, store);
     store.hideIntentOnce = true;
     const first = await s.record(req, validBody());
     store.hideIntentOnce = true;
@@ -178,9 +180,9 @@ describe('release evidence recording (FR-023)', () => {
   });
 
   it('AC2 an indeterminate write failure is not reported as recorded', async () => {
-    const store = fakeStore();
+    const store = await fakeStore();
     store.failWrite = new Error('connection lost');
-    const { service: s } = service(PRODUCER, store);
+    const { service: s } = await service(PRODUCER, store);
     await expect(s.record(req, validBody())).rejects.toThrow('connection lost');
   });
 });
@@ -189,7 +191,7 @@ describe('release evidence corrections (FR-024)', () => {
   const nextIntent = '22222222-2222-4222-8222-222222222222';
 
   it('AC3 a correction appends a successor and keeps the superseded record', async () => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     const first = await s.record(req, validBody());
     const second = await s.record(req, {
       ...validBody(),
@@ -202,7 +204,7 @@ describe('release evidence corrections (FR-024)', () => {
   });
 
   it('AC3 a correction of an unknown record is refused', async () => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     expect(
       await refusalCode(
         s.record(req, { ...validBody(), supersedes_id: nextIntent }),
@@ -214,7 +216,7 @@ describe('release evidence corrections (FR-024)', () => {
   it.each([{ kind: 'SBOM' as const }, { surface: 'portal' as const }])(
     'AC3 a correction outside its lineage (%o) is refused',
     async (change) => {
-      const { service: s, store } = service(PRODUCER);
+      const { service: s, store } = await service(PRODUCER);
       const first = await s.record(req, validBody());
       expect(
         await refusalCode(
@@ -231,7 +233,7 @@ describe('release evidence corrections (FR-024)', () => {
   );
 
   it('AC3 only the newest record of its lineage can be superseded', async () => {
-    const { service: s, store } = service(PRODUCER);
+    const { service: s, store } = await service(PRODUCER);
     const first = await s.record(req, validBody());
     await s.record(req, { ...validBody(), intent_id: nextIntent });
     expect(
@@ -252,8 +254,8 @@ describe('release evidence corrections (FR-024)', () => {
   ])(
     'AC3 a database lineage refusal (%s) is a state conflict',
     async (error) => {
-      const store = fakeStore();
-      const { service: s } = service(PRODUCER, store);
+      const store = await fakeStore();
+      const { service: s } = await service(PRODUCER, store);
       store.failWrite = error;
       expect(await refusalCode(s.record(req, validBody()))).toBe(
         'RELEASE.STATE.CONFLICT',
@@ -285,7 +287,7 @@ describe('release evidence HTTP handoff (FR-023)', () => {
   });
 
   it('AC2 the exact wire fields reach the record, and the key header is required', async () => {
-    const store = fakeStore();
+    const store = await fakeStore();
     const moduleRef = await Test.createTestingModule({
       controllers: [ReleaseEvidenceController],
       providers: [

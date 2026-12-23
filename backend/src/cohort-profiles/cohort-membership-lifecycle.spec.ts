@@ -5,6 +5,11 @@
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Prisma } from '@prisma/client';
+import {
+  builtController,
+  injectedPrisma,
+} from '../auth/duty-conflicts/injected-double.spec-helper';
+import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
@@ -42,13 +47,13 @@ const draftRow = {
   drafted_by: DRAFTER,
 };
 
-const draftDto = {
+const draftDto: CohortProfilesMembershipDraftDto = {
   intent_id: 'i-1',
   tenant_id: TENANT,
   cohort_key: 'c',
   status: 'ACTIVE',
   reason: 'review',
-} as never;
+};
 
 const list = { tenant_id: TENANT };
 const publishDto = { intent_id: 'i', tenant_id: TENANT, receipt_ref: 'r' };
@@ -59,7 +64,7 @@ const prismaError = (code: string) =>
     clientVersion: 'test',
   });
 
-function harness(authority = named) {
+async function harness(authority = named) {
   const prisma = cohortProfilesPrismaDouble();
   // Found by id and tenant (the publish path); not by intent id (no replay).
   prisma.cohort_membership_drafts.findFirst.mockImplementation(
@@ -69,7 +74,7 @@ function harness(authority = named) {
       ),
   );
   const service = new CohortMembershipLifecycleService(
-    prisma as never,
+    await injectedPrisma(prisma),
     authority,
   );
   return { prisma, service };
@@ -77,7 +82,7 @@ function harness(authority = named) {
 
 describe('FR-011 membership lifecycle refusals', () => {
   it('refuses everyone by default, before any read', async () => {
-    const { prisma, service } = harness(
+    const { prisma, service } = await harness(
       new DenyingCohortProfileLifecycleAuthority(),
     );
     const denied = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
@@ -103,7 +108,10 @@ describe('FR-011 membership lifecycle refusals', () => {
 
   it('refuses the drafter and an unverified receipt, writing nothing', async () => {
     const verifyChangeReceipt = jest.fn().mockResolvedValue(false);
-    const { prisma, service } = harness({ ...named, verifyChangeReceipt });
+    const { prisma, service } = await harness({
+      ...named,
+      verifyChangeReceipt,
+    });
     const refused = { code: 'RELEASE.TRANSITION.NOT_PERMITTED' };
     await expect(
       service.publish(DRAFTER, DRAFT, publishDto),
@@ -120,7 +128,7 @@ describe('FR-011 membership lifecycle refusals', () => {
   });
 
   it('answers not found for an unknown draft or tenant', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.$transaction.mockRejectedValue(prismaError('P2003'));
     await expect(service.draft(DRAFTER, draftDto)).rejects.toMatchObject({
       code: 'RESOURCE.NOT_FOUND',
@@ -132,7 +140,7 @@ describe('FR-011 membership lifecycle refusals', () => {
   });
 
   it('turns a lost race into a conflict and keeps other faults', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.$transaction.mockRejectedValue(prismaError('P2002'));
     await expect(
       service.publish(APPROVER, DRAFT, publishDto),
@@ -149,7 +157,7 @@ describe('FR-011 membership lifecycle refusals', () => {
   });
 
   it('returns the winner of a lost race as the replay', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     let digest = '';
     prisma.$transaction.mockImplementation(() =>
       Promise.reject(prismaError('P2002')),
@@ -171,7 +179,7 @@ describe('FR-011 membership lifecycle refusals', () => {
       );
     }
     digest = requestDigest('cohort.membership.draft', {
-      ...(draftDto as object),
+      ...draftDto,
       actorId: DRAFTER,
     });
     await expect(service.draft(DRAFTER, draftDto)).resolves.toMatchObject({
@@ -201,7 +209,7 @@ function latest(
 
 describe('FR-011 writes and lists', () => {
   it('drafts on the latest version of that tenant and cohort', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     latest(prisma, 2);
     prisma.cohort_membership_drafts.create.mockResolvedValue({ id: DRAFT });
     await expect(service.draft(DRAFTER, draftDto)).resolves.toEqual({
@@ -220,7 +228,7 @@ describe('FR-011 writes and lists', () => {
   });
 
   it('publishes the next version and refuses a stale base', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.cohort_membership_versions.create.mockResolvedValue({
       id: 'v',
       version: 1,
@@ -246,7 +254,7 @@ describe('FR-011 writes and lists', () => {
   });
 
   it('pages both lists with the asked tenant predicate', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.cohort_membership_drafts.findMany.mockResolvedValue([{ id: 'a' }]);
     prisma.cohort_membership_versions.findMany.mockResolvedValue([{ id: 'a' }]);
     const page = { items: [{ id: 'a' }], next_cursor: null };
@@ -278,7 +286,7 @@ describe('FR-004 the tenant named in a membership request is checked', () => {
       asked.push(scope);
       return Promise.resolve(scope !== 'platform');
     };
-    const { prisma, service } = harness({
+    const { prisma, service } = await harness({
       ...named,
       isNamedDrafter: namedElsewhere,
       isNamedApprover: namedElsewhere,
@@ -286,7 +294,7 @@ describe('FR-004 the tenant named in a membership request is checked', () => {
     const denied = { code: 'PROFILE.CAPABILITY.NOT_GRANTED' };
     for (const tenant_id of [TENANT, DRAFT]) {
       await expect(
-        service.draft(DRAFTER, Object.assign({}, draftDto, { tenant_id })),
+        service.draft(DRAFTER, { ...draftDto, tenant_id }),
       ).rejects.toMatchObject(denied);
       await expect(
         service.publish(APPROVER, DRAFT, { ...publishDto, tenant_id }),
@@ -307,11 +315,11 @@ describe('FR-004 the tenant named in a membership request is checked', () => {
 
 describe('FR-011 replays', () => {
   it('returns the committed row of a replayed draft and publication', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     prisma.cohort_membership_drafts.findFirst.mockResolvedValue({
       id: 'd',
       request_digest: requestDigest('cohort.membership.draft', {
-        ...(draftDto as object),
+        ...draftDto,
         actorId: DRAFTER,
       }),
     });
@@ -336,7 +344,7 @@ describe('FR-011 replays', () => {
 describe('FR-011 readers', () => {
   it('asks only for the tenant it was given', async () => {
     const prisma = cohortProfilesPrismaDouble();
-    await findActiveCohortKey(prisma as never, TENANT);
+    await findActiveCohortKey(await injectedPrisma(prisma), TENANT);
     expect(
       prisma.cohort_membership_versions.findMany.mock.calls[0][0].where,
     ).toMatchObject({ tenant_id: TENANT });
@@ -363,7 +371,8 @@ describe('FR-011 readers', () => {
       cohort_key: 'legacy',
       created_at: new Date(legacyAt),
     });
-    expect(await findActiveCohortKey(prisma as never, TENANT)).toBe(expected);
+    const reader = await injectedPrisma(prisma);
+    expect(await findActiveCohortKey(reader, TENANT)).toBe(expected);
   });
 
   it('reads as before while the version table is not applied', async () => {
@@ -372,8 +381,9 @@ describe('FR-011 readers', () => {
     prisma.cohort_membership_versions.findMany.mockRejectedValue(missing);
     prisma.$queryRaw.mockRejectedValue(missing);
     prisma.cohort_members.findFirst.mockResolvedValue({ cohort_key: 'legacy' });
-    expect(await findActiveCohortKey(prisma as never, TENANT)).toBe('legacy');
-    await listCohortMembers(prisma as never, {});
+    const reader = await injectedPrisma(prisma);
+    expect(await findActiveCohortKey(reader, TENANT)).toBe('legacy');
+    await listCohortMembers(reader, {});
     expect(prisma.cohort_members.findMany).toHaveBeenCalled();
   });
 
@@ -382,8 +392,9 @@ describe('FR-011 readers', () => {
     prisma.$queryRaw
       .mockResolvedValueOnce([{ one: 1 }])
       .mockResolvedValueOnce([{ id: 'a' }, { id: 'b' }]);
+    const reader = await injectedPrisma(prisma);
     await expect(
-      listCohortMembers(prisma as never, { limit: 1, cursor: DRAFT }),
+      listCohortMembers(reader, { limit: 1, cursor: DRAFT }),
     ).resolves.toEqual({ items: [{ id: 'a' }], next_cursor: 'a' });
     expect(prisma.cohort_members.findMany).not.toHaveBeenCalled();
   });
@@ -393,7 +404,7 @@ describe('FR-011 routes, DTOs and release refusal', () => {
   const pipe = new BrightPathValidationPipe();
   const parse = (metatype: new () => object, value: unknown, type = 'body') =>
     pipe.transform(value, { type: type as 'body', metatype });
-  const good = draftDto as Record<string, unknown>;
+  const good = { ...draftDto };
 
   it('accepts a well formed draft, publication and list query', async () => {
     await expect(
@@ -424,7 +435,7 @@ describe('FR-011 routes, DTOs and release refusal', () => {
   });
 
   it('finds no draft of another tenant', async () => {
-    const { prisma, service } = harness();
+    const { prisma, service } = await harness();
     await expect(
       service.publish(APPROVER, DRAFT, { ...publishDto, tenant_id: DRAFT }),
     ).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
@@ -450,7 +461,11 @@ describe('FR-011 routes, DTOs and release refusal', () => {
       listDrafts: jest.fn(),
       listVersions: jest.fn(),
     };
-    const controller = new CohortMembershipsController(service as never);
+    const controller = await builtController(
+      CohortMembershipsController,
+      SupabaseGuard,
+      [CohortMembershipLifecycleService, service],
+    );
     const req = { user: { sub: APPROVER } };
     await controller.draft(req, draftDto);
     await controller.publish(req, { draftId: DRAFT }, publishDto);

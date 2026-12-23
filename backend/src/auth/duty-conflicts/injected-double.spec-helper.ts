@@ -24,8 +24,27 @@ export async function injectedPrisma(double: object): Promise<PrismaService> {
 }
 
 /**
- * A class as Nest builds it over test doubles: one provider per dependency. No
- * guard is scanned, so a controller built this way runs no guard.
+ * A controller as Nest builds it, its class guard replaced by one that admits:
+ * for asking what a handler passes on, never who may call it.
+ */
+export async function builtController<T>(
+  controller: Type<T>,
+  guard: Type<unknown>,
+  ...doubles: readonly [token: Type<unknown>, value: unknown][]
+): Promise<T> {
+  const moduleRef = await Test.createTestingModule({
+    controllers: [controller],
+    providers: doubles.map(([provide, useValue]) => ({ provide, useValue })),
+  })
+    .overrideGuard(guard)
+    .useValue({ canActivate: () => true })
+    .compile();
+  return moduleRef.get(controller);
+}
+
+/**
+ * A service or guard as Nest builds it over test doubles: one provider per
+ * dependency. Not for a controller: Nest would also build its route guards.
  */
 export async function built<T>(
   target: Type<T>,

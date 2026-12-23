@@ -1,0 +1,105 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the round-one HIGH is closed, but the logbook pending-count check still reads a principal with no role as staff (tenant-wide count, held shut today only by RolesGuard), against FR-009.b.",
+  "head": "4c49c2d9d13f815609c98d7beb95d8ded2c2d5c9",
+  "base_dev": "e686d7eb190cc8599f5221ef47436c226555529b",
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "MEDIUM (latent; below HIGH)",
+      "kind": "permission bypass / school boundary (latent)",
+      "title": "GET logbooks/pending-count treats a principal with no role as tenant-wide staff",
+      "where": [
+        "backend/src/tvet/tvet-logbook.controller.ts:136-148",
+        "backend/src/tvet/tvet-stats.service.ts:155-167"
+      ],
+      "cause": "instructorOnly is authorized?.includes(INSTRUCTOR) && !authorized.some(other). With no authorized role it is falsy, so no actor id is passed, and getPendingLogbooksCount counts attachment_logbooks by tenant_id alone, with no school predicate. It is the inline twin of isInstructorOnlyCaller([]), which this change did restrict.",
+      "proof": "Code reading, not run. No refusal exists between the controller check and the count. The site is in neither list of the brief. FR-009.b (features/feature-21-identity-relationships.md:133) says every service and controller check, training logbooks included, MUST treat a principal with no role as not staff.",
+      "reach_today": "Not reachable: the class runs RolesGuard (tvet-logbook.controller.ts:41), which refuses zero role rows (auth/roles.guard.ts:220), and the controller is not @SkipRoles. It opens if role-refusal admission stands RolesGuard down on this route. It returns a number only, no records.",
+      "fix": "const instructorOnly = !authorized?.some((role) => role !== UserRole.INSTRUCTOR); and one assertion in zero-role-service-reads.FR-009.spec.ts that a caller with no role never receives the tenant-wide count."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "The round-one HIGH (an impersonated session passing both guards by the target's grants) is closed",
+      "result": "HOLDS",
+      "evidence": "zero-role-staff-proof.ts: the first line of the proof refuses when isImpersonatedRequest(request) (common/request-identity.ts:23-26); parent-child.guard.ts:144-158 and grades/learner-grade-channel.guard.ts:44-72 both pass the request. The two writers of request.user under impersonation (auth/supabase.strategy.ts:328-329, auth/browser-support-elevation-context.helper.ts:64-65) set both markers; sessionId is non-empty whenever a context exists (auth/impersonation-context.helper.ts:94-96). tenancy-lifecycle/lifecycle-boundary.helper.ts does not write request.user. The spec asserts 403, service not reached and no access_grants read, for both markers. 38 of 38 pass."
+    },
+    {
+      "criterion": "Impersonated session whose subject holds a role label is decided by the label (200 through the real chain)",
+      "result": "ACCEPTABLE for this piece",
+      "evidence": "See impersonated_label_ruling."
+    },
+    {
+      "criterion": "The missed sites are closed",
+      "result": "HOLDS for the sites named",
+      "evidence": "parent-child.guard.ts:384-388 validateParentChildAccess now refuses [] (the two communication callers pass the route roles, communication-extended-messages.controller.ts:44-47); tvet-attachments.helpers.ts:53-55 isStudentOnlyCaller and tvet-instructor-scope.helper.ts:37-38 restrict []; secondary-university-idor-guard.ts decisionStatus, decisionUpdatePatch and assertOwnStudentScope restrict []; finance/payments-scope.util.ts:112 and files/files.service.ts:162-165 restrict []. The university applications list, which uses isParentOrStudentOnly directly, ends in a 403 for no role rows (common/organization-scope.helper.ts:149-153). 12 of 12 pass."
+    },
+    {
+      "criterion": "isInstructorOnlyCaller with no caller object is unchanged",
+      "result": "ACCEPTABLE",
+      "evidence": "Its service entry points are reached from tvet-assessments.controller (create and list), competency scope and tvet.controller unitCaller, each of which builds a caller object. Make the parameter required (follow-up)."
+    },
+    {
+      "criterion": "The eight changed assertions are corrections, not weakenings",
+      "result": "HOLDS (read; the changed spec files were not run)",
+      "evidence": "parent-child.guard.spec, files-non-staff-read.spec, files.service.spec, payments-scope-learner-only.spec, payments-scope.util.coverage.spec, secondary-university-idor-guard.spec, tvet-edge-contracts.spec and tvet-student-only-caller.spec each asserted that no role meant unrestricted and now expect the restriction. In the coverage spec the [] assertion was removed; the learner-only spec and the FR-009.b spec assert the new behaviour."
+    },
+    {
+      "criterion": "Sweep: no site of the zero-roles-reads-as-staff shape is left in neither list",
+      "result": "FAILS",
+      "evidence": "M1. The other unlisted sites have a refusal or empty scope behind them; see missing_sites."
+    }
+  ],
+  "impersonated_label_ruling": "Acceptable for this piece; not a separate finding against it. The diff leaves the label path as dev has it. Under FIRST_SCHOOL_PORTAL_V1 the impersonation routes are not listed, so every one answers the disabled-operation response (features/feature-82-security-principal-threat.md:175), consistent with FR-016 (features/feature-05-auth-ceremonies.md:158: a ceremony the profile does not enable has no reachable success path). Note that FR-009.b's 'never admitted on its subject's membership' holds for grant membership only: a subject's role label still admits. Whether the x-impersonation-token path in the strategy is itself release-gated was not verified.",
+  "missing_sites": [
+    { "site": "tvet/tvet-logbook.controller.ts:142-147", "effect": "Open below the guard. See M1." },
+    { "site": "finance/payments-scope.util.ts:167-169 payerInvoiceRefusal", "effect": "Unchanged: zero roles returns null (proceed). Its only caller, finance-gateway-invoice.helper.ts:296, has already thrown on empty roles at :282. Closed; still contradicts FR-009.b 'payer scoping' by letter." },
+    { "site": "exams/exams-learner-visibility.helper.ts:26-31", "effect": "Zero roles reads as staff visibility, drafts included. Closed: an empty organization scope matches no row (common/organization-scope.helper.ts:304-310)." },
+    { "site": "messages/conversation-send-policy.helper.ts:49-55 and :74", "effect": "Zero roles is not relation-bound, so parent and teacher relationship limits do not apply. These routes are @SkipRoles, so RolesGuard does NOT close it; it is closed because every send asks communication.message.send and the bound source denies all (messages.module.ts:59). It opens when a real grant source is bound: treat as a must-fix for that piece." },
+    { "site": "communication/communication-policy.ts evaluateBroadcastPolicy", "effect": "Zero roles is allowed unless mass approval applies. Closed on the routes by RolesGuard and by the deny-all capability source (communication.module.ts:144)." },
+    { "site": "attendance/attendance-record-read.helper.ts:88-90, attendance-stats.service.ts:44-46", "effect": "Zero roles takes the staff branch, then 403: read branches come from role rows." },
+    { "site": "grades/grades-route-caller.helper.ts:13-15", "effect": "Zero roles is not learner-only; the grade read authorization then refuses empty roles." },
+    { "site": "institution/institution-pre-primary-logs.controller.ts:66-74", "effect": "Zero roles may omit studentId; the list scope then throws 403." },
+    { "site": "transport/transport-driver-scope.helper.ts:26-31", "effect": "Zero roles needs no driver assignment; the organization scope then throws 403." },
+    { "site": "assessments/assessment-read.helper.ts:86", "effect": "Zero roles adds no filter in the helper; the mutation authority check refuses a caller with no role row." }
+  ],
+  "six_points": {
+    "1_real_route": "HOLDS: both FR-009 specs were run; the guard spec drives real controllers over HTTP with services stubbed.",
+    "2_backend_admits_stored_holder": "DOES NOT HOLD for a route: RolesGuard refuses zero roles, so no route admits a grant-only holder through these guards. The piece is refusal only.",
+    "3_capability_ids": "Not applicable: no screen.",
+    "4_stored_record_by_product_route": "NOT CHECKED: the spec seeds the grant directly.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_producible": "Not applicable: refusal-only change."
+  },
+  "owner_questions": [
+    "PROVISIONAL, the admitting case: the guard spec's admitting cases stand RolesGuard down, which the rules list as a FIX. Not counted against the verdict here: none of the grant-admitting routes runs either learner guard or reaches a changed service helper, so this refusal-only piece has no real chain that could admit a grant-only holder. Safest default: move nobody; require the real-chain admitting case in the piece that lands the admission."
+  ],
+  "follow_ups": [
+    "F1 (carried): the learner grade guard's zero-role branch still has no test that can fail on its own; only GET /grades/me/gpa runs it without ParentChildGuard.",
+    "F2 (carried): studentIdsOf drops array values from a repeated query key. Latent; no data read found.",
+    "F3 (carried): the spec's pass on a list naming no learner is true of the guard only.",
+    "F4 (extended): a zero-role caller gets an empty list, not a refusal, from GET /financial/invoices and from payments by-invoices; the files ownership check answers not-found (INV-TRUTH-001).",
+    "Outside this piece, same on dev: logbooks/pending-count is tenant-wide for school-scoped role holders other than a pure instructor (tvet-stats.service.ts:165-167).",
+    "Make the caller argument of isInstructorOnlyCaller required.",
+    "secondary-university-idor-guard.ts:30-35: the comment still says empty roles are non-restricted.",
+    "FilesService.getFile has no production caller; the live file read path already refused empty roles.",
+    "A merge with origin/dev (b1381a0371) is clean; the ratchets were not run on it."
+  ],
+  "checks": {
+    "head": "4c49c2d9d1; merge base with dev e686d7eb19",
+    "spec_tests": "zero-role-fail-closed.FR-009 38/38; zero-role-service-reads.FR-009 12/12",
+    "backend_tsc": "exit 0",
+    "unbounded_queries": "PASS: 8345 backend files, 1721 findMany calls, zero unbounded",
+    "god_files": "PASS: 8289 source files scanned with four per-tree floors",
+    "merge_tree_with_origin_dev": "clean"
+  },
+  "not_done": [
+    "The builder's 6-of-38 red was not reproduced.",
+    "The 98-file, 3504-test run was not repeated, and the eight changed spec files were not run (owner order: spec tests only).",
+    "Ratchets [36], [43] and [44] were not run.",
+    "Nothing was run against a real database; M1 was not run.",
+    "Binding of a second object id to the named learner on path routes was not re-audited.",
+    "The sweep is by text search plus reading; a differently written check could be missed."
+  ]
+}

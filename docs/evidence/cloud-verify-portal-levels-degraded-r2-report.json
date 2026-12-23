@@ -1,0 +1,77 @@
+{
+  "verdict": "FIX",
+  "head": "150d18b0681ffbf69288e93e10ac01b8603a7e31",
+  "scope": "git log origin/fix/portal-subject-degraded-20261223..150d18b068 (that ref is afba8b4b7c): 791e2424, 6c03e84a, 758b1b68, merge 530a983c, 150d18b0. Read-only; no product file, test or check changed.",
+  "verdict_basis": "One criterion the brief names does not hold (a stale row is actionable). It is rated below HIGH because the server refuses a superseded base, so findings is empty. If only HIGH or CRITICAL may turn a verdict into FIX, the lead should read this as ACCEPT with follow_up 1 open.",
+  "criteria": [
+    {
+      "criterion": "No in-force claim from data asked in an earlier online period",
+      "result": "HOLDS",
+      "evidence": "useLevelReads.ts:29 takes the in-force answer only from a current read; degradedRules.ts:70 current = online && isSuccess && asked === period; LevelStructuresPage.tsx:135 banner and :168 timeline (with its 'In force' label) are gated on it. Cases 'back online within the stale time', 'back online and the re-read fails', 'first read still in flight across a reconnect' and 'leaving during the first read and coming back' pass."
+    },
+    {
+      "criterion": "A stale row is never actionable",
+      "result": "DOES NOT HOLD (by reading the code; not reproduced by a run, the owner order allows no probe)",
+      "evidence": "LevelStructuresPage.tsx:117 takes `current` from reads.rows, and :191-192 renders LevelSupersedeAction with online={online}, with no listCurrent gate. useLevelReads.ts:38 empties rows only for a 403; on any other failed re-read, and while a re-read is in flight, the cached row from an earlier online period stays. VersionTransitionAction.tsx:39 enables the opener on `online` alone and :56 lets the open form submit on it. So after a reconnect or a return to the screen, with the list hidden behind 'Loading' or a failure alert, an admitted user can open 'Supersede level structure' prefilled with the old version, levels and variant, and send it. Containment: the server compare-and-set (locale-policy-level-structure-effects.helper.ts:105-113, status 'current' and base_version_no) refuses a superseded base, so no wrong row is written. The button was also ungated on origin/dev; this piece did not introduce it, and did not close it."
+    },
+    {
+      "criterion": "BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx covers what the level requirement's AC-005 asks",
+      "result": "HOLDS for the scope of INV-AUTHZ-321 (create POST and in-force GET); gaps on supersede",
+      "evidence": "18/18 pass: offline, pending, lost response (same intent, user retry only), refused by release, denied, conflict, slow and failed in-force read, reconnect, no browser storage. Gap: the file never renders the supersede action. Its useAuth mock (:25-26) has no profile, so the capability projection key is null and admission fails closed; the assertion at :333 that no 'Supersede level structure' button exists therefore cannot fail. Supersede offline, 409 and lost response are covered in src/tests/version-actions/portal-version-actions.test.tsx (J049); no test covers a supersede row after a reconnect."
+    }
+  ],
+  "claims_checked": [
+    { "claim": "A re-read on reconnect and three states for the in-force read (checking, failed with retry, answer)", "result": "confirmed by code and the degraded test" },
+    { "claim": "A read in flight across a reconnect, or across leaving and returning, is asked again", "result": "confirmed: degradedRules.ts:64-69 and two passing cases" },
+    { "claim": "A 500 on a level save stays a failure, pinned by FR-006", "result": "confirmed: onError unchanged against origin/dev; src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx:112 uses a 500 and passes. Not re-litigated (BM-141). 150d18b0 removes the 502-is-indeterminate case added earlier on this branch, consistent with that ruling." },
+    { "claim": "Portal type check 0", "result": "confirmed: 'portal typecheck: 0 errors (baseline 0, syntax-class 0)' ... 'PASS'" }
+  ],
+  "tests_run": {
+    "command": "pnpm --filter @brightpath/portal exec vitest run <file> --no-coverage --maxWorkers=2",
+    "total": "12 files, 128 tests, all passed",
+    "files": {
+      "src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx": "Tests 18 passed (18)",
+      "src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-SUBJECT-001.wire.test.tsx": "Tests 4 passed (4)",
+      "src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx": "Tests 23 passed (23)",
+      "src/pages/settings/locale-policy/BP-GLOBAL-AC-006.school-date.test.tsx": "Tests 5 passed (5)",
+      "src/pages/settings/locale-policy/LocalePolicy.FR-007.test.tsx": "Tests 8 passed (8)",
+      "src/pages/settings/locale-policy/LocalePolicy.FR-007.every-screen.test.tsx": "Tests 21 passed (21)",
+      "src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx": "Tests 5 passed (5)",
+      "src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx": "Tests 6 passed (6)",
+      "src/tests/version-actions/portal-version-actions.test.tsx": "Tests 31 passed (31)",
+      "src/tests/version-actions/portal-version-actions-no-provider.test.tsx": "Tests 2 passed (2)",
+      "src/tests/unsaved-input/locale-round2.test.tsx": "Tests 2 passed (2)",
+      "src/tests/unsaved-input/pending-snapshots-round2.test.tsx": "Tests 3 passed (3)"
+    }
+  },
+  "check_lines": {
+    "unbounded-queries": "PASS: 8333 backend files, 1718 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8289 source files scanned with four per-tree floors (exit 0)"
+  },
+  "six_points": {
+    "item": "Class Levels screen, degraded-network delta",
+    "1_test_through_routed_screen": "holds: the tests render LevelStructuresPage, the routed screen",
+    "2_stored_holder_in_real_wiring": "not judged: no backend or grant change in this delta",
+    "3_capability_ids_emitted": "not judged: unchanged in this delta",
+    "4_admitting_record_written_by_product": "not judged: no grant or role change in this delta",
+    "5_way_in": "not judged: no new screen or entry in this delta",
+    "6_record_producible_through_product": "not judged: unchanged in this delta"
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. (closes criterion 2) LevelStructuresPage.tsx:192: pass online={listCurrent} instead of online={online} to LevelSupersedeAction. This disables the opener and an open form's Confirm until a current read answers, and keeps the draft mounted. Do not hide the component on listCurrent: that would drop an open draft offline. Add a case with an admitted capability projection (held re-read and 503 re-read: button disabled), and give the degraded test such a projection so :333 can fail. Untested suggestion.",
+    "2. LevelStructuresPage.tsx:191 key={current.id}: the new re-read on every reconnect remounts the action when another session superseded the structure, dropping an open draft with no message. features/feature-24-locale-policy.md:311 asks for a conflict message with the draft kept.",
+    "3. LevelStructuresPage.tsx:193: the 'Create the first version' form follows a cached empty list (structures.isSuccess), so Save is enabled while that list is being re-read. The server refuses a second structure (STRUCTURE_EXISTS), so nothing wrong is written.",
+    "4. Predates this delta: LevelStructuresPage.tsx:68-73 and :204: the variants read is outside the period rules and its error is never read, so a failed read shows 'No variant is available for this institution type yet.' (INV-TRUTH-001).",
+    "5. Predates this delta: the timeline labels a row 'In force' from status === 'current' while the banner can say no version is in force on the school date; the degraded test asserts both on screen at once.",
+    "6. Outside this piece (subject screen, judged elsewhere): SubjectVersionsPage.tsx keeps Supersede and Archive live on rows it labels 'as it was last loaded'."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "The builder's 'vitest related: 22 files, 193 tests' was not reproduced: the owner order forbids related sweeps.",
+    "'2 cases red first' was not reproduced: no revert or mutant was run.",
+    "Criterion 2 was judged from the code; no probe test was written.",
+    "Three ratchets [36], [43], [44] not run: the owner order excludes gate sections and this session neither built nor joined.",
+    "No browser or Docker run."
+  ]
+}

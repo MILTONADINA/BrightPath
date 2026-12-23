@@ -25,11 +25,11 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import {
-  PriceListApproveDto,
   PriceListDraftDto,
   PriceListInForceDto,
   PriceListPageDto,
   PriceListQueryDto,
+  PriceListVersionApproveDto,
   PriceListVersionDto,
 } from './dto/price-list.dto';
 import { PriceListService } from './price-list.service';
@@ -75,13 +75,14 @@ export class PriceListController {
   @ApiConflictResponse({ description: 'SAAS.OFFER.APPROVAL_CONFLICT' })
   approve(
     @Param('draftId', ParseUUIDPipe) draftId: string,
-    @Body() dto: PriceListApproveDto,
+    @Body() dto: PriceListVersionApproveDto,
     @Req() req: Request,
   ) {
     return this.lists.approve(
       requestGrantPrincipalId(req),
       draftId,
       dto.intent_id,
+      dto.supersedes_version_ids,
     );
   }
 }

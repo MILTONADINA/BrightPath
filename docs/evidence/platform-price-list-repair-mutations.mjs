@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 const approve = 'platform_school_offer_approve(uuid,uuid,text)';
 const draftOffer = 'platform_school_offer_draft(uuid,uuid,text,jsonb)';
 const draftPrice = 'platform_price_draft(text,timestamptz,jsonb,uuid,text)';
-const approvePrice = 'platform_price_approve(uuid,uuid,text)';
+const approvePrice = 'platform_price_approve(uuid,uuid,text,uuid[])';
 const inForce = 'platform_price_in_force()';
 const publicPrices = 'platform_pricing_public_prices(timestamptz)';
 
@@ -48,6 +48,13 @@ export const mutations = {
   f9_second_school: edit('F9 approval refuses once', approve, 'AND o.archived_at IS NULL) THEN', 'AND false) THEN'),
   f9_currency: edit('F9 approval re-checks', approve, 'tenant.currency IS DISTINCT FROM link.currency', 'false'),
   f9_country: edit('F9 approval re-checks', approve, 'tenant.country_code IS DISTINCT FROM offer.country_code', 'false'),
+  // Round 2 finding 5: an approval names what it cancels
+  r2f5_unstated_allowed: edit('R2F5 an approval that would cancel', approvePrice, 'IF stated IS DISTINCT FROM cancelled THEN', 'IF false THEN'),
+  r2f5_extra_names_allowed: edit('R2F5 an approval that would cancel', approvePrice, 'IF stated IS DISTINCT FROM cancelled THEN', 'IF NOT (cancelled <@ stated) THEN'),
+  r2f5_unreplaced_name_allowed: edit('R2F5 naming a version', approvePrice, 'IF stated IS DISTINCT FROM cancelled THEN', 'IF NOT (cancelled <@ stated) THEN'),
+  r2f5_replaced_counted: edit('R2F5 only the versions still scheduled', approvePrice, "v.document->>'state' = 'approved'", "v.document->>'approved_at' IS NOT NULL"),
+  r2f5_earlier_counted: edit('R2F5 naming a version', approvePrice, "AND (v.document->>'effective_at')::timestamptz > draft.effective_at;", ';'),
+  r2f5_backend_cannot_name: sql('R2F5 an approval that would cancel', 'REVOKE EXECUTE ON FUNCTION public.platform_price_approve(uuid,uuid,text,uuid[]) FROM service_role'),
   // F6: guards that had no failing test
   draft_effective_past: edit('F6 a past-dated', draftPrice, 'OR p_effective <= now()', ''),
   draft_invalid_payload: edit('F6 a past-dated', draftPrice, 'IF p_kind IS NULL OR NOT public.platform_pricing_valid_payload(p_kind, p_payload) THEN', 'IF false THEN'),

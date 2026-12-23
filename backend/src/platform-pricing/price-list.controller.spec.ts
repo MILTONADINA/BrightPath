@@ -159,7 +159,12 @@ describe('price list routes (FR-031, FR-032)', () => {
       .post(`/platform/pricing/versions/${ID}/approve`)
       .send({ intent_id: 'intent-3' })
       .expect(201);
-    expect(lists.approve).toHaveBeenCalledWith(ACTOR, ID, 'intent-3');
+    expect(lists.approve).toHaveBeenCalledWith(
+      ACTOR,
+      ID,
+      'intent-3',
+      undefined,
+    );
     await http()
       .get(`/platform/pricing/versions?kind=region_map&limit=100&cursor=${ID}`)
       .expect(200);
@@ -180,6 +185,32 @@ describe('price list routes (FR-031, FR-032)', () => {
       .send({ intent_id: 'intent-4' })
       .expect(201);
     expect(offers.approve).toHaveBeenCalledWith(ACTOR, ID, 'intent-4');
+  });
+
+  it('passes the scheduled versions an approver names, as ids only (FR-031)', async () => {
+    const path = `/platform/pricing/versions/${ID}/approve`;
+    await http()
+      .post(path)
+      .send({ intent_id: 'intent-5', supersedes_version_ids: [ID] })
+      .expect(201);
+    expect(lists.approve).toHaveBeenCalledWith(ACTOR, ID, 'intent-5', [ID]);
+    lists.approve.mockClear();
+    for (const supersedes_version_ids of [
+      'all',
+      ['not-an-id'],
+      Array<string>(101).fill(ID),
+    ])
+      await http()
+        .post(path)
+        .send({ intent_id: 'intent-6', supersedes_version_ids })
+        .expect(400);
+    // A school offer approval replaces no version, so it takes no such field.
+    await http()
+      .post(`/platform/pricing/school-offers/${ID}/approve`)
+      .send({ intent_id: 'intent-7', supersedes_version_ids: [ID] })
+      .expect(400);
+    expect(lists.approve).not.toHaveBeenCalled();
+    expect(offers.approve).not.toHaveBeenCalled();
   });
 
   it.each([

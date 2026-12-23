@@ -12,6 +12,7 @@ const REFUSALS: Readonly<Record<string, ErrorCode>> = Object.freeze({
   not_draft: ErrorCode.OFFER_APPROVAL_CONFLICT,
   effective_not_later: ErrorCode.OFFER_APPROVAL_CONFLICT,
   price_superseded: ErrorCode.OFFER_APPROVAL_CONFLICT,
+  supersedes_not_stated: ErrorCode.OFFER_APPROVAL_CONFLICT,
   offer_altered: ErrorCode.OFFER_APPROVAL_CONFLICT,
   country_changed: ErrorCode.OFFER_APPROVAL_CONFLICT,
   invalid_payload: ErrorCode.VALIDATION_FIELD_INVALID,
@@ -27,7 +28,8 @@ const REFUSALS: Readonly<Record<string, ErrorCode>> = Object.freeze({
 });
 
 export type PricingOutcome<T> =
-  { ok: true; document: T } | { ok: false; reason: string };
+  | { ok: true; document: T }
+  | { ok: false; reason: string; would_supersede?: string[] };
 
 /** Runs one statement that selects exactly one `document` column and row. */
 export async function pricingDocument<T>(
@@ -52,5 +54,8 @@ export async function pricingWrite<T>(
   if (!code) throw new Error('Pricing database returned an unknown refusal');
   throw new DomainException(code, 'The price list operation was refused', {
     reason: outcome.reason,
+    ...(outcome.would_supersede && {
+      would_supersede: outcome.would_supersede,
+    }),
   });
 }

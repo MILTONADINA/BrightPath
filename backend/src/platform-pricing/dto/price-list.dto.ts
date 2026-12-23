@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   Equals,
+  IsArray,
   IsDateString,
   IsDefined,
   IsIn,
@@ -135,6 +137,22 @@ export class PriceListApproveDto {
   @ApiProperty({ description: 'Idempotency key; applied once' })
   @Matches(PRICING_INTENT_PATTERN)
   intent_id!: string;
+}
+
+/** FR-031: a price approval also names what it cancels. */
+export class PriceListVersionApproveDto extends PriceListApproveDto {
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    maxItems: 100,
+    description:
+      'version_id of every scheduled version this approval replaces; refused unless exact',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  supersedes_version_ids?: string[];
 }
 
 export class PriceListQueryDto {

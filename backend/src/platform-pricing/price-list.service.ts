@@ -57,11 +57,13 @@ export class PriceListService {
     actorId: string,
     draftId: string,
     intentId: string,
+    supersedes: string[] = [],
   ): Promise<PriceListVersionView> {
     await this.authority.assert(actorId, 'saas.catalog.approve');
+    const named = JSON.stringify(supersedes);
     return pricingWrite(
       this.prisma,
-      Prisma.sql`SELECT public.platform_price_approve(${draftId}::uuid, ${actorId}::uuid, ${intentId}) AS document`,
+      Prisma.sql`SELECT public.platform_price_approve(${draftId}::uuid, ${actorId}::uuid, ${intentId}, ARRAY(SELECT jsonb_array_elements_text(${named}::jsonb))::uuid[]) AS document`,
     );
   }
 

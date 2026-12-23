@@ -67,6 +67,20 @@ const approvePrice = (draft, actor = operatorB, intent = randomUUID()) =>
   document('SELECT public.platform_price_approve($1,$2,$3) AS document', [draft, actor, intent]);
 const listed = async (kind) =>
   (await document('SELECT public.platform_price_versions($1,NULL,100) AS document', [kind])).items;
+const approveNaming = (draft, replaces, actor = operatorB, intent = randomUUID()) =>
+  document('SELECT public.platform_price_approve($1,$2,$3,$4::uuid[]) AS document', [
+    draft,
+    actor,
+    intent,
+    replaces,
+  ]);
+const states = async (kind) =>
+  Object.fromEntries((await listed(kind)).map((v) => [v.id, v.state]));
+const unstated = (...ids) => ({
+  ok: false,
+  reason: 'supersedes_not_stated',
+  would_supersede: [...ids].sort(),
+});
 const offerRequest = async (change = {}) => ({
   valid_from: (await at('-1 minute')).toISOString(),
   valid_to: (await at('30 days')).toISOString(),
@@ -340,9 +354,9 @@ test('F1 an enrolment still holding the legacy status active is billed', () =>
 test('F2 a far-future approved version is superseded by a later approval with an earlier date', () =>
   rolledBack(async () => {
     const typo = ok(await draftPrice('region_map', '2126-01-01T00:00:00Z', regions));
-    ok(await approvePrice(typo.id));
+    const mistaken = ok(await approvePrice(typo.id));
     const fix = ok(await draftPrice('region_map', await at('1 day'), regions));
-    const corrected = ok(await approvePrice(fix.id));
+    const corrected = ok(await approveNaming(fix.id, [mistaken.version_id]));
     const states = Object.fromEntries((await listed('region_map')).map((v) => [v.id, v.state]));
     assert.equal(states[corrected.id], 'approved');
     assert.equal(states[typo.id], 'superseded');
@@ -372,6 +386,69 @@ test('F2 an effective time already held by another version is refused with a sta
     ok(await approvePrice(first.id));
     const second = ok(await draftPrice('trial_terms', effective, terms(20)));
     refused(await approvePrice(second.id), 'effective_not_later');
+  }));
+
+// Round 2 finding 5: an approval dated before a scheduled version cancels it.
+const corrections = {
+  price_list: [prices('10000'), prices('12000'), prices('10500')],
+  region_map: [regions, { ...regions, TZ: 'AFRICA' }, { ...regions, FR: 'WORLD' }],
+  trial_terms: [terms(30), terms(14), terms(21)],
+};
+test('R2F5 an approval that would cancel a scheduled price is refused until the approver names it', () =>
+  rolledBack(async () => {
+    await allApproved();
+    for (const [kind, [, later, correction]] of Object.entries(corrections)) {
+      const rise = ok(await draftPrice(kind, await at('2 days'), later));
+      const scheduled = ok(await approvePrice(rise.id));
+      const interim = ok(await draftPrice(kind, await at('1 day'), correction));
+      const key = randomUUID();
+      const expected = unstated(scheduled.version_id);
+      assert.deepEqual(await approvePrice(interim.id, operatorB, key), expected, kind);
+      assert.deepEqual(await approveNaming(interim.id, [randomUUID()]), expected, kind);
+      assert.deepEqual(
+        await approveNaming(interim.id, [scheduled.version_id, randomUUID()]),
+        expected,
+        kind
+      );
+      assert.deepEqual(await states(kind).then((s) => [s[rise.id], s[interim.id]]), [
+        'approved',
+        'draft',
+      ]);
+      await db.exec('SET LOCAL ROLE service_role');
+      const done = ok(
+        await approveNaming(interim.id, [scheduled.version_id], operatorB, key)
+      );
+      await db.exec('RESET ROLE');
+      assert.deepEqual(await states(kind).then((s) => [s[rise.id], s[interim.id]]), [
+        'superseded',
+        'approved',
+      ]);
+      // An exact replay answers the first result.
+      assert.deepEqual(
+        ok(await approveNaming(interim.id, [scheduled.version_id], operatorB, key)),
+        done
+      );
+    }
+  }));
+
+test('R2F5 only the versions still scheduled are named: not one already replaced or in force', () =>
+  rolledBack(async () => {
+    await allApproved();
+    const first = ok(await draftPrice('trial_terms', await at('3 days'), terms(14)));
+    const scheduled = ok(await approvePrice(first.id));
+    const second = ok(await draftPrice('trial_terms', await at('2 days'), terms(21)));
+    const replacing = ok(await approveNaming(second.id, [scheduled.version_id]));
+    const third = ok(await draftPrice('trial_terms', await at('1 day'), terms(28)));
+    assert.deepEqual(await approvePrice(third.id), unstated(replacing.version_id));
+    ok(await approveNaming(third.id, [replacing.version_id]));
+  }));
+
+test('R2F5 naming a version an approval would not replace is refused', () =>
+  rolledBack(async () => {
+    const ids = await allApproved();
+    const later = ok(await draftPrice('trial_terms', await at('1 day'), terms(14)));
+    assert.deepEqual(await approveNaming(later.id, [ids.trial_terms]), unstated());
+    ok(await approveNaming(later.id, []));
   }));
 
 test('F3 a price list offer cannot leave draft outside the price list approval', () =>
@@ -642,10 +719,10 @@ test('F6 approval refuses an offer whose window has ended since it was drafted',
 
 test('F2 a corrected version is what billing reads once its time comes', async () => {
   const typo = ok(await draftPrice('price_list', '2126-01-01T00:00:00Z', prices('10000')));
-  ok(await approvePrice(typo.id));
+  const mistaken = ok(await approvePrice(typo.id));
   const effective = new Date(Date.now() + 1_500);
   const fix = ok(await draftPrice('price_list', effective, prices('13000')));
-  const corrected = ok(await approvePrice(fix.id));
+  const corrected = ok(await approveNaming(fix.id, [mistaken.version_id]));
   await delay(effective.getTime() - Date.now() + 300);
   assert.equal((await inForce()).price_list.id, corrected.version_id);
 });

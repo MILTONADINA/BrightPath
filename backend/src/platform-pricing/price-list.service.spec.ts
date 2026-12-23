@@ -90,7 +90,7 @@ describe('price list services (FR-031..FR-034)', () => {
       ['actor-2', 'saas.catalog.approve'],
     ]);
     expect(sent.map((s) => s.values)).toEqual([
-      ['draft-1', 'actor-2', 'intent-3'],
+      ['draft-1', 'actor-2', 'intent-3', '[]'],
       ['offer-1', 'actor-2', 'intent-4'],
     ]);
   });
@@ -188,6 +188,20 @@ describe('price list services (FR-031..FR-034)', () => {
       code,
       details: { reason },
     });
+  });
+
+  it('binds the named versions and answers which ones an approval would replace (FR-031)', async () => {
+    const would = ['version-1'];
+    const { list, sent } = setup({
+      ok: false,
+      reason: 'supersedes_not_stated',
+      would_supersede: would,
+    });
+    expect(await failure(list.approve('a', 'd', 'i', ['version-2']))).toEqual({
+      code: ErrorCode.OFFER_APPROVAL_CONFLICT,
+      details: { reason: 'supersedes_not_stated', would_supersede: would },
+    });
+    expect(sent[0].values).toEqual(['d', 'a', 'i', '["version-2"]']);
   });
 
   it('an unknown refusal or a missing document is an error, never a success', async () => {

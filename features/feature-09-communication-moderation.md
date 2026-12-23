@@ -434,6 +434,11 @@ message it previews cannot be decided. Nothing stored is rewritten, so lifting
 the restriction restores the preview. A lookup that fails answers with an error,
 never the stored preview. The push itself carries no message text.
 
+An export answered again from a stored idempotent response (the same
+`Idempotency-Key`) is one of these reads. Its notification bodies are projected
+by the same rule as a first export, the body of a notification that can no
+longer be found is empty, and a lookup that fails answers with an error.
+
 ### FR-023 bounded implementation evidence 2026-12-06
 
 The current-state gaps recorded in the 2026-11-27 decisions above are historical,

@@ -2,7 +2,7 @@
  * PREFLIGHT G3.3 first half (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3;
  * docs/evidence/preflight-g3-3-revocation-a-20261202.md): one test title per
  * operation id of the FIRST HALF of RELEASE_CATALOGUE_ENTRIES (indices
- * 0 .. floor(N/2)-1, measured from the combined catalogue). The second half is
+ * 0 .. ceil(N/2)-1, measured from the combined catalogue). The second half is
  * covered by a sibling worker.
  *
  * Operations decided by finance or dispatch guards run through the REAL
@@ -95,20 +95,25 @@ import {
 } from '../testing/app-module-routes.spec-helper';
 
 const reflector = new Reflector();
-/** SEC-127: these self-service bindings use the same live session deciding guards. */
+/**
+ * SEC-127: these self-service bindings use the same live session deciding guards.
+ * J063 FR-027: so does the own communication capability read (no capability guard;
+ * its tenant and school predicates are proven in the service spec).
+ */
 function controlGuardKind(id: string): ControlGuardKind | undefined {
   if (
     [
       'auth.bff.web_session_mfa_factors',
       'auth.bff.web_session_mfa_enroll',
       'auth.bff.web_session_mfa_replace',
+      'communication.capability.self.read',
     ].includes(id)
   )
     return 'SESSION';
   return existingControlGuardKind(id);
 }
 const N = RELEASE_CATALOGUE_ENTRIES.length;
-const FIRST_HALF = RELEASE_CATALOGUE_ENTRIES.slice(0, Math.floor(N / 2));
+const FIRST_HALF = RELEASE_CATALOGUE_ENTRIES.slice(0, Math.ceil(N / 2));
 const FIRST_HALF_IDS = FIRST_HALF.map((e) => e.catalogue_operation_id);
 
 /** Entries 0 .. 14: decided by no capability guard; the guard list is pinned. */
@@ -725,8 +730,8 @@ const GUARD_IDS = FIRST_HALF_IDS.filter((id) => !(id in NOT_PROVEN));
 const NOT_PROVEN_IDS = FIRST_HALF_IDS.filter((id) => id in NOT_PROVEN);
 
 describe('PREFLIGHT G3.3 first half: enumeration', () => {
-  it('G3.3 the first half is the first floor(N/2) entries, each operation id unique', () => {
-    expect(FIRST_HALF).toHaveLength(Math.floor(N / 2));
+  it('G3.3 the first half is the first ceil(N/2) entries, each operation id unique', () => {
+    expect(FIRST_HALF).toHaveLength(Math.ceil(N / 2));
     expect(new Set(FIRST_HALF_IDS).size).toBe(FIRST_HALF_IDS.length);
     expect(GUARD_IDS.length + NOT_PROVEN_IDS.length).toBe(FIRST_HALF.length);
   });
@@ -763,12 +768,17 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // Batch 85 measured by docs/evidence/b85-four-reds/measure.mjs:
     // N=176, 88 first-half ids = 73 decided + the same 15 NOT_PROVEN.
     // Catalogue growth brings the delegated refund handler into this half.
-    expect(GUARD_IDS.length).toBe(73);
+    // J063 FR-027 (N=177) adds one session-decided id ahead of that boundary; the half is
+    // now ceil(N/2)=89 so the refund handler stays proven: 74 decided + the same 15 NOT_PROVEN.
+    expect(GUARD_IDS.length).toBe(74);
     expect(FIRST_HALF_IDS.at(-1)).toBe('finance.refund.request');
     expect(rowsById.get('finance.refund.request')?.guard).toBe('LEGACY_REFUND');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.decide');
     expect(GUARD_IDS).toContain('finance.waiver.request');
+    expect(rowsById.get('communication.capability.self.read')?.guard).toBe(
+      'SESSION',
+    );
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

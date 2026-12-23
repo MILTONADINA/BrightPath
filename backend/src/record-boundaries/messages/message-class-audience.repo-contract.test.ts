@@ -6,6 +6,7 @@
 import { startSchoolRecordDb } from '../../departments/school-records/school-record-pglite.spec-helper';
 import { W } from '../../departments/school-records/school-record-world.spec-helper';
 import {
+  HOD_USER,
   cases,
   seedMessageReaders,
   type CaseName,
@@ -58,5 +59,25 @@ describe('class message sender and governed subject assignments', () => {
     await expect(
       assigned('governed', { tenantId: W.otherTenant }),
     ).resolves.toBe(false);
+  });
+
+  // Each refusal differs from the admitted sender in one thing only.
+  it('refuses another staff member, another school and another class', async () => {
+    const ask = (
+      classId: string,
+      senderId: string,
+      organizationId: string = W.schoolA,
+    ) =>
+      isSenderAssignedToClass(
+        db.prisma,
+        { tenantId: W.tenant, organizationId, classId },
+        senderId,
+      );
+    const { classId, teacher } = cases.governed;
+    await expect(ask(classId, teacher)).resolves.toBe(true);
+    await expect(ask(classId, cases.legacy.teacher)).resolves.toBe(false);
+    await expect(ask(classId, HOD_USER)).resolves.toBe(false);
+    await expect(ask(classId, teacher, W.schoolB)).resolves.toBe(false);
+    await expect(ask(cases.draft.classId, teacher)).resolves.toBe(false);
   });
 });

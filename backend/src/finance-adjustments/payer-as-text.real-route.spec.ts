@@ -562,4 +562,53 @@ describe('payer as text through the real routes (BM-084)', () => {
       },
     });
   });
+
+  it('filters a report by the legacy payer reference, rewritten corrections following their source', async () => {
+    const legacy = (guardianId: string) =>
+      record({
+        payer_text: undefined,
+        payer_ref: guardianId,
+        custody_holder_id: STAFF,
+      });
+    const reversed = await legacy(GUARDIAN_ONE);
+    const awaiting = await legacy(GUARDIAN_ONE);
+    const another = await legacy(GUARDIAN_TWO);
+    const approved = await correction(reversed, '20.00', {
+      payer_text: 'Mrs A. Otieno',
+    });
+    await correction(awaiting, '10.00', { payer_text: 'Mrs A. Otieno' });
+    const unrelated = await correction(another, '5.00');
+    expect((await approve(approved)).status).toBe(200);
+    expect((await approve(unrelated)).status).toBe(200);
+
+    const report = (query: string) =>
+      http()
+        .get(`/finance/ledger-reports/settlements?${query}`)
+        .set('Authorization', bearer(PREPARER));
+    const res = await report(`payer_ref=${GUARDIAN_ONE}`);
+
+    expect({ status: res.status, body: res.body as Row }).toMatchObject({
+      status: 200,
+      body: {
+        settlement_count: 2,
+        currency_groups: [
+          {
+            currency: 'KES',
+            settled: { amount_minor: '16000' },
+            approved_adjustments: { amount_minor: '2000' },
+            net_settled: { amount_minor: '14000' },
+            pending_adjustments: { amount_minor: '1000' },
+          },
+        ],
+      },
+    });
+    // No settlement holds both forms, so both filters together match nothing.
+    const both = await report(
+      `payer_ref=${GUARDIAN_ONE}&payer_text=Mrs%20A.%20Otieno`,
+    );
+    expect(both.body).toMatchObject({
+      settlement_count: 0,
+      currency_groups: [],
+    });
+  });
 });

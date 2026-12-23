@@ -102,8 +102,14 @@ for (const item of map.items) {
 test('the ledger and the map list every checkbox row once, in source order', () => {
   const ids = parseChecklist(checklist).map((row) => row.id);
   assert.equal(ids.length, 58);
-  assert.deepEqual(ledger.map((row) => row.id), ids);
-  assert.deepEqual(map.items.map((item) => item.item.split('/')[1]), ids);
+  assert.deepEqual(
+    ledger.map((row) => row.id),
+    ids
+  );
+  assert.deepEqual(
+    map.items.map((item) => item.item.split('/')[1]),
+    ids
+  );
 });
 
 test('the ledger names the commit it was read at', () => {

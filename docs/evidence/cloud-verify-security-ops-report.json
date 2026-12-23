@@ -1,0 +1,1217 @@
+{
+ "verdict": "FIX",
+ "job": "verify-security-ops-1222",
+ "head": "b3f745e3ddbabe596fb2a72e2e2b82b27f78f595",
+ "range": "6224309197..b3f745e3dd",
+ "summary": "No critical or high finding. Nothing new can be published in this tree (ports refuse, modules unregistered). FIX for: an unseen profile weakening (AC4), guards with no failing test (AC7), and two requirement conflicts (redirect paths, retention re-evaluation) that need a repair or a written owner decision before the lifecycles are bound.",
+ "out_of_lane_before_batch": [
+  "register the 3 modules",
+  "4 control-plane RLS allowlist entries, JSON registration and closed-class review",
+  "operation and release catalogue, error codes, census pins (builder pins_to_move; reds confirmed here)"
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "medium",
+   "title": "A published redirect version admits every path on an origin; the governing requirement asks for origins AND paths",
+   "file": [
+    "backend/src/common/security-content/redirect-allowlist.service.ts:45",
+    "features/feature-33-security-operations.md:92",
+    "features/feature-79-security-content-headers.md:57"
+   ],
+   "failing_scenario": "Legacy row https://portal.example.org + /reset-password refuses /any/other/path (path_not_allowed). After a version naming that origin is published, the same URL is admitted through assertRedirectAllowed. Today the four consumers build fixed server-side paths and nothing can publish (ports refuse, module not registered), so this is not reachable yet.",
+   "smallest_repair": "Make a version entry an (origin, path_prefix) pair, or have the owner amend feature 79 FR-008 in writing. The builder listed the choice as a pick but not as a conflict with FR-008."
+  },
+  {
+   "id": "F2",
+   "severity": "medium",
+   "title": "Publishing a shorter retention period re-evaluates records already collected under the longer one",
+   "file": [
+    "backend/src/security-ops/security-incident-evidence.helper.ts:127"
+   ],
+   "failing_scenario": "PGlite, real services: publish class-a 365 days; record an incident dated 10 days ago; evidence read allowed; publish class-a 1 day; the same read answers SECURITY.INCIDENT.ACCESS_ENDED. Standing answer A4 says what was evaluated under version N stays on version N. No delete path was found, so nothing is deleted sooner; access ends sooner. The reader is unchanged code that this branch makes reachable.",
+   "smallest_repair": "Pin the policy version or period on the incident when it is recorded and read that, or refuse a shorter period for a class that has records until the owner decides."
+  },
+  {
+   "id": "F3",
+   "severity": "medium",
+   "title": "All three retention read checks can be removed and every collected test still passes",
+   "file": [
+    "backend/src/security-ops/security-retention-policies.service.ts:122",
+    "backend/src/security-ops/security-retention-policies.service.ts:156",
+    "backend/src/security-ops/security-retention-policies.service.ts:180"
+   ],
+   "failing_scenario": "Delete any requireReader call (mutants Q14, Q15, Q16): a staff member with no capability and no approver naming would read retention drafts, versions or the version in force, and nothing fails. The code is correct today.",
+   "smallest_repair": "Add the stranger-is-refused case for listDrafts, listVersions and inForce, as the entry procedure spec does."
+  },
+  {
+   "id": "F4",
+   "severity": "medium",
+   "title": "The weakening comparison does not see a version that forces the weakest approved value",
+   "file": [
+    "backend/src/common/session-custody/security-profile-strength.helper.ts:20"
+   ],
+   "failing_scenario": "Bound X@1 = idle 300..3600, login limit 3..10, window 300..3600. X@2 = idle 3600..3600, limit 10..10, window 300..300 publishes with weakened_settings [] and no acknowledgement. A configuration with idle 900, limit 5, window 900 is then refused under X@2 and accepted under X@1. Publishing the original ranges again is flagged as a weakening.",
+   "smallest_repair": "Declare a direction per catalogue key (lifetimes and limits: a raised min or max is weaker; windows: a lowered min or max is weaker), or require acknowledgement of every changed entry. Matches the builder pick \"no direction is compared\"; the owner should decide it knowingly."
+  },
+  {
+   "id": "F5",
+   "severity": "medium",
+   "title": "No test fails when the range lower bound is not compared",
+   "file": [
+    "backend/src/common/session-custody/security-profile-strength.helper.ts:30"
+   ],
+   "failing_scenario": "Mutant M33c drops next.min >= current.min: a lower minimum (for example a shorter lockout window) would publish with no acknowledgement and all collected tests pass. The code is correct today.",
+   "smallest_repair": "Add a spec case that lowers only a min and expects WEAKENING_UNACKNOWLEDGED."
+  },
+  {
+   "id": "F6",
+   "severity": "low",
+   "title": "A configured binding whose bound row cannot be loaded leaves a new profile id compared with nothing",
+   "file": [
+    "backend/src/common/session-custody/security-profile-publish.helper.ts:59",
+    "backend/src/common/session-custody/security-profile-publish.helper.ts:108"
+   ],
+   "failing_scenario": "SECURITY_PROFILE_ID=X, SECURITY_PROFILE_VERSION=999 (no such row): first version of new id Z with idle 1..999999999 publishes with no acknowledgement. With the version set to 1 the same content is refused.",
+   "smallest_repair": "When a binding is configured and loadBound returns null, refuse the publication (or treat every entry as added)."
+  },
+  {
+   "id": "F7",
+   "severity": "low",
+   "title": "Port answers are tested by truthiness, so a malformed answer admits",
+   "file": [
+    "backend/src/common/security-content/governed-record.helper.ts:78",
+    "backend/src/common/security-content/governed-record.helper.ts:105",
+    "backend/src/security-ops/security-governance-access.service.ts:53",
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts:181",
+    "backend/src/common/session-custody/security-profile-lifecycle.service.ts:179"
+   ],
+   "failing_scenario": "An approver port answering the string 'false' passes requirePublisher; an operator port answering 'no' lets a draft be written. A port that throws refuses. No real binding exists yet.",
+   "smallest_repair": "Compare with === true at each call."
+  },
+  {
+   "id": "F8",
+   "severity": "low",
+   "title": "Database two-person and same-draft guards are tested for one family of four (redirect)",
+   "file": [
+    "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql:64",
+    "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql:68",
+    "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql:45",
+    "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql:52",
+    "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql:53",
+    "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql:57"
+   ],
+   "failing_scenario": "Mutants S01, S02, S03 (CHECK replaced by true) and S09, S10, S11 (composite draft foreign key of the entry, profile and retention families reduced to draft_id, so drafted_by can be forged); the redirect equivalents S04 and S12 are killed all leave the persistence proof at 25/25.",
+   "smallest_repair": "Run the existing \"drafter in the database too\" case for all four families."
+  },
+  {
+   "id": "F9",
+   "severity": "low",
+   "title": "Some school and tenant predicates have no failing test",
+   "file": [
+    "backend/src/security-ops/security-retention-policies.service.ts:73",
+    "backend/src/security-ops/security-retention-publish.helper.ts:75",
+    "backend/src/security-ops/security-entry-procedures.service.ts:104",
+    "backend/src/security-ops/security-entry-procedures.service.ts:134",
+    "backend/src/security-ops/security-retention-policies.service.ts:129",
+    "backend/src/security-ops/security-retention-policies.service.ts:163"
+   ],
+   "failing_scenario": "Mutants M39b, M39d, Q01, Q02, Q09, Q10 survive: without them a cursor id from another school is accepted as a paging anchor, and a retention intent id used in another tenant refuses this tenant. AC4 of the builder brief asked for a failing test per predicate.",
+   "smallest_repair": "Add two-school cursor cases and two-tenant retention intent cases."
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "The DELETE exemption admits any delete issued from inside any trigger, not only a tenant or school cascade",
+   "file": [
+    "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql:20"
+   ],
+   "failing_scenario": "PGlite: a test trigger on an unrelated table ran DELETE FROM security_retention_policies; the row and its publication were removed (1 -> 0). The two platform families have no tenant and need no exemption at all. Needs DDL rights to reach.",
+   "smallest_repair": "In a forward migration, allow the nested delete only when the parent tenant or organization row is gone, and never for the platform tables."
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "Surface and profile binding of lists, cursors and latest-version has no failing test",
+   "file": [
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts:136",
+    "backend/src/common/session-custody/security-profile-lifecycle.service.ts:134",
+    "backend/src/common/security-content/redirect-allowlist-publish.helper.ts:67"
+   ],
+   "failing_scenario": "Mutants Q26 to Q34 survive. Q34 (latest publication read across surfaces) would make every second surface answer STALE for ever and no test publishes on two surfaces.",
+   "smallest_repair": "Seed two surfaces and two profile ids in the list specs and publish on a second surface."
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "The reader re-check of published origins is untested and the database CHECK is looser than the service check",
+   "file": [
+    "backend/src/common/security-content/redirect-allowlist.service.ts:46",
+    "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql:24"
+   ],
+   "failing_scenario": "Mutant R06 survives. Direct SQL accepts https://a.example.org:443, https://127.1 and one element holding two newline-joined origins, all of which the service refuses; only the untested reader filter drops them.",
+   "smallest_repair": "Add a reader case with such a stored origin."
+  },
+  {
+   "id": "F13",
+   "severity": "low",
+   "title": "A publication intent id already used by another school of the tenant answers STALE",
+   "file": [
+    "backend/src/security-ops/security-entry-procedure-publish.helper.ts:71",
+    "backend/src/security-ops/security-retention-publish.helper.ts:77"
+   ],
+   "failing_scenario": "School 1 publishes with intent p; school 2 publishes its own draft with intent p: SECURITY.VERSION.STALE, although the draft is not stale. FR-016 says a reused id with a different request is refused as such. It does refuse.",
+   "smallest_repair": "In collided, answer IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST when the draft has no publication and no newer version exists."
+  }
+ ],
+ "criteria": {
+  "AC1": {
+   "result": "met in behaviour, gaps in tests",
+   "evidence": [
+    "M01-M03, M14-M19 killed: drafter and unnamed person refused, default port refuses",
+    "PGlite, one seeded row in each of the 11 tables: UPDATE, DELETE, TRUNCATE and TRUNCATE CASCADE all refused. The 4 publication tables refuse with their own trigger; the 4 draft tables by a foreign key (plain) and their own trigger (CASCADE); security_entry_procedures, security_retention_policies and security_profile_versions by a foreign key (plain) or by the publication table trigger (CASCADE), and no test covers TRUNCATE of those three",
+    "Readers of the three older tables read the table itself: a direct service-role INSERT with no publication is accepted and would be in force. No product code writes them other than publication",
+    "F8, F10"
+   ]
+  },
+  "AC2": {
+   "result": "met",
+   "evidence": [
+    "Every school query family carries tenant and leaf school (M35-M38 killed; F9 lists predicates without a failing test)",
+    "Platform routes ask the operator port on every call (M04-M09, Q20-Q25 killed); no binding exists, so liveness rests on the future binding",
+    "RLS true and no anon/authenticated privilege on the four tenantless tables and the four school tables (PGlite probe)"
+   ]
+  },
+  "AC3": {
+   "result": "matcher sound; paths widened (F1)",
+   "evidence": [
+    "Through assertRedirectAllowed with one published origin: admitted only that origin after canonicalisation (mixed case, :443, percent or full-width host, empty userinfo); refused :444, trailing dot, http, userinfo, subdomain, suffix host, //host, backslash, encoded traversal",
+    "An empty published version refuses everything, including what legacy rows admitted: it cannot open what was closed (R01 killed)",
+    "A non-empty version opens every path of a named origin, including paths legacy rows closed (F1)"
+   ]
+  },
+  "AC4": {
+   "result": "NOT met",
+   "evidence": [
+    "F4 (unseen weakening), F5, F6",
+    "Seen correctly: added or removed entry, widened set or range, removed provider feature, older evidence age, new profile id against a loadable binding (M28-M33b killed)"
+   ]
+  },
+  "AC5": {
+   "result": "met; see F2 for behaviour after publication",
+   "evidence": [
+    "The four migrations contain no INSERT and no default for period_days; no hold value",
+    "With none published, incident recording answers SECURITY.RETENTION.UNCONFIGURED (PGlite probe)",
+    "F2"
+   ]
+  },
+  "AC6": {
+   "result": "met",
+   "evidence": [
+    "No file outside the builder lanes; only 4 existing files modified (schema.prisma, redirect-allowlist.service.ts, security-content.module.ts, feature-33 spec); no existing test changed; no pin, baseline or floor moved",
+    "Product code: no as any, as unknown as, as never or suppression added. One narrowing cast draft.parameters as object (security-profile-publish.helper.ts:153)",
+    "Note: the new specs use db.client as never as {...} (a double cast, 4 places) and the spec helper returns as never",
+    "eslint on every changed backend .ts file: exit 0"
+   ],
+   "files_in_diff": [
+    "backend/prisma/schema.prisma (+137 -0)",
+    "backend/src/common/security-content/governed-fake-db.spec-helper.ts (+196 -0)",
+    "backend/src/common/security-content/governed-record.helper.spec.ts (+69 -0)",
+    "backend/src/common/security-content/governed-record.helper.ts (+259 -0)",
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts (+99 -0)",
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.dto.ts (+105 -0)",
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts (+143 -0)",
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.module.ts (+19 -0)",
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts (+243 -0)",
+    "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts (+184 -0)",
+    "backend/src/common/security-content/redirect-allowlist-publish.helper.ts (+95 -0)",
+    "backend/src/common/security-content/redirect-allowlist-published.service.ts (+32 -0)",
+    "backend/src/common/security-content/redirect-allowlist.service.ts (+16 -2)",
+    "backend/src/common/security-content/security-content.module.ts (+6 -1)",
+    "backend/src/common/session-custody/security-profile-lifecycle.controller.ts (+98 -0)",
+    "backend/src/common/session-custody/security-profile-lifecycle.dto.ts (+147 -0)",
+    "backend/src/common/session-custody/security-profile-lifecycle.http.spec.ts (+145 -0)",
+    "backend/src/common/session-custody/security-profile-lifecycle.module.ts (+21 -0)",
+    "backend/src/common/session-custody/security-profile-lifecycle.service.spec.ts (+349 -0)",
+    "backend/src/common/session-custody/security-profile-lifecycle.service.ts (+182 -0)",
+    "backend/src/common/session-custody/security-profile-publish.helper.ts (+186 -0)",
+    "backend/src/common/session-custody/security-profile-strength.helper.ts (+58 -0)",
+    "backend/src/security-ops/dto/security-governance.dto.ts (+205 -0)",
+    "backend/src/security-ops/security-entry-procedure-publish.helper.ts (+125 -0)",
+    "backend/src/security-ops/security-entry-procedures.controller.ts (+116 -0)",
+    "backend/src/security-ops/security-entry-procedures.service.spec.ts (+282 -0)",
+    "backend/src/security-ops/security-entry-procedures.service.ts (+151 -0)",
+    "backend/src/security-ops/security-governance-access.service.ts (+67 -0)",
+    "backend/src/security-ops/security-governance-conflict.helper.ts (+15 -0)",
+    "backend/src/security-ops/security-governance-persistence.repo-contract.test.ts (+319 -0)",
+    "backend/src/security-ops/security-governance-projection.spec.ts (+66 -0)",
+    "backend/src/security-ops/security-governance.helper.ts (+34 -0)",
+    "backend/src/security-ops/security-governance.http.spec.ts (+208 -0)",
+    "backend/src/security-ops/security-governance.module.ts (+37 -0)",
+    "backend/src/security-ops/security-retention-policies.controller.ts (+124 -0)",
+    "backend/src/security-ops/security-retention-policies.service.spec.ts (+255 -0)",
+    "backend/src/security-ops/security-retention-policies.service.ts (+189 -0)",
+    "backend/src/security-ops/security-retention-publish.helper.ts (+141 -0)",
+    "docs/evidence/nb-security-ops-report.json (+104 -0)",
+    "docs/evidence/nb-security-ops-trace.md (+57 -0)",
+    "features/feature-33-security-operations.md (+26 -0)",
+    "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql (+118 -0)",
+    "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql (+101 -0)",
+    "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql (+96 -0)",
+    "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql (+98 -0)"
+   ]
+  },
+  "AC7": {
+   "result": "NOT met",
+   "evidence": [
+    "110 valid mutants: 76 killed, 34 survived, of which 7 change no observable behaviour",
+    "Guards with no failing test: F3, F5, F8, F9, F11, F12",
+    "Also: the helper page cap (P03) has no test of its own; the route DTO cap does (D3 killed)"
+   ]
+  },
+  "AC8": {
+   "result": "done",
+   "evidence": [
+    "18 doubts below"
+   ]
+  }
+ },
+ "refusal_mutants": {
+  "totals": {
+   "valid": 110,
+   "killed": 76,
+   "survived": 34,
+   "survived_equivalent": 7
+  },
+  "note": "One mutant at a time on the tree, type-checked in memory; one that did not type-check (P02) is replaced by P02v. Files restored after each; see notes.",
+  "mutants": [
+   {
+    "id": "M01",
+    "guard": "self-approval refusal off",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses the drafter as publisher even when named, with the invite prompt"
+   },
+   {
+    "id": "M02",
+    "guard": "named-approver refusal off",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses a person nobody named"
+   },
+   {
+    "id": "M03",
+    "guard": "default school approver answers true",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 governed school records over HTTP \u203a boots the module with ports that refuse and no grant source"
+   },
+   {
+    "id": "M04",
+    "guard": "default operator mayDraft true",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses people no port names, for every operation"
+   },
+   {
+    "id": "M05",
+    "guard": "default operator mayApprove true",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses people no port names, for every operation"
+   },
+   {
+    "id": "M06",
+    "guard": "operator port answer ignored",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses people no port names, for every operation"
+   },
+   {
+    "id": "M07",
+    "guard": "approve step asks mayDraft",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 drafts, publishes and supersedes; the reader loads the bound version only"
+   },
+   {
+    "id": "M08",
+    "guard": "redirect reads open to any person",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a AC2 refuses the drafter and people no port names"
+   },
+   {
+    "id": "M09",
+    "guard": "profile reads open to any person",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses people no port names, for every operation"
+   },
+   {
+    "id": "M10",
+    "guard": "school reads open",
+    "file": "backend/src/security-ops/security-governance-access.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses a draft without the capability and reads for a stranger"
+   },
+   {
+    "id": "M11",
+    "guard": "entry draft capability off",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses a draft without the capability and reads for a stranger"
+   },
+   {
+    "id": "M12",
+    "guard": "retention draft capability off",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a requires the capability of incident_evidence to draft it"
+   },
+   {
+    "id": "M13",
+    "guard": "round retention takes visitor capability",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a requires the capability of round_observation to draft it"
+   },
+   {
+    "id": "M14",
+    "guard": "entry publish named-approver check off",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses a person nobody named"
+   },
+   {
+    "id": "M15",
+    "guard": "retention publish named-approver check off",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a AC2 refuses the drafter and an unnamed person (default port)"
+   },
+   {
+    "id": "M16",
+    "guard": "entry self-approval call removed",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses the drafter as publisher even when named, with the invite prompt"
+   },
+   {
+    "id": "M17",
+    "guard": "retention self-approval call removed",
+    "file": "backend/src/security-ops/security-retention-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a AC2 refuses the drafter and an unnamed person (default port)"
+   },
+   {
+    "id": "M18",
+    "guard": "profile self-approval call removed",
+    "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses the drafter as approver"
+   },
+   {
+    "id": "M19",
+    "guard": "redirect self-approval call removed",
+    "file": "backend/src/common/security-content/redirect-allowlist-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a AC2 refuses the drafter and people no port names"
+   },
+   {
+    "id": "M20",
+    "guard": "entry stale check off",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a refuses a stale draft, a second publication and an unknown draft"
+   },
+   {
+    "id": "M21",
+    "guard": "retention stale check off",
+    "file": "backend/src/security-ops/security-retention-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a refuses a stale draft of one class only, and a second publication"
+   },
+   {
+    "id": "M22",
+    "guard": "profile stale check off",
+    "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+    "result": "survived",
+    "note": "duplicated by the unique key (profile_id, version); the collision answers STALE (the code could differ if the stale draft is also weaker)"
+   },
+   {
+    "id": "M23",
+    "guard": "redirect stale check off",
+    "file": "backend/src/common/security-content/redirect-allowlist-publish.helper.ts",
+    "result": "survived",
+    "note": "duplicated by the unique key (surface, version); the collision answers STALE"
+   },
+   {
+    "id": "M24",
+    "guard": "entry already-published check off",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a refuses a stale draft, a second publication and an unknown draft"
+   },
+   {
+    "id": "M25",
+    "guard": "ret already-published check off",
+    "file": "backend/src/security-ops/security-retention-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a refuses a stale draft of one class only, and a second publication"
+   },
+   {
+    "id": "M26",
+    "guard": "prof already-published check off",
+    "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses stale, repeated and unknown publications; a replay applies once"
+   },
+   {
+    "id": "M27",
+    "guard": "red already-published check off",
+    "file": "backend/src/common/security-content/redirect-allowlist-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a refuses stale, repeated and unknown publications; a replay applies once"
+   },
+   {
+    "id": "M28",
+    "guard": "weakening refusal off",
+    "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses a widened range until the approver names it"
+   },
+   {
+    "id": "M29",
+    "guard": "bound baseline ignored for same id",
+    "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a compares against the version a deployment is bound to as well"
+   },
+   {
+    "id": "M30",
+    "guard": "new profile id not compared with bound",
+    "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a compares the first version of a new profile id with the bound profile"
+   },
+   {
+    "id": "M31",
+    "guard": "removed provider feature not flagged",
+    "file": "backend/src/common/session-custody/security-profile-strength.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses a removed provider feature until the approver names it"
+   },
+   {
+    "id": "M32",
+    "guard": "older evidence age not flagged",
+    "file": "backend/src/common/session-custody/security-profile-strength.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses older evidence until the approver names it"
+   },
+   {
+    "id": "M33",
+    "guard": "added/removed entry not flagged",
+    "file": "backend/src/common/session-custody/security-profile-strength.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses a removed entry until the approver names it"
+   },
+   {
+    "id": "M33b",
+    "guard": "allowed-to-range widening not flagged",
+    "file": "backend/src/common/session-custody/security-profile-strength.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses a range that admits more than the set it replaces until the approver names it"
+   },
+   {
+    "id": "M33c",
+    "guard": "range lower bound not compared",
+    "file": "backend/src/common/session-custody/security-profile-strength.helper.ts",
+    "result": "survived"
+   },
+   {
+    "id": "M34",
+    "guard": "intent replay digest not compared",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016 one write is applied once \u203a refuses a twin that carried a different request"
+   },
+   {
+    "id": "M35",
+    "guard": "tenant predicate off (schoolScope)",
+    "file": "backend/src/security-ops/security-governance.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 drafts, publishes and supersedes; the reader takes each published version"
+   },
+   {
+    "id": "M36",
+    "guard": "school predicate off (schoolScope)",
+    "file": "backend/src/security-ops/security-governance.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 drafts, publishes and supersedes; the reader takes each published version"
+   },
+   {
+    "id": "M37",
+    "guard": "entry publish draft lookup unscoped",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "M38",
+    "guard": "retention publish draft lookup unscoped",
+    "file": "backend/src/security-ops/security-retention-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "M39",
+    "guard": "entry draft intent lookup unscoped",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "M39b",
+    "guard": "retention draft intent lookup unscoped",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "M39c",
+    "guard": "entry publication intent lookup unscoped",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "M39d",
+    "guard": "retention publication intent lookup unscoped",
+    "file": "backend/src/security-ops/security-retention-publish.helper.ts",
+    "result": "survived"
+   },
+   {
+    "id": "M40",
+    "guard": "retention version number unscoped by school",
+    "file": "backend/src/security-ops/security-retention-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "R01",
+    "guard": "empty version falls back to legacy",
+    "file": "backend/src/common/security-content/redirect-allowlist.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a AC2/AC3 a published version replaces the list for its surface only"
+   },
+   {
+    "id": "R02",
+    "guard": "unreadable draft falls back to legacy",
+    "file": "backend/src/common/security-content/redirect-allowlist-published.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a allows nothing when a publication has no readable draft"
+   },
+   {
+    "id": "R03",
+    "guard": "future publication already in force",
+    "file": "backend/src/common/security-content/redirect-allowlist-published.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a a publication that is not yet in force at the transaction time is not read"
+   },
+   {
+    "id": "R04",
+    "guard": "reader module loses the published provider",
+    "file": "backend/src/common/security-content/security-content.module.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a the reader module gives the service its published versions"
+   },
+   {
+    "id": "R05",
+    "guard": "exact-origin draft check off",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a refuses the origin https://*.example.org"
+   },
+   {
+    "id": "R06",
+    "guard": "published origins not re-validated by reader",
+    "file": "backend/src/common/security-content/redirect-allowlist.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "P01",
+    "guard": "profile draft schema check off",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses a draft outside the closed parameter schema"
+   },
+   {
+    "id": "P03",
+    "guard": "page cap removed in helper",
+    "file": "backend/src/common/security-content/governed-record.helper.ts",
+    "result": "survived"
+   },
+   {
+    "id": "A01",
+    "guard": "school publish audit row removed",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 drafts, publishes and supersedes; the reader takes each published version"
+   },
+   {
+    "id": "A02",
+    "guard": "platform publish audit fact removed",
+    "file": "backend/src/common/security-content/redirect-allowlist-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a AC2/AC3 a published version replaces the list for its surface only"
+   },
+   {
+    "id": "S01",
+    "guard": "entry two-person CHECK off",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "S02",
+    "guard": "retention two-person CHECK off",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "S03",
+    "guard": "profile two-person CHECK off",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "S04",
+    "guard": "redirect two-person CHECK off",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a refuses a publisher who is the drafter in the database too"
+   },
+   {
+    "id": "S05",
+    "guard": "trigger on security_entry_procedures dropped",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a never updates or deletes security_entry_procedures"
+   },
+   {
+    "id": "S06",
+    "guard": "retention publications TRUNCATE trigger weakened",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on security_retention_policy_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "S07",
+    "guard": "client grant left on profile drafts",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "survived",
+    "note": "no behaviour change: migration 20260822132000 already removes client default privileges"
+   },
+   {
+    "id": "S08",
+    "guard": "RLS off on redirect publications",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a has row security on redirect_allowlist_version_publications, grants client roles nothing and refuses truncate"
+   },
+   {
+    "id": "S09",
+    "guard": "entry publication same-scope draft FK dropped",
+    "file": "supabase/migrations/20261223002000_security_entry_procedure_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "S10",
+    "guard": "profile publication draft FK weakened (drafter can be forged)",
+    "file": "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "Q01",
+    "guard": "cursor row unscoped [security-entry-procedures.service.ts:104]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q02",
+    "guard": "cursor row unscoped [security-entry-procedures.service.ts:134]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q03",
+    "guard": "list page unscoped [security-entry-procedures.service.ts:108]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "Q04",
+    "guard": "list page unscoped [security-entry-procedures.service.ts:138]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "Q05",
+    "guard": "published-flag lookup unscoped [security-entry-procedures.service.ts:115]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "Q06",
+    "guard": "reader check removed [security-entry-procedures.service.ts:97]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses a draft without the capability and reads for a stranger"
+   },
+   {
+    "id": "Q07",
+    "guard": "reader check removed [security-entry-procedures.service.ts:127]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses a draft without the capability and reads for a stranger"
+   },
+   {
+    "id": "Q08",
+    "guard": "reader check removed [security-entry-procedures.service.ts:147]",
+    "file": "backend/src/security-ops/security-entry-procedures.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC2 refuses a draft without the capability and reads for a stranger"
+   },
+   {
+    "id": "Q09",
+    "guard": "cursor row unscoped [security-retention-policies.service.ts:129]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q10",
+    "guard": "cursor row unscoped [security-retention-policies.service.ts:163]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q11",
+    "guard": "list page unscoped [security-retention-policies.service.ts:133]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "Q12",
+    "guard": "list page unscoped [security-retention-policies.service.ts:167]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-018 retention policy lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "Q13",
+    "guard": "published-flag lookup unscoped [security-retention-policies.service.ts:140]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "survived",
+    "note": "redundant predicate: the draft ids come from a scoped page"
+   },
+   {
+    "id": "Q14",
+    "guard": "reader check removed [security-retention-policies.service.ts:122]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q15",
+    "guard": "reader check removed [security-retention-policies.service.ts:156]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q16",
+    "guard": "reader check removed [security-retention-policies.service.ts:180]",
+    "file": "backend/src/security-ops/security-retention-policies.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q17",
+    "guard": "publication-of-draft lookup unscoped [security-entry-procedure-publish.helper.ts:63]",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "survived",
+    "note": "redundant predicate: reached only after the draft was found in scope"
+   },
+   {
+    "id": "Q18",
+    "guard": "publication-of-draft lookup unscoped [security-entry-procedure-publish.helper.ts:84]",
+    "file": "backend/src/security-ops/security-entry-procedure-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-016/FR-017 visitor entry procedure lifecycle \u203a AC4 another school or tenant reads nothing and publishes nothing"
+   },
+   {
+    "id": "Q19",
+    "guard": "publication-of-draft lookup unscoped [security-retention-publish.helper.ts:80]",
+    "file": "backend/src/security-ops/security-retention-publish.helper.ts",
+    "result": "survived",
+    "note": "redundant predicate: reached only after the draft was found in scope"
+   },
+   {
+    "id": "Q20",
+    "guard": "reader check removed [redirect-allowlist-lifecycle.service.ts:130]",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a AC2 refuses the drafter and people no port names"
+   },
+   {
+    "id": "Q21",
+    "guard": "reader check removed [redirect-allowlist-lifecycle.service.ts:152]",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a AC2 refuses the drafter and people no port names"
+   },
+   {
+    "id": "Q22",
+    "guard": "reader check removed [redirect-allowlist-lifecycle.service.ts:171]",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist lifecycle \u203a AC2 refuses the drafter and people no port names"
+   },
+   {
+    "id": "Q23",
+    "guard": "reader check removed [security-profile-lifecycle.service.ts:127]",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses people no port names, for every operation"
+   },
+   {
+    "id": "Q24",
+    "guard": "reader check removed [security-profile-lifecycle.service.ts:150]",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses people no port names, for every operation"
+   },
+   {
+    "id": "Q25",
+    "guard": "reader check removed [security-profile-lifecycle.service.ts:170]",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a AC2 refuses people no port names, for every operation"
+   },
+   {
+    "id": "Q26",
+    "guard": "cursor row not surface-bound [redirect-allowlist-lifecycle.service.ts:136]",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q27",
+    "guard": "cursor row not surface-bound [redirect-allowlist-lifecycle.service.ts:158]",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q28",
+    "guard": "list not surface-bound [redirect-allowlist-lifecycle.service.ts:140]",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q29",
+    "guard": "list not surface-bound [redirect-allowlist-lifecycle.service.ts:162]",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q30",
+    "guard": "cursor row not profile-bound [security-profile-lifecycle.service.ts:134]",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q31",
+    "guard": "cursor row not profile-bound [security-profile-lifecycle.service.ts:157]",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q32",
+    "guard": "list not profile-bound [security-profile-lifecycle.service.ts:138]",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q33",
+    "guard": "list not profile-bound [security-profile-lifecycle.service.ts:161]",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.service.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q34",
+    "guard": "latest version not surface-bound [redirect-allowlist-publish.helper.ts:67]",
+    "file": "backend/src/common/security-content/redirect-allowlist-publish.helper.ts",
+    "result": "survived"
+   },
+   {
+    "id": "Q35",
+    "guard": "published draft not surface-bound [redirect-allowlist-published.service.ts:27]",
+    "file": "backend/src/common/security-content/redirect-allowlist-published.service.ts",
+    "result": "survived",
+    "note": "redundant predicate: draft ids are unique and the foreign key binds the surface"
+   },
+   {
+    "id": "G1",
+    "guard": "SupabaseGuard removed from security-entry-procedures.controller.ts",
+    "file": "backend/src/security-ops/security-entry-procedures.controller.ts",
+    "result": "killed",
+    "failing_test": "feature 33 governed school records over HTTP \u203a AC2/AC5 /security-ops/entry-procedures drafts, publishes by another person and reads in force"
+   },
+   {
+    "id": "G2",
+    "guard": "SupabaseGuard removed from security-retention-policies.controller.ts",
+    "file": "backend/src/security-ops/security-retention-policies.controller.ts",
+    "result": "killed",
+    "failing_test": "feature 33 governed school records over HTTP \u203a AC2/AC5 /security-ops/retention-policies drafts, publishes by another person and reads in force"
+   },
+   {
+    "id": "G3",
+    "guard": "SupabaseGuard removed from redirect-allowlist-lifecycle.controller.ts",
+    "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-020 redirect allowlist routes \u203a drafts, is approved by another operator and reads it in force"
+   },
+   {
+    "id": "G4",
+    "guard": "SupabaseGuard removed from security-profile-lifecycle.controller.ts",
+    "file": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile routes \u203a drafts, is approved by another operator and lists the version"
+   },
+   {
+    "id": "D1",
+    "guard": "blank reason accepted (school)",
+    "file": "backend/src/security-ops/dto/security-governance.dto.ts",
+    "result": "killed",
+    "failing_test": "feature 33 governed school records over HTTP \u203a AC5 /security-ops/entry-procedures refuses malformed input 2"
+   },
+   {
+    "id": "D2",
+    "guard": "retention period below 1 accepted by DTO",
+    "file": "backend/src/security-ops/dto/security-governance.dto.ts",
+    "result": "killed",
+    "failing_test": "feature 33 governed school records over HTTP \u203a AC5 /security-ops/retention-policies refuses malformed input 5"
+   },
+   {
+    "id": "D3",
+    "guard": "page limit uncapped in school DTO",
+    "file": "backend/src/security-ops/dto/security-governance.dto.ts",
+    "result": "killed",
+    "failing_test": "feature 33 governed school records over HTTP \u203a AC5 refuses the query /security-ops/entry-procedures/drafts?limit=101"
+   },
+   {
+    "id": "P02v",
+    "guard": "publish-time re-parse refusal neutralised (type-valid form)",
+    "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+    "result": "killed",
+    "failing_test": "feature 33 FR-019 security profile version lifecycle \u203a refuses to approve a stored draft that no longer parses"
+   },
+   {
+    "id": "S11",
+    "guard": "retention publication same-scope draft FK dropped",
+    "file": "supabase/migrations/20261223002001_security_retention_policy_lifecycle.sql",
+    "result": "survived"
+   },
+   {
+    "id": "S12",
+    "guard": "redirect publication draft FK weakened (drafter can be forged)",
+    "file": "supabase/migrations/20261223002003_redirect_allowlist_version_lifecycle.sql",
+    "result": "killed",
+    "failing_test": "feature 33 governed records on the whole migration chain \u203a refuses a publisher who is the drafter in the database too"
+   }
+  ]
+ },
+ "doubts": [
+  {
+   "doubt": "TRUNCATE can empty the three tables with no TRUNCATE trigger",
+   "tested_by": "PGlite plain and CASCADE",
+   "result": "refused both ways"
+  },
+  {
+   "doubt": "The DELETE cascade exemption is wider than cascades",
+   "tested_by": "PGlite trigger probe",
+   "result": "confirmed (F10)"
+  },
+  {
+   "doubt": "A row can be in force without a publication",
+   "tested_by": "PGlite direct INSERT",
+   "result": "accepted on all three older tables; convention only"
+  },
+  {
+   "doubt": "A failed read of the published list falls back to the legacy list",
+   "tested_by": "tsx probe with a throwing delegate",
+   "result": "refused, 0 legacy reads; consequence: the migration must be applied before the code, or every portal return target fails"
+  },
+  {
+   "doubt": "The live reader could silently lose the published provider",
+   "tested_by": "mutant R04",
+   "result": "killed by \"the reader module gives the service its published versions\""
+  },
+  {
+   "doubt": "A lagging instance clock ignores a fresh publication",
+   "tested_by": "publication stamped 50 ms ahead",
+   "result": "legacy rows apply until the clock passes; small window, informational"
+  },
+  {
+   "doubt": "One school publishes another school draft",
+   "tested_by": "PGlite, real service",
+   "result": "SECURITY.RECORD.NOT_FOUND"
+  },
+  {
+   "doubt": "Two drafts on one base both publish; a named drafter publishes own draft",
+   "tested_by": "PGlite, real service",
+   "result": "STALE; SELF_APPROVAL"
+  },
+  {
+   "doubt": "Intent id reuse across schools",
+   "tested_by": "PGlite and in-memory database",
+   "result": "refused; publication code is STALE (F13), draft code is IDEMPOTENCY_KEY_REUSED"
+  },
+  {
+   "doubt": "An out-of-range JSON number enters a profile",
+   "tested_by": "draft with max 1e999",
+   "result": "refused SECURITY.VERSION.INVALID at publication"
+  },
+  {
+   "doubt": "A port that throws or answers a non-boolean",
+   "tested_by": "tsx probe",
+   "result": "throws: refused; non-boolean: admitted (F7)"
+  },
+  {
+   "doubt": "Retention shortening reaches old records",
+   "tested_by": "PGlite, real services",
+   "result": "confirmed (F2)"
+  },
+  {
+   "doubt": "Changed lines are uncovered (builder ran no base comparison)",
+   "tested_by": "same jest selector on base and head with the four dirs, coverage over the three modules",
+   "result": "statements 98.1% -> 98.6% (3253/3316 -> 4031/4088), branches 92.04% -> 91.03%, functions 98.04% -> 98.47%, lines 98.39% -> 98.81%; 26 changed product files: 798 statements and 160 functions, 0 uncovered"
+  },
+  {
+   "doubt": "The new append-only triggers break an existing writer of the two older tables",
+   "tested_by": "git grep for update, upsert, delete and raw SQL",
+   "result": "no writer found; rows can no longer be corrected in place, by design"
+  },
+  {
+   "doubt": "The builder out-of-lane reds are really caused by the branch",
+   "tested_by": "same commands on base 6224309197 and head",
+   "result": "check-migration-rls, check-domain-persistence-contract, generate-operation-catalogue --check and the identity-platform preflight proof pass on base and fail on head"
+  },
+  {
+   "doubt": "The new routes break a census or a redirect consumer",
+   "tested_by": "consumer and census specs on head",
+   "result": "all pass"
+  },
+  {
+   "doubt": "A sign-in guard or DTO validator on the new routes is untested",
+   "tested_by": "mutants G1-G4, D1-D3",
+   "result": "all killed"
+  },
+  {
+   "doubt": "The new routes are reachable once merged",
+   "tested_by": "git grep in app.module.ts",
+   "result": "the three modules are not registered; the only live changes are the redirect reader and the two new triggers"
+  }
+ ],
+ "commands": [
+  {
+   "command": "node <scratch>/db3.mjs: UPDATE, DELETE, TRUNCATE, TRUNCATE CASCADE on 11 tables over the whole migration chain",
+   "last_line": "files 739 failures 0; all 44 statements REFUSED"
+  },
+  {
+   "command": "CI=true pnpm install --frozen-lockfile --prefer-offline",
+   "last_line": "Done in 1m 16.9s"
+  },
+  {
+   "command": "jest, each of the 9 new spec files on its own",
+   "last_line": "all passed: 5, 12, 18, 12, 20, 11, 11, 17, 8 tests"
+  },
+  {
+   "command": "jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts",
+   "last_line": "Tests: 25 passed, 25 total"
+  },
+  {
+   "command": "jest -c jest.repo-contract.config.js (all)",
+   "last_line": "Tests: 1 failed, 540 passed, 541 total (INHERITED: release-authority/boot-baseline-v2.repo-contract.test.ts:677 \"owner show produces exact baseline...\" fails the same way on base 6224309197: 1 failed, 31 passed; neither the test nor its script is in the diff)"
+  },
+  {
+   "command": "jest src/onboarding | src/auth/signup-intents | src/communication/email/system-email | src/queues",
+   "last_line": "365, 29, 319, 625 passed"
+  },
+  {
+   "command": "jest src/release-catalogue | release-operation-disabled census | src/common/validation | separation-of-duty census | app.module.spec",
+   "last_line": "444, 6, 356, 6, 19 passed"
+  },
+  {
+   "command": "coverage run, head / base",
+   "last_line": "Tests: 1743 passed / 1604 passed"
+  },
+  {
+   "command": "node scripts/check-migration-rls.mjs",
+   "last_line": "FAIL: 4 new unclassified-no-tenant-id tables (green on base; out of builder lane)"
+  },
+  {
+   "command": "node scripts/check-domain-persistence-contract.mjs",
+   "last_line": "exit 1: NEW FR-008 (profile drafts parameters) and FR-014 (4 tables) (green on base; out of lane)"
+  },
+  {
+   "command": "node scripts/generate-operation-catalogue.mjs --check",
+   "last_line": "STALE (green on base; out of lane)"
+  },
+  {
+   "command": "node --test supabase/migrations/tests/preflight_g3_4_{identity_platform,academic,finance}.test.mjs",
+   "last_line": "each fail 1: unclassified redirect_allowlist_version_drafts (identity_platform: pass 214, fail 0 on base; other two not run on base)"
+  },
+  {
+   "command": "node scripts/check-release-catalogue.mjs",
+   "last_line": "unmapped_new=0"
+  },
+  {
+   "command": "node scripts/check-tenancy-invariants.mjs",
+   "last_line": "114 current / 114 recorded identities"
+  },
+  {
+   "command": "node scripts/security-inventories.mjs --check",
+   "last_line": "security inventories: current"
+  },
+  {
+   "command": "node scripts/check-spec-traceability.mjs",
+   "last_line": "PASS"
+  },
+  {
+   "command": "node scripts/check-backend-jest-mount-scope.mjs",
+   "last_line": "PASS"
+  },
+  {
+   "command": "node scripts/check-migration-order.mjs",
+   "last_line": "exit 2: cannot resolve base origin/dev or dev (not evidence either way)"
+  },
+  {
+   "command": "eslint on the changed backend files",
+   "last_line": "exit 0"
+  }
+ ],
+ "could_not_check": [
+  "Docker and scripts/run-r124-finance-postgres-regression.sh (the builder ran it in Docker against its own brief; not repeated)",
+  "Real PostgreSQL concurrency: PGlite has one connection, so two publications racing was judged from the unique keys only",
+  "Staging, devices, real platform or school port bindings (none exist)",
+  "Whole-backend tsc (brief: none) and whole-backend coverage",
+  "scripts/check-openapi-freshness.mjs (the modules are unregistered, so routes are absent from the export)",
+  "Migration order against dev (no dev ref in this checkout)",
+  "mem-guard.py, the RAG index and Mac paths (not available in the cloud)"
+ ],
+ "notes": [
+  "The builder report has no behaviour_changes key, though the brief mentions one. Observed changes: the redirect reader now reads publications; rows of security_entry_procedures and security_retention_policies now refuse UPDATE and DELETE.",
+  "Verifier incident: stopping a mutation run left one mutant in security-entry-procedures.service.ts (and a restarted run added a second in the same file). A repository hook refused git restore, so both lines were put back by editing them; git status was empty and the file blob equals HEAD before the run was repeated. All mutant results listed come from completed runs.",
+  "Nothing was admitted, enabled or activated. No product file, test or check is changed on this branch."
+ ]
+}

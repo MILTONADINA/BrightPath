@@ -4,6 +4,9 @@ J007 repairs the route/call census before anyone dispatches a build from it. It
 changes no product behaviour: a school can do nothing new when it is finished.
 Rule applied: INV-VERIFY-013 (fix the class, not the instance).
 
+`inputs.json` (12-21 path digests, read only by `verify.py`) is not carried, so
+`verify.py` cannot start; the original is in commit `419ee941f4`.
+
 The files dated 12-21 in this folder are history. Their line numbers and
 statuses describe an older tree: **do not dispatch from them**. Dispatch from
 `census.py`, which reads the tree it runs on.

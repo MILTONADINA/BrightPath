@@ -27,6 +27,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import SubjectVersionsPage from './SubjectVersionsPage';
+import { queryClient as appQueryClient } from '@/lib/queryClient';
 import { OFFLINE_NOTICE } from './LocalePolicyScreenState';
 
 const envelope = <T,>(data: T) => ({ data: { success: true, data } });
@@ -224,6 +225,119 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
     expect(await screen.findByText(/Subject archived\./)).toBeInTheDocument();
     const [first, second] = mockPost.mock.calls;
     expect(second).toEqual(first);
+  });
+
+  /** The application's own query defaults (a 5 minute stale time). */
+  function renderAsTheApp() {
+    const client = new QueryClient({ defaultOptions: appQueryClient.getDefaultOptions() });
+    return render(
+      <QueryClientProvider client={client}>
+        <SubjectVersionsPage />
+      </QueryClientProvider>,
+    );
+  }
+  const IN_FORCE_URL = '/academic/subject-versions/in-force';
+  const page = (data: (typeof SUBJECT)[]) => ({ data, meta: { nextCursor: null, complete: true } });
+  const inForceAnswer = (data: (typeof SUBJECT)[]) =>
+    envelope({ on_date: '2027-02-01', pagination: 'LIVE_KEYSET', ...page(data) });
+  /** The list answers one subject; the in-force read answers as given. */
+  function inForceReads(inForce: () => Promise<unknown>) {
+    reads([SUBJECT]);
+    const others = mockGet.getMockImplementation() as (url: string) => Promise<unknown>;
+    mockGet.mockImplementation((url: string) => (url === IN_FORCE_URL ? inForce() : others(url)));
+  }
+  const noClaim = () => {
+    expect(screen.queryByText(IN_FORCE)).not.toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'Yes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'No' })).not.toBeInTheDocument();
+  };
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online within the stale time: nothing is current until a new read answers', async () => {
+    reads([SUBJECT]);
+    renderAsTheApp();
+    expect(await screen.findByRole('cell', { name: 'Yes' })).toBeInTheDocument();
+    goOffline();
+    let answer: (value: unknown) => void = () => undefined;
+    const late = new Promise((resolve) => (answer = resolve));
+    inForceReads(() => late);
+    goOnline();
+    expect(screen.getByText(STALE)).toBeInTheDocument();
+    noClaim();
+    await act(async () => answer(inForceAnswer([])));
+    expect(await screen.findByRole('cell', { name: 'No' })).toBeInTheDocument();
+    expect(screen.queryByText(STALE)).not.toBeInTheDocument();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online and the re-read fails: the rows stay labelled, with the cause and a retry', async () => {
+    reads([SUBJECT]);
+    renderAsTheApp();
+    expect(await screen.findByRole('cell', { name: 'Yes' })).toBeInTheDocument();
+    goOffline();
+    mockGet.mockRejectedValue(refusal(503, 'INTERNAL'));
+    goOnline();
+    expect(await screen.findByRole('button', { name: 'Reload the list' }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText(STALE)).toBeInTheDocument();
+    noClaim();
+  });
+
+  it('[INV-AUTHZ-321 INV-TRUTH-001] a slow in-force read shows a pending state and no answer', async () => {
+    inForceReads(() => new Promise(() => undefined));
+    renderScreen();
+    expect(await screen.findByRole('cell', { name: 'Checking…' })).toBeInTheDocument();
+    expect(screen.getByText('Checking which subjects are in force today…')).toBeInTheDocument();
+    noClaim();
+  });
+
+  it.each([
+    ['denied', 403, 'AUTH_FORBIDDEN', /You do not have permission/],
+    ['refused by the release', 404, 'RELEASE.OPERATION.DISABLED', /not available for your school yet/],
+    ['failing', 500, 'INTERNAL', /Something went wrong/],
+  ])('[INV-AUTHZ-321 INV-TRUTH-001] an in-force read that is %s names the cause, offers a retry and never says No', async (_name, status, code, cause) => {
+    const user = userEvent.setup();
+    let fails = true;
+    inForceReads(() => (fails ? Promise.reject(refusal(status, code)) : Promise.resolve(inForceAnswer([SUBJECT]))));
+    renderScreen();
+    expect(await screen.findByText(cause)).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Unknown' })).toBeInTheDocument();
+    noClaim();
+    fails = false;
+    await user.click(screen.getByRole('button', { name: 'Check in force again' }));
+    expect(await screen.findByRole('cell', { name: 'Yes' })).toBeInTheDocument();
+    expect(screen.queryByText(cause)).not.toBeInTheDocument();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a list refused after reconnect keeps none of the rows', async () => {
+    reads([SUBJECT]);
+    renderScreen();
+    expect(await screen.findByRole('cell', { name: 'MATH' })).toBeInTheDocument();
+    goOffline();
+    mockGet.mockRejectedValue(refusal(403, 'AUTH_FORBIDDEN'));
+    goOnline();
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'MATH' })).not.toBeInTheDocument());
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] offline, the history switch cannot replace the rows and lose an open draft', async () => {
+    reads([SUBJECT]);
+    renderScreen();
+    expect(await screen.findByRole('cell', { name: 'MATH' })).toBeInTheDocument();
+    goOffline();
+    expect(screen.getByLabelText('Show history')).toBeDisabled();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a create or an archive is indeterminate, never "not done"', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValue(refusal(502, 'INTERNAL'));
+    const first = renderScreen();
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: SAVE }));
+    expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
+    expect(screen.queryByText(/was not created/)).not.toBeInTheDocument();
+    first.unmount();
+    reads([SUBJECT]);
+    renderScreen();
+    await user.click(await screen.findByRole('button', { name: ARCHIVE }));
+    expect(await screen.findByText(ARCHIVE_UNCONFIRMED)).toBeInTheDocument();
+    expect(screen.queryByText(/was not archived/)).not.toBeInTheDocument();
   });
 
   it.each([

@@ -1,0 +1,303 @@
+{
+  "method": "Source reads plus repeatable static checks; held refers to the semantic claim, not just a regex hit.",
+  "checks": [
+    {
+      "list": "tables",
+      "id": "comm_dispatch_audiences",
+      "held": true,
+      "location": "backend/src/communication/outbox/comm-dispatch-capability.guard.ts:47",
+      "review": "If empty, every new dispatch audience lookup is refused before any dispatch effect; no audience reservation/creation API was found."
+    },
+    {
+      "list": "tables",
+      "id": "comm_dispatch_audience_members",
+      "held": true,
+      "location": "backend/src/communication/outbox/comm-dispatch-audience.helper.ts:56",
+      "review": "If empty, the selected audience resolves no member links and hence no recipients; no school member-materialisation writer was found."
+    },
+    {
+      "list": "tables",
+      "id": "comm_quiet_hours_policies",
+      "held": true,
+      "location": "backend/src/communication/cross-cutting/comm-quiet-hours.helper.ts:133",
+      "review": "If empty, evaluateQuietHours(null) suppresses with QUIET_HOURS_POLICY_NOT_SIGNED (:96-97), rather than choosing a default window."
+    },
+    {
+      "list": "tables",
+      "id": "research_capability_grants",
+      "held": true,
+      "location": "backend/src/university/university-research-capability.service.ts:32",
+      "review": "If empty, holdsCapability is false and requireCapability throws RESEARCH_AUTHORITY_MISSING (:66-69). The existing research_data_grants writer grants a different purpose and does not populate this authority store."
+    },
+    {
+      "list": "tables",
+      "id": "research_family_activations",
+      "held": true,
+      "location": "backend/src/university/university-research-authority.helper.ts:137",
+      "review": "If empty, loadActivatedFamilies returns []; authorityStatusView evaluates each action without an activated family; these are pending-authority actions, not enabled first-school operations."
+    },
+    {
+      "list": "tables",
+      "id": "examiner_rules",
+      "held": true,
+      "location": "backend/src/university/university-research-examiner.service.ts:98",
+      "review": "If empty, appointment passes a null rule into toExaminerRule/evaluateExaminerAppointment; cannot use a school-approved examiner policy. Exact refusal requires evaluator trace."
+    },
+    {
+      "list": "tables",
+      "id": "decision_vocabularies",
+      "held": true,
+      "location": "backend/src/university/university-research-decision.service.ts:109",
+      "review": "If empty, the school/programme vocabulary prerequisite is missing; issue refuses rather than issuing an unbound label (service contract :37-44)."
+    },
+    {
+      "list": "tables",
+      "id": "staff_research_qualifications",
+      "held": true,
+      "location": "backend/src/university/research-supervisor-facts.helper.ts:44",
+      "review": "If empty, the candidate has no evidenced qualifications in supervisionVerdict; eligibility evaluation receives an empty qualification list, not a seeded default."
+    },
+    {
+      "list": "tables",
+      "id": "supervisor_conflict_declarations",
+      "held": true,
+      "location": "backend/src/university/research-supervisor-facts.helper.ts:48",
+      "review": "If empty, no declared conflicts are supplied to the evaluator; this alone does not guarantee refusal. A missing declaration ceremony is not evidence of a safe policy."
+    },
+    {
+      "list": "tables",
+      "id": "research_panel_members",
+      "held": true,
+      "location": "backend/src/university/university-research-review.helper.ts:102",
+      "review": "If empty, findLivePanelRow returns null, so no panel membership can establish review authority. Existing project, data-purpose and capability grants are different records."
+    },
+    {
+      "list": "grants",
+      "id": "saas.catalog.manage",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts:70",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "saas.catalog.approve",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts:111",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "saas.trial.start",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:147",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "school.rename",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/school-rename.controller.ts:71",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "saas.suspend",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/entitlement-suspension.controller.ts:83",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "tenant.cancel",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts:77",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "tenant.lifecycle.read",
+      "held": true,
+      "location": "backend/src/platform/tenant-lifecycle/deletion-plan.controller.ts:98",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "school.move",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/school-move.controller.ts:77",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "staff.school.transfer",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/school-move.controller.ts:79",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "grants",
+      "id": "school.create",
+      "held": true,
+      "location": "backend/src/tenancy-lifecycle/school-create.controller.ts:73",
+      "review": "Controller assertion -> TenancyLifecycleAuthority -> live module binding -> RoleGrantTenancyLifecycleGrants; closed map lacks this capability and returns false."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "GET /api/v1/analytics/risk/scores",
+      "held": true,
+      "location": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "GET /api/v1/platform/feature-flags",
+      "held": true,
+      "location": "apps/portal/src/lib/featureFlags.ts:136",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "GET /api/v1/auth/impersonation/logs",
+      "held": false,
+      "location": "apps/portal/src/lib/api/sessions/extended.ts:68",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "GET /api/v1/auth/impersonation/stats",
+      "held": false,
+      "location": "apps/portal/src/lib/api/sessions/extended.ts:86",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "POST /api/v1/security/login-attempts",
+      "held": true,
+      "location": "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "GET /api/v1/grades/mean-scores",
+      "held": true,
+      "location": "apps/portal/src/lib/api/grades/reports.ts:157",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "POST /api/v1/grades/mean-scores/compute",
+      "held": true,
+      "location": "apps/portal/src/lib/api/grades/reports.ts:170",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "GET /api/v1/grades/list",
+      "held": true,
+      "location": "apps/portal/src/lib/api/grades/reports.ts:204",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "GET /api/v1/grades/transcripts/requests",
+      "held": true,
+      "location": "apps/portal/src/lib/api/grades/reports.ts:30",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "calls_without_handler",
+      "id": "POST /api/v1/grades/transcripts/requests",
+      "held": true,
+      "location": "apps/portal/src/lib/api/grades/reports.ts:57",
+      "review": "Opened current portal call; compared current static controller declarations plus compiled route and OpenAPI inventories. Static only: no HTTP request."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "TenantSubscriptionTermsController_activationChoices",
+      "held": false,
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "TenantSubscriptionTermsController_activate",
+      "held": false,
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:98",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "RoleGrantsController_issue",
+      "held": false,
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:34",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "RoleGrantsController_revoke",
+      "held": false,
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:35",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "RecoveryCeremonyController_completeSetup",
+      "held": false,
+      "location": "apps/portal/src/lib/web-session/invitation-setup-client.ts:42",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "AcademicStructureController_define",
+      "held": false,
+      "location": "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:69",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "AcademicStructureController_change",
+      "held": false,
+      "location": "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:80",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "EnrolmentCreateController_create",
+      "held": true,
+      "location": "backend/src/enrolment-create/enrolment-create.controller.ts:34",
+      "review": "No portal operation name or route substring found; controller implements POST enrolment-memberships."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "EnrolmentPolicyController_draft",
+      "held": false,
+      "location": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:74",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    },
+    {
+      "list": "handlers_without_screen",
+      "id": "EnrolmentPolicyController_publish",
+      "held": false,
+      "location": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:99",
+      "review": "Falsified: generated name absent, but a direct/path-based wrapper calls this binding. A source call does not itself prove UI reachability."
+    }
+  ],
+  "counts": {
+    "tables": {
+      "held": 10,
+      "of": 10
+    },
+    "grants": {
+      "held": 10,
+      "of": 10
+    },
+    "calls_without_handler": {
+      "held": 8,
+      "of": 10
+    },
+    "handlers_without_screen": {
+      "held": 1,
+      "of": 10
+    }
+  }
+}

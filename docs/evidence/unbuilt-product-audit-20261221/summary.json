@@ -1,0 +1,51 @@
+{
+  "models": 1303,
+  "tables_read_no_detected_writer": 131,
+  "capabilities": 899,
+  "confirmed_closed_map_misses": 23,
+  "list_A": 0,
+  "outside_list_A": 28,
+  "calls_missing_route_census": 10,
+  "raw_literal_missing_candidates": 20,
+  "enabled_zero_name_refs": 48,
+  "zero_name_with_wrapper_calls": 29,
+  "unresolved_calls": 34,
+  "confirmed_grant_path_misses": 28,
+  "reviewed_read_no_writer": 10,
+  "fresh_missing_handler_bindings": 32,
+  "reviewed_handlers_without_portal_call": 2,
+  "sample_check": {
+    "tables": {
+      "held": 10,
+      "of": 10
+    },
+    "grants": {
+      "held": 10,
+      "of": 10
+    },
+    "calls_without_handler": {
+      "held": 8,
+      "of": 10
+    },
+    "handlers_without_screen": {
+      "held": 1,
+      "of": 10
+    }
+  },
+  "jobs": 203,
+  "first_ten_job_titles": [
+    "Decide and reconcile the enabled enrolment store",
+    "Wire the single-learner enrolment membership action",
+    "Wire governed enrolment prerequisite authorization",
+    "Connect school academic policy draft and sign to the grade journey",
+    "Authorize commercial offer drafting and independent approval",
+    "Replace the portal grade-list route mismatch",
+    "Repair stale route/call census evidence before dispatching speculative builds",
+    "Resolve deferred mean-score and transcript-request product scope",
+    "Create purpose-bound communication audiences and members",
+    "Add signed school quiet-hours policy authoring"
+  ],
+  "verdict": "PARTIAL",
+  "calls_without_handler_reviewed": 8,
+  "handlers_without_screen_reviewed": 2
+}

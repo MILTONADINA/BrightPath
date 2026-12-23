@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:4511a3301e7fdce758e96ecf63ec44968b7dc6928546803c718efc0a210b96c1",
+  "count": 3339,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15262,6 +15262,20 @@
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/commercial-policies/:family/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/commercial-policies/:family/drafts",
+      "owning_module": "commercial-policies",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/coverage/census",
       "surface": "backend-http",
       "method": "GET",
@@ -16011,6 +16025,30 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-admin.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/practice/school-standing",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/practice/school-standing",
+      "owning_module": "school-standing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-standing/school-standing.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/practice/signup/resume",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/practice/signup/resume",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/pricing-rules",
@@ -27994,6 +28032,39 @@
       "source": "backend/src/auth/roles-permissions.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/auth/self-signup/confirm",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/auth/self-signup/confirm",
+      "owning_module": "auth",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/auth/self-signup/signup.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/auth/self-signup/register",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/auth/self-signup/register",
+      "owning_module": "auth",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/auth/self-signup/signup.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/auth/self-signup/resend",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/auth/self-signup/resend",
+      "owning_module": "auth",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/auth/self-signup/signup.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/auth/session/login",
       "surface": "backend-http",
       "method": "POST",
@@ -38004,6 +38075,48 @@
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/platform/commercial-policies/:family/drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/commercial-policies/:family/drafts/:draftId/publication",
+      "owning_module": "commercial-policies",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/commercial-policies/cancellation/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/commercial-policies/cancellation/drafts",
+      "owning_module": "commercial-policies",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/commercial-policies/subscription/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/commercial-policies/subscription/drafts",
+      "owning_module": "commercial-policies",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/platform/hod-audit/assign",
       "surface": "backend-http",
       "method": "POST",
@@ -38575,6 +38688,50 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/bootstrap",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/bootstrap",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/confirm",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/confirm",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/register",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/register",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/practice/signup/school",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/practice/signup/school",
+      "owning_module": "signup-integration",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/signup-integration/signup-person-bff.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/preprimary/students/:studentId/daily-report",

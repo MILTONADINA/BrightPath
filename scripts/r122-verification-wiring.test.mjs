@@ -689,6 +689,47 @@ test('the ledger headroom PostgreSQL proof is floored by its owning runner on th
   assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
 });
 
+test('the settlement custody-holder PostgreSQL proof is floored by gate 17 on its own owned database (INV-MONEY-371)', () => {
+  assert.match(financePostgresRunner, /SETTLEMENT_CUSTODY_POSTGRES_DATABASE="bp_job_sec119_proof"/);
+  assert.match(
+    financePostgresRunner,
+    /SETTLEMENT_CUSTODY_JEST_TEST_FILE="src\/finance-adjustments\/finance-settlement-custody-holder\.postgres\.integration\.spec\.ts"/
+  );
+  assert.match(financePostgresRunner, /SETTLEMENT_CUSTODY_JEST_TEST_FLOOR=19\b/);
+  assert.match(financePostgresRunner, /"backend\/\$SETTLEMENT_CUSTODY_JEST_TEST_FILE"/);
+  assert.match(
+    financePostgresRunner,
+    /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$SETTLEMENT_CUSTODY_POSTGRES_DATABASE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /SEC119_POSTGRES_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL" \\\n\s+DATABASE_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL" \\\n\s+DIRECT_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /^ {4}--runTestsByPath "\$SETTLEMENT_CUSTODY_JEST_TEST_FILE" \\$/m
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\s*\n\s*"settlement custody-holder PostgreSQL proof \(INV-MONEY-371\)"/
+  );
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(proof, /SEC-119 PostgreSQL harness admission/);
+  assert.doesNotMatch(proof, /(?:test|describe|it)\.(?:skip|only|todo)|SKIP:/);
+  const clause = invariantSpec.match(/### INV-MONEY-371 [\s\S]*?(?=\n### )/)?.[0] ?? '';
+  const enforcedBy = clause.slice(clause.indexOf('**Enforced by:**'));
+  assert.match(enforcedBy, /finance-settlement-custody-holder\.postgres\.integration\.spec\.ts/);
+  assert.match(enforcedBy, /unit admission test/);
+  assert.match(enforcedBy, /gate `\[17\]`/);
+  assert.match(enforcedBy, /run-r124-finance-postgres-regression\.sh/);
+});
+
 test('SEC-102 attendance audit-chain contention runs in gate 17 with whole-chain PostgreSQL and mandatory floors', () => {
   const runner = readFileSync(new URL('./run-pg-effect-fences.mjs', import.meta.url), 'utf8');
   const proof = readFileSync(

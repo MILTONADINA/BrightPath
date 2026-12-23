@@ -9,7 +9,7 @@
  * TypeScript so comments/examples are not findings, and treats the receiver's
  * local name as irrelevant (an injected/wrapped client is still a bypass).
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -430,4 +430,16 @@ function main() {
   );
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+// INV-SEC-127: compare resolved paths. Node resolves symbolic links for
+// import.meta.url but not for argv[1], and a skipped main() exits 0.
+function startedAsMainModule() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (startedAsMainModule()) main();

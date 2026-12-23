@@ -1,0 +1,139 @@
+{
+  "out_of_lane": "OUT-OF-LANE: backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts (bind the adapter, only after the two preconditions in for_the_wiring_owner); deletion-plan.ports.ts:60 (stale comment); deletion-plan.service.ts and deletion-plan-execution.helper.ts (hold placed between the read and the store effect); features/feature-36-tenancy-lifecycle.md:96 (spec sentence)",
+  "verdict": "DONE",
+  "branch": "feature/cloud-deletion-plan-legal-holds-20261222",
+  "base": "584e3b74eefdd79a48bc0a1cd145d690c1239d0a",
+  "head": "513052d1b49663251b8babe7e722343178b1b6cf (last code commit; this report is the commit after it)",
+  "read_first": "DO NOT BIND THE ADAPTER YET. On this base nothing writes privacy_legal_holds (the only production reference is the reader locale-policy-erasure.helper.ts:117), and the adapter does not read the hold tables of other modules. Bound today, a plan would say holds_status 'known' with no hold for a tenant that has one elsewhere. Nothing can be purged today anyway: no counsel retention row, execution not admitted, store executor unconfigured.",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-019, features/feature-36-tenancy-lifecycle.md:96",
+      "test": "deletion-holds.FR-019.spec.ts :: AC1 every item is retain_legal_hold citing the hold row id; AC1 several holds give one tenant-wide reading citing the oldest; repo-contract :: AC1 (database)",
+      "red": "stub with today's answer: Expected: \"known\" Received: \"unknown\"; mutation 'newest hold cited': 1 failed (unit) and 1 failed (database)",
+      "green": "Tests: 14 passed, 14 total; repo-contract Tests: 3 passed, 3 total",
+      "code": "backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts:26-43"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-019; in-force rule of locale-policy-erasure.helper.ts:117-127",
+      "test": "deletion-holds.FR-019.spec.ts :: AC2 a hold released | expired | expiring exactly now | of another tenant holds nothing; AC2 a hold expiring later is still in force; repo-contract :: AC2 (database)",
+      "red": "stub: Expected - 2 / Received + 1 (status unknown instead of known with no hold). Each predicate removed: tenant_id 'a hold of another tenant holds nothing' 1 failed; released_at 'a hold released holds nothing' 1 failed; expiry OR 'a hold expired holds nothing' 2 failed; open-ended arm 5 failed; future-expiry arm 2 failed; gt to gte 'expiring exactly now' 1 failed. The database test also fails for the first five.",
+      "green": "Tests: 14 passed, 14 total; repo-contract Tests: 3 passed, 3 total",
+      "code": "privacy-register-legal-holds.ts:30-34"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-019; INV-TRUTH-001",
+      "test": "deletion-holds.FR-019.spec.ts :: AC3 the plan records holds unknown and plans no purge; AC3 a read that fails at execution stops every store effect; repo-contract :: AC3 (database)",
+      "red": "stub: Expected number of calls: >= 1, Received number of calls: 0. Mutations: failed read answers known and empty: 2 failed (unit), 1 failed (database); failed read throws: 3 failed (unit), 1 failed (database)",
+      "green": "Tests: 14 passed, 14 total; repo-contract Tests: 3 passed, 3 total",
+      "code": "privacy-register-legal-holds.ts:42-46"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-019",
+      "test": "deletion-holds.FR-019.spec.ts :: AC4 execution re-reads the register and purges nothing; AC4 a hold placed between passes stops the retry of a failed store",
+      "red": "stub: Expected: > 0 Received: 0; Expected: 2 Received: 0. Mutation, service does not re-read at deletion-plan.service.ts:134: Tests: 3 failed, 11 passed (restored byte for byte)",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "deletion-plan.service.ts:134 (unchanged) with the adapter"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-019, FR-020",
+      "test": "deletion-holds.FR-019.spec.ts :: AC5 with a clear register and no counsel row nothing is purged and execution is not admitted; AC5 ground, authority and subject are not read, planned, audited or logged",
+      "red": "stub: Expected: \"known\" Received: \"unknown\"; Expected: {\"id\": true} Received: undefined. Mutations 'whole row read' and 'error is logged': 1 failed each",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "privacy-register-legal-holds.ts:37,43-45"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-019",
+      "test": "deletion-holds.wiring.spec.ts :: AC6 the deletion-plan service resolves with DELETION_LEGAL_HOLDS bound to the adapter",
+      "red": "with the real module's UnknownLegalHolds binding (override removed): Expected: \"known\" Received: \"unknown\", Tests: 1 failed, 1 total",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:59 (not edited)"
+    }
+  ],
+  "execution_rereads_holds": {
+    "answer": "Yes. execute() reads again at deletion-plan.service.ts:134; deletion-plan-write.helper.ts:107 calls applyCurrentHolds (deletion-plan-execution.helper.ts:38-66), which moves every unpurged purge item to held. A hold placed after planning and before that read stops the purge.",
+    "gap": "A hold placed after the read at :134 and before the store effect does not stop it. Reading order: :134 read, :135-140 lock released after marking executing, :141-145 runStoreEffects, deletion-plan-execution.helper.ts:77 executor.apply. Temporary probe (not committed): PROBE effects=2 holds_in_register=1 outcomes=purged,purged state=completed. Not reachable in a release today (execution not admitted, executor unconfigured).",
+    "change_needed": "In deletion-plan* files (held by another job): pass a hold reader into runStoreEffects and check holdFor(await read(), dataClass, store) before each executor.apply at deletion-plan-execution.helper.ts:77, recording 'held'. That narrows the window to one effect. Closing it needs a lock or fence that the hold writer also takes."
+  },
+  "changed_assertions": [],
+  "tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/platform/tenant-lifecycle/legal-holds --maxWorkers=2",
+      "last_line": "Tests: 14 passed, 14 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/tenant-lifecycle/legal-holds --maxWorkers=2",
+      "last_line": "Tests: 3 passed, 3 total"
+    },
+    {
+      "command": "npx jest src/platform --coverage (brief's command plus --collectCoverageFrom='!**/*.test.ts')",
+      "last_line": "Test Suites: 82 passed; Tests: 754 passed; Statements 97.42% (3031/3111). Base: 80 suites, 740 tests, 96.8% (3000/3099)"
+    },
+    {
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false (NODE_OPTIONS=--max-old-space-size=8192)",
+      "last_line": "tsc exit 0"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/platform/tenant-lifecycle/legal-holds --max-warnings=0",
+      "last_line": "eslint exit 0 (first run: 4 errors in the test helper, fixed)"
+    }
+  ],
+  "coverage": {
+    "new_source": "privacy-register-legal-holds.ts: statements 12/12, functions 2/2, branches 5/6; the one branch is emitted constructor metadata. Uncovered changed lines: none.",
+    "brief_command_as_written": "Statements 95.82% with the change against 96.8% on base. Cause: the command does not exclude *.test.ts, so deletion-holds.repo-contract.test.ts (52 statements, not run by that config) was counted as source. backend/package.json collectCoverageFrom excludes *.test.ts. Base was measured by moving the new folder aside, which is the base tree (the change only adds files)."
+  },
+  "tenancy": "selftest OK: 38 probe and ratchet cases hold; tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned",
+  "other_checks": [
+    "security-inventories --check: security inventories: current",
+    "check-backend-jest-mount-scope: PASS: 7074 backend jest specs read only inside backend/",
+    "generate-operation-catalogue --check: count=3326, no stale report",
+    "check-spec-traceability: PASS (no spec file changed)",
+    "semgrep ratchet: SKIP, semgrep not installed"
+  ],
+  "reds_left": [],
+  "for_the_wiring_owner": {
+    "do_not_bind_until": [
+      "a production writer of privacy_legal_holds is on the assembled head (the input report puts one on feature/nb-locale-settings-20261222; not verified here)",
+      "the owner has decided about the hold tables the adapter does not read (picks_for_the_owner 2)"
+    ],
+    "binding": {
+      "file": "backend/src/platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts",
+      "add_import": "import { PrivacyRegisterLegalHolds } from './legal-holds/privacy-register-legal-holds';",
+      "replace_line_59_with": "    { provide: DELETION_LEGAL_HOLDS, useClass: PrivacyRegisterLegalHolds },",
+      "also": "drop UnknownLegalHolds from the import at line 31 (unused after the change) and 'holds unknown' from the comment at line 38"
+    },
+    "stale_comment": "deletion-plan.ports.ts:60 says no hold register exists",
+    "spec_sentence_for_feature_36_line_96": "A privacy legal hold in force anywhere in the tenant holds every item; a register that cannot be read holds every item.",
+    "gate_84": "3 new repo-contract tests in deletion-holds.repo-contract.test.ts; the floor at scripts/ci-local-gates.sh:2817 (439) is a minimum and may be raised"
+  },
+  "picks_for_the_owner": [
+    "1. For counsel: a privacy_legal_holds row names a person and has no data class or store, so any hold in force in any school of the tenant holds everything in the tenant.",
+    "2. Hold records this adapter does not read: conduct_legal_holds (schema.prisma:16247), counseling_safeguarding_holds (:2509), comm_evidence_holds (:1888), lms_discussion_holds (:25408), and the legal_hold flag on security_incidents (:8722), file_objects (:19573) and evidence_holds (:19723). Recommended: a composite reading that covers them before this adapter is bound.",
+    "3. A register read that fails during execution marks the unpurged items held for good; they need a new dry run. The plan's holds_status stays 'known' from the dry run while its items cite HOLDS_UNKNOWN (deletion-plan-write.helper.ts:108-111 does not update it)."
+  ],
+  "owner_must_add": [],
+  "rows_not_built": [],
+  "commits": [
+    "503a138f feat(tenant-lifecycle): read the privacy legal-hold register for deletion plans (FR-019)",
+    "513052d1 test(tenant-lifecycle): prove the legal-hold adapter in the lifecycle module and on the migration chain",
+    "the commit that carries this report"
+  ],
+  "not_done": [
+    "Module binding (another job holds the module file)",
+    "Closing the read-to-effect window (needs deletion-plan* files)",
+    "Real-PostgreSQL merge path and Docker (not done in the cloud); the query was proven on PGlite with the full migration chain",
+    "Semgrep ratchet (semgrep not installed)",
+    "Whole-backend jest, the full gate [84] repo-contract run and ci-local-gates.sh (not run)",
+    "Independent read-only verifier, required by the brief before any join"
+  ],
+  "LESSONS": [
+    "anomaly: the 'newest hold cited' mutant survived | instance fix: the fake register honours the sort direction | tool cause: deletion-holds-db.spec-helper.ts ignored 'desc' | class check: AC1 oldest-hold test, unit and database | proof: SURVIVED then KILLED",
+    "anomaly: module coverage appeared to drop | instance fix: reran both sides excluding *.test.ts | tool cause: the brief template's coverage command ('Coverage for the touched module') omits that exclusion | class check: not in this lane, add the exclusion to the template | proof: 95.82% with the test file counted, 97.42% without",
+    "anomaly: database test setup refused, 23514 'non-group organization must have exactly one school profile' | instance fix: group-root organization, the query does not depend on the type | tool cause: none | class check: the schema constraint itself | proof: 3 setup errors, then 3 assertion reds, then 3 passed"
+  ]
+}

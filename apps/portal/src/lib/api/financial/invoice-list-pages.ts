@@ -2,13 +2,10 @@ import { backendApi } from '../backend-api-client';
 import {
   assertWithinMaterializationLimit,
   unwrapPage,
-  type PageMeta,
 } from '../pagination';
 import { mapInvoiceRows, type MappedInvoiceWireRow, type RawInvoiceWireRow } from './invoice-row-mapper';
-import {
-  hasValidInteractivePageMeta,
-  interactivePageProgresses,
-} from './interactive-page-validation';
+import { interactivePageProgresses } from './interactive-page-validation';
+import { decodeInvoicePageMeta, type InvoicePageMeta } from './invoice-page-meta';
 import { exactMoneyMinorUnits } from '@/lib/exact-money';
 import { normalizeCurrencyCode } from '@/lib/fee-currency';
 import {
@@ -178,16 +175,12 @@ function isValidInvoicePageRow(value: unknown): boolean {
 
 export interface InvoicePage {
   data: MappedInvoiceWireRow[];
-  meta: Required<Pick<PageMeta, 'hasMore' | 'nextCursor' | 'total' | 'limit'>> & {
-    generation: string;
-  };
+  meta: InvoicePageMeta;
 }
 
 interface RawInvoicePage {
   data: RawInvoiceWireRow[];
-  meta: Required<Pick<PageMeta, 'hasMore' | 'nextCursor' | 'total' | 'limit'>> & {
-    generation: string;
-  };
+  meta: InvoicePageMeta;
 }
 
 async function fetchValidatedInvoiceWirePage(
@@ -198,13 +191,16 @@ async function fetchValidatedInvoiceWirePage(
       params: { ...params, limit: params.limit ?? COMPLETE_LIST_PAGE_SIZE },
     }),
   );
+  const meta = decodeInvoicePageMeta(page.meta);
   if (
     !Array.isArray(page.data) ||
-    !hasValidInteractivePageMeta(page.meta, { requireGeneration: true }) ||
-    !interactivePageProgresses(page.data, page.meta as { hasMore: boolean }) ||
-    page.data.length > page.meta.limit ||
-    page.data.length > page.meta.total ||
-    (!params.after && !firstPageMatchesMeta(page.data, page.meta)) ||
+    !meta ||
+    !interactivePageProgresses(page.data, meta) ||
+    page.data.length > meta.limit ||
+    (meta.total !== undefined && (
+      page.data.length > meta.total ||
+      (!params.after && !firstPageMatchesMeta(page.data, { ...meta, total: meta.total }))
+    )) ||
     !hasUniqueWireIds(page.data) ||
     !page.data.every(isValidInvoicePageRow)
   ) {
@@ -212,13 +208,7 @@ async function fetchValidatedInvoiceWirePage(
   }
   return {
     data: page.data,
-    meta: {
-      hasMore: page.meta.hasMore,
-      nextCursor: page.meta.nextCursor,
-      total: page.meta.total,
-      limit: page.meta.limit,
-      generation: page.meta.generation as string,
-    },
+    meta,
   };
 }
 
@@ -232,7 +222,7 @@ export async function fetchInvoicePage(
     meta: {
       hasMore: page.meta.hasMore,
       nextCursor: page.meta.nextCursor ?? null,
-      total: page.meta.total,
+      ...(page.meta.total === undefined ? {} : { total: page.meta.total }),
       limit: page.meta.limit,
       generation: page.meta.generation,
     },
@@ -255,18 +245,18 @@ export async function fetchInvoiceRows(
   const rows: RawInvoiceWireRow[] = [];
   const seen = new Set<string>();
   let after: string | undefined;
-  let expectedTotal: number | undefined;
   let expectedGeneration: string | undefined;
+  let firstMeta: InvoicePageMeta | undefined;
   while (true) {
     const page = await fetchValidatedInvoiceWirePage({
       ...params,
       limit: COMPLETE_LIST_PAGE_SIZE,
       after,
     });
-    expectedTotal ??= page.meta.total;
+    firstMeta ??= page.meta;
     expectedGeneration ??= page.meta.generation;
     if (
-      page.meta.total !== expectedTotal ||
+      page.meta.total !== firstMeta.total ||
       page.meta.generation !== expectedGeneration
     ) {
       throw new Error('Invoice pagination snapshot changed between pages');
@@ -280,7 +270,7 @@ export async function fetchInvoiceRows(
       throw new Error('Invoice pagination repeated a row identity');
     }
     if (!page.meta.hasMore) {
-      if (rows.length !== expectedTotal) {
+      if (firstMeta.total !== undefined && rows.length !== firstMeta.total) {
         throw new Error('Invoice pagination ended before the authoritative total');
       }
       return rows;

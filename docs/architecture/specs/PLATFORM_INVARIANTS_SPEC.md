@@ -1988,6 +1988,33 @@ is `node scripts/run-pg-effect-fences.mjs --ledger-regression`; its complete
 result check rejects a missing database case or skipped tests. These are
 component proofs, not canonical backend receipts or release approval.
 
+### INV-MONEY-371 — A settlement MUST record as custody holder only a current staff member of its own tenant and school
+
+**Applies to:** manual cash and bank settlement recording (BP-FIN-MANUAL-SETTLEMENT-001, US-18.1): the
+canonical `FinanceSettlementsService.record` path and both legacy payment aliases that delegate to it.
+
+**Normative:** The custody holder stored on a settlement MUST be the primary key of exactly one staff row
+of the settlement's own tenant and school that is not soft-deleted and whose employment status is
+`active`, `probation` or `on_leave`. The canonical route reads the submitted value as a staff id; a legacy
+alias resolves the authenticated actor's own staff row. A missing, other-tenant, other-school, suspended,
+terminated, soft-deleted or ambiguous holder MUST be refused with the finance resource-not-found code and
+MUST persist nothing. The holder MUST be resolved in the transaction that writes the settlement, and the
+settlement, its collection projection and its audit record MUST commit together or not at all.
+
+**Falsified by:** a ledger settlement, collection projection or `finance.settlement.recorded` audit row
+persisted for a refused holder; a user id or an unchecked request value stored as the custody holder; or a
+replay that adds a second projection or audit row.
+
+**Why:** SEC-119: a manual settlement accepted any UUID as its custody holder, so the record of who held
+school cash could name a person of another school or no person at all.
+
+**Enforced by:** `backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts`.
+Without `SEC119_POSTGRES_URL` it registers one unit admission test that proves the harness fails closed
+and refuses a database it does not own. With it, the 19 real-PostgreSQL cases run in gate `[17]` of
+`scripts/ci-local-gates.sh`: `scripts/run-migration-regression-gate.sh` runs the PostgreSQL runner
+(scripts/run-r124-finance-postgres-regression.sh), which gives the proof its own disposable
+bp_job_sec119_proof copy of the whole migration chain and requires at least 19 tests, all passing.
+
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 
 **Applies to:** backend invoice cancel/void, invoice detail/list/recent reads,

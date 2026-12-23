@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import BackupRestoreConsole from './BackupRestoreConsole';
+import BackupRestoreConsole from '@/pages/platform/BackupRestoreConsole';
 
 const state = vi.hoisted(() => ({ post: vi.fn(), toast: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post: state.post } }));

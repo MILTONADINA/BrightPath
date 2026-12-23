@@ -26098,7 +26098,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:197",
+      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:190",
       "column": 11,
       "source_path": "/finance/invoices",
       "expression": "backendApi.get<unknown>('/finance/invoices', {",
@@ -26109,8 +26109,8 @@
         "apps/portal/src/components/dashboard/SetupChecklist-completion.ts:72",
         "apps/portal/src/hooks/useFees/fee-structures.ts:34",
         "apps/portal/src/lib/api/financial/invoices.ts:58",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:246",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:193"
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:236",
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:186"
       ],
       "allowlist_reason": null
     },
@@ -54657,7 +54657,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:197",
+      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:190",
       "column": 11,
       "source_path": "/finance/invoices",
       "expression": "backendApi.get<unknown>('/finance/invoices', {",
@@ -54668,8 +54668,8 @@
         "apps/portal/src/components/finance/InvoicesTable.tsx:32",
         "apps/portal/src/hooks/usePdf.ts:76",
         "apps/portal/src/lib/api/financial/invoices.ts:58",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:246",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:193"
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:236",
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:186"
       ],
       "allowlist_reason": null
     },
@@ -60413,7 +60413,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:197",
+      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:190",
       "column": 11,
       "source_path": "/finance/invoices",
       "expression": "backendApi.get<unknown>('/finance/invoices', {",
@@ -60422,8 +60422,8 @@
         "apps/portal/src/pages/finance/StudentFinancialSummary.tsx:34",
         "apps/portal/src/hooks/queries/useFinancial.ts:21",
         "apps/portal/src/lib/api/financial/invoices.ts:58",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:246",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:193"
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:236",
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:186"
       ],
       "allowlist_reason": null
     },
@@ -75432,7 +75432,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:197",
+      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:190",
       "column": 11,
       "source_path": "/finance/invoices",
       "expression": "backendApi.get<unknown>('/finance/invoices', {",
@@ -75442,8 +75442,8 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/hooks/useFees/invoices-payments.ts:83",
         "apps/portal/src/lib/api/financial/invoices.ts:58",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:246",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:193"
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:236",
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:186"
       ],
       "allowlist_reason": null
     },
@@ -88736,7 +88736,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:197",
+      "location": "apps/portal/src/lib/api/financial/invoice-list-pages.ts:190",
       "column": 11,
       "source_path": "/finance/invoices",
       "expression": "backendApi.get<unknown>('/finance/invoices', {",
@@ -88746,8 +88746,8 @@
         "apps/portal/src/hooks/usePrincipalDashboard.ts:17",
         "apps/portal/src/hooks/useFees/fee-structures.ts:154",
         "apps/portal/src/lib/api/financial/invoices.ts:58",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:246",
-        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:193"
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:236",
+        "apps/portal/src/lib/api/financial/invoice-list-pages.ts:186"
       ],
       "allowlist_reason": null
     },

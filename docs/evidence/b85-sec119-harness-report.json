@@ -1,0 +1,81 @@
+{
+  "out_of_lane": [
+    "backend/src/tenancy-lifecycle/activation-school-status.postgres.integration.spec.ts is named by no runner: it passes without a database (admission only) and no gate was found that runs its database cases"
+  ],
+  "verdict": "DONE",
+  "commits": [
+    "54acdd62996056c385d67a030cf74f241e223f07",
+    "7780ad45bdad14a5248b0119ab7ed553980f0765",
+    "d393b0f97ce644dd70805171afca26c07ff72203",
+    "the commit that holds this revision of the report"
+  ],
+  "clause": "INV-MONEY-371 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-MONEY-371 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts :: SEC-119 PostgreSQL harness admission fails closed without its dedicated local database URL",
+      "red": "Tests:       19 failed, 19 total (SEC119_POSTGRES_URL is required: no ambient database fallback), before the change",
+      "green": "Tests:       1 passed, 1 total (JSON: total 1 passed 1 pending 0 todo 0)",
+      "code": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-MONEY-371 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts :: SEC-119 PostgreSQL harness admission fails closed without its dedicated local database URL",
+      "red": "mutants without the ambient-equality, database-name or loopback check: 'Received function did not throw', Tests: 1 failed, 1 total (each)",
+      "green": "Tests: 1 passed, 1 total; with an unowned URL all 19 cases fail with 'SEC-119 requires an explicit owned loopback bp_job_sec119_* database'",
+      "code": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-MONEY-371 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "full-name comparison of jest --json output before and after (no database)",
+      "red": "mutant without the 'terminated' scenario: before 19 after 16 identical False",
+      "green": "before 19 after 19 identical True",
+      "code": "backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-MONEY-371 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "scripts/r122-verification-wiring.test.mjs :: the settlement custody-holder PostgreSQL proof is floored by gate 17 on its own owned database (INV-MONEY-371); scripts/run-r124-finance-postgres-regression.sh --selftest",
+      "red": "not ok 33 before the runner change; with the invocation line or the file constant removed: 'FAIL: the settlement custody-holder proof is no longer run by this runner' (selftest exit 1) and wiring '# fail 1'",
+      "green": "PASS: PostgreSQL regression runner selftest (27 mutation cases); wiring # tests 62 # pass 62 # fail 0",
+      "code": "scripts/run-r124-finance-postgres-regression.sh"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-MONEY-371 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "scripts/r122-verification-wiring.test.mjs :: the settlement custody-holder PostgreSQL proof is floored by gate 17 on its own owned database (INV-MONEY-371); node scripts/check-spec-traceability.mjs",
+      "red": "'INV-MONEY-371 cites scripts/run-r124-finance-postgres-regression.sh, but no gate/workflow/hook executes it' (first wording); wiring '# fail 1' with the runner name removed from the clause",
+      "green": "spec traceability: 557 clauses, 109 gates, 542 mechanical, 13 PROCESS, 0 UNENFORCED, 555 falsifiable / 0 not, 555 justified / PASS",
+      "code": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    }
+  ],
+  "owner_command_gate_17": "cd /Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-sec119-harness-1222 && nice -n 10 bash scripts/run-r124-finance-postgres-regression.sh",
+  "expected_line": "PASS: settlement custody-holder PostgreSQL proof (19/19 tests, floor 19)",
+  "not_done": [
+    "The new runner block has never run against PostgreSQL: no PostgreSQL or Docker in this job. The 19 database cases were not seen passing on this change.",
+    "No module coverage run: only a spec file changed under backend/, so no production line changed."
+  ],
+  "notes": [
+    "AC5 wording: the clause cites gate [17] and scripts/run-migration-regression-gate.sh as paths and names the PostgreSQL runner in plain text (same shape as PLATFORM_INVARIANTS_SPEC.md lines 1143 and 1716), because the traceability checker does not follow a runner called by a gate runner.",
+    "All 24 backend *.postgres.integration.spec.ts files pass without a database: Test Suites: 24 passed, 24 total; Tests: 25 passed, 25 total.",
+    "Teardown: the earlier proof run used the backend package.json Jest config, which sets workerIdleMemoryLimit (line 219) and so uses a worker even for one file; its worker force-exit warning fits that. The runner block uses test/jest-integration.json, which does not set it, so the file runs in band. The message of commit 7780ad45bd states the in-band rule without that condition. The spec only calls $disconnect (as pg-effect-fence.postgres.integration.spec.ts:176 does), so if a pg pool stays open the process should end after the pool idle timeout (backend/src/prisma/pool-config.helper.ts:35, 10 s); this is read from config, not observed with a database.",
+    "The spec and its fixture do not read MIGRATIONS_DIR. git diff -w against 7cd6c7a595 removes only one header comment line from the spec: no hook or case body was removed or edited.",
+    "run-migration-regression-gate.sh judges the runner by exit status only and pins no PASS line or selftest count; the wiring test floor in ci-local-gates.sh is 58, the file now has 62 tests."
+  ],
+  "checks": [
+    "backend tsc --noEmit --incremental false: exit 0",
+    "backend eslint --max-warnings=0 on the spec: exit 0; root eslint on the wiring test: exit 0",
+    "jest src/finance-adjustments/finance-settlement-custody-holder: Tests: 45 passed, 45 total",
+    "check-backend-jest-mount-scope: PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "script-tests-registered + node-test-count tests: pass 22, fail 0",
+    "check-tenancy-invariants and security-inventories --check: ran clean (security inventories: current)"
+  ],
+  "lessons": [
+    "traceability checker refused a runner reached through a gate runner | clause cites the gate runner | scripts/check-spec-traceability.mjs:813 | existing checker | FAIL then PASS",
+    "proof failed without its database and ran in no gate; no census stops the next one | SEC-119 fixed and registered | scripts/r122-verification-wiring.test.mjs pins specs one by one | census proposed, not added: activation-school-status must be registered first | M1/M2 mutants",
+    "builder comment claimed --maxWorkers=2 isolates a leak | replaced with --runInBand and comment removed | backend/package.json:219 workerIdleMemoryLimit makes the two Jest configs behave differently | read the config actually passed with --config before stating worker behaviour | @jest/core shouldRunInBand"
+  ]
+}

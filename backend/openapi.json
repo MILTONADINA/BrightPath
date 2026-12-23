@@ -233819,15 +233819,6 @@
             "type": "string",
             "nullable": true
           },
-          "hasMore": {
-            "type": "boolean",
-            "deprecated": true
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true,
-            "deprecated": true
-          },
           "prev_cursor": {
             "type": "string",
             "nullable": true
@@ -233849,8 +233840,6 @@
         "required": [
           "has_more",
           "next_cursor",
-          "hasMore",
-          "nextCursor",
           "prev_cursor",
           "limit",
           "timestamp",
@@ -245512,6 +245501,12 @@
       "ConfiguredSessionPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -245529,6 +245524,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -245559,6 +245555,12 @@
       "ConfiguredRosterPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -245576,6 +245578,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -245804,6 +245807,12 @@
       "AttendancePolicyPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -245821,6 +245830,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -246018,6 +246028,12 @@
       "CommittedMarkVersionPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -246035,6 +246051,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -246043,6 +246060,12 @@
       "CommittedSessionViewDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "commit_id": {
             "type": "string",
             "format": "uuid"
@@ -246086,6 +246109,7 @@
           }
         },
         "required": [
+          "pagination",
           "commit_id",
           "session_id",
           "intent_id",
@@ -303521,7 +303545,7 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling"
+            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413"
           },
           "disposed_verify": {
             "maxItems": 100,

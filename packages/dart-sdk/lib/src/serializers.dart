@@ -58,8 +58,10 @@ import 'package:brightpath_api/src/model/academic_publication_history_page_dto.d
 import 'package:brightpath_api/src/model/academic_publication_intent_versions_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_learner_base_version_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_moderate_grade_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_controller_current200_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_draft201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_controller_template200_response.dart';
+import 'package:brightpath_api/src/model/academic_publication_policy_current_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_response_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_policy_template_dto.dart';
@@ -2016,7 +2018,6 @@ import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_logs200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
 import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
-import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_adjustment_decision_dto.dart';
@@ -2397,6 +2398,7 @@ import 'package:brightpath_api/src/model/invoice_item_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_item_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_named_relation_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_page_item_dto.dart';
+import 'package:brightpath_api/src/model/invoice_list_page_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
@@ -5287,8 +5289,10 @@ part 'serializers.g.dart';
   AcademicPublicationIntentVersionsDto,
   AcademicPublicationLearnerBaseVersionDto,
   AcademicPublicationModerateGradeDto,
+  AcademicPublicationPolicyControllerCurrent200Response,
   AcademicPublicationPolicyControllerDraft201Response,
   AcademicPublicationPolicyControllerTemplate200Response,
+  AcademicPublicationPolicyCurrentDto,
   AcademicPublicationPolicyDraftDto,
   AcademicPublicationPolicyResponseDto,
   AcademicPublicationPolicyTemplateDto,
@@ -7245,7 +7249,6 @@ part 'serializers.g.dart';
   FinanceFeeRemindersControllerListLogs200Response,
   FinanceFeeRemindersControllerListRules200Response,
   FinanceGenerationPageMetaDto,
-  FinanceInvoicesControllerFindAllInvoices200Response,
   FinanceInvoicesControllerGetStats200Response,
   FinanceInvoicesControllerGetSummaryStats200Response,
   FinanceLedgerAdjustmentDecisionDto,
@@ -7626,6 +7629,7 @@ part 'serializers.g.dart';
   InvoiceListItemResponseDto,
   InvoiceListNamedRelationDto,
   InvoiceListPageItemDto,
+  InvoiceListPageMetaResponseDto,
   InvoiceListPageResponseDto,
   InvoiceListStudentResponseDto,
   InvoicePdfDto,

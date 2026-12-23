@@ -555,6 +555,8 @@ node_test_floor 'agent configuration rejection and preservation' scripts/agent-t
 # INV-SEC-127: the seven guard mutations, replayed on copies (ran in no gate and was broken until 2026-12-18).
 node scripts/run-agent-tool-config-mutations.mjs
 [ $? -ne 0 ] && fail=1
+node_test_floor 'direct-database gate behind a symbolic link' scripts/check-direct-db-calls.test.mjs 2
+[ $? -ne 0 ] && fail=1
 node --test scripts/check-portal-csv-encoding.test.mjs \
   && node scripts/check-portal-csv-encoding.mjs
 [ $? -ne 0 ] && fail=1
@@ -1400,6 +1402,11 @@ else
 fi
 
 hr; echo "[27] Generated Dart SDKs and the TypeScript operation projection match their declared canonical OpenAPI surfaces."
+echo "     INV-CONTRACT-002: distinct OpenAPI wire properties must not collapse to one Dart member."
+node_test_floor 'OpenAPI Dart member name collision proof' scripts/check-openapi-dart-name-collisions.test.mjs 15
+[ $? -ne 0 ] && fail=1
+node scripts/check-openapi-dart-name-collisions.mjs
+[ $? -ne 0 ] && fail=1
 # This is the real pinned generator + build_runner comparison, not merely a
 # workflow-text guard. Capture its exit code so missing Dart/Java/network fails
 # closed and the remaining gates can still report their own results.

@@ -62,6 +62,8 @@ export interface UxOperationGrantPort {
     actorUserId: string,
     surface: DeliverySurface,
     published: ReadonlySet<string>,
+    /** The request snapshot's role rows, for a route that also declares a role. */
+    roleRows?: readonly { role: string; organization_id: string | null }[],
   ): Promise<ReadonlySet<string>>;
 }
 

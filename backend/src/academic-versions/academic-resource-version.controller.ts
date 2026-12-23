@@ -102,7 +102,9 @@ export class AcademicResourceVersionController {
       requestActorId(req),
       requestTenantId(req),
       requestRoleScope(req),
-      { resourceKey, versionNo, cursor: query.cursor },
+      resourceKey,
+      versionNo,
+      query.cursor,
     );
   }
 

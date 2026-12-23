@@ -534,11 +534,7 @@ describe('FR-019 a staff exit ends the grants at the school left', () => {
     const user = await person(t);
     await role(user, a);
     const only = await grant(user, a, { role: 'school_administrator' });
-    const { transitionId, staffId } = await dueExit(
-      user,
-      a,
-      await admin(t, null),
-    );
+    const { transitionId } = await dueExit(user, a, await admin(t, null));
 
     await expect(fence(t, transitionId)).rejects.toMatchObject({
       code: 'ACCESS.GRANT.LAST_ADMINISTRATOR',
@@ -547,23 +543,33 @@ describe('FR-019 a staff exit ends the grants at the school left', () => {
     expect(await db.prisma.user_roles.count({ where: { user_id: user } })).toBe(
       1,
     );
-    // FR-008 preflight: the lasting refusal is raised before an exit is recorded.
-    await expect(
-      db.prisma.$transaction((tx) =>
-        assertExitFenceable(tx, {
-          tenantId: t,
-          actorUserId: randomUUID(),
-          scope: { tenantWide: true, organizationIds: [] },
-          intentId: randomUUID(),
-          staff: { id: staffId, organization_id: a.id, user_id: user },
-        }),
-      ),
-    ).rejects.toBeDefined();
 
     const successor = await person(t);
     await grant(successor, a, { role: 'school_administrator' });
     await fence(t, transitionId);
     expect(await openGrants(user, t, a.id)).toEqual([]);
+  });
+
+  it('refuses the last administrator before an exit is recorded (FR-008 preflight)', async () => {
+    const t = await tenant();
+    const a = await school(t);
+    const user = await person(t);
+    await role(user, a);
+    await grant(user, a, { role: 'school_administrator' });
+    const actor = await admin(t, null);
+    const { staffId } = await dueExit(user, a, actor);
+
+    await expect(
+      db.prisma.$transaction((tx) =>
+        assertExitFenceable(tx, {
+          tenantId: t,
+          actorUserId: actor,
+          scope: { tenantWide: true, organizationIds: [] },
+          intentId: randomUUID(),
+          staff: { id: staffId, organization_id: a.id, user_id: user },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.LAST_ADMINISTRATOR' });
   });
 
   it('the immediate offboarding path ends the grants at that school too', async () => {

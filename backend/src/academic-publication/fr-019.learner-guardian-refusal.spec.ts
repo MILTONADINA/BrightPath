@@ -89,12 +89,26 @@ describe('FR-019-AC-003 a learner or guardian session and the portal grade list 
 
   it.each(SESSIONS)(
     'FR-019-AC-003 refuses a %s session the published grade read',
-    async () => {
+    async (role) => {
+      // Even a live grant row under the learner or guardian label carries no
+      // publication capability: a role name grants nothing.
       const db = new FakeAcademicDb();
-      db.tables.access_grants = [];
+      db.tables.access_grants = [
+        {
+          id: '5e000000-0000-4000-8000-000000000002',
+          tenant_id: TENANT_A,
+          scope_kind: 'SCHOOL',
+          organization_id: SCHOOL_A,
+          principal_id: SESSION,
+          role,
+          status: 'ACTIVE',
+          effective_from: new Date(Date.now() - 86_400_000),
+          effective_to: null,
+        },
+      ];
       const request = {
         user: { sub: SESSION, tenant_id: TENANT_A },
-        authorizedRoles: [],
+        authorizedRoles: [role],
         organizationScope: { tenantWide: false, organizationIds: [] },
       } as never;
 

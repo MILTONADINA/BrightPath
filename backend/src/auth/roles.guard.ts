@@ -46,7 +46,7 @@ import {
   SnapshotUnavailableError,
 } from './request-authorization-snapshot.helper';
 import { ErrorCode } from '../common/errors/error-codes';
-import { admitRecordedTenantOwner } from './role-grants/recorded-owner-route.helper';
+import { admitOnRoleRefusal } from './role-grants/route-admission.helper';
 
 /**
  * BP-ERROR-CONTRACT-001 (feature 25 FR-002/FR-004): a role refusal carries
@@ -209,15 +209,15 @@ export class RolesGuard implements CanActivate {
     // client-supplied value.
     const tenantId = jwtTenantId;
 
-    // Feature 30 FR-071a: on a route that declares it, the live recorded owner
-    // of this tenant needs no role label. The checks above still apply.
-    const owner = await admitRecordedTenantOwner(
-      { reflector: this.reflector, prisma: this.prisma },
-      context,
-      request,
-      { userId, tenantId: tenantMismatch ? undefined : tenantId },
-    );
-    if (owner) return true;
+    // Asked only where the role gate would refuse (feature 30 FR-071a); every
+    // check above still applies.
+    const admittedOtherwise = () =>
+      admitOnRoleRefusal(
+        { reflector: this.reflector, prisma: this.prisma },
+        context,
+        request,
+        { userId, tenantId: tenantMismatch ? undefined : tenantId },
+      );
 
     // INV-TENANCY-002: the snapshot keeps the SCHOOL each capability comes
     // from, not just the role (rows read with distinct role+organization_id in
@@ -229,6 +229,7 @@ export class RolesGuard implements CanActivate {
     // predicate as the role read, so an empty snapshot row set is exactly the
     // "no roles assigned" outcome; no second, cross-tenant read is issued.
     if (userRoles.length === 0) {
+      if (await admittedOtherwise()) return true;
       throw roleRefusal('No roles assigned to this user');
     }
 
@@ -287,6 +288,7 @@ export class RolesGuard implements CanActivate {
       ? snapshotAdmitsRoute(snapshot, now)
       : authorizedRoleRows.length > 0;
     if (!admitted) {
+      if (await admittedOtherwise()) return true;
       // INV-SEC-005 (feature 34): one denial line, route template + reason + request id only.
       this.logger.warn(authzDenialLogLine(request, 'ROLE_INSUFFICIENT'));
       throw roleRefusal(

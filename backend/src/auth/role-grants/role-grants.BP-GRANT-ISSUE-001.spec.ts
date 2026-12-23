@@ -1,4 +1,5 @@
 import { ErrorCode } from '../../common/errors/error-codes';
+import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { issueRoleGrant } from './role-grant-issue.helper';
 import { revokeRoleGrant } from './role-grant-revoke.helper';
 import {
@@ -100,6 +101,71 @@ describe('BP-GRANT-ISSUE-001 no self-grant', () => {
         ),
       ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
     );
+  });
+});
+
+/** feature-30 FR-038: a naming first, then a role whose duties forbid it. */
+describe('a role grant beside a school-named approver (FR-038)', () => {
+  const APPROVER = 'school.named_approver.quiz.policy';
+  const ROLE_DUTY = ROLE_CAPABILITIES.finance_approver[0];
+
+  function named(
+    over: Record<string, unknown> = {},
+    pairSchool: string | null = null,
+  ) {
+    const db = seeded();
+    const nomination = seedGrant(db, {
+      principal_id: STAFF,
+      role: null,
+      operations: [APPROVER],
+      ...over,
+    });
+    db.access_duty_conflicts.rows.push({
+      id: 'pair-1',
+      tenant_id: TENANT_A,
+      organization_id: pairSchool,
+      operation_a: ROLE_DUTY,
+      operation_b: APPROVER,
+    });
+    return { db, nomination };
+  }
+  const giveRole = (db: ReturnType<typeof grantStoreFake>) =>
+    issueRoleGrant(
+      asRoot(db),
+      actor(ADMIN),
+      issueBody({ role: 'finance_approver' }),
+      NOW,
+    );
+
+  it.each([
+    ['live', {}, null],
+    ['live, pair recorded for the school', {}, SCHOOL_A],
+    ['scheduled', { effective_from: new Date('2030-01-01T00:00:00Z') }, null],
+  ])(
+    'is refused before any row: nomination %s',
+    async (_label, over, pairSchool) => {
+      const { db } = named(over, pairSchool);
+      await refusedWith(
+        db,
+        () => giveRole(db),
+        ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      );
+    },
+  );
+
+  it('is issued after the nomination was withdrawn', async () => {
+    const { db, nomination } = named();
+    db.access_grant_revocations.rows.push({
+      id: 'fact-1',
+      tenant_id: TENANT_A,
+      grant_id: nomination.id,
+    });
+    await expect(giveRole(db)).resolves.toMatchObject({ replayed: false });
+  });
+
+  it('is issued when the nomination is at another school', async () => {
+    const { db } = named({ organization_id: SCHOOL_A2 });
+    await expect(giveRole(db)).resolves.toMatchObject({ replayed: false });
   });
 });
 

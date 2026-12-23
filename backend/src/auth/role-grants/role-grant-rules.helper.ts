@@ -34,7 +34,11 @@ export interface RoleGrantActor {
 export type RoleGrantTx = RoleGrantClient &
   Pick<
     Prisma.TransactionClient,
-    'access_grant_events' | 'audit_logs' | 'organizations' | '$executeRaw'
+    | 'access_grant_events'
+    | 'access_duty_conflicts'
+    | 'audit_logs'
+    | 'organizations'
+    | '$executeRaw'
   >;
 
 export type RoleGrantGrantor = 'platform_operator' | 'school_administrator';

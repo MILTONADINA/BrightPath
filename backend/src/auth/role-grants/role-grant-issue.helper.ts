@@ -2,6 +2,8 @@ import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { lockPersonDuties } from '../person-duty-lock.helper';
+import { assertNoHeldDutyConflict } from '../principal-grant-issue.helper';
+import { createPrismaGrantStore } from '../principal-grant.store';
 import {
   isSchoolRole,
   ROLE_CAPABILITIES,
@@ -94,6 +96,15 @@ export async function writeRoleGrant(
     principalId: w.principalId,
     role: w.role,
     now: w.now,
+  });
+  // The role's operations beside every duty held or scheduled, under the same
+  // lock and rules as the other grant writers (feature-30 FR-038).
+  await assertNoHeldDutyConflict(createPrismaGrantStore(tx), {
+    tenantId: w.tenantId,
+    principalId: w.principalId,
+    organizationId: w.organizationId,
+    operations: ROLE_CAPABILITIES[w.role],
+    at: w.now,
   });
   const grant = (await tx.access_grants.create({
     data: {

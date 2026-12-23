@@ -139,12 +139,23 @@ const LIVE_GRANT_MAX = 200;
 /** PrismaService or a transaction client; only the root client can open a transaction. */
 export type GrantClient = Prisma.TransactionClient & { $transaction?: unknown };
 
+/** The tables the store touches, so a writer holding a narrower client can use it. */
+type GrantStoreClient = Pick<
+  Prisma.TransactionClient,
+  | 'access_grants'
+  | 'access_grant_events'
+  | 'access_grant_revocations'
+  | 'access_duty_conflicts'
+  | 'organizations'
+  | '$executeRaw'
+> & { $transaction?: unknown };
+
 type InteractiveTransaction = (
   fn: (tx: Prisma.TransactionClient) => Promise<unknown>,
 ) => Promise<unknown>;
 
 /** Prisma adapter. `client` is the root PrismaService or a transaction client. */
-export function createPrismaGrantStore(client: GrantClient): GrantStore {
+export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
   const store: GrantStore = {
     async transaction<T>(fn: (s: GrantStore) => Promise<T>): Promise<T> {
       const open = client.$transaction as InteractiveTransaction | undefined;

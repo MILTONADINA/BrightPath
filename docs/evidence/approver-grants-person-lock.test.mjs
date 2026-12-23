@@ -191,22 +191,42 @@ test('reinstatement first: the real nomination waits, then refuses the person', 
   assert.deepEqual([await f.nominations(), await f.tenantGrants()], [0, 1]);
 });
 
-test('a check inside a write waits for the real role grant, then refuses', async () => {
-  const held = 'BP-FIN-CORRECTION-001:APPROVE';
-  const f = await fixture(held);
-  await f.name();
-  assert.equal(await f.check.isNamedApprover(f.school, FAMILY, f.person), true);
+/** The real role writer, in the transaction its callers give it. */
+function roleGrant(f) {
   const { writeRoleGrant } = source('auth/role-grants/role-grant-issue.helper.ts');
-  let answer;
-  const giveRole = () => prisma.$transaction((tx) => writeRoleGrant(tx, {
+  return () => prisma.$transaction((tx) => writeRoleGrant(tx, {
     tenantId: f.tenant, organizationId: f.school, principalId: f.person, role: 'finance_approver',
     grantedBy: f.boss, effectiveFrom: new Date(Date.now() - 1_000), effectiveTo: null,
     intentId: randomUUID(), digest: 'd', now: new Date(), auditAction: 'access.role_grant.issued',
   }));
-  const approve = () => prisma.$transaction(async (tx) => {
-    answer = await f.check.isNamedApprover(f.school, FAMILY, f.person, tx);
-  });
-  // The check takes the school lock first, which the role grant already holds.
-  assert.deepEqual(await race(f, giveRole, approve), ['done', 'done']);
-  assert.equal(answer, false);
+}
+const ROLE_DUTY = 'BP-FIN-CORRECTION-001:APPROVE';
+const roleRows = async (f) => (await admin.query(
+  "SELECT count(*)::int n FROM public.access_grants WHERE tenant_id=$1 AND principal_id=$2 AND role='finance_approver'",
+  [f.tenant, f.person])).rows[0].n;
+
+test('naming first: the real role grant waits, then refuses the role', async () => {
+  const f = await fixture(ROLE_DUTY);
+  assert.deepEqual(await race(f, f.name, roleGrant(f)), ['done', 'ACCESS.GRANT.DUTY_CONFLICT']);
+  assert.deepEqual([await f.nominations(), await roleRows(f)], [1, 0]);
+});
+
+test('role grant first: the real nomination waits, then refuses the person', async () => {
+  const f = await fixture(ROLE_DUTY);
+  assert.deepEqual(await race(f, roleGrant(f), f.name), ['done', 'ACCESS.GRANT.DUTY_CONFLICT']);
+  assert.deepEqual([await f.nominations(), await roleRows(f)], [0, 1]);
+});
+
+test('a check inside a write waits on the person lock', async () => {
+  const f = await fixture(TENANT_DUTY);
+  await f.name();
+  await gate.query('BEGIN');
+  await gate.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`access-duty:${f.tenant}:${f.person}`]);
+  let answer, waiting;
+  try {
+    answer = prisma.$transaction((tx) => f.check.isNamedApprover(f.school, FAMILY, f.person, tx));
+    waiting = await waiters(1);
+  } finally { await gate.query('COMMIT'); }
+  assert.equal(await answer, true);
+  assert.equal(waiting, 1, 'the check did not wait for the person lock');
 });

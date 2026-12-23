@@ -4,9 +4,9 @@
  * route element, guard, capability projection, page, workspace and dialogs are
  * the real ones; only the network and the signed-in session are stand-ins.
  *
- * The page offers Publish, Correct and Withdraw by grade state alone, so the
- * refusal of an act is the server's: the stand-in answers 403 to a duty the
- * session does not hold, and the page must say so and change nothing.
+ * FR-020-AC-004: the page offers Publish, Correct and Withdraw only while the
+ * projection admits that operation. The server still decides: a grant revoked
+ * after the projection was read is refused with 403, and the page says so.
  *
  * The reads follow the backend's duty map (role-grant-module-adapters.ts):
  * the published list needs publish; history needs approve, correct or
@@ -14,7 +14,7 @@
  */
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { AxiosError, AxiosHeaders } from 'axios';
@@ -79,8 +79,8 @@ function refused() {
   });
 }
 
-/** Sign in with these legacy roles; the server admits exactly `operations`. */
-function signIn(name: string, roles: string[], operations: string[]) {
+/** Sign in; the projection admits `operations`, the server holds `held`. */
+function signIn(name: string, roles: string[], operations: string[], held = operations) {
   session.auth = {
     user: { id: name },
     profile: { id: name, tenant_id: 'tenant-1', full_name: 'Test User' },
@@ -101,11 +101,11 @@ function signIn(name: string, roles: string[], operations: string[]) {
       return Promise.resolve({ data: [{ id: ASSESSMENT, name: 'Midterm', type: 'exam', max_marks: 100, status: 'published' }] });
     }
     if (url === `${BASE}/published`) {
-      if (!operations.includes(PUBLISH)) return Promise.reject(refused());
+      if (!held.includes(PUBLISH)) return Promise.reject(refused());
       return Promise.resolve({ data: { items: publishedRows(), pagination: 'LIVE_KEYSET', next_cursor: null } });
     }
     if (url === `${BASE}/history/${LEARNER}`) {
-      if (!HISTORY_DUTIES.some((duty) => operations.includes(duty))) return Promise.reject(refused());
+      if (!HISTORY_DUTIES.some((duty) => held.includes(duty))) return Promise.reject(refused());
       return Promise.resolve({ data: { items: [...versions], pagination: 'LIVE_KEYSET', next_before_version: null } });
     }
     return Promise.reject(new Error(`unexpected read ${url}`));
@@ -116,10 +116,10 @@ function signIn(name: string, roles: string[], operations: string[]) {
       { path: `${BASE}/${VERSION_2}/corrections`, duty: CORRECT, next: () => version(VERSION_3, 3, 'SUBMITTED', body.value, body.reason) },
       { path: `${BASE}/${VERSION_2}/withdrawal`, duty: WITHDRAW, next: () => version(VERSION_3, 3, 'WITHDRAWN', '70', body.reason) },
     ];
-    const act = acts.find((candidate) => candidate.path === url);
-    if (!act) return Promise.reject(new Error(`unexpected write ${url}`));
-    if (!operations.includes(act.duty)) return Promise.reject(refused());
-    const appended = act.next();
+    const found = acts.find((candidate) => candidate.path === url);
+    if (!found) return Promise.reject(new Error(`unexpected write ${url}`));
+    if (!held.includes(found.duty)) return Promise.reject(refused());
+    const appended = found.next();
     versions = [appended, ...versions];
     return Promise.resolve({ data: appended });
   });
@@ -168,6 +168,12 @@ function expectOneWrite(path: string, payload: Record<string, string>) {
   expect(config).toEqual({ headers: { 'Idempotency-Key': body.intent_id } });
 }
 
+/** Let the capability projection answer before asserting what is absent. */
+async function projectionAnswered() {
+  await waitFor(() => expect(get).toHaveBeenCalledWith('/me/capabilities', expect.anything()));
+  await act(async () => { await Promise.allSettled(get.mock.results.map((result) => result.value)); });
+}
+
 /** What the page shows when the server refuses the act. */
 async function expectRefusalShown(dialog: HTMLElement) {
   const alert = await within(dialog).findByTestId('lifecycle-error-not-granted');
@@ -211,12 +217,21 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
     expect(await screen.findByTestId(`published-row-${LEARNER}`)).toHaveTextContent('70 / 100');
   }, SLOW);
 
-  it('J052 BP-GRADE-PUBLISH-001 feature 01: a user without the publish duty is refused and nothing is published', async () => {
+  it('J052 BP-GRADE-PUBLISH-001 FR-020: a user without the publish operation is offered no Publish button', async () => {
     signIn('admin-without-publish', ['admin'], [WITHDRAW]);
+    await openWorkspace();
+    const panel = await openHistoryByLearner();
+    await projectionAnswered();
+
+    expect(within(panel).queryByRole('button', { name: 'Publish' })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  }, SLOW);
+
+  it('J052 BP-GRADE-PUBLISH-001 feature 01: a publish grant revoked after sign-in is refused and nothing is published', async () => {
+    signIn('revoked-publisher', ['admin'], [PUBLISH, WITHDRAW], [WITHDRAW]);
     await publish();
 
-    const dialog = await screen.findByRole('dialog');
-    await expectRefusalShown(dialog);
+    await expectRefusalShown(await screen.findByRole('dialog'));
     expect(versions.map((v) => v.state)).toEqual(['APPROVED']);
     expect(screen.queryByTestId('history-version-3')).toBeNull();
     expect(post).toHaveBeenCalledTimes(1);
@@ -255,8 +270,18 @@ describe('J053 BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager'
     expect(screen.getByTestId('history-version-2')).toHaveTextContent('70 / 100');
   }, SLOW);
 
-  it('J053 BP-GRADE-CORRECT-001 feature 01: a user without the correct duty is refused and the grade is unchanged', async () => {
+  it('J053 BP-GRADE-CORRECT-001 FR-020: a user without the correct operation is offered no Correct button', async () => {
     signIn('without-correct', [], [PUBLISH, WITHDRAW]);
+    await openWorkspace();
+    const panel = await openHistoryFromPublished();
+
+    expect(await within(panel).findByRole('button', { name: 'Withdraw' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Correct' })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  }, SLOW);
+
+  it('J053 BP-GRADE-CORRECT-001 feature 01: a correct grant revoked after sign-in is refused and the grade is unchanged', async () => {
+    signIn('revoked-corrector', [], [PUBLISH, CORRECT, WITHDRAW], [PUBLISH, WITHDRAW]);
     const dialog = await correct();
 
     await expectRefusalShown(dialog);
@@ -297,8 +322,18 @@ describe('J054 BP-GRADE-WITHDRAW-001 feature 01: withdraw through /grades/manage
     expect(await screen.findByText('No grade on this assessment is currently published.')).toBeInTheDocument();
   }, SLOW);
 
-  it('J054 BP-GRADE-WITHDRAW-001 feature 01: a user without the withdraw duty is refused and the grade stays published', async () => {
+  it('J054 BP-GRADE-WITHDRAW-001 FR-020: a user without the withdraw operation is offered no Withdraw button', async () => {
     signIn('without-withdraw', [], [PUBLISH, CORRECT]);
+    await openWorkspace();
+    const panel = await openHistoryFromPublished();
+
+    expect(await within(panel).findByRole('button', { name: 'Correct' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Withdraw' })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  }, SLOW);
+
+  it('J054 BP-GRADE-WITHDRAW-001 feature 01: a withdraw grant revoked after sign-in is refused and the grade stays published', async () => {
+    signIn('revoked-withdrawer', [], [PUBLISH, CORRECT, WITHDRAW], [PUBLISH, CORRECT]);
     const dialog = await withdraw();
 
     await expectRefusalShown(dialog);

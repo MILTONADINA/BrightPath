@@ -60,6 +60,7 @@ import {
 // The three operator draft routes (feature 30 FR-062): 3244 -> 3247.
 // Wave n mounts its four progression policy routes: 3247 -> 3251 (measured).
 // The two school capability grant routes (dev e686d7eb19): 3251 -> 3253 (measured).
+// The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 const COMPILED_BINDINGS = 3253;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
@@ -90,6 +91,7 @@ const COMPILED_BINDINGS = 3253;
 // The two portal shell reads (own profile, own capabilities) are typed: 176 -> 178.
 // The four progression policy rows (pending registration): 178 -> 182.
 // Their two typed rows: 182 -> 184 (measured).
+// School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 const TYPED_CATALOGUE_BINDINGS = 184;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.

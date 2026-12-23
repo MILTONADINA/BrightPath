@@ -47,6 +47,7 @@ export default function PlatformTenantLifecyclePage() {
   const validId = UUID_PATTERN.test(tenantId);
   // INV-AUTHZ-343: the link shows only while the projection admits that page's operation.
   const mayInvite = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/administrator-invitations']);
+  const mayRestrict = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/tenants/:id/restriction']);
 
   const tenant = useQuery({
     queryKey: ['platform', 'tenant', tenantId],
@@ -122,9 +123,11 @@ export default function PlatformTenantLifecyclePage() {
             <Button variant="outlined" color="warning" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'cancel' })}>
               Cancel service
             </Button>
-            <Button component={RouterLink} to={`/platform-admin/tenants/${tenantId}/restriction`} variant="text">
-              Restrict or lift restriction
-            </Button>
+            {mayRestrict && (
+              <Button component={RouterLink} to={`/platform-admin/tenants/${tenantId}/restriction`} variant="text">
+                Restrict or lift restriction
+              </Button>
+            )}
           </Stack>
         </Paper>
       )}

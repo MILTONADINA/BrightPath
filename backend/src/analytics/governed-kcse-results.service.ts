@@ -104,6 +104,7 @@ export class KcseResultsService {
           scope,
           storedContent(draft.content, isExamResultContent),
         ),
+      (tx) => requireApprover(this.authority, scope, actorId, FAMILY, tx),
     );
   }
 

@@ -4,6 +4,7 @@
  * they call in here; this service owns versions, replay and the two-person rule.
  */
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { isDuplicate, refusal } from './governed.errors';
 import {
@@ -52,14 +53,17 @@ export class GovernedRecords {
     }
   }
 
+  /** `authorize` re-checks the publisher first, on the writing transaction. */
   async publish(
     command: PublishCommand,
     project?: Projection,
+    authorize?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<GovernedView> {
     const { scope, family, draftId, actorId, intentId } = command;
     const request = requestDigest([family, draftId, actorId]);
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await authorize?.(tx);
         const store = governedStore(tx, scope);
         const found = await store.byId(family, draftId);
         if (!found) throw refusal('GOVERNED_RECORD_NOT_FOUND');

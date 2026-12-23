@@ -79,6 +79,7 @@ export class EvidenceHoldsService {
     return this.records.publish(
       { scope, family: FAMILY, draftId, actorId, intentId },
       (tx, draft) => applyEvidenceHold(tx, scope, draft),
+      (tx) => requireApprover(this.authority, scope, actorId, FAMILY, tx),
     );
   }
 

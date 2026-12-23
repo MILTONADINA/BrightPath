@@ -1,4 +1,5 @@
 /** GR-02: the checks every school item service starts with. */
+import type { Prisma } from '@prisma/client';
 import { refusal } from './governed.errors';
 import type { SchoolRecordAuthority, SchoolScope } from './governed.ports';
 
@@ -17,9 +18,15 @@ export async function requireApprover(
   scope: SchoolScope,
   personId: string,
   family: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
   if (
-    !(await authority.isNamedApprover(scope.organizationId, family, personId))
+    !(await authority.isNamedApprover(
+      scope.organizationId,
+      family,
+      personId,
+      tx,
+    ))
   )
     throw refusal('GOVERNED_APPROVER_NOT_NAMED');
 }

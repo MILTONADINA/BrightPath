@@ -3,6 +3,8 @@
  * default binding refuses everyone; a role name or rank grants nothing. The
  * approver-grant work and the platform operator grant work bind them.
  */
+import type { Prisma } from '@prisma/client';
+
 export const PLATFORM_OPERATOR_AUTHORITY = Symbol(
   'PLATFORM_OPERATOR_AUTHORITY',
 );
@@ -30,11 +32,15 @@ export interface SchoolRecordAuthority {
     personId: string,
     family: string,
   ): Promise<boolean>;
-  /** The school named this person to approve this family. */
+  /**
+   * The school named this person to approve this family. A caller that writes
+   * on the answer passes its own transaction (feature 30 FR-026).
+   */
   isNamedApprover(
     organizationId: string,
     family: string,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

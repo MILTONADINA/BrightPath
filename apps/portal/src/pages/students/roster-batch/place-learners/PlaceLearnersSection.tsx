@@ -16,10 +16,13 @@ export function PlaceLearnersSection({
   organizationId,
   onboardingBatchId,
   online,
+  onOpen,
 }: {
   organizationId: string;
   onboardingBatchId: string;
   online: boolean;
+  /** When given, the caller shows the form itself (the batch list, below its table). */
+  onOpen?: () => void;
 }) {
   const projection = useCapabilityProjection();
   const [open, setOpen] = useState(false);
@@ -27,10 +30,10 @@ export function PlaceLearnersSection({
     projectionAdmits(projection, 'BP-ENROLMENT-BATCH-001') &&
     projectionAdmits(projection, 'BP-ENROLMENT-CREATE-001');
   if (!allowed) return null;
-  if (!open) {
+  if (!open || onOpen) {
     return (
       <Box>
-        <Button variant="contained" onClick={() => setOpen(true)} disabled={!online} sx={targetSx}>
+        <Button variant="contained" onClick={onOpen ?? (() => setOpen(true))} disabled={!online} sx={targetSx}>
           Place learners
         </Button>
       </Box>

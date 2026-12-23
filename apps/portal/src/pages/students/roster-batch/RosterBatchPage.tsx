@@ -43,6 +43,7 @@ import { RosterBatchStatus } from './RosterBatchStatus';
 import { RosterBatchSupersedeDialog } from './RosterBatchSupersedeDialog';
 import { RosterBatchCancelDialog } from './RosterBatchCancelDialog';
 import { PlaceLearnersSection } from './place-learners/PlaceLearnersSection';
+import { SchoolBatchList } from './place-learners/SchoolBatchList';
 
 const targetSx = { minBlockSize: 48 } as const;
 const errorCodeOf = (error: unknown) => classifyLearnerBatchError(error).code;
@@ -265,6 +266,7 @@ export default function RosterBatchPage() {
             </Stack>
           </Paper>
         )}
+        {!summary && <SchoolBatchList organizationId={organizationId} online={online} />}
       </Stack>
       {summary && (
         <RosterBatchSupersedeDialog

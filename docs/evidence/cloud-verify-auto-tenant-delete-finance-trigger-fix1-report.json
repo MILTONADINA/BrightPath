@@ -1,0 +1,61 @@
+{
+  "verdict": "ACCEPT",
+  "head": "b64bb7e9ad06501a73939f5deeef22c0252bb977",
+  "criteria": [
+    {
+      "criterion": "Section [43] of scripts/ci-local-gates.sh passes on this head",
+      "command": "node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs",
+      "last": "PASS (exit 0; 29 selftest cases; 0 RPC / 0 table / 0 column unapplied, baseline 0/0/0, over 8562 files)"
+    },
+    {
+      "criterion": "Control: the same scan is red on the commit before the repair (ee6f4088d1047ff4350701394b983747bcf2438e, scratch worktree)",
+      "command": "node scripts/check-applied-schema-deps.mjs",
+      "last": "Either apply the migration, or gate the call path until it is applied. (exit 1; TABLE removal_probe, defined in NO migration, finance-generation-tenant-removal-pglite-runner.mjs:400)"
+    },
+    {
+      "criterion": "No baseline, allow or exception entry added",
+      "command": "git diff --name-only 584e3b74eefdd79a48bc0a1cd145d690c1239d0a b64bb7e9ad06501a73939f5deeef22c0252bb977",
+      "last": "supabase/migrations/20261223042000_finance_generation_tenant_removal.sql (7 files: the runner, the test, 4 docs/evidence files and this migration; nothing under scripts/, no baseline file, and the runner diff holds no suppression marker)"
+    },
+    {
+      "criterion": "The piece's own tests still pass",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/finance-generation-tenant-removal --maxWorkers=2 --verbose",
+      "last": "Tests: 8 passed, 8 total"
+    },
+    {
+      "criterion": "No expectation changed: the test file is not in the repair diff",
+      "command": "git diff --name-only ee6f4088d1047ff4350701394b983747bcf2438e...b64bb7e9ad06501a73939f5deeef22c0252bb977",
+      "last": "docs/evidence/cloud-tenant-delete-finance-trigger-fix1-report.json (the only other file is the runner)"
+    },
+    {
+      "criterion": "The temporary probe observes the same thing as the public table did",
+      "command": "Runner output captured before (ee6f4088) and after (b64bb7e9), compared with random ids and timestamps masked",
+      "last": "reports equal after masking: true. The probe does record removal-time writes: after.removals.cleared.ownWrites = 2 on both commits"
+    },
+    {
+      "criterion": "Mutation: the test still fails without the piece's migration (scratch worktree)",
+      "command": "Same jest command with 20261223042000_finance_generation_tenant_removal.sql moved out",
+      "last": "Tests: 4 failed, 4 passed, 8 total (23503 finance_materialization_generations_tenant_id_fkey)"
+    },
+    {
+      "criterion": "Mutation: the temp probe's log is what AC1 and AC4 read (scratch worktree)",
+      "command": "Same jest command with the DELETE FROM pg_temp.removal_probe line removed",
+      "last": "Tests: 2 failed, 6 passed, 8 total (ownWrites Expected 0 Received 13; otherWrites Expected 0 Received 15)"
+    },
+    {
+      "criterion": "Extra, outside the one point: neighbouring gates on this head",
+      "command": "node scripts/check-migration-only-ddl.mjs; node scripts/scan-unapplied-schema-deps.mjs",
+      "last": "PASS: 14572 executable sources contain no direct schema/privilege execution bypass; PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Pre-existing, not changed by this piece: scripts/check-applied-schema-deps.mjs:712 skips every canonical table name matching /^pg_(?:catalog\\.)?/. canonicalTableName (line 122) strips 'public.', so a shipped table named public.pg_<anything> with no migration would pass section [43]. Anchoring the skip to the pg_catalog, pg_temp and known catalog names would close it. The repair uses the rule for a real session temp table, which is its intended meaning.",
+    "Pre-existing test weakness: finance-generation-tenant-removal.repo-contract.test.ts asserts ownWrites and otherWrites only as 0, so a probe that records nothing would pass. A positive assertion such as expect(cleared.ownWrites).toBeGreaterThan(0) (the value is 2 today) would pin it."
+  ],
+  "not_done": [
+    "The whole scripts/ci-local-gates.sh run; only section [43] and the two extra checks listed above were run.",
+    "Docker, the canonical backend verification and real-PostgreSQL runs (excluded in the cloud); the tests use in-process PGlite.",
+    "Type check, lint and prettier claims in the repair report were not re-run (outside the one point)."
+  ]
+}

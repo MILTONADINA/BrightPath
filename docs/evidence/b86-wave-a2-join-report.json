@@ -1,0 +1,30 @@
+{
+  "for": "join of wiring wave a2 with approver grants, on feature/q-wave-a2-20261223",
+  "heads_joined": {
+    "approver_grants": "08cd77d90c614c0711f8d75d6f7578a3187a6f9b (its later re-check answered FIX; its repair is re-merged when it reaches dev)",
+    "wave_a2": "1739dcc14cd25415a808098dad0370e7e531130a (verifier ACCEPT on branch feature/cloud-verify-wave-a2-r2-20261222)",
+    "wave_a2_repair": "08bf2583da7cb3b380fbc46f7f742cf092f9d30d (verifier re-check ordered; no receipt before it)"
+  },
+  "condition_on_legal_holds": "No privacy.legal_hold operation may be admitted and no capability for it granted until erasure reads the legal-hold register (gdpr-erasure.service.ts and gdpr-erasure-case.guard.ts). Listing the approver family lets a school name a person and nothing more, because publish is not admitted. A separate builder is on the erasure fix; this join does not touch gdpr code.",
+  "gate_before_control_plane_authority_is_bound": "Before CONTROL_PLANE_AUTHORITY is ever bound, the jurisdiction-profile handlers must verify that the tenant exists and may be acted on, with a re-check. The verifier's medium follow-up stays open against the wave.",
+  "behaviour_change_from_the_repair": "The same intent id under another tenant is now that tenant's own write (it was 409 IDEMPOTENCY_KEY_REUSED); a cross-tenant publish or replay is 404.",
+  "join_changes": [
+    "approver family mocks removed from the subject-catalogue and legal-hold wiring specs",
+    "error-contract-wave-a2-rows listed in TCB_MODULES (changes a composite digest)",
+    "five school selectors declared SCHOOL_LEAF_SELECTOR and three jurisdiction tenant_id fields PLATFORM_OPERATOR_TARGET",
+    "G3.3 scope census names the real decider of every wave route",
+    "the eleven wave list reads state pagination LIVE_KEYSET (INV-VERIFY-202)",
+    "three closed-class tables registered after independent review (the intent table only at repair commit 358f7d1766)",
+    "catalogue pins: G5.5, FR-007, separation of duty; G3.4 census pins 200 operations and 342 tables; all 24 operations disabled"
+  ],
+  "corrections": [
+    "commit 3f3a869de5 says '13 entries NO_MODE (with the two existing keys of the diff)': the census listed eleven routes; thirteen was the diff line count"
+  ],
+  "open": [
+    "production admission census red: 8 control-plane routes are refused with EXECUTION_IDENTITY_UNRESOLVED on both channels (locale.schema_variant.draft, .publish, .draft_list, .list; locale.jurisdiction_profile.draft, .publish, .draft_list, .list); a builder writes exact platform execution definitions; the committed matrix is not regenerated until then",
+    "G3.3 first-half spec red: enrolment.batch.options.read, publication.grade.draft.cohort.read, identity.invitation.issue, identity.invitation.revoke (SchoolCapabilityGuard); publication.grade.history.read, publication.grade.published.read (in-handler academic admission); platform.tenant.subscription_activate, platform.tenant.activation_offers_read, identity.platform_administrator.invitation_issue (platform operator); auth.bff.setup_complete, finance.provider.callback (no principal guard); a separate builder owns the spec",
+    "control_plane_audit_facts records jurisdiction record ids with no tenant column (reviewer follow-up, older table)",
+    "reviewer follow-up: ON DELETE CASCADE on the tenant tables meets the append-only trigger; the repair states removal is refused (feature 24 LC-008)",
+    "wave verifier follow-ups remain as written in its report, the high one (erasure ignores holds) included"
+  ]
+}

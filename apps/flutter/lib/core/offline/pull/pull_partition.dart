@@ -22,14 +22,20 @@ class PullPartition {
 
   /// Stable storage key. Every component is length-prefixed so no two
   /// distinct tuples can encode to the same key.
-  String get key => [
+  String get key => _encode([
         principalId,
         tenantId,
         schoolId,
         datasetId,
         '$schemaVersion',
         profile,
-      ].map((part) => '${part.length}:$part').join('|');
+      ]);
+
+  /// What every key of this principal and tenant begins with, and no other key.
+  String get ownerKeyPrefix => '${_encode([principalId, tenantId])}|';
+
+  static String _encode(List<String> parts) =>
+      parts.map((part) => '${part.length}:$part').join('|');
 
   /// Same principal and tenant: a school/profile/dataset change only locks.
   /// A different principal or tenant purges under the reset behaviour.

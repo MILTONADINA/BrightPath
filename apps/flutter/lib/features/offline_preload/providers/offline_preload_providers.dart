@@ -4,6 +4,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/app_secure_storage.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/pull/drift_pull_page_sink.dart';
 import '../../../core/offline/pull/drift_pull_stores.dart';
 import '../../../core/offline/pull/journey_descriptor.dart';
 import '../../../core/offline/pull/lease_holder.dart';
@@ -11,6 +12,7 @@ import '../../../core/offline/pull/offline_profile_gate.dart';
 import '../../../core/offline/pull/pull_client.dart';
 import '../../../core/offline/pull/pull_page.dart';
 import '../../../core/offline/pull/pull_partition.dart';
+import '../../../core/offline/pull/pull_projection.dart';
 import '../../../core/offline/pull/pull_stores.dart';
 import '../../../core/offline/pull/rate_limit_deferral.dart';
 import '../../../core/offline/pull/retained_report_client.dart';
@@ -23,10 +25,20 @@ const offlinePreloadDatasetId = 'staff_offline_preload';
 final partitionFenceProvider =
     Provider<PartitionFence>((ref) => PartitionFence());
 
-/// Local projection for pulled/preloaded rows. Deny by default until an
-/// approved partition-keyed projection exists (open question in notes).
-final pullPageSinkProvider =
-    Provider<PullPageSink>((ref) => const DenyingPullPageSink());
+/// Which pulled tables and columns this device may keep, and how much. Empty
+/// until the owner approves datasets, so every pull is refused before a request
+/// is sent. Which data may be stored is not an engineering choice.
+final pullProjectionApprovalProvider = Provider<PullProjectionApproval>(
+  (ref) => const PullProjectionApproval.none(),
+);
+
+/// Local projection for pulled/preloaded rows, bounded by the approval.
+final pullPageSinkProvider = Provider<PullPageSink>(
+  (ref) => DriftPullPageSink(
+    ref.watch(appDatabaseProvider),
+    ref.watch(pullProjectionApprovalProvider),
+  ),
+);
 
 final pullCheckpointStoreProvider = Provider<PullCheckpointStore>(
   (ref) => DriftPullCheckpointStore(ref.watch(appDatabaseProvider)),

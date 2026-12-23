@@ -106,7 +106,7 @@ void main() {
     expect(gradeRow.read<String?>('feed_scope'), isNull);
   });
 
-  test('upgrade creates every later table and reports schemaVersion 9',
+  test('upgrade creates every later table and reports schemaVersion 10',
       () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
@@ -145,10 +145,68 @@ void main() {
       ).getSingleOrNull();
       expect(row, isNotNull, reason: table);
     }
-    expect(db.schemaVersion, 9);
+    expect(db.schemaVersion, 10);
     // Drift stamps the migrated file with the current schema version.
-    expect(version.read<int>('user_version'), 9);
+    expect(version.read<int>('user_version'), 10);
   });
+
+  /// Schema 9 is the current file without the schema-10 table, so build it with
+  /// the current code, drop that table and stamp 9.
+  Future<void> writeSchema9File() async {
+    final db = AppDatabase(NativeDatabase(dbFile));
+    await db.customStatement(
+      'INSERT INTO offline_intents (intent_id, principal_id, tenant_id, '
+      'school_id, operation_id, record_id, sealed_request, dependencies, '
+      'idempotency_key, semantic_digest, sequence, state, created_at, '
+      "updated_at) VALUES ('i1', 'p', 't', 's', 'op', 'r', 'sealed', '[]', "
+      "'key', 'digest', 0, 'queued', 0, 0)",
+    );
+    await db.customStatement(
+      'INSERT INTO offline_operation_records (intent_id, owner_principal, '
+      'tenant_id, organization_id, catalogue_operation_id, entity_id, state, '
+      'payload_fields, capture_generation, created_at, updated_at) '
+      "VALUES ('o1', 'p', 't', 's', 'attendance.commit', 'e', 'queued', '{}', "
+      "'g1', 0, 0)",
+    );
+    await db.customStatement(
+      'INSERT INTO sync_pull_checkpoints (partition_key, principal_id, '
+      'tenant_id, school_id, dataset_id, schema_version, cursor, updated_at) '
+      "VALUES ('k', 'p', 't', 's', 'd', 1, 'c1.sig', 0)",
+    );
+    await db.customStatement('DROP TABLE IF EXISTS pulled_rows');
+    await db.customStatement('PRAGMA user_version = 9');
+    await db.close();
+  }
+
+  test(
+    'v9 upgrade adds pulled_rows and keeps intents, operation records and '
+    'checkpoints',
+    () async {
+      await writeSchema9File();
+      final db = AppDatabase(NativeDatabase(dbFile));
+      addTearDown(db.close);
+
+      Future<List<String>> column(String sql) async => [
+            for (final row in await db.customSelect(sql).get())
+              row.read<String>('v'),
+          ];
+      expect(
+        await column('SELECT intent_id AS v FROM offline_intents'),
+        ['i1'],
+      );
+      expect(
+        await column('SELECT intent_id AS v FROM offline_operation_records'),
+        ['o1'],
+      );
+      expect(
+        await column('SELECT cursor AS v FROM sync_pull_checkpoints'),
+        ['c1.sig'],
+      );
+      expect(await db.select(db.pulledRows).get(), isEmpty);
+      final version = await db.customSelect('PRAGMA user_version').getSingle();
+      expect(version.read<int>('user_version'), 10);
+    },
+  );
 
   /// Build the shape an installed schema-8 app has: the operation-record table
   /// before ADR-012 F7 added its capture generation and the quarantine state.
@@ -204,10 +262,12 @@ void main() {
 
     // ADR-012 F7: the row retains its identity and owner, and the generation it
     // cannot prove is empty — the drain quarantines it rather than sending it.
-    final row = await db.customSelect(
-      'SELECT intent_id, owner_principal, state, capture_generation '
-      'FROM offline_operation_records',
-    ).getSingle();
+    final row = await db
+        .customSelect(
+          'SELECT intent_id, owner_principal, state, capture_generation '
+          'FROM offline_operation_records',
+        )
+        .getSingle();
     expect(row.read<String>('intent_id'), 'legacy-intent');
     expect(row.read<String>('owner_principal'), 'teacher-a');
     expect(row.read<String>('state'), 'queued');
@@ -217,10 +277,12 @@ void main() {
     await db.customUpdate(
       "UPDATE offline_operation_records SET state = 'quarantine'",
     );
-    final quarantined = await db.customSelect(
-      'SELECT state FROM offline_operation_records',
-    ).getSingle();
+    final quarantined = await db
+        .customSelect(
+          'SELECT state FROM offline_operation_records',
+        )
+        .getSingle();
     expect(quarantined.read<String>('state'), 'quarantine');
-    expect(version.read<int>('user_version'), 9);
+    expect(version.read<int>('user_version'), 10);
   });
 }

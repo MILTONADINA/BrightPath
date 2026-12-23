@@ -127,6 +127,11 @@ class FakeSink implements PullPageSink {
   @override
   Future<void> purgePartition(String key) async => w.rows.remove(key);
   @override
+  Future<void> purgeOtherOwners(PullPartition keep) async =>
+      w.rows.removeWhere((k, _) => !k.startsWith(keep.ownerKeyPrefix));
+  @override
+  Future<void> enforceBounds(String key) async {}
+  @override
   Future<void> upsert(
     String key,
     String table,

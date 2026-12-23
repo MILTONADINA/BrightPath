@@ -50,6 +50,8 @@ const PLACEHOLDER_ENV = {
   NODE_ENV: 'production',
   DATABASE_URL: 'postgresql://census:***@127.0.0.1:1/census?connect_timeout=1',
   SUPABASE_URL: 'https://test.supabase.co',
+  SUPABASE_INTERNAL_URL: 'https://test.supabase.co',
+  TRUST_PROXY_HOPS: '1',
   SUPABASE_SERVICE_ROLE_KEY: 'release-census-placeholder',
   SUPABASE_JWT_SECRET: 'release-census-placeholder-secret-32-characters',
   ENCRYPTION_KEY: 'release-census-placeholder-key-32-characters',

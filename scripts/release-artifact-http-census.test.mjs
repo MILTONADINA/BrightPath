@@ -125,7 +125,10 @@ assert.ok(
 // typed 151 -> 158; probes and generic sync unchanged.
 const NON_CATALOGUED_BINDINGS = 2751;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 158;
+// Wave c2, measured on the built artifact of this branch: typed 158 -> 183. The count says which
+// compiled bindings the catalogue lists. It does not say each one is served: the typed-binding test
+// below still fails for the university governance bindings that the family admission refuses.
+const TYPED_CATALOGUE_BINDINGS = 183;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */
@@ -134,6 +137,8 @@ const PLACEHOLDER_ENV = {
   DATABASE_URL:
     'postgresql://census:census@127.0.0.1:1/census?connect_timeout=1',
   SUPABASE_URL: 'https://test.supabase.co',
+  SUPABASE_INTERNAL_URL: 'https://test.supabase.co',
+  TRUST_PROXY_HOPS: '1',
   SUPABASE_SERVICE_ROLE_KEY: 'release-census-placeholder',
   SUPABASE_JWT_SECRET: 'release-census-placeholder-secret-32-characters',
   ENCRYPTION_KEY: 'release-census-placeholder-key-32-characters',

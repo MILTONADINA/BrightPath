@@ -48,15 +48,17 @@ export class CommAudiencePublishService {
   ): Promise<CommAudienceResponseDto> {
     const { tenantId, actorId } = actor;
     await requireCommSchool(this.prisma, tenantId, dto.organization_id);
-    await requireNamedCommApprover(
-      this.approvers,
-      dto.organization_id,
-      'communication.audience',
-      actorId,
-    );
     const scope = { tenant_id: tenantId, organization_id: dto.organization_id };
     return refuseRacedWrite(
       this.prisma.$transaction(async (tx) => {
+        // On the writing transaction: a nomination withdrawn first refuses.
+        await requireNamedCommApprover(
+          this.approvers,
+          dto.organization_id,
+          'communication.audience',
+          actorId,
+          tx,
+        );
         const prior = await tx.comm_dispatch_audiences.findFirst({
           where: { tenant_id: tenantId, publish_intent_id: dto.intent_id },
         });

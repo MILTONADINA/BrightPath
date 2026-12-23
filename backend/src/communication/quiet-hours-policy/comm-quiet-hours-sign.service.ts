@@ -48,15 +48,17 @@ export class CommQuietHoursSignService {
   ): Promise<CommQuietHoursPolicyResponseDto> {
     const { tenantId, actorId } = actor;
     await requireCommSchool(this.prisma, tenantId, dto.organization_id);
-    await requireNamedCommApprover(
-      this.approvers,
-      dto.organization_id,
-      'communication.quiet_hours',
-      actorId,
-    );
     const scope = { tenant_id: tenantId, organization_id: dto.organization_id };
     return refuseRacedWrite(
       this.prisma.$transaction(async (tx) => {
+        // On the writing transaction: a nomination withdrawn first refuses.
+        await requireNamedCommApprover(
+          this.approvers,
+          dto.organization_id,
+          'communication.quiet_hours',
+          actorId,
+          tx,
+        );
         const now = new Date();
         const prior = await tx.comm_quiet_hours_policies.findFirst({
           where: { tenant_id: tenantId, sign_intent_id: dto.intent_id },

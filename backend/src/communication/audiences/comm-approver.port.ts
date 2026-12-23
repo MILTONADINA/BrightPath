@@ -1,4 +1,5 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { commError } from './comm-lifecycle-errors';
 
 /**
@@ -13,10 +14,12 @@ export type CommApproverFamily =
   'communication.audience' | 'communication.quiet_hours';
 
 export interface CommSchoolApprovers {
+  /** A caller that writes on the answer passes its writing transaction. */
   isNamedApprover(
     schoolId: string,
     family: CommApproverFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
@@ -38,23 +41,27 @@ export async function isNamedCommApprover(
   schoolId: string,
   family: CommApproverFamily,
   personId: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<boolean> {
   try {
     return (
-      (await approvers.isNamedApprover(schoolId, family, personId)) === true
+      (await approvers.isNamedApprover(schoolId, family, personId, tx)) === true
     );
   } catch {
     return false;
   }
 }
 
+/** For a write: `tx` is the transaction that writes on this answer. */
 export async function requireNamedCommApprover(
   approvers: CommSchoolApprovers,
   schoolId: string,
   family: CommApproverFamily,
   personId: string,
+  tx: Prisma.TransactionClient | undefined,
 ): Promise<void> {
-  if (await isNamedCommApprover(approvers, schoolId, family, personId)) return;
+  if (await isNamedCommApprover(approvers, schoolId, family, personId, tx))
+    return;
   logger.warn(`Denied approval family=${family}`);
   throw new ForbiddenException(commError(COMM_APPROVER_REQUIRED));
 }

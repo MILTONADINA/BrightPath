@@ -1,4 +1,5 @@
-import { DutyRulesService } from './duty-rules.service';
+import { RefusingDutyRuleAuthority } from './duty-rule-authority.port';
+import { injectedPrisma } from './injected-double.spec-helper';
 import { createPlatformDutyRuleRepository } from './duty-rules-platform.repository';
 import { createSchoolDutyRuleRepository } from './duty-rules-school.repository';
 import { type DutyRuleRepository } from './duty-rules.types';
@@ -7,6 +8,7 @@ import {
   SCHOOL,
   SCHOOL_SCOPE,
   TENANT,
+  dutyRulesServiceOver,
 } from './duty-rules.spec-helper';
 
 const ID = '40000000-0000-4000-8000-000000000001';
@@ -66,19 +68,21 @@ describe('J168 duty-rule repositories', () => {
   it.each(['platform', 'school'])(
     'J168 AC2 %s: one row or null, and inserts never update',
     async (scope) => {
-      const build = (db: ReturnType<typeof client>) =>
-        scope === 'platform'
-          ? createPlatformDutyRuleRepository(db as never)
-          : createSchoolDutyRuleRepository(db as never, TENANT, SCHOOL);
+      const build = async (db: ReturnType<typeof client>) => {
+        const prisma = await injectedPrisma(db);
+        return scope === 'platform'
+          ? createPlatformDutyRuleRepository(prisma)
+          : createSchoolDutyRuleRepository(prisma, TENANT, SCHOOL);
+      };
       const full = client([ROW]);
-      for (const call of single(build(full))) {
+      const repo = await build(full);
+      for (const call of single(repo)) {
         await expect(call()).resolves.toEqual(ROW);
       }
-      await expect(build(full).latestVersionNo()).resolves.toBe(3);
-      await expect(build(full).listDrafts({ take: 5 })).resolves.toEqual([ROW]);
-      await build(full).listDrafts({ take: 5, cursor: ID });
-      const empty = client([]);
-      for (const call of single(build(empty))) {
+      await expect(repo.latestVersionNo()).resolves.toBe(3);
+      await expect(repo.listDrafts({ take: 5 })).resolves.toEqual([ROW]);
+      await repo.listDrafts({ take: 5, cursor: ID });
+      for (const call of single(await build(client([])))) {
         await expect(call()).resolves.toBeNull();
       }
       for (const { text } of full.seen) {
@@ -90,7 +94,11 @@ describe('J168 duty-rule repositories', () => {
 
   it('J168 AC4 every school statement binds its tenant and its school', async () => {
     const db = client([ROW]);
-    const repo = createSchoolDutyRuleRepository(db as never, TENANT, SCHOOL);
+    const repo = createSchoolDutyRuleRepository(
+      await injectedPrisma(db),
+      TENANT,
+      SCHOOL,
+    );
     for (const call of single(repo)) await call();
     await repo.latestVersionNo();
     await repo.listDrafts({ take: 5 });
@@ -99,18 +107,20 @@ describe('J168 duty-rule repositories', () => {
     for (const { values } of db.seen) {
       expect(values).toEqual(expect.arrayContaining([TENANT, SCHOOL]));
     }
-    await expect(
-      createSchoolDutyRuleRepository(
-        client([]) as never,
-        TENANT,
-        SCHOOL,
-      ).scopeExists(),
-    ).resolves.toBe(false);
+    const unknown = createSchoolDutyRuleRepository(
+      await injectedPrisma(client([])),
+      TENANT,
+      SCHOOL,
+    );
+    await expect(unknown.scopeExists()).resolves.toBe(false);
   });
 
   it('J168 AC4 the service builds the repository of the scope it was given', async () => {
     const db = client([]);
-    const service = new DutyRulesService(db as never, {} as never);
+    const service = await dutyRulesServiceOver(
+      db,
+      new RefusingDutyRuleAuthority(),
+    );
     await service.repository(PLATFORM_SCOPE).findDraft(ID);
     await service.repository(SCHOOL_SCOPE).findDraft(ID);
     await expect(

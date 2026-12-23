@@ -11,6 +11,8 @@ const { createPrismaGrantStore } = require('../principal-grant.store');
 // and grant-store read against it. Prisma's tagged-template calls are mapped to
 // PGlite's numbered parameters; the authority is a test double.
 const adapter = (conn) => ({
+  // Approve and publish write inside one transaction of the replayed database.
+  $transaction: (fn) => conn.transaction((tx) => fn(adapter(tx))),
   $executeRaw: (parts, ...values) =>
     conn
       .query(

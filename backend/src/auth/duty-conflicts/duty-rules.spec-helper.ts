@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { type DutyRuleAuthority } from './duty-rule-authority.port';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  DUTY_RULE_AUTHORITY,
+  type DutyRuleAuthority,
+} from './duty-rule-authority.port';
 import { DutyRulesService } from './duty-rules.service';
+import { built } from './injected-double.spec-helper';
 import {
   type ApprovalRecord,
   type DraftRecord,
@@ -154,10 +159,27 @@ export class MemoryDutyRuleRepository implements DutyRuleRepository {
   }
 }
 
-export function serviceHarness() {
+/** The service as Nest builds it over a client double and an authority. */
+export function dutyRulesServiceOver(
+  client: object,
+  authority: DutyRuleAuthority,
+): Promise<DutyRulesService> {
+  return built(
+    DutyRulesService,
+    [PrismaService, client],
+    [DUTY_RULE_AUTHORITY, authority],
+  );
+}
+
+export async function serviceHarness() {
   const authority = new FakeAuthority();
   const repo = new MemoryDutyRuleRepository();
-  const service = new DutyRulesService({} as never, authority);
+  // What the decisions run in; the repository above answers inside it.
+  const tx = {};
+  const service = await dutyRulesServiceOver(
+    { $transaction: (run: (client: object) => Promise<unknown>) => run(tx) },
+    authority,
+  );
   jest.spyOn(service, 'repository').mockReturnValue(repo);
   const draft = (
     scope: DutyRuleScope = SCHOOL_SCOPE,
@@ -173,5 +195,5 @@ export function serviceHarness() {
       ],
       ...overrides,
     });
-  return { authority, repo, service, draft };
+  return { authority, repo, service, draft, tx };
 }

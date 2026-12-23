@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { type Prisma } from '@prisma/client';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import {
   DUTY_RULE_APPROVER_FAMILY,
@@ -34,8 +35,9 @@ export class NamedApproverDutyRuleAuthority implements DutyRuleAuthority {
     organizationId: string,
     family: string,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
     if (family !== DUTY_RULE_APPROVER_FAMILY) return Promise.resolve(false);
-    return this.approvers.isNamedApprover(organizationId, family, personId);
+    return this.approvers.isNamedApprover(organizationId, family, personId, tx);
   }
 }

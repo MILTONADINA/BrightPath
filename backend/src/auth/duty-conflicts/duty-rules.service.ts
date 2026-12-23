@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   DUTY_RULE_AUTHORITY,
@@ -6,16 +7,17 @@ import {
 } from './duty-rule-authority.port';
 import {
   assertMayActOnDutyRules,
-  assertMayPublish,
   type DutyRuleStep,
 } from './duty-rules-access.helper';
+import {
+  approveDutyDraft,
+  publishDutyDraft,
+} from './duty-rules-decisions.helper';
 import { createPlatformDutyRuleRepository } from './duty-rules-platform.repository';
 import { createSchoolDutyRuleRepository } from './duty-rules-school.repository';
 import {
   canonicalPairs,
-  denied,
   digestOf,
-  notFound,
   replay,
   stale,
 } from './duty-rules.rules.helper';
@@ -41,11 +43,14 @@ export class DutyRulesService {
     private readonly authority: DutyRuleAuthority,
   ) {}
 
-  repository(scope: DutyRuleScope): DutyRuleRepository {
+  repository(
+    scope: DutyRuleScope,
+    db: Prisma.TransactionClient = this.prisma,
+  ): DutyRuleRepository {
     return scope.kind === 'PLATFORM'
-      ? createPlatformDutyRuleRepository(this.prisma)
+      ? createPlatformDutyRuleRepository(db)
       : createSchoolDutyRuleRepository(
-          this.prisma,
+          db,
           scope.tenantId,
           scope.organizationId,
         );
@@ -84,67 +89,27 @@ export class DutyRulesService {
     return winner ? replay(winner, digest) : stale('CONCURRENT_WRITE');
   }
 
-  async approve(
+  approve(
     actor: DutyRuleActor,
     scope: DutyRuleScope,
     draftId: string,
     input: { intent_id: string },
   ) {
-    const repo = await this.authorized(actor, scope, 'decide');
-    const digest = digestOf([actor.principalId, draftId]);
-    const prior = await repo.findApprovalByIntent(input.intent_id);
-    if (prior) return replay(prior, digest);
-    const draft = (await repo.findDraft(draftId)) ?? notFound();
-    if (draft.drafted_by === actor.principalId) denied('OWN_DRAFT');
-    if (await repo.findApproval(draftId)) stale('ALREADY_APPROVED');
-    const row = await repo.insertApproval({
-      draft_id: draftId,
-      drafted_by: draft.drafted_by,
-      approved_by: actor.principalId,
-      intent_id: input.intent_id,
-      request_digest: digest,
-    });
-    if (row) return { ...row, replayed: false };
-    const winner = await repo.findApprovalByIntent(input.intent_id);
-    return winner ? replay(winner, digest) : stale('CONCURRENT_WRITE');
+    return this.deciding(actor, scope, (repo) =>
+      approveDutyDraft(repo, actor, draftId, input),
+    );
   }
 
-  async publish(
+  publish(
     actor: DutyRuleActor,
     scope: DutyRuleScope,
     draftId: string,
     input: { intent_id: string; effective_from?: string },
   ) {
-    const repo = await this.authorized(actor, scope, 'decide');
-    const digest = digestOf([
-      actor.principalId,
-      draftId,
-      input.effective_from ?? null,
-    ]);
-    const prior = await repo.findPublicationByIntent(input.intent_id);
-    if (prior) return replay(prior, digest);
-    const draft = (await repo.findDraft(draftId)) ?? notFound();
-    const approval =
-      (await repo.findApproval(draftId)) ?? stale('NOT_APPROVED');
-    await assertMayPublish(this.authority, actor, scope, draft, approval);
-    if (draft.base_version !== (await repo.latestVersionNo())) {
-      stale('BASE_VERSION');
-    }
-    const row = await repo.insertPublication({
-      draft_id: draftId,
-      drafted_by: draft.drafted_by,
-      approved_by: approval.approved_by,
-      version_no: draft.base_version + 1,
-      published_by: actor.principalId,
-      effective_from: input.effective_from
-        ? new Date(input.effective_from)
-        : null,
-      intent_id: input.intent_id,
-      request_digest: digest,
-    });
-    if (row) return { ...row, replayed: false };
-    const winner = await repo.findPublicationByIntent(input.intent_id);
-    return winner ? replay(winner, digest) : stale('CONCURRENT_WRITE');
+    const { authority } = this;
+    return this.deciding(actor, scope, (repo, tx) =>
+      publishDutyDraft({ authority, repo, tx, actor, scope }, draftId, input),
+    );
   }
 
   async list(
@@ -180,6 +145,30 @@ export class DutyRulesService {
     step: DutyRuleStep,
   ): Promise<void> {
     await this.authorized(actor, scope, step);
+  }
+
+  /** One transaction holds the approver answer and the write it allows. */
+  private deciding<T>(
+    actor: DutyRuleActor,
+    scope: DutyRuleScope,
+    write: (
+      repo: DutyRuleRepository,
+      tx: Prisma.TransactionClient,
+    ) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      const repo = this.repository(scope, tx);
+      const { authority } = this;
+      await assertMayActOnDutyRules(
+        authority,
+        repo,
+        actor,
+        scope,
+        'decide',
+        tx,
+      );
+      return write(repo, tx);
+    });
   }
 
   private async authorized(

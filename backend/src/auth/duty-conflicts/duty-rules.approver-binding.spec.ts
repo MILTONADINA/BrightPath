@@ -50,7 +50,31 @@ async function registered(tenantId = TENANT) {
   );
   const resolve = <T>(token: symbol | (new (...args: never[]) => T)) =>
     moduleRef.resolve<T>(token, contextId, { strict: false });
-  return { moduleRef, resolve };
+  return { moduleRef, resolve, data };
+}
+
+type World = ReturnType<typeof world>;
+
+/**
+ * A withdrawal that commits while the writer waits for the school lock: the
+ * nominations of `person` are gone once the lock number `lock` is granted. A
+ * check that does not run on the writing transaction takes no lock and never
+ * sees it.
+ */
+function withdrawnAtLock(data: World, person: string, lock = 1) {
+  let taken = 0;
+  data.db.$executeRaw.mockImplementation(() => {
+    taken += 1;
+    if (taken === lock) {
+      const rows = data.db.access_grants.rows;
+      rows.splice(
+        0,
+        rows.length,
+        ...rows.filter((row) => row.principal_id !== person),
+      );
+    }
+    return Promise.resolve(1);
+  });
 }
 
 const scope = {
@@ -115,6 +139,61 @@ describe('wave d: duty-rule approver binding (FR-015)', () => {
       response: { details: { reason: 'NOT_NAMED' } },
     });
     expect(t.repo.approvals).toEqual([]);
+    await t.moduleRef.close();
+  });
+
+  const NOT_NAMED = { response: { details: { reason: 'NOT_NAMED' } } };
+
+  /** ADMIN drafted, OTHER (also named here) approved; PERSON would publish. */
+  async function approvedByOther() {
+    const t = await drafted();
+    t.data.nominated({
+      principal_id: OTHER,
+      operations: [approverOperation(DUTY_RULE_APPROVER_FAMILY)],
+    });
+    await t.approve(OTHER);
+    const publish = () =>
+      t.service.publish(
+        ruleActor(PERSON),
+        scope,
+        t.repo.approvals[0].draft_id,
+        {
+          intent_id: randomUUID(),
+        },
+      );
+    return { ...t, publish };
+  }
+
+  it('AC3 approve: a nomination withdrawn before the write refuses it', async () => {
+    const t = await drafted();
+    withdrawnAtLock(t.data, PERSON);
+    await expect(t.approve(PERSON)).rejects.toMatchObject(NOT_NAMED);
+    expect(t.repo.approvals).toEqual([]);
+    await t.moduleRef.close();
+  });
+
+  it('AC3 publish: a publisher nomination withdrawn before the write refuses it', async () => {
+    const t = await approvedByOther();
+    withdrawnAtLock(t.data, PERSON);
+    await expect(t.publish()).rejects.toMatchObject(NOT_NAMED);
+    expect(t.repo.publications).toEqual([]);
+    await t.moduleRef.close();
+  });
+
+  it('AC3 publish: an approver nomination withdrawn before the write refuses it', async () => {
+    const t = await approvedByOther();
+    // The publisher is checked first; the approver's standing second.
+    withdrawnAtLock(t.data, OTHER, 2);
+    await expect(t.publish()).rejects.toMatchObject({
+      response: { details: { reason: 'APPROVER_AUTHORITY_ENDED' } },
+    });
+    expect(t.repo.publications).toEqual([]);
+    await t.moduleRef.close();
+  });
+
+  it('AC3 publish: with both nominations standing, the version is published', async () => {
+    const t = await approvedByOther();
+    await expect(t.publish()).resolves.toMatchObject({ version_no: 1 });
     await t.moduleRef.close();
   });
 

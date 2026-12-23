@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { type Prisma } from '@prisma/client';
 import { type DutyRuleActor } from './duty-rules.types';
 
 export const DUTY_RULE_AUTHORITY = Symbol('DUTY_RULE_AUTHORITY');
@@ -23,11 +24,15 @@ export interface DutyRuleAuthority {
     organizationId: string,
     personId: string,
   ): Promise<boolean>;
-  /** A person the school named as approver for `family`. */
+  /**
+   * A person the school named as approver for `family`. A caller that writes
+   * on the answer passes its writing transaction.
+   */
   isNamedApprover(
     organizationId: string,
     family: string,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

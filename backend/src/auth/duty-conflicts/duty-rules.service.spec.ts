@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { RefusingDutyRuleAuthority } from './duty-rule-authority.port';
-import { DutyRulesService } from './duty-rules.service';
 import {
   APPROVER,
   DRAFTER,
@@ -9,6 +8,7 @@ import {
   SCHOOL,
   SCHOOL_SCOPE,
   STRANGER,
+  dutyRulesServiceOver,
   ruleActor,
   serviceHarness,
 } from './duty-rules.spec-helper';
@@ -27,7 +27,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   it.each(SCOPES)(
     'J168 AC2 drafts, approves and publishes version 1 (%s scope)',
     async (_name, scope) => {
-      const { service, draft, repo } = serviceHarness();
+      const { service, draft, repo } = await serviceHarness();
       const d = await draft(scope);
       await service.approve(ruleActor(APPROVER), scope, d.id, intent());
       const p = await service.publish(
@@ -44,7 +44,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   it.each(SCOPES)(
     'J168 AC2 the drafter cannot approve their own draft (%s scope)',
     async (_name, scope) => {
-      const { service, draft, repo } = serviceHarness();
+      const { service, draft, repo } = await serviceHarness();
       const d = await draft(scope);
       await expect(
         service.approve(ruleActor(DRAFTER), scope, d.id, intent()),
@@ -54,7 +54,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   );
 
   it('J168 AC2 a school drafter never publishes their own draft', async () => {
-    const { service, draft, repo } = serviceHarness();
+    const { service, draft, repo } = await serviceHarness();
     const d = await draft();
     await service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent());
     await expect(
@@ -66,7 +66,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   it.each(SCOPES)(
     'J168 AC2 an unnamed person is refused before any draft is read (%s scope)',
     async (_name, scope) => {
-      const { service, draft, repo } = serviceHarness();
+      const { service, draft, repo } = await serviceHarness();
       const d = await draft(scope);
       const read = jest.spyOn(repo, 'findDraft');
       await expect(draft(scope, STRANGER)).rejects.toMatchObject(DENIED);
@@ -85,7 +85,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   );
 
   it('J168 AC2 a platform write needs a step-up of the acting session only', async () => {
-    const { service, draft, repo, authority } = serviceHarness();
+    const { service, draft, repo, authority } = await serviceHarness();
     const d = await draft(PLATFORM_SCOPE);
     authority.steppedUp.delete(`${APPROVER}/session-${APPROVER}`);
     await expect(
@@ -104,7 +104,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 a platform approver never publishes what they approved', async () => {
-    const { service, draft, repo } = serviceHarness();
+    const { service, draft, repo } = await serviceHarness();
     const d = await draft(PLATFORM_SCOPE);
     await service.approve(ruleActor(APPROVER), PLATFORM_SCOPE, d.id, intent());
     await expect(
@@ -114,9 +114,9 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 the default authority refuses every person, so nothing is written', async () => {
-    const { repo } = serviceHarness();
-    const service = new DutyRulesService(
-      {} as never,
+    const { repo, tx } = await serviceHarness();
+    const service = await dutyRulesServiceOver(
+      { $transaction: (run: (client: object) => Promise<unknown>) => run(tx) },
       new RefusingDutyRuleAuthority(),
     );
     jest.spyOn(service, 'repository').mockReturnValue(repo);
@@ -137,27 +137,60 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 asks the school-named approver for the duty-conflict family of that school', async () => {
-    const { service, draft, authority } = serviceHarness();
+    const { service, draft, authority, tx } = await serviceHarness();
     const d = await draft();
     await service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent());
     expect(authority.isNamedApprover).toHaveBeenCalledWith(
       SCHOOL,
       'access.duty_conflicts',
       APPROVER,
+      tx,
     );
     expect(authority.mayDraftSchoolRules).toHaveBeenCalledWith(SCHOOL, DRAFTER);
     expect(authority.isPlatformOperator).not.toHaveBeenCalled();
   });
 
+  it('AC3 the approver answers and the written rows share one transaction', async () => {
+    const { service, draft, authority, tx } = await serviceHarness();
+    const d = await draft();
+    const repository = jest.mocked(service.repository);
+    repository.mockClear();
+    await service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent());
+    await service.publish(ruleActor(PUBLISHER), SCHOOL_SCOPE, d.id, intent());
+    expect(repository.mock.calls).toEqual([
+      [SCHOOL_SCOPE, tx],
+      [SCHOOL_SCOPE, tx],
+    ]);
+    // The approver, the publisher, then the approver's standing again.
+    expect(
+      authority.isNamedApprover.mock.calls.map((call: unknown[]) => call[3]),
+    ).toEqual([tx, tx, tx]);
+  });
+
+  it('J168 AC2 standing alone, asked before the step-up, refuses and admits like a write', async () => {
+    const { service, authority } = await serviceHarness();
+    const standing = (actor: ReturnType<typeof ruleActor>) =>
+      service.assertStanding(actor, SCHOOL_SCOPE, 'decide');
+    await expect(standing(ruleActor(STRANGER))).rejects.toMatchObject({
+      ...DENIED,
+      details: { reason: 'NOT_NAMED' },
+    });
+    await expect(
+      standing(ruleActor(APPROVER, { impersonated: true })),
+    ).rejects.toMatchObject({ details: { reason: 'IMPERSONATED' } });
+    await expect(standing(ruleActor(APPROVER))).resolves.toBeUndefined();
+    expect(authority.isNamedApprover).toHaveBeenCalledTimes(2);
+  });
+
   it('J168 AC2 a school of another tenant is refused before the authority is asked', async () => {
-    const { repo, draft, authority } = serviceHarness();
+    const { repo, draft, authority } = await serviceHarness();
     repo.schoolKnown = false;
     await expect(draft()).rejects.toMatchObject(DENIED);
     expect(authority.mayDraftSchoolRules).not.toHaveBeenCalled();
   });
 
   it('J168 AC2 an impersonated session never writes', async () => {
-    const { service, repo } = serviceHarness();
+    const { service, repo } = await serviceHarness();
     await expect(
       service.draft(
         ruleActor(DRAFTER, { impersonated: true }),
@@ -169,7 +202,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 an unapproved draft is not published', async () => {
-    const { service, draft, repo } = serviceHarness();
+    const { service, draft, repo } = await serviceHarness();
     const d = await draft();
     await expect(
       service.publish(ruleActor(PUBLISHER), SCHOOL_SCOPE, d.id, intent()),
@@ -178,7 +211,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 an approval by someone whose authority has ended is not published', async () => {
-    const { service, draft, repo, authority } = serviceHarness();
+    const { service, draft, repo, authority } = await serviceHarness();
     const d = await draft();
     await service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent());
     authority.approvers.delete(APPROVER);
@@ -192,7 +225,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 a revoked platform approver is not published either', async () => {
-    const { service, draft, authority } = serviceHarness();
+    const { service, draft, authority } = await serviceHarness();
     const d = await draft(PLATFORM_SCOPE);
     await service.approve(ruleActor(APPROVER), PLATFORM_SCOPE, d.id, intent());
     authority.operators.delete(APPROVER);
@@ -204,7 +237,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 a stale base version is refused at draft and at publication', async () => {
-    const { service, draft, repo } = serviceHarness();
+    const { service, draft, repo } = await serviceHarness();
     const first = await draft();
     const second = await draft();
     for (const d of [first, second]) {
@@ -227,7 +260,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 a retried intent returns the first result and changed content is refused', async () => {
-    const { service, draft, repo } = serviceHarness();
+    const { service, draft, repo } = await serviceHarness();
     const draftIntent = intent();
     const d = await draft(SCHOOL_SCOPE, DRAFTER, draftIntent);
     const again = await draft(SCHOOL_SCOPE, DRAFTER, draftIntent);
@@ -262,7 +295,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 a write lost to a concurrent writer replays it or reports the conflict', async () => {
-    const { service, draft, repo } = serviceHarness();
+    const { service, draft, repo } = await serviceHarness();
     const d = await draft();
     jest.spyOn(repo, 'insertDraft').mockResolvedValueOnce(null);
     await expect(draft()).rejects.toMatchObject(STALE);
@@ -291,7 +324,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 stores each unordered pair once and refuses a duty paired with itself', async () => {
-    const { draft, repo } = serviceHarness();
+    const { draft, repo } = await serviceHarness();
     await draft(SCHOOL_SCOPE, DRAFTER, {
       pairs: [
         { operation_a: 'b', operation_b: 'a' },
@@ -309,7 +342,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 an unknown draft is not found', async () => {
-    const { service } = serviceHarness();
+    const { service } = await serviceHarness();
     await expect(
       service.approve(
         ruleActor(APPROVER),
@@ -321,7 +354,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 lists drafts with their approval and publication, at most 100 per page', async () => {
-    const { service, draft, repo } = serviceHarness();
+    const { service, draft, repo } = await serviceHarness();
     const d = await draft();
     await service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent());
     const list = jest.spyOn(repo, 'listDrafts');
@@ -345,7 +378,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   });
 
   it('J168 AC2 a platform operator list asks only the platform authority', async () => {
-    const { service, authority } = serviceHarness();
+    const { service, authority } = await serviceHarness();
     await service.list(ruleActor(APPROVER), PLATFORM_SCOPE, {});
     expect(authority.isNamedApprover).not.toHaveBeenCalled();
   });

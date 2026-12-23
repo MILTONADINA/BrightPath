@@ -1,3 +1,4 @@
+import { type Prisma } from '@prisma/client';
 import {
   DUTY_RULE_APPROVER_FAMILY,
   type DutyRuleAuthority,
@@ -15,13 +16,15 @@ export type DutyRuleStep = 'draft' | 'decide' | 'read';
 
 /**
  * Whether a person holds standing for a step (feature 82 FR-015). A school
- * drafter drafts and reads; a school-named approver decides and reads.
+ * drafter drafts and reads; a school-named approver decides and reads. A write
+ * passes its transaction, so the approver answer is read under its lock.
  */
 export async function holdsDutyRuleAuthority(
   authority: DutyRuleAuthority,
   person: string,
   scope: DutyRuleScope,
   step: DutyRuleStep,
+  tx?: Prisma.TransactionClient,
 ): Promise<boolean> {
   if (scope.kind === 'PLATFORM') return authority.isPlatformOperator(person);
   const school = scope.organizationId;
@@ -33,7 +36,7 @@ export async function holdsDutyRuleAuthority(
   }
   return (
     step !== 'draft' &&
-    authority.isNamedApprover(school, DUTY_RULE_APPROVER_FAMILY, person)
+    authority.isNamedApprover(school, DUTY_RULE_APPROVER_FAMILY, person, tx)
   );
 }
 
@@ -44,13 +47,13 @@ export async function assertMayActOnDutyRules(
   actor: DutyRuleActor,
   scope: DutyRuleScope,
   step: DutyRuleStep,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
   const write = step !== 'read';
   if (actor.impersonated && write) denied('IMPERSONATED');
   if (!(await repo.scopeExists())) denied('NOT_NAMED');
-  if (
-    !(await holdsDutyRuleAuthority(authority, actor.principalId, scope, step))
-  ) {
+  const person = actor.principalId;
+  if (!(await holdsDutyRuleAuthority(authority, person, scope, step, tx))) {
     denied('NOT_NAMED');
   }
   if (
@@ -73,19 +76,16 @@ export async function assertMayPublish(
   scope: DutyRuleScope,
   draft: DraftRecord,
   approval: ApprovalRecord,
+  tx: Prisma.TransactionClient,
 ): Promise<void> {
   if (scope.kind === 'PLATFORM') {
     if (approval.approved_by === actor.principalId) denied('OWN_APPROVAL');
   } else if (draft.drafted_by === actor.principalId) {
     denied('OWN_DRAFT');
   }
+  const approver = approval.approved_by;
   if (
-    !(await holdsDutyRuleAuthority(
-      authority,
-      approval.approved_by,
-      scope,
-      'decide',
-    ))
+    !(await holdsDutyRuleAuthority(authority, approver, scope, 'decide', tx))
   ) {
     denied('APPROVER_AUTHORITY_ENDED');
   }

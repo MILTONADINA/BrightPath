@@ -78,10 +78,11 @@ async function resolved<T>(
   module: new () => unknown,
   token: new (...args: never[]) => T,
   family: string,
+  data = school(family),
 ) {
   const moduleRef = await Test.createTestingModule({ imports: [module] })
     .overrideProvider(PrismaService)
-    .useValue(school(family).prisma)
+    .useValue(data.prisma)
     .compile();
   const contextId = ContextIdFactory.create();
   moduleRef.registerRequestByContextId(
@@ -92,6 +93,29 @@ async function resolved<T>(
     strict: false,
   });
   return { moduleRef, provider };
+}
+
+/**
+ * As `resolved`, and PERSON's nomination is withdrawn while the writer waits
+ * for the school lock. A check that does not run on the writing transaction
+ * takes no lock and never sees it.
+ */
+async function withdrawnBeforeTheWrite<T>(
+  module: new () => unknown,
+  token: new (...args: never[]) => T,
+  family: string,
+) {
+  const data = school(family);
+  data.db.$executeRaw.mockImplementation(() => {
+    const rows = data.db.access_grants.rows;
+    rows.splice(
+      0,
+      rows.length,
+      ...rows.filter((row) => row.principal_id !== PERSON),
+    );
+    return Promise.resolve(1);
+  });
+  return resolved(module, token, family, data);
 }
 
 const dto = () => ({
@@ -133,6 +157,30 @@ describe('wave d: communication approver binding', () => {
     await expect(publish(PERSON)).rejects.toThrow(
       'COMM_AUDIENCE_ALREADY_PUBLISHED',
     );
+    await app.moduleRef.close();
+  });
+
+  it('AC3 audience: a nomination withdrawn before the write refuses it', async () => {
+    const app = await withdrawnBeforeTheWrite(
+      CommAudienceModule,
+      CommAudiencePublishService,
+      'communication.audience',
+    );
+    await expect(
+      app.provider.publish(actor(PERSON), randomUUID(), dto()),
+    ).rejects.toThrow('COMM_APPROVER_REQUIRED_INVITE_AND_NAME');
+    await app.moduleRef.close();
+  });
+
+  it('AC3 quiet hours: a nomination withdrawn before the write refuses it', async () => {
+    const app = await withdrawnBeforeTheWrite(
+      CommQuietHoursPolicyModule,
+      CommQuietHoursSignService,
+      'communication.quiet_hours',
+    );
+    await expect(
+      app.provider.sign(actor(PERSON), randomUUID(), dto()),
+    ).rejects.toThrow('COMM_APPROVER_REQUIRED_INVITE_AND_NAME');
     await app.moduleRef.close();
   });
 

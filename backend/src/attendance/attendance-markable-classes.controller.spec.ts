@@ -9,10 +9,13 @@ describe('AttendanceMarkableClassesController', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('passes only authenticated identity, the guard grants and validated pagination', async () => {
-    markable.findPage.mockResolvedValue({
+    const page = {
+      pagination: 'LIVE_KEYSET',
+      paging_mode: 'LIVE_KEYSET',
       data: [{ id: 'class-a' }],
-      meta: { page: 2, limit: 25, hasMore: false, nextCursor: null },
-    });
+      meta: { limit: 25, hasMore: false, nextCursor: null },
+    };
+    markable.findPage.mockResolvedValue(page);
 
     await expect(
       controller.findMarkableClasses(
@@ -20,18 +23,13 @@ describe('AttendanceMarkableClassesController', () => {
           user: { sub: 'teacher-a', tenant_id: 'tenant-a' },
           schoolCapabilityGrants: grants,
         } as never,
-        { page: 2, limit: 25 },
+        { limit: 25 },
       ),
-    ).resolves.toEqual({
-      success: true,
-      data: [{ id: 'class-a' }],
-      meta: { page: 2, limit: 25, hasMore: false, nextCursor: null },
-    });
+    ).resolves.toEqual(page);
     expect(markable.findPage).toHaveBeenCalledWith(
       'teacher-a',
       'tenant-a',
       grants,
-      2,
       25,
       undefined,
     );
@@ -57,7 +55,7 @@ describe('AttendanceMarkableClassesController missing actor', () => {
       (async () =>
         controller.findMarkableClasses(
           { user: { tenant_id: 'tenant-a' } } as never,
-          { page: 1, limit: 10 },
+          { limit: 10 },
         ))(),
     ).rejects.toThrow();
     expect(markable.findPage).not.toHaveBeenCalled();

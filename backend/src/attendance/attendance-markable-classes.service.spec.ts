@@ -18,6 +18,15 @@ describe('AttendanceMarkableClassesService', () => {
   };
   const service = new AttendanceMarkableClassesService(prisma as never);
 
+  const root = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'markable-service-spec-root-0123456789abcdef';
+  });
+  afterAll(() => {
+    if (root === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = root;
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.staff.findFirst.mockResolvedValue({ id: 'staff-a' });
@@ -32,7 +41,6 @@ describe('AttendanceMarkableClassesService', () => {
       'teacher-a',
       'tenant-a',
       [grant('school-a', 'teacher'), grant('school-c', 'school_administrator')],
-      1,
       100,
     );
 
@@ -54,26 +62,31 @@ describe('AttendanceMarkableClassesService', () => {
       },
       select: { id: true },
       orderBy: { id: 'asc' },
-      skip: 0,
       take: 101,
     });
     // FR-039: a role label row is neither read nor required.
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
-  it('offsets by page without a cursor and starts at the cursor with one', async () => {
+  it('starts after the key of its own cursor and never offsets', async () => {
     const grants = [grant('school-a', 'teacher')];
-    await service.findPage('teacher-a', 'tenant-a', grants, 3, 2);
-    expect(prisma.classes.findMany.mock.calls[0][0]).toMatchObject({
-      skip: 4,
-      take: 3,
-    });
-
-    await service.findPage('teacher-a', 'tenant-a', grants, 3, 2, 'class-9');
+    prisma.classes.findMany.mockResolvedValue([
+      { id: 'class-1' },
+      { id: 'class-2' },
+      { id: 'class-3' },
+    ]);
+    const first = await service.findPage('teacher-a', 'tenant-a', grants, 2);
+    await service.findPage(
+      'teacher-a',
+      'tenant-a',
+      grants,
+      2,
+      first.meta.nextCursor ?? undefined,
+    );
     expect(prisma.classes.findMany.mock.calls[1][0]).toMatchObject({
-      skip: 0,
       take: 3,
-      where: { id: { gt: 'class-9' } },
+      where: { id: { gt: 'class-2' } },
     });
+    expect(prisma.classes.findMany.mock.calls[1][0].skip).toBeUndefined();
   });
 });

@@ -53981,21 +53981,6 @@
         "operationId": "AttendanceMarkableClassesController_findMarkableClasses",
         "parameters": [
           {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "default": 1,
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/Object"
-                }
-              ]
-            }
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -54014,9 +53999,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "format": "uuid",
+              "maxLength": 220,
               "type": "string"
             }
           }
@@ -54027,7 +54012,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MarkableAttendanceClassesResponseDto"
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MarkableAttendanceClassesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
                 }
               }
             }
@@ -245681,10 +245688,6 @@
       "MarkableAttendanceClassesMetaDto": {
         "type": "object",
         "properties": {
-          "page": {
-            "type": "number",
-            "minimum": 1
-          },
           "limit": {
             "type": "number",
             "minimum": 1,
@@ -245696,11 +245699,10 @@
           "nextCursor": {
             "type": "string",
             "nullable": true,
-            "description": "Cursor of the next page; null when no more pages exist."
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           }
         },
         "required": [
-          "page",
           "limit",
           "hasMore",
           "nextCursor"
@@ -245709,11 +245711,20 @@
       "MarkableAttendanceClassesResponseDto": {
         "type": "object",
         "properties": {
-          "success": {
-            "type": "boolean",
-            "example": true
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "data": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MarkableAttendanceClassDto"
@@ -245724,7 +245735,8 @@
           }
         },
         "required": [
-          "success",
+          "pagination",
+          "paging_mode",
           "data",
           "meta"
         ]

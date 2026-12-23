@@ -1,18 +1,24 @@
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  LIST_CURSOR_ID_DTO_PATTERN,
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+} from '../../common/bound-list-cursor.helper';
 import { queryInt } from '../../common/dto/query-int.transform';
 
-/** Bounded scan page for the canonical attendance-authorization feed. */
+/** One LIVE_KEYSET page of the classes the caller may mark. */
 export class MarkableAttendanceClassesQueryDto {
-  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 100000 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100000)
-  @Transform(({ value }) => queryInt(value))
-  page = 1;
-
   @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
   @IsOptional()
   @IsInt()
@@ -22,12 +28,13 @@ export class MarkableAttendanceClassesQueryDto {
   limit = 100;
 
   @ApiPropertyOptional({
-    format: 'uuid',
-    description:
-      'Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.',
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
   })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
   cursor?: string;
 }
 
@@ -37,9 +44,6 @@ export class MarkableAttendanceClassDto {
 }
 
 export class MarkableAttendanceClassesMetaDto {
-  @ApiProperty({ minimum: 1 })
-  page!: number;
-
   @ApiProperty({ minimum: 1, maximum: 100 })
   limit!: number;
 
@@ -49,16 +53,19 @@ export class MarkableAttendanceClassesMetaDto {
   @ApiProperty({
     nullable: true,
     type: String,
-    description: 'Cursor of the next page; null when no more pages exist.',
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
   })
   nextCursor!: string | null;
 }
 
 export class MarkableAttendanceClassesResponseDto {
-  @ApiProperty({ example: true })
-  success!: true;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 
-  @ApiProperty({ type: [MarkableAttendanceClassDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  paging_mode!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [MarkableAttendanceClassDto], maxItems: 100 })
   data!: MarkableAttendanceClassDto[];
 
   @ApiProperty({ type: MarkableAttendanceClassesMetaDto })

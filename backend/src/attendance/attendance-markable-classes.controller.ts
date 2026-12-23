@@ -43,14 +43,12 @@ export class AttendanceMarkableClassesController {
     @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,
     @Query() query: MarkableAttendanceClassesQueryDto,
   ) {
-    const result = await this.markable.findPage(
+    return this.markable.findPage(
       requestActorId(req),
       requestTenantId(req),
       req.schoolCapabilityGrants ?? [],
-      query.page,
       query.limit,
       query.cursor,
     );
-    return { success: true as const, ...result };
   }
 }

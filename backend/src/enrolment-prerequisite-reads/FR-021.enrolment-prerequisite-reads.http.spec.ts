@@ -426,6 +426,26 @@ describe('AC3: the list and the create operation agree', () => {
       expect(read.body).toEqual(refused.body);
     },
   );
+
+  it.each([
+    ['the learner holds such a record', true],
+    ['the learner holds no record', false],
+  ])(
+    'when no published kind is a decision and %s, the list refuses as create does, never an empty page (FR-022)',
+    async (_name, holdsRecord) => {
+      policies()[0].configuration = {
+        prerequisite_kinds: ['APPLICATION_SCORE', 'PENDING_REVIEW'],
+      };
+      const undecided = record(207, { prerequisite_kind: 'APPLICATION_SCORE' });
+      rows().push({ ...undecided });
+      const refused = await create(String(undecided.id), 401).expect(422);
+      if (!holdsRecord) rows().splice(0);
+      const read = await get(RECORDS, listQuery).expect(422);
+      expect(read.body).toEqual(refused.body);
+      expect(read.body.code).toBe('ENROLMENT_APPLICATION_DECISION_REQUIRED');
+      expect(world.findMany).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('AC4: the published prerequisite kinds only', () => {

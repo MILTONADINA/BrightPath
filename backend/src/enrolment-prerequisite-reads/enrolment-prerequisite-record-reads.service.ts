@@ -13,7 +13,10 @@ import {
 } from '../enrolment-create/enrolment-create-helper';
 import { enrolmentGrantScope } from '../enrolment-create/enrolment-grant-scope.helper';
 import { assertLearnerStatusPermitsMembership } from '../enrolment-create/enrolment-prerequisite-policy.helper';
-import { isUndecidedApplicationKind } from '../enrolment-create/enrolment-side-effect.guard';
+import {
+  applicationDecisionRequired,
+  isUndecidedApplicationKind,
+} from '../enrolment-create/enrolment-side-effect.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ListEnrolmentPrerequisiteRecordsQueryDto } from './dto/enrolment-prerequisite-reads.dto';
 
@@ -21,8 +24,9 @@ import type { ListEnrolmentPrerequisiteRecordsQueryDto } from './dto/enrolment-p
  * FR-021: the prerequisite records of one learner that the create operation
  * would accept now. The gates run in the create operation's order, through its
  * own functions, so where create would refuse every record (no published
- * policy, learner not at the school, a status that permits no membership) this
- * read gives that refusal and never an empty page. The row predicate is
+ * policy, learner not at the school, a status that permits no membership, no
+ * published kind that is a decision) this read gives a refusal create gives and
+ * never an empty page. The row predicate is
  * assertPrerequisiteAuthorized's: unconsumed, this learner and school, a
  * published kind that is a decision (FR-022). Keyset by id, newest state on
  * every page; no total is claimed.
@@ -71,6 +75,11 @@ export class EnrolmentPrerequisiteRecordReadsService {
       learnerId,
     );
 
+    const decisionKinds = policy.prerequisiteKinds.filter(
+      (kind) => !isUndecidedApplicationKind(kind),
+    );
+    if (decisionKinds.length === 0) throw applicationDecisionRequired();
+
     const take = clampPageLimit(query.limit);
     const rows = await this.prisma.enrolment_prerequisite_records.findMany({
       where: {
@@ -78,11 +87,7 @@ export class EnrolmentPrerequisiteRecordReadsService {
         organization_id: organizationId,
         learner_id: learnerId,
         consumed_at: null,
-        prerequisite_kind: {
-          in: policy.prerequisiteKinds.filter(
-            (kind) => !isUndecidedApplicationKind(kind),
-          ),
-        },
+        prerequisite_kind: { in: decisionKinds },
         ...(after === undefined ? {} : { id: { gt: after } }),
       },
       orderBy: { id: 'asc' },

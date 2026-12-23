@@ -7,6 +7,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
@@ -48,6 +49,10 @@ export class EnrolmentPrerequisiteRecordReadsController {
       'Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, or ENROLMENT_PREREQUISITE_NOT_AUTHORIZED when the learner status permits no membership.',
   })
   @ApiNotFoundResponse({ description: 'Learner not found at this school' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'Coded refusal: ENROLMENT_APPLICATION_DECISION_REQUIRED when no published kind is a decision.',
+  })
   list(
     @Query() query: ListEnrolmentPrerequisiteRecordsQueryDto,
     @Req() req: AuthenticatedRequest,

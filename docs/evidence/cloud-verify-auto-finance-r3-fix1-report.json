@@ -1,0 +1,235 @@
+{
+  "verdict": "FIX",
+  "head": "a47856e0186099e363f3e5ffcbf7572a7b90e6e5",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       35 passed, 35 total | 3 of 3 repair mutants killed (correction guard: 2 failed, 33 passed; allocation guard; FOR SHARE lock)"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       35 passed, 35 total | 6 of 6 fund mutants killed (2 to 4 failed). Provider half, probed on the replayed chain: republishing gives 2 decision rows, 1 admissible (superseded row filtered; mutant gs-cur-id killed). The probe was removed afterwards. See follow_ups for a second provider subject."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/finance-governed-routes.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/module-build-finance.governance.repo-contract.test.ts -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "Tests:       35 passed, 35 total | 32 of 32 guard mutants killed (grant and issuer conditions, school lock, controller MFA 1 failed of 8, scoped-read predicates; the two revocation mutants by the chain proof)"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       64 passed, 64 total ; Tests:       35 passed, 35 total | 6 of 6 mutants killed (e.g. any-currency: 7 failed, 28 passed)"
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "node scripts/check-migration-review.mjs",
+      "last_line": "exit 1: finance_governance_versions: RESTORE_PATH_MISSING (finance_governance_drafts the same). No repair, no test."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       35 passed, 35 total ; Tests:       64 passed, 64 total | 4 of 4 mutants killed (old rule restored: 4 failed and 3 failed)"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/finance-governed-routes.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/module-build-finance.procurement.repo-contract.test.ts -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "Tests:       64 passed, 64 total | every guard the finding names is killed when removed (latestVersion effective_from, held is_active, school lock call and filters, supplierInForce tenant). Related mutant c-lines-empty survives and is equivalent: the total check still refuses an empty list."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/module-build-finance.procurement.repo-contract.test.ts -c jest.repo-contract.config.js --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/module-build-finance.governance.repo-contract.test.ts -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "Tests:       1 passed, 1 total | 8 of 8 constraint mutants killed"
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       35 passed, 35 total | 13 of 13 guard mutants killed"
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       64 passed, 64 total | mapping removed: 1 failed, 63 passed. The unit test feeds a hand-written error, so it was also probed with the real PrismaService (adapter-pg over PGlite): P2010 and the message keeps the index name. Temporary probe spec deleted."
+    },
+    {
+      "finding": "F11",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       64 passed, 64 total | digest check removed: 1 failed, 63 passed"
+    },
+    {
+      "finding": "F12",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       64 passed, 64 total | withdrawn-supplier repair removed: 1 failed, 63 passed"
+    },
+    {
+      "finding": "F13",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-legacy-plan-table.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       3 passed, 3 total | 4 previously missed writer shapes and a restored reader each give 1 failed, 2 passed"
+    },
+    {
+      "finding": "F14",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/finance-governed-routes.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/module-build-finance.governance.repo-contract.test.ts -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "Tests:       64 passed, 64 total ; Tests:       35 passed, 35 total ; Tests:       8 passed, 8 total | 5 of 5 mutants killed (list filter, impersonation, school correlation, family, controller MFA)"
+    },
+    {
+      "finding": "F15",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       64 passed, 64 total | a planted \"as unknown as\" cast gives 1 failed, 63 passed"
+    },
+    {
+      "finding": "R4-AC1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-subscription-catalog.service.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       13 passed, 13 total | 3 of 3 mutants killed. max_students and max_staff are no longer emitted (optional fields; the price list has no column)."
+    },
+    {
+      "finding": "R4-AC2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-platform-writes.service.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/finance-legacy-plan-table.repo-contract.test.ts -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "Tests:       30 passed, 30 total ; Tests:       4 passed, 4 total | 2 of 2 mutants killed"
+    },
+    {
+      "finding": "R4-AC3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-platform-writes.service.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/finance/finance-legacy-plan-table.repo-contract.test.ts -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "Tests:       30 passed, 30 total ; Tests:       4 passed, 4 total | 10 mutants killed (hard delete, in-use, case, lock, audit outside tx). The platform-admin gate is present and unchanged, but no test pins it: see follow_ups."
+    },
+    {
+      "finding": "R4-AC4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-legacy-plan-table.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       3 passed, 3 total | reader pointed back at the old table: 1 failed, 2 passed. No non-TypeScript file under backend/src names the table."
+    },
+    {
+      "finding": "R4-AC5",
+      "result": "FAIL",
+      "command": "git log a47856e0186099e363f3e5ffcbf7572a7b90e6e5 --oneline --grep=wave-e --grep=wire-wave",
+      "last_line": "no output: the portal job is not joined. OWED, which the next-round brief allows; not a listed finding and not counted in the verdict. No portal test exists or was run."
+    },
+    {
+      "finding": "R4-AC6",
+      "result": "PASS",
+      "command": "listing, no test",
+      "last_line": "old_table_uses in docs/evidence/cloud-finance-r3-fix1-report.json: the route deletes no old-table row, so none can be orphaned by it"
+    },
+    {
+      "finding": "REGRESSION",
+      "result": "FAIL",
+      "command": "one command per file, --maxWorkers=2, 27 files (chain proofs with -c jest.repo-contract.config.js)",
+      "last_line": "26 files pass. 1 fails: src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts, Tests: 1 failed, 34 passed, 35 total. Inherited: same failure with the 22 modified backend/src files put back to 5bf16bb496 (then restored). Not caused by this repair and not the reason for FIX."
+    },
+    {
+      "finding": "NO-WEAKENING",
+      "result": "PASS",
+      "command": "git diff 5bf16bb496c69dca8b4a0d9344379e99ab55b56c a47856e0186099e363f3e5ffcbf7572a7b90e6e5",
+      "last_line": "removed or changed expectations match changed_assertions and follow F4, F6, F14 or FR-034 (two refusals became acceptances under F6). The adjudication spec only retargets the write and keeps its ordering assertion. No script, baseline, migration or config change; no skip, only, todo or suppression added. tsc and eslint on changed files exit 0."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261222122000_finance_governance_publication.sql",
+      "line": 1,
+      "severity": "low",
+      "what": "F5 is not fixed. node scripts/check-migration-review.mjs still exits 1 with RESTORE_PATH_MISSING for finance_governance_drafts and finance_governance_versions. The builder could not fix it: the earlier finding says \"The owner job adds the restore note and migration review declaration when the branch joins a batch\" and \"No builder edit to an existing migration\"; the declarations file is outside the lane. The repair brief still lists F5 and requires every listed finding fixed, so this verdict cannot be ACCEPT. It is the only reason for FIX. Owner step: add the restore note (exact line is in owner_must_add of the repair report) and rerun the check; or the supervisor waives F5 for this job."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts",
+      "line": 119,
+      "severity": "medium",
+      "what": "Inherited red: SEC-046 statement returns 500 because the test mock has no access_grants (read at backend/src/auth/role-grants/school-capability-grants.helper.ts:108). Until the mock is updated, this money statement assertion checks nothing."
+    },
+    {
+      "file": "backend/src/finance/finance-platform-writes.controller.ts",
+      "line": 54,
+      "severity": "medium",
+      "what": "No test pins @Roles(PLATFORM_ADMIN) on the plan delete. Adding UserRole.ADMIN failed none of: controller spec, request-identity controllers, finance admission, fr-002 operator content, four security-content route specs. The shipped gate is correct."
+    },
+    {
+      "file": "apps/portal/src/pages/platform/SubscriptionPlansManager.tsx",
+      "line": 87,
+      "severity": "medium",
+      "what": "An absent annual price (now null) is shown as 0.00. Display only, no amount is charged from it, and the old list also showed 0.00 for a null price. Line 45 counts active plans from is_active, which the list does not send."
+    },
+    {
+      "file": "apps/portal/src/lib/api/financial/subscription-management.ts",
+      "line": 22,
+      "severity": "low",
+      "what": "Types say price_annually and currency are strings; the backend returns null. price_annually became nullable in this change; currency was already null."
+    },
+    {
+      "file": "backend/src/finance/finance-governance-publish.helper.ts",
+      "line": 113,
+      "severity": "medium",
+      "what": "The identical-content refusal covers FUND only. Probed on the replayed chain: a second PROVIDER subject with identical content publishes, giving 2 admissible decisions; retiring the first leaves the operation admitted. Each was separately drafted and approved by granted people, so no permission is bypassed, but a school retiring one record may believe the provider is off."
+    },
+    {
+      "file": "backend/src/finance/finance-platform-writes-plan.helper.ts",
+      "line": 36,
+      "severity": "low",
+      "what": "planInUse is a cross-tenant raw SQL read the tenancy scanner does not see (returns a boolean only; needs an owner allowance). A checkout that read the plan before a delete committed can still write an invoice, and activation does not check is_active (paid-plan-checkout-activation.helper.ts:79). The amount is the price quoted at checkout, so money is not wrong."
+    },
+    {
+      "file": "backend/src/finance/finance-platform-writes.service.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "Plan removal is final (no reactivation, the tier name stays taken) and leaves plan_definitions, so GET /platform/plans still lists the removed plan."
+    },
+    {
+      "file": "features/feature-19-finance-collection.md",
+      "line": 162,
+      "severity": "low",
+      "what": "For the second half of F14 the builder chose the option \"finance roles suffice\" for procurement reading and wrote it into FR-031. The earlier finding called this an owner decision; the owner should confirm."
+    },
+    {
+      "file": "backend/src/finance/finance-governance-publish.helper.ts",
+      "line": 202,
+      "severity": "low",
+      "what": "By reading, not probed: retiring now while a re-publication of the same draft is pending records the pending fund_id or decision on the RETIRE row. Admission still stops; only the record link is odd."
+    },
+    {
+      "file": "docs/evidence/cloud-finance-r3-fix1-report.json",
+      "line": 0,
+      "severity": "low",
+      "what": "owner_must_add asks to refuse an inactive plan on the free and downgrade path; organization-plan-write.service.ts:45 already refuses every free or downgrade request with OFFER_UNAVAILABLE."
+    },
+    {
+      "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+      "line": 0,
+      "severity": "low",
+      "what": "The builder reports the client-role REVOKE and service_role GRANT lines of the two governance migrations as not killable on the replayed chain (mp-revoke, mg-revoke, mp-grant-all). Not re-run here; no test pins them."
+    },
+    {
+      "file": "backend/src/finance/finance-governance.spec.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "More \"as never\" casts in the specs (the existing pattern); none in product code."
+    }
+  ],
+  "not_done": [
+    "Docker and real PostgreSQL (scripts/run-r124-finance-postgres-regression.sh); PGlite is one connection, so no concurrency proof for the locks or the order-number race",
+    "HTTP through the real guards, staging and hosted services",
+    "R4-AC5 portal test (owed: portal job not joined)",
+    "Full backend suite, coverage gate and canonical backend verification",
+    "semgrep ratchet (semgrep not installed, per the repair report; not retried)",
+    "Release catalogue admission of the two governance controllers (owner item in the repair report; not re-checked)"
+  ]
+}

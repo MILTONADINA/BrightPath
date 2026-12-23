@@ -197,8 +197,15 @@ export async function applyNarrowing(
   change: NarrowingChange,
 ): Promise<GrantRecord> {
   const shape = narrowedShape(input.grant, change);
+  // A grant not started yet never gave anything: it is closed now, and what
+  // it keeps still starts when it would have (never earlier).
+  const scheduled = input.grant.effective_from.getTime() > input.now.getTime();
   const boundary = boundaryAt(change.effective_at, input.now);
-  const immediate = boundary.getTime() <= input.now.getTime();
+  const immediate = scheduled || boundary.getTime() <= input.now.getTime();
+  const starts =
+    scheduled && input.grant.effective_from > boundary
+      ? input.grant.effective_from
+      : boundary;
   const toVersion = input.expectedVersion + 1;
   const sameKeySet =
     shape.operations.length === input.grant.operations.length &&
@@ -219,7 +226,7 @@ export async function applyNarrowing(
   }
   await casOrConflict(store, input, 'ACTIVE', {
     status: immediate ? 'SUPERSEDED' : 'ACTIVE',
-    effective_to: boundary,
+    effective_to: scheduled ? input.now : boundary,
     version: toVersion,
   });
   const { id: _id, created_at: _created, ...base } = input.grant;
@@ -229,7 +236,7 @@ export async function applyNarrowing(
     status: 'ACTIVE',
     version: toVersion,
     parent_grant_id: input.grant.id,
-    effective_from: boundary,
+    effective_from: starts,
     granted_by: input.actorId,
     intent_id: input.intentId,
     request_digest: input.digest,

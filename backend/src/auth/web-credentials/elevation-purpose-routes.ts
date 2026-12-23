@@ -29,6 +29,12 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     issuePlatform: 'PLATFORM_ROLE_GRANT',
     revokePlatform: 'PLATFORM_ROLE_GRANT',
   }),
+  // Feature 30 FR-039: naming or withdrawing a school's approver gives or
+  // removes approval authority, as a grant does.
+  ApproverNominationsController: Object.freeze({
+    name: 'ROLE_GRANT',
+    withdraw: 'ROLE_GRANT',
+  }),
   // Feature 21 FR-025: issuing or revoking an invitation widens or revokes
   // authority, so it needs the same fresh purpose-bound step-up as a grant.
   IdentityInvitationsController: Object.freeze({

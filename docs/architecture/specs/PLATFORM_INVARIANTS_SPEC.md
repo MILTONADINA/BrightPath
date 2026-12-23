@@ -19130,6 +19130,42 @@ reads as complete while proving less.
 `backend/src/release-authority/production-mode-admission-census.spec.ts`
 (the same INV-AUTHZ-341/342 test), discovered by backend Jest.
 
+### INV-AUTHZ-343 — An operator control-plane page MUST NOT be admitted by an operation a school role holds
+
+**Applies to:** every `/platform-admin/` entry of
+`apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts`
+and the grant admission that reads it (`grantRouting.ts`, `useCapabilities.ts`,
+`RBACRoute.tsx`) — feature 41 FR-009 / FR-010, feature 30 FR-001 / FR-002.
+
+**Normative:** A grant binding of a `/platform-admin/` route MUST name an operation
+that the `platform_operator` list of `first-school-role.catalogue.ts` holds and that
+no school-scoped role holds. An operator page without such an operation MUST have no
+grant binding: the grant admission tests an operation id only, never a scope, so a
+shared id admits every school holder. While the projection is loading, unavailable,
+failed or stale, no operator page MUST mount for a grant-only principal.
+
+**Known limits (recorded, not claimed):** the first-administrator invitation page
+(`/platform-admin/administrator-invitations`) therefore has no grant binding. The
+server authorizes its route as catalogue operation
+`identity.platform_administrator.invitation_issue`, whose requirement
+`BP-INVITATION-ISSUE-001` the school administrator holds and the platform operator
+does not, so a principal holding only a PLATFORM grant cannot open it in the portal.
+The legacy `platform_admin` route ownership still reaches it; this clause governs
+grant admission only and the server still refuses a principal without a live grant.
+
+**Falsified by:** a `/platform-admin/` binding naming an operation a school role
+holds or the operator does not hold; a school administrator's grant mounting an
+operator page; an operator page mounted for a grant-only principal whose projection
+is loading, unavailable or stale.
+
+**Why:** commit `85a0dbd731` bound the operator's invitation page to
+`BP-INVITATION-ISSUE-001`, which opened it to every school administrator and to no
+operator.
+
+**Enforced by:**
+`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`,
+collected by portal Vitest.
+
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 
 **Applies to:** OWNER-INVITE-002 platform administrator invitations, Amendment 5

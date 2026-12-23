@@ -597,3 +597,17 @@ describe('AC5 the completion step reads inside the case and caller scope', () =>
     ).toMatchObject({ lawful_exception_ref: 'HOLDS_UNKNOWN' });
   });
 });
+
+describe('AC4 a register hold reaches every case type that plans stores', () => {
+  it.each(['CORRECTION', 'RESTRICTION', 'OBJECTION', 'PORTABILITY'])(
+    'excepts the held stores of a %s case, asked for or not',
+    async (case_type) => {
+      await expect(
+        plan(
+          { caseRow: { case_type }, holds: [hold()] },
+          { stores: ['DATABASE'] },
+        ),
+      ).resolves.toEqual(every(ERASABLE, 'EXCEPTED', HOLD));
+    },
+  );
+});

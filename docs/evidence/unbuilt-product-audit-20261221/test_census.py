@@ -261,6 +261,8 @@ class Reach(unittest.TestCase):
         for row in rows:
             if row.get('calls') or row.get('at'):
                 self.assertIsInstance(row.get('reached'), bool, row['binding'])
+            if row.get('reached') is False:
+                self.assertTrue(row.get('dead_ends'), row['binding'])
 
 
 if __name__ == '__main__':

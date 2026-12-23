@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:e9283c824a41b8c1757c17985469cbd99f958af3be97fe2e36ba1203898fe403",
+  "count": 3332,
   "unclassified_count": 67,
   "operations": [
     {
@@ -2360,6 +2360,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/auth/role-grants/role-grants.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/schools/:organizationId/approvers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/schools/:organizationId/approvers",
+      "owning_module": "approver-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/approver-grants/approver-nominations.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/activities",
@@ -15921,7 +15935,6 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -15935,7 +15948,6 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -24843,6 +24855,36 @@
       "source": "backend/src/auth/role-grants/role-grants.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/approvers",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/approvers",
+      "owning_module": "approver-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/approver-grants/approver-nominations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/approvers/:id/withdrawals",
+      "owning_module": "approver-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/approver-grants/approver-nominations.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/activities",
       "surface": "backend-http",
       "method": "POST",
@@ -29566,6 +29608,19 @@
       "guards": [],
       "public_marker": true,
       "source": "backend/src/app.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/control/manifest-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/control/manifest-drafts",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/control/manifests",
@@ -37047,6 +37102,19 @@
       "source": "backend/src/cohort-profiles/ops-signals.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/ops/signal-inventory-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/ops/signal-inventory-drafts",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/organization/:tenantId/config",
       "surface": "backend-http",
       "method": "POST",
@@ -38302,7 +38370,6 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38316,7 +38383,6 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38330,7 +38396,6 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38896,6 +38961,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/cohort-profiles/profile-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/profile/locales/:locale/evidence-submissions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/profile/locales/:locale/evidence-submissions",
+      "owning_module": "cohort-profiles",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/progression/batches",

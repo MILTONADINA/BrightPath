@@ -1865,6 +1865,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/applications',
     tags: ['Auth ceremonies'],
   },
+  ApproverNominationsController_list: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_name: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers/{id}/withdrawals',
+    tags: ['Access - Named approvers'],
+  },
   AssessmentsController_create: {
     method: 'POST',
     path: '/api/v1/assessments',
@@ -10024,6 +10039,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperatorDraftsController_draftManifest: {
+    method: 'POST',
+    path: '/api/v1/control/manifest-drafts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorDraftsController_draftSignalInventory: {
+    method: 'POST',
+    path: '/api/v1/ops/signal-inventory-drafts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorDraftsController_submitLocaleEvidence: {
+    method: 'POST',
+    path: '/api/v1/profile/locales/{locale}/evidence-submissions',
+    tags: ['Cohort Profiles'],
   },
   OpsSignalsController_approve: {
     method: 'POST',

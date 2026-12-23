@@ -1,0 +1,151 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { matches, type Row } from '../common/testing/in-memory-where';
+import { IdentityAccountService } from './identity-account.service';
+import type { IdentityAccountStatusTransitionDto } from './dto/identity-account.dto';
+import type { AccountStatusEdges } from './identity-account-status-edges.token';
+import type { AccountStatus } from './identity-account-status.rules';
+
+/**
+ * Test support for the account status transition: an in-memory database whose
+ * transaction rolls back on a throw, and whose reads evaluate the WHERE the
+ * product actually sends, so a dropped tenant predicate lets the foreign row
+ * through and a spec fails.
+ */
+export const T1 = '0a000000-0000-4000-8000-00000000000a';
+export const T2 = '0b000000-0000-4000-8000-00000000000b';
+export const S1 = '11111111-1111-4111-8111-111111111111';
+export const S2 = '22222222-2222-4222-8222-222222222222';
+export const ACTOR = 'a0000000-0000-4000-8000-0000000000a1';
+export const SUBJECT = 'b0000000-0000-4000-8000-0000000000b1';
+export const BYSTANDER = 'c0000000-0000-4000-8000-0000000000c1';
+export const FOREIGN = 'd0000000-0000-4000-8000-0000000000d1';
+
+export interface World {
+  profiles: Row[];
+  user_roles: Row[];
+  access_grants: Row[];
+  public_users: Row[];
+  audit_logs: Row[];
+  notifications: Row[];
+}
+
+const profile = (id: string, tenant_id: string, status = 'active'): Row => ({
+  id,
+  tenant_id,
+  organization_id: tenant_id === T1 ? S1 : null,
+  status,
+});
+
+export const role = (
+  user_id: string,
+  name: string,
+  organization_id: string | null = null,
+  tenant_id: string | null = T1,
+): Row => ({ user_id, tenant_id, organization_id, role: name });
+
+export function baseWorld(): World {
+  return {
+    profiles: [
+      profile(ACTOR, T1),
+      profile(SUBJECT, T1),
+      profile(BYSTANDER, T1),
+      profile(FOREIGN, T2),
+    ],
+    user_roles: [
+      role(ACTOR, 'admin'),
+      role(SUBJECT, 'teacher', S1),
+      role(BYSTANDER, 'teacher', S1),
+      role(FOREIGN, 'teacher', null, T2),
+    ],
+    access_grants: [],
+    public_users: [ACTOR, SUBJECT, BYSTANDER].map((id) => ({
+      id,
+      tenant_id: T1,
+    })),
+    audit_logs: [],
+    notifications: [],
+  };
+}
+
+export function statusWorld(data: World = baseWorld()) {
+  const facts = auditFactsFake();
+  const project = (row: Row | undefined, select?: Row) =>
+    row && select
+      ? Object.fromEntries(Object.keys(select).map((k) => [k, row[k] ?? null]))
+      : (row ?? null);
+  const table = (rows: () => Row[]) => ({
+    findFirst: jest.fn((a: { where: Row; select?: Row }) =>
+      Promise.resolve(
+        project(
+          rows().find((r) => matches(r, a.where)),
+          a.select,
+        ),
+      ),
+    ),
+    findMany: jest.fn((a: { where: Row }) =>
+      Promise.resolve(rows().filter((r) => matches(r, a.where))),
+    ),
+    updateMany: jest.fn((a: { where: Row; data: Row }) => {
+      const hit = rows().filter((r) => matches(r, a.where));
+      hit.forEach((r) => Object.assign(r, a.data));
+      return Promise.resolve({ count: hit.length });
+    }),
+    create: jest.fn((a: { data: Row }) => {
+      rows().push({ ...a.data });
+      return Promise.resolve(a.data);
+    }),
+  });
+  const tx = {
+    $executeRaw: facts.$executeRaw,
+    // The one raw read of the product code: the subject's canonical grants.
+    $queryRaw: jest.fn((query: { values: unknown[] }) =>
+      Promise.resolve(
+        data.access_grants.filter((g) => query.values.includes(g.principal_id)),
+      ),
+    ),
+    audit_facts: facts.audit_facts,
+    profiles: table(() => data.profiles),
+    user_roles: table(() => data.user_roles),
+    public_users: table(() => data.public_users),
+    audit_logs: table(() => data.audit_logs),
+    notifications: table(() => data.notifications),
+  };
+  const prisma = {
+    ...tx,
+    $transaction: jest.fn(async (work: (t: typeof tx) => Promise<unknown>) => {
+      const before = structuredClone(data);
+      try {
+        return await work(tx);
+      } catch (error) {
+        Object.assign(data, before);
+        throw error;
+      }
+    }),
+  };
+  return { data, tx, prisma };
+}
+
+export const service = (
+  world: ReturnType<typeof statusWorld>,
+  edges?: AccountStatusEdges,
+) => new IdentityAccountService(world.prisma as never, undefined, edges);
+
+export const request = (over: Row = {}) =>
+  ({
+    authorizedRoles: ['admin'],
+    user: { tenant_id: T1, sub: ACTOR, sessionId: 'sess' },
+    ...over,
+  }) as never;
+
+export const body = (
+  to_status: AccountStatus,
+  intent_id = 'e0000000-0000-4000-8000-0000000000e1',
+  reason_code = 'security_review',
+): IdentityAccountStatusTransitionDto => ({
+  intent_id,
+  to_status,
+  reason_code,
+});
+
+export const statusOf = (world: World, id: string) =>
+  world.profiles.find((p) => p.id === id)?.status;

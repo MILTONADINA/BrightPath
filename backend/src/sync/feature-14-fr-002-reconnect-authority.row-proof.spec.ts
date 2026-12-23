@@ -36,6 +36,7 @@ const SCHOOL = '55555555-5555-4555-8555-555555555555';
 const OTHER_SCHOOL = '66666666-6666-4666-8666-666666666666';
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
+const RESENT_INTENT_ID = '44444444-4444-4444-8444-444444444444';
 const CLASS_ID = '22222222-2222-4222-8222-222222222222';
 const OPERATION = 'attendance_records.upsert';
 const PAYLOAD = {
@@ -217,6 +218,49 @@ describe(`${ROW}: offline-changed state is not authority on reconnect`, () => {
     await expect(
       h.statuses.status(INTENT_ID, TENANT, 'user-2'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  // The refusal is terminal for its intent id (57 FR-013). "Preserved" on the
+  // server therefore means it binds nothing but that id: the same work, with
+  // the same record and key, is still accepted under current authority.
+  it(`${ROW}: after the refusal the same work sent again under current authority commits exactly once`, async () => {
+    const h = await harness(TEACHER_OF_SCHOOL);
+    await domainError(
+      h.service.submit(await received(body(['admin'])), USER, TENANT, [
+        'teacher',
+      ]),
+    );
+
+    const resend = async () =>
+      h.service.submit(
+        await received(body(['teacher'], { intent_id: RESENT_INTENT_ID })),
+        USER,
+        TENANT,
+        ['teacher'],
+      );
+    await resend();
+    await expect(resend()).resolves.toEqual({ success: true });
+
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+    expect(h.upsert).toHaveBeenCalledWith(
+      'attendance_records',
+      expect.objectContaining(PAYLOAD),
+      USER,
+      TENANT,
+      ['teacher'],
+      expect.anything(),
+      expect.any(Function),
+    );
+    expect(h.intents).toEqual([
+      expect.objectContaining({
+        intent_id: INTENT_ID,
+        status: 'CHANGED_AUTHORITY',
+      }),
+      expect.objectContaining({
+        intent_id: RESENT_INTENT_ID,
+        status: 'COMMITTED',
+      }),
+    ]);
   });
 
   it(`${ROW}: a cached owner claim for a school the server gives no role in grants nothing`, async () => {

@@ -1,4 +1,5 @@
 import 'conflict_resolution_keep_mine.dart';
+import 'conflict_resolution_retry.dart';
 import 'sync_operation.dart';
 
 /// Conflict state transitions run inside SyncQueueManager's locked durable RMW.
@@ -67,6 +68,24 @@ class SyncQueueConflictMutations {
       if (i != -1) q[i] = kept;
     }
     return resolved;
+  }
+
+  /// "Try again" on one refused row of a pure-append kind (see [mayTryAgain]).
+  static bool tryAgain(
+    List<SyncOperation> q,
+    String operationId, {
+    required String userId,
+    required String tenantId,
+  }) {
+    final i = q.indexWhere(
+      (o) =>
+          o.id == operationId &&
+          o.status == SyncStatus.conflicted &&
+          _matchesScope(o, userId, tenantId),
+    );
+    if (i == -1 || !mayTryAgain(q[i])) return false;
+    q[i] = triedAgain(q[i]);
+    return true;
   }
 
   /// Atomically removes only conflicts matching the captured owner scope and,

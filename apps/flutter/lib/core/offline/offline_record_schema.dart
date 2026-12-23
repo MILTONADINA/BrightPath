@@ -42,6 +42,8 @@ const _conflictFields = <String, OfflineFieldKind>{
   '_conflict_id': OfflineFieldKind.text,
 };
 
+const offlinePureAppendTables = <String>{'security_round_observations'};
+
 const _t = OfflineFieldKind.text;
 const _n = OfflineFieldKind.number;
 const _i = OfflineFieldKind.integer;

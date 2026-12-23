@@ -27,6 +27,17 @@ extension SyncQueueConflictOps on SyncQueueManager {
   Future<int> discardConflicted({String? userId, String? tenantId}) =>
       discardConflictedAtomically(userId: userId, tenantId: tenantId);
 
+  /// "Try again": re-send a refused pure-append row as the same request. False
+  /// for every other kind, which only "keep mine" can release.
+  Future<bool> tryAgainById(
+    String operationId, {
+    required String userId,
+    required String tenantId,
+  }) async {
+    if (operationId.isEmpty || userId.isEmpty || tenantId.isEmpty) return false;
+    return tryAgainAtomically(operationId, userId, tenantId);
+  }
+
   Future<bool> discardConflictById(
     String operationId, {
     required String userId,

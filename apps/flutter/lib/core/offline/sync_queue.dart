@@ -165,6 +165,17 @@ class SyncQueueManager extends ChangeNotifier {
     });
   }
 
+  /// See [SyncQueueConflictMutations.tryAgain].
+  Future<bool> tryAgainAtomically(String id, String userId, String tenantId) =>
+      _mutate(
+        (q) => SyncQueueConflictMutations.tryAgain(
+          q,
+          id,
+          userId: userId,
+          tenantId: tenantId,
+        ),
+      );
+
   /// All ops regardless of status — diagnostics / fencing (F-008).
   List<SyncOperation> get all => List.unmodifiable(_queue);
 

@@ -1,5 +1,6 @@
 import 'conflict_resolution.dart' show serverConflictIdField;
 import 'conflict_resolution_register.dart';
+import 'offline_record_schema.dart';
 import 'sync_operation.dart';
 
 export 'conflict_resolution.dart' show serverConflictIdField;
@@ -40,7 +41,11 @@ SyncOperation? keptMine(
   required int at,
 }) {
   final server = op.conflict.server;
-  if (server == null || resolvedBy.isEmpty || keepMineRefusal(op) != null) {
+  // A pure-append kind has nothing to keep over: it is only tried again.
+  if (offlinePureAppendTables.contains(op.table) ||
+      server == null ||
+      resolvedBy.isEmpty ||
+      keepMineRefusal(op) != null) {
     return null;
   }
   final authored = op.conflict.resolution?.authored ??

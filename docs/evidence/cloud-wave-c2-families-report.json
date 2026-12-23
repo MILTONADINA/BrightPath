@@ -70,7 +70,8 @@
     "Regenerate after joining: the naming DTOs publish APPROVER_FAMILIES as an enum (backend/src/approver-grants/dto/approver-nominations.dto.ts:33,77,89), so backend/openapi.json and the generated clients under packages/ are stale on this branch. Run the generators in CLAUDE.md order; no generated file was edited here.",
     "Merging wave c2 with this branch lists each of the 28 names TWICE with no conflict in that file: wave c2 inserts them after 'university.conflict_clearance', this branch appends them at the end. Checked with a read-only git merge-tree preview ('capstone_rules' appears 2 times). Keep one copy, and keep the base's other families, which wave c2's copy of the file does not have. The same preview reports conflicts elsewhere."
   ],
-  "not_done": [
+  "not_done": [],
+  "notes": [
     "Nothing admitted, enabled or activated. No pull request opened and nothing merged."
   ]
 }

@@ -17,11 +17,14 @@ describe('INV-CONTRACT-023 payroll reconciliation matches its published DTO', ()
         f.req(APPROVER),
         f.runId,
       );
-      const instructionId = `${f.runId}:emp-2`;
+      const instructionId = `${f.runId}:e2222222-2222-4222-8222-222222222222`;
       const amount = summary.instructions.find(
-        (i) => i.employeeId === 'emp-2',
+        (i) => i.employeeId === 'e2222222-2222-4222-8222-222222222222',
       )?.amount;
-      if (!amount) throw new Error('no instruction for emp-2');
+      if (!amount)
+        throw new Error(
+          'no instruction for e2222222-2222-4222-8222-222222222222',
+        );
       const batch = `SETTLEMENT|pev-shape|${instructionId}|${amount}|ZAR`;
       await f.evidence.ingest(f.actor(APPROVER), f.runId, {
         evidenceId: 'pev-shape',

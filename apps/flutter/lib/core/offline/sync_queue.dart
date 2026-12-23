@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/app_secure_storage.dart';
 import '../auth/refresh_only_session.dart';
+import 'conflict_resolution_keep_mine.dart';
 import 'sync_connectivity_mutations.dart';
 import 'sync_failed_queue_mutations.dart';
 import 'sync_operation.dart';
@@ -17,7 +18,13 @@ import 'sync_school_stamp.dart';
 // Re-export the SyncOperation types so callers importing sync_queue.dart do not
 // need to update their imports to reach them.
 export 'sync_operation.dart'
-    show SyncOperation, SyncOperationType, SyncStatus, ConflictStrategy;
+    show
+        SyncOperation,
+        SyncOperationType,
+        SyncStatus,
+        ConflictState,
+        ConflictResolution,
+        ServerVersion;
 export 'sync_queue_persistence.dart'
     show SyncQueuePersistence, SyncQueueLoad, SyncQueueStore;
 
@@ -152,6 +159,17 @@ class SyncQueueManager extends ChangeNotifier {
       return SyncQueueStateMutations.claim(q, id, now);
     });
   }
+
+  /// See [SyncQueueConflictMutations.tryAgain].
+  Future<bool> tryAgainAtomically(String id, String userId, String tenantId) =>
+      _mutate(
+        (q) => SyncQueueConflictMutations.tryAgain(
+          q,
+          id,
+          userId: userId,
+          tenantId: tenantId,
+        ),
+      );
 
   /// All ops regardless of status — diagnostics / fencing (F-008).
   List<SyncOperation> get all => List.unmodifiable(_queue);

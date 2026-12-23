@@ -112,7 +112,6 @@ describe('D17-HIRE-002 the member list', () => {
     const page = await list().expect(200);
     expect(page.body).toEqual({
       items: [
-        { userId: ADMIN, displayName: 'Ada Admin' },
         { userId: MEMBER, displayName: 'Musa Member' },
         { userId: STAFFED_ELSEWHERE, displayName: 'Ema Elsewhere' },
       ],
@@ -123,9 +122,9 @@ describe('D17-HIRE-002 the member list', () => {
 
   it('[D17-HIRE-002] pages with a cursor and refuses more than 100', async () => {
     const first = await list(ADMIN, '?limit=1').expect(200);
-    expect(ids(first.body)).toEqual([ADMIN]);
-    const second = await list(ADMIN, `?limit=1&after=${ADMIN}`).expect(200);
-    expect(ids(second.body)).toEqual([MEMBER]);
+    expect(ids(first.body)).toEqual([MEMBER]);
+    const second = await list(ADMIN, `?limit=1&after=${MEMBER}`).expect(200);
+    expect(ids(second.body)).toEqual([STAFFED_ELSEWHERE]);
     await list(ADMIN, '?limit=101').expect(400);
   });
 
@@ -183,14 +182,16 @@ describe('D17-HIRE-003 the hire', () => {
     expect(staffAt()).toBe(before + 1);
   });
 
-  it.each([STAFFED, STAFFED_ELSEWHERE])(
-    '[D17-HIRE-003] refuses a person who already has a staff row (%s)',
-    async (person) => {
+  it.each([
+    [STAFFED, 'STAFF.RECORD.ALREADY_EXISTS'],
+    [STAFFED_ELSEWHERE, 'STAFF.RECORD.OTHER_SCHOOL'],
+  ])(
+    '[D17-HIRE-003 D17-HIRE-006] refuses a person who already has a staff row (%s)',
+    async (person, code) => {
       const before = staffAt();
       const refused = await hire(person).expect(409);
-      expect(refused.body).toMatchObject({
-        code: 'STAFF.RECORD.ALREADY_EXISTS',
-      });
+      expect(refused.body).toMatchObject({ code });
+      expect(JSON.stringify(refused.body)).not.toContain(SIBLING);
       expect(staffAt()).toBe(before);
     },
   );
@@ -239,9 +240,12 @@ describe('D17-HIRE-003 the hire', () => {
       .expect(400);
   });
 
-  it('[D17-HIRE-005] an administrator who is a member may record themselves', async () => {
-    await hire(ADMIN).expect(201);
-    expect(world.tables.audit_logs.rows[0]).toMatchObject({ user_id: ADMIN });
+  it('[D17-HIRE-005] an administrator cannot record themselves, and nothing is written', async () => {
+    const before = staffAt();
+    const refused = await hire(ADMIN).expect(403);
+    expect(refused.body).toMatchObject({ code: 'STAFF.HIRE.SELF_REFUSED' });
+    await hire(ADMIN.toUpperCase()).expect(403);
+    expect(staffAt()).toBe(before);
   });
 });
 
@@ -290,6 +294,6 @@ describe('D17-HIRE-001 who may hire', () => {
 
   it('[D17-HIRE-001] the sibling administrator sees only the sibling school', async () => {
     const page = await list(SIBLING_ADMIN, '', {}, SIBLING).expect(200);
-    expect(ids(page.body)).toEqual([AT_SIBLING, SIBLING_ADMIN]);
+    expect(ids(page.body)).toEqual([AT_SIBLING]);
   });
 });

@@ -334,6 +334,11 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;
     // bound to the registered conflict class without renaming the emitted code.
     [ErrorCode.STAFF_RECORD_ALREADY_EXISTS]: ErrorCode.SYNC_CONFLICT,
+    // D17-HIRE-005: nobody records themselves.
+    [ErrorCode.STAFF_SELF_HIRE_REFUSED]: ErrorCode.OPERATION_NOT_PERMITTED,
+    // D17-HIRE-006 and 007.
+    [ErrorCode.STAFF_RECORD_OTHER_SCHOOL]: ErrorCode.SYNC_CONFLICT,
+    [ErrorCode.STAFF_HIRE_NOT_AVAILABLE]: ErrorCode.SYNC_CONFLICT,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

@@ -13,7 +13,7 @@ const MAX_BATCHES = 50;
 /** Live staff members of the school without a staff row there, by id. */
 export async function unrecordedMemberIds(
   prisma: PrismaService,
-  { tenantId, organizationId }: HiringScope,
+  { tenantId, organizationId, actorId }: HiringScope,
   after: string | undefined,
   wanted: number,
 ): Promise<string[]> {
@@ -49,7 +49,8 @@ export async function unrecordedMemberIds(
     });
     const recorded = new Set(staffed.map((row) => row.user_id));
     for (const id of ids) {
-      if (recorded.has(id)) continue;
+      // D17-HIRE-005: the caller cannot record themselves.
+      if (recorded.has(id) || id === actorId) continue;
       const member = await isStaffMemberOfSchool(
         tenantId,
         organizationId,

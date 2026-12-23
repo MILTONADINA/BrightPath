@@ -15,6 +15,7 @@ import {
   transitionRightsCase,
   writePlannedWorkItems,
 } from './rights-case-transition-helper';
+import { registerHoldBasis } from './rights-case-legal-hold.helper';
 
 /** Kept for existing importers; the implementation lives in the helper. */
 export { invalidTransition } from './rights-case-transition-helper';
@@ -103,7 +104,16 @@ export class RightsCaseDecisionService {
       ) {
         throw invalidTransition();
       }
-      const stores = planRightsWorkItems(current.case_type, dto);
+      const registerBasis = await registerHoldBasis(
+        tx,
+        {
+          tenantId: actor.tenantId,
+          organizationId: current.organization_id,
+          subjectRef: current.subject_ref,
+        },
+        new Date(),
+      );
+      const stores = planRightsWorkItems(current.case_type, dto, registerBasis);
       const fulfil = dto.decision !== 'DENIED' && stores.length > 0;
       const updated = await transitionRightsCase(
         tx,

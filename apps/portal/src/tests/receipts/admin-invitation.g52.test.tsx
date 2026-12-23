@@ -2,14 +2,25 @@
 import { webcrypto, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { URL as NodeURL } from 'node:url';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({ backendApi: { post: vi.fn() } }));
+const session = vi.hoisted(() => ({ projection: { status: 'loading' } as unknown }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
+  profile: { id: 'u1', tenant_id: null }, roles: [{ role: 'platform_admin' }], hasRole: () => true,
+}) }));
+vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => false }) }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => session.projection,
+}));
 const broker = vi.hoisted(() => ({ withStepUp: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => api);
 vi.mock('@/lib/web-session/step-up-broker', () => broker);
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { useCapabilities } from '@/hooks/useCapabilities/useCapabilities';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const SCHOOL = '00000000-0000-4000-8000-000000000002';
@@ -33,8 +44,22 @@ describe('operator administrator invitation receipt', () => {
     broker.withStepUp.mockReset().mockImplementation((_purpose, run) => run());
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
   });
-  it('mounts a separately bound operator route', () => {
-    expect(NAV_OPERATION_BINDINGS['/platform-admin/administrator-invitations']).toBe('BP-INVITATION-ISSUE-001');
+  it('mounts the operator route behind the operator operation alone, never the school requirement or a role label', () => {
+    // BP-INVITATION-ISSUE-001 is held by school_administrator and never by platform_operator
+    // (first-school-role.catalogue.ts), so the page is bound to the operator's own route
+    // operation and platform_admin route ownership does not open it (INV-AUTHZ-343).
+    const page = '/platform-admin/administrator-invitations';
+    const holder = { status: 'ready' as const, admitted: new Set(['BP-INVITATION-ISSUE-001']), fetchedAtMs: Date.now() };
+    expect(routeAdmittedByGrant('/identity/invitations', holder)).toBe(true);
+    expect(routeAdmittedByGrant(page, holder)).toBe(false);
+    expect(NAV_OPERATION_BINDINGS[page]).toBe('identity.platform_administrator.invitation_issue');
+    // The signed-in user is a platform_admin label holder whose projection is `holder`.
+    session.projection = holder;
+    const { result } = renderHook(() => useCapabilities(), {
+      wrapper: ({ children }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>,
+    });
+    expect(result.current.canAccessRoute('/platform-admin/tenants')).toBe(true);
+    expect(result.current.canAccessRoute(page)).toBe(false);
     const routes = readFileSync(new NodeURL('../../routes/identity.routes.tsx', import.meta.url), 'utf8');
     expect(routes).toContain('rbacRoute("/platform-admin/administrator-invitations", AdministratorInvitationPage)');
     const lifecycle = readFileSync(new NodeURL('../../pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx', import.meta.url), 'utf8');

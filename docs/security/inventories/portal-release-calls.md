@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=89 UNCATALOGUED=4425 NOT-ENABLED=621; unsuppressed failures=5046. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=89 UNCATALOGUED=4428 NOT-ENABLED=621; unsuppressed failures=5049. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -3477,6 +3477,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | Tenants / /platform-admin/tenants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | Tenants / /platform-admin/tenants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -3504,9 +3507,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantCancellationController_cancel | POST /api/v1/platform/tenants/:tenantId/cancellations | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantSubscriptionTermsController_activate | POST /api/v1/platform/tenants/:tenantId/subscriptions | platform.tenant.subscription_activate | yes | OK | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantSubscriptionTermsController_startTrial | POST /api/v1/platform/tenants/:tenantId/trials | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantAnalyticsComparison | GET /api/v1/platform/tenants/analytics-comparison | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantById | GET /api/v1/platform/tenants/:id | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantCountsByLevel | GET /api/v1/platform/tenants/counts-by-level | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantAnalyticsComparison | GET /api/v1/platform/tenants/analytics-comparison | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantById | GET /api/v1/platform/tenants/:id | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantCountsByLevel | GET /api/v1/platform/tenants/counts-by-level | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |

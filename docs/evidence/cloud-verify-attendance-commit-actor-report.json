@@ -110,7 +110,27 @@
     { "command": "node scripts/check-release-catalogue.mjs", "last_line": "release-catalogue: entries=176 failures=0 ... unmapped_new=0" },
     { "command": "node scripts/generate-operation-catalogue.mjs --check", "last_line": "count=3326 unclassified=67 check" },
     { "command": "node scripts/check-spec-traceability.mjs", "last_line": "PASS" },
-    { "command": "node scripts/check-openapi-freshness.mjs", "last_line": "FAIL: backend/openapi.json is stale (expected; see doubts)" }
+    { "command": "node scripts/check-openapi-freshness.mjs", "last_line": "FAIL: backend/openapi.json is stale (expected; see doubts)" },
+    { "command": "python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check", "last_line": "Blueprint reconciliation task catalogue is current" },
+    { "command": "python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure", "last_line": "PASS: blueprint reconciliation mode=structure status=COMPLETE ... unclassified=0" },
+    { "command": "grep for the two G5.4 spec filenames outside docs/evidence", "last_line": "only comments and docs/release/V1_PREFLIGHT_EVIDENCE.md:191; no hash or count pin found there or in the spec headers" },
+    { "command": "python3 -I mutant.py M01 M02 M03 M04 M05 M06 (scratch driver: per mutant, edit, tsc on that file, jest on the changed spec, restore)", "last_line": "M06: Tests: 5 failed, 15 passed, 20 total; restored: 'clean'" },
+    { "command": "python3 -I mutant.py M07 M08 M09 M10 M11 M12 M13 M14 M15", "last_line": "M15: Tests: 20 passed, 20 total; restored: 'clean'" },
+    { "command": "python3 -I mutant.py M16 M17 M18 M19 M20 M21 M22 M23", "last_line": "M23: Tests: 3 failed, 17 passed, 20 total; restored: 'clean'" },
+    { "command": "python3 -I mutant.py M10b", "last_line": "M10b: Tests: 5 failed, 15 passed, 20 total; restored: 'clean'" },
+    { "command": "python3 -I mutant.py --spec=src/attendance/attendance-configured-read-scope.INV-TENANCY-013.spec.ts M15 M16 M17", "last_line": "M17: Tests: 1 failed, 2 passed, 3 total (M15 and M16 survive this file)" },
+    { "command": "python3 -I mutant.py --spec=src/attendance/BP-ATTENDANCE-SESSION-001.spec.ts M15 M16", "last_line": "M16: Tests: 1 failed, 11 passed, 12 total" },
+    { "command": "python3 -I mutant.py --spec=src/common/tenancy/G3.3.catalogue-scope-census.spec.ts M19", "last_line": "M19: Tests: 1 failed, 9 passed, 10 total" },
+    { "command": "jest -c jest.repo-contract.config.js <temporary probe> (probes 1 to 7)", "last_line": "P7 read => {\"person_id\":\"...030\",\"display_name\":\"Unbound Teacher\"}" },
+    { "command": "PROBE=deprovision jest -c jest.repo-contract.config.js <temporary probe>", "last_line": "P8 read => {\"person_id\":\"...029\",\"display_name\":null}" },
+    { "command": "PROBE=erasure jest -c jest.repo-contract.config.js <temporary probe>", "last_line": "P9 read => {\"person_id\":\"...028\",\"display_name\":null}" },
+    { "command": "PROBE=exit jest -c jest.repo-contract.config.js <temporary probe>", "last_line": "P10 read => {\"person_id\":\"...027\",\"display_name\":\"Exited Teacher\"}" }
+  ],
+  "method_notes": [
+    "The mutation driver, the PGlite server script and the probe test were scratch files. None is on this branch, so those runs cannot be replayed from the branch alone. The committed verifier spec replays finding 1 with a fake database; probe 10 is its real-database counterpart.",
+    "Mutants ran in batches. Inside a batch each was applied alone and the file was restored byte for byte before the next.",
+    "src/common/validation was run as a folder, not one file.",
+    "The first probe runs failed on incomplete seed data and are discarded; the lines above come from the runs whose seeds loaded. The probes added a minimal auth.sessions table, which the repository's PGlite Supabase stub lacks."
   ],
   "could_not_check": [
     "Real-PostgreSQL regression and staging proof: not done in the cloud (PGlite only).",

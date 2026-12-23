@@ -32,7 +32,12 @@ describe('OrganizationInitService — /organization/initialize authorization', (
       create: jest.Mock;
     };
     tenants: { update: jest.Mock };
-    profiles: { upsert: jest.Mock; findUnique: jest.Mock };
+    profiles: {
+      upsert: jest.Mock;
+      findUnique: jest.Mock;
+      findFirst: jest.Mock;
+    };
+    public_users: { findFirst: jest.Mock; createMany: jest.Mock };
     onboarding_state: { findFirst: jest.Mock; create: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
@@ -74,7 +79,10 @@ describe('OrganizationInitService — /organization/initialize authorization', (
       profiles: {
         upsert: jest.fn(),
         findUnique: jest.fn().mockResolvedValue({ tenant_id: null }),
+        findFirst: jest.fn(),
       },
+      // FR-073: the founder's actor row, read before it is written.
+      public_users: { findFirst: jest.fn(), createMany: jest.fn() },
       onboarding_state: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'onb-1' }),

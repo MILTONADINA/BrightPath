@@ -272,6 +272,19 @@ Added 2026-12-23: a route with no role list passed the role guard before the sch
 - **AS-R6-AC2**: The same holder is refused on another school's project and another tenant's; a member with no capability is refused; a caller whose role row has ended and a disabled account are refused.
 - **AS-R6-AC3**: Every research handler that skips the role list carries the school-row guard.
 
+### Tenant owner record (FR-072, FR-073)
+
+These clauses define the record FR-042 reads.
+
+- **FR-072 (the owner record)**: The owner of a tenant MUST be read from a stored record of tenant, owner person, source, recorded instant and end instant. A tenant holds at most one live record. Row security is on, client roles hold no right, and the backend role may only read and add: no row is changed or removed, so nothing writes the end instant until an ownership transfer is specified. The read predicates the tenant. No record, an ended record and an unreadable record refuse every TENANT_OWNER capability. No role label, administrator standing or existing data creates a record, and nothing backfills one.
+- **FR-073 (who writes it)**: Exactly two writes create a record. School and group sign-up write it for the founder, in the transaction that creates the tenant. Operator provisioning names the owner through the bootstrap invitation: accepting a school-administrator invitation whose contact digest matches the committed provisioning intent's stored bootstrap-owner hash writes it in the acceptance transaction, and counts as at sign-up. That write happens only while the tenant has no record at all. Platform tenant creation and an owner-network child name no owner, so they have no record. Sign-up MUST also leave the founder a `public.users` row in the new tenant: every write that names the founder as its actor references it.
+
+- **AS-R7-AC1**: On the replayed migration chain, school sign-up with and without an institution level, and group sign-up, each leave exactly one live record naming the founder, written by the transaction that created the tenant, and a `public.users` row for the founder in that tenant.
+- **AS-R7-AC2**: Accepting the bootstrap-owner invitation writes the record, also after that invitation is withdrawn and another is issued to the same contact; an invitation to any other contact writes none; a tenant that already has a record keeps it.
+- **AS-R7-AC3**: A tenant created by platform tenant creation has no record and its owner routes refuse; the owner of one tenant is refused on another; an administrator or owner role label without the record is refused.
+- **AS-R7-AC4**: For each of `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.lifecycle.read`, `tenant.slug.claim` and `tenant.domain.claim`, the founder recorded by sign-up is admitted after the step-up and the route stores or answers the real outcome.
+- **AS-R7-AC5**: The table refuses a second live record and any change or removal by the backend role, and grants client roles nothing.
+
 ## Success Criteria
 
 - **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.

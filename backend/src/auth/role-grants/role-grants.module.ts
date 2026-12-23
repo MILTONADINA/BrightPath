@@ -8,7 +8,6 @@ import {
 } from './role-grant-module-adapters';
 import {
   NoOperatorRoster,
-  NoTenantOwnerRecords,
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
   SCHOOL_NOMINATION_SOURCE,
@@ -20,6 +19,7 @@ import { ManifestTransitionAuthority } from './manifest-transition-authority';
 import { PrismaOperatorRosterMark } from './operator-roster-mark.store';
 import { SchoolApproverNominationSource } from './school-approver-nomination.source';
 import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
+import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
 
 /** OWNER-GRANT-001 Option A role grants on the FEATURE-30 grant store. */
 @Module({
@@ -35,7 +35,8 @@ import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-ste
       provide: SCHOOL_NOMINATION_SOURCE,
       useClass: SchoolApproverNominationSource,
     },
-    { provide: TENANT_OWNER_RECORD_SOURCE, useClass: NoTenantOwnerRecords },
+    // FR-072: the live owner record of the asked tenant.
+    { provide: TENANT_OWNER_RECORD_SOURCE, useClass: PrismaTenantOwnerRecords },
     // FR-049: admits only an elevation of the acting session; no owner record,
     // no authority.
     {

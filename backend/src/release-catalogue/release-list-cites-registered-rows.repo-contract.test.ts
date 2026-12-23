@@ -1,0 +1,235 @@
+/**
+ * INV-AUTHZ-566: the release list and the release catalogue cite registered
+ * release rows. No admission step reads the requirement register, so the
+ * hand-written list and the catalogue are held to it here. The register and the
+ * release profile are read, never written.
+ */
+import { ServiceUnavailableException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import {
+  assertRequirementAdmitted,
+  type IdentityRequirementId,
+} from '../identity/identity-requirement-gate';
+import { resolveStagingReleaseAdmission } from '../release-authority/staging-boot-policy.loader';
+import {
+  reachableIds,
+  releaseLists,
+} from './release-catalogue-excluded-family.helper';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from './release-catalogue-gate.helper';
+import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+
+/**
+ * Operations whose requirement has no register row yet (supervisor ruling on
+ * question 13, 2026-12-23). `ledger` is the blocks-main row: this list MUST be
+ * empty before main. The owner registers the rows; no one else does. A row
+ * leaves this list in the change that registers its requirement.
+ */
+const PENDING_REGISTRATION = [
+  {
+    operation: 'identity.invitation.reissue',
+    requirement: 'BP-INVITATION-REISSUE-001',
+    binding: 'POST /api/v1/identity/invitations/:id/reissue',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'identity.recovery_link.issue',
+    requirement: 'BP-IDENTITY-RECOVERY-ASSIST-001',
+    binding: 'POST /api/v1/identity/users/:userId/recovery-link',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.intent.bootstrap',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/bootstrap',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.intent.resume',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'GET /api/v1/practice/signup/resume',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.person.register',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/register',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.person.confirm',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/confirm',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'signup.school.open',
+    requirement: 'BP-TENANT-SELF-SIGNUP-001',
+    binding: 'POST /api/v1/practice/signup/school',
+    ledger: 'BM-041',
+  },
+] as const;
+
+const product = (path: string): string =>
+  readFileSync(resolve(__dirname, '../../../docs/product', path), 'utf8');
+
+/** `requirement_id` is the fourth column of the register. */
+const registered = new Set(
+  product('PRODUCT_REQUIREMENT_REGISTER.csv')
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split(',')[3]),
+);
+
+const profile = product('release-profiles/FIRST_SCHOOL_PORTAL_V1.md');
+const listA = new Set(
+  [
+    ...profile
+      .slice(profile.indexOf('\n### A. '), profile.indexOf('\n### B. '))
+      .matchAll(/^\| \d+ \| `(BP-[A-Z0-9-]+)` \|/gm),
+  ].map((match) => match[1]),
+);
+
+/** The release controls the code's own release lists name. */
+const controls = [...releaseLists().requirementIds].filter((id) =>
+  id.startsWith('BP-RELEASE-'),
+);
+
+const onListA = (id: string): boolean => registered.has(id) && listA.has(id);
+
+/** Pending only as the listed operation citing the listed requirement. */
+const pending = (entry: {
+  catalogue_operation_id: string;
+  requirement_id: string;
+}): boolean =>
+  PENDING_REGISTRATION.some(
+    (row) =>
+      row.operation === entry.catalogue_operation_id &&
+      row.requirement === entry.requirement_id,
+  );
+
+const cites = (entry: {
+  catalogue_operation_id: string;
+  requirement_id: string;
+}): string => `${entry.catalogue_operation_id} cites ${entry.requirement_id}`;
+
+describe('INV-AUTHZ-566 release list and catalogue cite registered rows', () => {
+  it('reads a register, a list A and the controls, none empty', () => {
+    expect(registered.size).toBeGreaterThan(100);
+    expect(listA.size).toBeGreaterThan(0);
+    expect(controls).toEqual(['BP-RELEASE-TCB-001']);
+    expect(controls.filter((id) => !registered.has(id))).toEqual([]);
+  });
+
+  it('the list rule: every LIST_A id is a register row on profile list A', () => {
+    expect(LIST_A_OPERATION_IDS.filter((id) => !onListA(id))).toEqual([]);
+  });
+
+  it('the entries rule: every catalogue entry cites a register row', () => {
+    expect(RELEASE_CATALOGUE_ENTRIES.length).toBeGreaterThan(0);
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => !registered.has(entry.requirement_id) && !pending(entry),
+      ).map(cites),
+    ).toEqual([]);
+  });
+
+  it('the entries rule: every entry a root can enable cites a list A row or a release control', () => {
+    const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists());
+    const enableable = RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
+      reachable.has(entry.catalogue_operation_id),
+    );
+    expect(enableable.length).toBeGreaterThan(0);
+    expect(
+      enableable
+        .filter(
+          (entry) =>
+            !onListA(entry.requirement_id) &&
+            !controls.includes(entry.requirement_id) &&
+            !pending(entry),
+        )
+        .map(cites),
+    ).toEqual([]);
+  });
+
+  it('the pending list is printed, holds no registered row and matches the catalogue', () => {
+    console.log(
+      `PENDING_REGISTRATION (${PENDING_REGISTRATION.length}, empty before main):\n${PENDING_REGISTRATION.map(
+        (row) => `${row.ledger} ${row.operation} ${row.requirement}`,
+      ).join('\n')}`,
+    );
+    expect(
+      PENDING_REGISTRATION.filter((row) => registered.has(row.requirement)),
+    ).toEqual([]);
+    expect(new Set(PENDING_REGISTRATION.map((row) => row.operation)).size).toBe(
+      PENDING_REGISTRATION.length,
+    );
+    for (const row of PENDING_REGISTRATION)
+      for (const entry of RELEASE_CATALOGUE_ENTRIES.filter(
+        (each) => each.catalogue_operation_id === row.operation,
+      ))
+        expect([entry.requirement_id, entry.binding]).toEqual([
+          row.requirement,
+          row.binding,
+        ]);
+  });
+
+  it.each(PENDING_REGISTRATION)(
+    'a release-restricted runtime refuses $operation with nothing admitted',
+    (row) => {
+      // No boot rule serves the binding without a manifest.
+      expect(
+        decideCatalogueGate({
+          binding: row.binding,
+          index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+      const production = jest.replaceProperty(
+        process.env,
+        'NODE_ENV',
+        'production',
+      );
+      try {
+        const guard = new ReleaseAdmissionGuard(new Reflector());
+        const context = new ExecutionContextHost(
+          [],
+          class PendingRoute {},
+          () => undefined,
+        );
+        expect(() => guard.canActivate(context)).toThrow(
+          ServiceUnavailableException,
+        );
+      } finally {
+        production.restore();
+      }
+    },
+  );
+
+  it.each<IdentityRequirementId>([
+    'BP-INVITATION-REISSUE-001',
+    'BP-IDENTITY-RECOVERY-ASSIST-001',
+  ])(
+    'a release-restricted runtime keeps the identity gate of %s closed',
+    (requirement) => {
+      const restricted = { NODE_ENV: 'production' };
+      const admission = resolveStagingReleaseAdmission(restricted);
+      expect(() =>
+        assertRequirementAdmitted(requirement, admission.admitted),
+      ).toThrow('This operation is not available in this release.');
+      expect(() =>
+        resolveStagingReleaseAdmission({
+          ...restricted,
+          RELEASE_BOOT_POLICY_FILE: '/nonexistent',
+        }),
+      ).toThrow('Staging release authority refused in restricted runtime');
+    },
+  );
+});

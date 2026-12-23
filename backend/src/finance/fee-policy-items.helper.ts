@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import type { FeePolicyDraftShape } from './fee-policy-validation.helper';
 
 type FeeItemReader = Pick<
@@ -59,18 +61,40 @@ export async function loadUsableFeeItems(
     take: distinct,
   });
   if (items.length !== distinct) refuse();
-  const termIds = [...new Set(items.flatMap((item) => item.term_id ?? []))];
-  if (termIds.length > 0) {
-    const terms = await db.terms.count({
-      where: {
-        id: { in: termIds },
-        tenant_id: tenantId,
-        academic_year_id: scope.academic_year_id,
-      },
-    });
-    if (terms !== termIds.length) refuse();
-  }
+  await assertOneTerm(db, tenantId, scope.academic_year_id, items);
   return items;
+}
+
+/**
+ * The items' terms belong to the draft's year, and there is at most one of
+ * them: a version of two terms could be charged by no batch at all.
+ */
+async function assertOneTerm(
+  db: FeeItemReader,
+  tenantId: string,
+  academicYearId: string,
+  items: ReadonlyArray<{ term_id: string | null }>,
+) {
+  const termIds = [...new Set(items.flatMap((item) => item.term_id ?? []))];
+  if (termIds.length === 0) return;
+  const terms = await db.terms.findMany({
+    where: {
+      id: { in: termIds },
+      tenant_id: tenantId,
+      academic_year_id: academicYearId,
+    },
+    select: { name: true },
+    orderBy: { number: 'asc' },
+    take: termIds.length,
+  });
+  if (terms.length !== termIds.length) refuse();
+  if (terms.length > 1) {
+    throw new DomainException(
+      ErrorCode.FINANCE_FEE_POLICY_AMBIGUOUS,
+      `Fee items of different terms (${terms.map((term) => term.name).join(', ')}) cannot share one fee policy: draft one policy for each term`,
+      { fields: ['fee_item_ids'] },
+    );
+  }
 }
 
 /**

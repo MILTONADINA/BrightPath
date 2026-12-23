@@ -39,8 +39,9 @@ type PendingItem = {
 /**
  * Per-item refusal reasons, checked in a fixed order. Nothing is defaulted: a
  * missing currency is never a zero amount, a stale enrolment is never
- * replaced by another, and a learner already holding an obligation from this
- * version is never charged twice (BP-BLUEPRINT-0253-R01-AC-001).
+ * replaced by another, and a learner already holding an obligation from any
+ * version of this policy for this term is never charged twice
+ * (BP-BLUEPRINT-0253-R01-AC-001, features/feature-19 FR-019.a).
  */
 async function refusalFor(
   tx: Tx,
@@ -80,7 +81,7 @@ async function refusalFor(
       tenant_id: ctx.tenantId,
       organization_id: ctx.batch.organization_id,
       student_id: item.student_id,
-      fee_policy_version_id: ctx.version.id,
+      fee_policy_versions: { is: { policy_id: ctx.version.policyId } },
       term_id: ctx.batch.term_id,
       deleted_at: null,
       status: { notIn: TERMINAL_CREDIT_STATUSES },

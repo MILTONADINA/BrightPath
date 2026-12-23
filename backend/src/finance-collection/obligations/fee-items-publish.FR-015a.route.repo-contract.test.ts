@@ -132,6 +132,10 @@ const approver = randomUUID();
 const secondPreparer = randomUUID();
 /** The legacy bulk route admits role labels only; this holder has one. */
 const labelBursar = randomUUID();
+/** A third issuer, for the same batch limit. */
+const thirdPreparer = randomUUID();
+/** Enrolled in grade 1 only after the first run has billed the others. */
+const lateLearner = randomUUID();
 /** One structure per policy of the legacy bulk cases. */
 const [mixedLater, droppedLater, keptLater, untouched] = [
   randomUUID(),
@@ -214,7 +218,8 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
         VALUES (${tenant}::uuid, ${id}::uuid, ${name}, 'k12', 'primary')`;
     });
   }
-  for (const id of [preparer, approver, secondPreparer, labelBursar]) {
+  const staff = [preparer, approver, secondPreparer, thirdPreparer, labelBursar];
+  for (const id of staff) {
     await sql.$executeRaw`INSERT INTO auth.users (id) VALUES (${id}::uuid)`;
     await sql.$executeRaw`INSERT INTO public.users
       (id, tenant_id, email, first_name, last_name)
@@ -231,6 +236,7 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     [preparer, 'finance_preparer'],
     [approver, 'finance_approver'],
     [secondPreparer, 'finance_preparer'],
+    [thirdPreparer, 'finance_preparer'],
   ] as const) {
     await sql.access_grants.create({
       data: {
@@ -465,9 +471,14 @@ async function published(overrides: object) {
   return data<Version>(response);
 }
 
-const issue = (version: Version, term?: string, principal = preparer) =>
+const issue = (
+  version: Version,
+  term?: string,
+  principal = preparer,
+  intent: string = randomUUID(),
+) =>
   post(principal, 'obligation-batches', {
-    intent_id: randomUUID(),
+    intent_id: intent,
     fee_policy_version_id: version.id,
     ...(term ? { term_id: term } : {}),
   });
@@ -762,3 +773,128 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a new batch is issued only from the latest pub
   await issue(latest, undefined, secondPreparer).expect(201);
   expect(await billedFrom(latest.id)).toBe(1);
 });
+
+/** A grade 1 learner who joins the school after a run. */
+async function enrolLateLearner() {
+  const section = await store.class_sections.findFirstOrThrow({
+    where: { tenant_id: tenant, grade_level_id: grade1 },
+    select: { id: true },
+  });
+  await store.students.create({
+    data: {
+      id: lateLearner,
+      tenant_id: tenant,
+      organization_id: school,
+      admission_number: 'FI-LATE',
+      first_name: 'Synthetic',
+      last_name: 'Late learner',
+    },
+  });
+  await store.student_enrollments.create({
+    data: {
+      tenant_id: tenant,
+      student_id: lateLearner,
+      academic_year_id: year,
+      term_id: term1,
+      grade_level_id: grade1,
+      class_section_id: section.id,
+      status: 'enrolled',
+      enrollment_date: new Date('2026-02-02'),
+    },
+  });
+}
+
+/** How many charges a learner holds from any version of one policy. */
+const chargedByPolicy = (student: string, policyId: string) =>
+  store.invoices.count({
+    where: {
+      tenant_id: tenant,
+      student_id: student,
+      fee_policy_versions: { is: { policy_id: policyId } },
+    },
+  });
+
+it('FR-019.a BP-INVOICE-ISSUE-001 after a republish a learner already billed from the policy is refused, and only the late learner is billed, from the latest version', async () => {
+  const id = await item('Sports G1', '6.00', { name: 'Sports G1' });
+  const { working, first } = await policyOfItems([id]);
+  await issue(first, undefined, thirdPreparer).expect(201);
+  expect(await chargedByPolicy(learner1, first.policy_id)).toBe(1);
+
+  await enrolLateLearner();
+  const latest = await republish(working, { due_offset: 50 });
+  const intent = randomUUID();
+  const run = await issue(latest, undefined, thirdPreparer, intent);
+  expect([run.status, run.body]).toMatchObject([
+    201,
+    { data: { counts: { issued: 1, refused: 3, pending: 0 } } },
+  ]);
+  expect(await batchItems(data<{ id: string }>(run).id)).toMatchObject({
+    [learner1]: { outcome: 'refused', reason: 'existing_obligation' },
+    [lateLearner]: { outcome: 'issued', reason: null },
+  });
+  expect([
+    await chargedByPolicy(learner1, first.policy_id),
+    await chargedByPolicy(lateLearner, first.policy_id),
+    await billedFrom(latest.id),
+  ]).toEqual([1, 1, 1]);
+
+  // A replay of the same intent writes nothing.
+  const before = await store.invoices.count({ where: { tenant_id: tenant } });
+  await issue(latest, undefined, thirdPreparer, intent).expect(201);
+  expect(await store.invoices.count({ where: { tenant_id: tenant } })).toBe(
+    before,
+  );
+
+  // Another term of the same policy, and another policy, are unaffected.
+  await issue(latest, term1, thirdPreparer).expect(201);
+  expect(await chargedByPolicy(learner1, first.policy_id)).toBe(2);
+  const other = await item('Trip G1 other', '4.00', { name: 'Trip G1 other' });
+  const another = await policyOfItems([other]);
+  await issue(another.first, undefined, thirdPreparer).expect(201);
+  expect(await chargedByPolicy(learner1, another.first.policy_id)).toBe(1);
+});
+
+it('FR-015.a BP-FEE-POLICY-DRAFT-001 BP-FEE-POLICY-PUBLISH-001 items of two terms are refused at draft write and at publication, naming the terms', async () => {
+  const early = await item('Books T1', '1.00', { term_id: term1 });
+  const late = await item('Books T2', '2.00', { term_id: term2 });
+  const before = await draftCount();
+  const refused = await post(
+    preparer,
+    'fee-policy-drafts',
+    draftBody({ fee_item_ids: [early, late] }),
+  );
+  expect(refused.status).toBe(400);
+  expect(JSON.stringify(refused.body)).toContain('FINANCE.FEE_POLICY.AMBIGUOUS');
+  expect(JSON.stringify(refused.body)).toContain('Term 1, Term 2');
+  expect(await draftCount()).toBe(before);
+
+  const working = await draft({ fee_item_ids: [early] });
+  await request(server())
+    .patch(`/api/v1/finance/fee-policy-drafts/${working.id}`)
+    .set('Authorization', bearer(preparer))
+    .set('Idempotency-Key', randomUUID())
+    .send({
+      expected_revision: working.revision,
+      fee_item_ids: [early, late],
+    })
+    .expect(400);
+
+  // A draft stored before this rule cannot be published either.
+  await store.fee_policy_versions.update({
+    where: { id: working.id },
+    data: { fee_item_ids: [early, late] },
+  });
+  const published = await publishedCount();
+  const response = await publish(working);
+  expect(response.status).toBe(400);
+  expect(JSON.stringify(response.body)).toContain('Term 1, Term 2');
+  expect(await publishedCount()).toBe(published);
+});
+
+/** One policy, published once from a draft holding these items. */
+async function policyOfItems(items: string[]) {
+  const working = await draft({ fee_item_ids: items });
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  return { working, first: data<Version & { policy_id: string }>(response) };
+}

@@ -19,12 +19,14 @@
       }
     ],
     "not_listed": "Every other kind, including configured commits (one winner per session). security_rounds looks create-only on the sync route (sync-security-round.runner.ts:63-85) and was not added: not asked for.",
-    "blockers": [
-      "Server: a refused observation keeps its idempotency key claimed (idempotency.interceptor.ts:318-353; neither refusal carries provenNoEffect, security-round-observations.helper.ts:71-84), so the same-key re-send is answered 409 IDEMPOTENCY_OUTCOME_INDETERMINATE and never reaches the handler. Do not put a Try again button on a screen until this is changed: it would move a reviewable row into an indeterminate one.",
-      "Client, pre-existing: security_round_observations is not in native_operation_catalogue.dart, so the production Drift queue cannot store an observation at all (read from the code, not run)."
+    "same_key": "Decided by the CTO: one intent, one key; a fresh key could let a late first send and the re-send both take effect.",
+    "today_and_fixed_server": [
+      "Today: the re-send is answered 409 IDEMPOTENCY_OUTCOME_INDETERMINATE (idempotency.interceptor.ts:318-353; neither refusal carries provenNoEffect, security-round-observations.helper.ts:71-84). The row is kept, listed as waiting for reconciliation, never re-sent; with the patch the card says it could not be confirmed. No status read exists for this kind, so the row stays until the person discards it.",
+      "Fixed server (ordered separately: the two refusals carry provenNoEffect): the re-send reaches the handler and is recorded once."
     ],
-    "screen_wiring": "Not done: no screen calls tryAgainById yet. Held for the server change."
+    "screen_wiring": "In the UI patch for the needs-attention screen. The sync status sheet (reset-path's files) gets it when this branch is stacked. Ship the button with or after the server change."
   },
+  "finding_not_this_job": "Security observations are not in the native operation catalogue, so the production queue cannot store one: apps/flutter/lib/core/offline/native_operation_catalogue.dart:52-100 has no entry for security_round_observations, :112-125 returns null, and offline_operation_record_builder.dart:18-22 then throws OfflineRecordNotAllowlisted. main.dart:63 uses that Drift queue. Read from the code, not run.",
   "items": [
     {"criterion": "AC1", "state": "FULLY CODED"},
     {"criterion": "AC2", "state": "FULLY CODED"},
@@ -82,7 +84,7 @@
     "round_3_run": "36 affected files before the dev fix merge: +276 -12",
     "at_code_head": "affected files after the dev fix and the add-only rule: +364 -4; the 4 are listed in red_on_this_branch",
     "add_only": "conflict_resolution_retry_test.dart +8: All tests passed!; red before the code: compile errors (tryAgainById and offlinePureAppendTables undefined); mutants: closed list and keep-mine guard removed +4 -4, new request key and marker check removed +5 -3",
-    "ui_patch": "in a scratch clone with the patch: offline_attention, sync_repair, sync_status_indicator_test.dart and feature57 rows d and e +105: All tests passed!; analyze clean; git apply --check passes on this branch"
+    "ui_patch": "in a scratch clone with the patch: offline_attention, sync_repair, sync_status_indicator_test.dart and feature57 rows d and e +107: All tests passed!; analyze clean; git apply --check passes on this branch"
   },
   "picks_for_the_owner": [],
   "questions_for_the_owner": [],

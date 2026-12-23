@@ -1,0 +1,121 @@
+{
+  "verdict": "FIX",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-payer-as-text.md (read from chore/b86-cloud-briefs-20261222)",
+  "head": "c2d47799b035f983de5c8f82c507c70283f1ca7a",
+  "base_branch": "feature/payer-as-text-20261223",
+  "diff_judged_against": "bda4527579 (the dev head the piece was cut from). dev was c2d77b06 at verification time.",
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "area": "money being wrong",
+      "title": "Payer text on a correction removes that correction from a payer_ref-filtered report, so net_settled is overstated",
+      "where": [
+        "backend/src/finance-adjustments/finance-corrections.service.ts:105-107 stores payer_ref = null on the correction whenever dto.payer_text is sent, even when the source settlement holds a legacy payer_ref",
+        "backend/src/finance-adjustments/finance-report-projection.helper.ts:71 still filters corrections by their own payer_ref (the payer_text filter at line 75 follows the source; this one does not)",
+        "backend/src/finance-adjustments/finance-report-projection.helper.ts:57 still matches the settlement by payer_ref"
+      ],
+      "scenario": "A stored settlement of KES 80.00 has payer_ref G. A preparer prepares a KES 20.00 reversal with payer_text 'X' (accepted: POST /finance/corrections). Another actor approves it. GET /finance/ledger-reports/settlements?payer_ref=G then returns settled 80.00, approved_adjustments 0.00, net_settled 80.00. The correct net is 60.00. The unfiltered report is right. A pending correction drops out of pending_adjustments the same way.",
+      "why_high": "Text that PAYER-TEXT-1 says decides nothing changes a reported amount, and it breaks the PAYER-TEXT-4 promise that a net total never loses a reversal. All rows stored before this piece are payer_ref rows. The correction response (finance-corrections.service.ts:158-175) does not return the payer, so the approver cannot see the rewrite.",
+      "reach": "API only today: the portal correction screen sends no payer_text and the report screen offers no payer filter.",
+      "evidence": "Established by reading the code, not by a run: no probe test was written (owner order: spec tests only). No spec test covers the payer_ref filter after a rewrite.",
+      "repair": "In correctionWhere, filter payer_ref through the source too. Merge both filters into ONE source clause, for example source: { is: { ...(payerRef && { payer_ref }), ...(payerText && { payer_text }) } }; two spreads that each set 'source' would overwrite each other. Stored corrections copied their source's payer_ref, so no stored report changes. Add an acceptance test: legacy source, rewritten correction, payer_ref filter, net 60.00."
+    }
+  ],
+  "criteria": [
+    {
+      "n": 1,
+      "question": "Can any amount, allocation or limit be changed by payer text?",
+      "result": "FAILS (H1: a filtered report amount). Allocation and the approval limit hold.",
+      "detail": [
+        "Approval limit: finance-approval-policy-gate.helper.ts:57-68 sums by student_id, copied by the server from the source (finance-corrections.service.ts:108). There is no payer term, so another spelling or a mix of legacy and text rows cannot split the sum. An empty payer is refused with 400 (spec test). The two-spellings and two-guardians cases are tested; a mix of one legacy row and one text row holds by reading only. The sum runs after lockSettlement takes the tenant writer lock (finance-corrections-decide.helper.ts).",
+        "Allocation: the collection fact of a manual settlement is written with payer_ref null (finance-settlement-projection.helper.ts), and assertSamePayer compares collection and obligation payers only (ledger-allocation.service.ts:105). payer_text never enters it. Refunds and reversals copy the collection payerRef, not payer_text.",
+        "Headroom: keyed by source_id (finance-corrections-headroom.helper.ts).",
+        "Idempotency and duplicates: intent_id and (tenant, kind, reference) do not use the payer. semanticDigest includes payer_text after trimming; an omitted field is dropped by JSON.stringify, so the digest of an old legacy request keeps its bytes. The portal intent key includes payer_text."
+      ]
+    },
+    {
+      "n": 2,
+      "question": "Migration",
+      "result": "HOLDS",
+      "detail": [
+        "supabase/migrations/20261223215400_finance_payer_as_text.sql:17-42 adds a nullable column, drops NOT NULL and adds CHECK num_nonnulls(payer_ref, payer_text) = 1 on the three tables. It updates no row.",
+        "Append-only is kept: the BEFORE UPDATE OR DELETE triggers in 20261110124439_18_finance_adjustments_ledger.sql (from line 455) are not touched (read, not run).",
+        "Restore note: lines 9-13. Version 215400 is after dev's latest migration 20261223215300.",
+        "Spec test passed: stored rows unchanged, both/neither/blank/padded/121 characters refused."
+      ]
+    },
+    {
+      "n": 3,
+      "question": "Tenant and school predicates on every changed query",
+      "result": "HOLDS",
+      "detail": [
+        "finance-report-projection.helper.ts:55 and :69 spread leafWhere (tenant and school) into both cohort filters. The source relation is the composite key (source_id, tenant_id, organization_id), present in the database as ledger_corrections_source_fkey.",
+        "payer_text reaches Prisma as a validated string parameter (IsString, 1..120); arrays and objects are refused.",
+        "The custody default keeps leafWhere plus user_id = actor (finance-settlement-custody-holder.helper.ts).",
+        "No spec test puts the same payer text in a second school: the cross-school exclusion of the text filter holds by reading only."
+      ]
+    },
+    {
+      "n": 4,
+      "question": "Admitting case runs the real guard chain with a grant-only preparer; sibling school, other tenant, impersonation refused",
+      "result": "HOLDS",
+      "detail": [
+        "payer-as-text.real-route.spec.ts overrides no guard. It replaces PrismaService (in memory, evaluates the sent WHERE clauses) and RELEASE_ADMISSION_SET (release configuration). SupabaseGuard and the strategy run with a signed test token.",
+        "The preparer holds access_grants only and the test asserts user_roles is empty. Sibling school and other tenant get 404 and store nothing.",
+        "Impersonation gets 403. The one seeded user_roles row belongs to the refused support actor, not the admitted holder. By reading, the strategy applies the token on these paths (supabase.strategy.ts:282-299), so the request runs as the preparer and the refusal is the impersonation one (finance-adjustments-admission.guard.ts:144). The test alone would not tell it from a support actor with no grant."
+      ]
+    },
+    {
+      "n": 5,
+      "question": "The portal never sends a typed learner id or custody holder id",
+      "result": "HOLDS",
+      "detail": [
+        "SettlementFormFields.tsx replaces both text inputs; LearnerPicker supplies student_id from the statement learner list; settlement-form-helper.ts builds no custody_holder_id.",
+        "The portal spec test asserts the posted body has neither payer_ref nor custody_holder_id.",
+        "The optional invoice id to propose is still typed (not a learner or holder id)."
+      ]
+    },
+    {
+      "n": 6,
+      "question": "Persistence contract exits 0; no shrink-only list grew; what must be regenerated",
+      "result": "HOLDS",
+      "detail": [
+        "node scripts/check-domain-persistence-contract.mjs, run with output redirected to a file: exit 0.",
+        "git diff bda4527579 HEAD over scripts, .semgrep-baseline, docs/product and .github is empty.",
+        "To regenerate: backend/openapi.json, packages/shared projection, packages/dart-sdk contract APIs and mobile, docs/security/inventories/portal-release-calls.json and .md, scripts/masterpiece/reachable_files.json.",
+        "Not on the builder's list: apps/portal/src/integrations/supabase/types.ts still types payer_ref as non-null and has no payer_text (generated file, never hand-edit).",
+        "Join step: scripts/migration-review-declarations.json may need an entry for 20261223215400 (gate not run)."
+      ]
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_or_routed_screen": "HOLDS for the backend routes. PARTIAL for the screen: the component is rendered directly, not through the route table.",
+    "2_stored_holder_admitted_in_real_wiring": "HOLDS (real guards, in-memory database).",
+    "3_capability_ids_emitted_by_me_capabilities": "NOT PROVEN.",
+    "4_admitting_record_written_by_product_route": "NOT PROVEN: the test writes access_grants rows directly.",
+    "5_way_in_the_product_shows": "DOES NOT HOLD: /finance/adjustments/settlements/new has a route and a capability binding; I found no menu entry, link or command for it in apps/portal/src.",
+    "6_needed_records_producible_on_the_chain": "NOT PROVEN: the preparer needs their own staff row, which the test seeds."
+  },
+  "tests_run": [
+    {"file": "backend/src/finance-adjustments/payer-as-text.real-route.spec.ts", "last_line": "Tests:       15 passed, 15 total"},
+    {"file": "supabase/migrations/tests/finance_payer_as_text.test.mjs", "last_line": "# pass 1 / # fail 0"},
+    {"file": "apps/portal/src/tests/features/feature-19/payer-as-text.test.tsx", "last_line": "Tests  3 passed (3)"}
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "PROVISIONAL by ruling, owner should know: the limit is now per learner, so a payer with several children gets one limit per child. Before, one guardian's corrections were summed across children.",
+    "A correction's payer_text is stored but returned by no correction response, so it cannot be reviewed before approval.",
+    "The database checks trim and length but not control characters; only the DTO does.",
+    "backend/openapi.json does not publish payer_text yet while the portal sends it; openapi-freshness will fail until regenerated.",
+    "The migration must be applied before the new backend is deployed."
+  ],
+  "not_done": [
+    "Bar points 3, 4 and 6 are unproven and point 5 does not hold, so the item is not finished.",
+    "H1 was not reproduced by a run.",
+    "No type check, related test file, e2e or gate section was run by this verifier (owner order: spec tests only). The builder reports clean type checks."
+  ]
+}

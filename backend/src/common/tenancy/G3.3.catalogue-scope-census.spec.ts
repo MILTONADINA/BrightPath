@@ -72,6 +72,7 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { TertiaryAccommodationGuard } from '../../tertiary-accommodation/tertiary-accommodation.guard';
 
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
@@ -87,7 +88,8 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  | 'TertiaryAccommodationGuard'; // exact per-request source, denies all until a grant source exists
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -97,7 +99,10 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // asset.stock.lot.quarantine_expired: resolveAssetCapability('asset.stock.movement.append').
   AssetCapabilityHandler: 1,
   FinanceAdjustmentsAdmissionGuard: 29,
-  FinanceCollectionCapabilityGuard: 20,
+  // The accommodation charge declares finance.invoice.issue (J104).
+  FinanceCollectionCapabilityGuard: 21,
+  // Thirteen accommodation routes (J088, J104).
+  TertiaryAccommodationGuard: 13,
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
@@ -110,7 +115,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+const CATALOGUED_TENANT_ROUTES = 133;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -144,6 +149,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (guards.includes(TertiaryAccommodationGuard))
+    return 'TertiaryAccommodationGuard';
   return 'NONE';
 }
 

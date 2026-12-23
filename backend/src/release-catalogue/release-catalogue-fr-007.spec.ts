@@ -283,6 +283,28 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // Tertiary accommodation (J088, J104): fourteen listed bindings, none admitted.
+  'tertiary.hostel.create': 'POST /api/v1/tertiary/hostels',
+  'tertiary.hostel.amend': 'PATCH /api/v1/tertiary/hostels/:hostelId',
+  'tertiary.hostel.retire': 'POST /api/v1/tertiary/hostels/:hostelId/retire',
+  'tertiary.hostel.reopen': 'POST /api/v1/tertiary/hostels/:hostelId/reopen',
+  'tertiary.hostel_room.list': 'GET /api/v1/tertiary/hostels/:hostelId/rooms',
+  'tertiary.hostel_room.add': 'POST /api/v1/tertiary/hostels/:hostelId/rooms',
+  'tertiary.hostel_room.close':
+    'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close',
+  'tertiary.hostel_room.reopen':
+    'POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen',
+  'tertiary.hostel_allocation.list': 'GET /api/v1/tertiary/hostel-allocations',
+  'tertiary.hostel_allocation.create':
+    'POST /api/v1/tertiary/hostel-allocations',
+  'tertiary.hostel_allocation.check_in':
+    'POST /api/v1/tertiary/hostel-allocations/:id/check-in',
+  'tertiary.hostel_allocation.check_out':
+    'POST /api/v1/tertiary/hostel-allocations/:id/check-out',
+  'tertiary.hostel_allocation.cancel':
+    'POST /api/v1/tertiary/hostel-allocations/:id/cancel',
+  'tertiary.hostel_allocation.charge':
+    'POST /api/v1/tertiary/hostel-allocations/:id/charge',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

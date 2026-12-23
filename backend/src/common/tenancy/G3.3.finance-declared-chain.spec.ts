@@ -282,6 +282,12 @@ const PINNED: ReadonlyArray<readonly [string, string, string, string]> = [
     'A',
     '404 RELEASE.OPERATION.DISABLED',
   ],
+  [
+    'TertiaryAccommodationChargeController',
+    'POST /api/v1/tertiary/hostel-allocations/:id/charge',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
 ];
 
 /** Empty grant store: every capability read returns no grant (the capability refusal). */

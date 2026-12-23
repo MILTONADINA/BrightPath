@@ -430,6 +430,13 @@ function world() {
       deleted_at: null,
     });
   }
+  // Seat holders are user accounts of their school (INV-TENANCY-100).
+  for (const [id, org] of [
+    [STUDENT_A, S1],
+    [STUDENT_B, S1],
+  ]) {
+    rows('profiles').push({ id, tenant_id: TENANT, organization_id: org });
+  }
   const svc = {
     titles: new LibraryTitlesService(db),
     copies: new LibraryCopiesService(db),

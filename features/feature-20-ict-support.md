@@ -181,6 +181,25 @@ Idempotency transport: every mutation requires the `Idempotency-Key` header (SEC
 
 DTO bounds (engineering limits, enforced by class-validator and mirrored by DB CHECKs): ticket `title` 1..120 characters, `description` 0..4,000, `resolution_note` 0..2,000, `category`/`priority`/`status` closed enums from the backend; device `asset_tag` 1..64 `[A-Za-z0-9._-]`, `location` 0..120; service `name` 1..120, `approved_reference` per the OPEN format decision. Error codes are registered in `backend/src/common/errors/error-codes.ts` before use (none exists for ICT today), as `ErrorCode` enum members with `DOMAIN.CATEGORY.SPECIFIC` values, for example `ICT.RESOURCE.NOT_FOUND`, `ICT.VERSION.CONFLICT`, `ICT.INTEGRATION.STALE_BINDING`, `ICT.INTEGRATION.REVIEWER_REQUIRED`, `ICT.CONTENT.REDACTED` (informational, returned with `201`).
 
+### Stored named grants on the ticket desk (FR-014, FR-015; feature 30 FR-073)
+
+The ICT grant source of the ticket desk reads stored named school grants (role NULL, `operations` = [capability id],
+SCHOOL scope, not delegable), and only the one reader of feature 30 decides them: the holder is a live staff member of
+that school; an ended or revoked grant, a grant at another school or of another tenant, and a role label confer
+nothing; an administrator without the named grant holds none; an impersonated session is refused before any read. No
+ticket-desk capability needs a second factor. A release runtime still refuses every route (FR-005). Devices, service
+records and integration changes keep the deny-all source.
+
+| Route | Stored grant that admits | Without it |
+|---|---|---|
+| `GET /it-support/capabilities` | answers the ticket-desk capabilities held, per the grants | an empty list |
+| `GET /it-support/stats` | `ict.ticket.read` or `ict.inventory.read` | `403 ICT` capability denied |
+| `GET /it-support/tickets` | `ict.ticket.read` adds the tickets of that school | only the caller's own tickets |
+| `GET /it-support/tickets/:ticketId` | `ict.ticket.read` for the ticket's school | own ticket only; otherwise the uniform `404` |
+| `POST /it-support/tickets` | none: any enabled staff principal, at their own school | unchanged |
+| `POST /it-support/tickets/:ticketId/assignment` | `ict.ticket.assign` for the ticket's school; the assignee holds `ict.ticket.read` there | the uniform `404`; `409` for the assignee |
+| `PATCH /it-support/tickets/:ticketId` | `ict.ticket.close` for the ticket's school | the uniform `404` |
+
 ### Existing operations in the live repository (current-state inventory, read-only evidence; not approval)
 
 | Method | Path | Handler | Controller | Declared role/capability guard |

@@ -10,7 +10,7 @@
       "clause": "FR-038, features/feature-31-record-boundaries.md:136",
       "test": "FR-038.invalidated-bookings.spec.ts, describe 'which changes invalidate a booking'",
       "red": "Expected: {\"as_of\": \"2027-02-01T09:00:00.000Z\", \"bookings\": [...], \"state\": \"DETERMINED\"} / Received: undefined",
-      "green": "Tests:       37 passed, 37 total",
+      "green": "Tests:       38 passed, 38 total",
       "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:85"
     },
     {
@@ -18,7 +18,7 @@
       "clause": "FR-038 Booking, Instant, acceptance criterion 2",
       "test": "FR-038.invalidated-bookings.spec.ts 'never lists a booking released before the change', 'never lists a booking that had ended', 'lists a booking released after the change'",
       "red": "Expected: [\"00000006-0000-4000-8000-000000000001\"] / Received: undefined",
-      "green": "Tests:       37 passed, 37 total",
+      "green": "Tests:       38 passed, 38 total",
       "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:104"
     },
     {
@@ -26,7 +26,7 @@
       "clause": "FR-038 Truth, acceptance criterion 3",
       "test": "FR-038.invalidated-bookings.spec.ts 'a change that invalidates nothing answers an empty list for a linked resource'",
       "red": "Expected: {\"as_of\": \"2027-02-01T09:00:00.000Z\", \"bookings\": [], \"has_more\": false, \"limit\": 100, \"state\": \"DETERMINED\"} / Received: undefined",
-      "green": "Tests:       37 passed, 37 total",
+      "green": "Tests:       38 passed, 38 total",
       "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:167"
     },
     {
@@ -34,7 +34,7 @@
       "clause": "FR-038 No rewrite, acceptance criterion 6",
       "test": "FR-038.invalidated-bookings.spec.ts 'writes no reservation, timetable version or slot and reads in a read-only transaction'",
       "red": "Expected length: 1 / Received length: 0",
-      "green": "Tests:       37 passed, 37 total",
+      "green": "Tests:       38 passed, 38 total",
       "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:104 (one SELECT; the service writes only the resource version)"
     },
     {
@@ -42,7 +42,7 @@
       "clause": "FR-038 Booking and Bound, acceptance criterion 5",
       "test": "FR-038.invalidated-bookings.spec.ts 'never lists another tenant's booking', 'never lists another school's booking', 'carries the tenant and school predicate on every table it reads', 'returns at most 100 bookings in start order and says there are more'; FR-038.resource-facility-link.spec.ts 'refuses a facility ...'",
       "red": "Expected pattern: /av\\.id = \\$\\d+::uuid/ / Received string: \"\"; Received promise resolved instead of rejected",
-      "green": "Tests:       37 passed, 37 total; Tests:       46 passed, 46 total (both new specs, before the three added tests)",
+      "green": "Tests:       38 passed, 38 total; Tests:       46 passed, 46 total (both new specs as first written)",
       "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:104, :221; academic-resource-version-facility.helper.ts:33"
     },
     {
@@ -56,9 +56,9 @@
     {
       "criterion": "r2-1 (link: one additive migration, tenant-scoped foreign key, index, writer validates the facility on create and change)",
       "clause": "FR-038 Link, acceptance criterion 1",
-      "test": "FR-038.resource-facility-link.spec.ts",
+      "test": "FR-038.resource-facility-link.spec.ts; migration test in academic-resource-version-ddl.repo-contract.test.ts",
       "red": "Received promise resolved instead of rejected; migration test: Expected [{data_type: uuid, is_nullable: YES}] / Received []",
-      "green": "Tests:       46 passed, 46 total (both new specs)",
+      "green": "Tests:       46 passed, 46 total (both new specs as first written); repo-contract file: 10 passed, 10 total",
       "code": "supabase/migrations/20261223070000_academic_resource_facility_link.sql; academic-resource-version-facility.helper.ts:33; academic-resource-version-scope.helper.ts:41; academic-resource-version.service.ts:47"
     },
     {
@@ -66,7 +66,7 @@
       "clause": "FR-038 Truth",
       "test": "FR-038.invalidated-bookings.spec.ts 'an unlinked resource is not determinable and never answers an empty list'",
       "red": "Expected: {\"code\": \"ACADEMIC_RESOURCE_FACILITY_NOT_LINKED\", \"state\": \"NOT_DETERMINABLE\"} / Received: undefined",
-      "green": "Tests:       37 passed, 37 total",
+      "green": "Tests:       38 passed, 38 total",
       "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:176"
     },
     {
@@ -74,14 +74,14 @@
       "clause": "FR-038 Instant, acceptance criterion 4",
       "test": "FR-038.invalidated-bookings.spec.ts 'a replay returns the same version and list after a later booking and a release'",
       "red": "Expected the two booking ids / Received: Array []",
-      "green": "Tests:       37 passed, 37 total",
+      "green": "Tests:       38 passed, 38 total",
       "code": "backend/src/academic-versions/academic-resource-version.service.ts:88; academic-resource-version-revalidation.helper.ts:134"
     }
   ],
-  "red_note": "The 46 tests of the two new specs all failed before the code (46 failed, 46 total), on assertions. Afterwards: a decoy row got its own id, a no-updateMany assertion was added to the refusal tests, and three tests were added to kill surviving removals. Those three were written after the code; their failing run is the removal proof below.",
+  "red_note": "The 46 tests of the two first new specs all failed before the code (46 failed, 46 total), on assertions. Afterwards: a decoy row got its own id, a no-updateMany assertion was added to the refusal tests, and four tests were added (three for surviving removals, one for a booking crossing midnight). Those four were written after the code; their failing run is the removal proof below. The first version of the helper read supabase/migrations, which INV-VERIFY-097 forbids in a jest spec; it now runs vendored excerpts, the migration test moved to the repo-contract file, and the removal proofs were re-run on the new harness.",
   "mutation_proofs": {
-    "method": "Each predicate removed or neutralised once in the source, the guarding spec run, the file restored.",
-    "result": "26 of 26 caught. First pass caught 23; r.resource_id, r.released_at and previous.version_no survived and each got a test.",
+    "method": "Each predicate removed or neutralised once in the source (for AC4 a write added), the guarding spec run, the file restored.",
+    "result": "30 of 30 caught, all re-run on the vendored-excerpt harness. The first pass of the original 26 caught 23; r.resource_id, r.released_at and previous.version_no survived and each got a test.",
     "behavioural": [
       "r.tenant_id (2 failed)",
       "r.organization_id (2)",
@@ -96,10 +96,12 @@
       "withdrawal effective_at bound (1)",
       "previous.tenant_id, organization_id, resource_key, version_no (1 each)",
       "facility.id (6), facility.tenant_id (1), facility.organization_id (3)",
-      "unlinked answering an empty list (1)"
+      "unlinked answering an empty list (1)",
+      "AC4: a model write, a $executeRaw write and a $executeRawUnsafe write added to revalidationFor (1 each)",
+      "midnight-crossing check removed from fits (1)"
     ],
     "sql_text_only": "av.id, av.tenant_id, av.organization_id, tv.tenant_id, tv.organization_id, w.tenant_id, w.organization_id: keys and foreign keys make data that would differ impossible, so only the statement text assertion fails.",
-    "engine": "The shipped $queryRaw text and values run on PGlite in a READ ONLY transaction over the real timetable-tables migration, the academic_resource_versions block and guard of the real migrations, and the new migration. tenants, organizations, terms and facilities are stubs; Prisma model calls are doubles."
+    "engine": "The shipped $queryRaw text and values run on PGlite in a READ ONLY transaction over verbatim excerpts of the timetable-tables migration, the academic_resource_versions block and guard, and the new migration (academic-resource-version-ddl.spec-helper.ts; the repo-contract test compares each with its source). tenants, organizations, terms and facilities are stubs; Prisma model calls are doubles."
   },
   "checks": [
     "jest src/academic-versions: 37 suites, 292 tests passed",
@@ -109,7 +111,10 @@
     "check-migration-review, check-migration-rls, check-migration-only-ddl, check-domain-persistence-contract: pass; vendored applied DDL unchanged",
     "features/check_specs.py: fails on the untouched base; output identical after the clause",
     "check-openapi-freshness: FAILS, expected (owner_must_add 1)",
-    "check-wire-contract-roundtrip: FAILS, one stale line (owner_must_add 2)"
+    "check-wire-contract-roundtrip: FAILS, one stale line (owner_must_add 2)",
+    "jest -c jest.repo-contract.config.js academic-resource-version-ddl.repo-contract.test.ts: 10 passed",
+    "check-backend-jest-mount-scope: PASS (it failed on the first pushed version of the two new specs)",
+    "node --test scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs: 103 passed"
   ],
   "changed_assertions": [
     {
@@ -148,10 +153,12 @@
     "6d37daec feat(academic): link resource versions to facilities and report invalidated future bookings (FR-038)",
     "72c16a76 test(academic): catch the three FR-038 predicates whose removal survived",
     "201d0ca5 fix(academic): read stored window times without default stringification",
-    "plus the commit that adds this report"
+    "df189016 docs: report FR-038 invalidated future bookings, round 2",
+    "c9232834 test(academic-versions): keep FR-038 specs inside the backend mount",
+    "plus the commit that updates this report"
   ],
   "owner_must_add": [
-    "1. Regenerate backend/openapi.json and the generated clients (cd backend && npm run swagger:export, then the generators): the publish and supersede bodies gain facility_id, and their responses gain facility_id and revalidation.",
+    "1. Regenerate backend/openapi.json and the generated clients (cd backend && npm run swagger:export, then the generators). This is more than added fields: the publish and supersede request schemas are now named AcademicResourcePublishDto and AcademicResourceSupersedeDto, replacing RecordBoundaryResourcePublishDto and RecordBoundaryResourceSupersedeDto, so the generated TypeScript and Dart types are renamed. Both bodies gain facility_id; the responses become AcademicResourceLinkedViewDto and AcademicResourceChangeViewDto, with facility_id and revalidation. No hand-written use of the old names was found under apps/.",
     "2. node scripts/check-wire-contract-roundtrip.mjs --write: in scripts/wire-contract-inventory.json the academic_resource_versions.effective_from serializer moves from academic-resource-version-scope.helper.ts:28 to academic-resource-version-revalidation.helper.ts:178 (one line).",
     "3. Apply 20261223070000_academic_resource_facility_link.sql before deploying this backend. Until then publish and supersede answer 503 naming that migration; list and history keep working. apps/portal/src/integrations/supabase/types.ts is regenerated after it is applied.",
     "4. To show the link on reads: facility_id on RecordBoundaryResourceViewDto (backend/src/academic-versions/dto/record-boundary-resource.dto.ts) and in RESOURCE_SELECT and toResourceView (academic-resource-version.helper.ts). The second file is in the lane; the first is not.",
@@ -162,6 +169,7 @@
   "not_done": [
     "Replay edge: a timetable publication that started before the change's instant but committed after the first read carries an earlier created_at and would appear on a later replay. Storing nothing cannot close this.",
     "published_at may be stamped by the application and reservation created_at by the database; which one Prisma does was not verified. Clock skew would decide which side a booking made within it falls, the same way on every replay.",
+    "No test for the defensive branches: a malformed stored availability or safety value, and a superseded version whose predecessor row is missing (404).",
     "Not run (need Docker or a hosted database): the canonical backend verification and coverage, the full backend suite, check-migration-replay (both tiers), and the migration on a real Supabase stack."
   ]
 }

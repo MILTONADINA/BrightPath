@@ -59,6 +59,10 @@ export function fixture() {
   const queries: { text: string; values: readonly unknown[] }[] = [];
   const transactions: string[][] = [];
   const excess: { period_id: string; provider_ref: string }[] = [];
+  const quotes: { id: string; effect_id: string; snapshot: PeriodSnapshot }[] =
+    [];
+  const quoteCharges: { quote_id: string; provider_ref: string }[] = [];
+  const terms: { starts_at: Date; ends_at: Date; version: string }[] = [];
   let subscription = {
     status: 'active',
     cancel_at_period_end: false,
@@ -103,6 +107,35 @@ export function fixture() {
           excess.push({ period_id, provider_ref });
       } else if (text.includes('SELECT ends_at'))
         rows = calendar ? [calendar] : [];
+      else if (text.includes('SELECT starts_at, ends_at'))
+        rows = terms.filter(
+          (t) =>
+            t.starts_at <= new Date(String(values[1])) &&
+            t.ends_at > new Date(String(values[1])),
+        );
+      else if (text.includes('AS effect_id'))
+        rows = [
+          {
+            id: `66666666-6666-4666-8666-${String(quotes.length + 1).padStart(12, '0')}`,
+            effect_id: `quote-effect-${quotes.length + 1}`,
+          },
+        ];
+      else if (text.includes('INSERT INTO public.platform_billing_quotes'))
+        quotes.push({
+          id: String(values[0]),
+          effect_id: String(values[5]),
+          snapshot: JSON.parse(String(values[6])) as PeriodSnapshot,
+        });
+      else if (text.includes('SELECT id, effect_id, snapshot')) rows = quotes;
+      else if (
+        text.includes('INSERT INTO public.platform_billing_quote_charges')
+      ) {
+        const quote_id = String(values[2]);
+        const provider_ref = String(values[3]);
+        if (!quoteCharges.some((c) => c.provider_ref === provider_ref))
+          quoteCharges.push({ quote_id, provider_ref });
+      } else if (text.includes('SELECT quote_id'))
+        rows = quoteCharges.filter((c) => c.provider_ref === values[2]);
       else if (text.includes('MAX(term_no)'))
         rows = [{ term_no: periods.length + 1 }];
       else if (text === 'SELECT gen_random_uuid() AS id')
@@ -199,6 +232,15 @@ export function fixture() {
     queries,
     transactions,
     excess,
+    quotes,
+    quoteCharges,
+    publishTerm: (startsAt: string, endsAt: string, version = 'terms-v1') => {
+      terms.push({
+        starts_at: new Date(startsAt),
+        ends_at: new Date(endsAt),
+        version,
+      });
+    },
     setSubscription: (value: Partial<typeof subscription>) => {
       subscription = { ...subscription, ...value };
     },
@@ -249,5 +291,23 @@ export function verified(
     currency: period.snapshot.price.currency,
     evidenceRef: 'payment-1',
     providerRef: 'provider-1',
+  };
+}
+/** The evidence a provider holds for a charge made against a trial quote. */
+export function verifiedQuote(
+  quote: { id: string; effectId?: string; snapshot: PeriodSnapshotFigures },
+  over: Partial<VerifiedPayment> = {},
+): VerifiedPayment {
+  return {
+    tenantId: scope.tenantId,
+    schoolId: scope.schoolId,
+    subscriptionId: scope.subscriptionId,
+    periodId: quote.id,
+    effectId: String(quote.effectId),
+    amountMinor: quote.snapshot.amountMinor,
+    currency: quote.snapshot.price.currency,
+    evidenceRef: 'payment-1',
+    providerRef: 'provider-1',
+    ...over,
   };
 }

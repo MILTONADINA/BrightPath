@@ -305,7 +305,7 @@ test('the exit adapter ends live and scheduled nominations by appending, and a l
   console.log('PASS exit: the real adapter appends both endings, updates no nomination row, and a later run succeeds');
 });
 
-test('the exit ends more grants on each run behind 200 withdrawn nominations, on the real schema', async () => {
+test('one exit run ends 201 grants behind 200 withdrawn nominations, on the real schema', async () => {
   const { db } = await replay; const f = await fixture(db);
   for (let index = 0; index < 200; index++) {
     const grant = await f.service.issue(f.actor, { ...f.body, effectiveFrom: undefined, intentId: randomUUID() });
@@ -326,11 +326,9 @@ test('the exit ends more grants on each run behind 200 withdrawn nominations, on
   const left = async () => (await db.query(`SELECT count(*)::int n FROM public.access_grants
     WHERE tenant_id=$1 AND status='ACTIVE' AND id::text LIKE 'ffffffff-%'`, [f.tenant])).rows[0].n;
   const run = async () => runExitFence(f.client, fence, await databaseTime(db));
+  // Three pages of grant rows, each written to before the next is read.
   await run();
-  assert.deepEqual(await item(), { state: 'FAILED', detail: 'INCOMPLETE_READ' });
-  assert.equal(await left(), 1);
-  await run();
-  assert.deepEqual(await item(), { state: 'DONE', detail: 'FENCED_1' });
+  assert.deepEqual(await item(), { state: 'DONE', detail: 'FENCED_201' });
   assert.equal(await left(), 0);
-  console.log('PASS long history: 200 grants ended on the first run, the last on the second');
+  console.log('PASS long history: all 201 grants ended in one run');
 });

@@ -159,16 +159,36 @@ describe('the exit fence and school-named approvers (FR-025)', () => {
   const active = (rows: { status?: unknown }[]) =>
     rows.filter((row) => row.status === 'ACTIVE').length;
 
-  it('ends more role grants on every run behind a long history, and completes', async () => {
+  it('ends every one of 201 role grants behind a long history in one run', async () => {
     const { w, grants } = longHistory();
     const roles = grants('r', 201, 'BP-GRANT-ISSUE-001');
-    const first = await runExitFence(w.tx, fence, NOW);
-    expect(first.items.GRANTS).toBe('FAILED');
-    expect(w.item.detail).toBe('INCOMPLETE_READ');
-    expect(active(roles)).toBe(1);
-    const second = await runExitFence(w.tx, fence, NOW);
-    expect(second.items.GRANTS).toBe('DONE');
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(w.item.detail).toBe('FENCED_201');
     expect(active(roles)).toBe(0);
+  });
+
+  it('asks for longer than the 5 s default, since one run ends every grant', async () => {
+    const w = exitWorld();
+    await runExitFence(w.tx, fence, NOW);
+    expect(w.db.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 60_000,
+    });
+  });
+
+  it('leaves a tenant-wide grant of the leaver alone', async () => {
+    const w = exitWorld();
+    const tenantWide = w.seed({
+      id: 'z-tenant',
+      organization_id: null,
+      scope_kind: 'TENANT',
+      role: null,
+      principal_id: PERSON,
+      operations: ['access.tenant_grant.revoke'],
+    });
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(tenantWide.status).toBe('ACTIVE');
   });
 
   it('is not held up by grants the exit keeps', async () => {

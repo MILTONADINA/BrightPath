@@ -258,7 +258,10 @@ describe('naming and withdrawing an approver over HTTP (FR-030)', () => {
   it.each([
     ['an unlisted family', { family: 'academic_programme' }],
     ['a person id that is not a UUID', { person_id: 'the head' }],
-    ['a start without a time zone', { effective_from: '2026-12-22T10:00:00' }],
+    [
+      'a start without a time zone',
+      { effective_from: NOW.toISOString().slice(0, 19) },
+    ],
     ['an end that is not a date', { effective_to: 'next year' }],
     ['a reason over 500 characters', { reason: 'r'.repeat(501) }],
     ['a predecessor that is not a UUID', { supersedes_id: 'previous' }],

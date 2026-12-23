@@ -135,6 +135,18 @@ export interface GrantStore {
 
 const GRANT_LIST_MAX = 100;
 const LIVE_GRANT_MAX = 200;
+/** The most duties one person's duty check reads (INV-TRUTH-006). */
+const HELD_DUTY_CEILING = 200;
+
+/** Past the ceiling the check could miss the duty it is there to find, so the
+ * write is refused: a partial list is never decided on (feature-30 FR-036). */
+function assertHeldDutyCeiling(count: number): void {
+  if (count > HELD_DUTY_CEILING)
+    refuse(
+      ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      'Too many duties held to check this combination',
+    );
+}
 
 /** PrismaService or a transaction client; only the root client can open a transaction. */
 export type GrantClient = Prisma.TransactionClient & { $transaction?: unknown };
@@ -277,6 +289,7 @@ export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
         });
         const ended = new Set(revoked.map((row) => row.grant_id));
         held.push(...rows.filter((row) => !ended.has(row.id)));
+        assertHeldDutyCeiling(held.length);
         if (rows.length < LIVE_GRANT_MAX) return held;
         after = rows[rows.length - 1].id;
       }

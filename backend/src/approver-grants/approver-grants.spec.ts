@@ -23,6 +23,7 @@ import {
   SIBLING,
   TENANT,
   actor,
+  at,
   input,
   world,
 } from './approver-grants.spec-helper';
@@ -129,8 +130,8 @@ describe('school-named approver authorization', () => {
   });
 
   it.each([
-    ['before start', new Date('2026-12-20T10:00:00.000Z'), false],
-    ['at start', new Date('2026-12-21T10:00:00.000Z'), true],
+    ['before start', at(-2), false],
+    ['at start', at(-1), true],
     ['before end', NOW, true],
     ['at end', END, false],
   ])('uses half-open effective windows: %s', async (_label, at, allowed) => {
@@ -444,7 +445,7 @@ describe('canonical grant lifecycle specialization', () => {
       { effectiveTo: new Date('invalid') },
       { reason: '' },
       { reason: 'x'.repeat(501) },
-      { effectiveFrom: new Date('2026-12-21T10:00:00.000Z') },
+      { effectiveFrom: at(-1) },
       { personId: 'missing' },
       { organizationId: 'missing' },
       { organizationId: SIBLING },
@@ -542,7 +543,7 @@ describe('canonical grant lifecycle specialization', () => {
     const body = input({
       supersedesGrantId: first.id,
       reason: 'Correct effective window',
-      effectiveTo: new Date('2026-12-24T10:00:00.000Z'),
+      effectiveTo: at(2),
     });
     const next = await service.issue(actor(), body);
     expect(next.parent_grant_id).toBe(first.id);

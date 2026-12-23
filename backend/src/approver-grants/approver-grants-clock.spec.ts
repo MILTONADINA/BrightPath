@@ -9,6 +9,7 @@ import {
   SCHOOL,
   TENANT,
   actor,
+  at,
   input,
   world,
 } from './approver-grants.spec-helper';
@@ -17,7 +18,7 @@ import {
 type World = ReturnType<typeof world>;
 const checker = (w: World) =>
   new NamedApproverService(w.prisma, { user: { tenant_id: TENANT } });
-const AFTER_END = new Date('2026-12-23T10:00:01.000Z');
+const AFTER_END = new Date(END.getTime() + 1000);
 
 beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -200,7 +201,7 @@ describe('naming and withdrawing take their time after the lock (FR-026)', () =>
         actor(),
         input({
           effectiveFrom: AFTER_END,
-          effectiveTo: new Date('2026-12-24T10:00:00.000Z'),
+          effectiveTo: at(2),
         }),
       ),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_ISSUER_REQUIRED' } });
@@ -221,7 +222,7 @@ describe('naming and withdrawing take their time after the lock (FR-026)', () =>
   it('records a withdrawal at the database time read after the lock', async () => {
     const w = world();
     const grant = w.nominated();
-    const later = new Date('2026-12-22T11:00:00.000Z');
+    const later = new Date(NOW.getTime() + 3_600_000);
     w.db.$executeRaw.mockImplementationOnce(() => {
       w.clock.now = later;
       return Promise.resolve(1);

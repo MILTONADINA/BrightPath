@@ -6,6 +6,7 @@ import { ApproverGrantsService } from './approver-grants.service';
 import { NamedApproverService } from './named-approver.service';
 import {
   actor,
+  at,
   FAMILY,
   input,
   PERSON,
@@ -73,8 +74,8 @@ describe('a forbidden duty granted after the nomination (FR-037)', () => {
   });
 
   it.each([
-    ['not started', { effective_from: new Date('2027-01-01T00:00:00.000Z') }],
-    ['ended', { effective_to: new Date('2026-12-01T00:00:00.000Z') }],
+    ['not started', { effective_from: at(10) }],
+    ['ended', { effective_to: at(-21) }],
     ['revoked', { status: 'REVOKED' }],
   ])('keeps admitting while the other duty is %s', async (_label, over) => {
     const w = namedWithPair();
@@ -201,7 +202,7 @@ describe('duty rules in force and nominations (FR-024)', () => {
 
   it('refuses a nomination against a tenant-wide duty that has not started yet', async () => {
     const { w } = tenantWide({
-      effective_from: new Date('2027-01-01T00:00:00.000Z'),
+      effective_from: at(10),
     });
     await expect(name(w)).rejects.toMatchObject({
       code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
@@ -214,7 +215,7 @@ describe('duty rules in force and nominations (FR-024)', () => {
       'another person',
       { principal_id: '30000000-0000-4000-8000-000000000003' },
     ],
-    ['an ended window', { effective_to: new Date('2026-12-01T00:00:00.000Z') }],
+    ['an ended window', { effective_to: at(-21) }],
     ['a revoked status', { status: 'REVOKED' }],
   ])('a tenant-wide duty of %s does not count', async (_label, over) => {
     const { w } = tenantWide(over);

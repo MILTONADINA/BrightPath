@@ -1,3 +1,7 @@
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from '../auth/live-operator.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
@@ -15,7 +19,13 @@ describe('FinancePlatformWritesService', () => {
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
       },
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      // INV-AUTHZ-350: the caller of the settlement paths is a tenant-less
+      // principal with a live operator grant.
+      ...liveOperatorGrantReads(U, 'u-1'),
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: null }),
+        findMany: tenantlessProfileReads().findMany,
+      },
       // recordSubscriptionPayment is platform-side only: default the caller to
       // a platform_admin so the settlement paths below exercise the happy path.
       user_roles: {
@@ -69,6 +79,8 @@ describe('FinancePlatformWritesService', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('createFeeProfile stores amount/is_mandatory in fee_structures jsonb', async () => {
+    // This path takes the tenant from the caller's own profile.
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: T });
     await service.createFeeProfile(U, {
       name: 'Tuition',
       amount: 15000,
@@ -435,6 +447,8 @@ describe('FinancePlatformWritesService', () => {
     expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
       where: {
         user_id: U,
+        tenant_id: null,
+        organization_id: null,
         role: {
           in: ['platform_admin', 'super_admin'],
           mode: 'insensitive',
@@ -464,7 +478,11 @@ describe('FinancePlatformWritesService', () => {
   });
 
   it('recordSubscriptionPayment stamps the payment with the tenant BILLED on the invoice, not the caller profile', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'other-tenant' });
+    // The authority read sees the tenant-less operator; any later profile
+    // read answers another tenant, which must not reach the payment.
+    prisma.profiles.findUnique
+      .mockResolvedValue({ tenant_id: 'other-tenant' })
+      .mockResolvedValueOnce({ tenant_id: null });
     await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 100,
       method: 'bank',

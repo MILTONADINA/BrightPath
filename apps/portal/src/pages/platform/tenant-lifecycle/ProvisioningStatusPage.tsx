@@ -24,7 +24,9 @@ export default function ProvisioningStatusPage() {
           </Typography>
         </Box>
         <ProvisioningStatusPanel
-          committedLinks={(tenantId) => <ProvisionedTenantLinks tenantId={tenantId} />}
+          committedLinks={(tenantId, schoolIds) => (
+            <ProvisionedTenantLinks tenantId={tenantId} schoolIds={schoolIds} />
+          )}
         />
       </Box>
     </DashboardLayout>

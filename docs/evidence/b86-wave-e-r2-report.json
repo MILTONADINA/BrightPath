@@ -4,7 +4,7 @@
     "With the real release catalogue only /grades/class-entry and /dashboard can mount in a release build. /students, /attendance/tracker, /academic/assessment-definitions and /grades/manager were open to administrators before this change and are now closed until their opening reads are catalogued (backend/src/release-catalogue/release-catalogue.entries.ts).",
     "End-to-end journeys that open these screens (for example apps/portal/e2e/list-a-learners.spec.ts:109, list-a-grades.spec.ts:52, list-a-attendance.spec.ts:82) are expected to fail against a production-mode portal build (not run here). The default Playwright server is the development server (playwright.config.ts), which the gate does not restrict."
   ],
-  "head": "9e1b29b3f03ffc6e54edeef650562403aa856a94 (last code commit; this report is committed on top)",
+  "head": "14dcc206e2702548153893e6df76f572c66b8ec8 (last code commit; this report is committed on top)",
   "branch": "feature/cloud-wave-e-portal-r2-20261222",
   "base": "5e08f5f155474f8aa6866c7ab13fd80b908b471b",
   "items": {
@@ -485,7 +485,9 @@
     "147ced10 docs(spec): feature 41 role checks step aside where the route gate decides",
     "e58c63b5 test(portal): a role neither opens nor closes a gated route, through ProtectedRoute",
     "2f3570f0 fix(portal): let the route gate decide gated release addresses, not the role",
-    "9e1b29b3 chore(portal): refresh release-call inventory line references"
+    "9e1b29b3 chore(portal): refresh release-call inventory line references",
+    "5d7b7b11 docs(evidence): wave E portal round 2 report",
+    "14dcc206 docs(portal): say that admission replaces the role check at a gated address"
   ],
   "LESSONS": [
     {

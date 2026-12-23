@@ -8,6 +8,7 @@
  * version, the GPA rule version and GPA projections.
  */
 import { useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Button from "@mui/material/Button";
 import Tab from "@mui/material/Tab";
@@ -77,6 +78,9 @@ function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
   const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
   const leave = useGuardedLeave();
+  // FR-021: the way into an assessment's approval screen, offered on the
+  // admitted operation alone.
+  const mayApprove = useIsOperationAdmitted("BP-GRADE-APPROVE-001");
   // Deny by default: the Appeals tab exists only on an explicit server signal.
   const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
 
@@ -157,6 +161,11 @@ function AssessmentsOverview() {
                       <Button size="small" variant={lifecycleAssessmentId === a.id ? "contained" : "outlined"} onClick={() => { void leave(async () => setLifecycleAssessmentId(a.id)); }} aria-label={`Manage publication for ${a.name}`}>
                         Manage
                       </Button>
+                      {mayApprove && (
+                        <Button size="small" component={RouterLink} to={`/grades/assessment/${a.id}`} aria-label={`Review approvals for ${a.name}`} sx={{ ml: 1 }}>
+                          Approvals
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

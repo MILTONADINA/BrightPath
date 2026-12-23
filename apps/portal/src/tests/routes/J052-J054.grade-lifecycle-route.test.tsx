@@ -12,7 +12,7 @@
  * the published list needs publish; history needs approve, correct or
  * withdraw. Publish alone does not read history.
  */
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -32,19 +32,30 @@ vi.mock('@/lib/api/backend-api-client', async (importOriginal) => ({
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => session.auth }));
 vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => true }) }));
 vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: async () => {} }));
+// The layout's sidebar is real; its unrelated header, banners and bars are not.
+vi.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
+vi.mock('@/components/pwa/PWAInstallPrompt', () => ({ PWAInstallPrompt: () => null }));
+vi.mock('@/components/mobile/BottomNav', () => ({ BottomNav: () => null }));
+vi.mock('@/components/common/HelpReportFAB', () => ({ HelpReportFAB: () => null }));
+vi.mock('@/components/tenancy-lifecycle/TenantRestrictedBanner', () => ({ TenantRestrictedBanner: () => null }));
+vi.mock('@/components/DashboardLayout', () => ({
+  DashboardLayout: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
 
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { sharedRoutes } from '@/routes/shared.routes';
+import { RoleBasedLayout } from '@/components/layout/RoleBasedLayout';
 
 const BASE = '/academic-publication/grades';
 const ASSESSMENT = '11111111-1111-4111-8111-111111111111';
 const LEARNER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const VERSION_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const VERSION_3 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const APPROVE = 'BP-GRADE-APPROVE-001';
 const PUBLISH = 'BP-GRADE-PUBLISH-001';
 const CORRECT = 'BP-GRADE-CORRECT-001';
 const WITHDRAW = 'BP-GRADE-WITHDRAW-001';
-const HISTORY_DUTIES = ['BP-GRADE-APPROVE-001', CORRECT, WITHDRAW];
+const HISTORY_DUTIES = [APPROVE, CORRECT, WITHDRAW];
 const PAGE_LOAD = { timeout: 15_000 };
 const SLOW = 30_000;
 
@@ -110,6 +121,21 @@ function signIn(name: string, roles: string[], operations: string[], held = oper
     if (url === '/assessments') {
       return Promise.resolve({ data: [{ id: ASSESSMENT, name: 'Midterm', type: 'exam', max_marks: 100, status: 'published' }] });
     }
+    if (url === `/grades/assessments/${ASSESSMENT}/detail`) {
+      if (![APPROVE, PUBLISH, CORRECT, WITHDRAW].some((duty) => held.includes(duty))) return Promise.reject(refused());
+      return Promise.resolve({ data: {
+        id: ASSESSMENT, name: 'Midterm', type: 'exam', max_marks: 100,
+        statistics: { count: 1, average: 70, highest: 70, lowest: 70, passRate: null },
+      } });
+    }
+    if (url === `${BASE}/review-queue`) {
+      if (!held.includes(APPROVE)) return Promise.reject(refused());
+      return Promise.resolve({ data: {
+        policy: { id: 'policy-1', version: 1, moderation_required: false },
+        items: [{ learner_name: 'Esi Asante', actor_is_preparer: false, reviews: [], version: versions[0] }],
+        pagination: 'LIVE_KEYSET', next_cursor: null,
+      } });
+    }
     if (url === `${BASE}/awaiting-publication`) {
       if (!held.includes(PUBLISH)) return Promise.reject(refused());
       return Promise.resolve({ data: { items: awaitingRows(), pagination: 'LIVE_KEYSET', next_cursor: null } });
@@ -126,6 +152,7 @@ function signIn(name: string, roles: string[], operations: string[], held = oper
   });
   post.mockImplementation((url: string, body: Record<string, string>) => {
     const acts = [
+      { path: `${BASE}/${VERSION_2}/decision`, duty: APPROVE, next: () => version(VERSION_3, 3, 'APPROVED') },
       { path: `${BASE}/${VERSION_2}/publication`, duty: PUBLISH, next: () => version(VERSION_3, 3, 'PUBLISHED') },
       { path: `${BASE}/${VERSION_2}/corrections`, duty: CORRECT, next: () => version(VERSION_3, 3, 'SUBMITTED', body.value, body.reason) },
       { path: `${BASE}/${VERSION_2}/withdrawal`, duty: WITHDRAW, next: () => version(VERSION_3, 3, 'WITHDRAWN', '70', body.reason) },
@@ -153,6 +180,30 @@ async function openWorkspace() {
   );
   fireEvent.click(await screen.findByRole('button', { name: 'Manage publication for Midterm' }, PAGE_LOAD));
   return screen.findByTestId('grade-lifecycle-workspace');
+}
+
+/**
+ * Start on another page inside the real layout and reach Grades Manager by
+ * the sidebar entry, as a person would. No address is typed after this.
+ */
+async function openFromSidebar() {
+  const manager = sharedRoutes.find((candidate) => candidate.path === '/grades/manager');
+  const approval = sharedRoutes.find((candidate) => candidate.path === '/grades/assessment/:id');
+  const router = createMemoryRouter(
+    [
+      { path: '/notifications', element: <RoleBasedLayout />, children: [{ index: true, element: <p>Start</p> }] },
+      manager!,
+      approval!,
+    ],
+    { initialEntries: ['/notifications'] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('link', { name: 'Grades' }, PAGE_LOAD));
+  await screen.findByRole('button', { name: 'Manage publication for Midterm' }, PAGE_LOAD);
 }
 
 /** From the Published tab, open the learner's history. */
@@ -253,7 +304,8 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
 
   it('J052 BP-GRADE-PUBLISH-001 FR-020: a publisher publishes a first version from the list without typing a learner id', async () => {
     signIn('publisher-only', [], [PUBLISH]);
-    await openWorkspace();
+    await openFromSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage publication for Midterm' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Awaiting publication' }));
 
     const row = await screen.findByTestId(`awaiting-row-${LEARNER}`);
@@ -382,5 +434,33 @@ describe('J054 BP-GRADE-WITHDRAW-001 feature 01: withdraw through /grades/manage
     expect(within(dialog).queryByTestId('withdrawn-state')).toBeNull();
     expect(versions.map((v) => v.state)).toEqual(['PUBLISHED']);
     expect(post).toHaveBeenCalledTimes(1);
+  }, SLOW);
+});
+
+describe('J051 BP-GRADE-APPROVE-001 feature 01: the approval screen is reached from the list', () => {
+  beforeEach(() => {
+    versions = [version(VERSION_2, 2, 'SUBMITTED')];
+  });
+
+  it('J051 BP-GRADE-APPROVE-001 FR-021: an administrator goes sidebar, list, approval screen and approves', async () => {
+    signIn('administrator', [], [APPROVE, PUBLISH, CORRECT, WITHDRAW]);
+    await openFromSidebar();
+    fireEvent.click(screen.getByRole('link', { name: 'Review approvals for Midterm' }));
+
+    fireEvent.click(await screen.findByLabelText(/I have no conflict of interest/i, {}, PAGE_LOAD));
+    fireEvent.change(screen.getByLabelText(/Reason/i), { target: { value: 'Verified' } });
+    fireEvent.click(screen.getByRole('button', { name: /^approve/i }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][0]).toBe(`${BASE}/${VERSION_2}/decision`);
+    expect(post.mock.calls[0][1]).toMatchObject({ decision: 'APPROVE', reason: 'Verified' });
+    await waitFor(() => expect(screen.getByTestId('grade-state-chip')).toHaveTextContent('Approved'));
+  }, SLOW);
+
+  it('J051 BP-GRADE-APPROVE-001 FR-021: without the approve operation the list offers no approval link', async () => {
+    signIn('publisher-only', [], [PUBLISH]);
+    await openFromSidebar();
+
+    expect(screen.queryByRole('link', { name: 'Review approvals for Midterm' })).toBeNull();
   }, SLOW);
 });

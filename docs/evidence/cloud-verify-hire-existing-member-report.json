@@ -1,0 +1,141 @@
+{
+  "verdict": "FIX",
+  "head": "ffbcf737e35cfbe4e2c9cdb0a99c1678081ebc6d",
+  "base_compared": "bda4527579 (dev at the time the piece was cut; dev is now d01e226a, not judged)",
+  "portal_commit_read_for_requests_only": "af5f30df26622a625ff8432fc0e6c1b54315d2e8",
+  "rule1_review": "SAFE",
+  "criteria": [
+    {
+      "n": 1,
+      "criterion": "The write re-checks the grant under the lock",
+      "result": "HOLDS, with limits",
+      "evidence": "backend/src/staff/hire/hire-existing-member.service.ts:84 takes lockSchoolGrants, :85 re-runs requireHiringAdministrator(tx), :86 re-reads the member through isStaffMemberOfSchool(tx), all before the insert at :111. Role grant issue and role grant revoke take the same lock. Two revocation writers do not (see follow_ups), so the comment 'Every grant writer takes this lock' is not true."
+    },
+    {
+      "n": 2,
+      "criterion": "Tenant and school predicates on every query; is the name read by tenant and ids airtight",
+      "result": "HOLDS; the filter is airtight",
+      "evidence": "authority.ts:45 (organization by id and tenant), :55 (profile by id and tenant), :60 (grants by tenant and school); candidates.helper.ts:24 (grants by tenant and school), :41 (staff by tenant and school); service.ts:94 (staff by tenant, school, person). The profile read at service.ts:49 has no school predicate, but its ids are only those that passed the school-scoped grant read and isStaffMemberOfSchool(tenant, school). The caller's 'after' value is only a 'greater than' threshold on the school-scoped grant query and never enters the id list."
+    },
+    {
+      "n": 3,
+      "criterion": "Is the whole-table unique key refusal an oracle",
+      "result": "FAILS",
+      "evidence": "See oracle_ruling and finding F1."
+    },
+    {
+      "n": 4,
+      "criterion": "Self-hire: can the staff row then grant something",
+      "result": "HOLDS for role and capability; see self_hire_ruling",
+      "evidence": "The hire writes no grant (service.ts:111-145)."
+    },
+    {
+      "n": 5,
+      "criterion": "The seat quota counts tenant-wide",
+      "result": "HOLDS",
+      "evidence": "service.ts:103 holds a MAX_STAFF seat; tenancy-lifecycle/quota-reservation.helper.ts:29 locks the tenant row FOR UPDATE; :41-:55 counts every live staff row of the tenant (no school predicate) plus held reservations."
+    },
+    {
+      "n": 6,
+      "criterion": "Every reader of hire_date handles an empty value (spot-check three)",
+      "result": "HOLDS on the three checked",
+      "evidence": "academic-versions/academic-assignment-version.helper.ts:123 (empty is no lower bound); hod/hod-department-staff.service.ts:189 (empty becomes undefined); export/export-json.helper.ts:147 (empty becomes null). The response DTO is nullable. The published contract is not regenerated, so generated clients still type hire_date as non-null until the join."
+    },
+    {
+      "n": 7,
+      "criterion": "BP-GRANT-ISSUE-001 as the Add button gate: right id or borrowed",
+      "result": "BORROWED, for display only; no permission effect",
+      "evidence": "The id is the role grant issue operation. school_administrator holds it (auth/role-grants/first-school-role.catalogue.ts) and so does platform_operator, whom the hire guard refuses. It can be admitted while the two hire operations are disabled, so the button can show where both routes refuse. Replace it with the hire operation once BP-EMPLOYMENT-HIRE-001 is registered and projected. Every decision stays in HiringAdministratorGuard."
+    },
+    {
+      "n": 8,
+      "criterion": "Admitting tests run the real guard chain with access_grants rows only",
+      "result": "HOLDS for the guards; the fake store diverges from the database",
+      "evidence": "staff/hire/hire-existing-member.spec.ts, '[D17-HIRE-003 D17-HIRE-004] writes one staff row...': supertest POST with real HiringAdministratorGuard and RequireIdempotencyKeyGuard, only SupabaseGuard stubbed (it also attaches the aal2 snapshot; in production the global MfaPolicyGuard or the bearer strategy attaches it). The world has no user_roles table. The global APP_GUARDs are not mounted. The G3.3 hire helper calls guard and controller directly and is not counted. The fake grant rows carry operations [] (the real CHECK access_grants_operations_check rejects that) and its unique-violation error has a shape the real adapter never sends (F1)."
+    },
+    {
+      "n": 9,
+      "criterion": "RULE 1 review of the pending-registration entry",
+      "result": "SAFE",
+      "evidence": "See rule1_review_text."
+    },
+    {
+      "n": 10,
+      "criterion": "Gate [72] on the head; migration on a real database",
+      "result": "HOLDS",
+      "evidence": "node scripts/check-domain-persistence-contract.mjs: 'domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt', exit 0. Migration run on a local PostgreSQL 16.16 with the repository's Supabase stub (scripts/lib/pglite-whole-chain-replay.mjs): 740 earlier migrations applied with 0 failures; staff.hire_date is_nullable NO; 20261223223800 applied; is_nullable YES. No migration sorts after it in this head. Not a Supabase database: the join still has to run it there."
+    }
+  ],
+  "oracle_ruling": "YES, it is an oracle, and it crosses both the school and the tenant boundary. The candidate list filters staff rows by this tenant and school only (candidates.helper.ts:41), so a person with a staff row at a sibling school or in another tenant is listed as having no record. Hiring them then answers 409 instead of 201. The administrator learns one bit: a staff record for this person exists somewhere outside this school. A single-school tenant learns it is in another tenant; it does not learn which tenant, school, role or dates. The bound: the person must already hold a live role grant at the administrator's school (anyone else gets 404 before the insert), and the caller needs the second factor. The sibling-school case is ordinary. The cross-tenant case needs a person bound to this tenant whose older staff row in another tenant was kept (offboarding and retention exit keep the row and its user_id); I did not drive that chain through product routes. It should answer like 'unavailable': a neutral refusal that does not say a record exists, identical for sibling and other tenant, with STAFF.RECORD.ALREADY_EXISTS kept only for the row found at this school (service.ts:102). A neutral code narrows what is said but a refusal still differs from success; only changing the key's scope closes it (owner_questions).",
+  "self_hire_ruling": "The staff row grants no role and no capability, so self-hire bypasses no approval that I found. It is not inert: some readers decide from the staff row. it-support/tickets/ict-ticket-access.helper.ts:97 (resolveActorLeaf) lets any live staff row raise and see its own IT tickets without a role; finance-settlement-custody-holder.helper.ts:30 treats employment_status 'active', which the hire writes, as an eligible custody holder (finance capability still decides); work-leave-access.helper.ts:151 (findSelfStaff) opens self-service leave on the row (its own access rules still apply). Class teacher, HOD, warden, principal and payroll cohort use each need a further assignment made under its own capability; payroll-staff-scope.helper.ts:27 only resolves a staff id named by the payroll preparer. The attendance cohort rule widens nothing for an administrator, who already reaches the whole school. I did not check which of these operations a release admits today, and this was a targeted read, not a sweep of every staff reader.",
+  "rule1_review_text": "SAFE. The piece's change to release-list-cites-registered-rows.repo-contract.test.ts against the merged register rule (59c6a694..ffbcf737e3) is exactly 13 added lines: the two rows employment.existing_member.candidates.read and employment.existing_member.hire, both BP-EMPLOYMENT-HIRE-001, ledger BM-070. BP-EMPLOYMENT-HIRE-001 has no row in the register, and nothing under docs/product changed. fragments/hire-existing-member.entries.spec.ts proves both routes answer a RELEASE* code and write nothing through ReleaseAdmissionGuard and ReleaseOperationGuard in a restricted runtime with nothing admitted, and proves the two rows equal the ones in release-catalogue.entries.ts. The register test passes (16/16). The entries have no dependencies, are in no list A, and open nothing else in a release. Limits, stated by INV-AUTHZ-566: a signed manifest naming either operation would admit it whatever it cites, and outside a release-restricted runtime the routes are served behind their own guard. BM-070 must therefore stay blocks-main. Also changed by the piece and worth a join check: a SINGLE_ACTOR_ENTRIES exemption for both operations (common/separation-of-duty.census.spec.ts); the preflight pin 179 to 181 in supabase/migrations/tests/preflight-g3-4.helper.mjs, which its own comment says was not run; the new error code STAFF.RECORD.ALREADY_EXISTS registered through LEGACY_CODE_ALIASES (common/errors/error-contract.registry.ts:336).",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM (listed because it is a tenant and school boundary; it also breaks D17-HIRE-003 in real wiring)",
+      "title": "A staff row outside this school is disclosed by 409, and the promised refusal code is never emitted by the real database adapter",
+      "file": "backend/src/staff/hire/hire-existing-member.service.ts:31-34, :72",
+      "defect": "isPersonCollision looks for 'user_id' in error.meta.target. PrismaService uses @prisma/adapter-pg (Prisma 7), which sends no meta.target. Captured on the real database: P2002 {\"driverAdapterError\":{\"cause\":{\"originalCode\":\"23505\",\"kind\":\"UniqueConstraintViolation\",\"constraint\":{\"index\":\"staff_user_id_key\"},\"table\":\"staff\"}},\"modelName\":\"staff\"}. The predicate is therefore always false and the error falls to the global filter. The spec test passes only because duplicate() in staff/hire/hire-world.spec-helper.ts:60-65 invents meta: { target: ['user_id'] }.",
+      "reproduction": "Real routes, real PrismaService and HttpExceptionFilter on PostgreSQL 16.16 with the whole chain, only SupabaseGuard stubbed, grant-only administrator: list 200 (includes both outsiders); fresh member 201 accessGranted=false; same school again 409 STAFF.RECORD.ALREADY_EXISTS; staff at sibling school 409 CONFLICT 'A record with these details already exists.'; staff in another tenant 409 CONFLICT, same message.",
+      "effect": "D17-HIRE-003 says these two cases are refused STAFF.RECORD.ALREADY_EXISTS; they are not. The message still says a record exists. The portal's REFUSALS map has no CONFLICT entry, so it tells the person to try again, which can never succeed, and the person stays in the candidate list.",
+      "expected_fix": "Recognise the collision from meta.driverAdapterError.cause.constraint (index 'staff_user_id_key', or fields containing user_id), as audit/integrity/audit-fact-writer.helper.ts isAuditChainCollision does. In that path, which the school lock leaves only to a row this school cannot see (or a concurrent POST /staff), answer a neutral refusal that does not assert a record exists; keep STAFF.RECORD.ALREADY_EXISTS for the in-school read at service.ts:102. Make the spec fake throw the adapter's shape, add the other-tenant case, and state the answer in D17-HIRE-003."
+    }
+  ],
+  "six_point_bar": {
+    "employment.existing_member.candidates.read": {
+      "1_real_route": "holds",
+      "2_stored_holder_real_wiring": "holds (grant-only administrator admitted on the real database)",
+      "3_capability_ids": "holds in form (BP-GRANT-ISSUE-001, borrowed); not run against GET /me/capabilities",
+      "4_record_written_by_product_routes": "holds by reading (role grant issue and invitation accept write the grants)",
+      "5_way_in": "not verified (portal not run)",
+      "6_record_producible": "holds by reading"
+    },
+    "employment.existing_member.hire": {
+      "1_real_route": "holds",
+      "2_stored_holder_real_wiring": "holds for admission (201 on the real database); does not hold for the cross-scope refusal (F1)",
+      "3_capability_ids": "same as above",
+      "4_record_written_by_product_routes": "holds by reading",
+      "5_way_in": "not verified (portal not run)",
+      "6_record_producible": "holds by reading: invitation accept mirrors the invitee into public.users (ensureAcceptedInviteeMirror), which staff.user_id references"
+    }
+  },
+  "follow_ups": [
+    "Revocation writers without the school grant lock: GDPR erasure inserts role grant revocations (gdpr/gdpr-canonical-membership.helper.ts:60), so a hire can race an erasure and leave a staff row for an erased person; the named grant revoke and narrow routes (auth/principal-grant-transitions.service.ts) take no school lock either (whether they can target a role grant was not proven). By reading.",
+    "By reading, no test separates the administrator re-check under the lock (service.ts:85) from the guard's check, or pins the lock before the checks.",
+    "Rehire at the same school: offboarding keeps the row with its user_id, so the person is left out of the candidate list and a hire answers ALREADY_EXISTS. No path records them again. By reading.",
+    "A member with no public.users row (the mirror is skipped on an e-mail collision) would hit the staff.user_id foreign key and get a generic 409. By reading.",
+    "Join: backend/openapi.json and the SDKs are not regenerated for the two routes, although the portal commit already calls them.",
+    "Portal (read only for requests): a failed list says 'The member list is not available.' and not the standard 'Could not load. Try again.'; no release-disabled copy; the createDialogRequest effect opens the dialog without the canHire gate.",
+    "The candidate list runs four queries per grant holder (candidates.helper.ts loop)."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should a person who has a staff record in one school or tenant be recordable in another? Today staff.user_id is unique across the whole table, which both blocks them and discloses the other record.",
+      "default_taken": "Keep the key (admits nobody, changeable later) and answer the hidden collision with a neutral refusal."
+    }
+  ],
+  "spec_tests": [
+    "jest src/staff/hire/hire-existing-member.spec.ts: Tests: 22 passed, 22 total",
+    "jest src/staff/hire/hire-staff-route-gaps.spec.ts: Tests: 4 passed, 4 total",
+    "jest src/release-catalogue/fragments/hire-existing-member.entries.spec.ts: Tests: 3 passed, 3 total",
+    "jest --config jest.repo-contract.config.js src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts: Tests: 16 passed, 16 total",
+    "jest src/staff/staff-core.service.spec.ts: Tests: 21 passed, 21 total",
+    "jest src/common/tenancy/G3.3.first-half-operations.spec.ts -t 'existing_member|HIRE': Tests: 184 skipped, 2 passed, 186 total",
+    "jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts: Tests: 10 passed, 10 total",
+    "jest src/common/separation-of-duty.census.spec.ts: Tests: 6 passed, 6 total",
+    "jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total",
+    "jest src/release-catalogue/release-catalogue-fr-007.spec.ts: Tests: 6 passed, 6 total"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8336 backend files, 1717 findMany calls, zero unbounded",
+    "god-files: PASS: 8285 source files scanned with four per-tree floors"
+  ],
+  "outside_the_spec_tests": "One scratch route probe on the real database (backend/src/staff/hire/zz-scratch-verifier-real-db.spec.ts) to settle brief items 3 and 10. It was never committed and was deleted after the run; the tree was clean.",
+  "not_done": [
+    "Portal tests and the running portal (portal read only for what it sends).",
+    "Backend type check.",
+    "The rest of G3.3.first-half-operations (filtered to the hire rows) and the preflight G3.4 chain proof.",
+    "No concurrency run of the school lock.",
+    "The cross-tenant state was seeded, not produced through product routes."
+  ]
+}

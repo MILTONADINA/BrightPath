@@ -1915,6 +1915,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/applications',
     tags: ['Auth ceremonies'],
   },
+  ApproverNominationsController_list: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_name: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers/{id}/withdrawals',
+    tags: ['Access - Named approvers'],
+  },
   AssessmentsController_create: {
     method: 'POST',
     path: '/api/v1/assessments',

@@ -56,8 +56,8 @@ import {
 // Standalone academic.year.create adds POST /api/v1/academic/calendar-years: 3238 -> 3239 (measured).
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
-// Wave c1 adds sixteen governed TVET and alumni bindings: 3241 -> 3257 (measured).
-const COMPILED_BINDINGS = 3257;
+// Wave c1 (sixteen) and the three approver naming routes: 3241 -> 3260.
+const COMPILED_BINDINGS = 3260;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -80,8 +80,8 @@ const COMPILED_BINDINGS = 3257;
 // Catalogue owner pass 1: two school-own reads and three manifest-gated
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
-// Wave c1 types its sixteen bindings, none admitted: 169 -> 185 (measured).
-const TYPED_CATALOGUE_BINDINGS = 185;
+// Sixteen wave c1 and three approver bindings, none admitted: 169 -> 188.
+const TYPED_CATALOGUE_BINDINGS = 188;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

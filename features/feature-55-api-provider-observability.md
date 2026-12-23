@@ -152,6 +152,8 @@ and which version a reader may use. It enables, admits and activates nothing.
   `legal_hold` flag included). The check and the delete run in one database transaction that
   locks those rows; a hold publication locks the same row. A legal hold never lapses; any other
   hold is in force until its expiry. A held record does not use up the purge's batch.
+  A record whose purge transaction fails is counted failed and the sweep goes on. Its bytes may
+  already be gone, so no log says they are still retrievable.
 - **GR-12 Holds and retraction.** A retraction locks the message row before it reads anything,
   reads holds after that lock, and publishing a message hold takes the same lock. So a hold is
   either seen by the retraction or published after it. A hold on the exact message or its

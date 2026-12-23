@@ -100,7 +100,7 @@ export async function purgeStoredObject(
     }, PURGE_TRANSACTION);
   } catch (e) {
     logger.error(
-      `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${String(e)} — deleted bytes are STILL retrievable, manual removal required`,
+      `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${String(e)} — deleted bytes may still be retrievable, manual check required`,
     );
     return 'failed';
   }
@@ -149,7 +149,7 @@ async function removeStoredObject(
     const { error } = await client.storage.from(bucket).remove([path]);
     if (error) {
       logger.error(
-        `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${error.message} — deleted bytes are STILL retrievable, manual removal required`,
+        `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${error.message} — deleted bytes may still be retrievable, manual check required`,
       );
       return 'failed';
     }
@@ -157,7 +157,7 @@ async function removeStoredObject(
     return 'purged';
   } catch (e) {
     logger.error(
-      `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${String(e)} — deleted bytes are STILL retrievable, manual removal required`,
+      `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${String(e)} — deleted bytes may still be retrievable, manual check required`,
     );
     return 'failed';
   }
@@ -444,34 +444,42 @@ export async function purgeExpiredFileObjects(args: {
     });
     // One transaction per record: the hold check, both byte removals and the
     // row delete, so no hold can be published between them (GR-11).
-    const outcome = await prisma.$transaction(async (tx) => {
-      if (await legacyBytesHeld(tx, row.tenant_id, pathsOf(row)))
-        return 'held' as const;
-      // Feature 73 FR-008: a promoted copy is purged first; any failure keeps
-      // the row (the only pointer to the copy) for the next sweep.
-      if (
-        row.promoted_path &&
-        isPurgeablePath(row.promoted_path, row.tenant_id) &&
-        (await removeStoredObject(tx, at(row.promoted_path))) === 'failed'
-      )
+    const outcome = await prisma
+      .$transaction(async (tx) => {
+        if (await legacyBytesHeld(tx, row.tenant_id, pathsOf(row)))
+          return 'held' as const;
+        // Feature 73 FR-008: a promoted copy is purged first; any failure keeps
+        // the row (the only pointer to the copy) for the next sweep.
+        if (
+          row.promoted_path &&
+          isPurgeablePath(row.promoted_path, row.tenant_id) &&
+          (await removeStoredObject(tx, at(row.promoted_path))) === 'failed'
+        )
+          return 'failed' as const;
+        // Leave the row exactly as it is so the NEXT sweep retries it. The
+        // failure mode here must be "try again later", never "forget forever".
+        if ((await removeStoredObject(tx, at(row.path))) === 'failed')
+          return 'failed' as const;
+        // Bytes are gone (or a live row now owns them). Drop the locator row too:
+        // its only purpose was to find the object, and it carries PII of its own
+        // (file_name, path) which a GDPR erasure should not leave behind. There is
+        // deliberately no `purged_at` column — file_records has none
+        // (schema.prisma model file_records), and inventing one would need an
+        // owner-gated migration to do a job that removing the row already does.
+        // No relation in the schema points AT file_records (entity_type/entity_id
+        // are soft references), so this orphans nothing.
+        await tx.file_records.delete({
+          where: { id: row.id, tenant_id: row.tenant_id },
+        });
+        return 'purged' as const;
+      }, PURGE_TRANSACTION)
+      .catch((e: unknown) => {
+        // The delete may have run before the commit was lost. Go on sweeping.
+        logger.error(
+          `${PURGE_FAILED_MARKER} file_record ${row.id}: ${String(e)} — record kept, its bytes may already be gone`,
+        );
         return 'failed' as const;
-      // Leave the row exactly as it is so the NEXT sweep retries it. The
-      // failure mode here must be "try again later", never "forget forever".
-      if ((await removeStoredObject(tx, at(row.path))) === 'failed')
-        return 'failed' as const;
-      // Bytes are gone (or a live row now owns them). Drop the locator row too:
-      // its only purpose was to find the object, and it carries PII of its own
-      // (file_name, path) which a GDPR erasure should not leave behind. There is
-      // deliberately no `purged_at` column — file_records has none
-      // (schema.prisma model file_records), and inventing one would need an
-      // owner-gated migration to do a job that removing the row already does.
-      // No relation in the schema points AT file_records (entity_type/entity_id
-      // are soft references), so this orphans nothing.
-      await tx.file_records.delete({
-        where: { id: row.id, tenant_id: row.tenant_id },
       });
-      return 'purged' as const;
-    }, PURGE_TRANSACTION);
     if (outcome === 'failed') failed++;
     else if (outcome === 'purged') purged++;
     else held++;

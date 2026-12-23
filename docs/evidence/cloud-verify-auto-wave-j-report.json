@@ -54,7 +54,7 @@
       "severity": "medium",
       "command": "one mutant at a time against admissions-named-publication.spec.ts plus admissions-policy-publication.spec.ts",
       "last_line": "Each listed mutant: Tests: 107 passed, 107 total",
-      "what": "Survivors in the builder's own code: the publisher-first lookup in recordedAuthors (no test where the approver AND a colleague both recorded the values); the activePerson check on authorship (authorship.service.ts:56); tenant_id and organization_id on the authorship replay lookup (authorship.service.ts:61); tenant_id on recordedAuthors and on staffMember. Temporary specs P1 and P3 show the first two behave correctly today and each fails under its mutant."
+      "what": "Survivors in the builder's own code: the publisher-first lookup in recordedAuthors (no test where the approver AND a colleague both recorded the values); the activePerson check on authorship (authorship.service.ts:56); tenant_id and organization_id on the authorship replay lookup (authorship.service.ts:61); tenant_id on recordedAuthors and on staffMember; kind on recordedAuthors (the value shapes differ for most kinds, not by construction). Temporary specs P1 and P3 show the first two behave correctly today and each fails under its mutant."
     },
     {
       "file": "backend/src/common/capabilities/admissions.capabilities.ts",
@@ -214,7 +214,7 @@
     {
       "id": "ruling-iv gates",
       "result": "FAIL",
-      "proof": "Red caused by the piece: [44] (second script), [72] (one new JSON column finding) and [17] (three new restore-note violations on an already red check). Inherited, same on base ed000d007: [41] (the same three checks), [72] (three evidence_provenance findings), [17] (eight restore-note violations; FR-014 and the finance proof need Docker), [84] (one boot-baseline-v2 test; 522/523), scan-unbounded-materialization (UNBOUNDED=1 on both). Green: [1], [2], [5], [5a], [8] with semgrep 1.172.0, [10], [11], [16], [31], [34b], [42], [43], [46], [47], [52], [54], [55], [62], [64], [67], [68], [69], [73] and check-migration-review, [85], [87], [88], [89], [90], [91], [92], [97], [99] with security-inventories, tenancy invariants, role-rank, release catalogue (unmapped_new=0), jest mount scope."
+      "proof": "Red caused by the piece: [44] (second script), [72] (one new JSON column finding) and [17] (three new restore-note violations on an already red check). Inherited, same on base ed000d007: [41] (the same three checks), [72] (three evidence_provenance findings), [17] (eight restore-note violations; FR-014 and the finance/school-scope proof stop for want of Docker; [17] ran to completion on both trees, 1311/1313 portable and 1362/1364 migration tests on each), [84] (one boot-baseline-v2 test; 522/523), scan-unbounded-materialization (UNBOUNDED=1 on both). Green: [1], [2], [5], [5a], [8] with semgrep 1.172.0, [10], [11], [16], [31], [34b], [42], [43], [46], [47], [52], [54], [55], [62], [64], [67], [68], [69], [73] and check-migration-review, [85], [87], [88], [89], [90], [91], [92], [97], [99] with security-inventories, tenancy invariants, role-rank, release catalogue (unmapped_new=0), jest mount scope."
     }
   ],
   "not_done": [

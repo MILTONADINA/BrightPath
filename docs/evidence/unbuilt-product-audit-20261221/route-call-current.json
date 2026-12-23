@@ -602,6 +602,8 @@
    "routes": [],
    "reached": false,
    "dead_ends": [
+    "apps/portal/src/lib/payments/PaymentProvider/mpesa-provider.ts#getStatus (not imported)",
+    "apps/portal/src/lib/payments/PaymentProvider/mtn-momo-provider.ts#getStatus (not imported)",
     "apps/portal/src/lib/payments/PaymentProvider/payment-manager.ts#getStatus (not imported)"
    ]
   },
@@ -633,7 +635,10 @@
     }
    ],
    "routes": [],
-   "reached": true
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/usePDFGeneration.ts#generateTranscript"
+   ]
   },
   {
    "binding": "GET /api/v1/reports/timetable-data/:param",
@@ -648,7 +653,10 @@
     }
    ],
    "routes": [],
-   "reached": true
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/usePDFGeneration.ts#generateTimetable"
+   ]
   },
   {
    "binding": "GET /api/v1/reports/invoice-data/:param",
@@ -663,7 +671,10 @@
     }
    ],
    "routes": [],
-   "reached": true
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/usePDFGeneration.ts#generateInvoice"
+   ]
   },
   {
    "binding": "POST /api/v1/students/:param/validate-option-group",
@@ -1817,9 +1828,9 @@
   "J075": "still_open",
   "J076": "check_by_hand",
   "J077": "still_open",
-  "J078": "still_open",
-  "J079": "still_open",
-  "J080": "still_open",
+  "J078": "check_by_hand",
+  "J079": "check_by_hand",
+  "J080": "check_by_hand",
   "J081": "check_by_hand",
   "J082": "still_open"
  },

@@ -7,12 +7,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const http = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: http }));
 
-import { listMarkableCohortIds } from '@/lib/api/attendance-configured';
+import { listMarkableCohorts } from '@/lib/api/attendance-configured';
 
-describe('listMarkableCohortIds', () => {
+describe('listMarkableCohorts', () => {
   beforeEach(() => http.get.mockReset());
 
-  it('reads every cursor page and returns all ids', async () => {
+  it('reads every cursor page and returns all classes', async () => {
     http.get
       .mockResolvedValueOnce({
         data: { data: [{ id: 'c-1' }], meta: { hasMore: true, nextCursor: 'c-1' } },
@@ -21,7 +21,7 @@ describe('listMarkableCohortIds', () => {
         data: { data: [{ id: 'c-2' }], meta: { hasMore: false, nextCursor: null } },
       });
 
-    await expect(listMarkableCohortIds()).resolves.toEqual(['c-1', 'c-2']);
+    await expect(listMarkableCohorts()).resolves.toEqual([{ id: 'c-1' }, { id: 'c-2' }]);
     expect(http.get).toHaveBeenNthCalledWith(2, '/attendance/markable-classes', {
       params: { limit: 100, cursor: 'c-1' },
     });
@@ -31,6 +31,6 @@ describe('listMarkableCohortIds', () => {
     http.get.mockResolvedValue({
       data: { data: [{ id: 'c' }], meta: { hasMore: true, nextCursor: 'c' } },
     });
-    await expect(listMarkableCohortIds()).rejects.toThrow(/larger than/);
+    await expect(listMarkableCohorts()).rejects.toThrow(/larger than/);
   });
 });

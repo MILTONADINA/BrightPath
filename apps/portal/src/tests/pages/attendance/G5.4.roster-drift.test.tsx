@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
   getCurrentPolicy: vi.fn(),
-  listMarkableCohortIds: vi.fn(),
+  listMarkableCohorts: vi.fn(),
   openConfiguredSession: vi.fn(),
   getConfiguredSession: vi.fn(),
   getFullConfiguredRoster: vi.fn(),
@@ -25,9 +25,6 @@ vi.mock('@/lib/api/attendance-configured', async () => {
   );
   return { ...actual, ...api };
 });
-vi.mock('@/lib/api/classes', () => ({
-  fetchClasses: vi.fn().mockResolvedValue([{ id: '33333333-3333-4333-8333-333333333333', name: 'Grade 4 Blue' }]),
-}));
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, isLoading: false }),
 }));
@@ -91,7 +88,7 @@ describe('G5.4 roster drift on the portal register', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     api.getCurrentPolicy.mockResolvedValue(policy);
-    api.listMarkableCohortIds.mockResolvedValue([COHORT]);
+    api.listMarkableCohorts.mockResolvedValue([{ id: COHORT, name: 'Grade 4 Blue', code: null, capacity: null }]);
     api.openConfiguredSession.mockResolvedValue(session());
     api.getConfiguredSession.mockResolvedValue(session());
     api.getFullConfiguredRoster.mockResolvedValue([

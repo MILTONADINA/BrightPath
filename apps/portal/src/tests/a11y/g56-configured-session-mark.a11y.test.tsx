@@ -13,14 +13,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightTheme } from '@/theme/muiTheme';
 import { expectFocusNotSuppressed, reachedByTab, wcagAxe } from './g56-helpers';
 
-const api = vi.hoisted(() => ({ getCurrentPolicy: vi.fn(), listMarkableCohortIds: vi.fn() }));
+const api = vi.hoisted(() => ({ getCurrentPolicy: vi.fn(), listMarkableCohorts: vi.fn() }));
 const marking = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 
 vi.mock('@/lib/api/attendance-configured', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/attendance-configured')>();
-  return { ...actual, getCurrentPolicy: api.getCurrentPolicy, listMarkableCohortIds: api.listMarkableCohortIds };
+  return { ...actual, getCurrentPolicy: api.getCurrentPolicy, listMarkableCohorts: api.listMarkableCohorts };
 });
-vi.mock('@/lib/api/classes', () => ({ fetchClasses: vi.fn(async () => [{ id: 'cohort-0001', name: 'Form 2 East' }]) }));
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, isLoading: false }),
 }));
@@ -71,7 +70,7 @@ describe('G5.6 configured attendance marking', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     marking.state = IDLE;
-    api.listMarkableCohortIds.mockResolvedValue(['cohort-0001']);
+    api.listMarkableCohorts.mockResolvedValue([{ id: 'cohort-0001', name: 'Form 2 East', code: null, capacity: null }]);
     api.getCurrentPolicy.mockResolvedValue(POLICY);
   });
 

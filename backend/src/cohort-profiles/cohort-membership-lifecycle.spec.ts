@@ -253,6 +253,26 @@ describe('FR-011 writes and lists', () => {
     ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.CONFLICT' });
   });
 
+  it.each([
+    [{}, 26],
+    [{ limit: 1 }, 2],
+    [{ limit: 5000 }, 101],
+  ])('reads one row past the page on both lists (%j)', async (page, take) => {
+    const { prisma, service } = await harness();
+    const tables = [
+      prisma.cohort_membership_drafts,
+      prisma.cohort_membership_versions,
+    ];
+    for (const table of tables) table.findMany.mockResolvedValue([]);
+    await service.listDrafts(APPROVER, { tenant_id: TENANT, ...page });
+    await service.listVersions(APPROVER, { tenant_id: TENANT, ...page });
+    for (const table of tables) {
+      expect(table.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take }),
+      );
+    }
+  });
+
   it('pages both lists with the asked tenant predicate', async () => {
     const { prisma, service } = await harness();
     prisma.cohort_membership_drafts.findMany.mockResolvedValue([{ id: 'a' }]);

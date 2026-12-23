@@ -239,6 +239,26 @@ describe('FR-010 writes and lists', () => {
     );
   });
 
+  it.each([
+    [{}, 26],
+    [{ limit: 1 }, 2],
+    [{ limit: 5000 }, 101],
+  ])('reads one row past the page on both lists (%j)', async (query, take) => {
+    const { prisma, service } = await harness();
+    const tables = [
+      prisma.profile_cell_drafts,
+      prisma.profile_cell_publications,
+    ];
+    for (const table of tables) table.findMany.mockResolvedValue([]);
+    await service.listDrafts(APPROVER, query);
+    await service.listPublications(APPROVER, query);
+    for (const table of tables) {
+      expect(table.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take }),
+      );
+    }
+  });
+
   it('keeps an unpublished key on its pending-free latest version', async () => {
     const { prisma } = await harness();
     prisma.profile_cell_publications.findMany.mockResolvedValue([

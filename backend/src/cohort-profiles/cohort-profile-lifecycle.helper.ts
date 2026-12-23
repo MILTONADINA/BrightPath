@@ -96,14 +96,19 @@ export interface LifecyclePageQuery {
   limit?: number;
 }
 
-export function keysetArgs(query: LifecyclePageQuery) {
+/** One row more than the page, so a further page is seen and never guessed. */
+export function keysetTake(query: LifecyclePageQuery): number {
   const size = Math.min(
     Math.max(query.limit ?? CONTROL_PAGE_DEFAULT, 1),
     CONTROL_PAGE_MAX,
   );
+  return size + 1;
+}
+
+/** Order and position; each read states its own `take` beside these. */
+export function keysetArgs(query: LifecyclePageQuery) {
   return {
     orderBy: [{ created_at: 'desc' as const }, { id: 'desc' as const }],
-    take: size + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
   };
 }
@@ -112,7 +117,7 @@ export function keysetPage<T extends { id: string }>(
   rows: T[],
   query: LifecyclePageQuery,
 ): { items: T[]; next_cursor: string | null } {
-  const size = keysetArgs(query).take - 1;
+  const size = keysetTake(query) - 1;
   const items = rows.slice(0, size);
   return {
     items,

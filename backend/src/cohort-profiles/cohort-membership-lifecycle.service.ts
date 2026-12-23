@@ -19,6 +19,7 @@ import {
 import {
   keysetArgs,
   keysetPage,
+  keysetTake,
   requireApprover,
   requireDrafter,
   requireReader,
@@ -136,6 +137,7 @@ export class CohortMembershipLifecycleService {
           where: { tenant_id: query.tenant_id, cohort_key: query.cohort_key },
           select: MEMBERSHIP_DRAFT_SELECT,
           ...keysetArgs(query),
+          take: keysetTake(query),
         }),
         query,
       ),
@@ -153,6 +155,7 @@ export class CohortMembershipLifecycleService {
           where: { tenant_id: query.tenant_id, cohort_key: query.cohort_key },
           select: MEMBERSHIP_VERSION_SELECT,
           ...keysetArgs(query),
+          take: keysetTake(query),
         }),
         query,
       ),

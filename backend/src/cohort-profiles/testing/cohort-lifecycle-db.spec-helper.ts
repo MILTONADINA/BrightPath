@@ -28,6 +28,9 @@ export async function reconnect(db: ReleaseAuthorityDb): Promise<void> {
   if (healthy < 2) throw new Error('PGlite connection did not recover');
 }
 
+/** Bounds a read that states no `take` of its own. */
+const READER_TAKE = 100;
+
 /**
  * The same database for a reader that goes on after a statement raised inside
  * one of its calls: the server drops its one connection then, so it is
@@ -50,7 +53,12 @@ export function readerSurvivingRaisedStatements(
       recovered(() => db.prisma.$queryRaw(query)),
     cohort_membership_versions: {
       findMany: (args: Prisma.cohort_membership_versionsFindManyArgs) =>
-        recovered(() => db.prisma.cohort_membership_versions.findMany(args)),
+        recovered(() =>
+          db.prisma.cohort_membership_versions.findMany({
+            ...args,
+            take: args.take ?? READER_TAKE,
+          }),
+        ),
     },
     cohort_members: db.prisma.cohort_members,
   });

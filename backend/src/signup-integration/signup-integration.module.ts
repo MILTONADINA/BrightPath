@@ -12,7 +12,6 @@ import {
   type ReleaseAuthorityBootSource,
 } from '../release-authority/release-authority-gate.helper';
 import { SignupPersonBffController } from './signup-person-bff.controller';
-import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import {
   SIGNUP_PERSON_BFF_RUNTIME,
   createSignupPersonBffRuntime,
@@ -37,16 +36,6 @@ import {
   SchoolStanding,
 } from '../school-standing/school-standing.service';
 
-// The five ceremony routes have no register row, so no catalogue entry, and a
-// release-restricted runtime refuses to start on a mounted unlisted route
-// (feature 39 FR-008): it does not mount them. The non-serving OpenAPI export
-// still documents them. Mount them everywhere once their entries are joined.
-const ceremonyRoutes =
-  !isReleaseRestrictedRuntime(process.env) ||
-  process.env.SWAGGER_EXPORT === 'true'
-    ? [SignupPersonBffController]
-    : [];
-
 /** Routes have a refusing null runtime unless verified practice AND explicit config exist.
  * Global so provider receivers can ask the school standing (INV-AUTHZ-559). */
 @Global()
@@ -57,7 +46,7 @@ const ceremonyRoutes =
     ReleaseAuthorityModule,
     ApproverGrantsModule,
   ],
-  controllers: [...ceremonyRoutes, SchoolStandingController],
+  controllers: [SignupPersonBffController, SchoolStandingController],
   providers: [
     SignupApprovalBoundary,
     // INV-AUTHZ-554: published terms issue the offer; nothing published refuses.

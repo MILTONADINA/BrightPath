@@ -1,8 +1,8 @@
 /**
  * Feature 39 FR-008: a release-restricted runtime refuses to start on a mounted
- * route that has no catalogue entry. The five sign-up ceremony routes have none
- * until a register row describes self sign-up, so such a build must not mount
- * them.
+ * route that has no catalogue entry, and on a catalogue entry that has no
+ * compiled route. The sign-up entries are all joined, so every runtime mounts
+ * their routes; admission is what refuses them (signup-release-refusal.spec.ts).
  */
 import 'reflect-metadata';
 import type { Type } from '@nestjs/common';
@@ -46,12 +46,16 @@ describe('where the sign-up ceremony routes are mounted', () => {
     ['production', { NODE_ENV: 'production' }],
     ['an unset NODE_ENV', { NODE_ENV: undefined }],
     ['a Vercel deployment', { NODE_ENV: 'test', VERCEL: '1' }],
-  ])('leaves them out under %s', (_, env) => {
-    expect(names(mountedUnder(env))).toEqual(['SchoolStandingController']);
+    ['development', { NODE_ENV: 'development' }],
+    ['test', { NODE_ENV: 'test' }],
+  ])('mounts both controllers under %s', (_, env) => {
+    expect(names(mountedUnder(env))).toEqual(BOTH);
   });
 
-  it('mounts no route the shared catalogue lacks in a release build', () => {
-    const catalogued = new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding));
+  it('mounts exactly the sign-up routes the shared catalogue lists in a release build', () => {
+    const listed = RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
+      entry.catalogue_operation_id.startsWith('signup.'),
+    ).map((entry) => entry.binding);
     const bindings = discoverReleaseControllers(
       mountedUnder({ NODE_ENV: 'production' }),
     ).flatMap((controller) =>
@@ -59,18 +63,7 @@ describe('where the sign-up ceremony routes are mounted', () => {
         handlerBindings(controller.metatype, handler),
       ),
     );
-    expect(bindings.length).toBeGreaterThan(0);
-    expect(bindings.filter((binding) => !catalogued.has(binding))).toEqual([]);
-  });
-
-  it.each([
-    ['development', { NODE_ENV: 'development' }],
-    ['test', { NODE_ENV: 'test' }],
-    [
-      'the non-serving OpenAPI export',
-      { NODE_ENV: 'production', SWAGGER_EXPORT: 'true' },
-    ],
-  ])('keeps them in %s', (_, env) => {
-    expect(names(mountedUnder(env))).toEqual(BOTH);
+    expect(listed).toHaveLength(6);
+    expect([...bindings].sort()).toEqual([...listed].sort());
   });
 });

@@ -157,8 +157,8 @@ async function main() {
   // 170 + two own-session reads, tenant restrict/lift and journey signal read.
   // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
   // adding only publication.policy.current.read; table pins await canonical inventory refresh.
-  // Self sign-up (measured): 180 = dev's 179 + signup.school-standing.read, the one joined sign-up entry.
-  assert.equal(census.operations.length, 180);
+  // Self sign-up (measured): 185 = dev's 179 + the six sign-up entries.
+  assert.equal(census.operations.length, 185);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,
@@ -167,8 +167,9 @@ async function main() {
   // Measured coverage count: 316 (docs/evidence/b85-four-reds/measure.mjs).
   // f72f82cb42's own-session and journey-signal bindings reach eight existing
   // tables beyond 86ec3c0dc9's measured 308; no ACL/RLS assertion changes.
-  // Self sign-up (measured): 319 = dev's 318 + school_trial_lifecycle, reached by the standing read.
-  assert.equal(census.tables.length, 319);
+  // Self sign-up (measured): 340 = dev's 318 + the 22 sign-up tables the six entries reach. The twelve
+  // without tenant_id stay unclassified until their reviewed control-plane allowlist entries exist.
+  assert.equal(census.tables.length, 340);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

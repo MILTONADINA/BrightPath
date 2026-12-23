@@ -83,10 +83,10 @@ const COMPILED_BINDINGS = 3254;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-// Self sign-up types one disabled binding, the school standing read (172 -> 173);
-// the five ceremony routes and four commercial-policy routes have no register
-// row and stay untyped.
-const TYPED_CATALOGUE_BINDINGS = 173;
+// Self sign-up types six disabled bindings, the school standing read and the five
+// ceremony routes (172 -> 178, measured); the four commercial-policy routes have
+// no register row and stay untyped.
+const TYPED_CATALOGUE_BINDINGS = 178;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

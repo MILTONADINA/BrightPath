@@ -7,6 +7,10 @@ import {
   type BootstrapOutcome,
 } from '../auth/role-grants/platform-operator-bootstrap.helper';
 import type { PlatformGrantRoot } from '../auth/role-grants/platform-grant-revoke.helper';
+import {
+  writeLocalOperatorProfile,
+  type LocalOperatorProfileDb,
+} from '../auth/role-grants/local-operator-profile.helper';
 
 /**
  * Local/ops CLI (BP-GRANT-BOOTSTRAP-*): write the FIRST platform-operator
@@ -18,7 +22,8 @@ import type { PlatformGrantRoot } from '../auth/role-grants/platform-grant-revok
  * DATABASE_URL already present in the environment. Its host must be loopback
  * or Docker-internal (host.docker.internal) unless BRIGHTPATH_ALLOW_BOOTSTRAP_HOST
  * names that EXACT host. The operator must also pass --i-understand-local-only.
- * The target profile must exist and be active (helper).
+ * The target profile must be active. A live provider subject with no row gets
+ * one here (feature 21 OP-3); an unknown subject is refused.
  *
  * NEEDS OWNER: OWNER-GRANT-001 / OWNER-IDENTITY-001 do not name the bootstrap
  * ceremony, so this is the interim: it is never an HTTP route, it refuses in
@@ -32,7 +37,7 @@ import type { PlatformGrantRoot } from '../auth/role-grants/platform-grant-revok
  */
 export interface BootstrapCliDependencies {
   createClient: (databaseUrl: string) => {
-    client: PlatformGrantRoot;
+    client: PlatformGrantRoot & LocalOperatorProfileDb;
     close: () => Promise<void>;
   };
   out: (line: string) => void;
@@ -149,10 +154,17 @@ export async function runBootstrapCli(
   }
   const { client, close } = deps.createClient(target.url);
   try {
-    const outcome = await bootstrapFirstPlatformOperator(client, {
-      principalId,
-      reason,
-    });
+    const input = { principalId, reason };
+    let outcome = await bootstrapFirstPlatformOperator(client, input);
+    // Every other refusal comes first, so a refused ceremony writes no row. The
+    // second call locks the committed row, as for any operator (SEC-124).
+    if (
+      !outcome.ok &&
+      outcome.reason === 'PRINCIPAL_NOT_FOUND' &&
+      (await writeLocalOperatorProfile(client, principalId))
+    ) {
+      outcome = await bootstrapFirstPlatformOperator(client, input);
+    }
     if (!outcome.ok) {
       deps.err(REFUSALS[outcome.reason]);
       return 1;

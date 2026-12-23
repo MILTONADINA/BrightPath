@@ -18,6 +18,7 @@
 import type { Profile, UserRole } from "@/contexts/auth-types";
 import { normalizeRoles } from "@/contexts/auth-utils";
 import { retryAfterHeaderOf } from "@/lib/api/throttle-retry";
+import { isNoProfileAnswer } from "@/lib/auth/no-profile";
 import {
   readSessionRoles,
   SessionRolesHttpError,
@@ -149,7 +150,7 @@ export async function loadPrincipalData(
     const parsed = parseProfile(profileRes.body, userId);
     if (parsed === "mismatch") return { kind: "denied" };
     profile = parsed;
-  } else if (profileRes.status !== 404) {
+  } else if (!isNoProfileAnswer(profileRes.status, profileRes.body)) {
     return { kind: "unavailable" };
   }
   return {

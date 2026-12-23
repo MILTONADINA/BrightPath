@@ -60,6 +60,12 @@
       "default_taken": "PROVISIONAL: nothing (empty page; incomplete-state returns null; no query sent). Marked in the header comment of onboarding-state-page.helper.ts; this piece has no spec file and the invariants spec was not edited.",
       "consequence": "apps/portal/src/pages/SetupRequired.tsx calls /onboarding/incomplete-state only for a user with no tenant, so it now always gets null and its has_onboarding_state redirect no longer fires (its target /school-admin/signup already redirects to /auth). OwnerOnboarding sees no saved state for such a user.",
       "alternative": "Let a tenantless session read only rows with tenant_id IS NULL. That shows no tenant's data and restores resume before a tenant exists."
+    },
+    {
+      "question": "Should a user's own NULL-tenant onboarding_state rows, written before the tenant existed, be given that tenant?",
+      "default_taken": "PROVISIONAL: they are not the session's and no stored row was changed (no backfill, no migration).",
+      "consequence": "A user who now has a tenant no longer sees such a row in /state, /status or /incomplete-state; apps/portal/src/pages/OwnerOnboarding.tsx:172 would no longer find a school_admin state saved that way.",
+      "alternative": "A reviewed backfill that stamps the tenant on those rows. It changes stored data, so it was not done here."
     }
   ],
   "changed_assertions": [
@@ -79,7 +85,8 @@
   },
   "commits": [
     "b583571378c15133b71020f70b37bd4727d7bb6e fix(onboarding): state the session tenant on the onboarding-state reads",
-    "this report"
+    "6cd015693df853163ed9a78a5978d0dffc079047 docs(evidence): report the onboarding-state tenant repair",
+    "one follow-up commit of this report (the branch head)"
   ],
   "owner_must_add": [
     "Join step: remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' from scripts/tenancy-invariants-baseline.json. The query is gone, and gate [91] fails on a stale identity until the baseline is tightened. The probe was not run here."

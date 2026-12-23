@@ -6,52 +6,34 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   type CanActivate,
   type ExecutionContext,
+  type HttpException,
   type INestApplication,
 } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { ApproverGrantsService } from '../approver-grants/approver-grants.service';
-import { requestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
+import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
-import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
-import { ReleaseAuthorityFenceInterceptor } from '../release-authority/release-authority-fence.interceptor';
-import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
-import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
-import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
-import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
-import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
-import { HrStaffAssignmentsController } from '../staff/hr-staff-assignments.controller';
 import { HrStaffAssignmentsModule } from '../staff/hr-staff-assignments.module';
 import { BoardingAssignmentsModule } from './boarding-assignments.module';
 import { actorDormitoryGrants } from './boarding-placement-list.helper';
-import { BoardingPlacementAssignmentsController } from './boarding-placement-assignments.controller';
-import { BoardingWelfareAssignmentsController } from './boarding-welfare-assignments.controller';
-import {
-  BFF_TEST_HEADERS,
-  signedReleaseGate,
-} from './release-gate.spec-helper';
-
-// The BFF cookie intake is outside this proof: one test header stands in for it.
-jest.mock('../auth/bff-request-intake.guard', () => ({
-  hasValidatedBffPrincipal: (req: {
-    headers: Record<string, string | undefined>;
-  }) => req.headers['x-test-channel'] === 'bff',
-}));
 
 /*
- * J122, J123, J164 (feature-30 FR-022) through the real routes: the real
- * modules, approver adapter, RolesGuard and release guards behind a signed test
- * manifest, on PGlite holding the whole migration chain. The person is admitted
- * by a nomination the issuer service stored. Only sign-in stands in: the
- * provider token cannot be verified here. This file reads supabase/, so it is a
- * repo-contract test (gate [84]). The boarding controllers are registered
- * because this runtime is a test one: a release build registers no
- * department-family controller until its family is admitted.
+ * J122, J123, J164 (feature-30 FR-022, FR-073) for GRANT-ONLY people: no
+ * user_roles row exists. Each person holds a live school role grant, and the
+ * approver is named through the real issuer service. The routes run their real
+ * modules, RolesGuard and approver adapter on PGlite holding the whole
+ * migration chain; only SupabaseGuard is stubbed, for the session. This runtime
+ * is a test one, so the release guards are not mounted and the boarding
+ * controllers are registered. This file reads supabase/, so it is a
+ * repo-contract test (gate [84]).
+ *
+ * RED today, and kept red: RolesGuard admits no person without a role row
+ * until these routes opt in to the staff grant admission, and naming and the
+ * approval check read membership from role rows (approver-grants schoolMember).
  */
 const REPO = resolve(__dirname, '../../..');
 const SERVER = join(
@@ -70,8 +52,6 @@ const issuer = ref(4);
 const named = ref(5);
 const unnamed = ref(6);
 const subject = ref(7);
-/** The person's live provider session. */
-const sessionOf = (person: string) => person.replace(/^1/, '9');
 const staff = ref(21);
 const dormitory = ref(20);
 const employment = ref(40);
@@ -86,6 +66,7 @@ const items = [
   {
     item: 'J122',
     name: 'welfare',
+    family: 'boarding.welfare_assignments' as const,
     path: 'boarding/schools/:school/welfare-assignments',
     target: assignment('WELFARE_READ'),
     table: 'boarding_welfare_assignments' as const,
@@ -93,6 +74,7 @@ const items = [
   {
     item: 'J123',
     name: 'placement',
+    family: 'boarding.placement_assignments' as const,
     path: 'boarding/schools/:school/placement-assignments',
     target: assignment('BOARDING_PLACE'),
     table: 'boarding_placement_assignments' as const,
@@ -100,6 +82,7 @@ const items = [
   {
     item: 'J164',
     name: 'staff',
+    family: 'employment.assignments' as const,
     path: 'staff/schools/:school/hr-assignments',
     target: {
       employment_id: employment,
@@ -114,7 +97,31 @@ let server: ChildProcess;
 let prisma: PrismaService;
 let app: INestApplication;
 let caller = named;
-let previousNodeEnv: string | undefined;
+
+/** A live school role grant: how an invited staff member holds a school. */
+function roleGrant(
+  person: string,
+  role: 'teacher' | 'school_administrator',
+  operations: readonly string[],
+) {
+  return prisma.access_grants.create({
+    data: {
+      tenant_id: tenant,
+      organization_id: school,
+      principal_id: person,
+      scope_kind: 'SCHOOL',
+      status: 'ACTIVE',
+      role,
+      granted_by: person === issuer ? unnamed : issuer,
+      operations: [...operations],
+      effective_from: new Date('2000-01-01Z'),
+      mfa_condition: 'NONE',
+      intent_id: randomUUID(),
+      request_digest: 'test-digest',
+      grant_key: `test-${role}-${person}`,
+    },
+  });
+}
 
 async function seed(): Promise<void> {
   await prisma.tenants.create({
@@ -138,28 +145,18 @@ async function seed(): Promise<void> {
       });
     });
   }
-  // The provider's own table, which the replay does not hold (SEC-059): a
-  // production runtime admits only a subject whose session is in it.
-  await prisma.$executeRaw`CREATE TABLE auth.sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, not_after timestamptz)`;
   for (const id of [issuer, named, unnamed, subject]) {
     const email = `${id}@example.invalid`;
     await prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${id}::uuid)`;
-    await prisma.$executeRaw`INSERT INTO auth.sessions(id, user_id)
-      VALUES (${sessionOf(id)}::uuid, ${id}::uuid)`;
     await prisma.$executeRaw`INSERT INTO public.users(id, tenant_id, email, first_name, last_name)
       VALUES (${id}::uuid, ${tenant}::uuid, ${email}, 'Synthetic', 'Proof')`;
     await prisma.$executeRaw`INSERT INTO public.profiles(id, tenant_id, organization_id, status)
       VALUES (${id}::uuid, ${tenant}::uuid, ${school}::uuid, 'active')
       ON CONFLICT (id) DO UPDATE SET status = 'active', tenant_id = EXCLUDED.tenant_id, organization_id = EXCLUDED.organization_id`;
-    await prisma.user_roles.create({
-      data: {
-        tenant_id: tenant,
-        organization_id: school,
-        user_id: id,
-        role: 'teacher',
-      },
-    });
+    await roleGrant(id, 'teacher', ROLE_CAPABILITIES.teacher);
   }
+  // The issuer may name approvers on a grant of its own.
+  await roleGrant(issuer, 'school_administrator', ['BP-GRANT-ISSUE-001']);
   await prisma.$executeRaw`INSERT INTO public.staff
     (id, tenant_id, organization_id, user_id, staff_number, employee_type, designation, gender, phone, hire_date)
     VALUES (${staff}::uuid, ${tenant}::uuid, ${school}::uuid, ${subject}::uuid, 'S-1', 'teacher', 'Proof duty', 'other', '0000000000', '2026-01-01')`;
@@ -174,91 +171,19 @@ async function seed(): Promise<void> {
     VALUES (${tenant}::uuid, ${staff}::uuid, ${department}::uuid, '2026-01-01')`;
 }
 
-/** The real issuer stores one nomination of each family at the first school. */
-async function nominate(): Promise<void> {
-  await prisma.access_grants.create({
-    data: {
-      tenant_id: tenant,
-      organization_id: school,
-      principal_id: issuer,
-      scope_kind: 'SCHOOL',
-      status: 'ACTIVE',
-      role: 'school_administrator',
-      granted_by: unnamed,
-      operations: ['BP-GRANT-ISSUE-001'],
-      effective_from: new Date('2000-01-01Z'),
-      mfa_condition: 'NONE',
-      intent_id: issuer,
-      request_digest: 'test-digest',
-      grant_key: 'test-key-issuer',
-    },
-  });
-  const grants = new ApproverGrantsService(prisma);
-  const from = new Date(Date.now() + 3000);
-  const families = [
-    'boarding.welfare_assignments',
-    'boarding.placement_assignments',
-    'employment.assignments',
-  ] as const;
-  for (const [index, family] of families.entries()) {
-    await grants.issue(
-      {
-        tenantId: tenant,
-        principalId: issuer,
-        mfaVerified: true,
-        impersonated: false,
-      },
-      {
-        organizationId: school,
-        personId: named,
-        family,
-        intentId: ref(50 + index),
-        reason: 'School names an assignment approver',
-        effectiveFrom: from,
-        effectiveTo: new Date('2099-02-01Z'),
-      },
-    );
-  }
-  await sleep(Math.max(0, from.getTime() - Date.now()) + 500);
-}
-
 async function application(): Promise<INestApplication> {
-  const gate = signedReleaseGate(
-    [
-      BoardingWelfareAssignmentsController,
-      BoardingPlacementAssignmentsController,
-      HrStaffAssignmentsController,
-    ],
-    tenant,
-    school,
-  );
+  // The session only: who signed in, for which tenant.
   const signedIn: CanActivate = {
-    canActivate: (context: ExecutionContext) =>
-      Boolean(context.switchToHttp().getRequest<{ user?: object }>().user),
+    canActivate: (context: ExecutionContext) => {
+      context.switchToHttp().getRequest<{ user?: object }>().user = {
+        sub: caller,
+        tenant_id: tenant,
+      };
+      return true;
+    },
   };
   const module = await Test.createTestingModule({
     imports: [BoardingAssignmentsModule, HrStaffAssignmentsModule],
-    providers: [
-      // AppModule order: admission, then operation.
-      { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
-      { provide: APP_GUARD, useClass: ReleaseOperationGuard },
-      {
-        provide: ReleaseDisableStateService,
-        useValue: { isDisabledFresh: () => Promise.resolve(false) },
-      },
-      ReleaseCatalogueGateService,
-      {
-        provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
-        useValue: RELEASE_CATALOGUE_ENTRIES,
-      },
-      {
-        provide: ReleaseCatalogueAdmissionService,
-        useValue: {
-          admittedOperationIds: () => Promise.resolve(new Set<string>()),
-        },
-      },
-      ...gate.providers,
-    ],
   })
     .overrideProvider(PrismaService)
     .useValue(prisma)
@@ -267,18 +192,8 @@ async function application(): Promise<INestApplication> {
     .compile();
   const nest = module.createNestApplication({ logger: ['error'] });
   nest.setGlobalPrefix('api/v1');
-  // What authentication leaves on a request: the subject and its live snapshot.
-  nest.use((req: object, _res: unknown, next: (error?: unknown) => void) => {
-    Object.assign(req, {
-      user: { sub: caller, tenant_id: tenant, sessionId: sessionOf(caller) },
-    });
-    requestAuthorizationSnapshot(prisma, req).then(() => next(), next);
-  });
   nest.useGlobalPipes(new BrightPathValidationPipe());
-  nest.useGlobalInterceptors(
-    module.get(ReleaseAuthorityFenceInterceptor),
-    new ResponseInterceptor(),
-  );
+  nest.useGlobalInterceptors(new ResponseInterceptor());
   await nest.init();
   return nest;
 }
@@ -307,22 +222,47 @@ beforeAll(async () => {
   prisma = new PrismaService();
   await prisma.$connect();
   await seed();
-  await nominate();
   app = await application();
-  previousNodeEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = 'production';
 });
 
 afterAll(async () => {
-  if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
-  else process.env.NODE_ENV = previousNodeEnv;
   await app?.close();
   await prisma?.$disconnect();
   server.removeAllListeners('exit');
   const closed = new Promise<void>((done) => server.once('exit', () => done()));
   server.stdin!.end();
   await closed;
-  jest.restoreAllMocks();
+});
+
+// Declared first: the route cases below use the nomination stored here.
+describe.each(items)('$item $name approver naming', ({ family }) => {
+  it('names a staff member of the school who holds only a role grant', async () => {
+    const from = new Date(Date.now() + 3000);
+    const outcome = await new ApproverGrantsService(prisma)
+      .issue(
+        {
+          tenantId: tenant,
+          principalId: issuer,
+          mfaVerified: true,
+          impersonated: false,
+        },
+        {
+          organizationId: school,
+          personId: named,
+          family,
+          intentId: randomUUID(),
+          reason: 'School names an assignment approver',
+          effectiveFrom: from,
+          effectiveTo: new Date('2099-02-01Z'),
+        },
+      )
+      .then(
+        () => 'named',
+        (error: HttpException) => error.getResponse(),
+      );
+    expect(outcome).toBe('named');
+    await sleep(Math.max(0, from.getTime() - Date.now()) + 500);
+  });
 });
 
 describe.each(items)('$item $name assignment routes', (entry) => {
@@ -339,10 +279,8 @@ describe.each(items)('$item $name assignment routes', (entry) => {
   const decide = (at: string) =>
     request(app.getHttpServer())
       .post(`${url(at)}/decisions`)
-      .set(BFF_TEST_HEADERS)
       .send(body());
-  const read = (at: string) =>
-    request(app.getHttpServer()).get(url(at)).set(BFF_TEST_HEADERS);
+  const read = (at: string) => request(app.getHttpServer()).get(url(at));
   const stored = async () =>
     (
       (await prisma[entry.table].findMany({
@@ -362,16 +300,15 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     await expect(stored()).resolves.toEqual([]);
   });
 
-  // The role scope refuses here, before the nomination is read: a person with
-  // roles in two schools has no single leaf school for the release gate. The
-  // nomination's own school filter is proven by the G3.3 assignment rows.
-  it('refuses the named person at a sibling school outside their role scope, and writes nothing', async () => {
+  // FR-073 AS-R7-AC2: not staff of that school is refused. The 403 is the role
+  // gate's own refusal, read from the admission code; it cannot be confirmed
+  // here until the routes opt in.
+  it('refuses the named person at a sibling school they hold no grant at, and writes nothing', async () => {
     caller = named;
-    // Not disclosed: the answer is the one a school that does not exist gets.
-    const answer = await decide(sibling);
-    expect(answer.status).toBe(404);
-    expect(answer.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
-    expect((await read(sibling)).status).toBe(404);
+    // Control: a refusal of everybody would prove nothing about the sibling.
+    expect((await read(school)).status).toBe(200);
+    expect((await decide(sibling)).status).toBe(403);
+    expect((await read(sibling)).status).toBe(403);
     await expect(stored()).resolves.toEqual([]);
   });
 
@@ -397,7 +334,6 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     const revoke = (effective_from: string) =>
       request(app.getHttpServer())
         .post(`${url(school)}/decisions`)
-        .set(BFF_TEST_HEADERS)
         .send({
           ...body(),
           action: 'REVOKE',
@@ -439,7 +375,6 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     const send = (extra: Record<string, unknown>) =>
       request(app.getHttpServer())
         .post(`${url(school)}/decisions`)
-        .set(BFF_TEST_HEADERS)
         .send({ ...body(), effective_from: day(0), ...extra });
     const accepted = async (extra: Record<string, unknown>) => {
       const res = await send(extra);
@@ -524,7 +459,6 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     const send = (extra: Record<string, unknown>) =>
       request(app.getHttpServer())
         .post(`${url(school)}/decisions`)
-        .set(BFF_TEST_HEADERS)
         .send({ ...body(), effective_from: day(0), ...extra });
     const id = (res: { body: unknown }) =>
       (res.body as { data: { id: string } }).data.id;
@@ -591,7 +525,6 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     const send = (payload: Record<string, unknown>) =>
       request(app.getHttpServer())
         .post(`${url(school)}/decisions`)
-        .set(BFF_TEST_HEADERS)
         .send(payload);
     const day = new Date().toISOString().slice(0, 10);
     const issue = { ...body(), effective_from: day };

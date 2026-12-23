@@ -83,7 +83,8 @@ try {
     named = false;
     const missing = await request(app.getHttpServer()).post(`${path}/decisions`).send(body).expect(403);
     assert.equal(missing.body.error.code, 'ASSIGNMENT_NAMED_APPROVER_REQUIRED');
-    assert.deepEqual(missing.body.error.details, { family: item.family, next_action: 'INVITE_AND_NAME_APPROVER' });
+    const listed = item.family.replace(/\.assignments$/, '_assignments').replace('employment_assignments', 'employment.assignments');
+    assert.deepEqual(missing.body.error.details, { family: listed, next_action: 'INVITE_AND_NAME_APPROVER' });
     named = true;
     actor = ids.subject;
     const self = await request(app.getHttpServer()).post(`${path}/decisions`).send(body).expect(403);

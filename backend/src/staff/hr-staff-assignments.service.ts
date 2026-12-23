@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { lockApproverSchool } from '../approver-grants/approver-grants-clock.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import {
   type AssignmentApproverPort,
@@ -41,6 +42,8 @@ export class HrStaffAssignmentsService {
           tenant_id: context.tenantId,
           organization_id: context.schoolId,
         };
+        // School grant lock first, as every approver write takes it (FR-026).
+        await lockApproverSchool(tx, context.tenantId, context.schoolId);
         const locked = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT id FROM public.hr_employments
         WHERE id = ${input.employment_id}::uuid
@@ -64,6 +67,7 @@ export class HrStaffAssignmentsService {
           'employment.assignments',
           context.actorId,
           staff.user_id,
+          tx,
         );
         const request = assignmentRequest(context, input, {
           employment_id: input.employment_id,
@@ -170,7 +174,9 @@ export class HrStaffAssignmentsService {
         });
         return row;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      // Read committed: a revocation committed while waiting for the lock must
+      // be seen (FR-026). The locks above serialize the decisions.
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
   }
 }

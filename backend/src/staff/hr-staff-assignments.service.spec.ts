@@ -77,6 +77,7 @@ describe('J164 effective-dated employment assignment producer', () => {
       'school-1',
       'employment.assignments',
       'approver-1',
+      f.tx,
     );
     expect(f.tx.hr_employments.findFirst).toHaveBeenCalledWith({
       where: {
@@ -121,7 +122,7 @@ describe('J164 effective-dated employment assignment producer', () => {
     expect(f.audits).toHaveLength(1);
     expect(JSON.stringify(f.audits)).not.toContain('paper-1');
     expect(f.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-      isolationLevel: 'Serializable',
+      isolationLevel: 'ReadCommitted',
     });
   });
   it.each(['scope', 'lock', 'employment', 'staff'])(

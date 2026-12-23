@@ -59,6 +59,7 @@ export function assignmentFixture(family: 'welfare' | 'placement' = 'welfare') {
     };
   }
   const tx = {
+    $executeRaw: jest.fn(() => Promise.resolve(1)),
     $queryRaw: jest.fn(() => Promise.resolve([{ id: 'dorm-1' }])),
     staff: {
       findFirst: jest.fn(() =>

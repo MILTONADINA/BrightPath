@@ -47,8 +47,9 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     });
     expect(f.port.isNamedApprover).toHaveBeenCalledWith(
       httpIds.school,
-      family.family,
+      family.listed,
       httpIds.actor,
+      f.tx,
     );
     const replay = await request(app.getHttpServer())
       .post(`${path}/decisions`)
@@ -109,7 +110,7 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
         client_transition: 'unavailable',
         retryable: false,
         details: {
-          family: family.family,
+          family: family.listed,
           next_action: 'INVITE_AND_NAME_APPROVER',
         },
       });

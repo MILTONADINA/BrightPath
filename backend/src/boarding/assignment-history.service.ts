@@ -3,16 +3,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import {
   type AssignmentApproverPort,
+  type AssignmentFamily,
   RefusingAssignmentApprover,
   requireNamedAssignmentApprover,
 } from './assignment-approver.port';
 import type { AssignmentContext } from './assignment-lifecycle.helper';
 import type { AssignmentListQueryDto } from './dto/assignment-decision.dto';
-
-export type AssignmentFamily =
-  | 'boarding.welfare.assignments'
-  | 'boarding.placement.assignments'
-  | 'employment.assignments';
 
 /** A purpose-limited decision history, never a general staff/welfare profile. */
 @Injectable()

@@ -41,18 +41,21 @@ export const httpFamilies = [
     name: 'welfare',
     route: 'boarding',
     family: 'boarding.welfare.assignments',
+    listed: 'boarding.welfare_assignments',
     capability: 'WELFARE_READ',
   },
   {
     name: 'placement',
     route: 'boarding',
     family: 'boarding.placement.assignments',
+    listed: 'boarding.placement_assignments',
     capability: 'BOARDING_PLACE',
   },
   {
     name: 'hr',
     route: 'staff',
     family: 'employment.assignments',
+    listed: 'employment.assignments',
     capability: '',
   },
 ] as const;

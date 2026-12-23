@@ -1,13 +1,14 @@
 import { Module, type Type } from '@nestjs/common';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ASSIGNMENT_APPROVER,
   type AssignmentApproverPort,
-  RefusingAssignmentApprover,
 } from './assignment-approver.port';
 import { AssignmentHistoryService } from './assignment-history.service';
+import { AssignmentNamedApprover } from './assignment-named-approver.adapter';
 import { BoardingPlacementAssignmentsController } from './boarding-placement-assignments.controller';
 import { BoardingPlacementAssignmentsService } from './boarding-placement-assignments.service';
 import { BoardingWelfareAssignmentsController } from './boarding-welfare-assignments.controller';
@@ -35,14 +36,16 @@ export const BOARDING_ASSIGNMENT_CONTROLLERS = familyControllersInBuild(
 );
 
 /**
- * J122/J123. Not imported by the application: its owner mounts it. The shared
- * approver-grant owner replaces the refusing ASSIGNMENT_APPROVER binding here.
+ * J122/J123. Not imported by the application: its owner mounts it.
+ * ASSIGNMENT_APPROVER is the school-named approver adapter; it reads the
+ * request, so these services are resolved per request.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [...BOARDING_ASSIGNMENT_CONTROLLERS],
   providers: [
-    { provide: ASSIGNMENT_APPROVER, useClass: RefusingAssignmentApprover },
+    AssignmentNamedApprover,
+    { provide: ASSIGNMENT_APPROVER, useExisting: AssignmentNamedApprover },
     assignmentProvider(BoardingWelfareAssignmentsService),
     assignmentProvider(BoardingPlacementAssignmentsService),
     assignmentProvider(AssignmentHistoryService),

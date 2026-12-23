@@ -29,7 +29,7 @@ export const approvers = {
   async isNamedApprover(school, family, person) {
     assert.equal(school, ids.school);
     assert.equal(person, ids.actor);
-    assert.ok(['boarding.welfare.assignments', 'boarding.placement.assignments', 'employment.assignments'].includes(family));
+    assert.ok(['boarding.welfare_assignments', 'boarding.placement_assignments', 'employment.assignments'].includes(family));
     return true;
   },
 };

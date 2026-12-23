@@ -76,8 +76,9 @@ describe('J123 append-only placement assignment producer', () => {
     const row = await f.service.append(context, input);
     expect(f.port.isNamedApprover).toHaveBeenCalledWith(
       'school-1',
-      'boarding.placement.assignments',
+      'boarding.placement_assignments',
       'approver-1',
+      f.tx,
     );
     expect(row).toMatchObject({
       tenant_id: 'tenant-1',
@@ -98,7 +99,7 @@ describe('J123 append-only placement assignment producer', () => {
     });
     expect(JSON.stringify(f.audits)).not.toContain('paper-1');
     expect(f.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-      isolationLevel: 'Serializable',
+      isolationLevel: 'ReadCommitted',
     });
   });
   it('replays the same intent but refuses a changed reason, actor, or operation', async () => {

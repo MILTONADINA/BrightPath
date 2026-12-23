@@ -5910,8 +5910,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: 'backend',
     binding: 'POST /api/v1/ops/signal-inventory-drafts',
     client_versions: [],
-    requirement_id: 'BP-OPS-SIGNAL-001',
-    acceptance_ids: ['BP-OPS-SIGNAL-AC-001'],
+    // Not BP-OPS-SIGNAL-001: that id is on the first-school list, so a release
+    // root built from the list would enable this write. This id is on none.
+    requirement_id: 'BP-BLUEPRINT-0420-001',
+    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
     scope_kind: 'PUBLICATION',
     authentication_class: 'CONTROL_PLANE',
     dependencies: [],

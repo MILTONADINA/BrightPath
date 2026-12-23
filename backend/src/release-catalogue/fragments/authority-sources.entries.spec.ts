@@ -4,6 +4,7 @@
  */
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.catalogue';
 import { OperatorDraftsController } from '../../cohort-profiles/operator-drafts.controller';
 import {
   validateCatalogue,
@@ -31,6 +32,24 @@ describe('authority-sources catalogue entries', () => {
     expect(
       AUTHORITY_SOURCES_CATALOGUE_ENTRIES.map((e) => e.binding).sort(),
     ).toEqual([...routes].sort());
+  });
+
+  // Release roots enable the first-school list's requirements and nothing else
+  // of these: serving a draft route is an owner act.
+  it('are enabled by no release root: none cites a first-school list requirement', () => {
+    const listed = new Set<string>(LIST_A_OPERATION_IDS);
+    const ids = new Set(
+      AUTHORITY_SOURCES_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id),
+    );
+    const catalogued = RELEASE_CATALOGUE_ENTRIES.filter((e) =>
+      ids.has(e.catalogue_operation_id),
+    );
+    expect(catalogued).toHaveLength(3);
+    expect(
+      [...catalogued, ...AUTHORITY_SOURCES_CATALOGUE_ENTRIES]
+        .filter((e) => listed.has(e.requirement_id))
+        .map((e) => e.catalogue_operation_id),
+    ).toEqual([]);
   });
 
   it('are complete, unique and collide with nothing already catalogued', () => {

@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   ParseUUIDPipe,
+  HttpCode,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,12 +18,14 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { NotificationService } from './notification.service';
+// The records service, not the delivery facade: every route here only reads or
+// marks the caller's rows, and the facade's imports reach offset-paged code.
+import { NotificationRecordsService } from './notification-records.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { NotificationsQueryDto } from './dto/notifications.dto';
+import { NotificationInboxQueryDto } from './dto/notification-inbox-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
@@ -44,7 +47,9 @@ interface AuthenticatedUser {
 @Controller('notifications')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class NotificationController {
-  constructor(private readonly notificationService: NotificationService) {}
+  constructor(
+    private readonly notificationService: NotificationRecordsService,
+  ) {}
 
   // ============ NOTIFICATIONS ============
 
@@ -66,7 +71,7 @@ export class NotificationController {
   @ProjectedResponse(NotificationInboxPageDto)
   async getNotifications(
     @CurrentUser() user: AuthenticatedUser,
-    @Query() query: NotificationsQueryDto,
+    @Query() query: NotificationInboxQueryDto,
   ) {
     const page = await this.notificationService.getUserNotifications(
       user.sub,
@@ -84,7 +89,8 @@ export class NotificationController {
   @SkipRoles() // Any authenticated user can mark their own notifications
   @ApiOperation({ summary: 'Mark a single notification as read' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ProjectedResponse(NotificationReadReceiptDto, { created: true })
+  @HttpCode(200) // the released contract's status; a mark creates nothing
+  @ProjectedResponse(NotificationReadReceiptDto)
   async markAsRead(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,

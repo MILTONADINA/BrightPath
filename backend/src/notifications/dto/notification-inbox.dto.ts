@@ -66,15 +66,24 @@ export class NotificationInboxMetaDto {
 }
 
 export class NotificationInboxPageDto {
-  @ApiProperty({ type: () => NotificationInboxItemDto, isArray: true })
+  @ApiProperty({
+    type: () => NotificationInboxItemDto,
+    isArray: true,
+    maxItems: 100,
+  })
   data!: NotificationInboxItemDto[];
 
   @ApiProperty({ type: () => NotificationInboxMetaDto })
   meta!: NotificationInboxMetaDto;
+
+  /** INV-VERIFY-202: the list states that it is cursor paged over live rows. */
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class NotificationUnreadCountDto {
-  @ApiProperty({ type: 'integer', minimum: 0 })
+  /** A whole number; published as `number`, as the released contract has it. */
+  @ApiProperty({ type: Number })
   count!: number;
 }
 

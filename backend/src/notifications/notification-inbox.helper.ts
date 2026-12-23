@@ -61,5 +61,9 @@ export function toInboxPage(page: {
   data: Notification[];
   meta: NotificationInboxMetaDto;
 }): NotificationInboxPageDto {
-  return { data: page.data.map(toItem), meta: page.meta };
+  return {
+    data: page.data.map(toItem),
+    meta: page.meta,
+    pagination: 'LIVE_KEYSET',
+  };
 }

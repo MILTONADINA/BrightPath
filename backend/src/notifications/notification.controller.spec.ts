@@ -1,7 +1,8 @@
 import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ValidationPipe, BadRequestException } from '@nestjs/common';
-import { NotificationsQueryDto } from './dto/notifications.dto';
+import { NotificationInboxQueryDto } from './dto/notification-inbox-query.dto';
+import { NotificationRecordsService } from './notification-records.service';
 import { NotificationController } from './notification.controller';
 import { NotificationBroadcastController } from './notification-broadcast.controller';
 import { NotificationPreferencesController } from './notification-preferences.controller';
@@ -43,7 +44,10 @@ describe('NotificationController', () => {
         NotificationBroadcastController,
         NotificationPreferencesController,
       ],
-      providers: [{ provide: NotificationService, useValue: mockService }],
+      providers: [
+        { provide: NotificationService, useValue: mockService },
+        { provide: NotificationRecordsService, useValue: mockService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -176,7 +180,7 @@ describe('NotificationController', () => {
   // Mirrors the global ValidationPipe (app-setup.ts): a single @Query() DTO must
   // whitelist BOTH unreadOnly and pagination params so ?unreadOnly=true does not
   // 400 under forbidNonWhitelisted (regression guard for the two-DTO anti-pattern).
-  describe('NotificationsQueryDto validation', () => {
+  describe('NotificationInboxQueryDto validation', () => {
     const pipe = new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -184,7 +188,7 @@ describe('NotificationController', () => {
     });
     const meta = {
       type: 'query' as const,
-      metatype: NotificationsQueryDto,
+      metatype: NotificationInboxQueryDto,
       data: '',
     };
 
@@ -195,16 +199,17 @@ describe('NotificationController', () => {
 
     it('accepts unreadOnly together with pagination params', async () => {
       const out = await pipe.transform(
-        { unreadOnly: 'true', limit: '50', page: '2', sort: 'created_at:desc' },
+        { unreadOnly: 'true', limit: '50', after: 'cursor' },
         meta,
       );
       expect(out.unreadOnly).toBe('true');
       expect(out.limit).toBe(50);
+      expect(out.after).toBe('cursor');
     });
 
-    it('rejects limit above the 200 cap', async () => {
+    it('rejects limit above the 100 cap', async () => {
       await expect(
-        pipe.transform({ limit: '201' }, meta),
+        pipe.transform({ limit: '101' }, meta),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });

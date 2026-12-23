@@ -1,5 +1,10 @@
-import type { Type } from '@nestjs/common';
+import { BadRequestException, Type, ValidationPipe } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { lastValueFrom, of } from 'rxjs';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,7 +18,6 @@ import {
 } from '../common/validation/response-projection';
 import { NotificationController } from './notification.controller';
 import { NotificationRecordsService } from './notification-records.service';
-import { NotificationService } from './notification.service';
 
 /**
  * features/feature-09, "Phone notification inbox" (NI-1 to NI-4). The real
@@ -36,6 +40,11 @@ interface Row {
 }
 
 type Where = Record<string, unknown>;
+
+/** Shared with the Flutter adapter test, which decodes these exact bodies. */
+const wireFixture: unknown = JSON.parse(
+  readFileSync(join(__dirname, 'notification-inbox.wire.json'), 'utf8'),
+);
 
 const TENANT_A = 'aaaaaaaa-0000-4000-8000-000000000001';
 const TENANT_B = 'bbbbbbbb-0000-4000-8000-000000000002';
@@ -138,10 +147,6 @@ async function inbox(rows: Row[]) {
     providers: [
       NotificationRecordsService,
       { provide: PrismaService, useValue: { notifications: table } },
-      {
-        provide: NotificationService,
-        useExisting: NotificationRecordsService,
-      },
     ],
   })
     .overrideGuard(SupabaseGuard)
@@ -328,6 +333,104 @@ describe('phone notification inbox: paging (NI-3)', () => {
         .reverse()
         .map((r) => r.id),
     );
+  });
+});
+
+describe('phone notification inbox: cursor paging only (NI-3)', () => {
+  /** The query class the route itself validates against. */
+  const queryType = () =>
+    (
+      Reflect.getMetadata(
+        'design:paramtypes',
+        NotificationController.prototype,
+        'getNotifications',
+      ) as Type<unknown>[]
+    )[1];
+
+  const validate = (query: Record<string, string>) =>
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }).transform(query, { type: 'query', metatype: queryType(), data: '' });
+
+  it('states its paging mode', async () => {
+    const { controller } = await inbox(scopedRows());
+    expect(await controller.getNotifications(me, {})).toMatchObject({
+      pagination: 'LIVE_KEYSET',
+    });
+  });
+
+  it.each([
+    ['a page number', { page: '2' }],
+    ['a malformed sort', { sort: 'created_at; drop' }],
+    ['more than 100 rows', { limit: '101' }],
+    ['an oversized cursor', { after: 'a'.repeat(2049) }],
+  ])('refuses %s', async (_name, query: Record<string, string>) => {
+    await expect(validate(query)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('accepts the published parameters, page number aside', async () => {
+    await expect(
+      validate({
+        limit: '100',
+        after: 'abc',
+        before: 'abc',
+        sort: 'created_at:desc',
+        unreadOnly: 'true',
+      }),
+    ).resolves.toMatchObject({ limit: 100 });
+  });
+
+  it('answers mark-read with the released status', () => {
+    expect(
+      Reflect.getMetadata(
+        '__httpCode__',
+        NotificationController.prototype.markAsRead,
+      ),
+    ).toBe(200);
+  });
+});
+
+describe('phone notification inbox: wire bodies the phone decodes', () => {
+  /** What leaves the server: the handler result through the real interceptor. */
+  async function onWire(
+    handler: (typeof ROUTES)[number],
+    method: 'GET' | 'POST',
+    result: unknown,
+  ): Promise<Record<string, unknown>> {
+    const context = new ExecutionContextHost(
+      [{ headers: {}, method, route: { path: '/' } }, { statusCode: 200 }],
+      NotificationController,
+      NotificationController.prototype[handler],
+    );
+    const body: unknown = await lastValueFrom(
+      new ResponseInterceptor().intercept(context, {
+        handle: () => of(result),
+      }),
+    );
+    const wire = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
+    if (wire.meta) wire.meta = { timestamp: '2026-01-01T00:00:00.000Z' };
+    return wire;
+  }
+
+  it('matches the fixture the Flutter adapter test serves', async () => {
+    const { controller } = await inbox([
+      row(1),
+      row(2, { status: 'read' }),
+      row(3, {
+        metadata: { route: '/messages/abc', type: 'message', id: 'abc' },
+      }),
+    ]);
+    const list = await controller.getNotifications(me, { limit: 2 });
+    const count = await controller.getUnreadCount(me);
+    const receipt = await controller.markAsRead(uuid(1), me);
+
+    expect({
+      list: await onWire('getNotifications', 'GET', list),
+      unreadCount: await onWire('getUnreadCount', 'GET', count),
+      markRead: await onWire('markAsRead', 'POST', receipt),
+    }).toEqual(wireFixture);
   });
 });
 

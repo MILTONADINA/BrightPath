@@ -1,3 +1,4 @@
+import { meanScoreReportProjection } from '../grades/mean-score-report.projection';
 import { attendanceDailyReportProjection } from '../record-boundaries/attendance-projections/attendance-daily-report.projection';
 import {
   findReportProjection,
@@ -11,7 +12,7 @@ import {
  * report_projection_versions row is in force (report-projection.service.ts).
  */
 export const BUILT_IN_REPORT_PROJECTIONS: readonly ReportProjectionDefinition[] =
-  [attendanceDailyReportProjection];
+  [attendanceDailyReportProjection, meanScoreReportProjection];
 
 /** Idempotent: a module initialised twice registers each definition once. */
 export function registerBuiltInReportProjections(): void {

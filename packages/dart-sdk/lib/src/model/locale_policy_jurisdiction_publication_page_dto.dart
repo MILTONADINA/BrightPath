@@ -14,6 +14,7 @@ part 'locale_policy_jurisdiction_publication_page_dto.g.dart';
 /// LocalePolicyJurisdictionPublicationPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class LocalePolicyJurisdictionPublicationPageDto
     implements
         Built<LocalePolicyJurisdictionPublicationPageDto,
             LocalePolicyJurisdictionPublicationPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  LocalePolicyJurisdictionPublicationPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<LocalePolicyJurisdictionPublicationDto> get data;
 
@@ -59,6 +64,12 @@ class _$LocalePolicyJurisdictionPublicationPageDtoSerializer
     LocalePolicyJurisdictionPublicationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(
+          LocalePolicyJurisdictionPublicationPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -95,6 +106,14 @@ class _$LocalePolicyJurisdictionPublicationPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                LocalePolicyJurisdictionPublicationPageDtoPaginationEnum),
+          ) as LocalePolicyJurisdictionPublicationPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -137,4 +156,26 @@ class _$LocalePolicyJurisdictionPublicationPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class LocalePolicyJurisdictionPublicationPageDtoPaginationEnum
+    extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const LocalePolicyJurisdictionPublicationPageDtoPaginationEnum
+      LIVE_KEYSET =
+      _$localePolicyJurisdictionPublicationPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<LocalePolicyJurisdictionPublicationPageDtoPaginationEnum>
+      get serializer =>
+          _$localePolicyJurisdictionPublicationPageDtoPaginationEnumSerializer;
+
+  const LocalePolicyJurisdictionPublicationPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<LocalePolicyJurisdictionPublicationPageDtoPaginationEnum>
+      get values =>
+          _$localePolicyJurisdictionPublicationPageDtoPaginationEnumValues;
+  static LocalePolicyJurisdictionPublicationPageDtoPaginationEnum valueOf(
+          String name) =>
+      _$localePolicyJurisdictionPublicationPageDtoPaginationEnumValueOf(name);
 }

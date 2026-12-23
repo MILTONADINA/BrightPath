@@ -2,7 +2,9 @@
 # The one entry point that regenerates lib/l10n.
 #
 #   tool/gen_l10n.sh             write every set's Dart into the app
-#   tool/gen_l10n.sh --out DIR   write it into DIR instead (the stale-output test)
+#   tool/gen_l10n.sh --out DIR   write it into DIR instead
+#   tool/gen_l10n.sh --check     write nothing; exit 1, naming the files, when
+#                                the app's Dart is not what the tool writes
 #
 # It writes only into the checkout it lives in, its own temporary folder, or an
 # empty --out folder, and refuses (exit 65) a caller standing in another
@@ -23,11 +25,16 @@ flutter="${FLUTTER_ROOT:+$FLUTTER_ROOT/bin/}flutter"
 generated="lib/l10n/app_localizations_generated/l10n"
 out="$app/$generated"
 own_output=1
+check=0
 if [[ "${1:-}" == "--out" ]]; then
   out="${2:?--out needs a directory}"
   own_output=0
+elif [[ "${1:-}" == "--check" ]]; then
+  check=1
+  own_output=0
+  out=""
 elif [[ $# -gt 0 ]]; then
-  echo "usage: tool/gen_l10n.sh [--out DIR]" >&2
+  echo "usage: tool/gen_l10n.sh [--out DIR | --check]" >&2
   exit 64
 fi
 
@@ -41,10 +48,10 @@ here="$(checkout_of "$PWD")"
 if [[ -n "$here" && "$here" != "$(checkout_of "$app")" ]]; then
   refuse "you are in another checkout ($here); run its own tool/gen_l10n.sh"
 fi
-if [[ $own_output -eq 0 && -e "$out" && -n "$(ls -A "$out")" ]]; then
+if [[ $own_output -eq 0 && -n "$out" && -e "$out" && -n "$(ls -A "$out")" ]]; then
   refuse "--out $out is not empty"
 fi
-mkdir -p "$out"
+if [[ -n "$out" ]]; then mkdir -p "$out"; fi
 if [[ $own_output -eq 1 ]]; then
   real="$(cd "$out" && pwd -P)"
   if [[ "$real/" != "$app/"* ]]; then
@@ -56,6 +63,10 @@ if [[ $own_output -eq 1 ]]; then
 fi
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
+if [[ $check -eq 1 ]]; then
+  out="$staging/written"
+  mkdir "$out"
+fi
 
 # A project that looks like the app to gen-l10n and to the formatter it runs.
 stage() {
@@ -98,3 +109,8 @@ header-file: design_widgets.header
 YAML
   generate "$project"
 done
+
+if [[ $check -eq 1 ]] && ! diff -rq "$out" "$app/$generated" >&2; then
+  echo "gen_l10n: the committed Dart is stale: run tool/gen_l10n.sh" >&2
+  exit 1
+fi

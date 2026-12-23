@@ -388,6 +388,32 @@ export function useEditorRows(savedRows: any[] | undefined) {
 """
 
 
+# INV-DATA-041: a second path to delete unsent work, or to add a record past the
+# queue's stamped entries. Line 4 is a comment and must pass.
+FLUTTER_QUEUE_PATHS_FIXTURE = """\
+Future<void> f(q) => q.discardFailed(userId: 'u', tenantId: 't');
+final onTap = queue.discardFailed;
+int g(q) => SyncFailedQueueMutations.discard(q);
+// q.discardFailed( q.discardConflictById( SyncQueueMutations.enqueue(
+h(q) => q.discardConflictById('id');
+final t = queue.discardConflictedAtomically;
+i(q) => discardUnmatchedChange(queue: q);
+void j(q, op) => SyncQueueMutations.enqueue(q, op);
+void k(q, ops) => SyncQueueMutations.enqueueBatch(q, ops);
+"""
+
+# A file that may delete once: the first screen does it twice, the second once
+# each of two different deletes.
+FLUTTER_TWICE_FIXTURE = """\
+a(q) => q.discardFailed(userId: 'u');
+b(q) => q.discardFailed(userId: 'u');
+"""
+FLUTTER_ONCE_EACH_FIXTURE = """\
+a(q) => q.discardFailed(userId: 'u');
+b(q) => q.discardConflictById('id');
+"""
+
+
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
         root = Path(directory)
@@ -420,6 +446,10 @@ def run_fixture(config: str) -> list[dict]:
             "apps/flutter/lib/core/probe_nav.dart": FLUTTER_OBSERVER_FIXTURE,
             "apps/flutter/lib/core/monitoring/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
             "apps/flutter/lib/other/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
+            "apps/flutter/lib/features/probe_queue_paths.dart": FLUTTER_QUEUE_PATHS_FIXTURE,
+            "apps/flutter/lib/features/sync_repair/screens/sync_repair_screen.dart": FLUTTER_TWICE_FIXTURE,
+            "apps/flutter/lib/features/offline_attention/unmatched_work_discard.dart": FLUTTER_ONCE_EACH_FIXTURE,
+            "apps/flutter/lib/core/offline/sync_queue.dart": FLUTTER_QUEUE_PATHS_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -569,6 +599,23 @@ def behavior_failures(config: str) -> list[str]:
             ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line) for line in (62,)
         },
     }
+    probe = "apps/flutter/lib/features/probe_queue_paths.dart"
+    queue = "apps/flutter/lib/core/offline/sync_queue.dart"
+    expected.update(
+        {
+            "brightpath-flutter-failed-delete-owner": {
+                (path, line) for path in (probe, queue) for line in (1, 2, 3)
+            },
+            "brightpath-flutter-conflict-discard-owner": {
+                (path, line) for path in (probe, queue) for line in (5, 6)
+            },
+            "brightpath-flutter-second-delete-in-owner": {
+                ("apps/flutter/lib/features/sync_repair/screens/sync_repair_screen.dart", 1),
+            },
+            "brightpath-flutter-unmatched-delete-caller": {(probe, 7), (queue, 7)},
+            "brightpath-flutter-queue-append-owner": {(probe, 8), (probe, 9)},
+        }
+    )
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
         if missing:
@@ -657,6 +704,16 @@ def behavior_failures(config: str) -> list[str]:
             ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line) for line in (63,)
         },
     }
+    forbidden.update(
+        {
+            "brightpath-flutter-failed-delete-owner": {(probe, 4)},
+            "brightpath-flutter-conflict-discard-owner": {(probe, 4)},
+            "brightpath-flutter-queue-append-owner": {(probe, 4), (queue, 8), (queue, 9)},
+            "brightpath-flutter-second-delete-in-owner": {
+                ("apps/flutter/lib/features/offline_attention/unmatched_work_discard.dart", 1),
+            },
+        }
+    )
     for rule, rejected in forbidden.items():
         bad = rejected & found.get(rule, set())
         if bad:
@@ -794,6 +851,33 @@ def main() -> int:
         "flutter detector without comment skipping": config.replace(SKIP, r"\s*"),
         "flutter surface dropped": config.replace(
             'include: ["apps/flutter/lib"]', 'include: ["apps/flutter/disabled"]', 1
+        ),
+        "failed-delete owner rule removed": config.replace(
+            "  - id: brightpath-flutter-failed-delete-owner",
+            "  - id: brightpath-disabled-flutter-failed-delete-owner",
+            1,
+        ),
+        "conflict-discard comment guard removed": config.replace(
+            r"(?m)^(?:(?!//)[^\n])*?\bdiscardConflict(?:ed|ById|edAtomically)?\b"
+            "\n\n  - id: brightpath-flutter-second-delete-in-owner",
+            r"(?m)^[^\n]*?\bdiscardConflict(?:ed|ById|edAtomically)?\b"
+            "\n\n  - id: brightpath-flutter-second-delete-in-owner",
+            1,
+        ),
+        "second-delete rule removed": config.replace(
+            "  - id: brightpath-flutter-second-delete-in-owner",
+            "  - id: brightpath-disabled-flutter-second-delete-in-owner",
+            1,
+        ),
+        "unmatched-delete caller rule removed": config.replace(
+            "  - id: brightpath-flutter-unmatched-delete-caller",
+            "  - id: brightpath-disabled-flutter-unmatched-delete-caller",
+            1,
+        ),
+        "queue-append owner admits the batch entry": config.replace(
+            r"\bSyncQueueMutations\s*\.\s*enqueue(?:Batch)?\b",
+            r"\bSyncQueueMutations\s*\.\s*enqueue\b",
+            1,
         ),
         "counter token suppresses money conversion": config.replace(
             "      - pattern-not-regex: 'justified:'\n\n"

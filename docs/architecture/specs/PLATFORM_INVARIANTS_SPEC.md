@@ -16796,6 +16796,34 @@ did not exercise the second production-store insert against that index.
 (`FR-013` second issuance and oldest-at-limit cases, plus stale-index mutation),
 using `ceremony-db-bounds.pglite-runner.cjs` and the whole migration chain.
 
+### INV-DATA-041 — Unsent device work MUST be deleted and added only through reviewed queue paths
+
+**Applies to:** flutter
+
+**Normative:** A failed record on the device MUST be deleted only by the reset
+path of the repair screen or by the confirmed delete of one record with no
+school. A conflicted record MUST be discarded only by the confirmed one-row
+delete. Each of those files MUST delete once, and the school-less delete MUST be
+offered only by its own button. A new record MUST enter the device queue only
+through `enqueue`, `enqueueBatch` or `enqueueClaimed`.
+
+**Falsified by:** a second call, tear-off or direct queue mutation that deletes
+failed or conflicted work, another caller of the school-less delete, or an
+append to the queue that bypasses the three entries.
+
+**Why:** the sync banner's own dialog deleted failed work with no policy check
+and no server advisory, and a record appended past the school stamp belongs to
+no school and is never sent.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml` rules
+`brightpath-flutter-failed-delete-owner`,
+`brightpath-flutter-conflict-discard-owner`,
+`brightpath-flutter-second-delete-in-owner`,
+`brightpath-flutter-unmatched-delete-caller` and
+`brightpath-flutter-queue-append-owner`;
+`scripts/test_brightpath_semgrep_rules.py` supplies their positive and negative
+canaries and mutation-proves that they can fail.
+
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
 **Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in

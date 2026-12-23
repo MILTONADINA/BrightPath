@@ -1,20 +1,29 @@
-// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib that registers the main localisation delegate and asserts each registers the sync one.
 // test/features/sync_repair/reset_path_words_test.dart
 //
 // The banner's and the reset warning's words come from the app localisation.
 // Every one is marked here, so a hard-coded English string is visible.
 
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:brightpath/app_root.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_next_action.dart';
+import 'package:brightpath/core/offline/sync_service.dart'
+    show syncQueueProvider;
+import 'package:brightpath/core/realtime/event_feed_lifecycle.dart';
+import 'package:brightpath/core/realtime/event_feed_provider.dart';
+import 'package:brightpath/core/router/app_router.dart';
+import 'package:brightpath/features/offline_preload/providers/offline_preload_providers.dart';
+import 'package:brightpath/startup_recovery.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations_en.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations_sync_en.dart';
 import 'package:brightpath/l10n/sync/sync_l10n.dart';
 
+import 'conflict_exit_host.dart' show emptyQueue;
 import 'reset_path_host.dart';
 
 class _Marked extends AppLocalizationsEn {
@@ -118,24 +127,42 @@ void main() {
     );
   });
 
-  test('every app registration of the main delegate registers the sync one',
-      () {
-    final productionSources = Directory('lib').listSync(recursive: true);
-    final registering = [
-      for (final file in productionSources)
-        if (file is File &&
-            file.path.endsWith('.dart') &&
-            !file.path.contains('app_localizations_generated') &&
-            file.readAsStringSync().contains('  AppLocalizations.delegate,'))
-          file,
-    ];
-    expect(registering, hasLength(greaterThan(1)));
-    for (final file in registering) {
-      expect(
-        file.readAsStringSync(),
-        contains('SyncLocalizations.delegate,'),
-        reason: file.path,
-      );
-    }
+  testWidgets('the app root offers the sync words where its screens are',
+      (tester) async {
+    final queue = await emptyQueue();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          routerProvider.overrideWith(
+            (ref) => GoRouter(
+              routes: [
+                GoRoute(path: '/', builder: (_, __) => const SizedBox()),
+              ],
+            ),
+          ),
+          partitionFenceSyncProvider.overrideWith((ref) async => null),
+          durableEventFeedProvider.overrideWith((ref) => null),
+          syncQueueProvider.overrideWithValue(queue),
+          isOnlineProvider.overrideWithValue(true),
+        ],
+        child: const BrightPathApp(),
+      ),
+    );
+    await tester.pump();
+
+    final context = tester.element(find.byType(EventFeedLifecycle));
+    expect(_syncWordsAt(context), isNotNull);
+  });
+
+  testWidgets('the startup recovery app offers them too', (tester) async {
+    await tester.pumpWidget(StartupRecovery(onRetry: () async {}));
+    await tester.pumpAndSettle();
+
+    expect(_syncWordsAt(tester.element(find.byType(Scaffold))), isNotNull);
   });
 }
+
+/// The registered sync words at [context]; null when the app registers none
+/// there, where a widget would fall back to English.
+SyncLocalizations? _syncWordsAt(BuildContext context) =>
+    Localizations.of<SyncLocalizations>(context, SyncLocalizations);

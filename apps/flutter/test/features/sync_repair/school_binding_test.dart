@@ -1,11 +1,8 @@
-// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib and asserts new records are appended to the queue only by its own stamped entries.
 // test/features/sync_repair/school_binding_test.dart
 //
 // Feature 27 FR-005, school binding (ruled 2026-12-23): the device queue binds
 // every new record to the signed-in school, or refuses it and stores nothing.
 // A record with no school is never sent.
-
-import 'dart:io';
 
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
@@ -180,22 +177,5 @@ void main() {
       expect(queue.all.single.status, SyncStatus.failed);
       expect(queue.all.single.organizationId, isEmpty);
     });
-  });
-
-  test('only the queue adds a new record, at its three stamped entries', () {
-    final append = RegExp(r'SyncQueueMutations\.enqueue(Batch)?\(');
-    final productionSources = Directory('lib').listSync(recursive: true);
-    final callers = [
-      for (final entry in productionSources)
-        if (entry is File &&
-            entry.path.endsWith('.dart') &&
-            append.hasMatch(entry.readAsStringSync()))
-          entry.path,
-    ]..sort();
-
-    expect(callers, [
-      'lib/core/offline/sync_queue.dart',
-      'lib/core/offline/sync_queue_scoped_ops.dart',
-    ]);
   });
 }

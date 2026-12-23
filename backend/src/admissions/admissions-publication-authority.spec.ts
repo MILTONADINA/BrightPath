@@ -264,6 +264,17 @@ describe('a non-member of the school learns nothing about it (FR-022)', () => {
       expect(w.published()).toBe(0);
     },
   );
+
+  it('does not count a membership of the school held in another tenant', async () => {
+    const { w } = await named();
+    await w.name(AUTHOR, 'EXPIRY');
+    for (const row of w.approvers.db.user_roles.rows)
+      if (row.user_id === AUTHOR) row.tenant_id = FOREIGN;
+    const author = await w.as(AUTHOR);
+    await expect(author.authorship.record(values)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
+  });
 });
 
 describe('publication needs a fresh re-authentication (FR-022)', () => {

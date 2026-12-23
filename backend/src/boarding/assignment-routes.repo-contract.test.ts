@@ -516,4 +516,72 @@ describe.each(items)('$item $name assignment routes', (entry) => {
       jest.useRealTimers();
     }
   });
+
+  it('an assignment can be ended after its person is offboarded', async () => {
+    caller = named;
+    const day = (ahead: number) =>
+      new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
+    const send = (extra: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .post(`${url(school)}/decisions`)
+        .set(BFF_TEST_HEADERS)
+        .send({ ...body(), effective_from: day(0), ...extra });
+    const id = (res: { body: unknown }) =>
+      (res.body as { data: { id: string } }).data.id;
+    const assigned = await send({});
+    expect(assigned.status).toBe(201);
+    const replacement = await send({
+      action: 'CORRECT',
+      prior_id: id(assigned),
+      effective_from: day(30),
+    });
+    expect(replacement.status).toBe(201);
+
+    // As offboarding leaves the row: a tombstone and a terminated state.
+    await prisma.$executeRaw`UPDATE public.staff
+      SET deleted_at = now(), employment_status = 'terminated' WHERE id = ${staff}::uuid`;
+    try {
+      // Creating or replacing still needs a live staff member.
+      expect((await send({})).status).toBe(404);
+      expect(
+        (await send({ action: 'CORRECT', prior_id: id(replacement) })).status,
+      ).toBe(404);
+
+      const revoked = await send({
+        action: 'REVOKE',
+        prior_id: id(assigned),
+      });
+      expect({ status: revoked.status, body: revoked.body }).toMatchObject({
+        status: 201,
+      });
+
+      const rows = (
+        (await read(school)).body as {
+          data: { data: Record<string, unknown>[] };
+        }
+      ).data.data;
+      for (const decision of [assigned, replacement]) {
+        const row = rows.find((item) => item.id === id(decision));
+        expect(row).toMatchObject({ ending_recorded_by: named });
+        expect(String(row?.ending_at)).toContain(day(0));
+        expect(String(row?.ending_recorded_at)).toContain(day(0));
+      }
+      // Nothing of this person's stays live for the family.
+      const at = new Date(Date.now() + 40 * 86_400_000);
+      await expect(
+        (
+          prisma[entry.table] as typeof prisma.boarding_welfare_assignments
+        ).count({
+          where: {
+            tenant_id: tenant,
+            id: { in: [id(assigned), id(replacement)] },
+            endings: { none: { effective_at: { lte: at } } },
+          },
+        }),
+      ).resolves.toBe(0);
+    } finally {
+      await prisma.$executeRaw`UPDATE public.staff
+        SET deleted_at = NULL, employment_status = 'active' WHERE id = ${staff}::uuid`;
+    }
+  });
 });

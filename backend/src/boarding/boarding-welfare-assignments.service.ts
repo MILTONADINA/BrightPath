@@ -14,6 +14,7 @@ import {
   assignmentConflict,
   assignmentLockWait,
   assignmentRequest,
+  boardingAssignee,
   datedBeforeStart,
   endablePriorEndings,
   sameAssignmentRequest,
@@ -58,10 +59,7 @@ export class BoardingWelfareAssignmentsService {
           AND tenant_id = ${context.tenantId}::uuid
           AND organization_id = ${context.schoolId}::uuid FOR UPDATE
       `);
-        const subject = await tx.staff.findFirst({
-          where: { ...where, user_id: input.staff_user_id, deleted_at: null },
-          select: { id: true, user_id: true },
-        });
+        const subject = await boardingAssignee(tx, where, input);
         if (locked.length !== 1 || !subject) {
           throw new NotFoundException('Assignment target not found');
         }

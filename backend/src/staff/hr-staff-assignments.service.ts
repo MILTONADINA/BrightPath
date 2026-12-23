@@ -15,6 +15,7 @@ import {
   assignmentRequest,
   datedBeforeStart,
   endablePriorEndings,
+  liveStaffOnly,
   sameAssignmentRequest,
   validateAssignmentDecision,
 } from '../boarding/assignment-lifecycle.helper';
@@ -61,7 +62,7 @@ export class HrStaffAssignmentsService {
           throw new NotFoundException('Assignment target not found');
         }
         const staff = await tx.staff.findFirst({
-          where: { ...where, id: employment.staff_id, deleted_at: null },
+          where: { ...where, id: employment.staff_id, ...liveStaffOnly(input) },
           select: { id: true, user_id: true },
         });
         if (!staff) throw new NotFoundException('Assignment target not found');

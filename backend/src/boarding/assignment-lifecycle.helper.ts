@@ -109,6 +109,32 @@ export function endablePriorEndings(input: AssignmentDecisionInput) {
 }
 
 /**
+ * Who a boarding decision is about, or null when there is nobody to assign.
+ * Ending never depends on the assignee still being staff: the row being ended
+ * names them. Creating or replacing needs a live staff member of this school.
+ */
+export function boardingAssignee(
+  tx: Pick<Prisma.TransactionClient, 'staff'>,
+  school: { tenant_id: string; organization_id: string },
+  input: AssignmentDecisionInput & { staff_user_id: string },
+): Promise<{ user_id: string } | null> {
+  if (input.action === 'REVOKE')
+    return Promise.resolve({ user_id: input.staff_user_id });
+  return tx.staff.findFirst({
+    where: { ...school, user_id: input.staff_user_id, deleted_at: null },
+    select: { user_id: true },
+  });
+}
+
+/**
+ * The staff filter of a decision: ending reads the assignee's row in any state
+ * (offboarding keeps it, tombstoned), creating or replacing only a live one.
+ */
+export function liveStaffOnly(input: AssignmentDecisionInput) {
+  return input.action === 'REVOKE' ? {} : { deleted_at: null };
+}
+
+/**
  * A decision may not be dated before the row it ends starts, with one case: a
  * row that has not started yet (server clock) can be revoked today, which
  * cancels it.

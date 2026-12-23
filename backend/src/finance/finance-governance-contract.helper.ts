@@ -77,6 +77,51 @@ export function governanceText(value: Prisma.JsonValue | undefined): string {
     invalidGovernance();
   return value;
 }
+const FUND_FIELDS = [
+  'purpose_ref',
+  'currency',
+  'custody_ref',
+  'retirement_rule_ref',
+];
+const PROVIDER_FIELDS = [
+  'operation',
+  'provider',
+  'product_version',
+  'account_ref',
+  'environment',
+  'country',
+  'currency',
+  'custody_ref',
+  'retirement_rule_ref',
+  'evidence_state',
+];
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function isFieldSet(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Object.entries(value).every(
+      ([name, field]) =>
+        (FUND_FIELDS.includes(name) || PROVIDER_FIELDS.includes(name)) &&
+        (field === null || typeof field === 'string'),
+    )
+  );
+}
+/**
+ * The request boundary: known school fields holding text, or up to 100 such
+ * rules. What each family requires stays with validateGovernanceContent.
+ */
+export function isGovernanceContentShape(content: unknown): boolean {
+  if (!isRecord(content) || !('rules' in content)) return isFieldSet(content);
+  const { rules, ...others } = content;
+  return (
+    Object.keys(others).length === 0 &&
+    Array.isArray(rules) &&
+    rules.length <= 100 &&
+    rules.every(isFieldSet)
+  );
+}
 export function validateGovernanceContent(
   family: FinanceGovernanceFamily,
   content: Prisma.JsonObject,
@@ -98,21 +143,7 @@ export function validateGovernanceContent(
     return;
   }
   governanceText(content.custody_ref);
-  const allowed =
-    family === 'FUND'
-      ? ['purpose_ref', 'currency', 'custody_ref', 'retirement_rule_ref']
-      : [
-          'operation',
-          'provider',
-          'product_version',
-          'account_ref',
-          'environment',
-          'country',
-          'currency',
-          'custody_ref',
-          'retirement_rule_ref',
-          'evidence_state',
-        ];
+  const allowed = family === 'FUND' ? FUND_FIELDS : PROVIDER_FIELDS;
   if (Object.keys(content).some((field) => !allowed.includes(field)))
     invalidGovernance();
   governanceText(content.retirement_rule_ref);

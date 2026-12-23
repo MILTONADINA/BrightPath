@@ -1,4 +1,6 @@
 import { Prisma } from '@prisma/client';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { requestDigest } from '../auth/principal-capabilities.helper';
 import {
@@ -9,6 +11,7 @@ import {
   policyAllows,
   validateGovernanceContent,
 } from './finance-governance-contract.helper';
+import { FinanceGovernanceDraftDto } from './dto/finance-governance.dto';
 import { FinanceGovernanceService } from './finance-governance.service';
 import {
   governedPublicationCurrent,
@@ -257,6 +260,41 @@ describe('J175/J196 school policy values and independent publication', () => {
     expect(policyAllows(policy, { ...fund, purpose_ref: 'another' })).toBe(
       false,
     );
+  });
+
+  it('FR-035 the draft request refuses content the school fields cannot hold', async () => {
+    const refused = async (content: unknown) =>
+      (
+        await validate(
+          plainToInstance(FinanceGovernanceDraftDto, {
+            organization_id: '11111111-1111-4111-8111-111111111111',
+            family: 'FUND',
+            subject_ref: 'fund-1',
+            content,
+            intent_id: '22222222-2222-4222-8222-222222222222',
+          }),
+        )
+      ).map((error) => error.property);
+    for (const content of [
+      { g36: [] },
+      { currency: { nested: 'KES' } },
+      { purpose_ref: ['a'] },
+      { purpose_ref: 1 },
+      { rules: 'all' },
+      { rules: [{ g36: [] }] },
+      { rules: [null] },
+      { rules: Array(101).fill(fund) },
+      { rules: [fund], extra: 'x' },
+    ])
+      expect([content, await refused(content)]).toEqual([content, ['content']]);
+    for (const content of [
+      {},
+      fund,
+      { ...provider, operation: 'TOKENIZE', currency: null },
+      { rules: [fund] },
+      { rules: [provider] },
+    ])
+      expect([content, await refused(content)]).toEqual([content, []]);
   });
 
   it('drafts immutable author-bound content and replays only identical intent', async () => {

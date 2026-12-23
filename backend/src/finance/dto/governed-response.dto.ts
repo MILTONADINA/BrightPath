@@ -3,7 +3,6 @@ import { FinancePageMetaDto } from './finance-page-response.dto';
 
 /** Feature 19 FR-031/FR-032/FR-035: the response allow-lists. */
 const freeObject = { type: 'object', additionalProperties: true } as const;
-const nullableText = { type: String, nullable: true } as const;
 /** INV-VERIFY-202: each draft page reads the live rows by keyset. */
 const livePaging = { enum: ['LIVE_KEYSET'] };
 
@@ -14,8 +13,12 @@ export class GovernedProcurementDraftResponseDto {
   @ApiProperty({ format: 'uuid' }) record_id!: string;
   @ApiProperty() event_kind!: string;
   @ApiProperty(freeObject) content!: Record<string, unknown>;
-  @ApiProperty(nullableText) currency!: string | null;
-  @ApiProperty({ ...nullableText, description: 'Exact decimal text' })
+  @ApiProperty({ type: String, nullable: true }) currency!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Exact decimal text',
+  })
   total_amount!: string | null;
   @ApiProperty({ format: 'uuid' }) created_by!: string;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
@@ -24,7 +27,7 @@ export class GovernedProcurementDraftResponseDto {
 export class GovernedProcurementVersionResponseDto extends GovernedProcurementDraftResponseDto {
   @ApiProperty() version!: number;
   @ApiProperty({ format: 'uuid' }) draft_id!: string;
-  @ApiProperty(nullableText) supersedes_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) supersedes_id!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) effective_from!: Date;
   @ApiProperty({ format: 'uuid' }) drafted_by!: string;
 }
@@ -53,14 +56,16 @@ export class FinanceGovernanceVersionResponseDto {
   @ApiProperty() subject_ref!: string;
   @ApiProperty() version!: number;
   @ApiProperty({ format: 'uuid' }) draft_id!: string;
-  @ApiProperty(nullableText) policy_version_id!: string | null;
-  @ApiProperty(nullableText) supersedes_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) policy_version_id!:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) supersedes_id!: string | null;
   @ApiProperty() event_kind!: string;
   @ApiProperty(freeObject) content!: Record<string, unknown>;
   @ApiProperty({ type: String, format: 'date-time' }) effective_from!: Date;
   @ApiProperty({ type: String, format: 'date-time' }) effective_to!: Date;
-  @ApiProperty(nullableText) fund_id!: string | null;
-  @ApiProperty(nullableText) provider_decision_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) fund_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) provider_decision_id!:
+    string | null;
 }
 
 export class FinanceGovernanceDraftPageResponseDto {

@@ -7,12 +7,14 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  ValidateBy,
   ValidateIf,
 } from 'class-validator';
 import type { Prisma } from '@prisma/client';
 import {
   FINANCE_GOVERNANCE_FAMILIES,
   type FinanceGovernanceFamily,
+  isGovernanceContentShape,
 } from '../finance-governance-contract.helper';
 
 export class FinanceGovernanceDraftDto {
@@ -36,6 +38,10 @@ export class FinanceGovernanceDraftDto {
     description: 'School-authored fields; unknown fields are refused',
   })
   @IsObject()
+  @ValidateBy({
+    name: 'governanceContentShape',
+    validator: { validate: isGovernanceContentShape },
+  })
   content!: Prisma.JsonObject;
 
   @ApiProperty({ format: 'uuid' })

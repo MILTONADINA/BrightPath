@@ -11,6 +11,7 @@ import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { resolveGdprExportSubject } from './gdpr-export-subject.helper';
 import { exportErasedSubjectReceipt } from './gdpr-erased-subject-authority.helper';
 import { readExportableGrades } from './gdpr-export-grades.helper';
+import { exportedNotifications } from './gdpr-export-notifications.helper';
 import * as restriction from './gdpr-export-restriction.helper';
 
 @Injectable()
@@ -166,14 +167,11 @@ export class GdprDataService {
       grades: exportableGrades.grades,
       attendance,
       medicalRecords,
-      notifications: notifications.map((n) => ({
-        id: n.id,
-        subject: n.subject,
-        body: n.body,
-        channel: n.channel,
-        status: n.status,
-        created_at: n.created_at,
-      })),
+      notifications: await exportedNotifications(
+        this.prisma,
+        tenantId,
+        notifications,
+      ),
       consents: consents.map((c) => ({ id: c.id, settings: c.settings })),
       parentalConsents,
       restricted,

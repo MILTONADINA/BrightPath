@@ -23,6 +23,7 @@ class ClinicVisitFormScreen extends ConsumerStatefulWidget {
   ConsumerState<ClinicVisitFormScreen> createState() =>
       _ClinicVisitFormScreenState();
 }
+
 class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _complaintController = TextEditingController();
@@ -34,6 +35,8 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   bool _returnToClass = true;
   bool _isSaving = false;
   StudentOption? _selectedStudent;
+  // One per form: it remembers a save that got no answer.
+  late final _service = ClinicVisitSaveService(ref);
   final _errors = ClinicVisitFormErrors(); // Feature 25 FR-008
   @override
   void dispose() {
@@ -43,13 +46,13 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
     _temperatureController.dispose();
     super.dispose();
   }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     _errors.clear();
     setState(() => _isSaving = true);
     try {
-      final service = ClinicVisitSaveService(ref);
-      final result = await service.save(
+      final result = await _service.save(
         studentId: _selectedStudent!.id,
         complaint: _complaintController.text.trim(),
         diagnosis: _diagnosisController.text.trim(),
@@ -74,6 +77,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
       if (mounted) setState(() => _isSaving = false);
     }
   }
+
   Map<String, String> _entered() => {
         'student_id': _selectedStudent?.id ?? '',
         'complaint': _complaintController.text,
@@ -85,6 +89,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   void _edited(String f) {
     if (_errors.fieldError(f) != null) setState(() => _errors.clearField(f));
   }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(clinicStudentDirectoryPrimeProvider);

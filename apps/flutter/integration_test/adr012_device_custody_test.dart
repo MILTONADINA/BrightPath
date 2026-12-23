@@ -44,7 +44,6 @@ import 'package:brightpath/core/database/local_store_key.dart'
     show localStoreKeyEntryName;
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
-import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/offline/sync_queue_lock.dart';
@@ -72,13 +71,22 @@ Future<bool> reinstallPurge() => purgeSecureStorageOnReinstall(
 
 Future<String?> entry() => appSecureStorage.read(key: persistKey);
 
-SyncOperation visit(String id, String owner) => SyncFieldPayloads.clinicVisitOp(
-      visitId: id,
-      studentId: 'student-$id',
-      complaint: 'device tier fixture',
+/// A queued chat message: a typed replay, so custody alone decides dispatch.
+SyncOperation message(String id, String owner) => SyncOperation(
+      id: id,
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'conversation-$id',
       tenantId: tenant,
       userId: owner,
-    ).copyWith(organizationId: school);
+      organizationId: school,
+      data: <String, dynamic>{
+        'conversationId': 'conversation-$id',
+        'content': 'device tier fixture',
+        'clientMessageId': id,
+        'contentType': 'text',
+      },
+    );
 
 Future<int> drain(SyncQueueManager queue, RecordingApi api, String? user) =>
     runQueueFlush(
@@ -91,14 +99,14 @@ Future<int> drain(SyncQueueManager queue, RecordingApi api, String? user) =>
 
 /// The production Drift queue (driftSyncQueue) on the real encrypted store,
 /// with one difference: the V1 boundary admits no operation, so a device
-/// profile admitting the clinic-visit record stands in for an approved
+/// profile admitting the chat-message send stands in for an approved
 /// profile, as integration_test/native_offline_boundary_test.dart does.
 Future<(AppDatabase, SyncQueueManager)> openQueue() async {
   final db = await AppDatabase.open();
   final queue = SyncQueueManager(
     persistence: SyncQueueDriftStore(
       database: db,
-      mayReplay: (id) => id == NativeCatalogueOperation.clinicVisitRecord,
+      mayReplay: (id) => id == NativeCatalogueOperation.messageSend,
     ),
     lock: SyncQueueLock(database: db),
     currentGeneration: () => persistedSessionGeneration(appSecureStorage),
@@ -170,11 +178,11 @@ Future<void> d1Login() async {
   // Online drain under the same generation after the refresh (the WorkManager
   // drain function), then one more capture while offline: it stays queued in
   // the encrypted Drift file (a failed attempt backs off, it is never dropped).
-  await queue.enqueue(visit('d1', teacherA));
+  await queue.enqueue(message('d1', teacherA));
   final online = RecordingApi();
   expect(await drain(queue, online, teacherA), 1);
   expect(online.posts, isNotEmpty);
-  await queue.enqueue(visit('d1-offline', teacherA));
+  await queue.enqueue(message('d1-offline', teacherA));
   expect(await drain(queue, RecordingApi(offline: true), teacherA), 0);
   final waiting = queue.all.where(
     (o) => o.userId == teacherA && o.status != SyncStatus.committed,
@@ -269,7 +277,7 @@ Future<void> d2RotateKill() async {
     refresh: t.refresh('k', 1),
   );
   final (db, queue) = await openQueue();
-  await queue.enqueue(visit('d2', teacherA));
+  await queue.enqueue(message('d2', teacherA));
   await db.close();
   await savePhaseState({
     'nonce': t.nonce,
@@ -487,7 +495,7 @@ Future<void> d6AOffline() async {
     refresh: t.refresh('a', 1),
   );
   final (db, queue) = await openQueue();
-  await queue.enqueue(visit('d6a', teacherA));
+  await queue.enqueue(message('d6a', teacherA));
   expect(await drain(queue, RecordingApi(offline: true), teacherA), 0);
   final result = await logout(queue, teacherA, sessionIdA);
   final kept = queue.all.where((o) => o.userId == teacherA).length;
@@ -520,7 +528,7 @@ Future<void> d6BSignIn() async {
       UnsyncedIntentCount.of(queue.all, userId: teacherB, tenantId: tenant);
   final api = RecordingApi();
   final sentForeign = await drain(queue, api, teacherB);
-  await queue.enqueue(visit('d6b', teacherB));
+  await queue.enqueue(message('d6b', teacherB));
   final sentOwn = await drain(queue, api, teacherB);
   final aRows = queue.all.where((o) => o.userId == teacherA).toList();
   final logoutB = await logout(queue, teacherB, sessionIdB);
@@ -630,7 +638,9 @@ Future<void> d4KeyHardware() async {
   expect(anyEntry, level.admitsPersistence);
   expect(
     refusal,
-    level.admitsPersistence ? isNull : NativeSignInRefusal.keyHardwareNotAdmitted,
+    level.admitsPersistence
+        ? isNull
+        : NativeSignInRefusal.keyHardwareNotAdmitted,
   );
   if (persisted) await auth.clear();
 }

@@ -40,6 +40,8 @@ import {
   type RoleCapability,
 } from '../../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
+import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { BoardingPlacementAssignmentsController } from '../../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../../boarding/boarding-welfare-assignments.controller';
 import { HrStaffAssignmentsController } from '../../staff/hr-staff-assignments.controller';
@@ -90,6 +92,9 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+  // Path school guard, then the service's live school_administrator grant at
+  // that school (assertNominationReader, nominationAuthority).
+  | 'NominationIssuerAuthority'
   // Roles only resolve the school; the service asks the school-named approver
   // for that school in the writing transaction (feature-30 FR-022, FR-026).
   | 'AssignmentNamedApprover'
@@ -106,6 +111,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
+  // The three approver naming routes (feature-30 FR-039).
+  NominationIssuerAuthority: 3,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   // Welfare, placement and HR assignments: one write and one read each.
@@ -118,8 +125,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-// 128 measured: dev's three approver naming routes (classed by pull request
-// 974) and the six wave c2 assignment routes, on top of 119.
+// Approver naming adds its three school-path routes: 119 -> 122 (measured).
+// The six wave c2 assignment routes: 122 -> 128 (measured).
 const CATALOGUED_TENANT_ROUTES = 128;
 
 const ASSIGNMENT_CONTROLLERS: readonly unknown[] = [
@@ -147,6 +154,11 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  if (
+    r.controller === ApproverNominationsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'NominationIssuerAuthority';
   if (ASSIGNMENT_CONTROLLERS.includes(r.controller))
     return 'AssignmentNamedApprover';
   if (r.controller === AcademicPublicationReadsController)

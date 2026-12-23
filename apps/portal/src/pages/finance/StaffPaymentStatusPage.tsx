@@ -37,7 +37,7 @@ function PaymentFacts({ payment }: { payment: Payment }) {
         items={[
           ['Amount', recordMoney(payment.amount, payment.currency)],
           ['Receipt number', payment.receipt_number],
-          ['Method', payment.payment_method.replaceAll('_', ' ')],
+          ['Method', payment.payment_method.replace(/_/g, ' ')],
           ['Payment date', payment.payment_date.slice(0, 10)],
         ]}
       />

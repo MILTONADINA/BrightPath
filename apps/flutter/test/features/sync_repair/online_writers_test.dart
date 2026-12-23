@@ -51,6 +51,7 @@ class _Server extends ApiClient {
 
   final SyncQueueManager queue;
   bool up = true;
+  bool linkReady = true;
   final held = <String, int>{};
 
   @override
@@ -126,7 +127,7 @@ class _Storage implements FileUploadProtocol {
     String fileId, {
     bool preserveDioException = false,
   }) async =>
-      'https://cdn.example.test/file-1';
+      server.linkReady ? 'https://cdn.example.test/file-1' : '';
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -258,6 +259,19 @@ void main() {
       });
     });
   }
+
+  testWidgets('file upload with no school: no words promise a retry',
+      (tester) async {
+    // The bytes are confirmed but the link is not ready: an unkept upload has
+    // nothing left that could try again.
+    final app = await _app(tester, school: null);
+    app.server.linkReady = false;
+    final sent = await tester.runAsync(() => _writers['file upload']!(app));
+
+    expect(sent!.words, _nothingSaved);
+    expect(app.queue.all, isEmpty);
+    expect(_staged(app), 0);
+  });
 
   testWidgets('incident: the snack bar says nothing was saved', (tester) async {
     final app = await _app(tester, school: null, up: false);

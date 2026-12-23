@@ -225,18 +225,49 @@ record.
 record with no school after signing out; fixed, then the sync, attention, credentials and localisation tests: `+261`,
 analyze clean. The whole suite was not run again after the delete change.
 
+## Round 5: an online action does not depend on keeping its record
+
+The school stamp had made a signed-in person with no school unable to report an incident or upload a file online. The
+rule, as corrected by the CTO: an operation **in** the native catalogue whose record cannot be bound to a school is
+still sent, with no journal entry; a failed send queues nothing and says "Could not be sent. Nothing was saved on this
+device." (`syncNotSentNothingSaved`). The catalogue and the intent gate are admission controls (the native execution
+policy, `INV-SEC-257`), so an operation outside the catalogue stays refused. `sendsWithoutJournal` states it once.
+A server's decided refusal keeps its own words and the staged upload copy is removed.
+
+`online_writers_test.dart` runs incident and upload over the production queue and store with only the network
+substituted (with a school: journals then sends; without: sends, journals nothing; failed: empty and the true words),
+and holds transport capture and observation to "refused before sending" with and without a school.
+
+A first reading (`7ee9a91c3e`) also sent transport captures and observations. `8cdb247e1a` takes that back: their
+writers, screens, words and tests are byte-identical to `dev` again, which also undoes round 4's wording change to
+them. Those words ("will be sent", "we will confirm") are unreachable in this release.
+
+**No source-proof marker** (`8069182cd0`). The delegate check pumps both real app roots. The freshness test runs
+`gen_l10n.sh --check` and proves it fails on a stale file. The two censuses are Semgrep rules under `INV-DATA-041`,
+with canaries and mutation proofs. Explicit exemptions are back to 26.
+
+**Runs.** Whole suite on `8069182cd0`: `12:02 +5078: All tests passed!`. One change after it: an unkept upload whose
+link was not ready still said "Retrying safely" (failing test first); the sync, service and shared-widget tests then
+passed, `+340`, analyze clean.
+
+**Filed by the CTO as a spec question, not touched.** Messaging enqueues through the offline gate before it sends, so
+no message can be sent even online (probed over the real queue: the repository's send is never called and the call
+throws `OfflineQueueRefused`). A round save, and a grade edit of a row the server already has, author a typed
+intent first; the intent gate is off by default and nothing under `lib` overrides it, so both are refused online.
+
 ## Left open
 
+- "Could not be sent" covers timeouts and 5xx answers too, where the server may already have the request. An incident
+  keeps its id across a retry from the same form; an upload retried is a second file.
+- The staging area has no orphan sweep: an unkept upload killed mid-send leaves its staged copy on the device.
+- The localised "nothing was saved" line on the image picker has no widget test, nor has a server refusal of an unkept
+  upload or an account change during one.
 - The upload's rate-limit message and write have no test.
-- A signed-in person with no school can no longer report an incident, capture transport or upload a file, even
-  online: the record is refused, as ruled.
-- The production store has no catalogue entry for any transport action, so a capture is refused there before it is
-  sent, on `dev` too. Observation passes the offline gate even when online, which this release refuses.
 - Test hosts outside this lane lack `SyncLocalizations.delegate` and rely on the English fallback.
 - The support page's "Copy details" covers the school's work only; school-less rows are copied one by one.
 - Under the release policy a failed change of this school can be seen and retried, not deleted.
 - `core/debug/sync_debug_overlay.dart` clears the whole queue in debug builds.
-- Six locales carry the English text of the 30 sync keys.
+- Six locales carry the English text of the 31 sync keys.
 - The conflict sheet's older words are still hard-coded English.
 
 ## Limits

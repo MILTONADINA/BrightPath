@@ -53,14 +53,13 @@ extension _FileUploadServiceEnqueue on FileUploadService {
 
   /// Nothing was journaled, so nothing is left: the staged copy goes too. A
   /// server's decided refusal keeps its own words; anything else says that
-  /// nothing was saved.
+  /// nothing was saved, so no message can promise a retry that will not come.
   Future<Never> _dropUnkept(SyncOperation operation, Object error) async {
     _liveReservations.remove(operation.id);
     await _outbox.deleteIfOwned(operation.data['filePath'] as String?);
     if (error is DioException && !SyncRetryPolicy.isConnectivityError(error)) {
       throw FileUploadException(_friendlyDioMessage(error));
     }
-    if (error is FileUploadException) throw error;
     throw FileUploadNotSavedException(notSentNothingSaved);
   }
 }

@@ -26,6 +26,7 @@ import { COMMUNICATION_CAPABILITIES } from '../common/capabilities/communication
 import { SmsModule } from './sms/sms.module';
 import { HodModule } from '../hod/hod.module';
 import { CommunicationModule } from './communication.module';
+import { StoredCommCapabilityGrants } from './outbox/comm-stored-grants';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
@@ -257,7 +258,7 @@ describe('FR-024 legacy CommSendPermissionGuard routes require an explicit capab
     ['SmsModule', SmsModule],
     ['HodModule', HodModule],
     ['CommunicationModule', CommunicationModule],
-  ])('%s binds the deny-all grant source for the guard', (_name, mod) => {
+  ])('%s binds the stored named grants for the guard', (_name, mod) => {
     const providers = (Reflect.getMetadata('providers', mod) ??
       []) as Array<unknown>;
     const binding = providers.find(
@@ -266,6 +267,6 @@ describe('FR-024 legacy CommSendPermissionGuard routes require an explicit capab
         p !== null &&
         (p as { provide?: unknown }).provide === COMM_CAPABILITY_GRANTS,
     ) as { useClass?: unknown } | undefined;
-    expect(binding?.useClass).toBe(DenyAllCommCapabilityGrants);
+    expect(binding?.useClass).toBe(StoredCommCapabilityGrants);
   });
 });

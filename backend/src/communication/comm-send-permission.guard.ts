@@ -30,6 +30,7 @@ import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from './outbox/comm-capability-grants';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { CommunicationCapability } from '../common/capabilities/communication.capabilities';
 
 /**
@@ -113,7 +114,13 @@ export interface CommSendVerdict {
 }
 
 interface CommSendRequest {
-  user?: { sub?: string; userId?: string; tenant_id?: string };
+  user?: {
+    sub?: string;
+    userId?: string;
+    tenant_id?: string;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
   tenantId?: string;
   authorizedRoles?: string[];
   authorizedRoleRows?: ActorRoleRow[];
@@ -194,7 +201,9 @@ export class CommSendPermissionGuard implements CanActivate {
     // no grant to hold, so it is refused rather than waved through.
     const tenantId = request.user?.tenant_id ?? request.tenantId;
     const actorId = request.user?.sub ?? request.user?.userId;
-    if (!tenantId || !actorId) {
+    // Feature 30 FR-073: the grant read sees only the subject, so an
+    // impersonated request is refused before it (feature 05 FR-016).
+    if (!tenantId || !actorId || isImpersonatedRequest(request)) {
       throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
     }
     // FR-024: the explicit capability is the authority; it is asked before any
@@ -342,7 +351,7 @@ export class CommCapabilityRouteGuard implements CanActivate {
     // Tenant and actor come from the verified session only, never the body.
     const tenantId = request.user?.tenant_id ?? request.tenantId;
     const actorId = request.user?.sub ?? request.user?.userId;
-    if (!tenantId || !actorId) {
+    if (!tenantId || !actorId || isImpersonatedRequest(request)) {
       throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
     }
     await requireCommCapability(this.grants, {

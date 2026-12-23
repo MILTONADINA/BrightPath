@@ -1,0 +1,144 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: no tenant, school, sign-in or permission bypass found on 188dd094b7. Exact capability is enforced after the hook (FR-073), not by it. The head still admits nobody to an act until the nine lms ids are catalogued.",
+  "head": "188dd094b7",
+  "base_note": "Delta judged: 3e6c81bb..188dd094 (10 commits). origin/dev is c2d77b06ce. Product files were edited only for temporary local catalogue entries and mutants, each reversed; git status was clean before this report.",
+  "reading_of_the_hook_criterion": "The hook alone does NOT test a capability: it returns true for any live SCHOOL role grant (school_administrator, teacher, finance_preparer or finance_approver) at the route's school. That is what FR-073 (features/feature-30-principal-capabilities.md:296) specifies. The brief's 'only for a LIVE grant of EXACTLY that capability' is judged here on the whole route, where it holds for every act and data read, with the two LOW exceptions in open_items and follow_ups.",
+  "criteria": [
+    {
+      "id": "C1 every way the hook returns true",
+      "result": "PASS against FR-073",
+      "evidence": "route-admission.helper.ts:21-24: impersonation refused, then the unchanged owner path, then staff-grant-route.ts:37-73. Staff path needs all of: handler metadata (43-48), a principal tenant (48), a school from the listed lookup (49-54), every school named by params, query, body or header equal to it (56-57), and a live staff role grant there (58-65). Asked only at the two RolesGuard refusals (roles.guard.ts:232 and 291), after liveness, tenant-spoof and authentication checks. The second refusal is only 'no authorising label row', so the hook overrides no other deny."
+    },
+    {
+      "id": "C2 only census routes",
+      "result": "PASS",
+      "evidence": "staff-grant-route.ts:43-48 reads handler metadata only. staff-grant-routes.census.spec.ts compares compiled full-surface routes with the 13 listed (3/3 passed). Census mutant killed."
+    },
+    {
+      "id": "C3 live grant of exactly that capability",
+      "result": "PASS at route level",
+      "evidence": "Assignment publish, extend, lateness read, lateness decide: lms-assignment-model-capability.guard.ts:55-70, before any service code. Quiz attempts_read: lms-quiz-journey-read.service.ts:108-111, before attempt rows. Attempt extend: lms-quiz-journey-staff.service.ts:74-83, before replay and write. Reconcile: lms-quiz-journey-staff-reconcile.helper.ts:54-63, before replay and write. Quiz create: lms-quiz-authority.helper.ts:45. PATCH, policies, questions, order: lms-quiz-authority.helper.ts:94 (404 without it). Publish: lms-quiz-journey-publish-write.helper.ts:62 asks it, but refuses only in the readiness verdict (see open_items). The match itself: school-capability-holding.helper.ts:137-138."
+    },
+    {
+      "id": "C4 at the school that owns the resource (tenant and school)",
+      "result": "PASS",
+      "evidence": "Resource-derived lookups under tenant: lms-staff-route-schools.ts:12-23 (assignment), 34-45 (quiz), 48-61 (class for a new quiz). Named-school routes (lms-staff-route-schools.ts:26-31): organizationScope is that one school (staff-grant-route.ts:67-70), each service asserts it (publish-write:50, staff.service:52, reconcile:40, read.service:95) and loads rows with tenant_id and organization_id predicates. Membership: school-capability-holding.helper.ts:48-84 with role-grant.resolver.ts:124-125. MFA for grant-only holders is still computed from grants (request-authorization-snapshot.helper.ts, principalHoldsMfaRequiredRole)."
+    },
+    {
+      "id": "C5 another school's teacher refused, no oracle",
+      "result": "PASS across schools and tenants",
+      "evidence": "A foreign-school record and a missing id both return false from the hook (staff-grant-route.ts:54 and 65) and get the same RolesGuard 403. Route case 'a grant at this school does not act on an assignment of the sibling school' passed. A same-school existence difference is in follow_ups (LOW)."
+    },
+    {
+      "id": "C6 ended or revoked grant refused at once",
+      "result": "PASS at guard and service",
+      "evidence": "Nothing is cached. Role grant: role-grant.resolver.ts:52-59 (window and status) and 136 (revocations). Capability grant: school-capability-holding.helper.ts:125-159. Route cases 'an ended grant' and 'a revoked grant' passed with local catalogue entries. Ended and revoked STAFF grants are tested on the reader (school-capability-holding.FR-072.spec.ts:430-440, read, not run here), not at the admission. Idempotency replay exception in follow_ups (LOW)."
+    },
+    {
+      "id": "C7 impersonation refused before the grant read",
+      "result": "PASS",
+      "evidence": "route-admission.helper.ts:21 returns before either read. Hook spec case 'an impersonated session (BM-100)' and the three route suites passed."
+    },
+    {
+      "id": "C8 a route not in the census is exactly as before",
+      "result": "PASS",
+      "evidence": "staff-grant-route.ts:48 returns before any query. roles.guard.ts is not in the delta. roles.guard.spec.ts 28/28, recorded-owner-route.spec.ts 3/3, hook spec 10/10 (includes undeclared route and label holder unchanged)."
+    },
+    {
+      "id": "C9 mutant: capability match",
+      "result": "KILLED",
+      "evidence": "Removed operations.has (school-capability-holding.helper.ts:138): 3 failed, 39 passed; 'a grant of another capability' in each of the three route suites."
+    },
+    {
+      "id": "C10 mutant: school match",
+      "result": "KILLED (both places)",
+      "evidence": "Membership school predicate removed (role-grant.resolver.ts:125): 1 failed, 51 passed; only the assignment sibling-school route case. Capability grant school predicate removed (school-capability-holding.helper.ts:122): 3 failed, 39 passed; 'a grant at the sibling school' in each suite."
+    },
+    {
+      "id": "C11 mutant: census membership",
+      "result": "KILLED",
+      "evidence": "Declared GET lms/quizzes: census spec 2 failed, 1 passed."
+    }
+  ],
+  "findings": [],
+  "open_items": [
+    {
+      "item": "Quiz list (GET lms/quizzes) has no capability check and stays label-only",
+      "rating": "LOW",
+      "why": "Admits nobody new: not in the census, so a grant-only holder is refused at the role gate. Existing label holders keep the old behaviour."
+    },
+    {
+      "item": "Assignment draft creation has no capability check and stays label-only",
+      "rating": "LOW for security, blocks bar point 6",
+      "why": "Fail closed (lms-assignments.controller.ts:42-46). A grant-only chain cannot produce the draft that publish, extend and lateness act on."
+    },
+    {
+      "item": "Quiz publish answers a replay before the capability check",
+      "rating": "LOW",
+      "why": "lms-quiz-journey-publish-write.helper.ts:69-78. The digest includes the actor, so only the original publisher gets the stored publication back. No new effect. No publication can be created today because the draft source is unbound."
+    },
+    {
+      "item": "Quiz publish shows draft refusal reasons to staff without lms.quiz.publish",
+      "rating": "LOW today, would be MEDIUM once a draft source is bound",
+      "why": "Unreachable now: lms-quiz-journey.module.ts:35 binds UnboundLmsQuizDraftSource, so loadDraft refuses first. Once bound, every live school-role holder, finance roles included, would see draft staleness and readiness reasons. Refuse on the missing capability before the transaction, in the same piece that binds the source."
+    }
+  ],
+  "builder_claims": [
+    "CONFIRMED: the earlier assignment refusal cases were empty. Base helper used effective_from = now - 30 days while the assignment suite freezes the clock at 2026-11-20, so from 12-21 no grant was in force. Now fixed instants.",
+    "CONFIRMED: 10 admitting cases red on the head (4 + 4 + 2); with local catalogue entries 15/15, 15/15, 12/12 and the whole-app test 3/3.",
+    "CONFIRMED: census runs over compiled routes; RolesGuard and its spec are unchanged.",
+    "PARTLY: 'an admit and a refusal for every declared handler'. No route-level refusal for quiz attempts_read or quiz publish (both are covered only by service specs; publish cannot complete).",
+    "NOT CONFIRMED on this head: 'ids the projection already published to a grant-only holder'. SCHOOL_CAPABILITIES is empty, so capabilitiesHeldAt returns [] (school-capability-holding.helper.ts:259); no projection source for these lms ids was found."
+  ],
+  "six_point_bar": [
+    { "point": 1, "holds": "PARTLY", "note": "Real routes and real guards for the 13 routes' admission. Publish only shows the capability is asked." },
+    { "point": 2, "holds": "NO on this head", "note": "Known red: the catalogue is empty, so no stored holder is admitted to an act. Holds with local entries (whole app for lateness read; module-level with a fake grant store for the rest, publish excepted)." },
+    { "point": 3, "holds": "NO", "note": "The ids are lms.*, not BP-*, /me/capabilities cannot emit them on this head, and no portal source asks for any of the nine." },
+    { "point": 4, "holds": "PARTLY", "note": "The staff role grant comes from the product invitation chain (whole-app test). The named capability grant is written directly by the test; no product route can write an uncatalogued id." },
+    { "point": 5, "holds": "NOT APPLICABLE", "note": "No screen in this delta." },
+    { "point": 6, "holds": "NO", "note": "Assignment drafts need a label; quiz publications cannot be produced (draft source unbound), so attempts_read, extend and reconcile have no product record. Quiz authoring's class and teaching assignment chain was not checked." }
+  ],
+  "follow_ups": [
+    "LOW, read not run: the global IdempotencyInterceptor binds a replay to actor, roles and school scope, not capability grants (idempotency.interceptor.ts, principalFingerprint). A staff member whose named grant was revoked can replay their own earlier POST, PUT or PATCH with the same key and get the stored response on the service-checked quiz routes. No new effect. Label holders already behaved this way.",
+    "LOW, read not run: a member of school X without the capability can tell an existing own-school id from a missing one (assignment routes LMS_CAPABILITY_DENIED vs OPERATION.NOT_PERMITTED; quiz PATCH 404 vs 403). Not cross-school or cross-tenant.",
+    "Fail-closed gap: a person whose label admits them at school A but whose named grant is at school B is refused at B, because the hook is not asked once a label passes the role gate.",
+    "Catalogue join step: these ports pass no session factor, so a row with mfa REQUIRED would admit nobody through them. Until the rows land, every refusal case on this head passes without proving anything.",
+    "Test strength: the FR-073 authoring and reconcile admit cases assert only 'not 403/404/400', so a 500 passes; the quiz suites have no route case for another school's teacher; AS-R7-AC2's 'ended staff grant' and 'another tenant' have no case at the admission.",
+    "Census rows marked checkedBy 'service' are not tied to any code or metadata by the census spec; their capability string is documentation.",
+    "Stale comment in lms-quiz-journey.named-grant.route.spec.ts: 'Both schools are in the person's role scope' (the injected scope was removed)."
+  ],
+  "changed_assertions": [
+    "lms-quiz-acceptance-scenarios.spec-helper.ts: foreign teacher create, QUIZ_ANCHOR_INVALID to QUIZ_AUTHORITY_DENIED (still refused before any row; graph-lms-quiz-model-acceptance.spec.ts 8/8).",
+    "Assignment and authoring route suites: non-member and impersonated refusals, LMS_CAPABILITY_DENIED or QUIZ_AUTHORITY_DENIED to OPERATION.NOT_PERMITTED; journey suite 404 to 403; assignment sibling-school case to OPERATION.NOT_PERMITTED.",
+    "Four route suites no longer override RolesGuard (stronger). Only SupabaseGuard supplies the session; no user_roles row is seeded for the admitted holder."
+  ],
+  "spec_tests": [
+    "staff-grant-route.spec.ts: Tests: 10 passed, 10 total",
+    "staff-grant-routes.census.spec.ts: Tests: 3 passed, 3 total",
+    "lms-assignment.named-grant.route.spec.ts: head as is 4 failed, 11 passed; with local entries 15 passed, 15 total",
+    "lms-quiz-journey.named-grant.route.spec.ts: head as is 4 failed, 11 passed; with local entries 15 passed, 15 total",
+    "lms-quiz-authoring.named-grant.route.spec.ts: head as is 2 failed, 10 passed; with local entries 12 passed, 12 total",
+    "staff-grant-admission.app.repo-contract.test.ts (local entries): Tests: 3 passed, 3 total",
+    "roles.guard.spec.ts: Tests: 28 passed, 28 total",
+    "recorded-owner-route.spec.ts: Tests: 3 passed, 3 total",
+    "lms-quiz-journey-publish.service.spec.ts: Tests: 9 passed, 9 total",
+    "graph-lms-quiz-model-acceptance.spec.ts: Tests: 8 passed, 8 total"
+  ],
+  "checks": [
+    "PASS: 8373 backend files, 1718 findMany calls, zero unbounded",
+    "PASS: 8288 source files scanned with four per-tree floors"
+  ],
+  "design_choices": [
+    "Ran the three mutants the brief names although the owner order of 05:45 limits verifiers to spec tests: the brief was committed after that time and asks for them by name. The school mutant was applied in both places a school is matched.",
+    "The repository guard hook refused git restore; temporary edits were undone by reversing the exact edit and confirmed with git status."
+  ],
+  "owner_questions": [
+    "FR-073 is PROVISIONAL (owner confirms before main): any live school role grant passes the role gate on these routes and the capability check decides. Default taken: judged as written."
+  ],
+  "not_done": [
+    "Type check, operation catalogue freshness, the two changed portal census tests and the moved tenant-owner-routes repo-contract suite were not run (not this brief's spec tests).",
+    "Known reds (learner submit, create, withdraw; the G2.6 case; two push-check items) were not re-run.",
+    "The two LOW items marked 'read not run' were not exercised."
+  ]
+}

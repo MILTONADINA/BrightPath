@@ -47,9 +47,26 @@ The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base
 - No `as any`, `as unknown as`, `eslint-disable`, `@ts-ignore`, `skip`, `only` or `todo`.
 - No file outside your lane. If the change needs one, do not edit it: name the file, line and exact change in the report.
 
+## Never stop to ask (supervisor's standing answer, 2026-12-23; binding, overrides any brief)
+
+Do not end your turn with a question, and do not wait for an answer: nobody is watching this session.
+- Work outside your lane: product code and tests, YES, as its own commit, named in the report.
+- Gate files, baselines, pins, generated inventories and invariant specs: NO. List each as a join step and finish.
+- A money rule or an owner question: take the safest default (the one that moves no money, admits nobody and can be changed
+  later), write it in the report under `owner_questions` with the default you took, and carry on.
+- A moved base head in a verification: if only documents differ from the pinned head, judge the current head and say so.
+  If product code differs, write that in your report, commit and push it, and end.
+
+## The merge bar (supervisor's order O83, 2026-12-23; supersedes every older gate list in any brief)
+
+A piece is judged on the piece, not on the whole gate script. Run: its own tests and the test files that reach its changed
+files; the type check for what it touches; the ratchets behind gates [36], [43] and [44]; sections [17] and [60] only if it
+has a migration; section [32] only if it touches a portal guard. Run no other section, whatever an older brief says. Every
+verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
+
 ## Gate state on every report (binding for every verifier and repair, CTO 2026-12-23)
 
-Every report carries `gates_on_head`: `"green: [..sections run..]"`, or `"red: [..sections..]"` naming each red section and
+Every report carries `gates_on_head` (only the sections of the merge bar above): `"green: [..sections run..]"`, or `"red: [..sections..]"` naming each red section and
 whether it is red on the base too, or `"not run: <why>"`. An ACCEPT on a head that is red on its own gates is NOT
 joinable and must say so in its verdict line.
 

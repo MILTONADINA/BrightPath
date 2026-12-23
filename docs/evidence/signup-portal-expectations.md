@@ -7,7 +7,7 @@ Compared: `origin/dev` against this branch, `apps/portal/src/tests/components/on
 
 - `INV-AUTHZ-554`: in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` on this branch.
 - `FR-027`, `FR-028`: feature 36 rows of the price list branch (`6f42399922`). **They are not on dev and not on this branch.**
-- `OWNER-PRICE`: owner direction of 2026-12-22 on the price terms, recorded at `docs/evidence/platform-price-list-20261222.md:19`. It is not a clause.
+- `OWNER-PRICE`: owner direction of 2026-12-22 on the price terms, recorded in the price list branch's evidence note. It is not on this branch and is not a clause.
 
 **Finding.** Against the clauses on dev alone, no removed pricing line has a clause: every line marked `FR-027`, `FR-028`
 or `OWNER-PRICE` is justified only by the unmerged price list. If sign-up merges first, those removals are lost checks

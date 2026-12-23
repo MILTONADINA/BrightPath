@@ -3780,6 +3780,18 @@ its historical name because the gate names it by path; it covers the whole
 catalogue). These are local guard-boundary proofs over test doubles, not release
 admission and not a canonical receipt.
 
+### INV-TENANCY-100 — A target id taken from a request body MUST be looked up with the caller's tenant before anything is written
+
+**Applies to:** every backend mutation whose request body names a school, a person or any other tenant-owned row, starting with asset custody handover and legal ownership (`backend/src/assets/asset-custody.service.ts`, `asset-ownership-transfer.helper.ts`), the person ids of the asset journeys and the school id of a journey create that looks no row up under it (`backend/src/assets/journeys/`) and library licence seats and resource grants (`backend/src/library/`).
+
+**Normative:** (dated 2026-12-23) Before the first write, the named row MUST be read with the server-derived tenant in the lookup predicate. A role scope is not that lookup: a tenant-wide scope covers any string. A foreign-tenant id and an unknown id MUST receive the same status and body, with nothing written. An id stored by an earlier request and applied later (an approval) MUST be looked up again when it is applied. Inside the tenant the feature's school rule also applies, with the same refusal: a destination school MUST be a leaf school (never a group root), a custody destination MUST also be covered by the caller's asset capability rows (`features/feature-59-asset-stock-model.md`), and a person who is given a school's record (a licence seat, an asset reservation or reassignment, a work order) MUST be a person of that school (PROVISIONAL for persons, ledger BM-059; `features/feature-23-library.md`, `features/feature-58-asset-stock-journeys.md`). A grant that is tenant-wide by design (a shared-resource permission) requires the tenant predicate only.
+
+**Falsified by:** a tenant-A actor naming a tenant-B school or person in a body and receiving a 2xx, a stored row, or an answer that differs from the answer for an unknown id.
+
+**Why:** BM-059: `POST /assets/custody-handovers` moved a tenant-A asset into a tenant-B school, an ownership approval made a tenant-B school its legal owner, and licence seats and resource grants stored tenant-B user ids. The foreign keys name `organizations(id)` or a user id alone, and the service role bypasses RLS (INV-TENANCY-001/002; see also INV-TENANCY-039 for school-owned targets).
+
+**Enforced by:** `backend/src/assets/asset-target-ids.INV-TENANCY-100.http.spec.ts`, `backend/src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts` and `backend/src/library/library-target-ids.INV-TENANCY-100.http.spec.ts` (real routes, controllers, services and WHERE evaluation over two tenants; authentication and release admission are synthetic, persistence is in memory, so these are not database or release evidence).
+
 ### INV-SEC-185 — Backend message-link builders MUST have a current classified inventory
 
 **Applies to:** URL builders, interpolated HTML anchor targets and notification deep links in backend email, SMS, push and in-app message senders and renderers.

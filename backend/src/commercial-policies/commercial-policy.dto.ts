@@ -15,7 +15,6 @@ import {
   Length,
   Max,
   Min,
-  ValidateIf,
 } from 'class-validator';
 import { LIFECYCLE_RETAINED_PATHS } from '../tenancy-lifecycle/lifecycle-boundary.helper';
 
@@ -39,11 +38,8 @@ class CommercialPolicyDraftDto {
   effective_from?: string;
 }
 
+// No DTO names a tenant: the scope is the signed-in principal's (INV-AUTHZ-564).
 export class CancellationPolicyDraftDto extends CommercialPolicyDraftDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  tenant_id!: string;
-
   @ApiPropertyOptional({ format: 'date-time' })
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -67,8 +63,13 @@ export class CancellationPolicyDraftDto extends CommercialPolicyDraftDto {
   @Max(INT4_MAX)
   reactivation_window_days!: number;
 
-  @ApiProperty({ enum: LIFECYCLE_RETAINED_PATHS, isArray: true })
+  @ApiProperty({
+    enum: LIFECYCLE_RETAINED_PATHS,
+    isArray: true,
+    maxItems: LIFECYCLE_RETAINED_PATHS.length,
+  })
   @IsArray()
+  @ArrayMaxSize(LIFECYCLE_RETAINED_PATHS.length)
   @ArrayUnique()
   @IsIn(LIFECYCLE_RETAINED_PATHS, { each: true })
   retained_paths!: string[];
@@ -80,15 +81,6 @@ export class CancellationPolicyDraftDto extends CommercialPolicyDraftDto {
 }
 
 export class SubscriptionPolicyDraftDto extends CommercialPolicyDraftDto {
-  @ApiPropertyOptional({
-    format: 'uuid',
-    nullable: true,
-    description: 'Omit for the platform default.',
-  })
-  @IsOptional()
-  @IsUUID()
-  tenant_id?: string | null;
-
   @ApiPropertyOptional({ minimum: 0 })
   @IsOptional()
   @IsInt()
@@ -136,15 +128,6 @@ export class SubscriptionPolicyDraftDto extends CommercialPolicyDraftDto {
 }
 
 export class CommercialPolicyPublishDto {
-  @ApiProperty({
-    format: 'uuid',
-    nullable: true,
-    description: "The draft's tenant; null for the platform default.",
-  })
-  @ValidateIf((dto: CommercialPolicyPublishDto) => dto.tenant_id !== null)
-  @IsUUID()
-  tenant_id!: string | null;
-
   @ApiProperty({ minLength: 1, maxLength: 128 })
   @IsString()
   @Length(1, 128)
@@ -152,11 +135,6 @@ export class CommercialPolicyPublishDto {
 }
 
 export class CommercialPolicyListDto {
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  tenant_id?: string;
-
   @ApiPropertyOptional({ minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)

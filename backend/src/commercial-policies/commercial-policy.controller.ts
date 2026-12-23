@@ -33,12 +33,17 @@ import {
   SubscriptionPolicyDraftDto,
 } from './commercial-policy.dto';
 import {
+  authorityRequired,
   COMMERCIAL_POLICY_FAMILIES,
   type CommercialPolicyFamily,
 } from './commercial-policy.port';
 import { CommercialPolicyService } from './commercial-policy.service';
 
 const family = new ParseEnumPipe(COMMERCIAL_POLICY_FAMILIES);
+
+/** The policy scope of a request: the principal's own tenant, or the platform
+ * default (NULL) for a principal without one. No request field names it. */
+const scopeOf = (req: AuthenticatedRequest) => req.user.tenant_id ?? null;
 
 /** INV-AUTHZ-564. A live platform-operator grant gates the door; the authority
  * port decides each step and refuses until it is bound. */
@@ -58,10 +63,12 @@ export class CommercialPolicyController {
     @Req() req: AuthenticatedRequest,
     @Body() body: CancellationPolicyDraftDto,
   ) {
-    const { tenant_id, intent_id, reason, effective_from, valid_to, ...terms } =
-      body;
+    const { intent_id, reason, effective_from, valid_to, ...terms } = body;
+    const tenantId = scopeOf(req);
+    // A cancellation policy always belongs to one tenant.
+    if (!tenantId) throw authorityRequired('tenant_scope_required');
     return this.policies.draft(req.user.sub, 'cancellation', {
-      tenant_id,
+      tenant_id: tenantId,
       intent_id,
       reason,
       effective_from,
@@ -77,9 +84,9 @@ export class CommercialPolicyController {
     @Req() req: AuthenticatedRequest,
     @Body() body: SubscriptionPolicyDraftDto,
   ) {
-    const { tenant_id, intent_id, reason, effective_from, ...terms } = body;
+    const { intent_id, reason, effective_from, ...terms } = body;
     return this.policies.draft(req.user.sub, 'subscription', {
-      tenant_id: tenant_id ?? null,
+      tenant_id: scopeOf(req),
       intent_id,
       reason,
       effective_from,
@@ -106,7 +113,7 @@ export class CommercialPolicyController {
   ) {
     return this.policies.list(req.user.sub, name, {
       ...query,
-      tenant_id: query.tenant_id ?? null,
+      tenant_id: scopeOf(req),
     });
   }
 
@@ -119,6 +126,9 @@ export class CommercialPolicyController {
     @Param('draftId', ParseUUIDPipe) draftId: string,
     @Body() body: CommercialPolicyPublishDto,
   ) {
-    return this.policies.publish(req.user.sub, name, draftId, body);
+    return this.policies.publish(req.user.sub, name, draftId, {
+      tenant_id: scopeOf(req),
+      intent_id: body.intent_id,
+    });
   }
 }

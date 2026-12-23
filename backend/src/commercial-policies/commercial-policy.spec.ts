@@ -14,6 +14,7 @@ import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { LIFECYCLE_RETAINED_PATHS } from '../tenancy-lifecycle/lifecycle-boundary.helper';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { CommercialPolicyController } from './commercial-policy.controller';
 import {
@@ -370,10 +371,14 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
   });
 });
 
+/** The signed-in principal's own tenant; undefined is a principal without one. */
+let principalTenant: string | undefined = A;
+
 class Principal implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     context.switchToHttp().getRequest<{ user: unknown }>().user = {
       sub: DRAFTER,
+      tenant_id: principalTenant,
     };
     return true;
   }
@@ -389,15 +394,21 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
   };
   const base = '/platform/commercial-policies';
   const body = {
-    tenant_id: A,
     intent_id: 'i-1',
     reason: 'Signed agreement',
     ...terms,
   };
+  const saasBody = {
+    intent_id: 'i-2',
+    reason: 'Platform default',
+    skew_tolerance_seconds: 4,
+    allows_immediate_cancel: false,
+    minimum_rights: ['export'],
+  };
   const routes = [
     ['post', `${base}/cancellation/drafts`],
     ['post', `${base}/subscription/drafts`],
-    ['get', `${base}/cancellation/drafts?tenant_id=${A}`],
+    ['get', `${base}/cancellation/drafts`],
     ['post', `${base}/cancellation/drafts/${A}/publication`],
   ] as const;
 
@@ -430,7 +441,10 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
     await app.init();
   });
   afterAll(() => app.close());
-  beforeEach(() => (calls.length = 0));
+  beforeEach(() => {
+    calls.length = 0;
+    principalTenant = A;
+  });
 
   it('passes exactly the entered terms and the verified actor', async () => {
     await request(app.getHttpServer())
@@ -479,15 +493,10 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
   });
 
   it('sends an omitted subscription term as not set, never as a number', async () => {
+    principalTenant = undefined;
     await request(app.getHttpServer())
       .post(routes[1][1])
-      .send({
-        intent_id: 'i-2',
-        reason: 'Platform default',
-        skew_tolerance_seconds: 4,
-        allows_immediate_cancel: false,
-        minimum_rights: ['export'],
-      })
+      .send(saasBody)
       .expect(201);
     expect(calls).toMatchObject([
       [
@@ -507,22 +516,88 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
     ]);
   });
 
-  it('publishes the named draft in the named scope', async () => {
+  it('publishes the named draft in the principal scope', async () => {
     await request(app.getHttpServer())
       .post(routes[3][1])
-      .send({ tenant_id: null, intent_id: 'p-1' })
+      .send({ intent_id: 'p-1' })
       .expect(201);
     expect(calls).toEqual([
-      [DRAFTER, 'cancellation', A, { tenant_id: null, intent_id: 'p-1' }],
+      [DRAFTER, 'cancellation', A, { tenant_id: A, intent_id: 'p-1' }],
     ]);
+  });
+
+  it.each([
+    ['cancellation draft', 0, () => ({ ...body, tenant_id: B })],
+    ['subscription draft', 1, () => ({ ...saasBody, tenant_id: B })],
+    ['publication', 3, () => ({ intent_id: 'p-2', tenant_id: B })],
+  ] as const)(
+    'refuses a %s that names a tenant',
+    async (_name, route, send) => {
+      await request(app.getHttpServer())
+        .post(routes[route][1])
+        .send(send())
+        .expect(400);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it('refuses a draft list that names a tenant', async () => {
+    await request(app.getHttpServer())
+      .get(`${routes[2][1]}?tenant_id=${B}`)
+      .expect(400);
+    expect(calls).toEqual([]);
+  });
+
+  it('takes the scope of every step from the principal', async () => {
+    principalTenant = B;
+    await request(app.getHttpServer())
+      .post(routes[0][1])
+      .send(body)
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(routes[1][1])
+      .send(saasBody)
+      .expect(201);
+    await request(app.getHttpServer()).get(routes[2][1]).expect(200);
+    await request(app.getHttpServer())
+      .post(routes[3][1])
+      .send({ intent_id: 'p-3' })
+      .expect(201);
+    expect(calls.map((call) => call.at(-1))).toEqual(
+      Array(4).fill(expect.objectContaining({ tenant_id: B })),
+    );
+  });
+
+  it('gives a principal without a tenant the platform default scope only', async () => {
+    principalTenant = undefined;
+    await request(app.getHttpServer())
+      .post(routes[0][1])
+      .send(body)
+      .expect(403);
+    await request(app.getHttpServer()).get(routes[2][1]).expect(200);
+    expect(calls).toEqual([[DRAFTER, 'cancellation', { tenant_id: null }]]);
+  });
+
+  it('BP-TENANT-CANCEL-001 takes no more retained paths than there are', async () => {
+    const paths = Array<string>(LIFECYCLE_RETAINED_PATHS.length + 1).fill(
+      'export',
+    );
+    const refused = await request(app.getHttpServer())
+      .post(routes[0][1])
+      .send({ ...body, retained_paths: paths })
+      .expect(400);
+    expect(JSON.stringify(refused.body)).toContain(
+      `retained_paths must contain no more than ${LIFECYCLE_RETAINED_PATHS.length} elements`,
+    );
+    expect(calls).toEqual([]);
   });
 
   it('lists at most 100 at a time', async () => {
     await request(app.getHttpServer())
-      .get(`${routes[2][1]}&limit=101`)
+      .get(`${routes[2][1]}?limit=101`)
       .expect(400);
     await request(app.getHttpServer())
-      .get(`${routes[2][1]}&limit=100`)
+      .get(`${routes[2][1]}?limit=100`)
       .expect(200);
   });
 

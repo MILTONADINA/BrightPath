@@ -44,6 +44,12 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
   IdentityRecoveryAssistController: Object.freeze({
     issue: 'ROLE_GRANT',
   }),
+  // Feature 30 FR-030: naming or withdrawing an approver changes who may
+  // approve, so it needs the same fresh purpose-bound step-up as a grant.
+  ApproverNominationsController: Object.freeze({
+    name: 'ROLE_GRANT',
+    withdraw: 'ROLE_GRANT',
+  }),
   UserRolesController: Object.freeze({
     assignRole: 'ROLE_GRANT',
     updateAccount: 'ROLE_GRANT',

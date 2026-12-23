@@ -470,7 +470,7 @@ function payrollReader(status: string | null): PayrollSnapshotReader {
           tenant_id: t,
           organization_id: o,
           line_version: '1',
-          payee_reference: 'P-1',
+          staff_id: 'P-1',
           net_amount: '1234.50',
           currency: 'KES',
         },
@@ -506,8 +506,12 @@ describe('FR-010 payroll and bank sources (wired)', () => {
       payrollReader('APPROVED'),
     ).readRows(TEN, [ORG], [USR], { payroll_snapshot_id: SNAP });
     expect(read.rows).toEqual([
-      { payee_reference: 'P-1', currency: 'KES', net_amount: '1234.50' },
+      { staff_id: 'P-1', currency: 'KES', net_amount: '1234.50' },
     ]);
+    // D29-NOPAYEE-004: the same three columns as the payroll bank file.
+    expect(
+      new CohortExportPayrollBankFileSource(payrollReader('APPROVED')).columns,
+    ).toEqual(['staff_id', 'currency', 'net_amount']);
   });
 
   it('FR-010: unknown filters and tenant-wide scope are refused', async () => {

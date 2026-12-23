@@ -1,0 +1,15 @@
+# b86 cloud build: product work left open on group-send
+
+> CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
+> `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
+> Base branch: `feature/cloud-group-send-replay-fix-20261222`, NOT the base the rules file names. Use its current head and report it.
+> Deliver ONE new branch `feature/cloud-fold-group-send-20261222`; push only that branch; open no pull request; merge nothing.
+> Commit `docs/evidence/cloud-fold-group-send-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
+
+## Task (spec first, failing test first)
+
+Apply the late-joiner fix saved in origin/feature/cloud-group-send-race-fix2-20261222:docs/evidence/group-send-race-fix2-f3-proposal.patch (a person added between the permission check and the insert), updating the doubles it names; no assertion weakened.
+
+Product code and tests only, as their own commits; gate files, baselines, pins, generated inventories and invariant specs
+are join steps: list them and finish. The merge bar in the rules file applies. Report `verdict`, `items`, `join_steps`,
+`gates_on_head`, `lane`, `commits`, `not_done`.

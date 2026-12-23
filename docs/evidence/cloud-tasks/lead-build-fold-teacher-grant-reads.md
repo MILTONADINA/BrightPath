@@ -1,0 +1,15 @@
+# b86 cloud build: product work left open on teacher-grant-reads
+
+> CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
+> `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
+> Base branch: `feature/cloud-teacher-grant-reads-20261222`, NOT the base the rules file names. Use its current head and report it.
+> Deliver ONE new branch `feature/cloud-fold-teacher-grant-reads-20261222`; push only that branch; open no pull request; merge nothing.
+> Commit `docs/evidence/cloud-fold-teacher-grant-reads-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
+
+## Task (spec first, failing test first)
+
+Add the paging field so the event feed can be catalogued (entry DISABLED); regenerate the API files with their scripts.
+
+Product code and tests only, as their own commits; gate files, baselines, pins, generated inventories and invariant specs
+are join steps: list them and finish. The merge bar in the rules file applies. Report `verdict`, `items`, `join_steps`,
+`gates_on_head`, `lane`, `commits`, `not_done`.

@@ -1,0 +1,15 @@
+# b86 cloud build: product work left open on j088-j104
+
+> CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
+> `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
+> Base branch: `feature/cloud-item-j088-j104-20261222`, NOT the base the rules file names. Use its current head and report it.
+> Deliver ONE new branch `feature/cloud-fold-j088-j104-20261222`; push only that branch; open no pull request; merge nothing.
+> Commit `docs/evidence/cloud-fold-j088-j104-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
+
+## Task (spec first, failing test first)
+
+Apply the six proven test updates its report holds (docs/evidence/cloud-item-j088-j104-report.json) and add the test rows for the six new operations. Do not move a pinned count.
+
+Product code and tests only, as their own commits; gate files, baselines, pins, generated inventories and invariant specs
+are join steps: list them and finish. The merge bar in the rules file applies. Report `verdict`, `items`, `join_steps`,
+`gates_on_head`, `lane`, `commits`, `not_done`.

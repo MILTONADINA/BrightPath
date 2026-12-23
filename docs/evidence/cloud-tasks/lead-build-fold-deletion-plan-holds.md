@@ -1,0 +1,15 @@
+# b86 cloud build: product work left open on deletion-plan-holds
+
+> CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
+> `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
+> Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `5e4c37e8127165ac0093d06c53676dcf546e93a7`.
+> Deliver ONE new branch `feature/cloud-fold-deletion-plan-holds-20261222`; push only that branch; open no pull request; merge nothing.
+> Commit `docs/evidence/cloud-fold-deletion-plan-holds-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
+
+## Task (spec first, failing test first)
+
+The deletion plan also reads the other legal-hold stores (conduct, counseling, communications, discussions, files, evidence, security incidents), each under tenant and school predicates, and an unreadable store holds. The adapter stays unbound.
+
+Product code and tests only, as their own commits; gate files, baselines, pins, generated inventories and invariant specs
+are join steps: list them and finish. The merge bar in the rules file applies. Report `verdict`, `items`, `join_steps`,
+`gates_on_head`, `lane`, `commits`, `not_done`.

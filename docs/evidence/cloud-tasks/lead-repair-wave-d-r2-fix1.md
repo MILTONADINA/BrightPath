@@ -79,3 +79,7 @@ your report. A red the piece causes is a failure; add no baseline, allow or exce
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
 registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
 with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.
+
+## Added by the CTO (work a session left open)
+
+Also: apply the F1 and F6 patches the previous round's report gives under owner_must_add (docs/evidence/cloud-wave-d-r2-fix1-report.json); product code and tests, their own commit.

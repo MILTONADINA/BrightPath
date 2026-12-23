@@ -360,10 +360,10 @@ export async function domainProof(t, domain) {
     // docs/evidence/b85-four-reds/measure.mjs. Relative to 2259dfdf57's 307,
     // 86ec3c0dc9 reaches stock_reservations and f72f82cb42's own-session and
     // journey-signal bindings reach eight existing tables; see measure.log.
-    // Self sign-up (measured): 317 = 316 + school_trial_lifecycle, reached by the
-    // standing read. Its other new tables are reached only by the uncatalogued
+    // Self sign-up (measured): 319 = dev's 318 + school_trial_lifecycle, reached by
+    // the standing read. Its other new tables are reached only by the uncatalogued
     // ceremony routes and enter this census when those entries are joined.
-    assert.equal(census.tables.length, 317);
+    assert.equal(census.tables.length, 319);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

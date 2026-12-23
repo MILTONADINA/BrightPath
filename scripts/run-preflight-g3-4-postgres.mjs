@@ -167,8 +167,8 @@ async function main() {
   // Measured coverage count: 316 (docs/evidence/b85-four-reds/measure.mjs).
   // f72f82cb42's own-session and journey-signal bindings reach eight existing
   // tables beyond 86ec3c0dc9's measured 308; no ACL/RLS assertion changes.
-  // Self sign-up (measured): 317 = 316 + school_trial_lifecycle, reached by the standing read.
-  assert.equal(census.tables.length, 317);
+  // Self sign-up (measured): 319 = dev's 318 + school_trial_lifecycle, reached by the standing read.
+  assert.equal(census.tables.length, 319);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

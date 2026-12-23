@@ -50,7 +50,32 @@ abstract class PullCheckpointStore {
   Future<void> purgeOtherOwners(PullPartition keep);
 }
 
+/// A partition's copy at one moment; taken before a request is sent.
+class CopyStamp {
+  const CopyStamp({
+    required this.writes,
+    required this.revocations,
+    this.lockReason,
+  });
+
+  /// Committed writes of the copy (a page or a resync purge).
+  final int writes;
+
+  /// Observations of lost authority, counted even when nothing is stored.
+  final int revocations;
+  final String? lockReason;
+}
+
 abstract class DatasetDescriptorStore {
+  Future<CopyStamp> stamp(PullPartition partition);
+
+  /// Counts a committed write of the copy; call inside its transaction.
+  Future<void> recordWrite(PullPartition partition);
+
+  /// Lost authority was observed: locks the partition and counts it, so no
+  /// answer asked for earlier can write or unlock the copy.
+  Future<void> revoke(PullPartition partition, String reason);
+
   Future<StoredDataset?> read(PullPartition partition);
   Future<void> write(
     PullPartition partition,

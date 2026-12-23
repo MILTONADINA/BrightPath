@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=88 UNCATALOGUED=4498 NOT-ENABLED=621; unsuppressed failures=5119. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=90 UNCATALOGUED=4501 NOT-ENABLED=621; unsuppressed failures=5122. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -2813,11 +2813,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AssessmentDetail / /grades/assessment/:id | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AssessmentDetail / /grades/assessment/:id | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| ClassGradeEntry / /grades/class-entry | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| ClassGradeEntry / /grades/class-entry | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationGradesController_saveDraft | PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId | publication.grade.draft.save | yes | OK | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:162 |
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationGradesController_submit | POST /api/v1/academic-publication/grades/submissions | publication.grade.submit | yes | OK | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:179 |
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationBulkController_preview | POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform/preview | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:196 |
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationBulkController_confirm | POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:208 |
 | ClassGradeEntry / /grades/class-entry | AcademicPublicationGradesController_draftCohort | GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort | publication.grade.draft.cohort.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:249 |
+| ClassGradeEntry / /grades/class-entry | AcademicPublicationDraftAssessmentsController_listDraftAssessments | GET /api/v1/academic-publication/grades/draft-assessments | publication.grade.draft.assessments.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-drafts.ts:268 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ClassGradeEntry / /grades/class-entry | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | ClassGradeEntry / /grades/class-entry | AssessmentsReadController_findOne | GET /api/v1/assessments/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:39 |
@@ -2843,7 +2847,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradesManager / /grades/manager | AcademicPublicationPublicationController_correct | POST /api/v1/academic-publication/grades/:versionId/corrections | publication.grade.correct | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:154 |
 | GradesManager / /grades/manager | AcademicPublicationPublicationController_withdraw | POST /api/v1/academic-publication/grades/:versionId/withdrawal | publication.grade.withdraw | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:167 |
 | GradesManager / /grades/manager | AcademicPublicationReadsController_listPublished | GET /api/v1/academic-publication/grades/published | publication.grade.published.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:181 |
-| GradesManager / /grades/manager | AcademicPublicationReadsController_history | GET /api/v1/academic-publication/grades/history/:learnerId | publication.grade.history.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:202 |
+| GradesManager / /grades/manager | AcademicPublicationReadsController_listAwaitingPublication | GET /api/v1/academic-publication/grades/awaiting-publication | publication.grade.awaiting.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:207 |
+| GradesManager / /grades/manager | AcademicPublicationReadsController_history | GET /api/v1/academic-publication/grades/history/:learnerId | publication.grade.history.read | yes | OK | apps/portal/src/lib/api/academic-publication/grade-publication.ts:230 |
 | GradesManager / /grades/manager | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradesManager / /grades/manager | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | GradesManager / /grades/manager | AssessmentsReadController_findAll | GET /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:27 |

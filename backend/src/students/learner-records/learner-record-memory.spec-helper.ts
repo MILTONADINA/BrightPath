@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
-import { asPrisma, type Row } from '../../common/testing/in-memory-where';
+import type { Row } from '../../common/testing/in-memory-where';
+import { PrismaService } from '../../prisma/prisma.service';
 import type { LearnerWorld } from './learner-record-world.spec-helper';
 
 /**
@@ -131,6 +132,8 @@ export function memoryPrisma(world: LearnerWorld) {
     students.rows.find((student) => student.id === row.student_id) ?? null;
   const roster = table({ defaults: () => ({ status: 'active' }) });
   const delegates = {
+    // PrismaService wraps every transaction client around this delegate.
+    assessments: table({}),
     students,
     academic_years: table({}),
     terms: table({}),
@@ -172,5 +175,8 @@ export function memoryPrisma(world: LearnerWorld) {
     ...delegates,
     $transaction: <T>(work: (tx: unknown) => Promise<T>) => work(client),
   };
-  return { prisma: asPrisma(client), tables: delegates };
+  return {
+    prisma: Object.assign(new PrismaService(), client),
+    tables: delegates,
+  };
 }

@@ -6,7 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
-import { asPrisma } from '../../common/testing/in-memory-where';
+import { PrismaService } from '../../prisma/prisma.service';
 
 type Row = Record<string, unknown>;
 interface Args {
@@ -191,7 +191,8 @@ export function fakeDb() {
       throw error;
     }
   };
-  const client: object = new Proxy(target, {
+  // A PrismaService that never connects: every read of it answers from here.
+  const client = new Proxy(new PrismaService(), {
     get(_, name: string) {
       if (name === '$transaction') return transaction;
       if (name in target) return target[name];
@@ -200,5 +201,5 @@ export function fakeDb() {
       return delegates.get(name);
     },
   });
-  return { prisma: asPrisma(client), tables, sql, census };
+  return { prisma: client, tables, sql, census };
 }

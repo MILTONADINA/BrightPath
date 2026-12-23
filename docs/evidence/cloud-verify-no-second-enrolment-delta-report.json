@@ -61,7 +61,7 @@
       "red": "Tests:       1 failed, 11 skipped, 12 total"
     }
   ],
-  "reverts_note": "The commit message does not list the seven cases or their reverts, so these two lines are the verifier's choice. Both lines were put back and git status was clean afterwards.",
+  "reverts_note": "The commit message does not list the seven cases or their reverts, so these two lines are the verifier's choice. Each removes a line that guards behaviour the base already had: FR-022 has no production change here, and the source-year case failed on its blocked-ids assertion before reaching the new message assertion. So the new batch code and the new promotion message were not revert-checked. Both lines were put back and git status was clean afterwards.",
   "required_checks": [
     "unbounded-queries: PASS: 8336 backend files, 1732 findMany calls, zero unbounded (exit 0)",
     "god-files: PASS: 8283 source files scanned with four per-tree floors (exit 0)"
@@ -69,16 +69,17 @@
   "findings": [],
   "follow_ups": [
     "1. FR-020 is wider than the code. For a withdrawn learner-year, single create, the check-existing read, class assignment, complete/transfer and batch withdrawal answer HELD_BY_MEMBERSHIP (enrollment-held-year.helper.ts:14-15: 'held by class placement ... change it through class placement'), which does not say withdrawn; bulk enrol only counts a skip. Either say withdrawn there or narrow the sentence to the batch item and the blocked promotion.",
-    "2. Outside this delta and FR-020's legacy writers, by code reading only (not run): enrolment-create-transaction.helper.ts:103-118 (assertNoActiveDuplicate) reads status 'active' memberships and no end facts, so re-creating a withdrawn membership in the same cohort version answers ENROLMENT_DUPLICATE_ACTIVE, which the portal shows as 'Already enrolled ... active enrolment for this period'.",
+    "2. Outside this delta and FR-020's legacy writers, by code reading only (not run): an ended membership keeps status 'active' because the end is a separate appended fact, and assertNoActiveDuplicate (enrolment-create-transaction.helper.ts:103-118) reads no end facts. So a withdrawn learner cannot be re-enrolled into the same cohort version at all; the refusal is ENROLMENT_DUPLICATE_ACTIVE, which the portal shows as 'Already enrolled ... active enrolment for this period'.",
     "3. partitionAlreadyActiveInYear sets 'withdrawn' from the source year OR the target year. A learner withdrawn in the source year but placed in the target year is told 'withdrawn enrollment for that academic year' without saying which year.",
     "4. The withdrawn branch in writePromotedEnrollments (enrollment-promotion-writer.ts:150-165) looks unreachable, because the partition earlier in the same transaction already blocks held learners. No test covers it and it adds a membership read to every promotion.",
-    "5. error-contract-v1-reachable.spec.ts:80 lists ENROLMENT.BATCH.ENROLMENT_EXISTS but not ENROLMENT_WITHDRAWN. Add it beside its sibling.",
-    "6. By eye, not run (owner order: no extra scans): the flatMap array at current-enrolments.helper.ts:264-268 looks like Prettier would put it on one line, which lint:ci may refuse."
+    "5. error-contract-v1-reachable.spec.ts:80 lists ENROLMENT.BATCH.ENROLMENT_EXISTS but not ENROLMENT_WITHDRAWN. That list is of traced reachable codes and no route emits either code today, so nothing fails; whoever wires the committer to a route should list both.",
+    "6. By eye, not run (owner order: no extra scans): two places look unlike Prettier output and lint:ci may refuse them: the flatMap array at current-enrolments.helper.ts:264-268 (would fit on one line) and the new .map line in partitionAlreadyActiveInYear (enrollment-active-year-guard.ts, about 81 columns)."
   ],
   "not_done": [
     "Only two of the seven one-line reverts were repeated, as the brief asked.",
     "No type check or lint run: this branch changes no product file.",
     "The three ratchet sections were not run: the owner order excludes gate sections, and they bind builders and joiners.",
-    "No real-route test of the new promotion message exists and none was written (read-only)."
+    "No real-route test of the new promotion message exists and none was written (read-only).",
+    "BM-145 appears only in the feature file; no ledger entry was found in the repository to check FR-022 against."
   ]
 }

@@ -81,7 +81,7 @@ const REVIEWED = [
   // 20261128103000_clinic_visit_erasure_restriction: clinic visit history is guarded too.
   'clinic_visit_intents',
   'clinic_visit_versions',
-  // 20261222233000 and 20261223203000: governed alumni evidence and the wire
+  // 20261223124000 and 20261223203000: governed alumni evidence and the wire
   // prerequisite records are append-only.
   'alumni_evidence_publications',
   'alumni_evidence_submissions',

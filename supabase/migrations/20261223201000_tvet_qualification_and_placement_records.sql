@@ -1,6 +1,6 @@
 -- J161 (feature 91 FR-022, FR-023) and J085 (feature 92 FR-018, FR-019).
 -- Expand only: two new append-only tables, one added unique index, and the
--- closed request-family list of 20261222211000 extended by two values. No
+-- closed request-family list of 20261223123000 extended by two values. No
 -- existing row is changed, mapped or imported.
 BEGIN;
 ALTER TABLE public.tvet_producer_submissions DROP CONSTRAINT tvet_producer_submissions_family_check;

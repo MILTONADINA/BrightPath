@@ -9,13 +9,12 @@
  * whole migration chain, the sign-in, session, support-elevation and grant
  * code. Double: only the identity provider's HTTP API, at the fetch boundary.
  */
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
-import { decode, sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { configureApp } from '../app-setup';
 import {
@@ -129,25 +128,43 @@ const PEOPLE = {
   support: person('Support'),
 };
 
+/**
+ * HS256 with node:crypto: production keeps one JWT library boundary, and the
+ * census that holds it reads this file.
+ */
+function hs256(claims: object): string {
+  const part = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({
+    ...claims,
+    aud: 'authenticated',
+    iss: `${PROVIDER}/auth/v1`,
+    iat: now,
+    exp: now + 600,
+  })}`;
+  const mac = createHmac('sha256', JWT_SECRET).update(body).digest('base64url');
+  return `${body}.${mac}`;
+}
+
+/** The claims of the bearer the application sends back to the provider. */
+function claimsOf(bearer: string): { sub?: string } {
+  const payload = bearer.split('.')[1] ?? 'e30';
+  return JSON.parse(Buffer.from(payload, 'base64url').toString()) as {
+    sub?: string;
+  };
+}
+
 const tokens = (who: Person, aal: 'aal1' | 'aal2') => ({
   token_type: 'bearer',
   refresh_token: `refresh-${who.id}-${aal}`,
-  access_token: sign(
-    {
-      sub: who.id,
-      email: who.email,
-      role: 'authenticated',
-      session_id: who.providerSession,
-      aal,
-    },
-    JWT_SECRET,
-    {
-      algorithm: 'HS256',
-      audience: 'authenticated',
-      issuer: `${PROVIDER}/auth/v1`,
-      expiresIn: 600,
-    },
-  ),
+  access_token: hs256({
+    sub: who.id,
+    email: who.email,
+    role: 'authenticated',
+    session_id: who.providerSession,
+    aal,
+  }),
 });
 
 /** The identity provider: password sign-in and one second factor each. */
@@ -169,8 +186,7 @@ async function provider(
       : new Response(null, { status: 400 });
   }
   const bearer = new Headers(init?.headers).get('authorization') ?? '';
-  const claims = decode(bearer.replace(/^Bearer /, '')) as { sub?: string };
-  const who = people.find((p) => p.id === claims?.sub);
+  const who = people.find((p) => p.id === claimsOf(bearer).sub);
   if (!who) throw new Error(`unexpected provider caller on ${path}`);
   if (path === '/factors')
     return Response.json({

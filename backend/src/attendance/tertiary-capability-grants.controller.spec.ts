@@ -81,7 +81,7 @@ describe('SL-GRANT routes', () => {
       TertiaryAttendanceDecisionsModule,
     ) as Array<{ provide?: unknown; useClass?: new () => unknown }>;
     const bound = providers.find((p) => p.provide === AttendanceNamedApprovers);
-    expect(bound!.useClass).toBe(SchoolNamedAttendanceApprovers);
+    expect(bound?.useClass).toBe(SchoolNamedAttendanceApprovers);
     // Built without the grant adapter it names nobody.
     const approvers = new bound!.useClass!() as AttendanceNamedApprovers;
     await expect(

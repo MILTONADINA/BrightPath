@@ -36,7 +36,9 @@ describe('governed record modules', () => {
     [JobRetentionPoliciesModule, false],
     [KcseResultsModule, true],
   ])('%p imports the school-named authority: %s', (module, school) => {
-    const imports = Reflect.getMetadata('imports', module) as unknown[];
-    expect(imports.includes(SchoolRecordAuthorityModule)).toBe(school);
+    const imports: unknown = Reflect.getMetadata('imports', module);
+    expect(
+      Array.isArray(imports) && imports.includes(SchoolRecordAuthorityModule),
+    ).toBe(school);
   });
 });

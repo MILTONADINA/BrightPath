@@ -3,6 +3,7 @@
  * every wave module and resolves each controller and provider of each.
  */
 import 'reflect-metadata';
+import type { Type } from '@nestjs/common';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { ConfigModule } from '@nestjs/config';
 import { ContextIdFactory } from '@nestjs/core';
@@ -52,18 +53,27 @@ const WAVE_MODULES = [
   TertiaryAttendanceDecisionsModule,
 ];
 
-type Token = string | symbol | (abstract new (...args: never[]) => unknown);
+type Token = string | symbol | Type<unknown>;
+
+const isToken = (value: unknown): value is Token =>
+  ['function', 'string', 'symbol'].includes(typeof value);
+
+/** An entry without a readable token fails the test; none is skipped. */
+function tokenOf(entry: unknown): Token {
+  if (isToken(entry)) return entry;
+  if (typeof entry === 'object' && entry !== null && 'provide' in entry) {
+    if (isToken(entry.provide)) return entry.provide;
+  }
+  throw new Error(`unreadable provider entry ${JSON.stringify(entry)}`);
+}
 
 function declared(module: object): Token[] {
-  const list = (key: string): unknown[] =>
-    (Reflect.getMetadata(key, module) as unknown[] | undefined) ?? [];
-  return [
-    ...list(MODULE_METADATA.CONTROLLERS),
-    ...list(MODULE_METADATA.PROVIDERS),
-  ].map((entry) =>
-    typeof entry === 'function'
-      ? (entry as Token)
-      : (entry as { provide: Token }).provide,
+  return [MODULE_METADATA.CONTROLLERS, MODULE_METADATA.PROVIDERS].flatMap(
+    (key) => {
+      const entries: unknown = Reflect.getMetadata(key, module) ?? [];
+      if (!Array.isArray(entries)) throw new Error(`${key} is not a list`);
+      return entries.map(tokenOf);
+    },
   );
 }
 

@@ -41,6 +41,10 @@ const platform = [
   ),
 ].map((match) => match[1]);
 
+// The list is read from the refusal table itself.
+const isGovernedCode = (code: string): code is GovernedCode =>
+  platform.includes(code);
+
 const lmsSource = [...LMS_FOLDERS.map(sources), ...LMS_FILES.map(read)].join(
   '\n',
 );
@@ -84,7 +88,8 @@ describe('BP-ERROR-CONTRACT-001 wave f codes', () => {
     // Already registered: the reused idempotency key.
     const row =
       rows.get(canonical(wire)) ?? registryEntryFor(wire) ?? undefined;
-    expect(row?.status).toBe(refusal(wire as GovernedCode).getStatus());
+    if (!isGovernedCode(wire)) throw new Error(`${wire} is not a refusal`);
+    expect(row?.status).toBe(refusal(wire).getStatus());
   });
 
   it.each(owned)('%s has a row', (wire) => {

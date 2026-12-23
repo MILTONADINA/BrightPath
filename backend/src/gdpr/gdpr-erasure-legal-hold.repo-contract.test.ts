@@ -381,6 +381,34 @@ it('FR-013 (database): a revoked grant, an ended status, another tenant or anoth
   await expect(erase(who)).resolves.toMatchObject({ success: true });
 });
 
+/** An administrator of the learner's own school only. */
+const eraseAsSchoolAdmin = (who: Learner) =>
+  service.requestDataErasure(
+    who.subject,
+    'school decision',
+    who.tenant,
+    {
+      actorUserId: who.admin,
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: [who.organization],
+      },
+    },
+    who.caseId,
+  );
+
+it('ADR-006 (database): a canonical grant at another school puts the person out of a school administrator reach', async () => {
+  await expect(
+    eraseAsSchoolAdmin(await approvedLearner()),
+  ).resolves.toMatchObject({ success: true });
+
+  const who = await approvedLearner();
+  await grantRole(who, await school(who.tenant));
+
+  await expect(eraseAsSchoolAdmin(who)).rejects.toMatchObject({ status: 404 });
+  await untouched(who);
+});
+
 /**
  * No second session fits this fixture, so the race is proven by the lock: a
  * trigger on the completion write, the erasure's last statement, records which

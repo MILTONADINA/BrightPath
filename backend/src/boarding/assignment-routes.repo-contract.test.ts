@@ -66,6 +66,7 @@ const items = [
   {
     item: 'J122',
     name: 'welfare',
+    ac: 'AS-BA',
     family: 'boarding.welfare_assignments' as const,
     path: 'boarding/schools/:school/welfare-assignments',
     target: assignment('WELFARE_READ'),
@@ -74,6 +75,7 @@ const items = [
   {
     item: 'J123',
     name: 'placement',
+    ac: 'AS-BA',
     family: 'boarding.placement_assignments' as const,
     path: 'boarding/schools/:school/placement-assignments',
     target: assignment('BOARDING_PLACE'),
@@ -82,6 +84,7 @@ const items = [
   {
     item: 'J164',
     name: 'staff',
+    ac: 'AS-HA',
     family: 'employment.assignments' as const,
     path: 'staff/schools/:school/hr-assignments',
     target: {
@@ -235,8 +238,8 @@ afterAll(async () => {
 });
 
 // Declared first: the route cases below use the nomination stored here.
-describe.each(items)('$item $name approver naming', ({ family }) => {
-  it('names a staff member of the school who holds only a role grant', async () => {
+describe.each(items)('$item $name approver naming', ({ family, ac }) => {
+  it(`${ac}-AC1: names a staff member of the school who holds only a role grant`, async () => {
     const from = new Date(Date.now() + 3000);
     const outcome = await new ApproverGrantsService(prisma)
       .issue(
@@ -289,7 +292,7 @@ describe.each(items)('$item $name assignment routes', (entry) => {
       })) as { organization_id: string }[]
     ).map((row) => row.organization_id);
 
-  it('refuses a person the school did not name, and writes nothing', async () => {
+  it(`${entry.ac}-AC2: refuses a person the school did not name, and writes nothing`, async () => {
     caller = unnamed;
     const refused = await decide(school);
     expect(refused.status).toBe(403);
@@ -303,26 +306,32 @@ describe.each(items)('$item $name assignment routes', (entry) => {
   // feature-06 cross-scope rule: a grant holder gets the answer a label holder
   // gets, the same as for a school that does not exist, never a 403 that says
   // the school is there.
-  it('refuses the named person at a sibling school they hold no grant at, and writes nothing', async () => {
+  it(`${entry.ac}-AC3: refuses the named person at a sibling school they hold no grant at, and writes nothing`, async () => {
     caller = named;
     // Control: a refusal of everybody would prove nothing about the sibling.
     expect((await read(school)).status).toBe(200);
     const unknown = ref(99);
-    for (const answer of [
-      await decide(sibling),
-      await read(sibling),
-      await decide(unknown),
-      await read(unknown),
-    ]) {
-      expect(answer.status).toBe(404);
-      expect(answer.body).toMatchObject({
+    for (const act of [decide, read]) {
+      const there = await act(sibling);
+      const nowhere = await act(unknown);
+      expect(there.status).toBe(404);
+      expect(there.body).toMatchObject({
         error: { code: 'NOT_FOUND', message: 'School not found' },
+      });
+      // The whole error body but the two per-request ids, so no extra field
+      // can tell the two schools apart.
+      const { error } = there.body as { error: Record<string, unknown> };
+      expect(nowhere.status).toBe(404);
+      expect((nowhere.body as { error: object }).error).toEqual({
+        ...error,
+        correlation_id: expect.any(String) as string,
+        request_id: expect.any(String) as string,
       });
     }
     await expect(stored()).resolves.toEqual([]);
   });
 
-  it('admits the stored nomination: decides and reads at its school', async () => {
+  it(`${entry.ac}-AC4: admits the stored nomination: decides and reads at its school`, async () => {
     caller = named;
     const issued = await decide(school);
     expect({ status: issued.status, body: issued.body }).toMatchObject({
@@ -336,7 +345,7 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     await expect(stored()).resolves.toEqual([school]);
   });
 
-  it('a revocation today brings forward an ending scheduled for next month', async () => {
+  it(`${entry.ac}-AC5: a revocation today brings forward an ending scheduled for next month`, async () => {
     caller = named;
     const before = await read(school);
     const [assignment] = (before.body as { data: { data: { id: string }[] } })
@@ -378,7 +387,7 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     expect((await revoke(nextMonth)).status).toBe(409);
   });
 
-  it('a revocation also cancels a replacement that is scheduled and has not started', async () => {
+  it(`${entry.ac}-AC6: a revocation also cancels a replacement that is scheduled and has not started`, async () => {
     caller = named;
     const day = (ahead: number) =>
       new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
@@ -462,7 +471,7 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     }
   });
 
-  it('an assignment can be ended after its person is offboarded', async () => {
+  it(`${entry.ac}-AC7: an assignment can be ended after its person is offboarded`, async () => {
     caller = named;
     const day = (ahead: number) =>
       new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
@@ -530,7 +539,7 @@ describe.each(items)('$item $name assignment routes', (entry) => {
   });
 
   // The stored decision is what a retry is compared with, field by field.
-  it('replays the same intent to the same decision, and refuses a changed one', async () => {
+  it(`${entry.ac}-AC8: replays the same intent to the same decision, and refuses a changed one`, async () => {
     caller = named;
     const send = (payload: Record<string, unknown>) =>
       request(app.getHttpServer())

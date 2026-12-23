@@ -169,6 +169,7 @@ export function grantStoreFake() {
       [['grant_id'], ['tenant_id', 'intent_id']],
     ),
     access_grant_events: table([], [['tenant_id', 'intent_id']]),
+    access_duty_conflicts: table([], []),
     platform_grant_revocations: table([], [['grant_id'], ['intent_id']]),
     control_plane_audit_facts: table([], []),
     audit_logs: table([], []),

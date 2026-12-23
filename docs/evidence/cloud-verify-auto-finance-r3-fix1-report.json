@@ -94,9 +94,9 @@
     },
     {
       "finding": "R4-AC1",
-      "result": "PASS",
+      "result": "FAIL",
       "command": "pnpm --filter backend exec jest src/finance/finance-subscription-catalog.service.spec.ts --maxWorkers=2",
-      "last_line": "Tests:       13 passed, 13 total | 3 of 3 mutants killed. max_students and max_staff are no longer emitted (optional fields; the price list has no column)."
+      "last_line": "Tests:       13 passed, 13 total | 3 of 3 mutants killed. Not met to the letter: price_annually was always a string and is now null for a plan with no definition; max_students and max_staff (optional) are no longer emitted. The builder declares this (needs_decision, design_choices: nothing is invented). Not a listed finding and not counted in the verdict."
     },
     {
       "finding": "R4-AC2",
@@ -119,8 +119,8 @@
     {
       "finding": "R4-AC5",
       "result": "FAIL",
-      "command": "git log a47856e0186099e363f3e5ffcbf7572a7b90e6e5 --oneline --grep=wave-e --grep=wire-wave",
-      "last_line": "no output: the portal job is not joined. OWED, which the next-round brief allows; not a listed finding and not counted in the verdict. No portal test exists or was run."
+      "command": "git log a47856e0186099e363f3e5ffcbf7572a7b90e6e5 --oneline --grep=wave-e --grep=wire-wave ; pnpm --filter @brightpath/portal exec vitest run src/tests/lib/api/financial-extended.test.ts src/tests/lib/api/platform-exact-money-contract.test.ts src/tests/hooks/useSubscriptionManagement.test.ts src/tests/pages/platform/SubscriptionPlansManager.test.tsx",
+      "last_line": "Tests  49 passed (49), but these are older mocked tests (the list and delete calls with placeholder ids); no portal file or test changed and none uses the new response shape. OWED, which the next-round brief allows: the message search found no join of the portal job. Not a listed finding and not counted in the verdict."
     },
     {
       "finding": "R4-AC6",
@@ -227,7 +227,7 @@
   "not_done": [
     "Docker and real PostgreSQL (scripts/run-r124-finance-postgres-regression.sh); PGlite is one connection, so no concurrency proof for the locks or the order-number race",
     "HTTP through the real guards, staging and hosted services",
-    "R4-AC5 portal test (owed: portal job not joined)",
+    "R4-AC5 portal test against the new ids and shape (owed: no join of the portal job found)",
     "Full backend suite, coverage gate and canonical backend verification",
     "semgrep ratchet (semgrep not installed, per the repair report; not retried)",
     "Release catalogue admission of the two governance controllers (owner item in the repair report; not re-checked)"

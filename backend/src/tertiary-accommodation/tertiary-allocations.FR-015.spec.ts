@@ -203,6 +203,7 @@ describe('FR-015 allocation (J104)', () => {
     });
 
     expect(page.meta).toMatchObject({ total: 2, limit: 1, hasMore: true });
+    expect(page.pagination).toBe('LIVE_KEYSET');
     expect(page.data[0]).not.toHaveProperty('payment_status');
     await expect(
       allocations.list({ ...actor, schools: [SIBLING] }, {}),

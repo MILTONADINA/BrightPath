@@ -228,6 +228,7 @@ describe('FR-014 hostel lifecycle (J088)', () => {
 
     expect(first.meta).toMatchObject({ total: 2, limit: 1, hasMore: true });
     expect(second.meta.hasMore).toBe(false);
+    expect(first.pagination).toBe('LIVE_KEYSET');
     expect(
       [...first.data, ...second.data].map((r) => r.room_number).sort(),
     ).toEqual(['101', '102']);

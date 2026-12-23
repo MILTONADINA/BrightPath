@@ -19,6 +19,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
   AccommodationPageQueryDto,
@@ -44,6 +45,7 @@ export class TertiaryHostelRoomsController {
 
   @Get(':hostelId/rooms')
   @RequiresAccommodationCapability('tertiary.hostel.view')
+  @ProjectResponseOnto(HostelRoomPageDto)
   @ApiOperation({ summary: 'List the rooms of a hostel (cursor, max 100)' })
   @ApiResponse({ status: 200, type: HostelRoomPageDto })
   list(
@@ -58,6 +60,7 @@ export class TertiaryHostelRoomsController {
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
   @RequiresAccommodationCapability('tertiary.hostel.manage')
+  @ProjectResponseOnto(HostelRoomViewDto)
   @ApiOperation({ summary: 'Add one room to an active hostel' })
   @ApiResponse({ status: 201, type: HostelRoomViewDto })
   @ApiResponse({ status: 409, description: 'Room number already used' })
@@ -73,6 +76,7 @@ export class TertiaryHostelRoomsController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresAccommodationCapability('tertiary.hostel.manage')
+  @ProjectResponseOnto(HostelRoomViewDto)
   @ApiOperation({ summary: 'Close a room with no live allocation' })
   @ApiResponse({ status: 200, type: HostelRoomViewDto })
   @ApiResponse({ status: 409, description: 'Live allocations exist' })
@@ -88,6 +92,7 @@ export class TertiaryHostelRoomsController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresAccommodationCapability('tertiary.hostel.manage')
+  @ProjectResponseOnto(HostelRoomViewDto)
   @ApiOperation({ summary: 'Reopen a closed room' })
   @ApiResponse({ status: 200, type: HostelRoomViewDto })
   reopen(

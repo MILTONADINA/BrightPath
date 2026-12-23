@@ -155,6 +155,7 @@ export class TertiaryAllocationsService {
         allocationView(row, row.hostel_rooms.hostel_id),
       ),
       meta: page.meta,
+      pagination: 'LIVE_KEYSET',
     };
   }
 }

@@ -19,6 +19,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
   AllocateBedDto,
@@ -50,6 +51,7 @@ export class TertiaryHostelAllocationsController {
 
   @Get()
   @RequiresAccommodationCapability('tertiary.hostel.view')
+  @ProjectResponseOnto(HostelAllocationPageDto)
   @ApiOperation({ summary: 'List allocations in scope (cursor, max 100)' })
   @ApiResponse({ status: 200, type: HostelAllocationPageDto })
   list(@Query() query: AllocationListQueryDto, @Req() req: RoleScopedRequest) {
@@ -60,6 +62,7 @@ export class TertiaryHostelAllocationsController {
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
   @RequiresAccommodationCapability('tertiary.hostel.allocate')
+  @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Allocate one bed for one semester' })
   @ApiResponse({ status: 201, type: HostelAllocationViewDto })
   @ApiResponse({ status: 404, description: 'Room or learner not in scope' })
@@ -75,6 +78,7 @@ export class TertiaryHostelAllocationsController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
   @RequiresAccommodationCapability('tertiary.hostel.residency')
+  @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Record an observed check-in' })
   @ApiResponse({ status: 200, type: HostelAllocationViewDto })
   @ApiResponse({ status: 409, description: 'Wrong state or bed occupied' })
@@ -90,6 +94,7 @@ export class TertiaryHostelAllocationsController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
   @RequiresAccommodationCapability('tertiary.hostel.residency')
+  @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Record an observed check-out (no money effect)' })
   @ApiResponse({ status: 200, type: HostelAllocationViewDto })
   @ApiResponse({ status: 409, description: 'Wrong state' })
@@ -105,6 +110,7 @@ export class TertiaryHostelAllocationsController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresAccommodationCapability('tertiary.hostel.allocate')
+  @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Cancel an allocation that was not checked in' })
   @ApiResponse({ status: 200, type: HostelAllocationViewDto })
   @ApiResponse({

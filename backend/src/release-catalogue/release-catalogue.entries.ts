@@ -490,8 +490,8 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
 
 /**
  * Tertiary accommodation (feature 06 FR-014 to FR-018; J088, J104, O81). The
- * register has no row of its own for it: the hostel and allocation bindings
- * sit under the boarding-place row and the charge under the invoice-issue row.
+ * register has no row of its own for it, so every binding sits under the
+ * boarding-place row, which is not a first-release requirement.
  */
 interface TertiaryAccommodationSpec {
   id: string;
@@ -507,17 +507,14 @@ function tertiaryAccommodationEntry(
   charge = false,
 ): CatalogueEntry {
   const intent = spec.effect !== 'NONE';
-  const requirement = charge ? 'BP-INVOICE-ISSUE-001' : 'BP-BOARDING-PLACE-001';
   return {
     catalogue_operation_id: spec.id,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: spec.binding,
     client_versions: [],
-    requirement_id: requirement,
-    acceptance_ids: charge
-      ? FINANCE_ACCEPTANCE_BY_REQUIREMENT[requirement]
-      : ['BP-BOARDING-PLACE-AC-001'],
+    requirement_id: 'BP-BOARDING-PLACE-001',
+    acceptance_ids: ['BP-BOARDING-PLACE-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: charge ? ['tertiary.hostel_allocation.create'] : [],

@@ -6,6 +6,7 @@ import {
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
+  type Type,
   ValidationPipe,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -18,6 +19,10 @@ import {
   familyControllersInBuild,
 } from '../common/department-family-release.helper';
 import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
+import {
+  declaredResponseKeys,
+  RESPONSE_DTO_KEY,
+} from '../common/validation/response-projection';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -319,8 +324,43 @@ describe('FR-018 release (J088, J104)', () => {
 
     expect(listed.map((e) => e.binding).sort()).toEqual(expected.sort());
     for (const entry of listed) {
+      expect(entry.requirement_id).toBe('BP-BOARDING-PLACE-001');
       expect(entry.gates).toContain('manifest-admission');
       expect(entry.boot_rule).toBeUndefined();
+    }
+  });
+
+  it('projects every response onto a DTO with no money or private column', () => {
+    const handlers = TERTIARY_ACCOMMODATION_CONTROLLERS.flatMap(
+      (controller) => {
+        const prototype = controller.prototype as object;
+        return Object.getOwnPropertyNames(prototype)
+          .filter((name) => name !== 'constructor')
+          .map((name) => ({
+            name: `${controller.name}.${name}`,
+            handler: Object.getOwnPropertyDescriptor(prototype, name)
+              ?.value as object,
+          }));
+      },
+    );
+    const declared = handlers.map(({ name, handler }) => {
+      const dto = Reflect.getMetadata(RESPONSE_DTO_KEY, handler) as
+        Type<unknown> | undefined;
+      return { name, keys: dto ? declaredResponseKeys(dto) : [] };
+    });
+
+    expect(handlers).toHaveLength(14);
+    expect(declared.filter((d) => d.keys.length === 0)).toEqual([]);
+    for (const { keys } of declared) {
+      for (const column of [
+        'special_requirements',
+        'payment_status',
+        'amount_due',
+        'amount_paid',
+        'fee_per_semester',
+      ]) {
+        expect(keys).not.toContain(column);
+      }
     }
   });
 });

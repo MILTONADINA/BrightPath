@@ -17,6 +17,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
   FinanceCollectionCapabilityGuard,
@@ -42,6 +43,7 @@ export class TertiaryAccommodationChargeController {
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresFinanceCollectionCapability('finance.invoice.issue')
+  @ProjectResponseOnto(AccommodationChargeViewDto)
   @ApiOperation({
     summary: 'Issue the accommodation invoice of one allocation in the ledger',
   })

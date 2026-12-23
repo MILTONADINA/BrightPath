@@ -18,6 +18,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
   AmendHostelDto,
@@ -42,6 +43,7 @@ export class TertiaryHostelsController {
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresAccommodationCapability('tertiary.hostel.manage')
+  @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Create one hostel of a school' })
   @ApiResponse({ status: 201, type: HostelViewDto })
   @ApiResponse({ status: 404, description: 'School not in scope' })
@@ -53,6 +55,7 @@ export class TertiaryHostelsController {
   @Patch(':hostelId')
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresAccommodationCapability('tertiary.hostel.manage')
+  @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Amend a hostel' })
   @ApiResponse({ status: 200, type: HostelViewDto })
   @ApiResponse({ status: 404, description: 'Hostel not found in scope' })
@@ -68,6 +71,7 @@ export class TertiaryHostelsController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresAccommodationCapability('tertiary.hostel.manage')
+  @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Retire a hostel with no live allocation' })
   @ApiResponse({ status: 200, type: HostelViewDto })
   @ApiResponse({ status: 409, description: 'Live allocations exist' })
@@ -82,6 +86,7 @@ export class TertiaryHostelsController {
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @RequiresAccommodationCapability('tertiary.hostel.manage')
+  @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Reopen a retired hostel' })
   @ApiResponse({ status: 200, type: HostelViewDto })
   reopen(

@@ -127,7 +127,11 @@ export class TertiaryHostelRoomsService {
       this.prisma.hostel_rooms.count({ where }),
     ]);
     const page = toCursorPage(rows, limit, total);
-    return { data: page.data.map(roomView), meta: page.meta };
+    return {
+      data: page.data.map(roomView),
+      meta: page.meta,
+      pagination: 'LIVE_KEYSET',
+    };
   }
 
   private setAvailable(

@@ -34,6 +34,7 @@ export class PageMetaDto {
 export class HostelRoomPageDto {
   @ApiProperty({ type: [HostelRoomViewDto] }) data!: HostelRoomViewDto[];
   @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 /** No money and no `special_requirements` (feature 06 FR-016, FR-018). */
@@ -55,6 +56,7 @@ export class HostelAllocationPageDto {
   @ApiProperty({ type: [HostelAllocationViewDto] })
   data!: HostelAllocationViewDto[];
   @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 export class AccommodationChargeViewDto {

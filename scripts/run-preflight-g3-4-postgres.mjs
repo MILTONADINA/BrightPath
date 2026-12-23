@@ -169,7 +169,9 @@ async function main() {
   // Measured coverage count: 316 (docs/evidence/b85-four-reds/measure.mjs).
   // f72f82cb42's own-session and journey-signal bindings reach eight existing
   // tables beyond 86ec3c0dc9's measured 308; no ACL/RLS assertion changes.
-  assert.equal(census.tables.length, 318);
+  // 319 = 318 + access_write_fences, counted by the closure since train 10 (dev b1381a0371; not at
+  // c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner confirms before main.
+  assert.equal(census.tables.length, 319);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

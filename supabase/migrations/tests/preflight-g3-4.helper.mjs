@@ -362,7 +362,9 @@ export async function domainProof(t, domain) {
     // docs/evidence/b85-four-reds/measure.mjs. Relative to 2259dfdf57's 307,
     // 86ec3c0dc9 reaches stock_reservations and f72f82cb42's own-session and
     // journey-signal bindings reach eight existing tables; see measure.log.
-    assert.equal(census.tables.length, 318);
+    // 319 = 318 + access_write_fences, counted by the closure since train 10 (dev b1381a0371; not at
+    // c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner confirms before main.
+    assert.equal(census.tables.length, 319);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

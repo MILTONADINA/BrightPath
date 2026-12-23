@@ -564,6 +564,22 @@ describe('AC8 one status per identity: no reach into another tenant', () => {
     ).rejects.toMatchObject(FORBIDDEN_EDGE);
     untouched(w, before);
   });
+
+  it('judges a school actor on the grants in this tenant only', async () => {
+    const data = baseWorld();
+    data.user_roles = data.user_roles.filter((r) => r.user_id !== ACTOR);
+    data.user_roles.push(
+      role(ACTOR, 'admin', S1),
+      role(SUBJECT, 'teacher', null, T2),
+    );
+    await expect(
+      service(statusWorld(data), EVERY_EDGE).applyStatusTransition(
+        request(),
+        SUBJECT,
+        body('suspended'),
+      ),
+    ).rejects.toMatchObject(FORBIDDEN_EDGE);
+  });
 });
 
 describe('AC9 the final tenant owner keeps access', () => {
@@ -616,6 +632,19 @@ describe('AC9 the final tenant owner keeps access', () => {
 });
 
 describe('AC5 a retry identity is scoped to its tenant', () => {
+  it('does not replay to an actor who lost their authority', async () => {
+    const w = statusWorld();
+    const apply = () =>
+      service(w, EVERY_EDGE).applyStatusTransition(
+        request(),
+        SUBJECT,
+        body('suspended'),
+      );
+    await apply();
+    w.data.user_roles = w.data.user_roles.filter((r) => r.user_id !== ACTOR);
+    await expect(apply()).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it("does not answer from another tenant's record of the same intent id", async () => {
     const w = statusWorld();
     w.data.audit_logs.push({

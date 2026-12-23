@@ -1,0 +1,120 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The non-generated diff 1f8c47a031...315695d5b2 as permission code. It is not a claim that the item is finished under the six-point bar: see six_points.",
+  "head": "315695d5b2acfcb6ae12ad4d8a03d1c24ffce8de",
+  "base": "1f8c47a031d7faa7d40c8a31c6cfbb21013d7c0c",
+  "piece": "backend/src/locale-policy capability guard and source, backend/src/auth/role-grants/school-capability-schools.helper.ts, features/feature-24 LG-1 to LG-5",
+  "spec_tests": {
+    "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.route.spec.ts --maxWorkers=2",
+    "last_lines": ["Test Suites: 1 passed, 1 total", "Tests:       74 passed, 74 total"]
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8325 backend files, 1713 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "criteria": [
+    {
+      "n": 1,
+      "question": "Does each release entry cite the requirement whose capability admits the route?",
+      "holds": "YES, all seven",
+      "evidence": [
+        "POST level-structures: release-catalogue.entries.ts:3844, requirement 3846 BP-ACADEMIC-LEVEL-001; guard ROLE_HELD locale-policy-capability.guard.ts:31",
+        "POST level-structures/:id/supersede: entries 3883, 3885 BP-ACADEMIC-LEVEL-001; guard:32",
+        "GET level-structures/in-force: entries 3549, 3551 BP-ACADEMIC-LEVEL-001; guard:33 (handler inForce only)",
+        "POST subject-versions: entries 3923, 3925 BP-ACADEMIC-SUBJECT-001; guard:34",
+        "POST subject-versions/:id/supersede: entries 3962, 3964 BP-ACADEMIC-SUBJECT-001; guard:35",
+        "POST subject-versions/:id/archive: entries 4002, 4004 BP-ACADEMIC-SUBJECT-001; guard:36",
+        "GET subject-versions/in-force: entries 3587, 3589 BP-ACADEMIC-SUBJECT-001; guard:37 (handler inForce only)",
+        "Both ids are on school_administrator: first-school-role.catalogue.ts:205-206"
+      ]
+    },
+    {
+      "n": 2,
+      "question": "Is the school the PATH's school and the tenant the SESSION's, never a body value?",
+      "holds": "Tenant: YES. School: not as worded (no route has a school in its path), but bounded by the grant-derived set on all seven",
+      "evidence": [
+        "Tenant from the session: locale-policy-capability.guard.ts:62 requireTenantId(req.user.tenant_id); actor guard:64 requestGrantPrincipalId",
+        "School is the body organization_id on the two creates (locale-policy-level-structure.service.ts:53, locale-policy-subject.service.ts:54) and the query organization_id on the other five (controllers; service lines level 91 and 154, subject 89, 122 and 190)",
+        "Either value must be in req.organizationScope, set only from grants (guard:88), else uniform 404 (assertSchoolInScope, locale-policy-request.ts)",
+        "Path record ids are read with tenant and school predicates: locale-policy-level-structure-effects.helper.ts supersedeStructureEffect; locale-policy-subject.helper.ts findSubjectVersion and closeActiveVersion",
+        "The release entries' own resource_scope text names body organization_id (creates) and query organization_id (supersede, archive)",
+        "Route spec: the sibling case sends the sibling school in the body on both creates and in the query elsewhere, answer 404 with no record touched"
+      ]
+    },
+    {
+      "n": 3,
+      "question": "Refused: sibling school, other tenant, ended or revoked role grant, teacher, label-only person, impersonated session?",
+      "holds": "YES, all six on all seven routes (route spec, 404 for the sibling and 403 for the rest, nothing touched)",
+      "evidence": [
+        "Read predicates: school-capability-grants.helper.ts:110 tenant, :113 role, :115-116 window, :125-127 revocation facts, :49 active unarchived leaf school of the tenant",
+        "Impersonation refused before any grant read: common/request-identity.ts:36, called at guard:64",
+        "Label-only: the double stores a user_roles admin row; the source reads only access_grants"
+      ]
+    },
+    {
+      "n": 4,
+      "question": "Did a refused route open to a role that should not have it (finance or teacher)?",
+      "holds": "NO route did",
+      "evidence": [
+        "Route spec refuses teacher and finance_approver on all seven",
+        "finance_preparer is not in the spec; from code, only school_administrator holds BP-ACADEMIC-LEVEL-001 and BP-ACADEMIC-SUBJECT-001 (first-school-role.catalogue.ts:205-206; rolesHolding), so it is refused",
+        "Every other act goes to schoolsHolding, which answers [] while SCHOOL_CAPABILITIES is empty (school-capability.catalogue.ts)"
+      ]
+    },
+    {
+      "n": 5,
+      "question": "Are the four list and by-id reads and the four privacy rows untouched and still refused?",
+      "holds": "YES",
+      "evidence": [
+        "The four reads: route spec refuses the administrator's role grant with 403. The guard is role-held for reads only when the handler is inForce (guard:33, :37, :68)",
+        "Privacy read, erasure approve and erasure execute use the capability guard: no role holds their ids and the named catalogue is empty, so 403",
+        "PRIVACY_RIGHTS_CASE_OPEN is not behind the capability guard. All four privacy rows: locale-policy-rights.controller.ts and its route-merge helper are not in the diff, and admission refuses them (admitted false; BP-RIGHTS-INTAKE-001 and BP-RIGHTS-ERASE-001 have PENDING cells)",
+        "The privacy rows were judged by reading, not by a test run"
+      ]
+    }
+  ],
+  "six_points": [
+    {
+      "item": "Level structure create and supersede (J049)",
+      "1_real_route": "HOLDS over HTTP with the real controllers, guard, source and service. Release admission and identity are stand-ins, and $transaction is mocked, so the write effect does not run",
+      "2_stored_holder_real_wiring": "HOLDS for the capability binding (real guard and source over stored grant rows in an in-memory Prisma double)",
+      "3_me_capabilities_id": "NOT CHECKED. The nav asks for BP-ACADEMIC-LEVEL-001 (navOperationBindings.ts:116); what GET /me/capabilities emits was not checked",
+      "4_designed_chain": "HOLDS by reading: the role grant is written by the role-grant issue route (role-grant-issue.helper.ts), platform operator grants school_administrator (first-school-role.catalogue.ts:308). The spec seeds the row",
+      "5_way_in": "NOT CHECKED; the diff adds no screen or entry",
+      "6_record_producible": "DOES NOT HOLD through the portal: see follow_ups F1"
+    },
+    {
+      "item": "Subject create, supersede and archive (J050)",
+      "1_real_route": "HOLDS, with the same stand-ins",
+      "2_stored_holder_real_wiring": "HOLDS for the capability binding. The routes are refused by admission in every runtime (BP-ACADEMIC-SUBJECT-001 has PENDING cells 5 and 6)",
+      "3_me_capabilities_id": "NOT CHECKED (nav asks for BP-ACADEMIC-SUBJECT-001, navOperationBindings.ts:117)",
+      "4_designed_chain": "HOLDS by reading, as above",
+      "5_way_in": "NOT CHECKED; no screen or entry in the diff",
+      "6_record_producible": "DOES NOT HOLD through the portal: see follow_ups F1"
+    },
+    {
+      "item": "The two in-force reads",
+      "1_real_route": "HOLDS, with the same stand-ins",
+      "2_stored_holder_real_wiring": "HOLDS for the capability binding (subject read: closed by admission as above)",
+      "3_me_capabilities_id": "NOT CHECKED",
+      "4_designed_chain": "HOLDS by reading",
+      "5_way_in": "NOT CHECKED; no screen or entry in the diff",
+      "6_record_producible": "The read answers without a record; a version to show needs the create, so see F1"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "F1 (six-point 6): in the portal the holder still cannot create or change a record. Both create bodies need schema_variant_id, which the screens read from GET /settings/locale-policy (LOCALE_POLICY_READ, no holder, 403). The create forms also render only after the list read succeeds (LevelStructuresPage.tsx:184, SubjectVersionsPage.tsx:236), and that list is still 403; the level supersede action takes its row from the same list (LevelStructuresPage.tsx current). The item needs a spec and release-entry decision for those reads before it is finished.",
+    "F2: LG-4 says a grant needing a second factor admits only with that factor proven, and the guard comment says such a grant answers step-up. On the role-held path neither is true: schoolCapabilityGrants reads neither mfa_condition nor purposes. Not reachable today, because the only SCHOOL role-grant writer stores mfa_condition NONE and empty purposes (role-grant-issue.helper.ts:131-134). Fix the wording, or filter on both columns on this path.",
+    "F3: criterion 4 and 5 results for the named-grant path hold while SCHOOL_CAPABILITIES is empty. When the reader's owner fills it, a named grant of academic.level.read, academic.subject.read or a privacy id will pass this guard (admission still applies). Re-verify at that change.",
+    "F4: the route spec sends bodies the production validation pipe would reject (no schema_variant_id on level create and supersede and on subject create; no curriculum_version on subject create), and installs no pipe (app-setup.ts:155 does). The authorization answer is unaffected, but 'ok' is not proof a real request succeeds.",
+    "F5: the brief's criterion 2 wording (path school, never a body value) does not match the two creates, which take body organization_id by design and are bounded by the grant set."
+  ],
+  "design_choices": [],
+  "owner_questions": [],
+  "not_done": [
+    "Only the route spec was run. The piece's other spec changes (G3.3 school rows, FR-001, G2-6, locale-policy-capability.service.spec.ts) were read, not run; the G3.3 impersonation expectation moved from admit to 403, which is stricter",
+    "No type check: a verifier changes no product code (the builder reports tsc exit 0, not re-run here)",
+    "GET /me/capabilities output and the portal menu entries were not checked"
+  ]
+}

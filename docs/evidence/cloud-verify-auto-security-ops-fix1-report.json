@@ -1,0 +1,296 @@
+{
+ "verdict": "FIX",
+ "head": "c083abc60653c4aac5788a4418e920826e1ff4ed",
+ "summary": "F1-F13 are fixed and each fails a test when its repair is removed; the regression run passes; no new blocking finding. F14, F15 and F16 of the listed report are not fixed (all low; the repair brief omitted them).",
+ "criteria": [
+  {
+   "finding": "F1",
+   "result": "PASS",
+   "command": "reader ignores the stored path; draft path exactness off; draft exactness refusal off [F1a, F1b, F1c]: jest src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts --maxWorkers=2",
+   "last_line": "F1a removed: killed (Tests: 3 failed, 32 passed, 35 total) ; F1b removed: killed (Tests: 3 failed, 32 passed, 35 total) ; F1c removed: killed (Tests: 20 failed, 15 passed, 35 total)",
+   "note": "At head, unmutated: redirect-allowlist-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 35 passed, 35 total. Probe tools/probe_f1.ts: /reset-password admits itself and below only; /reset-password-evil, /reset and encoded traversal are refused."
+  },
+  {
+   "finding": "F2",
+   "result": "PASS",
+   "command": "reader takes the latest policy again; pinned version ignored; unpinned date bound off [F2a, F2d, F2c]: jest src/security-ops/security-incident-evidence.service.spec.ts src/security-ops/security-incident-evidence.service.cov.spec.ts --maxWorkers=2",
+   "last_line": "F2a removed: killed (Tests: 3 failed, 10 passed, 13 total) ; F2d removed: killed (Tests: 2 failed, 11 passed, 13 total) ; F2c removed: killed (Tests: 1 failed, 12 passed, 13 total)",
+   "note": "At head, unmutated: security-incident-evidence.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 7 passed, 7 total."
+  },
+  {
+   "finding": "F3",
+   "result": "PASS",
+   "command": "each of the three retention requireReader calls removed, one at a time [Q14, Q15, Q16]: jest src/security-ops/security-retention-policies.service.spec.ts --maxWorkers=2",
+   "last_line": "Q14 removed: killed (Tests: 2 failed, 16 passed, 18 total) ; Q15 removed: killed (Tests: 1 failed, 17 passed, 18 total) ; Q16 removed: killed (Tests: 1 failed, 17 passed, 18 total)",
+   "note": "At head, unmutated: security-retention-policies.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 18 passed, 18 total."
+  },
+  {
+   "finding": "F4",
+   "result": "PASS",
+   "command": "the second admitsNoMore direction removed [F4]: jest src/common/session-custody/security-profile-lifecycle.service.spec.ts --maxWorkers=2",
+   "last_line": "F4 removed: killed (Tests: 4 failed, 25 passed, 29 total)",
+   "note": "At head, unmutated: security-profile-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 29 passed, 29 total. The three expectations that moved from published to refused are narrowings, so each follows from F4 and tightens."
+  },
+  {
+   "finding": "F5",
+   "result": "PASS",
+   "command": "range lower bound not compared (M33c) [M33c]: jest src/common/session-custody/security-profile-lifecycle.service.spec.ts --maxWorkers=2",
+   "last_line": "M33c removed: killed (Tests: 2 failed, 27 passed, 29 total)",
+   "note": "At head, unmutated: security-profile-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 29 passed, 29 total."
+  },
+  {
+   "finding": "F6",
+   "result": "PASS",
+   "command": "unreadable binding ignored; half-configured binding ignored [F6a, F6b]: jest src/common/session-custody/security-profile-lifecycle.service.spec.ts --maxWorkers=2",
+   "last_line": "F6a removed: killed (Tests: 3 failed, 26 passed, 29 total) ; F6b removed: killed (Tests: 1 failed, 28 passed, 29 total)",
+   "note": "At head, unmutated: security-profile-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 29 passed, 29 total."
+  },
+  {
+   "finding": "F7",
+   "result": "PASS",
+   "command": "each of the five === true port checks turned back into truthiness, one at a time [F7a, F7b, F7c, F7d, F7e]: jest src/common/security-content/governed-record.helper.spec.ts src/security-ops/security-entry-procedures.service.spec.ts src/security-ops/security-retention-policies.service.spec.ts --maxWorkers=2 ; jest src/common/security-content/governed-record.helper.spec.ts src/common/session-custody/security-profile-lifecycle.service.spec.ts src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts --maxWorkers=2 ; jest src/common/security-content/governed-record.helper.spec.ts src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts --maxWorkers=2 ; jest src/common/security-content/governed-record.helper.spec.ts src/common/session-custody/security-profile-lifecycle.service.spec.ts --maxWorkers=2",
+   "last_line": "F7a removed: killed (Tests: 4 failed, 38 passed, 42 total) ; F7b removed: killed (Tests: 2 failed, 73 passed, 75 total) ; F7c removed: killed (Tests: 1 failed, 41 passed, 42 total) ; F7d removed: killed (Tests: 1 failed, 45 passed, 46 total) ; F7e removed: killed (Tests: 1 failed, 39 passed, 40 total)",
+   "note": "At head, unmutated: governed-record.helper.spec.ts: Test Suites: 1 passed, 1 total | Tests: 11 passed, 11 total; redirect-allowlist-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 35 passed, 35 total; security-profile-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 29 passed, 29 total; security-retention-policies.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 18 passed, 18 total."
+  },
+  {
+   "finding": "F8",
+   "result": "PASS",
+   "command": "two-person CHECK true (S01-S03); composite draft foreign key reduced to draft_id (S09-S11) [S01, S02, S03, S09, S10, S11]: jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "S01 removed: killed (Tests: 2 failed, 42 passed, 44 total) ; S02 removed: killed (Tests: 1 failed, 43 passed, 44 total) ; S03 removed: killed (Tests: 1 failed, 43 passed, 44 total) ; S09 removed: killed (Tests: 2 failed, 42 passed, 44 total) ; S10 removed: killed (Tests: 1 failed, 43 passed, 44 total) ; S11 removed: killed (Tests: 1 failed, 43 passed, 44 total)",
+   "note": "At head, unmutated: security-governance-persistence.repo-contract.test.ts: Test Suites: 1 passed, 1 total | Tests: 44 passed, 44 total."
+  },
+  {
+   "finding": "F9",
+   "result": "PASS",
+   "command": "the six predicates the finding names, plus the two publication and draft intent lookups beside them [Q01, Q02, Q09, Q10, M39b, M39d, M39, M39c]: jest src/security-ops/security-entry-procedures.service.spec.ts --maxWorkers=2 ; jest src/security-ops/security-retention-policies.service.spec.ts --maxWorkers=2",
+   "last_line": "Q01 removed: killed (Tests: 1 failed, 12 passed, 13 total) ; Q02 removed: killed (Tests: 1 failed, 12 passed, 13 total) ; Q09 removed: killed (Tests: 1 failed, 17 passed, 18 total) ; Q10 removed: killed (Tests: 1 failed, 17 passed, 18 total) ; M39b removed: killed (Tests: 1 failed, 17 passed, 18 total) ; M39d removed: killed (Tests: 1 failed, 17 passed, 18 total) ; M39 removed: killed (Tests: 1 failed, 12 passed, 13 total) ; M39c removed: killed (Tests: 1 failed, 12 passed, 13 total)",
+   "note": "At head, unmutated: security-entry-procedures.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 13 passed, 13 total; security-retention-policies.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 18 passed, 18 total."
+  },
+  {
+   "finding": "F10",
+   "result": "PASS",
+   "command": "any nested delete allowed again; tenantless tables allowed; school-row check dropped [F10a, F10b, F10c]: jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "F10a removed: killed (Tests: 12 failed, 32 passed, 44 total) ; F10b removed: killed (Tests: 4 failed, 40 passed, 44 total) ; F10c removed: killed (Tests: 2 failed, 42 passed, 44 total)",
+   "note": "At head, unmutated: security-governance-persistence.repo-contract.test.ts: Test Suites: 1 passed, 1 total | Tests: 44 passed, 44 total."
+  },
+  {
+   "finding": "F11",
+   "result": "PASS",
+   "command": "each surface or profile predicate of lists, cursors and latest version removed (Q26-Q34) [Q26, Q27, Q28, Q29, Q30, Q31, Q32, Q33, Q34]: jest src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts --maxWorkers=2 ; jest src/common/session-custody/security-profile-lifecycle.service.spec.ts --maxWorkers=2",
+   "last_line": "Q26 removed: killed (Tests: 1 failed, 34 passed, 35 total) ; Q27 removed: killed (Tests: 1 failed, 34 passed, 35 total) ; Q28 removed: killed (Tests: 1 failed, 34 passed, 35 total) ; Q29 removed: killed (Tests: 1 failed, 34 passed, 35 total) ; Q30 removed: killed (Tests: 1 failed, 28 passed, 29 total) ; Q31 removed: killed (Tests: 1 failed, 28 passed, 29 total) ; Q32 removed: killed (Tests: 1 failed, 28 passed, 29 total) ; Q33 removed: killed (Tests: 1 failed, 28 passed, 29 total) ; Q34 removed: killed (Tests: 1 failed, 34 passed, 35 total)",
+   "note": "At head, unmutated: redirect-allowlist-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 35 passed, 35 total; security-profile-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 29 passed, 29 total."
+  },
+  {
+   "finding": "F12",
+   "result": "PASS",
+   "command": "reader re-check removed (R06); strict-origin CHECK off; path CHECK off [R06, F12db-origin, F12db-path]: jest src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts --maxWorkers=2 ; jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "R06 removed: killed (Tests: 2 failed, 33 passed, 35 total) ; F12db-origin removed: killed (Tests: 1 failed, 43 passed, 44 total) ; F12db-path removed: killed (Tests: 1 failed, 43 passed, 44 total)",
+   "note": "At head, unmutated: redirect-allowlist-lifecycle.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 35 passed, 35 total; security-governance-persistence.repo-contract.test.ts: Test Suites: 1 passed, 1 total | Tests: 44 passed, 44 total."
+  },
+  {
+   "finding": "F13",
+   "result": "PASS",
+   "command": "the taken-intent refusal removed in each publisher [F13entry, F13ret]: jest src/security-ops/security-entry-procedures.service.spec.ts --maxWorkers=2 ; jest src/security-ops/security-retention-policies.service.spec.ts --maxWorkers=2",
+   "last_line": "F13entry removed: killed (Tests: 1 failed, 12 passed, 13 total) ; F13ret removed: killed (Tests: 1 failed, 17 passed, 18 total)",
+   "note": "At head, unmutated: security-entry-procedures.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 13 passed, 13 total; security-retention-policies.service.spec.ts: Test Suites: 1 passed, 1 total | Tests: 18 passed, 18 total. The new lookup is by tenant and intent id, selects id only and can only raise a refusal; it never replays another school's row."
+  },
+  {
+   "finding": "F14",
+   "result": "FAIL",
+   "command": "PROBE test added for one run to security-governance-persistence.repo-contract.test.ts (then restored): direct INSERT, no draft and no publication, into security_entry_procedures, security_retention_policies and security_profile_versions; jest -c jest.repo-contract.config.js <that file> -t \"PROBE F14\"",
+   "last_line": "F14-ANSWERS [\"accepted\",\"accepted\",\"accepted\"] ; Tests: 44 skipped, 1 passed, 45 total",
+   "note": "Not in the repair brief. The three new migrations add no publication requirement and the readers still read the tables alone."
+  },
+  {
+   "finding": "F15",
+   "result": "FAIL",
+   "command": "the guards the finding names, removed one at a time at head, against the piece specs [M22, M23, P03, T02, T08, T14, T20]: jest src/common/session-custody/security-profile-lifecycle.service.spec.ts src/common/session-custody/security-profile-lifecycle.http.spec.ts src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts src/common/security-content/governed-record.helper.spec.ts src/security-ops/security-entry-procedures.service.spec.ts src/security-ops/security-retention-policies.service.spec.ts src/security-ops/security-governance.http.spec.ts --maxWorkers=2 ; jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "M22 removed: SURVIVED (Tests: 153 passed, 153 total) ; M23 removed: SURVIVED (Tests: 153 passed, 153 total) ; P03 removed: SURVIVED (Tests: 153 passed, 153 total) ; T02 removed: SURVIVED (Tests: 44 passed, 44 total) ; T08 removed: SURVIVED (Tests: 44 passed, 44 total) ; T14 removed: SURVIVED (Tests: 44 passed, 44 total) ; T20 removed: SURVIVED (Tests: 44 passed, 44 total)",
+   "note": "Not in the repair brief. All seven still survive, so none has a failing test of its own."
+  },
+  {
+   "finding": "F16",
+   "result": "FAIL",
+   "command": "grep -n \"as never\" on the five spec and helper files the finding names",
+   "last_line": "6 casts remain: redirect-allowlist-lifecycle.service.spec.ts:263, security-profile-lifecycle.service.spec.ts:444, security-entry-procedures.service.spec.ts:303, security-retention-policies.service.spec.ts:51 and :329, governed-fake-db.spec-helper.ts:104",
+   "note": "Not in the repair brief. The repair added none."
+  }
+ ],
+ "findings": [
+  {
+   "kind": "not-fixed",
+   "file": "backend/src/security-ops/security-incident-evidence.helper.ts",
+   "line": 81,
+   "severity": "low",
+   "what": "F14: security_entry_procedures, security_retention_policies and security_profile_versions still accept a row with no publication (probe: all three accepted), and their readers take it (security-visitor-entries.helper.ts:46, this line, security-profile-version.service.ts:38). Needs service-role DML; no product writer other than publication was added. The builder was never asked to fix it."
+  },
+  {
+   "kind": "not-fixed",
+   "file": "backend/src/common/session-custody/security-profile-publish.helper.ts",
+   "line": 148,
+   "severity": "low",
+   "what": "F15: no test fails when the profile stale check (this line), the redirect stale check (redirect-allowlist-publish.helper.ts:70), the page cap (governed-record.helper.ts:169) or any of the four draft-table no_truncate triggers is removed. The builder was never asked to fix it."
+  },
+  {
+   "kind": "not-fixed",
+   "file": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts",
+   "line": 263,
+   "severity": "low",
+   "what": "F16: the six \"as never\" casts in specs and the spec helper remain (test code only). The builder was never asked to fix it."
+  }
+ ],
+ "follow_ups": [
+  {
+   "file": "backend/src/security-ops/security-incident-evidence.service.ts",
+   "line": 78,
+   "severity": "low",
+   "what": "No test fails when record() stops writing retention_policy_version (mutant F2b survived): the date fallback gives the same answer in every tested case."
+  },
+  {
+   "file": "backend/src/security-ops/security-incident-evidence.helper.ts",
+   "line": 106,
+   "severity": "low",
+   "what": "No test fails when the tenant_id predicate of retentionPolicyOfIncident is removed (mutant F2e survived). The code is correct and organization_id still scopes the read."
+  },
+  {
+   "file": "backend/src/security-ops/security-incident-evidence.helper.ts",
+   "line": 112,
+   "severity": "low",
+   "what": "From reading, not run: an incident with a class, no pinned version and only policies created after it gets policy null, and graph-security-operations-policy-helper.ts:484 then never expires it; before the repair the newest policy applied. No product path was found that makes such a row."
+  },
+  {
+   "file": "backend/src/common/security-content/redirect-allowlist-entries.helper.ts",
+   "line": 46,
+   "severity": "low",
+   "what": "No test fails when drafts are de-duplicated by origin alone (mutant F1d survived), which would silently drop a second path of one origin. The code is correct (probe: both paths kept)."
+  },
+  {
+   "file": "docs/evidence/cloud-security-ops-fix1-report.json",
+   "line": 0,
+   "severity": "info",
+   "what": "Process: the repair brief covers F1-F13, the findings of the first commit of the verifier report (0b38c367). The completed report (1ff273b4, then c6c83331) holds F1-F16, so F14-F16 never reached a builder. The supervisor may choose to defer them; this verdict counts them because the verify brief names that report file as the listed findings."
+  }
+ ],
+ "regression": [
+  {
+   "command": "pnpm --filter backend exec jest src/common/security-content/governed-record.helper.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 11 passed, 11 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 18 passed, 18 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 35 passed, 35 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/security-content/fr-008-redirect-allowlist.service.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 3 passed, 3 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/security-content/fr-008-redirect-allowlist.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 23 passed, 23 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/session-custody/security-profile-lifecycle.http.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 12 passed, 12 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/session-custody/security-profile-lifecycle.service.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 29 passed, 29 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/session-custody/security-profile.helper.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 15 passed, 15 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/common/session-custody/security-profile.cov.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 3 passed, 3 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/security-ops/security-entry-procedures.service.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 13 passed, 13 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/security-ops/security-retention-policies.service.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 18 passed, 18 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/security-ops/security-governance.http.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 17 passed, 17 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/security-ops/security-governance-projection.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 8 passed, 8 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/security-ops/security-incident-evidence.service.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 7 passed, 7 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/security-ops/security-incident-evidence.service.cov.spec.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 6 passed, 6 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 1 passed, 1 total | Tests: 44 passed, 44 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/security-ops src/common/session-custody src/common/security-content src/security --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 170 passed, 170 total | Tests: 1757 passed, 1757 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest src/onboarding src/auth/signup-intents src/communication/email/system-email src/queues src/release-catalogue release-operation-disabled src/common/validation separation-of-duty app.module src/common/errors --maxWorkers=2",
+   "exit": 0,
+   "last": "Test Suites: 222 passed, 222 total | Tests: 2267 passed, 2267 total"
+  },
+  {
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=2",
+   "exit": 1,
+   "last": "Test Suites: 1 failed, 89 passed, 90 total | Tests: 1 failed, 559 passed, 560 total (boot-baseline-v2 \"owner show produces exact baseline...\" ; the same test fails on base 6224309197 in a throwaway worktree: 1 failed, 31 passed, 32 total)"
+  },
+  {
+   "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm exec tsc --noEmit --incremental false (backend)",
+   "exit": 0,
+   "last": "exit 0"
+  },
+  {
+   "command": "pnpm exec eslint <24 changed backend .ts files>",
+   "exit": 0,
+   "last": "exit 0"
+  },
+  {
+   "command": "git diff --stat b3f745e3dd c083abc6 -- scripts *baseline* *.json .github",
+   "exit": 0,
+   "last": "only docs/evidence/cloud-security-ops-fix1-report.json; no pin, baseline or floor moved. No cast, skip or suppression added."
+  }
+ ],
+ "method_notes": [
+  "Proofs are targeted mutants of the repair, one at a time, each file written back byte for byte with git status empty after it. No product file, test or check is changed on this branch.",
+  "The directory-level runs are extra to the one-file-per-command runs: the repair report names those directories, not files."
+ ],
+ "not_done": [
+  "Docker: the canonical backend verification and the finance Postgres regression were not run.",
+  "Real PostgreSQL concurrency, staging and hosted services: the database proofs ran on PGlite.",
+  "Coverage was not re-measured; semgrep, scripts/ci-local-gates.sh and the repository check scripts the repair report lists were not re-run.",
+  "The out-of-lane reds the builder reports (RLS allowlist, domain persistence contract, operation catalogue, preflight census pins) were not re-run; they need the owner items, not this repair."
+ ]
+}

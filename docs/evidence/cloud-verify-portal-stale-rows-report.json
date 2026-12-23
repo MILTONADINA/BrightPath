@@ -53,6 +53,11 @@
       "src/tests/version-actions/portal-version-actions-no-provider.test.tsx": "Tests 2 passed (2)"
     }
   },
+  "check_lines": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); portal diagnostic identities: 0 occurrences, 0 identities; PASS",
+    "unbounded-queries": "PASS: 8350 backend files, 1719 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8293 source files scanned with four per-tree floors (exit 0)"
+  },
   "six_points": {
     "item": "Class Levels and Subjects screens, stale-row and write-outcome delta",
     "1_test_through_routed_screen": "holds: the tests render the two routed page components (routes/locale-policy.routes.tsx:42-43); backendApi and the admission hook are mocked, no backend route is exercised",

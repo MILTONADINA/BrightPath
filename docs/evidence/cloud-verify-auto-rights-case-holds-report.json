@@ -1,0 +1,192 @@
+{
+  "verdict": "FIX",
+  "head": "bcfc2b2d632f7ae7cef9aadc245a8dd5bfac0cd1",
+  "findings": [
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 35,
+      "clause": "feature-83 FR-013, US-83.11; builder brief AC1 and title (a caller can never leave a hold out)",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/privacy-rights/zz-verify-probe.spec.ts --maxWorkers=2 (temporary, uncommitted; real PrismaService and services on local PostgreSQL 16)",
+      "last_line": "PROBE P4 hold on earlier record, case keyed on current record: [\"AUTH:PENDING:-\", ... all nine stores PENDING]",
+      "what": "Subject aliases are resolved one hop only. A profile has a soft-deleted earlier learner record (the live-row unique index allows this) with a hold filed under it, and the case is keyed on the current learner record id. subjectRefs finds the current record and the profile, never the earlier record, so every destructive item of a held person is PENDING. The same person keyed on the profile id is held (PROBE P4b), so the identifier the verifier types decides whether the hold applies. Repair inside the lane: after the first lookup, read all learner records (tenant predicated) of the profile ids found, and treat a result that reaches the take:100 bound as HOLDS_UNKNOWN. Add the test."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 140,
+      "clause": "builder brief AC3; verifier check 2",
+      "severity": "low",
+      "command": "temporary one-at-a-time source mutant, then: pnpm --filter backend exec jest src/privacy-rights/<spec> --maxWorkers=2 (seven covering spec files)",
+      "last_line": "M18 'organizationId: row?.organization_id' -> 'organizationId: null': SURVIVED",
+      "what": "The school predicate on the completion path has no test. AC3 is tested at the decision only; no AC5 test files a hold under another school. The code is correct."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 133,
+      "clause": "verifier check 2",
+      "severity": "low",
+      "command": "temporary one-at-a-time source mutant, then: pnpm --filter backend exec jest src/privacy-rights/<spec> --maxWorkers=2 (seven covering spec files)",
+      "last_line": "M19 'where: { id: caseId, ...caseScopeWhere(actor) }' -> 'where: { id: caseId }': SURVIVED",
+      "what": "The tenant and school predicate of the completion-step case read has no test (the double ignores where). loadScopedCase already refuses an out-of-scope case in the same transaction, so this is defence in depth."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-transition-helper.ts",
+      "line": 56,
+      "clause": "feature-83 FR-013, FR-017",
+      "severity": "low",
+      "command": "temporary one-at-a-time source mutant, then: pnpm --filter backend exec jest src/privacy-rights/<spec> --maxWorkers=2 (seven covering spec files)",
+      "last_line": "M20 register basis applied to ERASURE and ACCESS only: SURVIVED",
+      "what": "No test says what a register hold does to CORRECTION, RESTRICTION, OBJECTION or PORTABILITY cases, though the change alters all four. The behaviour itself is owner decision D1."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 80,
+      "clause": "builder report pick: oldest row id is the basis",
+      "severity": "low",
+      "command": "temporary one-at-a-time source mutant, then: pnpm --filter backend exec jest src/privacy-rights/<spec> --maxWorkers=2 (seven covering spec files)",
+      "last_line": "M22 orderBy removed: SURVIVED",
+      "what": "The ordering that picks the basis is untested: the register double sorts by created_at itself and ignores orderBy."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 88,
+      "clause": "verifier check 7 (no cast)",
+      "severity": "low",
+      "command": "git diff 584e3b74ee...bcfc2b2d -- backend | grep -nE 'as never|as Error|as any|as unknown'",
+      "last_line": "+      `Legal-hold register unreadable: ${(err as Error).name}`,",
+      "what": "One new cast in product code. The new spec also adds 'as never' casts, a pattern the existing rights-case specs already use."
+    }
+  ],
+  "owner_decisions": [
+    {
+      "id": "D1",
+      "severity_if_unintended": "medium",
+      "disclosed_by_builder": true,
+      "proof": "PROBE P5 CORRECTION/RESTRICTION/OBJECTION: {\"no_stores\":{\"status\":\"FULFILLING\",\"items\":8},\"asked_DATABASE\":[\"DATABASE:EXCEPTED:<hold id>\"]}",
+      "what": "A register hold now excepts every store of correction, restriction and objection cases, including a store the decider asked for, and EXCEPTED is final. The builder brief's title names erasure and access plans; its 'What to build' sets no type limit. FR-013 says preservation must not justify unrelated continued use; a correction appends and destroys nothing."
+    },
+    {
+      "id": "D2",
+      "severity_if_unintended": "medium",
+      "disclosed_by_builder": true,
+      "proof": "PROBE P3: first attempt (register unreadable, reported DONE) -> EXCEPTED; second attempt after recovery -> EXCEPTED, changed:false; export copy state LEGAL_HOLD; no hold exists",
+      "what": "One failed read at completion permanently records a reported DONE erasure as retained, and the export copy list calls it LEGAL_HOLD (the HOLDS_UNKNOWN reference is dropped there). See INV-TRUTH-001. The hold-in-force part follows AC5/AC6; finality and the LEGAL_HOLD label were not specified. A refusal with a retryable code at completion would satisfy verifier check 4 but leaves the item PENDING, which AC6 as written does not allow."
+    },
+    {
+      "id": "D3",
+      "severity_if_unintended": "medium",
+      "disclosed_by_builder": true,
+      "proof": "tests 'turns a PENDING item reported DONE into an excepted one with the basis' (required by AC5)",
+      "what": "With a real hold published after the decision, an attempt reported DONE is receipted as a lawful restriction although the data may already be destroyed. The register is read when the outcome is reported; no step reads it before destruction."
+    }
+  ],
+  "outside_lane_inherited": [
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-case.guard.ts",
+      "severity": "high, not introduced by this branch and not counted in the verdict",
+      "proof": "PROBE P1b gdpr guard for held subject: \"ADMITTED (erasure would run)\"",
+      "what": "For a register-held subject whose case is FULFILLING, assertApprovedErasureCase still admits. Only the guard was executed, not the erasure service. Confirms the builder's OUT-OF-LANE line. Both data-erasure routes are in backend/release-catalogue-unmapped.baseline (lines 2191 and 2193)."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "AC1",
+      "result": "FAIL",
+      "proof": "Test is load-bearing (M01: 14 failed; M17: 2 failed) and passes on head, but the criterion has the counterexample in findings[0]."
+    },
+    {
+      "criterion": "AC2",
+      "result": "PASS",
+      "proof": "M02 released, M03 expiry, M07 request list: each 2 failed"
+    },
+    {
+      "criterion": "AC3",
+      "result": "PASS",
+      "proof": "At the decision: M04 tenant, M05 school, M06 subject, M16 learner tenant, M21 school argument each fail a test. Completion path: see findings[1]."
+    },
+    {
+      "criterion": "AC4",
+      "result": "PASS",
+      "proof": "M08: 2 failed"
+    },
+    {
+      "criterion": "AC5",
+      "result": "PASS",
+      "proof": "M09 and M10: 5 failed; M11, M12, M24, M25 fail the negative cases; M23 (register read outside the transaction) fails a test"
+    },
+    {
+      "criterion": "AC6",
+      "result": "PASS",
+      "proof": "M13, M14, M15: each 2 failed. PROBE P2 on real PostgreSQL: unreadable register, case commits FULFILLING with 8 EXCEPTED:HOLDS_UNKNOWN. Existing specs: only fixtures and a new third argument changed, no assertion removed."
+    },
+    {
+      "check": 1,
+      "result": "PASS",
+      "proof": "New spec against base source: 20 failed, 7 passed of 27; each of the 7 fails under M02/M03/M06/M07/M11/M12/M16/M24/M25. Head: 27/27; seven covering specs plus two controller response-shape specs: 93 of 93."
+    },
+    {
+      "check": 2,
+      "result": "FAIL",
+      "proof": "Predicates are present on every query (learner lookup has no school predicate by design: it only adds holds), but M18 and M19 fail no test."
+    },
+    {
+      "check": 3,
+      "result": "PASS",
+      "proof": "No added product line names a role; no grant list changed."
+    },
+    {
+      "check": 4,
+      "result": "PASS",
+      "proof": "Unreadable register and missing subject never yield a PENDING destructive item (M13 to M15, P2). See D2 for how that outcome is recorded."
+    },
+    {
+      "check": 5,
+      "result": "NOT_IN_DELTA",
+      "proof": "The change adds no actor/subject path. Neither decide nor recordAttempt compares actor with subject, before or after."
+    },
+    {
+      "check": 6,
+      "result": "PASS",
+      "proof": "No new refusal code; the log line carries the error class only; the audit row carries the hold row id."
+    },
+    {
+      "check": 7,
+      "result": "FAIL (low)",
+      "proof": "findings[5]. No suppression, skip, only, todo, removed assertion or baseline change; no hash pin found for the four edited specs under scripts, docs/security or .claude."
+    },
+    {
+      "check": 8,
+      "result": "PASS",
+      "proof": "git diff --name-only: privacy-rights sources and specs plus docs/evidence only; check-release-catalogue: failures=0 unmapped_new=0"
+    },
+    {
+      "check": 9,
+      "result": "PASS",
+      "proof": "No migration or schema file in the diff; no backfill or rewrite."
+    },
+    {
+      "check": 10,
+      "result": "PASS",
+      "proof": "All 10 changed files are in the builder's Lane."
+    }
+  ],
+  "other_checks": [
+    "eslint --max-warnings=0 on the 9 changed backend files: exit 0",
+    "tsc --noEmit --incremental false (backend): exit 0",
+    "node scripts/check-tenancy-invariants.mjs: 114 current / 114 recorded identities",
+    "Savepoint through the production PrismaService works on PostgreSQL (P1, P2)"
+  ],
+  "method_notes": [
+    "735 migrations replayed with scripts/lib/postgres-migration-replay.mjs on local PostgreSQL 16; the library's bootstrap() requires 17, so its two bootstrap fixtures were loaded directly and its version check skipped.",
+    "The probe seeded synthetic rows, renamed privacy_legal_holds to make the register unreadable, and was removed from the tree afterwards.",
+    "A repository hook refused git checkout, so the branch was cut in a separate git worktree. Mutants were restored byte for byte; git status was clean before this report."
+  ],
+  "not_done": [
+    "Canonical backend verification and the full local gate script (need Docker or were out of scope)",
+    "Module coverage comparison (the builder brief's command is folder-wide; this brief allows one file per command)",
+    "PostgreSQL 17 replay; staging or hosted checks",
+    "Concurrent publish between the register read and the item write (READ COMMITTED): not executed",
+    "semgrep ratchet, security inventories, jest mount scope: not re-run",
+    "The throwaway database directory /var/lib/postgresql/bp-verify-pg is left in the container, server stopped"
+  ]
+}

@@ -1,0 +1,254 @@
+diff --git a/apps/flutter/lib/features/offline_attention/conflict_review_sheet.dart b/apps/flutter/lib/features/offline_attention/conflict_review_sheet.dart
+index a4ec828e05..b580f1fb0d 100644
+--- a/apps/flutter/lib/features/offline_attention/conflict_review_sheet.dart
++++ b/apps/flutter/lib/features/offline_attention/conflict_review_sheet.dart
+@@ -11,10 +11,12 @@ enum ConflictReviewChoice { keepMyChanges, copyDetails }
+ 
+ /// Shows the preserved local change beside a plain explanation. The server
+ /// version is re-read by the owning editor; this sheet never discards.
++/// [blockedReason] replaces the send button when sending again cannot apply.
+ Future<ConflictReviewChoice?> showConflictReviewSheet(
+   BuildContext context,
+-  SyncAttentionItem item,
+-) {
++  SyncAttentionItem item, {
++  String? blockedReason,
++}) {
+   return showModalBottomSheet<ConflictReviewChoice>(
+     context: context,
+     isScrollControlled: true,
+@@ -43,18 +45,22 @@ Future<ConflictReviewChoice?> showConflictReviewSheet(
+             ),
+             PreservedWorkSummary(work: item.preservedWork),
+             const SizedBox(height: 24),
+-            SizedBox(
+-              width: double.infinity,
+-              child: FilledButton(
+-                key: const ValueKey('conflict-keep-mine'),
+-                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+-                onPressed: () => Navigator.pop(
+-                  sheetContext,
+-                  ConflictReviewChoice.keepMyChanges,
++            if (blockedReason != null)
++              Text(blockedReason)
++            else
++              SizedBox(
++                width: double.infinity,
++                child: FilledButton(
++                  key: const ValueKey('conflict-keep-mine'),
++                  style:
++                      FilledButton.styleFrom(minimumSize: const Size(48, 48)),
++                  onPressed: () => Navigator.pop(
++                    sheetContext,
++                    ConflictReviewChoice.keepMyChanges,
++                  ),
++                  child: const Text('Send my change again'),
+                 ),
+-                child: const Text('Send my change again'),
+               ),
+-            ),
+             const SizedBox(height: 8),
+             SizedBox(
+               width: double.infinity,
+diff --git a/apps/flutter/lib/features/offline_attention/offline_attention_actions.dart b/apps/flutter/lib/features/offline_attention/offline_attention_actions.dart
+index eb221c6842..7273cf6f2a 100644
+--- a/apps/flutter/lib/features/offline_attention/offline_attention_actions.dart
++++ b/apps/flutter/lib/features/offline_attention/offline_attention_actions.dart
+@@ -5,11 +5,11 @@ import 'package:go_router/go_router.dart';
+ import '../../core/api/api_client.dart';
+ import '../../core/auth/auth_service.dart';
+ import '../../core/auth/sync_session_fence.dart';
++import '../../core/offline/conflict_resolution_register.dart';
+ import '../../core/offline/configured_commit_replay.dart'
+     show ApiConfiguredCommitPort;
+ import '../../core/offline/native_side_states.dart';
+-import '../../core/offline/sync_attendance_commit.dart'
+-    show isConfiguredCommit;
++import '../../core/offline/sync_attendance_commit.dart' show isConfiguredCommit;
+ import '../../core/offline/sync_attention_state.dart';
+ import '../../core/offline/sync_queue.dart';
+ import '../../core/offline/sync_queue_conflict_ops.dart';
+@@ -86,7 +86,11 @@ class OfflineAttentionActions {
+   }
+ 
+   Future<void> _reviewConflict(SyncAttentionItem item) async {
+-    final choice = await showConflictReviewSheet(context, item);
++    final choice = await showConflictReviewSheet(
++      context,
++      item,
++      blockedReason: _blockedReason(item.operationId),
++    );
+     if (!context.mounted || choice == null) return;
+     if (choice == ConflictReviewChoice.copyDetails) {
+       return copyAttentionDetails(
+@@ -97,9 +101,7 @@ class OfflineAttentionActions {
+     }
+     final scope = _scope();
+     if (scope == null) return _say(_noScope);
+-    final requeued = await ref
+-        .read(syncQueueProvider)
+-        .requeueConflictById(
++    final requeued = await ref.read(syncQueueProvider).requeueConflictById(
+           item.operationId,
+           userId: scope.userId,
+           tenantId: scope.tenantId,
+@@ -108,10 +110,19 @@ class OfflineAttentionActions {
+     _say(
+       requeued
+           ? 'Your change will be sent again.'
+-          : 'This change was already updated. Nothing was deleted.',
++          : _blockedReason(item.operationId) ??
++              'This change was already updated. Nothing was deleted.',
+     );
+   }
+ 
++  /// Why sending this row again cannot apply; null when it can be tried.
++  String? _blockedReason(String operationId) => ref
++          .read(syncQueueProvider)
++          .all
++          .any((op) => op.id == operationId && needsRegisterCorrection(op))
++      ? registerCorrectionMessage
++      : null;
++
+   Future<void> _checkStatus(SyncAttentionItem item) async {
+     final queue = ref.read(syncQueueProvider);
+     final matches = queue.all.where((op) => op.id == item.operationId);
+diff --git a/apps/flutter/lib/shared/widgets/sync_conflict_sheet.dart b/apps/flutter/lib/shared/widgets/sync_conflict_sheet.dart
+index cf579e4145..4526802b81 100644
+--- a/apps/flutter/lib/shared/widgets/sync_conflict_sheet.dart
++++ b/apps/flutter/lib/shared/widgets/sync_conflict_sheet.dart
+@@ -1,5 +1,6 @@
+ import 'package:material_ui/material_ui.dart';
+ 
++import '../../core/offline/conflict_resolution_register.dart';
+ import '../../core/offline/sync_queue.dart';
+ import 'sync_conflict_row.dart';
+ 
+@@ -61,7 +62,11 @@ class _SyncConflictSheetState extends State<SyncConflictSheet> {
+         Navigator.of(context).pop();
+         return;
+       case SyncConflictResolution.failed:
+-        _showMessage('Could not resolve this change.');
++        _showMessage(
++          action == widget.onKeepMine && needsRegisterCorrection(operation)
++              ? registerCorrectionMessage
++              : 'Could not resolve this change.',
++        );
+         setState(() => _resolvingId = null);
+         return;
+     }
+diff --git a/apps/flutter/test/features/offline_attention/conflict_register_reason_test.dart b/apps/flutter/test/features/offline_attention/conflict_register_reason_test.dart
+new file mode 100644
+index 0000000000..6f51944a8f
+--- /dev/null
++++ b/apps/flutter/test/features/offline_attention/conflict_register_reason_test.dart
+@@ -0,0 +1,109 @@
++// [BP-OFFLINE-CONFLICT-001] FR-020: where keep mine cannot change a submitted
++// register, the person is told why in place of the send button.
++
++import 'package:brightpath/core/auth/sync_session_fence.dart';
++import 'package:brightpath/core/offline/conflict_resolution_register.dart';
++import 'package:brightpath/core/offline/sync_queue.dart';
++import 'package:brightpath/shared/widgets/sync_conflict_sheet.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:material_ui/material_ui.dart';
++
++import '../../helpers/fake_secure_storage.dart';
++import 'attention_test_helpers.dart';
++
++SyncOperation _register() => SyncOperation(
++      id: 'r1',
++      type: SyncOperationType.create,
++      table: 'attendance_records',
++      entityId: 'register-1',
++      data: const {
++        'id': 'register-1',
++        'date': '2026-07-31',
++        'entries': [
++          {'student_id': 'student-1', 'status': 'absent'},
++        ],
++      },
++      tenantId: 'tenant-1',
++      userId: 'user-1',
++      status: SyncStatus.conflicted,
++    );
++
++const _submitted = ServerVersion(
++  updatedAt: '2026-07-31T08:00:00.000Z',
++  record: {
++    'status': 'submitted',
++    'entries': [
++      {'student_id': 'student-1', 'status': 'present'},
++    ],
++  },
++);
++
++final _review =
++    find.byKey(const ValueKey('attention-action-reviewConflict-r1'));
++final _send = find.byKey(const ValueKey('conflict-keep-mine'));
++
++/// The card shows a spinner while its review is open, so nothing "settles".
++Future<void> _openSheet(WidgetTester tester) async {
++  await tester.pump();
++  await tester.pump(const Duration(seconds: 1));
++}
++
++void main() {
++  testWidgets('the review shows why instead of a send button', (tester) async {
++    final queue = await attentionQueue([_register()]);
++    await queue.markConflicted('r1', 'changed', server: _submitted);
++    await tester.pumpWidget(attentionApp(queue));
++    await tester.pumpAndSettle();
++
++    await tester.tap(_review);
++    await _openSheet(tester);
++
++    expect(find.text(registerCorrectionMessage), findsOneWidget);
++    expect(_send, findsNothing);
++    expect(queue.conflictedCount, 1);
++  });
++
++  testWidgets('a register submitted while the review is open says why',
++      (tester) async {
++    final storage = FakeSecureStorage();
++    await writeSyncSessionUserFence(storage, 'user-1');
++    await writeSyncSessionTenantFence(storage, 'tenant-1');
++    addTearDown(() => clearSyncSessionFence(storage));
++    final queue = await attentionQueue([_register()]);
++    await tester.pumpWidget(attentionApp(queue));
++    await tester.pumpAndSettle();
++    await tester.tap(_review);
++    await _openSheet(tester);
++
++    await queue.markConflicted('r1', 'changed', server: _submitted);
++    await tester.tap(_send);
++    await tester.pumpAndSettle();
++
++    expect(find.text(registerCorrectionMessage), findsOneWidget);
++    expect(find.textContaining('already updated'), findsNothing);
++    expect(queue.pendingCount, 0);
++    expect(queue.conflictedCount, 1);
++  });
++
++  testWidgets('the sync sheet says why keep mine did not apply',
++      (tester) async {
++    final queue = await attentionQueue([_register()]);
++    await queue.markConflicted('r1', 'changed', server: _submitted);
++    await tester.pumpWidget(
++      MaterialApp(
++        home: Scaffold(
++          body: SyncConflictSheet(
++            conflicts: queue.all,
++            onKeepMine: (_) async => SyncConflictResolution.failed,
++            onAcceptServer: (_) async => SyncConflictResolution.failed,
++          ),
++        ),
++      ),
++    );
++
++    await tester.tap(find.text('Keep my changes'));
++    await tester.pumpAndSettle();
++
++    expect(find.text(registerCorrectionMessage), findsOneWidget);
++  });
++}

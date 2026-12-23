@@ -1,0 +1,229 @@
+{
+  "verdict": "FIX",
+  "head": "bc99b1d90c884e9cab7771653e154f7c08e761d1",
+  "criteria": [
+    {
+      "point": "1",
+      "result": "FAIL",
+      "command": "see lines 1.AC1 to 1.AC9",
+      "last_line": "AC8 is not met: 6 jest tests fail in 4 files (the report under review says so too). AC1-AC7 and AC9 hold."
+    },
+    {
+      "point": "1.AC1",
+      "result": "PASS",
+      "command": "git diff --stat 97bfc55314 bc99b1d90c -- backend/src/approver-grants",
+      "last_line": "(no output)"
+    },
+    {
+      "point": "1.AC2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/wiring/wave-f.wiring.module.spec.ts --maxWorkers=2 ; same for src/release-catalogue/fragments/wave-f.entries.spec.ts ; mutant: KcseResultsModule removed from wave-f.wiring.module.ts, then restored",
+      "last_line": "green 16/16 and 79/79; mutant run: 2 failed, 93 passed"
+    },
+    {
+      "point": "1.AC3",
+      "result": "PASS",
+      "command": "jest, one file per command: wiring/wave-f-approver-adapters, attendance/tertiary-approver-binding, lms/lms-approver-transaction, release-control/governed/school-record-authority.module ; mutant: the three adapters admit anyone, then restored",
+      "last_line": "green 11/11, 4/4, 4/4, 6/6; mutant run: 19 failed, 6 passed"
+    },
+    {
+      "point": "1.AC4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/errors/error-contract-wave-f.spec.ts --maxWorkers=2 ; mutant: one row's status 403 to 409, then restored",
+      "last_line": "green 159/159; mutant: GOVERNED_OPERATOR_NOT_NAMED Expected: 403 Received: 409 (a retryability mutant survived, see follow_ups)"
+    },
+    {
+      "point": "1.AC5",
+      "result": "PASS",
+      "command": "jest, one file per command: the five specs under src/messages/message-versions ; mutant: the $queryRaw lock statement removed from message-edit.helper.ts, then restored",
+      "last_line": "green 3, 9, 9, 3, 15; mutant run: 2 tests fail (removing only FOR UPDATE survived, see follow_ups)"
+    },
+    {
+      "point": "1.AC6",
+      "result": "PASS",
+      "command": "node docs/evidence/tertiary-attendance-store-persistence.mjs (and -r9-, -r10-) ; red side: the script as of 11c970cb40^, then restored",
+      "last_line": "green: PASS tertiary attendance schema persistence (r9, r10: PASS all checks); red: exit 1, violates check constraint. r8 is marked superseded and was not run."
+    },
+    {
+      "point": "1.AC7",
+      "result": "PASS",
+      "command": "grep of the added lines of git diff 7a0113f30a bc99b1d90c -- backend/src for casts and suppressions",
+      "last_line": "2 hits, both the words 'was never named' in test titles"
+    },
+    {
+      "point": "1.AC8",
+      "result": "FAIL",
+      "command": "jest, one file per command: src/messages/messages-sanitized-send.spec.ts, src/communication/fr-016-report-rows.spec.ts, src/common/validation/dto-invariants.spec.ts, src/release-catalogue/release-catalogue-list-paging.census.spec.ts ; node scripts/check-tenancy-invariants.mjs ; tsc --noEmit -p tsconfig.build.json",
+      "last_line": "1 failed/6, 3 failed/6, 1 failed/7, 1 failed/17; tenancy 114 current / 114 recorded; tsc exit 0"
+    },
+    {
+      "point": "1.AC9",
+      "result": "PASS",
+      "command": "read docs/evidence/b86-wave-f-owner-list.json",
+      "last_line": "owner list present with blocks_merging_alone, for_the_wiring_owner and unbound_ports"
+    },
+    {
+      "point": "2",
+      "result": "PASS",
+      "command": "source read: integrations/governed-callback-routes, governed-callback-routing, provider-callback.service, governed-callback-scope; analytics/governed-kcse-rows, kcse-analytics-scope",
+      "last_line": "Nothing published: both paths behave as before. A failed published read is a 500, never a settlement or a grade. Callback candidates keep the publishing tenant and school, checked at publication. A later operator publication can drop or disable a legacy route (intended; the publisher port is unbound). KCSE filters by tenant in the query and by the caller's school after the merge. See follow_ups."
+    },
+    {
+      "point": "3",
+      "result": "PASS",
+      "command": "read report keys reds_left, changed_in_code_under_independent_review, changes_beyond_the_criteria, not_done, and owner list blocks_merging_alone",
+      "last_line": "No listed item is blocking by itself; each is under follow_ups or not_done. Three gate reds caused by new files are NOT listed by the report (see ruling-iv)."
+    },
+    {
+      "point": "4",
+      "result": "PASS",
+      "command": "jest src/release-catalogue/fragments/wave-f.entries.spec.ts --maxWorkers=2 ; grep of the wave migrations and of the diff over docs/release, deploy, release-authority, auth, release-control/schemas, supabase/functions",
+      "last_line": "79 passed: all 76 entries NOT_ADMITTED without a manifest; no migration or profile admits, grants a role capability or sets a feature flag"
+    },
+    {
+      "point": "ruling-i",
+      "result": "PASS",
+      "command": "temporary jest probe (deleted) comparing the 22 requirement ids of WAVE_F_ENTRIES with LIST_A_OPERATION_IDS, FINANCE_RELEASE_REQUIREMENT_IDS and every other catalogue entry; read TCB_ALLOWED in deploy/selfhost/practice/practice-root-core.cjs",
+      "last_line": "in listA: []; shared with other entries: []; finance list: []; TCB_ALLOWED names no wave id"
+    },
+    {
+      "point": "ruling-ii",
+      "result": "FAIL",
+      "command": "read b86-wave-f-owner-list.json blocks_merging_alone[2]; traced all 64 census-undecided routes in source",
+      "last_line": "The wave does not name the deciders (it says someone must add them). No route lacks one. Found: evidence-holds and kcse-results (6): governed service + SchoolNamedRecordAuthority after schoolActor; LMS governance: NamedLmsApproverPort plus admission port; LMS governed records: assertDrafter or requireNamedApprover; LMS evidence: isOperationAdmitted + isNamedApprover; LMS access: LMS_ACCESS_ADMISSION (refusing) + named approver; tertiary grant and rule: named approver; engagement: capability grant; capture: capability and, on most, assigned lecturer."
+    },
+    {
+      "point": "ruling-iii",
+      "result": "FAIL",
+      "command": "read backend/src/lms/lms-lifecycle-release.spec.ts and its diff against 2432cd1395^2",
+      "last_line": "37 tests pass, but the changed test mounts no authority gate, has no case with a manifest that does not list the route and none showing a signed listing admits"
+    },
+    {
+      "point": "ruling-iv",
+      "result": "FAIL",
+      "command": "node scripts/check-applied-schema-deps.mjs ; python3 scripts/code-quality-subgates.py unbounded-queries ; node scripts/scan-unbounded-materialization.mjs ; also check-migration-rls, check-migration-review, check-release-catalogue and others",
+      "last_line": "gate 43: 4 TABLE names defined in NO migration; unbounded-queries: 22 sites, exit 1; unbounded materialisation 2 > baseline 0. RLS classification, stale registry entry and stale operation-catalogue.json reds are the joiner's and are not counted."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "sign-in-or-permission",
+      "file": "backend/src/lms/access-grants/lms-access.controller.ts",
+      "line": 119,
+      "severity": "high (latent: LMS_ACCESS_ADMISSION is bound to refuse)",
+      "what": "The second person of the two-person rule is a request-body field. POST lms/access policies, guardian decisions and accommodation decisions take dto.requestedBy and only check that it is an active profile of the tenant (any school). No draft by that person exists. One school-named approver can publish alone and the append-only row records a second person who did nothing. Proven by a temporary probe on the wave's test app (PGlite), where the admission port and the named-approver check both allow: status 201, actor_id = the signed-in approver, requested_by = another uuid chosen by the caller. docs/evidence/module-build-lms-access-20261222.md says requestedBy must be server-derived, not browser input, but neither the owner list nor the report records this as a condition for binding the port. Fix: derive the requester from a stored draft made by that signed-in person."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/lms/lms-lifecycle-release.spec.ts",
+      "line": 103,
+      "severity": "medium",
+      "what": "Ruling iii. The expectation moved from the operation guard answering RELEASE.OPERATION.DISABLED to RELEASE_AUTHORITY_UNAVAILABLE from an admission guard built without the authority gate. Needed: both global guards and the real gate, refusal with no manifest and with a manifest not listing the route, and admission only from a signed manifest listing it."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/attendance/tertiary-engagement-source.helper.ts",
+      "line": 68,
+      "severity": "medium (scanner false positive, but the gate is red)",
+      "what": "Gate 43 (check-applied-schema-deps) reports tables counted, held, marks and qualifying as defined in no migration. They are CTE names of the new raw SQL. CI stays red until the SQL or the scanner changes under review. Not named in the wave report."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-prisma-roster.helper.ts",
+      "line": 152,
+      "severity": "medium",
+      "what": "unbounded-queries gate: 22 findMany sites in new files have no top-level take. Some are bounded through a spread (pageWindow, tertiaryCursorArgs); others are not, e.g. this one loads every NFC card of the school, and one site is a spec helper. Not named in the wave report."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/release-control/governed/governed.stores.ts",
+      "line": 217,
+      "severity": "medium",
+      "what": "Unbounded-materialisation gate: 2 accumulating loops with no ceiling (this one, read on the live callback path, and backend/src/approver-grants/approver-grants-ending.helper.ts:104, which arrived with the merged approver branch). Not named in the wave report."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/message-versions/message-edit.helper.ts",
+      "line": 56,
+      "severity": "low",
+      "what": "AC8. The new $queryRaw row locks break test doubles: messages-sanitized-send.spec.ts (1) and fr-016-report-rows.spec.ts (3) are red."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/evidence/b86-wave-f-owner-list.json",
+      "line": 40,
+      "severity": "low",
+      "what": "Ruling ii. The wave must name the in-service decider of each census-undecided route and does not. Every route was found to have one (criteria ruling-ii)."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-evidence-flow.helper.ts",
+      "line": 97,
+      "severity": "low now; fix before attendance is enabled",
+      "what": "QR, NFC and biometric routes pool the caller's roles from all schools (also :306, evidence-write.helper.ts:57,104,144, evidence.service.ts:66), so a capability held through school A would count at school B. These lines predate this change; unreachable now (TERTIARY_ATTENDANCE_GRANTS is empty, courseAttendance false)."
+    },
+    {
+      "file": "backend/src/attendance/tertiary-engagement-compute.service.ts",
+      "line": 41,
+      "severity": "low (latent)",
+      "what": "Engagement compute and capture flows accept an impersonated request and use the target's capability (actor id from sub). Grant and rule routes refuse. Decide whether impersonation may write here; no capability grant can be created through the app today."
+    },
+    {
+      "file": "backend/src/analytics/dto/governed-kcse-results.dto.ts",
+      "line": 43,
+      "severity": "medium (latent: drafting is always refused)",
+      "what": "A RECORD with no grade, points or meanScore is accepted and would replace a legacy result with an empty one. Require a value before drafting is enabled."
+    },
+    {
+      "file": "backend/src/analytics/governed-kcse-rows.helper.ts",
+      "line": 68,
+      "severity": "low",
+      "what": "Published results are read for the whole tenant; after a learner transfers, the earlier school's published row still replaces the legacy row for the same year, learner and subject."
+    },
+    {
+      "file": "backend/src/integrations/governed-callback-routing.helper.ts",
+      "line": 47,
+      "severity": "low",
+      "what": "Published candidates go first under the 100 cap and can push legacy routes out. A published route whose keys do not resolve still removes its legacy row. Two published routes sharing keyRefs can make a callback ambiguous. A failed routing read is a plain 500."
+    },
+    {
+      "file": "backend/src/common/errors/error-contract-wave-f.spec.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "Retryability is not asserted: a mutant changing it passed. 91 rows are not connected to the registry."
+    },
+    {
+      "file": "backend/src/messages/message-versions/fr-013-014-edit-retract-order.spec.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "The fake locks on any $queryRaw, so removing FOR UPDATE passes. The 40001-as-P2010 behaviour is proven only against a fake; run it on real PostgreSQL."
+    },
+    {
+      "file": "backend/src/lms/lms-lifecycle-scope.service.ts",
+      "line": 57,
+      "severity": "low",
+      "what": "requirePerson checks the tenant only, not the school."
+    },
+    {
+      "file": "docs/evidence/b86-wave-f-owner-list.json",
+      "line": 0,
+      "severity": "medium, before any admission",
+      "what": "Owner-list items stand: 12 operator entries are refused EXECUTION_IDENTITY_UNRESOLVED (fail closed); entry metadata (role-guard, idempotency) is a template and not accurate per route; 8 LMS histories are offset bare arrays; 9 DTO school or tenant id inputs need reviewed denylist entries; two platform_record tables need classification."
+    },
+    {
+      "file": "backend/src/attendance/tertiary-engagement-compute.service.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "Capability is school-wide for batch draft, publish, session correction and NFC batch (owner decision); any student of the school can store rejected QR responses; cohort_key keeps the client's UUID casing; room_id is not checked against the school."
+    }
+  ],
+  "not_done": [
+    "real-PostgreSQL regression (merge path, locks, 40001 mapping)",
+    "canonical backend run and /verify (need Docker)",
+    "scripts/ci-local-gates.sh as a whole; only the sections listed were run",
+    "the tertiary route trace is a static read; no tertiary request was executed",
+    "no staging or hosted service was touched",
+    "the mutant runs and some early runs batched several spec files in one command, against the one-file rule; the green counts and the AC8 red counts quoted here were re-run one file per command"
+  ]
+}

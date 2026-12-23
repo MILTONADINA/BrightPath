@@ -14,6 +14,10 @@ import {
   liveRelationshipExistsSql,
 } from '../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assigneesCountingAt,
+  grantOnlyTeachingSchools,
+} from '../teacher/teaching-assignee.helper';
 
 export interface ConversationRecipient {
   id: string;
@@ -185,7 +189,8 @@ async function recipientsForParent(
        AND assigned_staff.tenant_id = ${tenantId}::uuid
        AND assigned_staff.deleted_at IS NULL
     )
-    SELECT DISTINCT profile.id, profile.full_name
+    SELECT DISTINCT profile.id, profile.full_name,
+      candidate.organization_id
     FROM candidate_teachers candidate
     JOIN profiles profile
       ON profile.id = candidate.user_id
@@ -445,6 +450,43 @@ async function recipientsForHod(
   `);
 }
 
+/** The teacher's scope, cut to `schools` for a person with no staff row. */
+function narrowedTo(
+  scope: ActorOrganizationScope,
+  schools: string[] | null,
+): ActorOrganizationScope {
+  if (schools === null) return scope;
+  return {
+    tenantWide: false,
+    organizationIds: scope.tenantWide
+      ? schools
+      : scope.organizationIds.filter((id) => schools.includes(id)),
+  };
+}
+
+/** Drops a teacher whose assignment at the child's school is stale. */
+async function teachersStillAssigned(
+  prisma: PrismaService,
+  tenantId: string,
+  rows: (RecipientRow & { organization_id?: string })[],
+): Promise<RecipientRow[]> {
+  const kept = new Map<string, RecipientRow>();
+  for (const school of new Set(rows.map((row) => row.organization_id ?? ''))) {
+    const here = rows.filter((row) => (row.organization_id ?? '') === school);
+    const counting = await assigneesCountingAt(
+      prisma,
+      tenantId,
+      school,
+      here.map((row) => row.id),
+    );
+    for (const row of here) {
+      if (counting.has(row.id))
+        kept.set(row.id, { id: row.id, full_name: row.full_name });
+    }
+  }
+  return [...kept.values()];
+}
+
 async function relationshipRecipientRows(
   prisma: PrismaService,
   tenantId: string,
@@ -465,16 +507,21 @@ async function relationshipRecipientRows(
         actorUserId,
         parentScope,
         targetIds,
-      ),
+      ).then((found) => teachersStillAssigned(prisma, tenantId, found)),
     );
   }
-  if (teacherScope) {
+  // Feature 31 FR-001: a person with no staff row teaches only where their
+  // staff grant is live.
+  const liveSchools = teacherScope
+    ? await grantOnlyTeachingSchools(prisma, tenantId, actorUserId)
+    : null;
+  if (teacherScope && liveSchools?.length !== 0) {
     queries.push(
       recipientsForTeacher(
         prisma,
         tenantId,
         actorUserId,
-        teacherScope,
+        narrowedTo(teacherScope, liveSchools),
         targetIds,
       ),
     );

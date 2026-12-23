@@ -10,6 +10,7 @@ import {
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TeacherCaller } from './teacher-caller';
+import { grantOnlyTeachingSchools } from './teaching-assignee.helper';
 
 const ASSIGNMENT_SECTION_SELECT = {
   id: true,
@@ -228,7 +229,14 @@ export async function loadEffectiveTeachingAssignments(
     const key = `${normalized.classSectionId}\0${normalized.subjectId}`;
     if (!deduped.has(key)) deduped.set(key, normalized);
   }
-  return [...deduped.values()];
+  const found = [...deduped.values()];
+  if (staff) return found;
+  // A person with no staff row: only schools where their staff grant is live.
+  const live = await grantOnlyTeachingSchools(prisma, tenantId, userId);
+  if (live === null) return found;
+  return found.filter(
+    (row) => row.organizationId !== null && live.includes(row.organizationId),
+  );
 }
 
 /** Resolve a UUID that may name either class_sections.id or parent classes.id. */

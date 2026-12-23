@@ -9,6 +9,7 @@ import {
   assertHodOwnsSubject,
 } from '../grades/hod-department-guard';
 import { canonicalizeAssessmentGradeRefs } from '../grades/grades-assessment-context.helper';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 // Roles that may write ANY grade in the tenant via sync — a plain teacher is
 // confined to (class_section, subject) pairs they are assigned to. Mirrors
@@ -223,6 +224,7 @@ export async function assertSyncGradeAuthorized(
       class_section_id: dto.class_section_id,
       subject_id: dto.subject_id,
       teacher_id: userId,
+      ...(await liveAssignmentOnly(prisma, tenantId, userId)),
     },
     select: { id: true },
   });

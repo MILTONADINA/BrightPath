@@ -5,16 +5,12 @@
 // never count or delete another principal's intents.
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/sync_next_action.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_reset_disclosure.dart';
-import 'package:brightpath/core/offline/sync_service.dart';
-import 'package:brightpath/core/offline/sync_status_banner.dart';
 
-import '../../helpers/fake_auth_notifier.dart';
+import '../../features/sync_repair/reset_path_host.dart';
 import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
 
@@ -25,6 +21,7 @@ SyncOperation _op(String id, String userId, {String tenantId = 'tenant-1'}) =>
       table: 'messages',
       entityId: 'entity-$id',
       tenantId: tenantId,
+      organizationId: 'org-a',
       userId: userId,
       data: const {'content': 'x'},
     );
@@ -85,26 +82,15 @@ void main() {
     await queue.enqueue(_op('foreign-failed', 'user-b'));
     await queue.markFailed('foreign-failed', 'HTTP 400', permanent: true);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authProvider.overrideWith(
-            () => FakeAuthNotifier(fakeUserId: 'user-a'),
-          ),
-          syncQueueProvider.overrideWithValue(queue),
-          syncStateProvider.overrideWithValue(const SyncState(failedCount: 1)),
-          syncServiceProvider.overrideWith((_) => throw UnimplementedError()),
-        ],
-        child: const MaterialApp(
-          home: SyncStatusBanner(child: Scaffold(body: Text('App'))),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.tap(find.text('Discard'));
-    await tester.pumpAndSettle();
+    final server = AdvisoryServer();
+    await pumpBannerApp(tester, queue: queue, server: server);
+    await tapBannerDiscard(tester);
+    await openResetWarning(tester);
 
-    expect(find.text('Discard failed changes?'), findsOneWidget);
+    Finder inWarning(Finder finder) =>
+        find.descendant(of: find.byType(AlertDialog), matching: finder);
+
+    expect(find.text(en.syncRepairResetWarningTitle), findsOneWidget);
     expect(
       find.textContaining('removes 1 unsynced change from this device'),
       findsOneWidget,
@@ -113,10 +99,14 @@ void main() {
       find.textContaining('1 other unsynced change stays queued'),
       findsOneWidget,
     );
-    expect(find.textContaining(kUnsyncedDataRpoStatement), findsOneWidget);
+    expect(
+      inWarning(find.textContaining(kUnsyncedDataRpoStatement)),
+      findsOneWidget,
+    );
     // Cancel keeps every intent; the foreign failed intent is never in the count.
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(queue.all, hasLength(3));
+    expect(server.requests, isEmpty);
   });
 }

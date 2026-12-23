@@ -47,6 +47,11 @@ class FileUploadOfflineException extends FileUploadException {
   const FileUploadOfflineException(super.message);
 }
 
+/// The send failed and nothing could be kept on the device.
+class FileUploadNotSavedException extends FileUploadException {
+  const FileUploadNotSavedException(super.message);
+}
+
 /// Thrown when a queued offline upload can never succeed on retry — the source
 /// file was evicted from disk before it could be replayed, or the queued op is
 /// malformed (no `filePath`). The sync drain routes this to the dead-letter

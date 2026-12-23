@@ -2,8 +2,9 @@
  * The completion version each learner override selects (FR-014, FR-014.a).
  * The latest override for a module decides. Two at the same instant have no
  * order, so when they name different versions neither is in force. An override
- * counts only while every revocation of a later version was both recorded and
- * in effect strictly before it; a missing time fails that test.
+ * naming a revoked version is ignored. Otherwise it counts only while every
+ * revocation of a later version was both recorded and in effect strictly before
+ * it; a missing time fails that test.
  */
 export function acceptedLmsCompletions(
   overrides: readonly {
@@ -33,14 +34,15 @@ export function acceptedLmsCompletions(
   for (const [moduleId, { at, versions }] of latest) {
     const [version, ...others] = versions;
     if (others.length > 0) continue;
-    const outlived = evidence.some(
+    const spent = evidence.some(
       (e) =>
         e.module_id === moduleId &&
-        e.evidence_version > version &&
         e.revoked_at !== null &&
-        !(Number(e.created_at) < at && Number(e.revoked_at) < at),
+        (e.evidence_version === version ||
+          (e.evidence_version > version &&
+            !(Number(e.created_at) < at && Number(e.revoked_at) < at))),
     );
-    if (!outlived) accepted.set(moduleId, version);
+    if (!spent) accepted.set(moduleId, version);
   }
   return accepted;
 }

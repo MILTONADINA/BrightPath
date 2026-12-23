@@ -263,6 +263,17 @@ describe('FR-014 order of completion, revocation and override events', () => {
     await expect(f.unlocked()).resolves.toBe(false);
   });
 
+  it('an override naming a revoked version is ignored: the latest version decides, no earlier override returns', async () => {
+    const f = fixture();
+    f.evidence(1, 'complete');
+    f.evidence(2, 'revoked');
+    await f.override(1);
+    await f.override(2);
+    await expect(f.unlocked()).resolves.toBe(false);
+    f.evidence(3, 'complete');
+    await expect(f.unlocked()).resolves.toBe(true);
+  });
+
   it('two revocations: an override between them is spent by the second, one after both applies', async () => {
     const f = fixture();
     f.evidence(1, 'complete');

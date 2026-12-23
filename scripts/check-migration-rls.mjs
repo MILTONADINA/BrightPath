@@ -69,10 +69,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-12-23: +2 PLATFORM_CONTROL_PLANE entries platform_operator_drafts and platform_operator_roster_marks
 // (20261223215600_platform_operator_drafts.sql, 20261223215500_operator_roster_marks.sql; feature 30 FR-056, FR-062;
 // no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
-// Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024); review
-// merge-receipts/review-staff-permission-control-plane-d3929685c8.json (copy under docs/evidence) -> 125.
+// Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
+// merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE -> 125.
 export const ALLOWLIST_SIZE = 125;
-export const ALLOWLIST_SHA256 = '2b11a6bb31de31d8d0e0248359d10eb7074e0e9462e44f3b240fd694d6a420a1';
+export const ALLOWLIST_SHA256 = '4538803f44b706b69a7707298ae4537069c5ded4901d012a94d26f454dfa20e5';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

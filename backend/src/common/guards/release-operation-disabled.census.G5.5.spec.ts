@@ -93,7 +93,7 @@ const TYPED_CATALOGUE_BINDINGS = 177;
  * their uncatalogued approval routes, until execution definitions exist: each
  * line below is approved by "supervisor ruling 2026-12-23, owner confirms
  * before main" (ledger BM-043), review
- * merge-receipts/verifier-integration-2-<head>.json.
+ * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

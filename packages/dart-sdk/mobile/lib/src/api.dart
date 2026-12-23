@@ -15,7 +15,7 @@ import 'package:brightpath_mobile_api/src/api/events_api.dart';
 import 'package:brightpath_mobile_api/src/api/grades_api.dart';
 
 class BrightpathMobileApi {
-  static const String basePath = r'http://localhost:3000';
+  static const String basePath = r'https://brightpath-backend-delta.vercel.app';
 
   final Dio dio;
   final Serializers serializers;

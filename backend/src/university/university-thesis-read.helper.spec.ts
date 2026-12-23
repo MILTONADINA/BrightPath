@@ -111,7 +111,14 @@ describe('FR-025 thesis reads', () => {
   ])(
     'dates a thesis in %s when stored zones are %s and %s',
     async (_used, schoolZone, tenantZone, day) => {
-      rows = [row({ policy_zone: schoolZone, tenant_zone: tenantZone })];
+      rows = [
+        row({
+          policy_zone: schoolZone,
+          tenant_zone: tenantZone,
+          // What a single coalesced column would hand back: it must be unused.
+          time_zone: schoolZone ?? tenantZone,
+        }),
+      ];
       const [thesis] = await service.getThesisSubmissions(context(null));
       expect(thesis.submission_date).toBe(day);
     },

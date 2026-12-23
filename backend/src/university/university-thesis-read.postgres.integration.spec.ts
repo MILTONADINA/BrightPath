@@ -18,6 +18,7 @@ import type { Pool } from 'pg';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { UniversityModule } from './university.module';
 import {
@@ -200,13 +201,8 @@ const version = (
     INSERT INTO public.research_thesis_submissions
       (id, tenant_id, organization_id, project_id, version, content_digest, receipt_id, submitted_by, intent_id, intent_digest, created_at)
       VALUES ('${id(1400 + row)}', '${tenant}', '${school}', '${cross(n)}', ${number},
-        repeat('b', 64), 'cross-${row}', '${ACTOR}', '${id(1500 + row)}', repeat('a', 64), '${createdAt}');`;
-const examiner = (
-  row: number,
-  tenant: string,
-  school: string,
-  n: number,
-) => `
+        lpad('${row}', 64, 'b'), 'cross-${row}', '${ACTOR}', '${id(1500 + row)}', repeat('a', 64), '${createdAt}');`;
+const examiner = (row: number, tenant: string, school: string, n: number) => `
     INSERT INTO public.examiner_appointments
       (id, tenant_id, organization_id, project_id, examiner_id, external, rule_version, appointed_by, intent_id, intent_digest)
       VALUES ('${id(1600 + row)}', '${tenant}', '${school}', '${cross(n)}', '${ACTOR}', false, 1, '${ACTOR}', '${id(1610 + row)}', repeat('a', 64));`;
@@ -358,7 +354,7 @@ const boardRows = [
   `INSERT INTO public.tenants (id, name, type, slug, country_code, timezone)
      VALUES ('${T5}', 'FR-016 five', 'standalone', 'fr016-five', 'KE', 'Africa/Nairobi');
    INSERT INTO public.organizations (id, tenant_id, name, type)
-     VALUES ('${S9}', '${T5}', 'Graduate School', 'university');
+     VALUES ('${S9}', '${T5}', 'Graduate School', 'school');
    INSERT INTO public.programs
      (id, tenant_id, organization_id, program_code, program_name, program_type, duration_years)
      VALUES ('${PG}', '${T5}', '${S9}', 'FR016', 'Soil Science', 'masters', 2);
@@ -370,7 +366,7 @@ const boardRows = [
      VALUES ('${id(1350)}', '${T5}', '${id(1250)}', '${PG}', 2025, 2027, 'FR016-REG');
    INSERT INTO public.research_proposal_versions
      (tenant_id, organization_id, project_id, version, content_digest, transition, provenance, actor_id, recorded_at, intent_id, intent_digest)
-     VALUES ('${T5}', '${S9}', '${RESULT_PROJECT}', 1, repeat('c', 64), 'approved', 'RECORDED', '${ACTOR}', '${APRIL}', '${id(61)}', repeat('a', 64));
+     VALUES ('${T5}', '${S9}', '${RESULT_PROJECT}', 1, repeat('c', 64), 'approved', 'AUTHORED', '${ACTOR}', '${APRIL}', '${id(61)}', repeat('a', 64));
    INSERT INTO public.research_capability_grants
      (tenant_id, organization_id, user_id, capability, valid_from, recorded_by)
      VALUES ('${T5}', '${S9}', '${MEMBER}', 'research.result.issue', '2026-01-01T00:00:00Z', '${ACTOR}');`,
@@ -378,6 +374,8 @@ const boardRows = [
   version(50, T5, S9, 50, 1, APRIL),
   ...[MEMBER, BYSTANDER].map(
     (user) => `
+    INSERT INTO public.users (id, email, first_name, last_name)
+      VALUES ('${user}', '${user}@fr016.invalid', 'Board', 'Member');
     INSERT INTO public.profiles (id, tenant_id, organization_id)
       VALUES ('${user}', '${T5}', '${S9}');
     INSERT INTO public.user_roles (user_id, tenant_id, organization_id, role)
@@ -397,7 +395,9 @@ const removeBoardRows =
     'organizations',
   ]
     .map((t) => `DELETE FROM public.${t} WHERE tenant_id = '${T5}';`)
-    .join('\n') + `DELETE FROM public.tenants WHERE id = '${T5}';`;
+    .join('\n') +
+  `DELETE FROM public.tenants WHERE id = '${T5}';
+   DELETE FROM public.users WHERE id IN ('${MEMBER}', '${BYSTANDER}');`;
 
 @Global()
 @Module({
@@ -423,8 +423,28 @@ describeGuardedHistory(
   () => {
     let pool: Pool;
     let app: INestApplication;
+    // BP-TERTIARY is LATER_TRANCHE, so the module's release gate refuses every
+    // university route in every runtime. That gate alone is opened here; the
+    // caller's authority is decided by the stored rows.
+    let releaseOpen = true;
     beforeAll(async () => {
       pool = openPool();
+      // Nest binds the method at init, so the stand-in must be in place first.
+      const gate: FamilyRouteAdmissionMiddleware['use'] = Reflect.get(
+        FamilyRouteAdmissionMiddleware.prototype,
+        'use',
+      );
+      jest
+        .spyOn(FamilyRouteAdmissionMiddleware.prototype, 'use')
+        .mockImplementation(function (
+          this: FamilyRouteAdmissionMiddleware,
+          req,
+          res,
+          next,
+        ) {
+          if (releaseOpen) return next();
+          return gate.call(this, req, res, next);
+        });
       await commitAsReplica(pool, removeBoardRows + boardRows);
       process.env.DATABASE_URL = guardedHistoryDatabaseUrl();
       const module = await Test.createTestingModule({
@@ -447,6 +467,7 @@ describeGuardedHistory(
     });
     afterAll(async () => {
       await app.close();
+      jest.restoreAllMocks();
       await commitAsReplica(pool, removeBoardRows);
       await pool.end();
     });
@@ -468,8 +489,21 @@ describeGuardedHistory(
         )
       ).rows;
 
+    it('refuses every caller while the tertiary family is a later tranche', async () => {
+      releaseOpen = false;
+      const response = await issue(MEMBER, id(64));
+      releaseOpen = true;
+      expect(response.body).toMatchObject({
+        error: { code: 'RELEASE.OPERATION.DISABLED' },
+      });
+      expect(await results()).toEqual([]);
+    });
+
     it('refuses the same role with no stored grant and writes nothing', async () => {
       const response = await issue(BYSTANDER, id(62));
+      expect(response.body).toMatchObject({
+        error: { code: 'RESEARCH.AUTHORITY.MISSING' },
+      });
       expect(response.status).toBe(403);
       expect(await results()).toEqual([]);
     });

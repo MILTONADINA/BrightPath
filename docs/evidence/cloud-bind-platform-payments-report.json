@@ -2,7 +2,7 @@
   "verdict": "BUILT, not yet joinable: waits on the Stripe helper egress repair",
   "branch": "feature/cloud-bind-platform-payments-20261222",
   "base": "3c79bed8411975d020081ac2a3e4d94fd2d58953 (origin/feature/cloud-platform-payments-r11b-fix2-20261222)",
-  "base_note": "The brief's base feature/cloud-platform-payments-egress-fix-20261222 was not on origin.",
+  "base_note": "The brief's base feature/cloud-platform-payments-egress-fix-20261222 was not on origin when this was cut. It is there now at bb1f32a8e5 and was not merged here (a builder does not merge).",
   "nothing_enabled": "Six routes, all catalogued DISABLED under BP-SAAS-RENEW-001 (disabled list C of FIRST_SCHOOL_PORTAL_V1; absent from LIST_A_OPERATION_IDS, asserted by the fragment spec). No provider is bound; no key is read.",
   "routes": [
     "POST /api/v1/platform-payments/:paymentId/start",
@@ -115,8 +115,8 @@
     "scripts/run-r124-finance-postgres-regression.sh and the canonical backend run."
   ],
   "for_other_owners": [
-    "backend/src/finance/subscription-stripe-provider.helper.ts:158 and :206: injectable http default (repair pending). Not edited. If the parameter is removed, platform-payments/stripe-sandbox-subscription.ts:50-74 must change.",
-    "backend/src/platform-payments/platform-payment-transport.ts: constructor(send = fetch) is the same injectable pattern.",
+    "backend/src/finance/subscription-stripe-provider.helper.ts: not edited; its injectable client is repaired on feature/cloud-platform-payments-egress-fix-20261222 (bb1f32a8e5).",
+    "backend/src/platform-payments/platform-payment-transport.ts: check the repair covers constructor(send = fetch).",
     "scripts/lib/security-inventory-scan.mjs: platform-payment-transport.ts and stripe-sandbox-subscription.ts have no reviewed entry; subscription-mpesa-provider.helper.ts count changes. Not edited.",
     "The two callbacks are not declared @ProviderReceiver: that needs the SEC-055 census (common/guards/machine-routes.http.spec.ts:249, count 32) and two fixtures in machine-provider-fixtures.spec-helper.ts.",
     "common/tenancy/G3.3.first-half-operations.spec.ts takes the first half of the catalogue by position; six more entries shift the boundary (already red on the base). finance.provider.callback and publication.grade.published.read need classifying.",
@@ -140,5 +140,11 @@
     "code-quality-subgates unbounded-queries": "PASS: 8313 backend files, 1694 findMany calls, zero unbounded",
     "code-quality-subgates god-files": "PASS: 8237 source files scanned with four per-tree floors",
     "generate-operation-catalogue --check": "sha256:6288f35b1a33d020c14fbd5060cd033cbc335f02b7814d4884dbfbc0427577c6 count=3332 unclassified=67 check"
-  }
+  },
+  "join_with_egress_repair": [
+    "One textual conflict: docs/security/inventories/egress-inventory.json. Regenerate with node scripts/security-inventories.mjs --write.",
+    "The repair removes the transport argument of MpesaSandboxSubscriptionInitiation: delete the fifth argument at backend/src/platform-payment-api/platform-payment-api.spec-helper.ts:325-331 (tsc will name it) and platform-payment-api.pglite-runner.mjs:83-89.",
+    "Both test files already stand in for axios and fetch and throw for any other host, so the repair's direct client calls cannot leave the machine. Not run against the repair."
+  ],
+  "spec_tests_note": "All three rerun after the test support change: 28, 5 and 5 passed; tsc exit 0."
 }

@@ -1,0 +1,221 @@
+{
+  "verdict": "DONE",
+  "verdict_line": "DONE for this brief; NOT joinable as it stands. On head c6f015c3: [36], [43], [44], the own tests, the type check and both subgates are green. 10 reaching tests in 6 pin specs are red, with the same names and bodies as on base 3e93abe1cf, until the join steps move the pins.",
+  "summary": "Option 1. Both prerequisite reads no longer accept organization_id: the school is the one leaf school of the caller's current enrolment grants, a request that sends the field is refused, and a caller with grants at more than one school is refused (422 ENROLMENT_SCHOOL_AMBIGUOUS). dto-authority-fields-baseline.json is unchanged and dto-invariants passes. Nothing is admitted or enabled.",
+  "base": "3e93abe1cfe12a46f05a5ee636a91bf172d7eb3d",
+  "branch": "feature/cloud-enrolment-prerequisite-reads-wiring-fix1-20261222",
+  "code_head": "c6f015c3fac4af873dcce4b09fd8157dde2e6193",
+  "spec_map": [
+    {
+      "criterion": "AC1: the authority-field check passes with its baseline file unchanged",
+      "clause": "feature 53 FR-004 (BP-BLUEPRINT-0387-001); INV-SEC-004",
+      "test": "backend/src/common/validation/dto-invariants.spec.ts :: introduces no new DTO that accepts an authority field as input",
+      "red": "Tests:       1 failed, 6 passed, 7 total (names both organization_id fields)",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts (both organization_id properties removed)"
+    },
+    {
+      "criterion": "AC2: a request that sends organization_id is refused, the caller own school included",
+      "clause": "feature 53 FR-002 / FR-004",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: FR-004 ... refuses organization_id on %s even when it is the caller’s own school",
+      "red": "expected 400 \"Bad Request\", got 200 \"OK\" (both reads)",
+      "green": "Tests:       49 passed, 49 total",
+      "code": "backend/src/enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts"
+    },
+    {
+      "criterion": "AC3: the school is derived from the authorised scope; more than one school is refused",
+      "clause": "BP-ENROLMENT-CREATE-001 FR-021; ADR-006 (one leaf school)",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: refuses a holder of two schools on %s rather than choosing one",
+      "red": "expected 422 \"Unprocessable Entity\", got 400 \"Bad Request\" (both reads)",
+      "green": "Tests:       49 passed, 49 total",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-school.helper.ts:11"
+    },
+    {
+      "criterion": "AC4: a caller of one school cannot read another school records",
+      "clause": "INV-TENANCY-002",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: gives a holder at %s nothing of this school on either read; refuses another school’s organization_id on %s before any read; does not list another school's record",
+      "red": "Expected: 409 (got 400, the field was still required). The sibling-organization_id refusal passed before and after: it is a kept negative control, not red proof.",
+      "green": "Tests:       49 passed, 49 total; PGlite repo-contract: 3 passed, 3 total",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-school.helper.ts and the tenant plus school predicate in backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts"
+    },
+    {
+      "criterion": "AC5: the kinds read refuses every query key, and its field-less binding does not break the route census",
+      "clause": "feature 53 FR-002 / FR-004; G3.6 release route validation census",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: refuses any query key on the kinds read, and the FR-004 cases; backend/src/common/validation/G3.6.release-route-validation-census.spec.ts",
+      "red": "A first version kept an empty @Query() DTO; G3.6 failed on it (not red on the base). With the DTO removed and before the guard: 3 failed, 46 passed, 49 total.",
+      "green": "HTTP spec 49 passed, 49 total; G3.6 11 of 11; controller-dto-swagger-coverage 10 of 10",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-no-query.guard.ts; backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-kind-reads.controller.ts (method-level guard, no @Query)"
+    },
+    {
+      "criterion": "AC6: the catalogue entries no longer say the school is the query organization_id",
+      "clause": "feature 39 FR-007 (entry states its resource scope); INV-TRUTH-001",
+      "test": "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.spec.ts :: states the school as the caller grant’s, never one the request names",
+      "red": "Expected substring: not \"query organization_id\"",
+      "green": "Tests:       6 passed, 6 total",
+      "code": "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.ts:77,84 and release-catalogue.entries.ts:551,558"
+    },
+    {
+      "criterion": "AC7: registered, and the contract is current",
+      "clause": "feature 39 FR-007 / FR-008; feature 53 FR-008",
+      "test": "node scripts/generate-operation-catalogue.mjs --check; node scripts/check-openapi-freshness.mjs",
+      "red": "Not a red/green criterion. The catalogue check reported STALE after the guard was added, and was regenerated in its own commit.",
+      "green": "operation catalogue current: sha256:2269881f0246fd87693abef3cd37c1e5c64421807bbbdfdc4a08addc1d3d6b5c count=3328 unclassified=67; check-release-catalogue entries=178 failures=0 unmapped_new=0; PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "code": "backend/openapi.json (two query parameters removed, 422 described); backend/operation-catalogue.json (NoQueryKeysGuard on the published-kinds operation)"
+    }
+  ],
+  "design_choices": [
+    "Option 1, not option 2. organization_id is on the closed denylist; the only other way past the check is a new entry in AUTHORITY_FIELD_DECLARATION_EXCEPTIONS (class SCHOOL_LEAF_SELECTOR), which declares a caller-chosen authority input rather than proving it is not one, and moves the line the CTO refused to another allowlist.",
+    "One rule for both reads: exactly one granted leaf school, else refused. It never picks a school for the caller.",
+    "The refusal is 422 ENROLMENT_SCHOOL_AMBIGUOUS, not the not-configured refusal, so an ambiguity is never reported as a missing policy (INV-TRUTH-001).",
+    "The read order is unchanged after the school: cursor, policy, learner, learner status, decision kinds. The cursor stays bound to tenant, derived school and learner.",
+    "The catalogue resource_scope text was corrected in product code outside the module folder, as its own commit.",
+    "The kinds route binds no query and has a small method-level guard that refuses any key with the validation pipe's envelope. It runs after the class guards. An empty declared DTO (INV-CONTRACT-011) was tried first; the G3.6 census requires a validated property on every bound object of a first-release route and has no such exemption, and changing a census was outside this brief."
+  ],
+  "owner_questions": [
+    {
+      "question": "A principal with enrolment grants at more than one school can no longer use either read (before, they named the school). The authorize and create writes still take organization_id. Should the reads serve such a principal, and how?",
+      "default_taken": "Refused (422). Admits nobody, moves no money, can be relaxed later. No portal caller of either read was found in apps/portal/src, so no shipped screen changes today.",
+      "options": [
+        "List read only: derive the school from the learner's school, limited to the caller's granted schools (same 404 for a learner outside them). It does not help the kinds read, which names no learner.",
+        "A server-held active-school selection that both reads and the writes use.",
+        "A reviewed SCHOOL_LEAF_SELECTOR declaration for the two fields (the previous behaviour), which is a change to the check exception list and so a reviewer decision."
+      ]
+    }
+  ],
+  "hosted_allowlist_effect": {
+    "what_the_join_means": "Mounting, not admission. BP-ENROLMENT-CREATE-001 is in LIST_A_OPERATION_IDS (backend/src/auth/role-grants/first-school-role.catalogue.ts:52), so buildAllowlist (backend/scripts/hosted-release-root.cjs:58-87) includes enrolment.prerequisite.list and enrolment.prerequisite-policy.published-kinds.",
+    "which_build_mounts_what": {
+      "hosted (backend/api/index.js, Vercel)": "configureHostedReleaseRoot sets RELEASE_BUILD_ALLOWLIST_JSON from that list, with a valid release root and without one. ReleaseCatalogueModule (release-catalogue.module.ts:51-66) removes the route metadata of every handler not listed. Both reads are mounted.",
+      "self-hosted image and development/test": "backend/Dockerfile runs node dist/main.js and neither it nor deploy/selfhost/docker-compose.yml sets the variable, so the allowlist is null and every compiled handler is mounted. deploy/selfhost/docker-compose.practice-release.yml takes an operator-supplied list."
+    },
+    "request_without_a_signed_manifest_naming_the_id": "Release-restricted runtime: 503 RELEASE_AUTHORITY_UNAVAILABLE before the handler (ReleaseAdmissionGuard, then release-authority-gate.service.ts deny). With no boot policy installed (uninstalledBootSource, the production default) every product request gets that answer. The case of an installed profile that omits the id was shown by the base report census (INV-AUTHZ-341/342); not re-measured here. Development/test: served, the release gates are report-only there.",
+    "request_with_a_signed_manifest_naming_the_id": "The ADR-007 gate admits only a resolvable execution identity; then ReleaseOperationGuard, SupabaseGuard, SchoolCapabilityGuard (current BP-ENROLMENT-CREATE-001 grant), then NoQueryKeysGuard (kinds) or the validation pipe (list), both refusing organization_id from a caller of that school, and the service (one school, else 422). Census generated on this head under its synthetic all-operations profile: BFF_SESSION admitted 200 and BEARER refused 503 on both reads.",
+    "what_differs_outside_list_a": "The hosted build removes both handlers: no route is mounted, so every request gets 404 even with a manifest naming the id, and serving them needs a new build. Self-hosted and development/test builds would not differ.",
+    "measured": "Against the built dist with the real buildAllowlist and excludeNonAdmittedHandlers: hosted allowlist 120 ids holding both; with it both GET routes stay mounted; with the two ids left out, none."
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "listQuery, used across the spec",
+      "old": "{organization_id: SCHOOL, learner_id: LEARNER}",
+      "new": "{learner_id: LEARNER}"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "AC2 'refuses a caller %s on both reads with the write's answer'",
+      "old": "no grant 403, sibling 404, foreign 404; body equals the write body; findMany not called",
+      "new": "no grant: unchanged (403, equals the write). Sibling and foreign holders: 409 not-configured on both reads while their school has no policy; with their own policy, list 404 \"Learner not found at this school\" and kinds 200 with their own policy only; findMany not called"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "AC2 'refuses an unauthenticated caller' and 'refuses a supplied foreign tenant'",
+      "old": "kinds query {organization_id: SCHOOL}",
+      "new": "kinds query {}; status assertions unchanged"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "'the services refuse a caller %s as the write services do'",
+      "old": "three callers: no grant, sibling, foreign; each service rejects with the write service message",
+      "new": "no grant only, same assertions. A service caller can no longer name a school, so sibling and foreign holders are covered by the HTTP tests above and the PGlite test (403 and 404)"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "AC5 'refuses a list without %s'",
+      "old": "two rows (organization_id, learner_id), each 400",
+      "new": "'refuses a list without learner_id' 400; sending organization_id is now the FR-004 400"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "AC5 'refuses the kinds read without organization_id'",
+      "old": "empty query: 400",
+      "new": "'answers the kinds read with an empty query': 200 for the caller school"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "AC5 'binds the cursor to the school it was minted for'",
+      "old": "SIBLING_HOLDER asks with organization_id OTHER_SCHOOL and the cursor: PAGE.CURSOR.INVALID",
+      "new": "SIBLING_HOLDER presents the cursor, school derived: PAGE.CURSOR.INVALID"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "AC4 kinds() helper and 'in a release runtime'",
+      "old": "kinds query {organization_id: SCHOOL}",
+      "new": "kinds query {}; status and code assertions unchanged"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts",
+      "test": "list() and published() calls",
+      "old": "pass organization_id",
+      "new": "pass none; no assertion changed"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-reads.spec-helper.ts",
+      "test": "fixture",
+      "old": "PRINCIPALS[x].school (one or null)",
+      "new": "PRINCIPALS[x].schools (list); TWO_SCHOOL_HOLDER added"
+    }
+  ],
+  "owner_must_add": [
+    "Do NOT add any line to backend/src/common/validation/dto-authority-fields-baseline.json. This replaces the base report's second item; the fields no longer exist.",
+    "Move these pins in one commit (the values are the base report's; re-measured on this head in untracked copies of the five specs, 119 of 119 passed, copies removed): release-catalogue/release-catalogue-fr-007.spec.ts PINNED add 'enrolment.prerequisite-policy.published-kinds': 'GET /api/v1/enrolment-prerequisite-policies/published-kinds' and 'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites'; common/separation-of-duty.census.spec.ts SINGLE_ACTOR_ENTRIES add both ids; common/guards/release-operation-disabled.census.G5.5.spec.ts COMPILED_BINDINGS 3241 -> 3243 and TYPED_CATALOGUE_BINDINGS 169 -> 171; common/tenancy/G3.3.catalogue-scope-census.spec.ts SchoolCapabilityGuard 42 -> 44 and CATALOGUED_TENANT_ROUTES 119 -> 121; common/tenancy/G3.3.first-half-operations.spec.ts GUARD_IDS.length 73 -> 74 and FIRST_HALF_IDS.at(-1) 'finance.refund.request' -> 'finance.due_policy.record'.",
+    "docs/security/inventories/production-mode-admission-census.{json,md}, then scripts/vendor-backend-jest-inputs.mjs --write. Generated on this head into a scratch directory: catalogue_entries 176 -> 178, request_count 342 -> 346, ADMITTED/OK 144 -> 146, REFUSED/EXECUTION_IDENTITY_UNRESOLVED 144 -> 146. Four new rows (each operation BFF_SESSION ADMITTED CONFORMANT 200 and BEARER REFUSED DESIGNED 503); no existing row changed or removed.",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs operations.length 176 -> 178 (from the base report; not run here).",
+    "packages/shared: regenerate with node scripts/shared-ts-projection.mjs --write. --check fails on this head with 2 drifted operations: EnrolmentPrerequisiteKindReadsController_published and EnrolmentPrerequisiteRecordReadsController_list.",
+    "packages/dart-sdk contract APIs and mobile: regenerate (their checks were not run here).",
+    "features/feature-31-record-boundaries.md: add the clause for the two reads (proposed text in docs/evidence/cloud-enrolment-prerequisite-reads-fix1-report.json), amended to say the school is derived from the caller's grant and is never a request input.",
+    "Release authority: the catalogue text change also changes catalogueDigest(RELEASE_CATALOGUE_ENTRIES), from sha256:2c794cdda3e6979ec53e021d03bb8e8c9eb125699fa9970d69b542028dbdcde7 (the base value) to sha256:9e90fef9db135d772baf967a13aedaa55b06ed54588d6ee8ce94c640f7702ab8. Any profile or approval bound to the old digest must be made against the new one; I found no approved one in the repository."
+  ],
+  "gates_on_head": "red: [reaching tests: 10 tests in release-catalogue-fr-007, separation-of-duty.census, release-operation-disabled.census.G5.5, G3.3.catalogue-scope-census, G3.3.first-half-operations and production-mode-admission-census; all 10 are red on base 3e93abe1cf too, same names and bodies]; green: [[36], [43], [44], own tests, type check, unbounded-queries, god-files]",
+  "gate_detail": {
+    "[36]": "PASS: 7166 backend suites, 0 orphans; 627 Flutter test files, 0 orphans",
+    "[43]": "PASS: applied-schema deps 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0)",
+    "[44]": "PASS: behavioural proofs and cross-surface source proofs, selftests included",
+    "type_check": "tsc --noEmit exit 0. It excludes specs; the changed specs were type-checked with a temporary tsconfig (exit 0, removed).",
+    "lint": "eslint on each changed source and spec file: exit 0.",
+    "unbounded-queries": "PASS: 8280 backend files, 1694 findMany calls, zero unbounded",
+    "god-files": "PASS: 8235 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "6ec95638758c86734554223059ec66615f2952e5 fix(enrolment): derive the school of the prerequisite reads from the caller's grant",
+    "daec632fbd6199bec1ef8c4d8ec0ad3f2a12d429 chore(contract): regenerate openapi for the derived school of the prerequisite reads",
+    "9b40eee247579134941211aa81190781713c1835 fix(catalogue): state the school of the two prerequisite reads as the caller grant's",
+    "a35f58b26175701a549b854b51f864042aa586f8 fix(enrolment): refuse any query key on the published-kinds read with a route guard",
+    "c6f015c3fac4af873dcce4b09fd8157dde2e6193 chore(contract): regenerate the operation catalogue for the published-kinds guard",
+    "(then the commit that adds this report)"
+  ],
+  "generated_diffs": [
+    "backend/openapi.json: the organization_id query parameter removed from both GET operations; a 422 response added to published-kinds and its text extended on the list.",
+    "backend/operation-catalogue.json: only \"NoQueryKeysGuard\" added to the guards of the published-kinds operation; digest sha256:c0768d2a... -> sha256:2269881f..., 3328 operations and 67 unclassified unchanged."
+  ],
+  "tests": {
+    "own": {
+      "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts": "49 passed, 49 total",
+      "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts": "3 passed, 3 total (PGlite)",
+      "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-reads.wiring.spec.ts": "2 passed, 2 total",
+      "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.spec.ts": "6 passed, 6 total",
+      "backend/src/common/validation/dto-invariants.spec.ts": "7 passed, 7 total"
+    },
+    "reaching_unit": "2539 spec files in two batches: 31702 passed, 10 failed, 31712 total (the 10 pins above).",
+    "reaching_repo_contract": "36 suites, 299 passed, 299 total."
+  },
+  "deviations": [
+    "The repository bash guard refuses 'git checkout -b' because checkout can overwrite uncommitted work; the branch was cut with 'git switch -c' on a clean tree.",
+    "The session's default branch is claude/brightpath-b86-cloud-brief-rp5d3x; nothing was committed or pushed there, as the brief names the delivery branch.",
+    "The reaching specs ran as one jest command per configuration (file list through xargs), not one file per command, and some steps were chained.",
+    "The red run of the HTTP spec used a temporary copy without the one service-level test, whose new call signatures did not compile against the old code; the copy was deleted.",
+    "One earlier concurrent run of two jest processes had two suites killed by SIGKILL (controller-contract-invariants.spec.ts, machine-routes.http.spec.ts); both passed alone and in the final sequential run.",
+    "Join values were checked with untracked copies of pin specs and a census written to the session scratch directory; no tracked pin or inventory was changed."
+  ],
+  "not_done": [
+    "The join steps in owner_must_add.",
+    "The canonical backend battery (/verify) and an independent verification-gatekeeper review: the battery needs Docker, which these rules forbid, and no closure or sign-off is claimed here.",
+    "The whole backend suite, the whole repo-contract suite, scripts/ci-local-gates.sh and the semgrep ratchet (outside the merge bar).",
+    "Real multi-connection PostgreSQL, staging or device runs."
+  ],
+  "corrections_to_commit_messages": [
+    "9b40eee247579134941211aa81190781713c1835 says no digest changes. That is wrong: the runtime catalogueDigest of the release catalogue entries does change (values in owner_must_add). The commit was not amended."
+  ],
+  "outside_the_module_folder": [
+    "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.ts, its spec, and release-catalogue.entries.ts (commit 9b40eee2): resource_scope text only."
+  ]
+}

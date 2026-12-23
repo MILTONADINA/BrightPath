@@ -20,8 +20,7 @@ import {
 export async function reconnect(db: ReleaseAuthorityDb): Promise<void> {
   let healthy = 0;
   for (let attempt = 0; attempt < 8 && healthy < 2; attempt += 1) {
-    healthy = await db.prisma
-      .$queryRawUnsafe<{ ok: number }[]>('SELECT 1 AS ok')
+    healthy = await db.prisma.$queryRaw<{ ok: number }[]>`SELECT 1 AS ok`
       .then((rows) => (rows?.[0]?.ok === 1 ? healthy + 1 : 0))
       .catch(() => 0);
     await new Promise((resolve) => setTimeout(resolve, 100));

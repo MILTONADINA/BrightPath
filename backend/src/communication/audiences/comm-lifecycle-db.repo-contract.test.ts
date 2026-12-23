@@ -1,7 +1,10 @@
-import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { PrismaService } from '../../prisma/prisma.service';
+import type { PrismaService } from '../../prisma/prisma.service';
+import {
+  startReleaseAuthorityDb,
+  type ReleaseAuthorityDb,
+} from '../../release-authority/testing/release-authority-pglite.fixtures';
 import { checkQuietHours } from '../cross-cutting/comm-quiet-hours.helper';
 import { CommQuietHoursDraftService } from '../quiet-hours-policy/comm-quiet-hours-draft.service';
 import { CommQuietHoursReadService } from '../quiet-hours-policy/comm-quiet-hours-read.service';
@@ -21,14 +24,9 @@ import { CommAudienceReadService } from './comm-audience-read.service';
  */
 jest.setTimeout(600_000);
 
-const BACKEND = join(__dirname, '../../..');
-const REPO = join(BACKEND, '..');
-const SERVER = join(
-  BACKEND,
-  'src/release-authority/testing/release-authority-pglite.server.mjs',
-);
+const REPO = join(__dirname, '../../../..');
 
-let child: ChildProcess;
+let database: ReleaseAuthorityDb;
 let prisma: PrismaService;
 const saved = { ...process.env };
 
@@ -47,32 +45,13 @@ const approvers: CommSchoolApprovers = {
 };
 
 async function start(): Promise<void> {
-  child = spawn(process.execPath, [SERVER], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-    env: {
-      ...process.env,
-      RELEASE_AUTHORITY_PGLITE_PROFILE: 'boot-sign-in',
-      MIGRATIONS_DIR: join(REPO, 'supabase/migrations'),
-      PGLITE_REPLAY_MODULE: join(
-        REPO,
-        'scripts/lib/pglite-whole-chain-replay.mjs',
-      ),
-    },
-  });
-  const port = await new Promise<number>((resolve, reject) => {
-    let buffer = '';
-    child.once('error', reject);
-    child.once('exit', () => reject(new Error('PGlite server exited early')));
-    child.stdout?.on('data', (chunk: Buffer) => {
-      buffer += chunk.toString('utf8');
-      if (!buffer.includes('\n')) return;
-      resolve((JSON.parse(buffer.split('\n')[0]) as { port: number }).port);
-    });
-  });
-  process.env.DATABASE_URL = `postgresql://postgres@127.0.0.1:${port}/postgres`;
-  process.env.PG_POOL_MAX = '1';
-  prisma = new PrismaService();
-  await prisma.$connect();
+  process.env.MIGRATIONS_DIR = join(REPO, 'supabase/migrations');
+  process.env.PGLITE_REPLAY_MODULE = join(
+    REPO,
+    'scripts/lib/pglite-whole-chain-replay.mjs',
+  );
+  database = await startReleaseAuthorityDb('boot-sign-in');
+  prisma = database.prisma;
 }
 
 async function seed(): Promise<void> {
@@ -166,9 +145,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma?.$disconnect();
-  child?.removeAllListeners('exit');
-  child?.stdin?.end();
+  await database?.stop();
   process.env = saved;
 });
 

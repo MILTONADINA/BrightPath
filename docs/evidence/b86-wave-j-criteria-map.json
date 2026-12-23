@@ -375,7 +375,7 @@
   },
   {
     "item": "J120",
-    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025 (with FR-005)",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025, FR-026 (with FR-005)",
     "criterion": "Capacity versions in admission_capacity_versions are published only by the school-named admissions.capacity approver, never below the places already reserved, and a reservation reads the published limit.",
     "test": [
       {
@@ -517,6 +517,22 @@
       {
         "file": "backend/src/admissions/admissions-publication-window.spec.ts",
         "name": "calls a decision basis stale when its %s version has ended"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "records as the named author, reads the nomination and value set, and publishes it for the dependent operation"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "refuses the administrator, who holds a role and no nomination"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "is refused in a release-restricted runtime before anything is read or written"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/capacity.http.spec.ts",
+        "name": "answers the latest version of the place a value set names"
       }
     ],
     "code": [
@@ -531,10 +547,12 @@
       "backend/src/wiring/wave-j.grant-metadata.ts",
       "supabase/migrations/20261222104000_admission_policy_publication.sql",
       "supabase/migrations/20261223060300_admission_publication_authorship.sql",
-      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql",
+      "backend/src/admissions-publication-http/capacity-publication.controller.ts",
+      "backend/src/admissions-publication-http/publication-records.service.ts"
     ],
     "missing": [
-      "No HTTP route or screen exists, so no production caller can reach the publication or the authorship record yet (NamedApproverService answers only inside an authenticated request).",
+      "Routes exist (feature 04 FR-026); no portal screen, because backend/openapi.json does not publish them yet; no school names its approvers on this base (the naming route is on dev).",
       "Release catalogue: no entry (catalogue changes are a join step), so a release-restricted runtime refuses the wave (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
       "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it.",
       "The effective window (FR-025) is read on the service path only; no database guard repeats it.",

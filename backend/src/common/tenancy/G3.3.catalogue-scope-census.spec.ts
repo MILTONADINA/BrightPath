@@ -108,7 +108,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 42,
+  SchoolCapabilityGuard: 43,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
@@ -118,7 +118,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-const CATALOGUED_TENANT_ROUTES = 122;
+// FR-039 catalogues the markable-classes read: 122 -> 123 (measured).
+const CATALOGUED_TENANT_ROUTES = 123;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

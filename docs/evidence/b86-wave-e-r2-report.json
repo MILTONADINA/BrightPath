@@ -1,7 +1,7 @@
 {
   "verdict": "READY TO JOIN",
   "out_of_lane_needs": [
-    "With the real release catalogue only /grades/class-entry and /dashboard can mount in a release build. /students, /attendance/tracker, /academic/assessment-definitions and /grades/manager were open to administrators before this change and are now closed until their opening reads are catalogued (backend/src/release-catalogue/release-catalogue.entries.ts).",
+    "With the real release catalogue only /grades/class-entry and /dashboard can mount in a release build. /students, /attendance/tracker, /academic/assessment-definitions and /grades/manager were open to administrators before this change and are now closed until their opening reads are catalogued (backend/src/release-catalogue/release-catalogue.entries.ts). So is /attendance/configured/mark (attendance marking, the screen that carries J045): it had no gate, so it was open to every role its route guard admits, and it is now closed until the markable-classes read is catalogued. /teacher/dashboard is the second address of /teacher/home and stays closed with it, as before.",
     "End-to-end journeys that open these screens (for example apps/portal/e2e/list-a-learners.spec.ts:109, list-a-grades.spec.ts:52, list-a-attendance.spec.ts:82) are expected to fail against a production-mode portal build (not run here). The default Playwright server is the development server (playwright.config.ts), which the gate does not restrict."
   ],
   "head": "14dcc206e2702548153893e6df76f572c66b8ec8 (last code commit; this report is committed on top)",

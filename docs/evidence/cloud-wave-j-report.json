@@ -118,7 +118,7 @@
     "semgrep-invariants-ratchet (semgrep 1.172.0 in a scratch venv): 0 findings",
     "check-backend-jest-mount-scope: PASS",
     "check-role-rank-gates: PASS",
-    "source and schema census specs: 179 suites / 2823 tests; repo-contract: 20 suites / 86 tests; specs loading AppModule or changed files: 42 suites / 777 tests (all before the last authorship fix)"
+    "final tree: source and schema census specs plus specs loading AppModule or changed files, 214 suites / 3556 tests; related repo-contract specs, 20 suites / 86 tests"
   ],
   "picks_for_the_owner": [
     "Who may author policy values: chosen, an active, non-impersonated person holding a known staff role at that exact school (school-wide staff roles, teacher, class teacher); learners, guardians and unknown roles are refused. That list includes support staff, and a platform or vendor role that holds a membership in the school. Narrow it if only leadership should author.",

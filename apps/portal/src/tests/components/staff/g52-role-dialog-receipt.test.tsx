@@ -3,6 +3,10 @@
  * (PUT /user-roles/:id and /user-roles/:id/account). A role change whose answer
  * is lost, or answered 408 or 5xx, may already have been applied, so neither
  * dialog may report it as refused. Real dialogs and classifier; transport stub.
+ *
+ * Not covered: the stub hides the shared client's own 5xx toast ("Something
+ * went wrong", lib/api/backend-api-client.ts), which still shows beside the
+ * warning. Neither dialog sends an Idempotency-Key.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

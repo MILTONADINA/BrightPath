@@ -24,7 +24,8 @@ def current(root):
                if p == writer_reader.SCHEMA or writer_reader.kind(p)}
     rows = json.loads((FOLDER / 'store-rows.json').read_text())
     names = [r['model'] for r in rows['writers']]
-    found = writer_reader.tables(sources, names + ['research_capability_grants'])
+    traces = json.loads((FOLDER / 'reviewed-writers.json').read_text())
+    found = writer_reader.tables(sources, names + ['research_capability_grants'], traces)
     writers = [{**row, **found[row['model']]} for row in rows['writers']]
     product = {p: s for p, s in sources.items() if writer_reader.kind(p) == 'product'}
     grants = grant_reader.grants(product, [r['capability'] for r in rows['grants']],

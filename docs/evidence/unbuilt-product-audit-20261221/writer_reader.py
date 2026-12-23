@@ -1,6 +1,7 @@
 """Which tables does product code insert into? Static reading of source text (spec.md W-1..W-8)."""
 import re
 
+import picked_reader
 import read_tree
 import sql_reader
 
@@ -12,7 +13,7 @@ CALL = re.compile(r'([\w$]+|\))\s*\??\.\s*(\w+)\s*\??\.\s*'
 HANDLE = re.compile(r'prisma|tx$|trx$|^(?:db|client|transaction)$', re.I)
 HANDED = re.compile(r'\b(?:prisma|tx|trx|db)\s*\.\s*(\w+)\b(?![\w$]|\s*[?.(\[<])')
 NESTED = re.compile(r'\b(\w+)\s*:\s*\{\s*(?:create|createMany|connectOrCreate|upsert)\s*:')
-FROM = re.compile(r"""\.from\(\s*['"](\w+)['"]\s*\)\s*\.\s*(insert|upsert|update)\s*\(""")
+FROM = re.compile(r"""\.from\(\s*(?:['"](\w+)['"]|([A-Z_a-z]\w*))\s*\)\s*\.\s*(insert|upsert|update)\s*\(""")
 
 
 def kind(path):
@@ -83,10 +84,11 @@ def read_code(facts, path, source, role):
             note(m[2], m.start(2), inserting, m[3])
         elif inserting and role == 'product':
             facts.add(m[2], 'doubts', path, source, m.start(2), 'same method on something that is not a database handle')
+    constants = dict(re.findall(r"""\bconst\s+(\w+)\s*=\s*['"](\w+)['"]""", code))
     for m in FROM.finditer(code):
-        for name in facts.by_table.get(m[1], []):
+        for name in facts.by_table.get(m[1] or constants.get(m[2]), []):
             written.add(name)
-            note(name, m.start(), m[2] != 'update', 'edge client ' + m[2])
+            note(name, m.start(), m[3] != 'update', 'edge client ' + m[3])
     for table, pos, inserting in sql_reader.statements(code):
         for name in facts.by_table.get(table, []):
             written.add(name)
@@ -110,17 +112,22 @@ def read_code(facts, path, source, role):
                 facts.add(name, 'doubts', path, source, m.start(), 'interpolated insert target in a file naming it')
 
 
-def tables(sources, names):
+def tables(sources, names, traces=None):
     known, relations = models(sources.get(SCHEMA, ''))
     facts = Facts(known, relations)
-    product = []
+    product = {}
     for path, source in sources.items():
         role = kind(path)
         if role in ('product', 'script', 'test'):
             read_code(facts, path, source, role)
         if role == 'product':
-            product.append(read_tree.mask(source))
-    sql_reader.migrations(facts, {p: s for p, s in sources.items() if kind(p) == 'migration'}, product)
+            product[path] = read_tree.mask(source)
+    sql_reader.migrations(facts, {p: s for p, s in sources.items() if kind(p) == 'migration'}, list(product.values()))
+    picked_reader.doubts(facts, sources, product)
+    for name, anchors in (traces or {}).items():
+        cites = picked_reader.reviewed(anchors, sources, product)
+        if cites:
+            facts.rows.setdefault(name, {'writers': [], 'doubts': [], 'beside': []})['writers'] += cites
     result = {}
     for name in names:
         row = facts.rows.get(name, {'writers': [], 'doubts': [], 'beside': []})

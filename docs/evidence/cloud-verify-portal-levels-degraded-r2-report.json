@@ -2,7 +2,7 @@
   "verdict": "FIX",
   "head": "150d18b0681ffbf69288e93e10ac01b8603a7e31",
   "scope": "git log origin/fix/portal-subject-degraded-20261223..150d18b068 (that ref is afba8b4b7c): 791e2424, 6c03e84a, 758b1b68, merge 530a983c, 150d18b0. Read-only; no product file, test or check changed.",
-  "verdict_basis": "One criterion the brief names does not hold (a stale row is actionable). It is rated below HIGH because the server refuses a superseded base, so findings is empty. If only HIGH or CRITICAL may turn a verdict into FIX, the lead should read this as ACCEPT with follow_up 1 open.",
+  "verdict_basis": "One criterion the brief names does not hold (a stale row is actionable). It is rated below HIGH because the server refuses a superseded base, so findings is empty.",
   "criteria": [
     {
       "criterion": "No in-force claim from data asked in an earlier online period",
@@ -21,10 +21,22 @@
     }
   ],
   "claims_checked": [
-    { "claim": "A re-read on reconnect and three states for the in-force read (checking, failed with retry, answer)", "result": "confirmed by code and the degraded test" },
-    { "claim": "A read in flight across a reconnect, or across leaving and returning, is asked again", "result": "confirmed: degradedRules.ts:64-69 and two passing cases" },
-    { "claim": "A 500 on a level save stays a failure, pinned by FR-006", "result": "confirmed: onError unchanged against origin/dev; src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx:112 uses a 500 and passes. Not re-litigated (BM-141). 150d18b0 removes the 502-is-indeterminate case added earlier on this branch, consistent with that ruling." },
-    { "claim": "Portal type check 0", "result": "confirmed: 'portal typecheck: 0 errors (baseline 0, syntax-class 0)' ... 'PASS'" }
+    {
+      "claim": "A re-read on reconnect and three states for the in-force read (checking, failed with retry, answer)",
+      "result": "confirmed by code and the degraded test"
+    },
+    {
+      "claim": "A read in flight across a reconnect, or across leaving and returning, is asked again",
+      "result": "confirmed: degradedRules.ts:64-69 and two passing cases"
+    },
+    {
+      "claim": "A 500 on a level save stays a failure, pinned by FR-006",
+      "result": "confirmed: onError unchanged against origin/dev; src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx:112 uses a 500 and passes. Not re-litigated (BM-141). 150d18b0 removes the 502-is-indeterminate case added earlier on this branch, consistent with that ruling."
+    },
+    {
+      "claim": "Portal type check 0",
+      "result": "confirmed: 'portal typecheck: 0 errors (baseline 0, syntax-class 0)' ... 'PASS'"
+    }
   ],
   "tests_run": {
     "command": "pnpm --filter @brightpath/portal exec vitest run <file> --no-coverage --maxWorkers=2",
@@ -66,7 +78,9 @@
     "5. Predates this delta: the timeline labels a row 'In force' from status === 'current' while the banner can say no version is in force on the school date; the degraded test asserts both on screen at once.",
     "6. Outside this piece (subject screen, judged elsewhere): SubjectVersionsPage.tsx keeps Supersede and Archive live on rows it labels 'as it was last loaded'."
   ],
-  "owner_questions": [],
+  "owner_questions": [
+    "May a named criterion that fails below HIGH turn a verdict into FIX when findings holds only HIGH or CRITICAL? Default taken: yes, FIX."
+  ],
   "not_done": [
     "The builder's 'vitest related: 22 files, 193 tests' was not reproduced: the owner order forbids related sweeps.",
     "'2 cases red first' was not reproduced: no revert or mutant was run.",

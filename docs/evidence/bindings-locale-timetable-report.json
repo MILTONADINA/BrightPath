@@ -1,27 +1,45 @@
 {
-  "verdict": "FOR VERDICT",
+  "verdict": "FOR VERDICT (replaces 318cd10c7d, withdrawn)",
   "piece": "bind the locale-policy capability source to the shared reader (J049, J050); J086 stopped",
   "branch": "feature/bindings-locale-timetable-20261223",
   "stacked_on": "feature/shared-capability-grant-reader-20261223 @ 1f8c47a031 (merged; started at b729ca2410)",
   "provisional": "OWNER-GRANT-001 provisional table (4b9c5b52fe); owner confirms before main",
   "what": [
-    "LocalePolicyCapabilityService asks the one reader for each school a stored grant names (new school-capability-schools.helper.ts; the reader file is unchanged)",
-    "the locale capability guard takes the real person and refuses impersonation",
-    "spec rows LG-1 to LG-4 in feature 24, PROVISIONAL"
+    "Level-structure supersede and subject supersede admit the school administrator's current role grant carrying BP-ACADEMIC-LEVEL-001 / BP-ACADEMIC-SUBJECT-001 (CTO ruling: the role catalogue names the holder), read as the other first-school routes do. No named grant is read for these two acts.",
+    "Every other act of the module still reads a stored named grant through the one reader; the guard takes the real person and refuses impersonation.",
+    "spec rows LG-1 to LG-5 in feature 24, PROVISIONAL"
   ],
-  "red_by_design": "locale-policy-named-grant.route.spec.ts: 5 of 22 are red against the reader alone, because school-capability.catalogue.ts ships empty. With academic.level.write and academic.subject.write added in the working tree only: 22 passed, 22 total. The catalogue file is not committed.",
+  "red_by_design": "none: the route test is green with the catalogue empty",
   "tests": [
-    "locale-policy-named-grant.route.spec.ts 17 passed, 5 red by design (22 with the two ids)",
+    "locale-policy-supersede-grant.route.spec.ts 20 passed (red first: 4 failed, the administrator refused)",
+    "locale-policy-capability.service.spec.ts 3 passed (catalogue stood in)",
     "locale-policy.FR-001.spec.ts 6; v1-effect-fence.G2-6.spec.ts 17; G3.3.first-half-operations.spec.ts 184; feature-24 fr-002 and fr-005 1 each"
   ],
   "changed_assertions": [
     "G3.3 LOCALE rows: impersonated now expects 403, was ADMIT (stricter)",
-    "FR-001 and G2-6: the source now takes the store; FR-001's double holds no grant; two titles reworded"
+    "FR-001: the source takes the store (double holds no grant), and the call now names the two new arguments exactly; two titles reworded",
+    "G2-6: the source takes the store; title reworded"
   ],
   "red_on_the_base_not_mine": "G3.3.catalogue-scope-census.spec.ts 2 failed: 122 catalogued tenant routes against a pin of 119; this piece changes no catalogue entry",
-  "type_check": "backend tsc --noEmit (12288 MB heap) exit 0 on the merged head. At b096d322bf it failed in the reader file itself (school-capability-holding.helper.ts 57,39); 1f8c47a031 fixes that. The route test results are the same on both heads.",
-  "J049": "not finished by this: it gives the capability its stored holder. Still lacks the catalogue entry for academic.level.write (and the issue route and portal id fix on dev), and the route's own release admission is closed (LOCALE_LEVEL_STRUCTURE_SUPERSEDE admitted: false), so LocalePolicyAdmissionGuard answers 404 in every runtime today. The route test opens that guard and says so.",
-  "J050": "the same, with academic.subject.write and LOCALE_SUBJECT_SUPERSEDE",
+  "type_check": "backend tsc --noEmit (12288 MB heap) exit 0",
+  "J049": "gives the act its holder: the school administrator's role grant. Still refused by release admission: in dev and test the flag admitted is false; in a release-restricted runtime the signed manifest decides.",
+  "J050": "the same, and BP-ACADEMIC-SUBJECT-001 has two PENDING register cells, so it is refused in every runtime.",
   "J086": "not built: the provisional table lists no timetable capability; timetable.module.ts stays DENY_ALL. Check the student projection for a learner or guardian own-right before treating it as a staff grant.",
-  "also": "second-factor capabilities (privacy, safeguarding) answer step-up on these routes: no session proof is passed yet. G3.3 school-rows keeps an empty store for the real source."
+  "also": "Second-factor capabilities answer step-up on these routes: no session proof is passed.",
+  "other_rows": {
+    "held by school_administrator under the same requirements, not moved (ruling named two acts)": [
+      "LOCALE_LEVEL_STRUCTURE_CREATE",
+      "LOCALE_LEVEL_STRUCTURE_READ",
+      "LOCALE_SUBJECT_CREATE",
+      "LOCALE_SUBJECT_ARCHIVE",
+      "LOCALE_SUBJECT_READ",
+      "LOCALE_POLICY_READ"
+    ],
+    "no holder in the role catalogue (named capability, or none)": [
+      "PRIVACY_RIGHTS_CASE_OPEN",
+      "PRIVACY_RIGHTS_CASE_READ",
+      "PRIVACY_ERASURE_PLAN_APPROVE",
+      "PRIVACY_ERASURE_PLAN_EXECUTE"
+    ]
+  }
 }

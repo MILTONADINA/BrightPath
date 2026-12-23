@@ -168,9 +168,14 @@ async function publish(tenantId: string, schoolId: string, keys: string[]) {
   );
 }
 
-async function courses(tenantId: string): Promise<number> {
+/** `schools` null = an institution-wide caller. */
+async function courses(
+  tenantId: string,
+  schools: readonly string[] | null = null,
+): Promise<number> {
   const stats = await new UniversityDashboardService(prisma).getVCStats(
     tenantId,
+    schools,
   );
   return stats.courses;
 }
@@ -200,6 +205,27 @@ describe('vice-chancellor course figure on the migration chain (FR-024)', () => 
     await publish(tenant, first, ['BIO102']);
 
     await expect(courses(tenant)).resolves.toBe(2);
+  });
+
+  it('counts only the schools a school-bound caller covers', async () => {
+    const tenant = await newTenant();
+    const first = await newSchool(tenant);
+    const second = await newSchool(tenant);
+    await draft(tenant, first, ['ENG101', 'ENG102']);
+    await draft(tenant, second, ['ENG101']);
+    await publish(tenant, first, ['ENG101', 'ENG102']);
+    await publish(tenant, second, ['ENG101']);
+    const foreignTenant = await newTenant();
+    const foreign = await newSchool(foreignTenant);
+    await draft(foreignTenant, foreign, ['ENG900']);
+    await publish(foreignTenant, foreign, ['ENG900']);
+
+    await expect(courses(tenant, [first])).resolves.toBe(2);
+    await expect(courses(tenant, [second])).resolves.toBe(1);
+    await expect(courses(tenant, [first, second])).resolves.toBe(3);
+    await expect(courses(tenant, [])).resolves.toBe(0);
+    await expect(courses(tenant, [foreign])).resolves.toBe(0);
+    await expect(courses(tenant)).resolves.toBe(3);
   });
 
   it('counts manifest items of kind course only', async () => {

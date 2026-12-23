@@ -245,6 +245,11 @@ export async function requestMpesaSubscriptionCollection(args: {
     throw new MpesaSubscriptionOutcomeUnknown();
   }
   if (!response.ok) {
+    // A server failure or throttle may follow an accepted prompt, so an error
+    // body on it is not proof that nothing was queued.
+    if (response.status >= 500 || response.status === 429) {
+      throw new MpesaSubscriptionOutcomeUnknown();
+    }
     let rejection: unknown;
     try {
       rejection = await response.json();

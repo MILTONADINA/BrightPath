@@ -420,6 +420,47 @@ describe('subscription M-Pesa provider boundary', () => {
     ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
   });
 
+  /** A collection whose token succeeds and whose STK push answers `status`. */
+  const pushAnswering = (status: number) =>
+    requestMpesaSubscriptionCollection({
+      config: CONFIG,
+      identity: IDENTITY,
+      phoneNumber: '254712345678',
+      amount: 400,
+      send: jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status,
+          json: jest.fn().mockResolvedValue({
+            errorCode: '500.001.1001',
+            errorMessage: 'Unable to lock subscriber',
+          }),
+        }),
+    });
+
+  it.each([429, 500, 502, 503, 504])(
+    'F1 keeps an HTTP %s answer unknown even with a provider error body',
+    async (status) => {
+      await expect(pushAnswering(status)).rejects.toBeInstanceOf(
+        MpesaSubscriptionOutcomeUnknown,
+      );
+    },
+  );
+
+  it.each([400, 401, 403, 404])(
+    'F1 still reads an HTTP %s answer with a provider error body as rejected',
+    async (status) => {
+      await expect(pushAnswering(status)).rejects.toBeInstanceOf(
+        MpesaSubscriptionDefinitiveRejection,
+      );
+    },
+  );
+
   const accepting = () =>
     jest
       .fn()

@@ -145,6 +145,35 @@ try {
     }
     assert.deepEqual([lost.stk, unclear.posts], [1, 1]);
   });
+  await section('a Daraja 5xx or 429 with an error body keeps the claim', async () => {
+    for (const status of [429, 500, 503]) {
+      const scope = await seed('KE');
+      const transport = h.mpesaStub({
+        stkReply: {
+          status,
+          body: { errorCode: '500.001.1001', errorMessage: 'subscriber busy' },
+        },
+      });
+      const service = h.mpesaService(transport);
+      await assert.rejects(
+        service.collect(scope, 'mpesa', PHONE),
+        (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+      );
+      transport.stkReply = null;
+      assert.equal(
+        (await service.collect(scope, 'mpesa', PHONE)).status,
+        'indeterminate',
+      );
+      assert.equal(transport.stk, 1, `one prompt after ${status}`);
+      assert.equal((await row(scope)).status, 'pending');
+      assert.deepEqual(await kinds(scope), [
+        'reserved',
+        'claimed',
+        'dispatched',
+        'observed',
+      ]);
+    }
+  });
   await section(
     'a terminal provider failure retires the reservation',
     async () => {

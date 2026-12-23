@@ -2055,7 +2055,9 @@ going out. A refusal decided before the claim consumes nothing. A failure after
 the claim where nothing was sent, and a definitive provider rejection, MUST
 release the attempt and retire its reservation in the transaction that records
 it, so that the invoice can be reserved and paid again. An outcome that is truly
-unknown MUST keep the claim. A dispatched attempt with no reference after 24
+unknown MUST keep the claim. A Daraja answer of HTTP 429 or any 5xx to a
+prompt request is unknown whatever its body says, because the prompt may
+already be queued. A dispatched attempt with no reference after 24
 hours MUST be answered `PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED`, and is
 retired only by a recorded operator decision, never by age alone. An M-Pesa
 prompt accepted but neither confirmed paid nor cancelled after 24 hours is
@@ -2102,7 +2104,8 @@ was paid elsewhere; a mistyped phone number that leaves the payment unable to be
 collected; a reused provider reference surfacing as a database error; a part
 capture leaving no journal record; a school-finance reservation taken by the
 platform path; a claim still held after a failure where nothing was sent or a
-definitive rejection; an attempt released from an earlier read, or as never sent
+definitive rejection; a claim released, or an attempt read as rejected, on an
+HTTP 429 or 5xx Daraja prompt answer; an attempt released from an earlier read, or as never sent
 after a dispatch; a claim released by age alone; a stuck attempt retired after
 money was reported for it; a success after a release read as anything but
 quarantined; a reference held by another reservation row being bound; a

@@ -13,6 +13,7 @@ const SECTIONS = [
   'a definitive M-Pesa rejection frees the claim',
   'a definitive card rejection frees the claim',
   'an unknown send outcome keeps the claim',
+  'a Daraja 5xx or 429 with an error body keeps the claim',
   'a terminal provider failure retires the reservation',
   'the database refuses a release without its proof',
   'a failed account read after the claim frees it',

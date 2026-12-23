@@ -1,0 +1,427 @@
+{
+  "verdict": "FIX",
+  "head": "5f2223ffe2bda37000d4d08ea82383ff13acc45b",
+  "head_note": "The brief pins 5f2223ff. The base branch tip is now 46e2fd45, one later commit that changes only docs/evidence/cloud-account-status-effects-fix1-report.json (it corrects the authority spec count from 37 to 38, names code_head 5f2223ff and adds rule deviations). This branch was cut from 5f2223ff itself and the verdict covers that commit only.",
+  "summary": "FIX because of one listed finding: F4 (high) is not fixed, as the builder itself reports. The other 12 are fixed, and each has a test that goes red when the repair is removed. The regression run passes. No new blocking finding (money, tenant, sign-in or permission). F4 cannot be closed inside the lane: it needs the owner of INV-TENANCY-001 to amend the clause, or a different design. Nothing is admitted, enabled or activated: the edge table, the reason list and the capability table are all empty.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "jest -c jest.repo-contract.config.js identity-account-status.pglite, with the stored-id substitution and the uuid spelling both removed",
+      "last_line": "Tests: 3 failed, 26 passed, 29 total (authority spec with the same mutant: 4 failed, 34 passed, 38 total)"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "same suite, with assertStatusEdge put back to the old restricted/compromised self rule",
+      "last_line": "Tests: 1 failed, 28 passed, 29 total (authority spec: 4 failed, 34 passed, 38 total)"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "same suite, with canonical grants judged by the legacy role ceiling again; second mutant drops the last-administrator refusal",
+      "last_line": "Tests: 4 failed, 25 passed, 29 total (last-administrator mutant: 1 failed, 28 passed)"
+    },
+    {
+      "finding": "F4",
+      "result": "FAIL",
+      "command": "grep -n 'Only these four flows qualify' docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md; grep -c identity-account-status scripts/tenancy-identity-lifecycle-allowlist.json",
+      "last_line": "2382: ... Only these four flows qualify; | allowlist matches: 0 | identity-account-status-authority.helper.ts:118 reachesElsewhere still reads across tenants and selects the response (line 231). Gate [91] is green only because the read is raw SQL, which it does not judge."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "jest -c jest.repo-contract.config.js identity-account-status.pglite with the F1 mutant; test 'a hyphenless subject id still queues a provider revoke the drain can read' is one of the failures",
+      "last_line": "Tests: 3 failed, 26 passed, 29 total"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "PGlite suite, one mutant per tenant predicate of assertAnActiveOwnerRemains (A5 subject, A6 profile join, A7 successor)",
+      "last_line": "A5: 1 failed, 28 passed | A6: 1 failed, 28 passed | A7: 2 failed, 27 passed"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "PGlite suite, with the actor's canonical grants ignored",
+      "last_line": "Tests: 1 failed, 28 passed, 29 total (authority spec: 2 failed, 36 passed). See follow_ups: the fix is inside the effect function only."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "authority spec, with the capability filter on the actor's role rows removed",
+      "last_line": "Tests: 2 failed, 36 passed, 38 total"
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "authority spec, three mutants: no school grant locks, no identity row lock, one school page only",
+      "last_line": "locks: 3 failed, 35 passed | row lock: 1 failed, 37 passed | paging: 1 failed, 37 passed. Lock waiting between two connections is not exercised."
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "authority spec, with assertAccountInActorScope removed from the routed path",
+      "last_line": "Tests: 1 failed, 37 passed, 38 total"
+    },
+    {
+      "finding": "F11",
+      "result": "PASS",
+      "command": "authority spec, two mutants: stored record fields unchecked, stored record shape unchecked",
+      "last_line": "fields: 4 failed, 34 passed | shape: 2 failed, 36 passed. No forbidden cast or suppression added. One 'as unknown[]' cast stands at identity-account-status-transition.spec.ts:245, written before this repair (fe107efa7c). The casts in identity-account.service.spec.ts and the controller delegation spec are unchanged from base 584e3b74."
+    },
+    {
+      "finding": "F12",
+      "result": "PASS",
+      "command": "T11 authority spec with no actor id spelling; A2 and A8 PGlite suite with the tenant predicates and the revocation exclusions removed one at a time",
+      "last_line": "T11: 4 failed, 34 passed | A2 role rows: 1 failed; A2 grants: 2 failed | A8 local: 1 failed; A8 cross-tenant: 1 failed"
+    },
+    {
+      "finding": "F13",
+      "result": "PASS",
+      "command": "authority spec, with the closed reason list not consulted",
+      "last_line": "Tests: 2 failed, 36 passed, 38 total"
+    }
+  ],
+  "mutation_method": "23 finding mutants plus one for F4's read, each applied to one source file or two, run against one test file, then restored from the original bytes. git status --porcelain was clean after every one. Every red was an assertion failure, none a load or compile failure. One mutant survived: see follow_ups.",
+  "regression": {
+    "method": "One jest command per file with --maxWorkers=2 (repo-contract files with jest.repo-contract.config.js): every spec beside or importing a changed file.",
+    "results": {
+      "identity-account-status-authority.spec.ts": "38 passed",
+      "identity-account-status-transition.spec.ts": "57 passed",
+      "identity-account-status.pglite.repo-contract.test.ts": "29 passed",
+      "identity-account.service.spec.ts": "13 passed",
+      "identity-feature-21-account-rows.spec.ts": "15 passed",
+      "identity-account.controller.delegation.spec.ts": "5 passed",
+      "identity.module.cov.spec.ts": "3 passed",
+      "provider-money-messages-identity.module.cov.spec.ts": "1 passed",
+      "account-access-status.INV-AUTHZ-195.spec.ts": "5 passed",
+      "FR-010.fixture-only-provider.spec.ts": "4 passed",
+      "identity-BP-ACCOUNT-CONTEXT-US-21.6-FR-009-FR-010-FR-006-proof.spec.ts": "15 passed",
+      "identity-US-21.1-21.4-21.5-21.6-21.7.spec.ts": "13 passed",
+      "identity-contexts.BP-ACCOUNT-MULTITENANT-001.grant.spec.ts": "9 passed",
+      "identity-feature-21-fr-002-endpoint-inputs.spec.ts": "1 passed",
+      "identity-feature-21-fr-008-applicability.repo-contract.test.ts": "1 passed",
+      "identity.row-proof-w15-feature-21.spec.ts": "4 passed"
+    },
+    "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "expectations": "One existing expectation changed in the repair: 'records the end of the actor own sessions as their own' became 'refuses the actor closing their own account and ends no session'. The old one asserted the F2 defect. Other edits to existing tests add mocks and fake reads only. No skip, suppression, new cast or lowered baseline."
+  },
+  "gates": [
+    {
+      "section": "1",
+      "result": "PASS",
+      "last_line": "PASS (1329 files)"
+    },
+    {
+      "section": "2",
+      "result": "PASS",
+      "last_line": "PASS: 8231 source files scanned with four per-tree floors"
+    },
+    {
+      "section": "5",
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1); 8276 backend files, 1694 findMany calls, zero unbounded"
+    },
+    {
+      "section": "5a",
+      "result": "PASS",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "6",
+      "result": "PASS after environment fixes",
+      "last_line": "PASS (21/21, floor 21). The full run exited 1 on four sub-suites that lacked tools (ssh-keygen, initdb on PATH). Rerun alone: Amendment 4 signing 13/13, owner receipt 35/35, owner-cells packet 12/12, PostgreSQL lock contention 1/1 as user nobody."
+    },
+    {
+      "section": "8",
+      "result": "PASS",
+      "last_line": "semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0) with semgrep 1.172.0"
+    },
+    {
+      "section": "10",
+      "result": "PASS",
+      "last_line": "PASS (15440 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "11",
+      "result": "PASS",
+      "last_line": "assertion-free spec blocks: 175 (baseline 175) PASS"
+    },
+    {
+      "section": "14",
+      "result": "PASS",
+      "last_line": "[14b] PASS"
+    },
+    {
+      "section": "15a (with 15b, 15c)",
+      "result": "PASS",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    {
+      "section": "26",
+      "result": "PASS",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "section": "34b",
+      "result": "PASS",
+      "last_line": "backend vacuous tests: 12 (baseline 26) PASS"
+    },
+    {
+      "section": "35",
+      "result": "PASS",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned"
+    },
+    {
+      "section": "36",
+      "result": "PASS",
+      "last_line": "PASS: 627 Flutter test files, 0 orphans; 7165 backend suites, 0 orphans"
+    },
+    {
+      "section": "37",
+      "result": "PASS",
+      "last_line": "PASS: 19822 source files, every role-rank call site is declared"
+    },
+    {
+      "section": "38",
+      "result": "PASS",
+      "last_line": "Tests: 41 passed, 41 total"
+    },
+    {
+      "section": "41",
+      "result": "PASS after environment fixes",
+      "last_line": "Whole section exit 0. It needs ssh-keygen and the auth home directory named in scripts/masterpiece/detector-provider-profiles.json. Without the directory 4 of 141 detector tests fail, at this head and at base 584e3b74, e.g. AssertionError: \"not a reviewed version\" does not match \"profile auth home must be an absolute canonical directory\". Rerun with an empty temporary directory there: 141/141."
+    },
+    {
+      "section": "42",
+      "result": "PASS",
+      "last_line": "PASS: 94 DTO->column bounds across 1193 DTO files"
+    },
+    {
+      "section": "43",
+      "result": "PASS",
+      "last_line": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) PASS"
+    },
+    {
+      "section": "44",
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    {
+      "section": "46",
+      "result": "PASS",
+      "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    {
+      "section": "47",
+      "result": "PASS",
+      "last_line": "PASS: 3090 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "section": "51",
+      "result": "PASS",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    {
+      "section": "52",
+      "result": "PASS",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "53",
+      "result": "PASS",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    {
+      "section": "54",
+      "result": "PASS",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "section": "55",
+      "result": "PASS",
+      "last_line": "PASS: 14579 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "56",
+      "result": "PASS",
+      "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "section": "57",
+      "result": "PASS",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "section": "63",
+      "result": "PASS",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "section": "64",
+      "result": "PASS",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "67",
+      "result": "PASS",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "68",
+      "result": "PASS",
+      "last_line": "PASS: no third-party source text in 1519 tracked Markdown files"
+    },
+    {
+      "section": "75",
+      "result": "PASS",
+      "last_line": "public-secret-prefix: PASS files=8472 names=55"
+    },
+    {
+      "section": "83",
+      "result": "PASS",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "section": "84",
+      "result": "PASS",
+      "last_line": "PASS: 7074 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "section": "85",
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-010, no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "86",
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-001, 107 gates, 82 mutation proofs run before the checkers they certify"
+    },
+    {
+      "section": "87",
+      "result": "PASS",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "89",
+      "result": "PASS",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "90",
+      "result": "PASS",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "91",
+      "result": "PASS",
+      "last_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions"
+    },
+    {
+      "section": "92",
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "93",
+      "result": "PASS",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)"
+    },
+    {
+      "section": "94",
+      "result": "PASS",
+      "last_line": "mutation score: no allowlisted file changed; allowlist 5 files, baseline intact"
+    },
+    {
+      "section": "96",
+      "result": "PASS",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "97",
+      "result": "PASS",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "98",
+      "result": "PARTIAL, needs Docker",
+      "last_line": "PASS: provider principal transport (16/16, floor 15). The second step starts Docker and was not run to completion."
+    },
+    {
+      "section": "99",
+      "result": "PASS",
+      "last_line": "security inventories: current"
+    }
+  ],
+  "gates_method": "ci-local-gates.sh has no single-section switch, so each section was cut by its header into a scratch script with the script's own helper functions and run unchanged. Where a section's literal last line is a list or a test-runner trailer, the table gives its result line. No --update form was run.",
+  "standalone": {
+    "origin_dev": "08ccbd0afd75604e142a47bab732f16e9ca61044",
+    "brings": "19 commits, 18 files (3969 insertions, 52 deletions); dev is 49 commits ahead of the merge base 584e3b74",
+    "merge": "git merge-tree --write-tree origin/dev HEAD: exit 0, no conflicts. dev changed none of the identity, role-grant, capability, session or owner-guard code the piece depends on.",
+    "registered": "IdentityModule is imported by app.module.ts; identity.module.ts provides IdentityAccountService and both status providers"
+  },
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 118,
+      "severity": "high",
+      "what": "F4. reachesElsewhere is a fifth cross-tenant read whose result selects the response. INV-TENANCY-001 still closes IDENTITY_LIFECYCLE at four flows, and its condition 1 allows a result to select the response only for provisioning. Not reachable as an oracle today (empty edge table: both refusals are identical). Needs the clause owner to amend it (the builder's proposed wording is in owner_must_add of the repair report) or a design that does not read other tenants."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/identity/identity-account-status-check.helper.ts",
+      "line": 38,
+      "severity": "low",
+      "what": "F7 is fixed inside the effect function, but a grant-only school administrator still cannot get there: RolesGuard builds its roles from user_roles only and refuses 'No roles assigned', and this check reads req.authorizedRoles. Fail-closed. Settle it when the transition is routed. By reading, not executed."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 186,
+      "severity": "low",
+      "what": "A capability grant with a null role is skipped by the authority ceiling, so holding one does not raise what an actor needs. Present before this repair. By reading."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-authority.helper.ts",
+      "line": 68,
+      "severity": "low",
+      "what": "The new grant reads go by actor id without requestGrantPrincipalId, unlike the platform rule that grants are never read for an impersonated subject (also line 196 through grantorAuthorized). RolesGuard refuses impersonated requests today, so this is defence in depth. By reading."
+    },
+    {
+      "file": "backend/src/identity/identity-account-status-transition.helper.ts",
+      "line": 163,
+      "severity": "info",
+      "what": "Putting the requested id back in place of the stored id survives both suites (authority spec 38 passed, PGlite suite 29 passed): uuidSpelling already makes them equal. The second layer has no test of its own."
+    },
+    {
+      "file": "backend/src/auth/principal-access-admin.helper.ts",
+      "line": 41,
+      "severity": "low",
+      "what": "Outside the piece, also reported by the builder. 'dto.principal_id === actor.principalId' is case sensitive while @IsUUID accepts upper case, so a caller may schedule an exit fence on themself. By reading, not executed."
+    },
+    {
+      "file": "scripts/masterpiece/test_detector_contract.py",
+      "line": 1,
+      "severity": "info",
+      "what": "Outside the piece. Four unreviewed-protocol tests depend on the reviewed profile's auth home existing on the machine, so they fail elsewhere with a different message and gate [41]'s && chain then skips its later steps."
+    }
+  ],
+  "rule_deviations": [
+    "Some steps chained several commands. Mutants ran through a scratch script, one mutant and one test file per call.",
+    "One jest command named two repo-contract files; both were then rerun one at a time.",
+    "Installed semgrep 1.172.0 (scratch virtualenv) and openssh-client in the throwaway container so gates [8] and [6] could run; unshallowed the clone; used a temporary worktree of 584e3b74 for base comparisons.",
+    "The branch was first cut from the tip 46e2fd45, then re-cut from the pinned 5f2223ff before any check ran.",
+    "Created an empty directory outside the repository at the detector profile's auth home path to rerun gate [41], then removed it."
+  ],
+  "not_done": [
+    "Docker canonical backend verification, the Docker step of gate [98] and gate [28]",
+    "The full backend suite and coverage figures",
+    "A real PostgreSQL server for this piece: lock waiting, deadlock, concurrent transitions, and the backend role's UPDATE privilege on auth.users needed by FOR UPDATE (gdpr-identity-erasure.helper.ts already relies on it)",
+    "Gate sections not run because the changed files were judged not to feed them: 3, 4, 9, 21, 29, 32, 33, 34, 39, 59 (portal, Flutter); 7, 7b, 7c, 78 (manifests unchanged); 12, 45, 45a (edge, browser); 13, 18, 19b, 20, 28b, 30, 40, 48, 50, 58, 65, 66 (hooks, orchestrator, Flutter and workflow tooling)",
+    "Also not run, same reason: 16, 17, 31, 60, 62, 69, 72, 73, 88 (migrations unchanged); 19, 22, 23, 24, 25, 27 (contract unchanged, [26] passed); 49, 70, 71, 74, 76, 77 (dependencies unchanged); 79, 80, 81, 82, 95 (not fed)",
+    "Nothing hosted or staging was contacted"
+  ],
+  "next_round": "The repair brief has no 'next round' section, so check 3 is empty."
+}

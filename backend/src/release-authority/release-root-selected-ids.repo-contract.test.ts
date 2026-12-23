@@ -36,6 +36,8 @@ const PRACTICE_CORE = join(
 // "until the finance rows are owner-approved" (feature 18 rows also "PENDING
 // global-acceptance cell"); the platform administrator invitation is noted
 // "listed, initially DISABLED".
+// Ledger BM-147. Review file: merge-receipts/verifier-selected-ids-pin-54cbeb6fc3.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 const COMMENTED_DISABLED = [
   'finance.correction.approve',
   'finance.correction.get',
@@ -59,6 +61,9 @@ const COMMENTED_DISABLED = [
 ];
 
 // Release control base rows and dependencies that only the hosted allowlist takes.
+// Reason: the hosted allowlist takes these today; the pin records them as measured.
+// Ledger BM-147. Review file: merge-receipts/verifier-selected-ids-pin-54cbeb6fc3.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 const HOSTED_ONLY = [
   'auth.bff.web_session_elevate',
   'auth.bff.web_session_mfa_challenge',
@@ -92,6 +97,9 @@ const HOSTED_ONLY = [
 ];
 
 // The step-up ids practice publication adds to the builder's list.
+// Reason: publication names these today; the pin records them as measured.
+// Ledger BM-147. Review file: merge-receipts/verifier-selected-ids-pin-54cbeb6fc3.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 const PUBLICATION_ONLY = [
   'auth.bff.web_session_elevate',
   'auth.bff.web_session_mfa_challenge',
@@ -100,6 +108,9 @@ const PUBLICATION_ONLY = [
 
 // Every other id the practice builder takes: its list-A rows and the session
 // and probe rows it names itself.
+// Reason: the practice builder takes these today; the pin records them as measured.
+// Ledger BM-147. Review file: merge-receipts/verifier-selected-ids-pin-54cbeb6fc3.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 const SELECTED = [
   'academic.assessment_definition.change',
   'academic.assessment_definition.define',

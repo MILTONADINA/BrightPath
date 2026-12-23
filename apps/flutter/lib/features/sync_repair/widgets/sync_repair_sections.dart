@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/offline/sync_next_action.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../l10n/sync/sync_l10n.dart';
 import '../data/sync_repair_scope.dart';
 import 'sync_next_action_label.dart';
 
@@ -46,15 +47,22 @@ class SyncRepairDisclosureSection extends StatelessWidget {
           const SizedBox(height: 4),
           Text(pointText, key: const ValueKey('repair-recovery-point')),
           const SizedBox(height: 4),
-          const Text(
-            kUnsyncedDataRpoStatement,
-            key: ValueKey('repair-rpo-statement'),
+          Text(
+            context.syncL10n.syncRepairRpoStatement,
+            key: const ValueKey('repair-rpo-statement'),
           ),
           if (scope.lockedForeignCount > 0) ...[
             const SizedBox(height: 8),
             Text(
               l10n.syncRepairLocked(scope.lockedForeignCount),
               key: const ValueKey('repair-locked-foreign'),
+            ),
+          ],
+          if (scope.otherSchoolCount > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.syncL10n.syncRepairNotThisSchool(scope.otherSchoolCount),
+              key: const ValueKey('repair-other-school'),
             ),
           ],
         ],

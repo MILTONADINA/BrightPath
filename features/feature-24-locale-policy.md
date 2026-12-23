@@ -217,7 +217,7 @@ PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no 
 - **LG-2 Grantable only** PROVISIONAL: the reader answers only for ids in the closed school-capability catalogue, filled from the grantable rows of the provisional OWNER-GRANT-001 table. `locale.policy.read` has no holder and stays refused.
 - **LG-3 Scope** PROVISIONAL: the request's school scope is exactly the schools where the capability is held. A sibling school, another tenant, an ended or revoked grant and no grant are refused.
 - **LG-4 Actor** PROVISIONAL: the actor is the real signed-in person; an impersonated request is refused before any grant is read. A grant that requires a second factor admits only with that factor proven on the session.
-- **LG-5 Role-held acts** PROVISIONAL: superseding a level structure (`BP-ACADEMIC-LEVEL-001`) and superseding a subject (`BP-ACADEMIC-SUBJECT-001`) are held by the school administrator's current role grant at that school, as the first-school role catalogue gives it. No named grant is needed or read for these two acts.
+- **LG-5 Role-held acts** PROVISIONAL: creating, superseding and reading in force a level structure (`BP-ACADEMIC-LEVEL-001`), and creating, superseding, archiving and reading in force a subject (`BP-ACADEMIC-SUBJECT-001`), are held by the school administrator's current role grant at that school, as the first-school role catalogue gives it. No named grant is needed or read for these acts. The list and by-id reads have no release entry and keep their named capability.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 

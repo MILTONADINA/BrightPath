@@ -74,7 +74,8 @@
       "ruling": "7. Is payroll_run_grants still read or written anywhere?",
       "result": "NO reader or writer found in application code, SQL views or functions, edge functions, portal or Flutter",
       "evidence": [
-        "Remaining references: its DDL, append-only trigger and RLS in 20261110124529_29_payroll_core.sql, the Prisma model (schema.prisma:21321), the generated portal types, a migration review declaration and a spec asserting no write"
+        "Remaining references: its DDL, append-only trigger and RLS in 20261110124529_29_payroll_core.sql, the Prisma model (schema.prisma:21321), the generated portal types, a migration review declaration and a spec asserting no write",
+        "Searched non-spec backend/src for the removed run.grants, capabilitiesOf(run, ...) and PayrollGrantDto: no leftover. The hits are PayrollRunAuthority.capabilitiesOf, the grant source's schoolsHolding and the unrelated PayrollGrant type in payroll-access.ts"
       ],
       "note": "The table and its existing rows remain, inert."
     },
@@ -166,6 +167,7 @@
   "follow_ups": [
     "Add a spec on both approval routes with the real PayrollCapabilityGuard: nominated without payroll.approve is refused, and granted without nomination is refused.",
     "Add a spec that runs the real PayrollRunRepository.save with a refusing in-transaction check and sees no row written.",
+    "payroll-corrections.ts:157 compares only the correction's own preparerId (nullable column, skipped on hydration when null). Product routes always set it, because only the run's preparer appends a correction; also compare against run.preparerId so a row without one cannot pass.",
     "No spec of this piece boots StaffModule with the real request-scoped NamedApproverService; verify the DI wiring when the grant source is bound.",
     "Give the school a screen to name a payroll.run_approval approver.",
     "Pre-existing, not tested: approveCorrection checks neither run status nor a current run approval, so a pending correction on a superseded (CLOSED) run can still be approved.",

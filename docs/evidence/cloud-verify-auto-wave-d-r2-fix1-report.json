@@ -460,7 +460,7 @@
       "file": "backend/src/auth/role-grants/role-grant-duty-rules.spec.ts",
       "line": 48,
       "severity": "low",
-      "what": "F6. The cast helper asRoot is still used at lines 48, 51 and 52 (test code only)."
+      "what": "F6. The cast helper asRoot is still used at lines 48, 51 and 52 (test code only). The repair report leaves it because backend/src/auth/role-grants/** is outside its lane; its owner_must_add holds the patch. The joiner's r2 report also put the file outside its lane, so the next repair brief must give it to an owner."
     },
     {
       "kind": "not-fixed",
@@ -487,7 +487,7 @@
       "file": "scripts/check-portal-release-calls.test.mjs",
       "line": 259,
       "severity": "low",
-      "what": "Missing from the owner list: the committed portal release-call inventory is stale (catalogue_entry_count 176, now 202), still red after regenerating the operation catalogue. The merge base passes 21/21, so the builder report's 'not caused by these rows' does not hold."
+      "what": "Missing from the owner list: the committed portal release-call inventory is stale (catalogue_entry_count 176, now 202), still red after regenerating the operation catalogue. The merge base passes 21/21. The verdict counts are unchanged, so the builder report is right that the retained failures are not from these rows; it did not run this test on the batch head."
     },
     {
       "file": "backend/src/approver-grants/approver-grants-ending.helper.ts",

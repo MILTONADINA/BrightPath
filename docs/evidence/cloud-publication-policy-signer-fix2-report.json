@@ -26,6 +26,10 @@
     }
   ],
   "spec_map": [],
+  "sweep": [
+    "F1: every generated projection was checked for the same staleness: operation catalogue, OpenAPI, shared TypeScript, both Dart clients (mobile unchanged).",
+    "F2: every error code literal in the lane's non-test sources was looked up in error-codes.ts. Only the two codes of F2 are unregistered."
+  ],
   "needs_decision": [
     "Release scope. The patch lists publication.policy.pending_draft.read (listed, not admitted) under BP-ASSESSMENT-POLICY-001, a first-release requirement. The census test of first-release operations omitted from the signed profile then counts it. Decide whether it goes in the signed profile.",
     "release-catalogue-rows15-22.spec.ts asserts that row 20 lists only the current-policy read. The patch changes that expectation to two effect-free reads. It encodes an owner decision, so the owner confirms it.",

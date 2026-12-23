@@ -81,7 +81,8 @@ const COMPILED_BINDINGS = 3244;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-const TYPED_CATALOGUE_BINDINGS = 172;
+// FR-039 types the markable-classes read, not admitted: 172 -> 173 (measured).
+const TYPED_CATALOGUE_BINDINGS = 173;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

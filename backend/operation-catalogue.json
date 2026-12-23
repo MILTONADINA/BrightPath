@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:568e342b3bf2c315744c7f01008bffdcc7402529a86aea9c360c402321dff1bf",
+  "digest": "sha256:234dff598fb12a99e4bf7cfd8c91066b6d9bad7e29c0d5ad89ce355213c4da72",
   "count": 3329,
   "unclassified_count": 67,
   "operations": [
@@ -4791,7 +4791,7 @@
       "owning_module": "attendance",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

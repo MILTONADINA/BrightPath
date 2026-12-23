@@ -5,7 +5,7 @@
   "base_branch": "feature/cloud-manage-roles-f1-dev-20261222",
   "dev_head": "8dfddb4aa0661bfba67bd130a9c47d52c5ecff94",
   "merge_base": "b197fcd8c6384614a494c0d48f9e8d64579ac529",
-  "summary": "The unsaved-tick repair holds. The brief's claim does not: a role save still pending when the dialog is closed by Escape or the backdrop is re-aimed at the next person opened, with the first person's role set.",
+  "summary": "The unsaved-tick repair holds. The brief's claim does not: a role save still pending when the dialog is closed by Escape or the backdrop is re-aimed at the next person opened, with the first person's ticked role list.",
   "diff_against_dev": "Three files: apps/portal/src/components/staff/ManageRolesDialog.tsx (the repair), apps/portal/src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx (its test) and docs/evidence/cloud-manage-roles-f1-dev-report.json (the builder's report). No other product file. dev has moved since the merge base, but not in components/staff, components/ui, components/web-session, lib/queryClient.ts, lib/web-session, lib/backend-api, lib/constants or backend/src/users.",
   "criteria": [
     { "criterion": "Cancel does not carry ticks", "result": "HOLDS", "how": "Read from source: ManageRolesDialog.tsx:120-124 clears both states. Cancel is disabled while a save is pending (line 196)." },
@@ -26,14 +26,14 @@
       "ledger": "BM-048",
       "origin": "Already on dev; this diff neither adds nor closes it. The builder disclosed it in not_done[0].",
       "title": "A pending role save is re-aimed at the next person after Escape or a backdrop close",
-      "scenario": "On the staff table an administrator ticks roles for person A and presses Save while the browser is offline, so the save pauses. Cancel is disabled, but Escape or the backdrop still closes the dialog. The administrator opens Manage roles for person B (no tick needed). When the connection returns, the client sends PUT /user-roles/B with A's full role set and A's organization_id. The endpoint replaces B's full role set (backend/src/users/user-roles.controller.ts:123-126). B gains A's roles and loses their own.",
+      "scenario": "On the staff table an administrator ticks roles for person A and presses Save while the browser is offline, so the save pauses. Cancel is disabled, but Escape or the backdrop still closes the dialog. The administrator opens Manage roles for person B (no tick needed). When the connection returns, the client sends PUT /user-roles/B (B's id and B's organization_id, from the new closure) with the role list ticked for A (the mutation variable). The endpoint replaces B's full role set (backend/src/users/user-roles.controller.ts:123-126). B gains that role list and loses their own roles; A's change is never saved.",
       "chain": [
         "apps/portal/src/components/staff/ManageRolesDialog.tsx:71-77 mutationFn closes over userId and organizationId; only the role list is a mutation variable",
         "apps/portal/src/components/staff/StaffTable.tsx:236-242 one unkeyed dialog instance is reused for the next person",
         "@tanstack/react-query 5.108.4 useMutation.ts:206-207 passes each render's options to the observer",
         "@tanstack/query-core 5.108.4 mutationObserver.ts:126-127 a pending mutation takes the new options",
         "apps/portal/src/lib/queryClient.ts:33-34 no mutation networkMode, so the default 'online' applies; retryer.ts:302-310 an offline mutation pauses before mutationFn is called",
-        "apps/portal/src/AuthenticatedApplication.tsx:41 mounts the client; queryClient.ts:113-117, mutationCache.ts:372-379 and mutation.ts:263-265 resume it on reconnect",
+        "apps/portal/src/AuthenticatedApplication.tsx:41 mounts the client; @tanstack/query-core queryClient.ts:113-117, mutationCache.ts:372-379 and mutation.ts:263-265 resume it on reconnect",
         "mutation.ts:316-321 mutationFn is read from the current options when it runs"
       ],
       "step_up": "Not a barrier to the wrong target: withStepUp('ROLE_GRANT', ...) is called with no binding (ManageRolesDialog.tsx:73), so any step-up prompt cannot name the person.",

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend and Edge Function production source and asserts each one naming the attendance entries table is classified.
 // BP-ATTENDANCE-CORRECT-001 (feature 31, "Correcting a mark", rule 10): the
 // census of every code path that names `attendance_entries`, in the backend and
 // the Edge Functions. A reader of the mark column must go through the

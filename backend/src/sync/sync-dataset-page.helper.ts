@@ -149,17 +149,18 @@ export async function loadCollectionPage(
   after: string | null,
   limit: number,
 ): Promise<{ rows: Array<Record<string, unknown>>; more: boolean }> {
-  const where = collectionWhere(c, scope);
-  const args = {
-    where: after ? { AND: [where, { id: { gt: after } }] } : where,
-    select: SELECTS[c],
-    orderBy: { id: 'asc' },
-    take: limit + 1,
-  };
+  const scoped = collectionWhere(c, scope);
+  const where = after ? { AND: [scoped, { id: { gt: after } }] } : scoped;
+  const take = limit + 1;
   const rows =
     c === 'attendance'
-      ? await attendancePage(prisma, scope.tenantId, args)
-      : await delegate(prisma, c).findMany(args);
+      ? await attendancePage(prisma, scope.tenantId, where, take)
+      : await delegate(prisma, c).findMany({
+          where,
+          select: SELECTS[c],
+          orderBy: { id: 'asc' },
+          take,
+        });
   return { rows: rows.slice(0, limit), more: rows.length > limit };
 }
 
@@ -167,11 +168,14 @@ export async function loadCollectionPage(
 async function attendancePage(
   prisma: PrismaService,
   tenantId: string,
-  args: object,
+  where: object,
+  take: number,
 ): Promise<Array<Record<string, unknown>>> {
   const rows = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
     delegate(prisma, 'attendance').findMany({
-      ...args,
+      where,
+      orderBy: { id: 'asc' },
+      take,
       select: {
         ...SELECTS.attendance,
         organization_id: true,

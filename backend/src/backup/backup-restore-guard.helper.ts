@@ -341,15 +341,13 @@ export async function assertNoCascadeWipe(
 
 /**
  * The envelope's tenant id is a cross-check on the caller's. Ids are UUIDs, so
- * letter case does not tell two apart. Only a field that is absent altogether
- * passes (every delete and row carries the caller's tenant regardless, and the
- * request DTO refuses it); "", null or any other tenant is refused.
+ * letter case does not tell two apart. The payload must name the caller's
+ * tenant: an absent field, "", null or any other tenant is refused.
  */
 export function assertBackupNamesCaller(
   claimed: string | null | undefined,
   tenantId: string,
 ): void {
-  if (claimed === undefined) return;
   if (claimed?.toLowerCase() !== tenantId.toLowerCase()) {
     throw new BadRequestException(
       'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',

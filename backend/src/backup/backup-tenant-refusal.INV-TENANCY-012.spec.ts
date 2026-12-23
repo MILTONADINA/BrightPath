@@ -114,7 +114,7 @@ const TENANT = 'aaaaaaaa-1111-4111-8111-111111111111';
 const OTHER = 'bbbbbbbb-2222-4222-8222-222222222222';
 
 /** A payload that would really delete and re-create if it were accepted. */
-const backupNaming = (tenantId: string | null) => ({
+const backupNaming = (tenantId: string | null | undefined) => ({
   exportedAt: new Date().toISOString(),
   tenantId,
   tables: { subjects: [{ id: 's-1', name: 'Math' }] },
@@ -297,7 +297,7 @@ describe.each(ENTRIES)('AC2 %s (INV-TENANCY-012)', (_name, invoke) => {
 
 /** features/feature-81, "Tenant restore scope": another tenant is refused. */
 describe('AC3 cross-tenant restore', () => {
-  const restoreNaming = async (claimed: string | null) => {
+  const restoreNaming = async (claimed: string | null | undefined) => {
     const { restore } = await services();
     return Reflect.apply(restore.restoreData.bind(restore), null, [
       TENANT,
@@ -311,6 +311,7 @@ describe('AC3 cross-tenant restore', () => {
     ['an empty string', ''],
     ['only spaces', '   '],
     ['null', null],
+    ['undefined', undefined],
   ])(
     'refuses a payload naming %s before any database call',
     async (_name, claimed) => {
@@ -318,6 +319,27 @@ describe('AC3 cross-tenant restore', () => {
       expect(calls).toEqual([]);
     },
   );
+
+  it('refuses a payload with no tenantId field through the facade', async () => {
+    const module = await Test.createTestingModule({
+      providers: [
+        BackupService,
+        BackupRestoreService,
+        BackupExportService,
+        { provide: PrismaService, useValue: database },
+      ],
+    }).compile();
+    const service = module.get(BackupService);
+    const { exportedAt, tables, metadata } = backupNaming(TENANT);
+
+    await expect(
+      Reflect.apply(service.restoreData.bind(service), null, [
+        TENANT,
+        { exportedAt, tables, metadata },
+      ]),
+    ).rejects.toThrow(MISMATCH);
+    expect(calls).toEqual([]);
+  });
 
   it('accepts the caller tenant written in upper case (same UUID)', async () => {
     await expect(restoreNaming(TENANT.toUpperCase())).resolves.toMatchObject({

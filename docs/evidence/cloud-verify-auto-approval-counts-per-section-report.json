@@ -1,0 +1,86 @@
+{
+  "verdict": "FIX",
+  "head": "800cc367ea4201ae66fb2b74d1f45b9a8d5328c8",
+  "summary": "The backend change does what its brief asks: AC1 to AC5 are proven; the base source and all 22 mutants turned a spec red. The verdict is FIX because the only live consumer of the route turns the two new nulls into zero and shows 'All clear'; on the base it showed 'Unavailable'. The repair is in apps/portal, outside the builder's lane, so it must land in the same join as this branch.",
+  "findings": [
+    {
+      "file": "apps/portal/src/hooks/usePrincipalDashboard.ts",
+      "line": 107,
+      "clause": "INV-TRUTH-001; DLP-3 (features/feature-43-work-and-leave.md): never shown as an empty queue or a zero",
+      "severity": "high",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verify-approval-nulls.tmp.test.tsx --no-coverage --maxWorkers=2 (temporary test, deleted: real usePrincipalDashboard, principalPortalService and PrincipalStatsGrid; only backendApi.get and the unrelated hooks mocked)",
+      "last_line": "AssertionError: expected 'Pending Actions0All clear' not to contain 'All clear'",
+      "what": "Introduced by joining this branch. Base answer (aggregate 403, then the fallback's leave count 403) gave pendingCount null. Head answer {assessments:0, expenses:null, leaveRequests:null} gives pendingCount 0 and the tile reads 'All clear' although two figures were never counted. With a non-zero counted figure the partial sum is shown as the total (by reading lines 103-107). No grant source is bound, so leaveRequests is null for every caller of this route. The builder disclosed the merge order; feature/cloud-wave-e-portal-r2-20261222 still sums with '?? 0'. Repair: join a portal change with this one that shows a null section as not available (hook, PrincipalStatsGrid, and the number-only types in lib/api/principal.ts:53 and lib/api/principal-portal/dashboard.ts:43-75)."
+    },
+    {
+      "file": "backend/src/principal/principal.controller.ts",
+      "line": 100,
+      "clause": "INV-TENANCY-002; DLP-3a reason for expenses null",
+      "severity": "medium",
+      "command": "jest src/principal/zz-verify-sibling.tmp.spec.ts -t PROBE (temporary copy of the committed wire spec with one added test, deleted)",
+      "last_line": "PROBE expenses/count 200 {\"count\":5}",
+      "what": "Pre-existing, not introduced, and disclosed by the builder (picks_for_the_owner). A school-scoped caller gets expenses null from the aggregate and the tenant-wide count 5 from GET /principal/approvals/expenses/count in the same session. The portal fallback calls this route. It is inside the builder's lane (backend/src/principal/**) but outside its acceptance criteria."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 0,
+      "clause": "FR-008 published response schema; CI gate openapi-freshness",
+      "severity": "low",
+      "command": "python3 -I inherited.py (@ProjectedResponse names absent from openapi.json components.schemas, base against head)",
+      "last_line": "head adds exactly one missing name to the base list: PrincipalApprovalCountsDto",
+      "what": "For the wiring owner: regenerate openapi.json and the shared and Dart projections. The builder's lane forbids it and the builder disclosed it. openapi-projected-response.spec.ts fails on head (1 failed, 2 passed) and was already missing other schemas on the base."
+    },
+    {
+      "file": "backend/src/principal/principal-approvals-sections.spec.ts",
+      "line": 49,
+      "clause": "builder brief: no cast, suppression or cast funnel in added lines",
+      "severity": "low",
+      "command": "git diff 9b3cb2198b...HEAD -- backend | grep -nE \"^\\+.*( as [A-Za-z]|as never|as any|asPrisma|eslint-disable|@ts-|\\.skip|\\.only|\\.todo)\"",
+      "last_line": "+    const counts = new PrincipalApprovalsService(asPrisma(prisma));",
+      "what": "The new spec uses the shared helper asPrisma (common/testing/in-memory-where.ts:100, 'return partial as never') at lines 49, 50 and 79. It is the repository's existing test pattern; no production line adds a cast."
+    },
+    {
+      "file": "features/feature-43-work-and-leave.md",
+      "line": 227,
+      "clause": "DLP-3 against DLP-4",
+      "severity": "low",
+      "command": "git diff 9b3cb2198b...HEAD -- features",
+      "last_line": "DLP-4: or cannot be resolved, the whole request is refused",
+      "what": "DLP-3 says an unresolved caller or tenant makes the aggregate answer the leave section as unavailable; DLP-4 (line 229) says an unresolved leave-side tenant refuses the whole request. Code and tests follow DLP-4, the stricter one. Reword DLP-3."
+    },
+    {
+      "file": "backend/src/principal/principal-approvals.service.ts",
+      "line": 116,
+      "clause": "DLP-3a: a zero is published only for a count that was made",
+      "severity": "low",
+      "command": "grep -n \"if (!tenantId) return { assessments\" backend/src/principal/principal-approvals.service.ts",
+      "last_line": "116:    if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };",
+      "what": "Pre-existing and disclosed by the builder: counts('') answers three zeros without counting. No route reaches it, because the approval scope requires a tenant."
+    }
+  ],
+  "criteria": [
+    { "criterion": "AC1", "result": "PASS", "proof": "Base service, helper and controller: sections spec 5 failed of 12 (Received promise rejected instead of resolved), wire spec 3 of 3 (Expected: 200, Received: 403). Head: 12 of 12 and 3 of 3." },
+    { "criterion": "AC2", "result": "PASS", "proof": "Grant error swallowed: 1 failed. Mismatch checked only with a grant: 2 failed. Mismatch check removed: 3 failed. Missing grant counted tenant-wide: 4 failed (leaveRequests 2 instead of null)." },
+    { "criterion": "AC3", "result": "PASS", "proof": "Old zero restored: 2 failed. School caller given the tenant count: 2 failed. Expenses never counted: 4 failed." },
+    { "criterion": "AC4", "result": "PASS", "proof": "Leave-only reads admitted without a grant: 2 failed in the sections spec, 6 in the helper spec. Wire probe: 403 WORK_LEAVE.CAPABILITY.NOT_GRANTED." },
+    { "criterion": "AC5", "result": "PASS", "proof": "@ApiProperty removed from expenses or from leaveRequests: wire spec 3 of 3 failed. ProjectedResponse removed: 1 failed (undeclared field reaches the wire)." },
+    { "criterion": "CHECK 1 tests fail without the change", "result": "PASS", "proof": "See AC1 to AC5. The base source and 22 mutants, one at a time over 9 principal spec files, none survived; unmutated 95 of 95 in those files." },
+    { "criterion": "CHECK 2 tenant and school predicates", "result": "PASS for the changed route; finding 2 on a sibling route", "proof": "Removing each of assessments tenant_id, assessments school, expenses SQL tenant, leave tenant_id, leave school turned a spec red, as did widening the leave or approval scope. expense_approvals has no school column (supabase/migrations baseline)." },
+    { "criterion": "CHECK 3 a role name grants nothing", "result": "PASS", "proof": "The leave figure comes only from the employment.leave.read grant (capability, argument order and empty-school mutants all caught). Assessment and expense scope is the existing role-row scope, unchanged by this diff; answering those figures without a leave grant is what the brief orders." },
+    { "criterion": "CHECK 4 unbound or erroring source refuses", "result": "FAIL", "proof": "Backend PASS (null, leave table not queried, errors propagate). Consumer FAIL: finding 1." },
+    { "criterion": "CHECK 5 nobody acts on themselves", "result": "NOT APPLICABLE", "proof": "Read-only route; no actor and subject pair." },
+    { "criterion": "CHECK 6 stable codes, no protected identifier", "result": "PASS", "proof": "Wire probe returned code WORK_LEAVE.CAPABILITY.NOT_GRANTED with no tenant, school or person id." },
+    { "criterion": "CHECK 7 no cast, suppression, weakened test or lowered baseline", "result": "PASS with finding 4", "proof": "Only two assertions changed (expenses 0 to null), both listed in the builder report. No baseline, floor or script in the diff. eslint --max-warnings=0 on the 8 changed backend files: exit 0. tsc --noEmit --incremental false: exit 0. Service 182 lines, controller 150." },
+    { "criterion": "CHECK 8 nothing admitted or enabled", "result": "PASS", "proof": "git diff --name-only over scripts, openapi.json, packages, operation-catalogue.json, .github, supabase and apps is empty; no role list changed." },
+    { "criterion": "CHECK 9 migrations", "result": "PASS", "proof": "No migration and no write." },
+    { "criterion": "CHECK 10 lane", "result": "PASS", "proof": "10 files: backend/src/principal/**, features/feature-43-work-and-leave.md, docs/evidence/approval-counts-report.json. No merge commits in the range." },
+    { "criterion": "Module coverage (builder brief)", "result": "PASS", "proof": "jest src/principal, principal/** only. Head 192 passed, statements 94.83% (477/503). Base 177 passed, 94.7% (465/491). No added statement, function or branch uncovered." },
+    { "criterion": "Builder's other claims checked", "result": "PASS", "proof": "Tenancy triage row cites line 32 while the query is at line 52 on base and 47 on head, so it is red on base. response-projection-route-wide.spec 3 of 3; platform-admin-school-content-denial.spec 241 of 241; check-backend-jest-mount-scope PASS." }
+  ],
+  "not_done": [
+    "Real PostgreSQL, Docker, staging and devices: not run. No query shape, schema or migration changed.",
+    "Canonical whole-backend verification and coverage.",
+    "release-operation and separation-of-duty censuses, operation-catalogue, security-inventory and release-catalogue checks: not re-run; this diff adds no route or gated binding, so the builder's 'red on base' claims for them are unverified.",
+    "The advisor review was unavailable (rate limited); no second reviewer read these findings."
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "verdict": "DONE",
-  "read_first": "The three routes are mounted and catalogued, and nothing committed admits them. But they sit on list A requirement rows, so the NEXT generated build allowlist and practice profile will name them (owner_questions 1). Several committed censuses are now stale (owner_must_add); they were read, not run.",
+  "read_first": "The three routes are mounted and catalogued, and nothing committed admits them. Two things need a decision or a follow-up: (1) they sit on list A requirement rows, so the NEXT generated build allowlist and practice profile will name them (owner_questions 1); (2) by reading, the paging census INV-VERIFY-202 will now fail on the list route, and the fix is in approver-grants, which this brief says not to edit (owner_must_add 1). Committed censuses and pins that list every catalogue entry are also stale; they were read, not run.",
   "base": "de17820a54",
   "branch": "feature/cloud-bind-approver-routes-mount-20261222",
   "head": "6eb3844c is the last code commit; the commit holding this file follows it",
@@ -68,7 +68,9 @@
     "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output (run before the format-only commit 6eb3844c)",
     "unbounded-queries": "PASS: 8292 backend files, 1704 findMany calls, zero unbounded",
     "god-files": "PASS: 8234 source files scanned with four per-tree floors",
-    "spec_files_at_6eb3844c": "elevation 3 passed; mount 1 passed; catalogue 7 passed"
+    "spec_files_at_6eb3844c": "elevation 3 passed; mount 1 passed; catalogue 7 passed",
+    "unmapped_baseline": "backend/release-catalogue-unmapped.baseline has no approvers line and needs none: all three routes have entries, so the three UNMAPPED_ROUTE the builder report predicted do not apply.",
+    "elevation_map_readers": "read, not run: auth-041-elevation-binding.spec.ts and fr-009-elevation-enforced-on-routes.spec.ts hold no pin of the map's contents or size that this change breaks; auth-041's loops now include the two new routes."
   },
   "changed_assertions": [],
   "commits": [
@@ -89,18 +91,47 @@
   "owner_questions": [
     {
       "question": "Should the three naming operations ride on list A rows 13 and 14? backend/scripts/hosted-release-root.cjs:58-71 (buildAllowlist) and deploy/selfhost/practice/practice-root-core.cjs:113-117 select operations by list A requirement row, so the next generated build allowlist will contain all three and the next generated practice profile will enable them. Committed censuses also count them as first-release operations.",
-      "default_taken": "Listed under the rows the spec cites. No committed profile, manifest, capability, role or flag changed and no generator of either was run, so nothing is admitted now. Changing it later is a one-line edit per entry (and its fragment), or --omit on the practice profile."
+      "default_taken": "Listed under the rows FR-030 and FR-032 cite. No committed profile, manifest, capability, role or flag changed and no generator of either was run, so nothing is admitted now. Moving them off list A is not a simple rename: no register row outside list A describes naming, so it needs a new register row, or --omit on the practice profile (which does not cover the build allowlist)."
     }
   ],
   "owner_must_add": [
-    { "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:18", "change": "add to PINNED: access.named_approver.read -> 'GET /api/v1/access/schools/:organizationId/approvers', .issue -> 'POST /api/v1/access/schools/:organizationId/approvers', .withdraw -> 'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals'" },
-    { "file": "backend/src/common/separation-of-duty.census.spec.ts:95,167", "change": "classify .read as single actor; .issue and .withdraw as two actor (nobody names or withdraws themselves), proof src/approver-grants/approver-nominations.http.spec.ts" },
-    { "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59,82", "change": "expected from three new routes, not measured: COMPILED_BINDINGS 3241 -> 3244, TYPED_CATALOGUE_BINDINGS 169 -> 172" },
-    { "file": "docs/security/inventories/production-mode-admission-census.json and .md, and the copy under backend/test/fixtures/canonical-mount/", "change": "regenerate: three new first-release rows" },
-    { "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs:348", "change": "operations pin is 176; three more entries are expected to move it (and possibly the tables pin): re-measure" },
-    { "file": "packages/shared, packages/dart-sdk, packages/dart-sdk/mobile", "change": "run the three client generators: openapi.json now has the two paths" },
-    { "file": "backend/src/common/errors (error-code registry)", "change": "register APPROVER_NOMINATION_WITHDRAW_ONLY (builder report r4; no match in that folder on this base)" },
-    { "file": "backend/src/approver-grants/approver-nominations.http.spec.ts:41-43", "change": "comment only: it says this controller is unmapped; it is now mapped (not edited: other lane)" }
+    {
+      "file": "backend/src/approver-grants/dto/approver-nominations.dto.ts (ApproverNominationPageDto) and backend/src/approver-grants/approver-nominations-read.helper.ts (nominationPage return)",
+      "change": "add a required response field pagination with @ApiProperty({ enum: ['LIVE_KEYSET'] }) and return pagination: 'LIVE_KEYSET' (the pages are keyset by id), then re-export backend/openapi.json and the clients",
+      "failing": "expected, read not run: backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202) NO_MODE for 'GET /api/v1/access/schools/:organizationId/approvers'. The route takes cursor and limit (maximum 100), so the census counts it as a list read."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:18",
+      "change": "add to PINNED: access.named_approver.read -> 'GET /api/v1/access/schools/:organizationId/approvers', .issue -> 'POST /api/v1/access/schools/:organizationId/approvers', .withdraw -> 'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals'"
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts:95,167",
+      "change": "classify .read as single actor; .issue and .withdraw as two actor (nobody names or withdraws themselves), proof src/approver-grants/approver-nominations.http.spec.ts"
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59,82",
+      "change": "expected from three new routes, not measured: COMPILED_BINDINGS 3241 -> 3244, TYPED_CATALOGUE_BINDINGS 169 -> 172"
+    },
+    {
+      "file": "docs/security/inventories/production-mode-admission-census.json and .md, and the copy under backend/test/fixtures/canonical-mount/",
+      "change": "regenerate: three new first-release rows"
+    },
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs:348",
+      "change": "operations pin is 176; three more entries are expected to move it (and possibly the tables pin): re-measure"
+    },
+    {
+      "file": "packages/shared, packages/dart-sdk, packages/dart-sdk/mobile",
+      "change": "run the three client generators: openapi.json now has the two paths"
+    },
+    {
+      "file": "backend/src/common/errors (error-code registry)",
+      "change": "register APPROVER_NOMINATION_WITHDRAW_ONLY (builder report r4; no match in that folder on this base)"
+    },
+    {
+      "file": "backend/src/approver-grants/approver-nominations.http.spec.ts:41-43",
+      "change": "comment only: it says this controller is unmapped; it is now mapped (not edited: other lane)"
+    }
   ],
   "not_done": [
     "No test beyond the three spec files above (owner order 05:45): no census, related-test, gate or Docker run. Other checks that read the whole catalogue or every mounted route may also be stale; only the ones listed were read.",

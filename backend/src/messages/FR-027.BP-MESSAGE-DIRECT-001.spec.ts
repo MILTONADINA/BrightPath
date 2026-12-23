@@ -100,7 +100,7 @@ function build(world: World) {
 const dto = (extra: Record<string, unknown> = {}) =>
   ({ conversationId: 'c1', content: 'hello', ...extra }) as never;
 
-describe('BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: a send with no related counterpart in this tenant is not refused; disabled in V1 per OWNER-COMMS-001) a direct message never duplicates or fabricates delivery', () => {
+describe('BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: only parent-educator pairs are relationship checked, a direct thread can hold a third party, and a send with no remaining counterpart is not refused; disabled in V1 per OWNER-COMMS-001) a replayed or refused direct message stores and delivers nothing new', () => {
   let world: World;
   beforeEach(() => {
     world = {
@@ -112,7 +112,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: a send wi
     };
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027: an unrelated relationship is refused before any write, notification or conversation touch', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027: a parent sending to a teacher with no school relationship is refused before any write, notification or conversation touch', async () => {
     world.relationshipRows = [];
     const { service, prisma, notify } = build(world);
     await expect(
@@ -245,6 +245,11 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: a send wi
       ),
     ).rejects.toMatchObject({
       code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
+    });
+    // The school the file must be in is read from the sender's own tenant.
+    expect(prisma.profiles.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'parent-1',
+      tenant_id: 't1',
     });
     expect(prisma.file_records.findMany.mock.calls[0][0].where).toMatchObject({
       tenant_id: 't1',

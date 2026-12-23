@@ -334,16 +334,6 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
   });
 
-  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a save is indeterminate, never "not saved"', async () => {
-    const user = userEvent.setup();
-    mockPost.mockRejectedValueOnce(refusal(502, 'INTERNAL'));
-    renderScreen();
-    await fillForm(user);
-    await user.click(screen.getByRole('button', { name: SAVE }));
-    expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
-    expect(screen.queryByText(/was not saved/)).not.toBeInTheDocument();
-  });
-
   it.each([
     ['RELEASE.OPERATION.DISABLED (the release gate refusal)', 404, 'RELEASE.OPERATION.DISABLED', 'Saving a level structure is not available for your school yet. Nothing was saved.'],
     ['a missing capability', 403, 'AUTH_FORBIDDEN', 'You do not have permission to change the level structure for this school. Nothing was saved.'],

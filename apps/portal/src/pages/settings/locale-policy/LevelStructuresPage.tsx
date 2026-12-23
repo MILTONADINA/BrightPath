@@ -19,10 +19,10 @@ import {
   createLevelStructure,
   fetchLocalePolicyView,
   localePolicyErrorKind,
+  localePolicyResponseLost,
   newLocalePolicyIntentId,
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
-import { writeOutcomeUnknown } from './degradedRules';
 import { useLevelReads } from './useLevelReads';
 import { LevelSupersedeAction } from './LocaleTransitionActions';
 
@@ -82,7 +82,7 @@ export default function LevelStructuresPage() {
       void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
     },
     onError: (error) => {
-      if (writeOutcomeUnknown(error)) {
+      if (localePolicyResponseLost(error)) {
         setSaveUnconfirmed(true);
         return;
       }

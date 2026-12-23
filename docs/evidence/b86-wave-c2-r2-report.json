@@ -1,0 +1,114 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The criteria are built and their own tests pass, and every route refuses in a release runtime. The wave cannot merge alone: listing and mounting the routes leaves catalogue censuses and pins red, and one of them needs a security decision (no guard class decides these routes).",
+  "head": "05d45c0756 (code); this report and its two companion files are the commit after it",
+  "spec_map": [
+    {"criterion": "AC1 both branches merged with history", "clause": "brief item 1-2", "test": "git history", "red": "n/a", "green": "accfa16201, 4b2e670c9f", "code": "see merges"},
+    {"criterion": "AC2 billing clauses recorded", "clause": "features/feature-93 Proposed billing period clauses (not approved)", "test": "the billing specs named per clause there", "red": "n/a (no new behaviour)", "green": "service 6, policy 14, trial 6, adapters 2 passed", "code": "4b6332e037"},
+    {"criterion": "AC3 named person decides each assignment kind", "clause": "feature-30 FR-022, FR-026; feature-06 FR-002, FR-009", "test": "boarding/boarding-assignments.binding.spec.ts; boarding/assignment-approver.repo-contract.test.ts", "red": "3 failed, 21 passed before binding", "green": "Tests: 36 passed, 36 total; ASSIGNMENT APPROVER RESULT: PASS", "code": "44514bd240"},
+    {"criterion": "AC4 registered configuration refusals", "clause": "BP-ERROR-CONTRACT-001", "test": "common/errors/error-contract-wave-c2-configuration.spec.ts; error-contract-wave-c2.spec.ts", "red": "8 failed, 1 passed (wire); 5 failed (class)", "green": "9 passed; 85 passed", "code": "6561796619"},
+    {"criterion": "AC5 empty portal address refused", "clause": "brief item 7; no feature clause written", "test": "guardian-import.service.spec.ts, misc-staff-profile-provisioning.helper.spec.ts, staff-core.service.spec.ts", "red": "guardian resolved instead of rejected; staff import answered 202 PROVISIONING_RECONCILIATION_REQUIRED; staff create threw TypeError after reaching the write", "green": "17, 8 and 22 passed", "code": "5e5b3a3dcb"},
+    {"criterion": "AC6 university migrations reviewed", "clause": "migration review FR-007", "test": "scripts/check-migration-review.mjs; qualification-persistence.test.mjs", "red": "POLICY_MISSING and RESTORE_PATH_MISSING; policy rows [] where one deny policy expected", "green": "PASS: migration review; persistence 10 of 10", "code": "283f0a47e5, c0a91f21a1"},
+    {"criterion": "AC7 no new cast or suppression", "clause": "launch rule", "test": "search of added lines in git diff 7a0113f30a -- backend/src", "red": "3 hits at 5e5b3a3dcb (2 'as never', 1 'as any')", "green": "0 hits at 05d45c0756; added lines calling asPrisma: 4 (asTx: 10, counted before the last commits)", "code": "88d46b1c1f"},
+    {"criterion": "AC8 release runtime refuses the new routes", "clause": "feature-06 FR-010 (BP-RELEASE-AC-001)", "test": "assignment-http.spec.ts, university-governance-http.spec.ts, university-lifecycles-http.spec.ts", "red": "after listing: 'expected 404, got 200' (boarding, 3); 'Expected 404, Received 400' (university, 2)", "green": "89, 7 and 12 passed", "code": "2ecee7d4ab (EXPECTATION CHANGED, see expectation_changes)"},
+    {"criterion": "WIRE module, catalogue, approvers, map", "clause": "coordinator order 19:16", "test": "wiring/wave-c2.wiring.spec.ts", "red": "the application catalogue holds each entry once: expected 29 entries, received none", "green": "5 passed", "code": "d431de0f5a, 9a6d2147aa, c0a91f21a1, 04190e731a"}
+  ],
+  "findings": {
+    "SECURITY self rule by spelling": {"test": "boarding-assignments.binding.spec.ts 'refuses to approve/revoke for %s'; research-governance-self-spelling.spec.ts; real chain", "red": "8 failed; real chain: upper-case own REVOKE succeeded (Missing expected rejection)", "green": "binding passed; PASS lines on the chain", "commit": "9b8579031b"},
+    "F1": "not mine (approver-grants job)",
+    "F2": {"test": "university-approver-prompt.spec.ts", "red": "3 failed", "green": "4 passed", "commit": "50e89ce97e", "for_approver_grants": "docs/evidence/b86-wave-c2-approver-prompt.patch and .md"},
+    "F3": {"test": "research-governance.service.spec.ts 'decides self from the stored id'", "red": "1 failed", "green": "45 passed", "commit": "6a5bad6c16"},
+    "F4": {"test": "university-school-lock.spec.ts", "red": "both fail with the lock removed (mutation)", "green": "8 passed", "commit": "d31a6ce73f"},
+    "F5-F6": {"test": "error-contract-wave-c2.spec.ts", "red": "12 failed", "green": "85 passed", "commit": "d465468ea8"},
+    "F7": {"test": "university-school-lock.spec.ts and binding spec", "red": "5 failed; boarding 3 failed", "green": "8 passed; 36 passed", "commit": "d31a6ce73f"},
+    "F8": {"test": "university-qualifications.service.spec.ts, qualification-persistence.test.mjs", "red": "publish without a draft resolved instead of rejected; mutants: self-check removed and lower-casing removed both fail 'refuses the drafter as publisher' (resolved with actor_id AUTHOR-1); trigger dropped fails 7 persistence subtests (Missing expected rejection)", "green": "55 passed; persistence 10 of 10", "commit": "283f0a47e5", "built": "draft table (migration 20261222154100), route POST .../qualifications/:family/policies/drafts, publish requires draft_id and restates the drafted content; clause PROPOSED-F77-QP-01"},
+    "F9": "listed only: research-governance-query.service.ts lines 20, 47 and research-governance-availability.service.ts read the process clock",
+    "F10": {"test": "the two published-policy reader specs", "red": "n/a (typing change)", "green": "14 and 13 passed", "commit": "7e0e31486a", "note": "The double is typed by the Nest token, so the compiler does not check its shape. Round 1's report said one file held such a cast; these two did."}
+  },
+  "self_action_comparisons": [
+    {"where": "boarding/assignment-approver.port.ts requireAssignmentApprover (welfare, placement)", "sides": "actor from token, subject was from the request", "state": "FIXED: subject from staff.user_id, both lower-cased"},
+    {"where": "boarding/assignment-approver.port.ts (HR)", "sides": "token; database", "state": "compared lower-cased"},
+    {"where": "university/panels/research-governance-authority.helper.ts", "sides": "token; request", "state": "FIXED: subject from user_roles, lower-cased; database CHECK actor_id <> subject_user_id"},
+    {"where": "university/qualifications/qualification-policy.helper.ts publish", "sides": "database draft; token", "state": "lower-cased; database trigger"},
+    {"where": "examination-policies.service replay, policy-lifecycle.helper, research-governance.service prior, research-governance-query subject, policy-change.helper, university-qualifications subject, named-approver-check granted_by", "sides": "database; token or database", "state": "fine"},
+    {"where": "approver-grants/approver-grants-store.helper.ts personId === actor.principalId", "sides": "caller input; token; no HTTP route", "state": "NOT MINE: approver-grants job; database refuses self-nomination"},
+    {"where": "platform-billing", "sides": "-", "state": "no actor comparison"},
+    {"where": "PRE-EXISTING, outside the wave, unverified: university-research-grants.service.ts:63, staff/employment-case-role.service.ts:111, boarding-leave-appeal.helper.ts:88", "sides": "raw strings", "state": "not changed"}
+  ],
+  "tests": [
+    {"command": "jest src/wiring/wave-c2.wiring.spec.ts", "last_line": "Tests: 5 passed, 5 total"},
+    {"command": "jest src/boarding/boarding-assignments.binding.spec.ts", "last_line": "Tests: 36 passed, 36 total"},
+    {"command": "jest src/boarding/assignment-http.spec.ts", "last_line": "Tests: 89 passed, 89 total"},
+    {"command": "jest src/university/qualifications/university-qualifications.service.spec.ts", "last_line": "Tests: 55 passed, 55 total"},
+    {"command": "node --test backend/src/university/qualifications/qualification-persistence.test.mjs", "last_line": "pass 10, fail 0"},
+    {"command": "jest repo-contract billing-persistence; billing-isolation; assignment-approver; policy-persistence", "last_line": "1, 5, 1 and 1 passed"},
+    {"command": "jest src/release-authority src/misc src/import src/owner src/hod", "last_line": "4246 of 4256 passed; 7 failures fixed afterwards (misc import write spec, 31 passed), 3 are the admission census, 1 suite ran out of memory and passes alone (21 of 21)"},
+    {"command": "jest src/release-catalogue src/wiring and the census specs, at 05d45c0756", "last_line": "61 failed, 569 passed, 11 suites failed; each cause is in reds_left"},
+    {"command": "tsc --noEmit --incremental false (16 GB), at 05d45c0756", "last_line": "exit 0"},
+    {"command": "node scripts/check-release-catalogue.mjs --inventory <scratch regeneration>", "last_line": "entries=205 failures=0 unmapped_new=0"},
+    {"command": "node scripts/check-migration-review.mjs; check-grant-before-rls.mjs; check-migration-order.mjs --base 7a0113f30a; check-tenancy-invariants.mjs; check-backend-jest-mount-scope.mjs; node --test scripts/script-tests-registered.test.mjs", "last_line": "PASS; PASS; PASS; no FAIL line, 114 current / 114 recorded; PASS 7136 specs; 15 pass, 0 fail"}
+  ],
+  "reds_left": [
+    {"check": "release-catalogue-fr-007.spec.ts (1)", "cause": "29 new ids not in PINNED", "red_on_batch_head": "no, by cause; batch head was not run"},
+    {"check": "release-operation-disabled.census.G5.5.spec.ts (3)", "cause": "29 more compiled and typed bindings", "red_on_batch_head": "no, by cause"},
+    {"check": "G3.3.first-half-operations.spec.ts (14)", "cause": "the first half is floor(N/2); N grew by 29", "red_on_batch_head": "no, by cause"},
+    {"check": "G3.3.catalogue-scope-census.spec.ts (2)", "cause": "119 to 148 routes, and the 29 have no guard class as decider (SECURITY DECISION)", "red_on_batch_head": "no, by cause"},
+    {"check": "separation-of-duty.census.spec.ts (1)", "cause": "29 unclassified entries", "red_on_batch_head": "no, by cause"},
+    {"check": "G3.6.release-route-validation-census.spec.ts (1)", "cause": "stale openapi.json: 29 unresolved", "red_on_batch_head": "no, by cause"},
+    {"check": "production-mode-admission-census.spec.ts (3)", "cause": "stale operation-catalogue.json: missing build operation; its matrix is also a pin; not proven green after regeneration", "red_on_batch_head": "no, by cause"},
+    {"check": "check-release-catalogue (29 UNRECOGNIZED_BINDING); generate-operation-catalogue --check STALE", "cause": "stale operation-catalogue.json", "red_on_batch_head": "no, by cause"},
+    {"check": "adr007-unregistered-route helper and indistinguishable specs (34)", "cause": "TRUST_PROXY_HOPS (round 1 configuration branch)", "red_on_batch_head": "no, by cause"},
+    {"check": "fr-020-no-direct-secret-env (1); dto-invariants FR-004 (1); security-inventories crypto", "cause": "round 1 changes", "red_on_batch_head": "no, by cause"},
+    {"check": "repo-contract control-plane-prerequisites (29), adr007-unregistered-route.practice (17), boot-baseline-sign-in (3)", "cause": "TRUST_PROXY_HOPS; NOT rerun this round", "red_on_batch_head": "no, by cause"},
+    {"check": "check-migration-rls; check-domain-persistence-contract; check-new-table [62][72][17]", "cause": "new tables unregistered: billing_term_calendars control-plane entry and reviewed contract, nine JSON columns, G3.4 pin", "red_on_batch_head": "no, by cause"},
+    {"check": "check-new-table CHECKLIST STALE; features/check_specs.py (19 problems)", "cause": "files this wave did not change; no problem names feature-77 or feature-93", "red_on_batch_head": "not run there"}
+  ],
+  "for_the_wiring_owner": "docs/evidence/b86-wave-c2-owner-list.json (regeneration, pins with the 29 exact id/binding lines, security decision, registrations, settings, other jobs)",
+  "merges": [
+    {"commit": "accfa16201", "branch": "boarding 35b033afa7", "conflicts": [{"file": "backend/prisma/schema.prisma", "head_side": "university models appended at the end, ending @@unique([tenant_id, organization_id, id], map: \"uq_qualification_fact_scope\")", "their_side": "boarding_welfare_assignment_endings, boarding_placement_assignment_endings, hr_staff_assignment_endings appended at the end, ending @@unique([tenant_id, organization_id, assignment_id], map: \"hr_staff_ending_assignment_key\")", "resolution": "both kept; added @@schema(\"public\") and the closing brace between them"}]},
+    {"commit": "4b2e670c9f", "branch": "billing periods f98ec0c86a", "conflicts": [{"file": "backend/prisma/schema.prisma", "head_side": "the combined university and assignment models above", "their_side": "billing_term_calendars, platform_billing_accounts, platform_billing_periods, platform_billing_period_events, platform_billing_standing_revisions, ending @@id([tenant_id, school_id])", "resolution": "both kept, same way; no billing rule touched"}]}
+  ],
+  "billing_migration_changed_after_the_merge": "Its DO block is unrolled into the same static statements, with five deny policies, a restore note and a scope class line (brief item 8 named university migrations only; the lane lists billing). Catalog of triggers, row security and privileges identical before and after apart from the policies: docs/evidence/b86-wave-c2-billing-catalog-{before,after}.json, dump script beside them (dumps taken before the later comment-only class heading).",
+  "expectation_changes": [
+    "Three release refusal tests: 404 RELEASE.OPERATION.DISABLED becomes 503 RELEASE_AUTHORITY_UNAVAILABLE. Listed routes are deferred by the operation guard, so the tests now mount the application's admission guard first. No-read and no-write assertions unchanged. Reviewer to accept or reject.",
+    "Boarding and HR service specs: isolation 'Serializable' becomes 'ReadCommitted' (the approver adapter requires it).",
+    "Port-call expectations: request family names become listed names, plus approver id and transaction; assignment-http details.family follows.",
+    "Boarding module spec: the refusing approver class becomes the bound adapter.",
+    "APPROVER_NOT_NAMED_YET moves from OPERATION.NOT_PERMITTED to APPROVER.NOMINATION.REQUIRED (F2).",
+    "Boarding row-proof scripts under docs/evidence expect the listed names.",
+    "Qualification publications in specs now draft first and send draft_id; no assertion removed."
+  ],
+  "out_of_lane": [
+    "features/feature-77-research-supervision.md (F8 clause)",
+    "university/** beyond the three lane specs (verifier findings F2 to F10)",
+    "guardians/guardian-import.attack.W2-03a and sec-f5 specs, misc custody r7, import write and r10 specs (setup line for the portal address only)",
+    "app.module.ts and release-catalogue (authorised by the 19:16 order)"
+  ],
+  "owner_questions": [
+    "Billing BP-05 conflicts with feature-93 FR-009.",
+    "Billing: what happens to lapsed trial periods, a late first payment, and an early period that pins count and price.",
+    "Billing: who publishes term calendars and the legal invoice series; is billing_term_calendars CONTROL_PLANE with owner 'platform billing'.",
+    "Catalogue: confirm operation ids before they are pinned, the requirement rows chosen (0606, 0505, 0597, 0596, boarding and employment rows) and data class TENANT_RECORD for welfare and HR assignments.",
+    "Which decider the G3.3 census should accept for service-level named approval.",
+    "Boarding and HR writers now run read committed under the school lock instead of serializable: accept.",
+    "Should an assignment decision need a second person, as qualification policies now do."
+  ],
+  "not_done": [
+    "Pins, censuses, regeneration and registrations in the owner list.",
+    "Billing clauses not proven: BP-01 tax sentence, BP-06 delayed delivery rejection (test double only), BP-08 end to end, BP-05 and BP-09 standing bound to a request guard.",
+    "No real-PostgreSQL contention test for the read committed writers or the new school locks.",
+    "Not run: full backend suite; OpenAPI freshness; release-artifact census and revocation tests; the other release repo-contract tests; the r10 PostgreSQL spec (needs a database).",
+    "employment.assignments is not on the closed list yet, so both HR routes answer 403 APPROVER_FAMILY_UNKNOWN.",
+    "Lessons below were not appended to agent-lessons.jsonl: it is outside the one checkout this job may change."
+  ],
+  "lessons": [
+    "A request spelling of a UUID compared as a raw string let a person decide about themselves. Compare the database value, lower-cased, with a test per spelling.",
+    "A test without the production error filter asserted fields the filter strips. Mount the filter.",
+    "Listing a route moves it from one release guard to the other; a refusal test must mount the application's guard order.",
+    "A catalogue entry claimed a gate the handler did not have; check each route's handler before writing gates.",
+    "Lines added above a test broke an allowlist that pins line numbers; add setup at the end of such a file.",
+    "A catalogue check that transpiles one file cannot follow a fragment.",
+    "Finding callers by class name missed a wrapper spec; run the whole module folder.",
+    "A background command finished its output and did not exit."
+  ]
+}

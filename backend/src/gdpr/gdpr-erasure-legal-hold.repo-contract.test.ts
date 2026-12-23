@@ -187,18 +187,44 @@ const heldRefusal = {
   body: expect.objectContaining({ code: 'RIGHTS.ERASURE.LEGAL_HOLD' }),
 };
 
+const storedLearner = (who: Learner) =>
+  db.prisma.students.findUnique({
+    where: { id: who.learner },
+    select: { first_name: true, profile_id: true },
+  });
+
+const storedCompletions = (who: Learner) =>
+  db.prisma.security_audit_events.count({
+    where: { tenant_id: who.tenant, event_type: 'data_erasure_completed' },
+  });
+
 async function untouched(who: Learner) {
-  await expect(
-    db.prisma.students.findUnique({
-      where: { id: who.learner },
-      select: { first_name: true, profile_id: true },
-    }),
-  ).resolves.toEqual({ first_name: 'Synthetic', profile_id: who.subject });
-  await expect(
-    db.prisma.security_audit_events.count({
-      where: { tenant_id: who.tenant, event_type: 'data_erasure_completed' },
-    }),
-  ).resolves.toBe(0);
+  await expect(storedLearner(who)).resolves.toEqual({
+    first_name: 'Synthetic',
+    profile_id: who.subject,
+  });
+  await expect(storedCompletions(who)).resolves.toBe(0);
+}
+
+/**
+ * PGlite's socket server can leave stray protocol messages behind a failed
+ * statement, so the next reply or two on that connection belong to nothing: a
+ * read answers null or rejects. Read until both reads answer twice running,
+ * then assert. A stored row is never absent (the erasure rewrites learner rows,
+ * it does not delete them), so this cannot hide an erasure.
+ */
+async function settle(who: Learner) {
+  let answered = 0;
+  for (let attempt = 0; attempt < 12 && answered < 2; attempt += 1) {
+    try {
+      const row = await storedLearner(who);
+      await storedCompletions(who);
+      answered = row ? answered + 1 : 0;
+    } catch {
+      answered = 0;
+    }
+  }
+  expect(answered).toBe(2);
 }
 
 it('AC1/AC2 (database): a held learner is refused and nothing changes; once released the erasure runs', async () => {
@@ -258,6 +284,7 @@ it('AC4 (database): a register the database will not read refuses and nothing ch
         code: 'RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE',
       }),
     });
+    await settle(who);
     await untouched(who);
   } finally {
     await db.prisma.$executeRaw`

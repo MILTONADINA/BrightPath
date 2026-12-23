@@ -39,7 +39,15 @@ export async function assertGdprErasureAuthority(
  */
 export async function admitAuthorizedErasureCase(
   prisma: ErasureAuthorityReader &
-    Pick<PrismaService, '$queryRaw' | 'rights_cases' | 'security_audit_events'>,
+    Pick<
+      PrismaService,
+      | '$queryRaw'
+      | 'rights_cases'
+      | 'security_audit_events'
+      | 'privacy_legal_holds'
+      | 'guardians'
+      | 'clinic_visits'
+    >,
   userId: string,
   tenantId: string,
   caseId: string,

@@ -114,7 +114,7 @@ describe('GdprErasureService', () => {
     mock.$transaction = jest.fn((arg: any) =>
       typeof arg === 'function' ? arg(mock) : Promise.resolve(arg),
     );
-    return mock;
+    return withNobodyHeld(mock);
   };
 
   beforeEach(async () => {
@@ -946,3 +946,17 @@ describe('GdprErasureService', () => {
     );
   });
 });
+
+// Declared here, hoisted, so no line above the allowlisted test names moves
+// (scripts/tenancy-identity-lifecycle-allowlist.json cites them by line).
+// Feature 83 FR-013: the erasure reads the legal-hold register and the identity
+// rows a hold may name; in this suite nobody is held.
+function withNobodyHeld(mock: any) {
+  const none = () => jest.fn().mockResolvedValue([]);
+  mock.privacy_legal_holds = { findFirst: jest.fn().mockResolvedValue(null) };
+  mock.staff = { findMany: none() };
+  mock.guardians = { findMany: none() };
+  mock.user_roles.findMany = none();
+  mock.clinic_visits.findMany = none();
+  return mock;
+}

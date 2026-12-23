@@ -25,7 +25,7 @@ const variantField = (value: string, variants: LocalePolicyVariant[]) => ({
 
 export function LevelSupersedeAction({ row, organizationId, online, variants }:
   CommonProps & { row: LocalePolicyLevelStructure }) {
-  return <VersionTransitionAction operation="academic.level_structure.supersede" label="Supersede level structure"
+  return <VersionTransitionAction operation="BP-ACADEMIC-LEVEL-001" label="Supersede level structure"
     online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={failure}
     fields={[
       variantField(row.schema_variant_id, variants),
@@ -49,7 +49,7 @@ export function LevelSupersedeAction({ row, organizationId, online, variants }:
 
 export function SubjectSupersedeAction({ row, organizationId, online, variants }:
   CommonProps & { row: LocalePolicySubject }) {
-  return <VersionTransitionAction operation="academic.subject.supersede" label={`Supersede subject ${row.code}`}
+  return <VersionTransitionAction operation="BP-ACADEMIC-SUBJECT-001" label={`Supersede subject ${row.code}`}
     online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={failure}
     fields={[
       { name: 'name', label: 'New subject name', value: row.name },

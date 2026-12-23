@@ -13,10 +13,9 @@ import {
   authorityAwareQueryRaw,
   rawSqlText,
 } from './users-assurance.spec-helper';
-
+import { noCanonicalGrants } from '../staff/no-canonical-grants.spec-helper';
 describe('UsersService', () => {
   let service: UsersService;
-
   const mockPrismaService = {
     public_users: {
       findMany: jest.fn(),
@@ -67,6 +66,7 @@ describe('UsersService', () => {
       cb(mockPrismaService),
     ),
   };
+  noCanonicalGrants(mockPrismaService);
   const mockUpdateAuthUser = jest.fn().mockResolvedValue({
     data: { user: { id: 'u1' } },
     error: null,

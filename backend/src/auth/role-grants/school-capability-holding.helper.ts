@@ -10,7 +10,6 @@
  */
 import { ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { activePerson } from '../../approver-grants/approver-grants-read.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { operationalSchoolWhere } from '../../common/operational-school-scope.helper';
@@ -20,7 +19,11 @@ import {
 } from '../../common/request-identity';
 import { rolesHolding, SCHOOL_ROLES } from './first-school-role.catalogue';
 import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
-import { liveSchoolRoleGrants, type RoleGrantClient } from './role-grant.resolver';
+import {
+  isLiveOperatorProfile,
+  liveSchoolRoleGrants,
+  type RoleGrantClient,
+} from './role-grant.resolver';
 import {
   isSchoolCapability,
   SCHOOL_CAPABILITIES,
@@ -54,7 +57,12 @@ export async function isStaffMemberOfSchool(
     },
     select: { id: true },
   });
-  if (!school || !(await activePerson(tx, tenantId, principalId))) return false;
+  const holder = await tx.profiles.findFirst({
+    where: { id: principalId, tenant_id: tenantId },
+    select: { status: true, archived_at: true },
+  });
+  // The store's one liveness rule: present, not archived, active or unset.
+  if (!school || !isLiveOperatorProfile(holder)) return false;
   const staff = await liveSchoolRoleGrants(tx, {
     tenantId,
     organizationId,

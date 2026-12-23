@@ -1,0 +1,112 @@
+{
+  "verdict": "FIX",
+  "head": "ccd17b29b83531ce95cfcf02b7f608b58c14f993",
+  "summary": "The ruled rule holds: (a), (b), items 2 and 3, and all three mutants die. No money, tenant, school, sign-in or permission finding. FIX is for one thing: six-point bar point 5. The person the backend admits (access_grants only) has no way to the screen.",
+  "criteria": [
+    {
+      "id": "a",
+      "criterion": "Before the write the person is read by tenant_id AND user_id; same school ALREADY_EXISTS, sibling school OTHER_SCHOOL with no school named and no id",
+      "result": "HOLDS",
+      "evidence": "backend/src/staff/hire/hire-existing-member.service.ts:142-149 (lookup by tenant_id and user_id; same school alreadyRecorded, else atAnotherSchool); :31-35 (message names no school, no details). common/filters/http-exception.filter.ts adds only meta.path, which holds the caller's own school id. staff has no client-side soft-delete filter (prisma/prisma.service.ts applies it to assessments only), so a deleted row in the tenant is also found. DB test cases D17-HIRE-003 and D17-HIRE-006 pass."
+    },
+    {
+      "id": "b",
+      "criterion": "Index refusal answers STAFF.HIRE.NOT_AVAILABLE, identical body whatever exists elsewhere, one log line with no identifier",
+      "result": "HOLDS",
+      "evidence": "service.ts:38-46 and :117-121. DB test case D17-HIRE-007: a live and a soft-deleted row in another tenant give equal status and body, and the warn line carries no id. The test mounts no global filter; by reading, the real filter adds only per-request correlation_id, request_id, timestamp and path, and writes no log line for this 409 (refusal-log.helper.ts logs 429 only). The global request log (logging.interceptor.ts) records the caller's id and tenant for every request, not the person picked."
+    },
+    {
+      "id": "2",
+      "criterion": "The adapter names the index under meta.driverAdapterError; proven on the whole migration chain through the real routes",
+      "result": "HOLDS",
+      "evidence": "service.ts:54-74. node_modules/@prisma/adapter-pg 7.10.0 dist/index.js:472-478 sends constraint.index when PostgreSQL gives a constraint name, else constraint.fields; both are read. hire-existing-member.repo-contract.test.ts ran here on PGlite: 4 passed, 4 total (idle-client errors are printed by the pg pool during the run; no test failed)."
+    },
+    {
+      "id": "3",
+      "criterion": "Self-hire refused STAFF.HIRE.SELF_REFUSED, list leaves the caller out, another administrator can hire them, holders have access_grants rows only",
+      "result": "HOLDS",
+      "evidence": "service.ts:108-112; hire-existing-member.candidates.helper.ts:53. DB test case D17-HIRE-005 passes: 403, no row, not listed, a second grant-only administrator gets 201. Only SupabaseGuard is overridden; HiringAdministratorGuard and RequireIdempotencyKeyGuard are real. No user_roles row is seeded."
+    },
+    {
+      "id": "mutant-tenant-term",
+      "criterion": "Remove tenant_id from the lookup at service.ts:143",
+      "result": "KILLED by the DB test only",
+      "evidence": "DB test: 1 failed, 3 passed (D17-HIRE-007 received STAFF.RECORD.OTHER_SCHOOL). hire-existing-member.spec.ts still passes 22 of 22. Restored."
+    },
+    {
+      "id": "mutant-self-refusal",
+      "criterion": "Disable the self refusal at service.ts:108",
+      "result": "KILLED",
+      "evidence": "hire-existing-member.spec.ts: 1 failed, 21 passed (D17-HIRE-005). Restored."
+    },
+    {
+      "id": "mutant-sibling-branch",
+      "criterion": "Answer alreadyRecorded for a sibling-school row at service.ts:149",
+      "result": "KILLED",
+      "evidence": "hire-existing-member.spec.ts: 1 failed, 21 passed (D17-HIRE-006). Restored."
+    }
+  ],
+  "extra_leak": "None found beyond the ruled residual (BM-103). Same status (409) for every outside state; no extra field; all outside states take the same path (seat hold, then refused insert, both rolled back), so no timing difference between them. At the seat limit both a fresh and an outside person get QUOTA.STAFF_LIMIT first. A retry with the same Idempotency-Key answers the same indeterminate code whatever the first refusal was. Timing was not measured; this is by reading.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH (six-point bar point 5; not a security finding)",
+      "title": "No way in: the only holder the backend admits cannot reach the Add staff member screen",
+      "file": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts (no entry that owns /staff)",
+      "defect": "The dialog is mounted only by StaffDirectoryTab, only on pages/Staff.tsx, only at /staff (routes/shared.routes.tsx:106-109, wrapped in RBACRoute). hooks/useCapabilities/useCapabilities.ts canAccessRoute admits /staff from a user_roles label or from a NAV_OPERATION_BINDINGS entry. There is no such entry, here or on dev c2d77b06ce. A grant-only administrator gets roles = [] (backend/src/auth/current-user-authority.helper.ts: roles are user_roles rows), so the sidebar hides Staff Management (components/AppSidebar.tsx) and the address itself shows Access Denied. A 'school_administrator' label would not help: roles-admin.ts gives it three routes, none of them /staff.",
+      "effect": "For an operator-provisioned school nobody can record an existing member in the product. The Add button is gated on the grant (BP-GRANT-ISSUE-001) while the page is gated on a label, so it takes both. The builder's StaffDirectoryTab test mocks the projection and the auth context and renders the tab directly, so it cannot see this.",
+      "how_established": "By reading the route guard, the bindings and the authority helper. The portal was not run.",
+      "expected_fix": "In this piece: give the hire screen an entry gated on a BP-* id (a NAV_OPERATION_BINDINGS row plus a menu entry), with a test through the routed screen for a principal with no role label. Note GET /staff on the same page is behind RolesGuard (staff.controller.ts:44); I did not trace what it answers a grant-only holder, so a page of its own for the hire may be the smaller change."
+    }
+  ],
+  "six_point_bar": {
+    "employment.existing_member.candidates.read": {
+      "1_real_route": "holds",
+      "2_stored_holder_real_wiring": "holds with the module guards and a grant-only holder; global guards not mounted; disabled by the release fence by design",
+      "3_capability_ids": "holds in form (BP-GRANT-ISSUE-001, borrowed); not run against GET /me/capabilities",
+      "4_record_written_by_product_routes": "holds by reading",
+      "5_way_in": "FAILS (F1)",
+      "6_record_producible": "holds by reading"
+    },
+    "employment.existing_member.hire": {
+      "1_real_route": "holds",
+      "2_stored_holder_real_wiring": "as above",
+      "3_capability_ids": "as above",
+      "4_record_written_by_product_routes": "holds by reading",
+      "5_way_in": "FAILS (F1)",
+      "6_record_producible": "holds by reading"
+    }
+  },
+  "follow_ups": [
+    "A refused hire cannot be retried from the open page. The global IdempotencyInterceptor (app.module.ts:522) marks the key indeterminate on any thrown error, and HireExistingMemberDialog keeps one key per picked person for as long as it stays mounted. After QUOTA.STAFF_LIMIT, NOT_FOUND or a transient error, a retry of the same pick gets IDEMPOTENCY_OUTCOME_INDETERMINATE, worded 'was not created. Try again.' By reading.",
+    "In-tenant race: the school lock is per school and the lookup runs before the tenant row lock, so hires at two sibling schools at once (or a concurrent POST /staff) can reach the index and answer NOT_AVAILABLE for a row inside the institution. By reading.",
+    "A deleted (offboarded) row at a sibling school answers 'moved by a transfer', but the transfer claims only rows with deleted_at null (tenancy-lifecycle/staff-transfer.helper.ts). By reading.",
+    "A role-label admin with no school grant loses both Add buttons and the ?action=invite link now does nothing; StaffDirectoryTab mounts CreateStaffDialog only for editing. Confirm that removing the portal's POST /staff path is intended. By reading.",
+    "A principal with grants at two schools and no profile school gets a null current school (lib/auth/current-school.ts), so no button. By reading.",
+    "No *.spec.ts pins the tenant term of the lookup; only the repo-contract test does. Add an other-tenant case to hire-existing-member.spec.ts.",
+    "hire-existing-member.controller.ts documents only STAFF.RECORD.ALREADY_EXISTS for 409, not OTHER_SCHOOL, NOT_AVAILABLE or the 403 SELF_REFUSED.",
+    "The dialog's failed-list text is not the standard 'Could not load. Try again.' and has no release-disabled copy.",
+    "D17-HIRE-005 says an administrator must not create their own staff row; POST /staff for a role-label holder was not checked for that.",
+    "From the earlier report, not rechecked: two revocation writers take no school grant lock; no path records a rehire at the same school; BP-GRANT-ISSUE-001 is a borrowed gate id."
+  ],
+  "spec_tests": [
+    "jest src/staff/hire/hire-existing-member.spec.ts: Tests: 22 passed, 22 total",
+    "jest --config jest.repo-contract.config.js src/staff/hire/hire-existing-member.repo-contract.test.ts: Tests: 4 passed, 4 total",
+    "jest src/staff/hire/hire-staff-route-gaps.spec.ts: Tests: 4 passed, 4 total",
+    "jest src/release-catalogue/fragments/hire-existing-member.entries.spec.ts: Tests: 3 passed, 3 total",
+    "jest src/common/tenancy/G3.3.first-half-operations.spec.ts -t 'existing_member|HIRE': Tests: 184 skipped, 2 passed, 186 total",
+    "vitest src/tests/components/staff/HireExistingMemberDialog.test.tsx: Tests 5 passed (5)",
+    "vitest src/tests/components/staff/StaffDirectoryTab.test.tsx: Tests 26 passed (26)"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8336 backend files, 1717 findMany calls, zero unbounded",
+    "god-files: PASS: 8287 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "Backend and portal type checks.",
+    "Tests outside the piece, including the error-registry tests touched by the three new codes.",
+    "The known reds named by the brief (OpenAPI response-schema check, G3.6 census, FR-020) were not run.",
+    "The running portal, GET /me/capabilities, the full global guard chain and a real Supabase database.",
+    "No concurrency run."
+  ]
+}

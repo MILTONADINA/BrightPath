@@ -220,7 +220,7 @@ describe('authorship record (FR-023)', () => {
       organization_id: SCHOOL,
       kind: 'EXPIRY',
       authored_by: AUTHOR,
-      content: { deadline_policy_ref: 'deadline-1' },
+      deadline_policy_ref: 'deadline-1',
     });
     await expect(author.authorship.record(values)).resolves.toEqual(first);
     await expect(
@@ -236,6 +236,50 @@ describe('authorship record (FR-023)', () => {
     expect(w.tables.admission_outbox).toHaveLength(1);
     expect(w.audit.logAwait).toHaveBeenCalledTimes(1);
   });
+
+  const none = {
+    deadline_policy_ref: null,
+    terms_version: null,
+    allowed_evidence_purposes: [],
+    programme_id: null,
+    period_id: null,
+    capacity: null,
+  };
+  it.each([
+    [
+      'EVIDENCE_CRITERIA',
+      {
+        deadline_policy_ref: 'deadline-1',
+        allowed_evidence_purposes: ['eligibility'],
+      },
+    ],
+    [
+      'OFFER_TERMS',
+      { deadline_policy_ref: 'deadline-1', terms_version: 'terms-1' },
+    ],
+    ['EXPIRY', { deadline_policy_ref: 'deadline-1' }],
+    [
+      'CAPACITY',
+      {
+        programme_id: '50000000-0000-4000-8000-000000000001',
+        period_id: '60000000-0000-4000-8000-000000000001',
+        capacity: 3,
+      },
+    ],
+  ] as const)(
+    'keeps the values of a %s record in typed columns and no JSON document',
+    async (kind, held) => {
+      const w = await schoolWorld();
+      await w.name(AUTHOR, kind);
+      const author = await w.as(AUTHOR);
+      const dto = { ...command(kind), intent_id: 'authored-typed-1' };
+      const first = await author.authorship.record(dto);
+      expect(first).toMatchObject({ ...none, ...held });
+      expect(first).not.toHaveProperty('content');
+      await expect(author.authorship.record(dto)).resolves.toEqual(first);
+      expect(w.tables.admission_publication_authorships).toHaveLength(1);
+    },
+  );
 
   it('refuses a non-member, a sibling school, another tenant and an impersonated session', async () => {
     const w = await schoolWorld();

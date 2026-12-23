@@ -123,12 +123,13 @@ try {
   };
   const weakenGuard = async (predicate, replacement) => {
     const body = guardSql('20261223060301_admission_publication_authorship_purpose_set.sql');
-    assert(body.includes(predicate), 'the predicate to drop must exist');
+    assert(body.search(predicate) >= 0, 'the predicate to drop must exist');
     await admin.query(body.replaceAll(predicate, replacement));
     console.log(`MUTATION active: ${mutation}`);
   };
   if (mutation === 'school') await weakenGuard('AND a.organization_id = NEW.organization_id', '');
-  if (mutation === 'content') await weakenGuard('AND a.content @> published AND a.content <@ published', '');
+  if (mutation === 'content')
+    await weakenGuard(/AND a\.(deadline_policy_ref|terms_version|allowed_evidence_purposes|programme_id|period_id|capacity) (IS NOT DISTINCT FROM|@>|<@) published_\w+/g, '');
   if (mutation === 'purpose-order') {
     await admin.query(guardSql('20261223060300_admission_publication_authorship.sql'));
     console.log('MUTATION active: list-order guard restored');
@@ -177,12 +178,15 @@ try {
     new AdmissionsPolicyPublicationService(prisma, audit, new NamedApproverService(prisma, request(userId)), request(userId));
   const authorshipFor = (userId) =>
     new AdmissionsPublicationAuthorshipService(prisma, audit, new NamedApproverService(prisma, request(userId)), request(userId));
-  const seedRecord = (tenant, school, kind, values, author) =>
-    admin.query(
-      `INSERT INTO public.admission_publication_authorships (tenant_id,organization_id,kind,content,authored_by,intent_id)
-       VALUES ($1,$2,$3,$4,$5,$6)`,
-      [tenant, school, kind, JSON.stringify(values), author, `seed-${randomUUID()}`],
+  // The keys of a set of values are the record's column names.
+  const seedRecord = (tenant, school, kind, values, author) => {
+    const columns = Object.keys(values);
+    return admin.query(
+      `INSERT INTO public.admission_publication_authorships (tenant_id,organization_id,kind,authored_by,intent_id,${columns.join(',')})
+       VALUES ($1,$2,$3,$4,$5,${columns.map((_, i) => `$${i + 6}`).join(',')})`,
+      [tenant, school, kind, author, `seed-${randomUUID()}`, ...Object.values(values)],
     );
+  };
   const actor = (userId) => ({ tenantId: T, userId });
 
   const nominate = async (personId, kind) => {
@@ -218,6 +222,24 @@ try {
     );
   };
 
+  const jsonColumns = await admin.query(
+    `SELECT column_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'admission_publication_authorships' AND data_type IN ('json','jsonb')`,
+  );
+  assert.deepEqual(jsonColumns.rows, [], 'the authorship record must hold no JSON column');
+  // Each kind carries its own values, all of them and nothing of another kind.
+  for (const [kind, values] of [
+    ['EVIDENCE_CRITERIA', { deadline_policy_ref: 'deadline-1' }],
+    ['EVIDENCE_CRITERIA', { ...VALUES.EVIDENCE_CRITERIA, terms_version: 'terms-1' }],
+    ['OFFER_TERMS', VALUES.EXPIRY],
+    ['OFFER_TERMS', { ...VALUES.OFFER_TERMS, allowed_evidence_purposes: ['identity'] }],
+    ['EXPIRY', { ...VALUES.EXPIRY, capacity: 3 }],
+    ['CAPACITY', { programme_id: PROGRAMME, period_id: PERIOD }],
+    ['CAPACITY', { ...VALUES.CAPACITY, deadline_policy_ref: 'deadline-1' }],
+  ])
+    await assert.rejects(seedRecord(T, S, kind, values, AUTHOR), /admission_publication_authorships_values_check/);
+  console.log('PASS authorship record: typed columns, no JSON column, one shape for each kind');
+
   const nominations = {};
   const authorNominations = {};
   for (const kind of KINDS) {
@@ -239,6 +261,13 @@ try {
     authorNominations[kind] = await nominate(AUTHOR, kind);
     const first = await authorshipFor(AUTHOR).record(record);
     assert.equal((await authorshipFor(AUTHOR).record(record)).id, first.id);
+    // One changed value, in any column, is a value nobody recorded.
+    const changed = {
+      deadline_policy_ref: 'deadline-changed', terms_version: 'terms-changed', allowed_evidence_purposes: ['eligibility'],
+      programme_id: randomUUID(), period_id: randomUUID(), capacity: 4,
+    };
+    for (const column of Object.keys(VALUES[kind]))
+      await assert.rejects(rawInsert(kind, nominations[kind], APPROVER, { version: 1, [column]: changed[column] }), /no recorded author/, `${kind} ${column}`);
     const ownGrant = authorNominations[kind];
     await assert.rejects(publisherFor(AUTHOR).publish(actor(AUTHOR), { ...dto, grant_id: ownGrant }), (e) => e.response?.code === 'APPROVER_OWN_WORK');
     await assert.rejects(rawInsert(kind, ownGrant, AUTHOR, { version: 1 }), /author cannot publish own values/);

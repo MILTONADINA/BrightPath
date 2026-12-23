@@ -6153,6 +6153,13 @@
       "clause": "INV-CONTRACT-032",
       "approver": "Milton Adina (owner; approved 2026-12-22 12:05 CST, recorded in the owner decisions log)",
       "expires": "2027-03-31"
+    },
+    {
+      "key": "removed-parameter GET /api/v1/notifications param query:page :: parameter removed",
+      "reason": "The server never read `page` on this list: the released handler passes only limit, unreadOnly and after to the service, and the list is cursor paged. INV-VERIFY-202 forbids `page` on a catalogued cursor list. Ledger row BM-010 stays open and blocks main until the owner confirms. Review: BrightPath-runtime/work/merge-receipts/verifier-flutter-notification-inbox-355b5a44f0.json (ACCEPT, nothing blocking; the portal list calls it read send limit and after, not page).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "supervisor ruling 2026-12-23, owner confirms before main",
+      "expires": "2027-03-31"
     }
   ]
 }

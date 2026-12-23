@@ -1,4 +1,15 @@
 {
+  "parked": {
+    "date": "2026-12-23",
+    "state": "PARKED at code head 5e552d641c (cloud verdict FIX, ledger BM-047); it finishes no item until a register row exists",
+    "before_unpark": [
+      "the two school controllers (evidence holds, national exam results) are unmounted, or each act gets a register row; no borrowed requirement id (BP-CAND-0351 and BP-FILE-CLEANUP-001 on these six routes are borrows)",
+      "20261223220500_nb_platform_ops_governed_records.sql: REVOKE ALL on each of the four record tables FROM service_role before its GRANT SELECT, INSERT; today service_role keeps the default UPDATE, DELETE and TRUNCATE (the triggers still refuse them)",
+      "the assertions lost with the GR-AC5 route cases and the callback controller spec are restored, the 400 on a bad Idempotency-Key among them",
+      "platform_record_drafts and platform_record_publications have a reviewed control-plane class, then the G3.4 pins are measured",
+      "merge current dev and re-measure every pin and generated file"
+    ]
+  },
   "verdict": "DONE",
   "base": "6224309197",
   "branch": "feature/nb-platform-ops-20261222",

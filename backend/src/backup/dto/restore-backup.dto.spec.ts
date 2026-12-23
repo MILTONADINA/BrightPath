@@ -4,6 +4,7 @@ import {
   RestoreBackupDto,
   IsTableDataMapConstraint,
 } from './restore-backup.dto';
+import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
 
 describe('RestoreBackupDto', () => {
   it('should pass with valid data', async () => {
@@ -50,6 +51,29 @@ describe('RestoreBackupDto', () => {
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'tables')).toBe(true);
+  });
+
+  // tenants.id is @db.Uuid: any 8-4-4-4-12 hex value can name a tenant, and
+  // hand-assigned ids (supabase/seed.sql) carry no RFC version or variant.
+  it.each([
+    '11111111-1111-1111-1111-111111111111',
+    '00000000-0000-0000-0000-000000000001',
+    'a0000000-0000-0000-0000-000000000001',
+  ])('accepts the hand-assigned tenant id %s over HTTP', async (tenantId) => {
+    const body = {
+      exportedAt: '2026-01-01T00:00:00Z',
+      tenantId,
+      tables: { departments: [] },
+      metadata: { version: '1.0', tableCount: 1, totalRecords: 0 },
+      confirmation: 'RESTORE_TENANT_DATA',
+    };
+
+    await expect(
+      new BrightPathValidationPipe().transform(body, {
+        type: 'body',
+        metatype: RestoreBackupDto,
+      }),
+    ).resolves.toMatchObject({ tenantId });
   });
 
   describe('IsTableDataMapConstraint', () => {

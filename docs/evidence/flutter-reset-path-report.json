@@ -24,10 +24,26 @@
   "round_4_spec_map": [
     {"criterion": "stamp or refuse at creation", "clause": "feature 27 FR-005 school binding", "test": "school_binding_test.dart", "red": "Expected: 'org-a' Actual: ''", "green": "+14: All tests passed!", "code": "sync_school_stamp.dart, sync_queue_commit.dart", "commit": "44e96ca8c6"},
     {"criterion": "true words, held at once, refusal said", "clause": "feature 27 FR-005 school binding", "test": "failed_send_words_test.dart", "red": "Actual: 'Incident saved offline — will sync when connected'", "green": "+10: All tests passed!", "code": "incident, observation, transport, upload writers", "commit": "44e96ca8c6"},
-    {"criterion": "school-less rows listed, copied, deleted, counted", "clause": "feature 27 FR-005 school binding", "test": "unmatched_work_test.dart", "red": "Found 0 widgets with text \"Cannot be matched to a school\"", "green": "all pass", "code": "offline_attention/unmatched_work_*.dart", "commit": "ceea8056e5"},
-    {"criterion": "no dead link", "clause": "feature 41 FR-009", "test": "custody_links_test.dart, sync_routes_admission_test.dart", "red": "Actual: '/capability-unavailable' on controls of /offline/attention, /sync/conflicts, support and side states", "green": "all pass", "code": "capability_destination_rules.dart, local_conflicts_screen.dart", "commit": "ceea8056e5"}
+    {"criterion": "school-less rows listed, copied, deleted, counted", "clause": "feature 27 FR-005 school binding", "test": "unmatched_work_test.dart", "red": "Found 0 widgets with text \"Cannot be matched to a school\"", "green": "01:30 +148: All tests passed! (sync_repair and held records)", "code": "offline_attention/unmatched_work_*.dart", "commit": "ceea8056e5"},
+    {"criterion": "no dead link", "clause": "feature 41 FR-009", "test": "custody_links_test.dart, sync_routes_admission_test.dart", "red": "Actual: '/capability-unavailable' on controls of /offline/attention, /sync/conflicts, support and side states", "green": "01:30 +148: All tests passed!", "code": "capability_destination_rules.dart, local_conflicts_screen.dart", "commit": "ceea8056e5"}
   ],
+  "rounds_1_to_3_criterion_map": "in this file at commit 888f5d62c9 (spec_map and changed_expectations_round_3)",
+  "round_4_delete": {"commit": "3068a5f5fd", "red": "Expected: contains 'discardFailed('; with an open editor that cannot reload, lost-conflict is kept: Expected <true> Actual <false>", "green": "+261: All tests passed!", "note": "owner-scoped removals; no reset policy or server advisory, by ruling; conflicted rows reload editors first"},
+  "writer_sweep": {
+    "device queue": "every new record passes boundAtCreation (sync_queue_commit.dart); census in school_binding_test.dart",
+    "offline_intents": "intent_partition.dart tryCreate returns null on an empty school; intent_author.dart author refuses",
+    "placement drafts": "placement_log_providers.dart gives no owner without a school; journey flag off",
+    "operation_outbox": "school from the admitted envelope's partition (outbox_providers.dart typedEnqueueProvider, typed_outbox_author.dart), no empty check of its own; no envelope is admitted in this release"
+  },
+  "round_4_runs": {
+    "whole_suite_once": "13:31 +5073 -2; both feature_42_credentials_test.dart fixtures, fixed",
+    "after": "sync_repair, offline_attention, feature_42 and i18n: 02:21 +261: All tests passed!; flutter analyze: No issues found!",
+    "not_rerun": "the whole suite after the delete change"
+  },
+  "untested": ["file upload: the rate-limit branch's message and settleCustody"],
+  "lane_additions_round_4": "sync_queue.dart, sync_queue_commit.dart, sync_queue_scoped_ops.dart, file_upload_service.dart and _enqueue part, observation_operation.dart, incident_save_service.dart, observation_save_service.dart, transport_capture_service.dart, transport_copy.dart, transport_providers.dart, offline_attention screen, list and new unmatched files, offline_section_with_preload_notice.dart, features/feature-27, the offline-attention evidence note and three of its tests, feature_42_credentials_test.dart (two fixture lines; the formatter hook re-laid the file), sync_status_indicator_test.dart",
   "changed_expectations_round_4": [
+    {"test": "reset_path_census_test", "old": "one caller of the failed-row delete and one of the conflict discard", "new": "a second caller of each: the confirmed school-less delete", "why": "ruling: Copy and a confirmed one-row delete work on school-less rows"},
     {"test": "held_and_unbound_records_test, school-less case", "old": "counted and shown in neither", "new": "counted in neither; listed apart", "why": "ruling"},
     {"test": "attention_school_scope_test, first case", "old": "a school-less row is not listed", "new": "listed apart", "why": "ruling"},
     {"test": "attention_school_scope_test, no-school session", "old": "shown nothing", "new": "no school work; its school-less row apart", "why": "ruling"},

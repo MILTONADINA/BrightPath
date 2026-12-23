@@ -209,8 +209,25 @@ files, three from earlier rounds, as new source-only debt. Each sweeps an enumer
 documented `INV-VERIFY-024-CLASS` marker and the enumeration names the gate recognises. It passes with the three
 pre-existing integration files only.
 
+**The school-less delete** (`3068a5f5fd`). It first removed by id alone, which the census of deletion paths could not
+see. It now removes a failed or conflicted row by the queue's owner-scoped calls, and the census names it as the second
+caller: "one way to delete failed work" is now two, the reset path and this confirmed one-row delete, which by ruling
+asks no reset policy and posts no server advisory. A conflicted school-less row reloads open editors first.
+
+**Other durable stores.** `offline_intents`: `IntentPartition.tryCreate` returns null for an empty school and
+`IntentAuthor.author` refuses it. Placement drafts: no `PlacementLogOwner` without a school
+(`placement_log_providers.dart`), and the flag is off. `operation_outbox`: the school comes from the admitted
+envelope's partition (`outbox_providers.dart`, `typed_outbox_author.dart`), which does not itself refuse an empty one;
+this release admits no envelope. The background isolate publishes no session fence and only replays; it creates no
+record.
+
+**Run.** Whole suite once: 5,073 passed, 2 failed, both `feature_42_credentials_test.dart` fixtures that queued a
+record with no school after signing out; fixed, then the sync, attention, credentials and localisation tests: `+261`,
+analyze clean. The whole suite was not run again after the delete change.
+
 ## Left open
 
+- The upload's rate-limit message and write have no test.
 - A signed-in person with no school can no longer report an incident, capture transport or upload a file, even
   online: the record is refused, as ruled.
 - The production store has no catalogue entry for any transport action, so a capture is refused there before it is

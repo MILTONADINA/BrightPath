@@ -145,6 +145,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      // Reviewed (feature 19 AC-SCREENS-J076-4, finance staff): StaffPaymentStatusPage
+      // calls only GET /finance/payments/:id, @SchoolCapability('BP-STATEMENT-VIEW-001').
+      ['/finance/payments/:paymentId', 'BP-STATEMENT-VIEW-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

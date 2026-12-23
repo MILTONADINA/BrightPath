@@ -34,6 +34,7 @@ const AirtelPaymentsPage = lazyWithRetry(() => import("@/pages/finance/AirtelPay
 const PaymentGatewaySettingsPage = lazyWithRetry(() => import("@/pages/finance/PaymentGatewaySettingsPage"), "PaymentGatewaySettingsPage");
 const FeeReminders = lazyWithRetry(() => import("@/pages/finance/FeeRemindersPage"), "FeeReminders");
 const InvoiceDetail = lazyWithRetry(() => import("@/pages/InvoiceDetail"), "InvoiceDetail");
+const StaffPaymentStatusPage = lazyWithRetry(() => import("@/pages/finance/StaffPaymentStatusPage"), "StaffPaymentStatusPage");
 const PaymentHistoryPage = lazyWithRetry(() => import("@/pages/PaymentHistory"), "PaymentHistoryPage");
 const RefundsPage = lazyWithRetry(() => import("@/pages/finance/RefundsPage"), "RefundsPage");
 const BankTransfersPage = lazyWithRetry(() => import("@/pages/BankTransfers"), "BankTransfersPage");
@@ -64,6 +65,7 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/invoices", InvoicesPage),
   rbacRoute("/finance/payments-receipts", PaymentsReceipts),
   rbacRoute("/finance/payments", PaymentsReceipts),
+  rbacRoute("/finance/payments/:paymentId", StaffPaymentStatusPage),
   rbacRoute("/finance/reconciliation", Reconciliation),
   rbacRoute("/finance/reports", FinanceReports),
   rbacRoute("/finance/analytics", Analytics),

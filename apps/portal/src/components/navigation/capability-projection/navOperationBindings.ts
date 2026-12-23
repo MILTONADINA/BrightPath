@@ -135,4 +135,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/administrator-invitations, which the handler
   // authorizes by a live platform grant. Appended last: no grant home moves.
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
+  // Feature 19 AC-SCREENS-J076-4: StaffPaymentStatusPage calls only GET
+  // /finance/payments/:id (@StaffStatementRead, BP-STATEMENT-VIEW-001). A
+  // `:param` binding owns that page only and is never a landing page.
+  '/finance/payments/:paymentId': 'BP-STATEMENT-VIEW-001',
 });

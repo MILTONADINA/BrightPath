@@ -14,8 +14,11 @@ export const SIBLING = '20000000-0000-4000-8000-000000000002';
 export const ADMIN = '30000000-0000-4000-8000-000000000001';
 export const PERSON = '30000000-0000-4000-8000-000000000002';
 export const OTHER = '30000000-0000-4000-8000-000000000003';
-export const NOW = new Date('2026-12-22T10:00:00.000Z');
-export const END = new Date('2026-12-23T10:00:00.000Z');
+// No calendar date: a writer that reads the real clock must find these fixtures
+// as current on any day the suite runs.
+export const NOW = new Date(Math.floor(Date.now() / 1000) * 1000);
+export const at = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
+export const END = at(1);
 export const FAMILY = 'university.research_panels';
 export const actor = (principalId = ADMIN): PrincipalActor => ({
   tenantId: TENANT,
@@ -60,6 +63,10 @@ function matches(row: Row, where: Row = {}): boolean {
         return JSON.stringify(value) === JSON.stringify(bound);
       if (operator === 'in' && Array.isArray(bound))
         return bound.includes(value);
+      if (operator === 'hasSome' && Array.isArray(bound))
+        return (
+          Array.isArray(value) && value.some((item) => bound.includes(item))
+        );
       if (operator === 'not') return value !== bound;
       if (operator === 'lte' && value instanceof Date && bound instanceof Date)
         return value <= bound;
@@ -75,10 +82,13 @@ function matches(row: Row, where: Row = {}): boolean {
   });
 }
 function table(rows: Row[] = []) {
-  const read = (args: { where?: Row; take?: number }) =>
-    rows
-      .filter((row) => matches(row, args.where))
-      .slice(0, args.take ?? rows.length);
+  const read = (args: { where?: Row; take?: number; orderBy?: Row }) => {
+    const found = rows.filter((row) => matches(row, args.where));
+    // Keyset reads page on the id, so the double must order by it too.
+    if (args.orderBy?.id === 'asc')
+      found.sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1));
+    return found.slice(0, args.take ?? rows.length);
+  };
   return {
     rows,
     findMany: jest.fn((args: { where?: Row; take?: number }) =>
@@ -105,10 +115,13 @@ export function world() {
   /** What the database clock and isolation level answer; tests move them. */
   const clock = { now: NOW, isolation: 'read committed' };
   const db = {
-    $queryRaw: jest.fn((_query?: Sql) =>
-      Promise.resolve([
-        { epoch_ms: clock.now.getTime(), isolation: clock.isolation },
-      ]),
+    $queryRaw: jest.fn((query?: Sql) =>
+      Promise.resolve(
+        // A tagged template is a published-rule read: none is published here.
+        Array.isArray(query)
+          ? []
+          : [{ epoch_ms: clock.now.getTime(), isolation: clock.isolation }],
+      ),
     ),
     access_grants: table(),
     access_grant_revocations: table(),
@@ -190,7 +203,7 @@ export function world() {
       version: 1,
       parent_grant_id: null,
       granted_by: OTHER,
-      effective_from: new Date('2026-12-21T10:00:00.000Z'),
+      effective_from: at(-1),
       effective_to: null,
       intent_id: randomUUID(),
       request_digest: 'digest-0001',
@@ -203,6 +216,20 @@ export function world() {
     return row;
   }
   seed();
+  /** Row updates as the database answers them: a nomination is refused. */
+  const updateMany = jest.fn(({ where, data }: { where: Row; data: Row }) => {
+    const hit = db.access_grants.rows.filter((row) =>
+      ['id', 'version', 'status'].every((name) => row[name] === where[name]),
+    );
+    for (const row of hit) {
+      if (JSON.stringify(row.operations).includes('school.named_approver.'))
+        throw new Error('school approver nominations are append-only');
+      const { version, ...patch } = data;
+      Object.assign(row, patch, object(version) ? {} : { version });
+    }
+    return Promise.resolve({ count: hit.length });
+  });
+  Object.assign(db.access_grants, { updateMany });
   const nominated = (overrides: Row = {}) =>
     seed({
       role: null,
@@ -212,5 +239,13 @@ export function world() {
       effective_to: END,
       ...overrides,
     });
-  return { db, clock, prisma: asPrisma(db), tx: asTx(db), seed, nominated };
+  return {
+    db,
+    clock,
+    prisma: asPrisma(db),
+    tx: asTx(db),
+    seed,
+    nominated,
+    updateMany,
+  };
 }

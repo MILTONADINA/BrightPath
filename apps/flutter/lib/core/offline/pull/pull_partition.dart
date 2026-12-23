@@ -22,14 +22,20 @@ class PullPartition {
 
   /// Stable storage key. Every component is length-prefixed so no two
   /// distinct tuples can encode to the same key.
-  String get key => [
+  String get key => _encode([
         principalId,
         tenantId,
         schoolId,
         datasetId,
         '$schemaVersion',
         profile,
-      ].map((part) => '${part.length}:$part').join('|');
+      ]);
+
+  /// What every key of this principal and tenant begins with, and no other key.
+  String get ownerKeyPrefix => '${_encode([principalId, tenantId])}|';
+
+  static String _encode(List<String> parts) =>
+      parts.map((part) => '${part.length}:$part').join('|');
 
   /// Same principal and tenant: a school/profile/dataset change only locks.
   /// A different principal or tenant purges under the reset behaviour.
@@ -76,12 +82,18 @@ PullPartition? partitionFromSession({
 class PartitionFence {
   PullPartition? _active;
   int _generation = 0;
+  bool _held = false;
 
   PullPartition? get active => _active;
   int get generation => _generation;
 
+  /// The session is being re-established: its school is not confirmed, so
+  /// nothing is read or written until the next [activate]. The copy stays.
+  void hold() => _held = true;
+
   /// Returns the partition that was active before, if it differs.
   PullPartition? activate(PullPartition? next) {
+    _held = false;
     final previous = _active;
     if (previous == next) return null;
     _active = next;
@@ -90,6 +102,7 @@ class PartitionFence {
   }
 
   bool isActive(PullPartition partition, {int? atGeneration}) =>
+      !_held &&
       _active == partition &&
       (atGeneration == null || atGeneration == _generation);
 }

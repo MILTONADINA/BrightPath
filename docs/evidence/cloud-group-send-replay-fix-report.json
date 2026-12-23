@@ -1,0 +1,135 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-repair-group-send-replay.md",
+  "base": "feature/q-group-send-race-20261223 @ cfb54c26493ae9a5e1f1cc25ef2babaa41e11220",
+  "branch": "feature/cloud-group-send-replay-fix-20261222",
+  "verdict": "PARTIAL",
+  "verdict_reason": "Tasks 1 to 3 are done and the replay handled by the send service is fixed. The brief's title is not met end to end: a resend that carries the same Idempotency-Key is answered by the global IdempotencyInterceptor from its cache, before the send service runs, and still returns the unmoderated message (see sweep S1). That path is outside this brief's fix.",
+  "red": [
+    "F8 current member, restricted message (messages-send.membership-race.spec.ts:1071): expected content '', contentType 'moderated', attachmentUrl null; received 'hello', 'text', 'https://storage/signed'",
+    "F8 current member loses the insert race (:1113): expected the same moderated view; received 'hello', 'text', 'https://storage/signed'",
+    "F8 current member replay after an upheld appeal restored a version (:1143): expected 'the restored version'; received 'hello'",
+    "Before the code: Tests: 3 failed, 30 passed, 33 total"
+  ],
+  "green": [
+    "messages-send.membership-race.spec.ts: Tests: 33 passed, 33 total",
+    "src/messages and src/communication: 2713 of 2713 tests, 244 of 244 suites (untouched base: 2709 of 2709)",
+    "backend tsc --noEmit --incremental false: no output, exit 0",
+    "eslint on each of the four changed files: exit 0"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1: a current member's replay of a restricted message is the moderated view",
+      "clause": "features/feature-09 FR-006 (BP-COMMS-MESSAGE-LIFECYCLE-001); features/feature-31 FR-029",
+      "test": "messages-send.membership-race.spec.ts, F8 restricted and F8 insert race",
+      "red": "contentType expected 'moderated', received 'text'",
+      "green": "Tests: 33 passed, 33 total",
+      "code": "backend/src/messages/conversation-send-membership-replay.helper.ts:73-83"
+    },
+    {
+      "criterion": "AC2: a replay of a message that is not restricted is unchanged",
+      "clause": "features/feature-31 FR-029",
+      "test": "F8 a current member replay of an unrestricted message is unchanged",
+      "red": "none: this is a regression guard and passes before and after",
+      "green": "replay equals the first response, attachmentUrl 'https://storage/signed'",
+      "code": "backend/src/messages/conversation-send-membership-replay.helper.ts:79"
+    },
+    {
+      "criterion": "Read-path parity that comes with projectMessagesForViewer: restored version",
+      "clause": "features/feature-09 FR-016",
+      "test": "F8 a current member replay reads the version an upheld appeal restored",
+      "red": "content expected 'the restored version', received 'hello'",
+      "green": "Tests: 33 passed, 33 total",
+      "code": "backend/src/messages/conversation-send-membership-replay.helper.ts:73"
+    }
+  ],
+  "sweep": [
+    {
+      "id": "S1",
+      "where": "backend/src/common/interceptors/idempotency.interceptor.ts:215-228, in front of POST /messages (backend/src/messages/messages.controller.ts:51) and POST /conversations/:id/messages (backend/src/messages/conversations-crud.controller.ts:113)",
+      "gap": "OPEN, NOT FIXED. A completed key returns the stored first response without calling the handler, so no viewer projection runs.",
+      "evidence": "Run with a temporary, uncommitted probe (real interceptor and send service, in-memory rows): after the message was restricted, the same key returned content 'hostile text' with contentType 'text'; a resend with no key returned contentType 'moderated' and empty content.",
+      "who_sends_the_header": "Flutter queued message resends: apps/flutter/lib/core/offline/sync_service.dart:169 and apps/flutter/lib/core/api/auth_replay_scope_binding.dart:16",
+      "exposure": "The sender only: the key is bound to the tenant and principal. By reading the code, not run: the cache does not look at retraction or membership either, so it would also answer after a retraction or after the sender left, with the signed URL issued at first send.",
+      "options": "(a) require clientMessageId on both send routes and mark them SkipIdempotency, so every resend goes through the handler; (b) let a route have the handler rebuild a cached response. SkipIdempotency alone would drop duplicate protection for sends without clientMessageId."
+    },
+    {
+      "id": "S2",
+      "where": "backend/src/messages/messages-send.service.ts:47-63 and :139-155",
+      "gap": "Fixed: both go through replayedSendResponse."
+    },
+    {
+      "id": "S3",
+      "where": "backend/src/messages/conversation-send-membership-replay.helper.ts:58-63 (retracted message)",
+      "gap": "No disclosure: empty content and no file. contentType stays the stored type."
+    },
+    {
+      "id": "S4",
+      "where": "backend/src/messages/message-versions/message-edit.helper.ts:109, returned at message-versions.controller.ts:99",
+      "gap": "Unprojected. A replayed edit returns that version's content to its author. The content digest must match, so the caller already holds the text."
+    },
+    {
+      "id": "S5",
+      "where": "backend/src/messages/message-versions/message-retract.helper.ts:110",
+      "gap": "None: the response carries no content."
+    },
+    {
+      "id": "S6",
+      "where": "backend/src/messages/conversation-dedup.helper.ts:19-47",
+      "gap": "None: returns conversation id, type and title, no message."
+    },
+    {
+      "id": "A1",
+      "where": "backend/src/messages/conversations-crud.service.ts:180 (PATCH /conversations/messages/:messageId)",
+      "gap": "Adjacent, not a replay: the edit response is unprojected, so editing a restricted message with a file returns a newly signed attachment URL. By reading the code."
+    },
+    {
+      "id": "A2",
+      "where": "backend/src/messages/message-versions/message-versions.service.ts:107 and backend/src/messages/conversation-message-versions.service.ts:23",
+      "gap": "Adjacent, not a replay: version history reads apply no moderation projection. The first shows content to other participants in the audience; per its file header it is admission-gated off (LB-07-COMMS). By reading the code."
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "old": "double had no comm_message_reports; two replay tests threw TypeError",
+      "new": "added comm_message_reports.findMany returning []; no assertion changed"
+    },
+    {
+      "file": "backend/src/messages/FR-028.BP-MESSAGE-DIRECT-001.spec.ts",
+      "old": "double had no moderation tables; the replay test threw TypeError",
+      "new": "added comm_moderation_restrictions and comm_message_reports returning []; no assertion changed"
+    }
+  ],
+  "design_choices": [
+    "A current member's replay now also reads a restored version, as history does. It comes with projectMessagesForViewer and has its own test.",
+    "The file is kept only for a current member and an unmoderated row, as the brief asks. toMessageResponse already signs nothing for a moderated row, so the unmoderated condition is a second guard that no response test can tell apart.",
+    "The new tests are in the existing race spec, which already has the double they need. No pin names it.",
+    "The repo guard refused git checkout -b. The branch was made with git switch -c, which the guard's own comment names for branches."
+  ],
+  "lane": [
+    "backend/src/messages/conversation-send-membership-replay.helper.ts",
+    "backend/src/messages/messages-send.membership-race.spec.ts",
+    "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+    "backend/src/messages/FR-028.BP-MESSAGE-DIRECT-001.spec.ts",
+    "docs/evidence/cloud-group-send-replay-fix-report.json"
+  ],
+  "gates": {
+    "how": "Each section was run with its own text extracted from scripts/ci-local-gates.sh, not the whole script.",
+    "pass": "1, 2, 5, 5a, 8, 10, 11, 15a, 34b, 36, 37, 42, 43, 44, 46, 52, 53, 54, 64, 89, 90, 91, 92, 94, 99",
+    "notes": "8 used semgrep 1.172.0 (the CI pin) in a scratch virtualenv: 0 findings. 94 reports no allowlisted file changed. No baseline or allow entry was added.",
+    "fail": [
+      "6: the backend production build passed; four sub-checks failed on binaries this container lacks (initdb and pg_ctl for the hosted operator lock test; /usr/bin/ssh-keygen for the ADR-007 signing, owner signature receipt and owner-cells tests). Not re-run on the untouched base.",
+      "98: needs Docker, so outside this run."
+    ]
+  },
+  "commits": [
+    "756057197327d47e0e2810fb3983db436a566bd2 fix(messages): a replayed send gets the moderated projection for current members too",
+    "one following commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Sweep S1: a same-key resend still returns the unmoderated message. It needs its own brief.",
+    "Canonical backend verification (needs Docker) and the whole ci-local-gates script were not run.",
+    "Nothing was admitted, enabled or activated. No MCP tool was called. No pull request was opened."
+  ]
+}

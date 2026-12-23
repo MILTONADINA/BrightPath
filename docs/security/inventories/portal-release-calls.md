@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=88 UNCATALOGUED=4485 NOT-ENABLED=621; unsuppressed failures=5106. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=88 UNCATALOGUED=4495 NOT-ENABLED=621; unsuppressed failures=5116. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -470,10 +470,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcademicCalendarManager / /academic/calendar | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_publish | POST /api/v1/academic/calendars/:id/publish | academic.calendar.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:106 |
-| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_list | GET /api/v1/academic/calendars | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:82 |
-| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_createDraft | POST /api/v1/academic/calendars | academic.calendar.draft | yes | OK | apps/portal/src/lib/api/academic-versions.ts:93 |
-| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_validation | GET /api/v1/academic/calendars/:id/validation | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:98 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_publish | POST /api/v1/academic/calendars/:id/publish | academic.calendar.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:107 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_list | GET /api/v1/academic/calendars | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:83 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_createDraft | POST /api/v1/academic/calendars | academic.calendar.draft | yes | OK | apps/portal/src/lib/api/academic-versions.ts:94 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_validation | GET /api/v1/academic/calendars/:id/validation | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:99 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -489,8 +489,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:111 |
-| CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_publish | POST /api/v1/academic/cohorts | academic.cohort.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:124 |
+| CohortVersionsPage / /academic/cohort-versions | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:112 |
+| CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_publish | POST /api/v1/academic/cohorts | academic.cohort.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:125 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:152 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -746,8 +750,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeLevelsManager / /academic/grade-levels | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeLevelsManager / /academic/grade-levels | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeLevelsManager / /academic/grade-levels | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_list | GET /api/v1/academic/assignments | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:129 |
-| StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_publish | POST /api/v1/academic/assignments | academic.assignment.assign | yes | OK | apps/portal/src/lib/api/academic-versions.ts:143 |
+| StaffAssignmentsPage / /academic/staff-assignments | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_list | GET /api/v1/academic/assignments | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:130 |
+| StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_publish | POST /api/v1/academic/assignments | academic.assignment.assign | yes | OK | apps/portal/src/lib/api/academic-versions.ts:144 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:164 |
+| StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:176 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | StaffAssignmentsPage / /academic/staff-assignments | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -2905,7 +2914,6 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/grades/mean-scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:157 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | POST /api/v1/grades/mean-scores/compute | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:170 |
 | GradeScaleSnapshotPage / /grading/scale | GradesAcademicReportsController_assessmentCoverage | GET /api/v1/grades/assessment-coverage | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:180 |
-| GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/grades/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:204 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | GET /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:30 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | POST /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:57 |
 | GradeScaleSnapshotPage / /grading/scale | (no generated operation) | PATCH /api/v1/grades/transcripts/requests/:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:68 |
@@ -2978,7 +2986,6 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/grades/mean-scores | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:157 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | POST /api/v1/grades/mean-scores/compute | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:170 |
 | GradeVerificationPage / /grading/verification | GradesAcademicReportsController_assessmentCoverage | GET /api/v1/grades/assessment-coverage | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:180 |
-| GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/grades/list | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:204 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | GET /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:30 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | POST /api/v1/grades/transcripts/requests | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:57 |
 | GradeVerificationPage / /grading/verification | (no generated operation) | PATCH /api/v1/grades/transcripts/requests/:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/reports.ts:68 |
@@ -3495,6 +3502,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Tenants / /platform-admin/tenants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | Tenants / /platform-admin/tenants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | Tenants / /platform-admin/tenants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -3522,9 +3532,9 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantCancellationController_cancel | POST /api/v1/platform/tenants/:tenantId/cancellations | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantSubscriptionTermsController_activate | POST /api/v1/platform/tenants/:tenantId/subscriptions | platform.tenant.subscription_activate | yes | OK | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantSubscriptionTermsController_startTrial | POST /api/v1/platform/tenants/:tenantId/trials | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantAnalyticsComparison | GET /api/v1/platform/tenants/analytics-comparison | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantById | GET /api/v1/platform/tenants/:id | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantCountsByLevel | GET /api/v1/platform/tenants/counts-by-level | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantAnalyticsComparison | GET /api/v1/platform/tenants/analytics-comparison | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantById | GET /api/v1/platform/tenants/:id | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | PlatformTenantsController_getTenantCountsByLevel | GET /api/v1/platform/tenants/counts-by-level | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | PlatformTenantRestriction / /platform-admin/tenants/:id/restriction | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |

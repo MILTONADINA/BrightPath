@@ -1161,4 +1161,64 @@ class AppLocalizationsYo extends AppLocalizations {
 
   @override
   String get payerAmountUnavailable => 'Iye owó kò sí';
+
+  @override
+  String get offlineWorkUnavailableTitle => 'Saved work could not be checked';
+
+  @override
+  String get offlineWorkUnavailableBody =>
+      'Counts may be incomplete. Nothing was changed or deleted.';
+
+  @override
+  String get offlineStatusUnavailable => 'Status unavailable';
+
+  @override
+  String get offlineStatusChecking => 'Checking saved work';
+
+  @override
+  String offlineOtherWorkBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count saved items need attention. This release does not list their tasks.',
+      one: '1 saved item needs attention. This release does not list its task.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get offlineOtherWorkOpen => 'Open needs attention';
+
+  @override
+  String offlineWorkWaitingCount(int count) {
+    return '$count waiting to send';
+  }
+
+  @override
+  String offlineWorkDecisionCount(int count) {
+    return '$count needing a decision';
+  }
+
+  @override
+  String offlineWorkUnknownCount(int count) {
+    return '$count with an unknown outcome';
+  }
+
+  @override
+  String offlineWorkLockedCount(int count) {
+    return '$count locked on this phone';
+  }
+
+  @override
+  String get offlineWorkStateWaiting => 'Waiting to send';
+
+  @override
+  String get offlineWorkStateDecision => 'Needs a decision';
+
+  @override
+  String get offlineWorkStateUnknown => 'Outcome unknown';
+
+  @override
+  String get offlineWorkStateLocked => 'Locked on this phone';
 }

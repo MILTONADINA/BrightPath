@@ -139,6 +139,7 @@ function fixture() {
         corrected_at: new Date('2026-11-13T08:00:00.000Z'),
       },
     ]),
+    profiles: table([]),
   };
 }
 

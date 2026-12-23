@@ -58,15 +58,9 @@ function seed(db: ReturnType<typeof memoryPayrollPrisma>) {
   );
   t.payroll_cohort_members.push(
     ...shuffled(
-      idx(N).map((i) =>
-        scoped({
-          employee_id: `e${i}`,
-          input_ordinal: i,
-          payee_account_id: `pa${i}`,
-        }),
-      ),
+      idx(N).map((i) => scoped({ employee_id: `e${i}`, input_ordinal: i })),
     ),
-    { ...noise, employee_id: 'x', input_ordinal: 0, payee_account_id: 'pax' },
+    { ...noise, employee_id: 'x', input_ordinal: 0 },
   );
   // ties on `ordinal`: the employee_id tail must keep the cursor total
   t.payroll_cohort_inputs.push(
@@ -140,15 +134,6 @@ function seed(db: ReturnType<typeof memoryPayrollPrisma>) {
   );
   t.payroll_correction_approvals.push(
     ...shuffled(idx(N).map((i) => scoped({ correction_id: `k${i}` }))),
-  );
-  t.payroll_payee_accounts.push(
-    ...idx(N).map((i) => ({
-      id: `pa${i}`,
-      tenant_id: T,
-      organization_id: O,
-      employee_id: `e${i}`,
-      encrypted_account: `enc${i}`,
-    })),
   );
 }
 
@@ -250,11 +235,6 @@ describe('payroll complete reads follow the cursor across pages', () => {
       ['calculation_id', 'ordinal'],
       seq((i) => `calc${N - 1}|${i}`, LINES),
     );
-    expectKeys(
-      rows.payees,
-      ['id'],
-      seq((i) => `pa${i}`),
-    );
 
     // several round trips really happened (3 + 3 + 1 rows, and 3 + 3 + empty)
     expect(spies.payroll_run_grants).toHaveBeenCalledTimes(3);
@@ -268,20 +248,6 @@ describe('payroll complete reads follow the cursor across pages', () => {
         },
       },
     });
-  });
-
-  it('sealedPayees returns every payee account in cohort order', async () => {
-    const repo = new PayrollRunRepository(
-      db as unknown as PrismaService,
-      {
-        __vault: true,
-      } as any,
-    );
-    const sealed = await repo.sealedPayees(
-      { tenantId: T, organizationIds: [O] },
-      RUN,
-    );
-    expect(sealed).toEqual(idx(N).map((i) => `enc${i}`));
   });
 
   it('currentApprovalKeys sees every approval and every invalidation', async () => {

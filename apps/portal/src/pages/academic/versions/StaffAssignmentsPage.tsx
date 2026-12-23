@@ -35,6 +35,7 @@ import {
   AcademicOfflineBanner,
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
+import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUBJECT_CODE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -113,6 +114,7 @@ export default function StaffAssignmentsPage() {
               <TableCell scope="col">From</TableCell>
               <TableCell scope="col">Until</TableCell>
               <TableCell scope="col">Version</TableCell>
+              <TableCell scope="col">Version actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -124,6 +126,10 @@ export default function StaffAssignmentsPage() {
                 <TableCell>{a.effective_from}</TableCell>
                 <TableCell>{a.effective_to ?? 'Open-ended'}</TableCell>
                 <TableCell>{a.version_no}</TableCell>
+                <TableCell>{a.status === 'published' && <>
+                  <AssignmentSupersedeAction row={a} online={online} />
+                  <AssignmentEndAction row={a} online={online} />
+                </>}</TableCell>
               </TableRow>
             ))}
           </TableBody>

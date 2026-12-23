@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 176,
+  "catalogue_entry_count": 179,
   "counts": {
     "OK": 88,
-    "UNCATALOGUED": 4485,
+    "UNCATALOGUED": 4495,
     "NOT-ENABLED": 621
   },
-  "failures": 5106,
+  "failures": 5116,
   "screens": [
     {
       "route": "/teacher/home",
@@ -384,7 +384,7 @@
         "BP-SAAS-ACTIVATE-001"
       ],
       "reason": "List A rows 1-3: operator first-school provisioning, containment and activation; include mixed-action existing screens without assuming every action is enabled.",
-      "call_sites": 26
+      "call_sites": 29
     },
     {
       "route": "/platform-admin/subscriptions",
@@ -567,7 +567,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 17
+      "call_sites": 21
     },
     {
       "route": "/academic/staff-assignments",
@@ -579,7 +579,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 17
+      "call_sites": 22
     },
     {
       "route": "/students",
@@ -877,7 +877,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 71
+      "call_sites": 70
     },
     {
       "route": "/grading/scale",
@@ -894,7 +894,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 71
+      "call_sites": 70
     },
     {
       "route": "/teacher/assessments",
@@ -3899,7 +3899,7 @@
       "source_path": "/grade-scale-settings",
       "expression": "backendApi.post('/grade-scale-settings', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/components/auth/SetupWizard.tsx:22"
       ],
       "allowlist_reason": null
@@ -3918,7 +3918,7 @@
       "source_path": "/academic-years",
       "expression": "backendApi.post('/academic-years', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/components/auth/SetupWizard.tsx:22"
       ],
       "allowlist_reason": null
@@ -3937,7 +3937,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -3958,7 +3958,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -3979,7 +3979,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -4000,7 +4000,7 @@
       "source_path": "/analytics/advanced/overview",
       "expression": "backendApi.get<{",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:112"
       ],
@@ -4020,7 +4020,7 @@
       "source_path": "/analytics/charts/student-performance",
       "expression": "backendApi.get('/analytics/charts/student-performance', { params })",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:134"
       ],
@@ -4040,7 +4040,7 @@
       "source_path": "/analytics/finance/trends",
       "expression": "backendApi.get<unknown>('/analytics/finance/trends')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:142"
       ],
@@ -4060,7 +4060,7 @@
       "source_path": "/analytics/charts/enrollment",
       "expression": "backendApi.get('/analytics/charts/enrollment')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:147"
       ],
@@ -4080,7 +4080,7 @@
       "source_path": "/analytics/advanced/overview",
       "expression": "backendApi.get<unknown>('/analytics/advanced/overview')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:17"
       ],
@@ -4100,7 +4100,7 @@
       "source_path": "/analytics/dashboard/stats",
       "expression": "backendApi.get<Record<string, unknown>>('/analytics/dashboard/stats')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:69"
       ],
@@ -4120,7 +4120,7 @@
       "source_path": "/analytics/alerts/recent",
       "expression": "backendApi.get<AlertItem[]>('/analytics/alerts/recent', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:86"
       ],
@@ -4140,7 +4140,7 @@
       "source_path": "/analytics/policy-templates",
       "expression": "backendApi.get<PolicyTemplate[]>('/analytics/policy-templates', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/advanced-overview.ts:93"
       ],
@@ -4160,7 +4160,7 @@
       "source_path": "/analytics/charts/grade-distribution",
       "expression": "backendApi.get('/analytics/charts/grade-distribution', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/charts.ts:17"
       ],
@@ -4180,7 +4180,7 @@
       "source_path": "/analytics/charts/course-performance",
       "expression": "backendApi.get('/analytics/charts/course-performance', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/charts.ts:37"
       ],
@@ -4200,7 +4200,7 @@
       "source_path": "/analytics/charts/attendance-breakdown",
       "expression": "backendApi.get('/analytics/charts/attendance-breakdown')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/charts.ts:65"
       ],
@@ -4220,7 +4220,7 @@
       "source_path": "/analytics/finance/revenue-by-method",
       "expression": "backendApi.get<Record<string, string>>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:96"
       ],
@@ -4240,7 +4240,7 @@
       "source_path": "/analytics/academic/performance",
       "expression": "backendApi.get<AcademicPerformance[]>('/analytics/academic/performance', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:111"
       ],
@@ -4260,7 +4260,7 @@
       "source_path": "/analytics/academic/top-performers",
       "expression": "backendApi.get('/analytics/academic/top-performers', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:121"
       ],
@@ -4280,7 +4280,7 @@
       "source_path": "/analytics/onboarding/funnel",
       "expression": "backendApi.get<OnboardingFunnelData>('/analytics/onboarding/funnel', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:132"
       ],
@@ -4300,7 +4300,7 @@
       "source_path": "/analytics/onboarding/events",
       "expression": "backendApi.post('/analytics/onboarding/events', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:143"
       ],
@@ -4320,7 +4320,7 @@
       "source_path": "/analytics/engagement/metrics",
       "expression": "backendApi.get<EngagementSummary>('/analytics/engagement/metrics')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:159"
       ],
@@ -4340,7 +4340,7 @@
       "source_path": "/analytics/school/stats",
       "expression": "backendApi.get<SchoolStats>('/analytics/school/stats')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:176"
       ],
@@ -4360,7 +4360,7 @@
       "source_path": "/analytics/student/enrollment-stats",
       "expression": "backendApi.get('/analytics/student/enrollment-stats')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:181"
       ],
@@ -4380,7 +4380,7 @@
       "source_path": "/analytics/onboarding/stats",
       "expression": "backendApi.get<OnboardingStatsResult>('/analytics/onboarding/stats')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:190"
       ],
@@ -4400,7 +4400,7 @@
       "source_path": "/organization/onboarding-state",
       "expression": "backendApi.get('/organization/onboarding-state')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:195"
       ],
@@ -4420,7 +4420,7 @@
       "source_path": "/analytics/signups/recent",
       "expression": "backendApi.get('/analytics/signups/recent', { params: { days } })",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:203"
       ],
@@ -4440,7 +4440,7 @@
       "source_path": "/analytics/dashboard/stats",
       "expression": "backendApi.get<unknown>('/analytics/dashboard/stats')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:40"
       ],
@@ -4460,7 +4460,7 @@
       "source_path": "/analytics/attendance/trends",
       "expression": "backendApi.get<AttendanceTrend[]>('/analytics/attendance/trends', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:49"
       ],
@@ -4480,7 +4480,7 @@
       "source_path": "/analytics/attendance/by-class",
       "expression": "backendApi.get('/analytics/attendance/by-class', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:56"
       ],
@@ -4500,7 +4500,7 @@
       "source_path": "/analytics/finance/trends",
       "expression": "backendApi.get<unknown>('/analytics/finance/trends', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/core.ts:89"
       ],
@@ -4520,7 +4520,7 @@
       "source_path": "/analytics/participation/indicators",
       "expression": "backendApi.get<ParticipationIndicatorPage>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/participation.ts:49"
       ],
@@ -4540,7 +4540,7 @@
       "source_path": "/analytics/participation/indicators/{*}/contests",
       "expression": "backendApi.post<{ contestId: string }>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/participation.ts:74"
       ],
@@ -4560,7 +4560,7 @@
       "source_path": "/analytics/advanced/students-at-risk",
       "expression": "backendApi.get<ReviewCueRow[]>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/review-cues.ts:40"
       ],
@@ -4580,7 +4580,7 @@
       "source_path": "/analytics/risk/calculate-bulk",
       "expression": "backendApi.post<StudentRiskScore[]>('/analytics/risk/calculate-bulk', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:99"
       ],
@@ -4600,7 +4600,7 @@
       "source_path": "/analytics/risk/alerts",
       "expression": "backendApi.get<RiskAlertPageBody>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:127"
       ],
@@ -4620,7 +4620,7 @@
       "source_path": "/analytics/risk/alerts/{*}/acknowledge",
       "expression": "backendApi.post(`/analytics/risk/alerts/${alertId}/acknowledge`)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:157"
       ],
@@ -4640,7 +4640,7 @@
       "source_path": "/analytics/risk/alerts/{*}/resolve",
       "expression": "backendApi.post(`/analytics/risk/alerts/${alertId}/resolve`, { resolution })",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:161"
       ],
@@ -4660,7 +4660,7 @@
       "source_path": "/analytics/risk/alerts/{*}/dismiss",
       "expression": "backendApi.post(`/analytics/risk/alerts/${alertId}/dismiss`, { reason })",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:165"
       ],
@@ -4680,7 +4680,7 @@
       "source_path": "/analytics/grades/trends/{*}",
       "expression": "backendApi.get<GradeTrend[]>(`/analytics/grades/trends/${studentId}`, {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:169"
       ],
@@ -4700,7 +4700,7 @@
       "source_path": "/analytics/attendance/patterns/{*}",
       "expression": "backendApi.get<AttendancePattern>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:179"
       ],
@@ -4720,7 +4720,7 @@
       "source_path": "/analytics/attendance/detect-patterns/{*}",
       "expression": "backendApi.post<AttendancePattern>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:192"
       ],
@@ -4740,7 +4740,7 @@
       "source_path": "/analytics/risk/dashboard-stats",
       "expression": "backendApi",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:199"
       ],
@@ -4760,7 +4760,7 @@
       "source_path": "/analytics/risk/scores",
       "expression": "backendApi.get<StudentRiskScore[]>('/analytics/risk/scores', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:69"
       ],
@@ -4780,7 +4780,7 @@
       "source_path": "/analytics/risk/scores/{*}",
       "expression": "backendApi.get<StudentRiskScore>(`/analytics/risk/scores/${studentId}`)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:83"
       ],
@@ -4800,7 +4800,7 @@
       "source_path": "/analytics/risk/calculate/{*}",
       "expression": "backendApi.post<StudentRiskScore>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:92"
       ],
@@ -4820,7 +4820,7 @@
       "source_path": "/analytics/support-cues",
       "expression": "backendApi.get<SupportCueQueuePage>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/support-cues.ts:27"
       ],
@@ -4840,7 +4840,7 @@
       "source_path": "/analytics/support-cues/{*}/review",
       "expression": "backendApi.post(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/support-cues.ts:43"
       ],
@@ -4860,7 +4860,7 @@
       "source_path": "/organization/onboarding-state",
       "expression": "backendApi.patch('/organization/onboarding-state', body)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:98"
       ],
@@ -4880,7 +4880,7 @@
       "source_path": "/organization/onboarding-complete",
       "expression": "backendApi.post('/organization/onboarding-complete')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:98"
       ],
@@ -4900,7 +4900,7 @@
       "source_path": "/analytics/system/health",
       "expression": "backendApi.get('/analytics/system/health', { params: { tenantId } })",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:133"
       ],
@@ -4920,7 +4920,7 @@
       "source_path": "/analytics/validation-rules",
       "expression": "backendApi.get<ValidationRules>('/analytics/validation-rules')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:180"
       ],
@@ -4940,7 +4940,7 @@
       "source_path": "/analytics/validation-rules",
       "expression": "backendApi.put<ValidationRules>('/analytics/validation-rules', rules)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:185"
       ],
@@ -4960,7 +4960,7 @@
       "source_path": "/analytics/performance/metrics",
       "expression": "backendApi.get('/analytics/performance/metrics', { params: { tenantId } })",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:18"
       ],
@@ -4980,7 +4980,7 @@
       "source_path": "/analytics/network/analytics",
       "expression": "backendApi.get<unknown>('/analytics/network/analytics', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:196"
       ],
@@ -5000,7 +5000,7 @@
       "source_path": "/analytics/onboarding/incomplete",
       "expression": "backendApi.get('/analytics/onboarding/incomplete')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:249"
       ],
@@ -5020,7 +5020,7 @@
       "source_path": "/organization/onboarding-state",
       "expression": "backendApi.get<OnboardingState>('/organization/onboarding-state')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:264"
       ],
@@ -5040,7 +5040,7 @@
       "source_path": "/users/accessibility",
       "expression": "backendApi.get<AccessibilityPreferences>('/users/accessibility')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:288"
       ],
@@ -5060,7 +5060,7 @@
       "source_path": "/users/accessibility",
       "expression": "backendApi.post<AccessibilityPreferences>('/users/accessibility', prefs)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:293"
       ],
@@ -5080,7 +5080,7 @@
       "source_path": "/analytics/usage/realtime",
       "expression": "backendApi.get<UsageData>('/analytics/usage/realtime')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:40"
       ],
@@ -5100,7 +5100,7 @@
       "source_path": "/onboarding/state",
       "expression": "backendApi.get<{ data: OnboardingState[] }>('/onboarding/state')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:55"
       ],
@@ -5120,7 +5120,7 @@
       "source_path": "/analytics/onboarding/state",
       "expression": "backendApi.post<OnboardingState>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:66"
       ],
@@ -5194,7 +5194,7 @@
       "source_path": "/users/me/profile",
       "expression": "backendApi.get('/users/me/profile')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/auth/core.ts:47"
       ],
@@ -5214,7 +5214,7 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
@@ -5234,7 +5234,7 @@
       "source_path": "/owner/directory-pages/organizations",
       "expression": "backendApi.get<T[] | { data: T[]; meta?: PageMeta }>(url, {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:212",
         "apps/portal/src/lib/api/owner-directory-pages.ts:4"
@@ -5255,7 +5255,7 @@
       "source_path": "/owner/directory-pages/organizations/{*}/schools",
       "expression": "backendApi.get<T[] | { data: T[]; meta?: PageMeta }>(url, {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/api/analytics/tracking.ts:212",
         "apps/portal/src/lib/api/owner-directory-pages.ts:4"
@@ -5276,7 +5276,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
@@ -5297,7 +5297,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
@@ -5318,7 +5318,7 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
@@ -5339,7 +5339,7 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
@@ -5360,7 +5360,7 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
@@ -5381,7 +5381,7 @@
       "source_path": "/users/me/password-changed",
       "expression": "backendApi.post('/users/me/password-changed', { newPassword })",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/components/auth/ChangePasswordPrompt.tsx:17",
         "apps/portal/src/lib/api/profile.ts:124"
       ],
@@ -5401,7 +5401,7 @@
       "source_path": "/users/me/password-status",
       "expression": "backendApi.get<{ must_change_password: boolean }>('/users/me/password-status')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/lib/api/profile.ts:87"
       ],
       "allowlist_reason": null
@@ -5420,7 +5420,7 @@
       "source_path": "/settings/countries",
       "expression": "backendApi.get<CountryPreset[]>('/settings/countries')",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/components/auth/SetupWizard.tsx:22",
         "apps/portal/src/components/onboarding/CountrySelectionStep.tsx:32",
         "apps/portal/src/lib/api/settings/country-and-signup.ts:46"
@@ -5441,7 +5441,7 @@
       "source_path": "/settings/countries/{*}",
       "expression": "backendApi.get<CountryPresetDetailed>(`/settings/countries/${id}`)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/components/auth/SetupWizard.tsx:22",
         "apps/portal/src/lib/api/settings/country-and-signup.ts:78"
       ],
@@ -5461,7 +5461,7 @@
       "source_path": "/security/events",
       "expression": "backendApi.post('/security/events', queued)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/lib/auth/securityAuditLogger.ts:147",
         "apps/portal/src/lib/auth/securityAuditLogger.ts:53"
       ],
@@ -5481,7 +5481,7 @@
       "source_path": "{*}/auth/roles",
       "expression": "fetch(`${apiBase}/auth/roles`, {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useOnboardingStatus.ts:22",
         "apps/portal/src/lib/auth/user-data-reads.ts:142",
         "apps/portal/src/lib/auth/session-roles.ts:200",
@@ -5728,7 +5728,7 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
@@ -5749,7 +5749,7 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
@@ -5771,7 +5771,7 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
@@ -5792,7 +5792,7 @@
       "source_path": "/organization/initialize",
       "expression": "backendApi.post(\"/organization/initialize\", {",
       "import_chain": [
-        "apps/portal/src/components/ProtectedRoute.tsx:24",
+        "apps/portal/src/components/ProtectedRoute.tsx:26",
         "apps/portal/src/components/auth/SetupWizard.tsx:22",
         "apps/portal/src/lib/services/rpcService.ts:13"
       ],
@@ -9117,7 +9117,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -9139,7 +9139,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -9161,7 +9161,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -9237,7 +9237,7 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
@@ -9258,7 +9258,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9280,7 +9280,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9302,7 +9302,7 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9324,7 +9324,7 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9346,7 +9346,7 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9593,7 +9593,7 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9615,7 +9615,7 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9638,7 +9638,7 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:51",
+        "apps/portal/src/routes/index.tsx:52",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9755,7 +9755,7 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -9777,7 +9777,7 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -9799,7 +9799,7 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -9875,7 +9875,7 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
@@ -9896,7 +9896,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9918,7 +9918,7 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9940,7 +9940,7 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9962,7 +9962,7 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -9984,7 +9984,7 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -10231,7 +10231,7 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -10253,7 +10253,7 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -10276,7 +10276,7 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:39",
+        "apps/portal/src/routes/index.tsx:40",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -11925,14 +11925,14 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:106",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:107",
       "column": 26,
       "source_path": "/academic/calendars/{*}/publish",
       "expression": "backendApi.post(`/academic/calendars/${encodeURIComponent(versionId)}/publish`, body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
         "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
-        "apps/portal/src/lib/api/academic-versions.ts:102"
+        "apps/portal/src/lib/api/academic-versions.ts:103"
       ],
       "allowlist_reason": null
     },
@@ -11945,14 +11945,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:82",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:83",
       "column": 26,
       "source_path": "/academic/calendars",
       "expression": "backendApi.get('/academic/calendars', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
         "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
-        "apps/portal/src/lib/api/academic-versions.ts:81"
+        "apps/portal/src/lib/api/academic-versions.ts:82"
       ],
       "allowlist_reason": null
     },
@@ -11965,14 +11965,14 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:93",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:94",
       "column": 26,
       "source_path": "/academic/calendars",
       "expression": "backendApi.post('/academic/calendars', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
         "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
-        "apps/portal/src/lib/api/academic-versions.ts:88"
+        "apps/portal/src/lib/api/academic-versions.ts:89"
       ],
       "allowlist_reason": null
     },
@@ -11985,14 +11985,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:98",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:99",
       "column": 26,
       "source_path": "/academic/calendars/{*}/validation",
       "expression": "backendApi.get(`/academic/calendars/${encodeURIComponent(versionId)}/validation`)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:13",
         "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:49",
-        "apps/portal/src/lib/api/academic-versions.ts:97"
+        "apps/portal/src/lib/api/academic-versions.ts:98"
       ],
       "allowlist_reason": null
     },
@@ -12373,20 +12373,95 @@
     {
       "screen": "CohortVersionsPage",
       "route": "/academic/cohort-versions",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
       "operation": "AcademicCohortVersionController_list",
       "binding": "GET /api/v1/academic/cohorts",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:111",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:112",
       "column": 26,
       "source_path": "/academic/cohorts",
       "expression": "backendApi.get('/academic/cohorts', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:36",
-        "apps/portal/src/lib/api/academic-versions.ts:110"
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/lib/api/academic-versions.ts:111"
       ],
       "allowlist_reason": null
     },
@@ -12399,14 +12474,35 @@
       "requirement_id": "BP-ACADEMIC-COHORT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:124",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:125",
       "column": 26,
       "source_path": "/academic/cohorts",
       "expression": "backendApi.post('/academic/cohorts', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:36",
-        "apps/portal/src/lib/api/academic-versions.ts:117"
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/lib/api/academic-versions.ts:118"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "CohortVersionsPage",
+      "route": "/academic/cohort-versions",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:152",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.request({",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:17",
+        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:37",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:10",
+        "apps/portal/src/lib/api/academic-versions.ts:148"
       ],
       "allowlist_reason": null
     },
@@ -18259,20 +18355,95 @@
     {
       "screen": "StaffAssignmentsPage",
       "route": "/academic/staff-assignments",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:27",
+        "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:35",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
       "operation": "AcademicAssignmentVersionController_list",
       "binding": "GET /api/v1/academic/assignments",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:129",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:130",
       "column": 26,
       "source_path": "/academic/assignments",
       "expression": "backendApi.get('/academic/assignments', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:43",
-        "apps/portal/src/lib/api/academic-versions.ts:128"
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/lib/api/academic-versions.ts:129"
       ],
       "allowlist_reason": null
     },
@@ -18285,14 +18456,56 @@
       "requirement_id": "BP-ACADEMIC-ASSIGNMENT-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/academic-versions.ts:143",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:144",
       "column": 26,
       "source_path": "/academic/assignments",
       "expression": "backendApi.post('/academic/assignments', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:43",
-        "apps/portal/src/lib/api/academic-versions.ts:135"
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/lib/api/academic-versions.ts:136"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:164",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.request({",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:30",
+        "apps/portal/src/lib/api/academic-versions.ts:160"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "StaffAssignmentsPage",
+      "route": "/academic/staff-assignments",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-versions.ts:176",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.request({",
+      "import_chain": [
+        "apps/portal/src/routes/academic-versions.routes.tsx:21",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:44",
+        "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:47",
+        "apps/portal/src/lib/api/academic-versions.ts:172"
       ],
       "allowlist_reason": null
     },
@@ -68638,27 +68851,6 @@
       "screen": "GradeScaleSnapshotPage",
       "route": "/grading/scale",
       "operation": "(no generated operation)",
-      "binding": "GET /api/v1/grades/list",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/reports.ts:204",
-      "column": 26,
-      "source_path": "/grades/list",
-      "expression": "backendApi.get<",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:81",
-        "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
-        "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/reports.ts:201"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "GradeScaleSnapshotPage",
-      "route": "/grading/scale",
-      "operation": "(no generated operation)",
       "binding": "GET /api/v1/grades/transcripts/requests",
       "catalogue_id": null,
       "requirement_id": null,
@@ -68800,7 +68992,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/reports.ts:221",
+        "apps/portal/src/lib/api/grades/reports.ts:205",
         "apps/portal/src/lib/api/students/pages.ts:25"
       ],
       "allowlist_reason": null
@@ -70236,27 +70428,6 @@
       "screen": "GradeVerificationPage",
       "route": "/grading/verification",
       "operation": "(no generated operation)",
-      "binding": "GET /api/v1/grades/list",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/grades/reports.ts:204",
-      "column": 26,
-      "source_path": "/grades/list",
-      "expression": "backendApi.get<",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:80",
-        "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
-        "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/reports.ts:201"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "GradeVerificationPage",
-      "route": "/grading/verification",
-      "operation": "(no generated operation)",
       "binding": "GET /api/v1/grades/transcripts/requests",
       "catalogue_id": null,
       "requirement_id": null,
@@ -70398,7 +70569,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/reports.ts:221",
+        "apps/portal/src/lib/api/grades/reports.ts:205",
         "apps/portal/src/lib/api/students/pages.ts:25"
       ],
       "allowlist_reason": null
@@ -82323,6 +82494,72 @@
     {
       "screen": "PlatformTenantLifecycle",
       "route": "/platform-admin/tenants/:id/lifecycle",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:28",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "PlatformTenantLifecycle",
+      "route": "/platform-admin/tenants/:id/lifecycle",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:28",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "PlatformTenantLifecycle",
+      "route": "/platform-admin/tenants/:id/lifecycle",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:28",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "PlatformTenantLifecycle",
+      "route": "/platform-admin/tenants/:id/lifecycle",
       "operation": "(no generated operation)",
       "binding": "{*} :dynamic",
       "catalogue_id": null,
@@ -82709,7 +82946,7 @@
       "expression": "backendApi.get<DeletionPlan>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33"
       ],
       "allowlist_reason": null
@@ -82729,7 +82966,7 @@
       "expression": "backendApi.get<TimelinePage>(`/platform/tenants/${tenantId}/lifecycle`, { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:55"
       ],
       "allowlist_reason": null
@@ -82749,7 +82986,7 @@
       "expression": "backendApi.get<TimelinePage>(`/platform/tenants/${tenantId}/lifecycle`, { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:55"
       ],
       "allowlist_reason": null
@@ -82769,7 +83006,7 @@
       "expression": "backendApi.get<OfferPage>('/platform/commercial-offers', { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
         "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:223"
@@ -82791,7 +83028,7 @@
       "expression": "backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
         "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:246"
@@ -82813,7 +83050,7 @@
       "expression": "backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
         "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:246"
@@ -82835,7 +83072,7 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
@@ -82856,7 +83093,7 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
@@ -82877,7 +83114,7 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
@@ -82898,7 +83135,7 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
@@ -82919,7 +83156,7 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
@@ -82940,7 +83177,7 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
@@ -82955,13 +83192,13 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56",
       "column": 30,
       "source_path": "/platform/tenants/{*}",
       "expression": "backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40"
       ],
       "allowlist_reason": null
     },
@@ -82974,13 +83211,13 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56",
       "column": 30,
       "source_path": "/platform/tenants/{*}",
       "expression": "backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40"
       ],
       "allowlist_reason": null
     },
@@ -82993,13 +83230,13 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:52",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:56",
       "column": 30,
       "source_path": "/platform/tenants/{*}",
       "expression": "backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}`)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40"
       ],
       "allowlist_reason": null
     },

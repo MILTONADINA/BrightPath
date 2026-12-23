@@ -6,7 +6,7 @@ extension SyncQueueScopedOps on SyncQueueManager {
   /// when an inherited Retry-After keeps it durably pending for later replay,
   /// so a background drain can never race a foreground byte transfer.
   Future<bool> enqueueClaimed(SyncOperation operation) async {
-    final stamped = await captureGenerationOf(operation);
+    final stamped = await boundAtCreation(operation);
     final now = DateTime.now().millisecondsSinceEpoch;
     return _mutate((q) {
       SyncQueueMutations.enqueue(
@@ -24,7 +24,7 @@ extension SyncQueueScopedOps on SyncQueueManager {
   Future<void> enqueueBatch(List<SyncOperation> operations) async {
     if (operations.isEmpty) return;
     final stamped = [
-      for (final operation in operations) await captureGenerationOf(operation),
+      for (final operation in operations) await boundAtCreation(operation),
     ];
     await _mutate(
       (q) => SyncQueueMutations.enqueueBatch(
@@ -128,11 +128,17 @@ extension SyncQueueScopedOps on SyncQueueManager {
         ),
       );
 
-  Future<int> discardFailed({String? userId, String? tenantId}) => _mutate(
+  Future<int> discardFailed({
+    String? userId,
+    String? tenantId,
+    Set<String>? ids,
+  }) =>
+      _mutate(
         (q) => SyncFailedQueueMutations.discard(
           q,
           userId: userId,
           tenantId: tenantId,
+          ids: ids,
         ),
       );
 
@@ -163,6 +169,25 @@ extension SyncQueueScopedOps on SyncQueueManager {
           operationId: operationId,
         ),
       );
+
+  /// ADR-012 7.1: the explicit sign-out purge. Removes only [ids], the rows its
+  /// count saw, and of those only this owner's in this tenant, in one locked
+  /// write. A row added after the count stays. Returns the removed count.
+  Future<int> purgeCounted({
+    required String userId,
+    required String tenantId,
+    required Set<String> ids,
+  }) =>
+      _mutate((q) {
+        final before = q.length;
+        q.removeWhere(
+          (op) =>
+              ids.contains(op.id) &&
+              op.userId == userId &&
+              op.tenantId == tenantId,
+        );
+        return before - q.length;
+      });
 
   /// Feature 27 FR-005: purge every record of one owner and tenant (explicit
   /// sign-out, revocation, profile withdrawal). Returns the removed count.

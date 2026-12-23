@@ -17655,6 +17655,41 @@ model tertiary_registration_aggregates {
   @@schema("public")
 }
 
+/// Feature 89 FR-020: the append-only course enrolment the database starts for a
+/// new reserved seat. Managed by supabase/migrations (RLS deny-direct).
+model tertiary_course_enrolments {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  offering_id     String   @db.Uuid
+  reservation_id  String   @db.Uuid
+  aggregate_id    String?  @db.Uuid
+  transition_id   String?  @db.Uuid
+  enrolled_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([reservation_id], map: "tertiary_course_enrolments_reservation_key")
+  @@unique([id, tenant_id, organization_id], map: "tertiary_course_enrolments_scope_key")
+  @@index([tenant_id, organization_id, student_id, offering_id], map: "idx_tertiary_course_enrolments_learner")
+  @@schema("public")
+}
+
+/// Feature 89 FR-020: the one end fact of a course enrolment.
+model tertiary_course_enrolment_ends {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  enrolment_id    String   @db.Uuid
+  transition_id   String   @db.Uuid
+  reason          String
+  ended_by        String   @db.Uuid
+  ended_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([enrolment_id], map: "tertiary_course_enrolment_ends_enrolment_key")
+  @@index([tenant_id, organization_id, enrolment_id], map: "idx_tertiary_course_enrolment_ends_scope")
+  @@schema("public")
+}
+
 /// FR-007 / BP-BLUEPRINT-0507-001: per-course reserved seat of an aggregate.
 model tertiary_course_reservations {
   id                                  String                                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -21408,7 +21443,7 @@ model payroll_cohort_members {
   input_ordinal           Int
   employment_version_id   String   @db.Text
   compensation_version_id String   @db.Text
-  payee_account_id        String   @db.Uuid
+  payee_account_id        String?  @db.Uuid
   inputs_digest           String   @db.Text
   user_id                 String?  @db.Text
   created_at              DateTime @default(now()) @db.Timestamptz(6)

@@ -1,0 +1,213 @@
+{
+  "verdict": "PARTIAL",
+  "owner_first": "Before merge: backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts:475-478 inserts a signed policy with no drafter, which the new trigger refuses. It is outside the lane and was not changed. See owner_must_add.",
+  "base": "31520e0df6f12348982da680a9438d6170e14fbe",
+  "branch": "feature/cloud-publication-policy-signer-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses eraseDrafterAndSign, rewriteDrafterAndSign, rewriteDrafterOnly, eraseDrafterOnly, recordDrafterAfterwards",
+      "failing_line": "Received: \"accepted\" (on the base, the verifier's test: Tests: 4 failed, 1 passed, 5 total)",
+      "passing_line": "Tests:       24 passed, 24 total",
+      "commit": "d3fef02b8deb2eac1b0b992d797cf0faa1925753",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "status": "closed",
+      "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses signUnrecordedDraft, insertSignedUnrecorded, replaceUnrecordedSignature, replaceUnrecordedSigner, redateUnrecordedSignature",
+      "failing_line": "Received: \"accepted\"",
+      "passing_line": "Tests:       24 passed, 24 total",
+      "commit": "d3fef02b8deb2eac1b0b992d797cf0faa1925753",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "policy-signer-persistence.repo-contract.test.ts :: PPS-6 row security stays on and client roles hold no privilege",
+      "failing_line": "Rejected to value: [Error: Connection terminated unexpectedly] (Tests: 1 failed, 4 passed, 5 total)",
+      "passing_line": "Tests:       5 passed, 5 total (three runs, and once more at the end)",
+      "commit": "d1ab08814c54f0a9e5481f212cc42483ec5966f7",
+      "why_left": "",
+      "note": "Cause: the installed @electric-sql/pglite-socket 0.1.3 runs with maxConnections 1 when none is given (its type comment says 100). The passing runs still log one 'Postgres idle client error: Connection terminated unexpectedly' line."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "policy-signer-guards.verifier.spec.ts :: signing at one school leaves another school of the tenant in force",
+      "failing_line": "school predicate removed from the supersede updateMany: Tests: 1 failed, 6 passed, 7 total",
+      "passing_line": "Tests:       7 passed, 7 total",
+      "commit": "b638a859668ceecc61f8e8223c50d11b307a40b5",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "policy-signer-guards.verifier.spec.ts :: the same key in another school or tenant is a new request; the same key by the same person on the other operation is a new request; each refusal releases the Idempotency-Key reservation; one key in two letter cases is one intent",
+      "failing_line": "guard removed: M05 2 failed, 5 passed; M07, M12, M13, M14 each 1 failed, 6 passed",
+      "passing_line": "Tests:       7 passed, 7 total",
+      "commit": "b638a859668ceecc61f8e8223c50d11b307a40b5",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "left",
+      "test": "release-operation-disabled.census.G5.5.spec.ts",
+      "failing_line": "Tests:       3 failed, 3 passed, 6 total; STALE: backend/operation-catalogue.json; FAIL: backend/openapi.json is stale",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Needs a release catalogue entry, two census pins and generated files, all outside the lane. A temporary trial of the entry and the two pins printed 'Tests: 6 passed, 6 total' and was restored."
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "left",
+      "test": "none",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Registering the two codes changes backend/src/common/errors, which is outside the lane."
+    },
+    {
+      "id": "F8",
+      "severity": "info",
+      "status": "closed",
+      "test": "policy-signer-backed-guards.spec.ts :: signing an already signed policy is a conflict, whoever asks; a signature that lands after the read is never overwritten; a replay never reads a row outside the actor school",
+      "failing_line": "guard removed: M24, M30, M15 each 'Tests: 1 failed, 2 passed, 3 total'",
+      "passing_line": "Tests:       6 passed, 6 total",
+      "commit": "ccc7ee577c6164d8d5c20da9a46d9c27ade67fbc",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "PPS-2, PPS-7, features/feature-01-academic-publication.md",
+      "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses eraseDrafterAndSign, rewriteDrafterAndSign",
+      "red": "Received: \"accepted\"",
+      "green": "Tests:       24 passed, 24 total",
+      "code": "supabase/migrations/20261223013001_publication_policy_drafter_guard.sql:31-35"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "PPS-3, PPS-7, features/feature-01-academic-publication.md",
+      "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses signUnrecordedDraft, insertSignedUnrecorded",
+      "red": "Received: \"accepted\"",
+      "green": "Tests:       24 passed, 24 total",
+      "code": "supabase/migrations/20261223013001_publication_policy_drafter_guard.sql:39-43"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "PPS-6, PPS-7, features/feature-01-academic-publication.md",
+      "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: control: the database accepts supersedeLegacySigned, insertSignedBySecondPerson; policy-signer-persistence.repo-contract.test.ts :: PPS-6",
+      "red": "trigger mutated to treat every update as a signature change: control: the database accepts supersedeLegacySigned (1 failed, 23 passed, 24 total)",
+      "green": "Tests:       24 passed, 24 total; Tests:       5 passed, 5 total",
+      "code": "supabase/migrations/20261223013001_publication_policy_drafter_guard.sql:36-37"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "PPS-5, INV-TENANCY-001",
+      "test": "policy-signer-guards.verifier.spec.ts; policy-signer-backed-guards.spec.ts",
+      "red": "each guard removed in turn fails at least one test (see F4, F5, F8 and sweep)",
+      "green": "Tests:       7 passed, 7 total; Tests:       6 passed, 6 total",
+      "code": "backend/src/academic-publication/academic-publication-policy.service.ts; policy-signer/policy-intent.helper.ts; policy-signer/policy-signer.helper.ts"
+    }
+  ],
+  "sweep": {
+    "closed_in_lane": [
+      "Supersede without the tenant predicate survived every test: now 'signing in one tenant leaves another tenant in force'.",
+      "The draft's latest-version lookup without scope survived every test: now 'version numbers do not count another school drafts' and 'another tenant drafts'.",
+      "A legacy signed row with no drafter could have its signer or signature date replaced: refused by the same trigger, with tests."
+    ],
+    "already_covered": "current() without school or tenant, the newer-signed check without school, the sign row lookup without school or tenant, and the intent lookup without actor each fail an existing test.",
+    "seen_outside_lane": [
+      "backend/src/release-authority/testing/release-authority-pglite.server.mjs:106 also starts PGLiteSocketServer without maxConnections. No failure there was checked."
+    ]
+  },
+  "design_choices": [
+    "New migration 20261223013001 instead of editing 20261223013000 as the verifier suggested: repair rule 6.",
+    "The trigger also refuses replacing or re-dating a signature on a signed row that has no drafter (PPS-7 'set or replaced').",
+    "The trigger does not refuse every signed insert: a writer can invent drafted_by either way, so the database cannot close that. The migration header records the limit.",
+    "A data-only restore of legacy signed rows with triggers enabled is refused. The migration header records it.",
+    "F3 uses maxConnections 10 and keeps the existing PPS-2 assertion where it was.",
+    "The verifier's three files are kept under their own names. Attempts and test cases were added to the database pair; none of its five assertions changed.",
+    "F8 closed with tests although the verifier required no repair."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "owner_must_add": [
+    {
+      "finding": "F2",
+      "file": "backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts:475-478",
+      "change": "Add drafted_by to the column list after signed_by, and '${PREPARER}' to VALUES after '${P_REVIEWER}'. Without it this fixture is refused with drafter_unrecorded. The spec needs real PostgreSQL and was not run."
+    },
+    {
+      "finding": "F6",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "change": "Add a listed, not admitted entry 'publication.policy.pending_draft.read', binding 'GET /api/v1/academic-publication/policy/drafts/pending', before the 'ACADEMIC SETUP AND ENROLMENT' comment. Copy 'publication.policy.current.read' (same requirement_id, acceptance_ids, scope_kind, gates, effect_class NONE) and set semantic_digest 'sem.v1:publication.policy.pending_draft.read', purpose \"read the caller school's publication policy draft awaiting a second signature\", duty_separation 'read-only by one school policy capability holder; signing is a separate operation refused to the drafter', projection 'the unsigned draft and whether the reader drafted it, or explicit null'."
+    },
+    {
+      "finding": "F6",
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 and :82",
+      "change": "With that entry: COMPILED_BINDINGS 3241 -> 3242 and TYPED_CATALOGUE_BINDINGS 169 -> 170. Both measured in the trial (6 passed). The non-catalogued count stays 3070."
+    },
+    {
+      "finding": "F6",
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs:348",
+      "change": "census.operations.length 176 -> 177. Expected from the added entry; not run. Run jest src/release-catalogue too, which was not run with the entry."
+    },
+    {
+      "finding": "F6",
+      "file": "generated files",
+      "change": "After the entry: node scripts/generate-operation-catalogue.mjs; cd backend && npm run swagger:export; node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write. Then node scripts/check-release-catalogue.mjs must report unmapped_new=0."
+    },
+    {
+      "finding": "F7",
+      "file": "backend/src/common/errors/error-codes.ts:456 and :2541; backend/src/common/errors/error-contract-v1-rows.ts:232",
+      "change": "Add ACADEMIC_POLICY_SELF_SIGN_FORBIDDEN = 'ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN' (403) and ACADEMIC_POLICY_DRAFTER_UNRECORDED = 'ACADEMIC.POLICY.DRAFTER_UNRECORDED' (409), each with a v1 row of 'fail_safe'. Not run."
+    },
+    {
+      "finding": "builder report, confirmed by the verifier",
+      "file": "deploy/selfhost/seed/e2e-principals.mjs:891-903",
+      "change": "Send a UUID Idempotency-Key on draft and sign, and sign as a second holder of BP-ASSESSMENT-POLICY-001 in the same school."
+    },
+    {
+      "finding": "verifier doubt D9",
+      "file": "apps/portal",
+      "change": "A screen for the second holder to review and sign. Until it ships, the portal's one-person draft-then-sign is refused."
+    }
+  ],
+  "commits": [
+    "b638a859668ceecc61f8e8223c50d11b307a40b5",
+    "ccc7ee577c6164d8d5c20da9a46d9c27ade67fbc",
+    "d3fef02b8deb2eac1b0b992d797cf0faa1925753",
+    "d1ab08814c54f0a9e5481f212cc42483ec5966f7",
+    "the commit that adds this report"
+  ],
+  "migrations": ["supabase/migrations/20261223013001_publication_policy_drafter_guard.sql"],
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0",
+    "eslint on the changed .ts files": "exit 0",
+    "preflight_g3_4_*.test.mjs": "319 pass, 0 fail",
+    "pglite-whole-chain-replay.test.mjs": "5 pass, 0 fail",
+    "check-migration-review, add-migration-review-declarations --check, check-migration-rls": "PASS",
+    "check-backend-jest-mount-scope, check-spec-traceability": "PASS",
+    "check-tenancy-invariants": "exit 0, 114 current / 114 recorded identities",
+    "security-inventories --check": "current",
+    "separation-of-duty census; response-projection route-wide": "6 passed; 3 passed",
+    "policy-signer.spec.ts": "25 passed"
+  },
+  "not_done": [
+    "F6 and F7: left, see owner_must_add.",
+    "Real PostgreSQL: the integration specs and scripts/run-r124-finance-postgres-regression.sh were not run (no Docker in this job).",
+    "The full backend suite, the full repo-contract suite, coverage and the semgrep ratchet were not run. No product TypeScript changed.",
+    "Verifier doubts that are not findings, left as they are: D1 (a replay returns the row's current state, while PPS-5 says original result), D5 (the drafter comparison in policy-signer.helper.ts is case-sensitive; an upper-cased principal id gets past the service refusal and the database CHECK stops it as a server error), D8 (the loser of a same-key race gets a conflict)."
+  ]
+}

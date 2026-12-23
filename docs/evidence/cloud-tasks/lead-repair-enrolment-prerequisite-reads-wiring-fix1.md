@@ -35,3 +35,9 @@ Sections [36], [43], [44] and the own tests. Report `verdict`, `spec_map`, `host
 ## Done means registered (CTO 12-23, binding)
 
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it.
+
+## Gate sections (supervisor O83: the merge bar)
+
+Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
+ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
+The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.

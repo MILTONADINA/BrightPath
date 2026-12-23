@@ -75,6 +75,27 @@ describe.each(NAMED)('AS-R3-AC4 %s', (capability) => {
   });
 });
 
+describe('AS-R4-AC7 the nomination read (FR-068)', () => {
+  it('asks the port inside the tenant and the school of the question', async () => {
+    const nominationsFor = jest.fn(() => Promise.resolve([]));
+    const resolver = new AuthoritySourceResolver({} as never, {
+      nominationsFor,
+    });
+    await resolver.holdsResearchCapability(
+      { tenantId: 't1', userId: HOLDER },
+      'research.grant.issue',
+      's1',
+    );
+    expect(nominationsFor).toHaveBeenCalledWith(
+      't1',
+      's1',
+      'research.grant.issue',
+      HOLDER,
+      expect.anything(),
+    );
+  });
+});
+
 describe('AS-R3-AC4 a source that cannot answer adds nothing', () => {
   const held = async (s: UniversityResearchCapabilityService) =>
     s.holdsCapability(CONTEXT, 'research.grant.issue', 's1');

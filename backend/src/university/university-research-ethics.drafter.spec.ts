@@ -283,20 +283,32 @@ describe('AS-R4-AC4 ethics drafter lookup and revocation', () => {
     expect(w.created).not.toHaveBeenCalled();
   });
 
-  it('lets a school-named approver who is not the drafter revoke', async () => {
-    const w = world(APPROVER, { holding: 'nomination' });
-    await expect(w.revoke()).resolves.toMatchObject({ state: 'revoked' });
-    expect(w.transitioned).toHaveBeenCalledTimes(1);
-  });
-
-  it('refuses a revocation that rests on a nomination of the drafter', async () => {
-    const w = world(RESEARCHER, { holding: 'nomination' });
-    await expect(w.revoke()).rejects.toMatchObject(refused());
-    expect(w.transitioned).not.toHaveBeenCalled();
-  });
+  // Revocation is not an approval (FR-059, FR-064): it only narrows.
+  it.each([
+    ['another person', APPROVER, {}],
+    ['the researcher', RESEARCHER, {}],
+    [
+      'anyone, where no drafter is stored',
+      APPROVER,
+      { researcherAccount: null, submitted: false },
+    ],
+  ])(
+    'AS-R4-AC7 lets a school-named ethics officer revoke: %s',
+    async (_name, who, facts) => {
+      const w = world(who, { holding: 'nomination', ...facts });
+      await expect(w.revoke()).resolves.toMatchObject({ state: 'revoked' });
+      expect(w.transitioned).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('keeps a recorded grant effective on revocation', async () => {
     const w = world(RESEARCHER, { holding: 'grant row' });
     await expect(w.revoke()).resolves.toMatchObject({ state: 'revoked' });
+  });
+
+  it('refuses a revocation by a caller who holds nothing', async () => {
+    const w = world(APPROVER, { holding: 'nothing' });
+    await expect(w.revoke()).rejects.toMatchObject(refused());
+    expect(w.transitioned).not.toHaveBeenCalled();
   });
 });

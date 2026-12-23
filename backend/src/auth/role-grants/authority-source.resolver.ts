@@ -45,6 +45,14 @@ export interface AuthorityQuestion {
   tx?: RoleGrantClient;
   /** A write path, which may record the roster order (FR-056). */
   records?: boolean;
+  /** The act withdraws an approval; honoured only where the map allows it. */
+  withdraws?: boolean;
+}
+
+/** What a research write is doing with the capability (FR-064). */
+export interface ResearchAct {
+  drafterId?: string;
+  withdraws?: true;
 }
 
 export type AuthorityDecision =
@@ -129,14 +137,15 @@ export class AuthoritySourceResolver {
     context: { tenantId: string; userId: string },
     capability: string,
     organizationId: string,
-    drafterId?: string,
+    act: ResearchAct = {},
   ): Promise<boolean> {
     const decision = await this.decide({
       capability,
       personId: context.userId,
       tenantId: context.tenantId,
       schoolId: organizationId,
-      drafterId,
+      drafterId: act.drafterId,
+      withdraws: act.withdraws,
     });
     return decision.granted;
   }
@@ -165,14 +174,17 @@ export class AuthoritySourceResolver {
     const now = q.now ?? new Date();
     const tx = q.tx ?? this.prisma;
     if (!personId) return 'PERSON_MISSING';
-    if (entry.approves && q.drafterId === personId)
+    const approving = !(q.withdraws === true && entry.withdrawable === true);
+    if (approving && entry.approves && q.drafterId === personId)
       return 'DRAFTER_CANNOT_APPROVE';
-    if (entry.requiresDrafter && !q.drafterId) return 'DRAFTER_UNKNOWN';
+    if (approving && entry.requiresDrafter && !q.drafterId)
+      return 'DRAFTER_UNKNOWN';
 
     if (entry.holder === 'SCHOOL_NAMED') {
       if (!tenantId) return 'TENANT_NOT_BOUND';
       if (!schoolId) return 'SCHOOL_MISSING';
       const found = await this.nominations.nominationsFor(
+        tenantId,
         schoolId,
         capability,
         personId,

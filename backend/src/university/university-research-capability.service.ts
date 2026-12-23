@@ -1,5 +1,8 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
+import {
+  AuthoritySourceResolver,
+  type ResearchAct,
+} from '../auth/role-grants/authority-source.resolver';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -30,7 +33,7 @@ export class UniversityResearchCapabilityService {
     context: UniversityAuthorizationContext,
     capability: ResearchCapability,
     organizationId: string,
-    drafterId?: string,
+    act?: ResearchAct,
   ): Promise<boolean> {
     const { tenantId, userId } = context;
     // Closed vocabulary: an id outside the catalogue is never held (fail closed).
@@ -55,7 +58,7 @@ export class UniversityResearchCapabilityService {
       context,
       capability,
       organizationId,
-      drafterId,
+      act,
     );
     return named === true;
   }
@@ -64,13 +67,13 @@ export class UniversityResearchCapabilityService {
     context: UniversityAuthorizationContext,
     capability: ResearchCapability,
     organizationId: string,
-    drafterId?: string,
+    act?: ResearchAct,
   ): Promise<void> {
     const held = await this.holdsCapability(
       context,
       capability,
       organizationId,
-      drafterId,
+      act,
     );
     if (!held) await this.refuse(context, capability, organizationId);
   }
@@ -101,12 +104,9 @@ export class UniversityResearchCapabilityService {
         'DRAFTER_CANNOT_APPROVE',
       );
     }
-    await this.requireCapability(
-      context,
-      capability,
-      organizationId,
+    await this.requireCapability(context, capability, organizationId, {
       drafterId,
-    );
+    });
   }
 
   /** The denial is audited without the protected payload. */

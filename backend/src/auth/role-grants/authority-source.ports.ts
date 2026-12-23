@@ -30,8 +30,12 @@ export interface SchoolNomination {
 }
 
 export interface SchoolNominationSource {
-  /** Bound by the school approver nomination module; scoped to the school. */
+  /**
+   * Bound by the school approver nomination module. The binder MUST predicate
+   * both the tenant and the school (FR-068): the backend bypasses RLS.
+   */
   nominationsFor(
+    tenantId: string,
     schoolId: string,
     family: string,
     personId: string,

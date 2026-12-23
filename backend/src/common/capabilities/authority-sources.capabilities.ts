@@ -28,6 +28,11 @@ export interface AuthoritySourceEntry {
   /** A stored record names the drafter; without it there is no admission (FR-051). */
   requiresDrafter?: true;
   /**
+   * The same capability also withdraws what was approved. A withdrawal is not
+   * an approval, so it needs no drafter (FR-064).
+   */
+  withdrawable?: true;
+  /**
    * Its routes change something, so its check may record the roster order
    * (FR-056). The lifecycle write paths say so per call instead.
    */
@@ -53,6 +58,7 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'SCHOOL',
     approves: true,
     requiresDrafter: true,
+    withdrawable: true,
   },
   'research.supervisor.assign': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
   'research.result.issue': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },

@@ -101,24 +101,21 @@ describe('AS-R2-AC5 roster sequence', () => {
   it.each([
     ['with no mark yet', 0],
     ['above the recorded mark', 7],
-  ])(
-    'AS-R4-AC7 records at most 1000 above, %s',
-    async (_name, recorded) => {
-      const marks = memoryRosterMark();
-      if (recorded) await instance(() => roster(recorded), marks)();
-      const beyond = roster(recorded + 1001);
-      await expect(instance(() => beyond, marks)()).resolves.toEqual(
-        refused('ROSTER_SEQUENCE_OUT_OF_RANGE'),
-      );
-      await expect(marks.read({} as never)).resolves.toEqual(
-        recorded ? expect.objectContaining({ sequence: recorded }) : null,
-      );
-      const edge = roster(recorded + 1000);
-      await expect(instance(() => edge, marks)()).resolves.toEqual({
-        granted: true,
-      });
-    },
-  );
+  ])('AS-R4-AC7 records at most 1000 above, %s', async (_name, recorded) => {
+    const marks = memoryRosterMark();
+    if (recorded) await instance(() => roster(recorded), marks)();
+    const beyond = roster(recorded + 1001);
+    await expect(instance(() => beyond, marks)()).resolves.toEqual(
+      refused('ROSTER_SEQUENCE_OUT_OF_RANGE'),
+    );
+    await expect(marks.read({} as never)).resolves.toEqual(
+      recorded ? expect.objectContaining({ sequence: recorded }) : null,
+    );
+    const edge = roster(recorded + 1000);
+    await expect(instance(() => edge, marks)()).resolves.toEqual({
+      granted: true,
+    });
+  });
 
   it('AS-R4-AC7 the top sequence number locks nobody out', async () => {
     const marks = memoryRosterMark();

@@ -129,14 +129,12 @@ export class UniversityResearchEthicsService {
       context,
       projectId,
     );
-    // FR-064: a school nomination is compared with the drafter, so it never
-    // serves the drafter; a recorded grant keeps its effect on revocation.
-    const drafterId = await ethicsDrafterFor(this.prisma, context, project);
+    // FR-064: withdrawing is not approving, so no drafter is needed.
     await this.capability.requireCapability(
       context,
       RESEARCH_CAPABILITY.ETHICS_APPROVE,
       project.organizationId,
-      drafterId ?? undefined,
+      { withdraws: true },
     );
     return applyEthicsTransition(
       this.prisma,

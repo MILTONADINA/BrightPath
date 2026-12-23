@@ -51,6 +51,17 @@ describe.each(DRAFTERLESS)('AS-R3-AC5 %s', (capability) => {
     ).resolves.toEqual({ granted: false, reason: 'DRAFTER_UNKNOWN' });
   });
 
+  // Only a withdrawal of ethics scope is not an approval.
+  it('treats a withdrawal as one only where the capability allows it', async () => {
+    const world = authorityWorld();
+    world.grant(capability);
+    const decision = await world.resolver.decide({
+      ...question(),
+      withdraws: true,
+    });
+    expect(decision.granted).toBe(capability === 'research.ethics.approve');
+  });
+
   it('is admitted only to someone other than a named drafter', async () => {
     const world = authorityWorld();
     world.grant(capability);

@@ -1,0 +1,144 @@
+{
+  "verdict": "BUILT, not yet joinable: waits on the Stripe helper egress repair",
+  "branch": "feature/cloud-bind-platform-payments-20261222",
+  "base": "3c79bed8411975d020081ac2a3e4d94fd2d58953 (origin/feature/cloud-platform-payments-r11b-fix2-20261222)",
+  "base_note": "The brief's base feature/cloud-platform-payments-egress-fix-20261222 was not on origin.",
+  "nothing_enabled": "Six routes, all catalogued DISABLED under BP-SAAS-RENEW-001 (disabled list C of FIRST_SCHOOL_PORTAL_V1; absent from LIST_A_OPERATION_IDS, asserted by the fragment spec). No provider is bound; no key is read.",
+  "routes": [
+    "POST /api/v1/platform-payments/:paymentId/start",
+    "GET /api/v1/platform-payments/:paymentId",
+    "GET /api/v1/platform-payments/:paymentId/card-checkout",
+    "POST /api/v1/platform-payments/callbacks/mpesa",
+    "POST /api/v1/platform-payments/callbacks/stripe",
+    "GET /api/v1/platform/payments/review"
+  ],
+  "port_satisfied": {
+    "port": "SignupPaymentEvidencePort, backend/src/signup-integration/signup-payment.port.ts:23-32, on feature/signup-integration-20261222 at d6a23641f2",
+    "by": "backend/src/platform-payment-api/platform-payment-evidence.ts class PlatformPaymentEvidence (exported by PlatformPaymentApiModule)",
+    "bind_at": "backend/src/signup-integration/signup-verified-payment.helper.ts:20 (default refusingSignupPaymentEvidence)",
+    "proof": "Shape compared by reading; no compile check against the sign-up branch was run."
+  },
+  "spec_map": [
+    {
+      "criterion": "PPR-AC1",
+      "clause": "R-1, features/feature-93",
+      "test": "platform-payment-api.http.spec.ts :: refuses start, card checkout and both callbacks and writes nothing",
+      "red": "Expected - 8 / Received + 8 (no routes, commit 85891eaa1d)",
+      "code": "platform-payment-api.ports.ts UNBOUND_PLATFORM_PAYMENT_PROVIDERS"
+    },
+    {
+      "criterion": "PPR-AC2",
+      "clause": "R-2",
+      "test": "platform-payment-api.http.spec.ts and platform-payment-api.repo-contract.test.ts :: the quote lookup carries tenant and school",
+      "red": "Expected: 400 Received: 404; mutants removing the school or tenant predicate each fail the repo contract",
+      "code": "platform-payment-reads.ts schoolQuote"
+    },
+    {
+      "criterion": "PPR-AC3",
+      "clause": "R-3",
+      "test": "platform-payment-api.http.spec.ts :: one quote reaches the provider at most once; the idempotency key after a refusal",
+      "red": "Expected: 400 Received: 404; repeat after settlement was refused before commit; mutants on the phone check and the no-effect marker fail",
+      "code": "platform-payment-school.service.ts start"
+    },
+    {
+      "criterion": "PPR-AC4",
+      "clause": "R-4",
+      "test": "platform-payment-api.http.spec.ts :: status",
+      "red": "Expected: 200 Received: 404; mutant skipping settlement on a paid read fails",
+      "code": "platform-payment-view.helper.ts"
+    },
+    {
+      "criterion": "PPR-AC5",
+      "clause": "R-5",
+      "test": "platform-payment-api.http.spec.ts :: card checkout",
+      "red": "Expected: 200 Received: 404",
+      "code": "platform-payment-school.service.ts cardCheckout"
+    },
+    {
+      "criterion": "PPR-AC6",
+      "clause": "R-6",
+      "test": "platform-payment-api.http.spec.ts :: callbacks",
+      "red": "404 on every callback; the M-Pesa test answered 400 until the echoed query parameters were declared; mutant dropping the final refusal fails",
+      "code": "platform-payment-callback.service.ts"
+    },
+    {
+      "criterion": "PPR-AC7",
+      "clause": "R-7",
+      "test": "platform-payment-api.http.spec.ts :: operator review list; repo contract :: the review list holds attempted unfinished payments only",
+      "red": "404; mutants removing the grant guard or the claimed condition fail",
+      "code": "platform-payment-review.service.ts, platform-payment-reads.ts attention"
+    },
+    {
+      "criterion": "PPR-AC8",
+      "clause": "catalogue",
+      "test": "release-catalogue/fragments/platform-payments.entries.spec.ts",
+      "red": "Tests: 5 failed, 5 total (empty fragment)",
+      "code": "fragments/platform-payments.entries.ts"
+    },
+    {
+      "criterion": "PPR-AC9",
+      "clause": "R-8",
+      "test": "platform-payment-api.http.spec.ts and repo contract :: sign-up evidence",
+      "red": "404 on the start the test depends on (commit 85891eaa1d)",
+      "code": "platform-payment-evidence.ts"
+    }
+  ],
+  "changed_assertions": [
+    "release-operation-disabled.census.G5.5.spec.ts: compiled bindings 3241 -> 3247, typed 169 -> 175",
+    "release-catalogue-fr-007.spec.ts: six id pins added",
+    "separation-of-duty.census.spec.ts: six single-actor ids added",
+    "G3.3.catalogue-scope-census.spec.ts: new decider PlatformPaymentSchoolScope (3), catalogued tenant routes 119 -> 122",
+    "preflight-g3-4.helper.mjs: operations 176 -> 182"
+  ],
+  "design_choices": [
+    "Composition lives in backend/src/platform-payment-api, outside platform-payments/, because the boundary census forbids ambient configuration and the settlement binding there.",
+    "The provider follows the quote's country. The caller sends intent_id and, for M-Pesa, a phone number.",
+    "A card-checkout read was added: without the transient client secret a card payment cannot be completed.",
+    "Callbacks answer one generic acknowledgement for accepted and permanently refused deliveries; retryable failures and an unbound provider answer 503.",
+    "The school routes are authorized by the live owner, admin, finance and bursar role rows, then limited to those rows' schools. No payer capability exists in the grant store."
+  ],
+  "owner_questions": [
+    "Should paying the platform become a granted capability (SchoolCapabilityGuard) instead of the role rows? Default taken: role rows, routes disabled."
+  ],
+  "p8_62_still_lacks": [
+    "A provider binding: PLATFORM_PAYMENT_BINDING is the refusing default. A sandbox binding needs sandbox custody (owner).",
+    "A published quote: nothing calls quotes.reserve then quotes.publish. The billing lane needs a subscription invoice and a pending subscription payment for the school first (PLATFORM_PAYMENT_STORES is exported).",
+    "Sign-up binding PlatformPaymentEvidence into SignupVerifiedPayment.",
+    "Release admission: the routes and BP-SAAS-RENEW-001 are disabled.",
+    "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql:125: a held M-Pesa payment with unreadable metadata has no exit (open finding F1).",
+    "backend/src/finance/stripe-settlement.queries.ts:189: card provenance is judged by the school-side Stripe key (open finding F2).",
+    "Nothing re-drives a paid but unsettled payment except a status read or a reconcile. Operator resolution is a separate brief."
+  ],
+  "join_proofs_owed": [
+    "Two connections: two concurrent starts of one quote send one provider request.",
+    "Two connections: a callback and a status read settle once (S-5), under Serializable.",
+    "scripts/run-r124-finance-postgres-regression.sh and the canonical backend run."
+  ],
+  "for_other_owners": [
+    "backend/src/finance/subscription-stripe-provider.helper.ts:158 and :206: injectable http default (repair pending). Not edited. If the parameter is removed, platform-payments/stripe-sandbox-subscription.ts:50-74 must change.",
+    "backend/src/platform-payments/platform-payment-transport.ts: constructor(send = fetch) is the same injectable pattern.",
+    "scripts/lib/security-inventory-scan.mjs: platform-payment-transport.ts and stripe-sandbox-subscription.ts have no reviewed entry; subscription-mpesa-provider.helper.ts count changes. Not edited.",
+    "The two callbacks are not declared @ProviderReceiver: that needs the SEC-055 census (common/guards/machine-routes.http.spec.ts:249, count 32) and two fixtures in machine-provider-fixtures.spec-helper.ts.",
+    "common/tenancy/G3.3.first-half-operations.spec.ts takes the first half of the catalogue by position; six more entries shift the boundary (already red on the base). finance.provider.callback and publication.grade.published.read need classifying.",
+    "preflight-g3-4.helper.mjs table pin 307: the base reaches 316, this head 318 (adds platform_payment_quotes and platform_payment_journal). Not moved.",
+    "agent-clone.sh copies backend/.env into every agent checkout (cp -cR of w-devtip)."
+  ],
+  "gates_on_head": "not rerun after the 05:45 order. Last seen before it: [30] egress census red (7 of 8, inherited); [44] the piece's site fixed, other sites red as on the base; [51] the piece's site fixed, two sites inherited; [43] and [36] green on the base.",
+  "not_done": [
+    "Dart contract SDK not regenerated: packages/dart-sdk/tool/regenerate_contract_apis.sh --write exited 1 at dart analyze (215 issues, 198 of them warnings); the top of the analyzer log was deleted with the script temp folder, so the cause is not attributed. Nothing was written. The mobile SDK takes none of the six routes.",
+    "No Docker or real PostgreSQL. No provider sandbox.",
+    "The wide related-test run was stopped by the 05:45 order before it finished.",
+    "An earlier run showed 8 census tests already red on the pre-code snapshot; they were not fixed."
+  ],
+  "spec_tests": {
+    "backend/src/platform-payment-api/platform-payment-api.http.spec.ts": "Tests: 28 passed, 28 total",
+    "backend/src/release-catalogue/fragments/platform-payments.entries.spec.ts": "Tests: 5 passed, 5 total",
+    "backend/src/platform-payment-api/platform-payment-api.repo-contract.test.ts": "Tests: 5 passed, 5 total"
+  },
+  "checks": {
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "code-quality-subgates unbounded-queries": "PASS: 8313 backend files, 1694 findMany calls, zero unbounded",
+    "code-quality-subgates god-files": "PASS: 8237 source files scanned with four per-tree floors",
+    "generate-operation-catalogue --check": "sha256:6288f35b1a33d020c14fbd5060cd033cbc335f02b7814d4884dbfbc0427577c6 count=3332 unclassified=67 check"
+  }
+}

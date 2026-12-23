@@ -1,11 +1,13 @@
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { DomainException } from '../../common/errors/domain.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { COMM_EMERGENCY_ADMISSION } from '../emergency/comm-emergency-admission';
 import { COMM_CAPABILITY_GRANTS } from '../outbox/comm-capability-grants';
 import { CommSafetyCapabilitiesService } from './comm-safety-capabilities.service';
 import {
   ACTOR,
+  FOREIGN_SCHOOL,
   FakeAdmission,
   FakeGrants,
   OTHER_ACTOR,
@@ -13,6 +15,7 @@ import {
   SCHOOL,
   SECOND_SCHOOL,
   TENANT,
+  UNKNOWN_SCHOOL,
   schoolTable,
 } from './comm-safety-capabilities.spec-helper';
 
@@ -61,6 +64,16 @@ async function build() {
 
 const scopeOf = (capability: (typeof ALL)[number]) =>
   (TENANT_WIDE as readonly string[]).includes(capability) ? null : SCHOOL;
+
+/** No school capability was asked, and nothing was asked at a school. */
+function expectOnlyTenantWideAsked(grants: FakeGrants): void {
+  expect([...new Set(grants.asked.map((r) => r.capability))]).toEqual(
+    TENANT_WIDE,
+  );
+  expect([...new Set(grants.asked.map((r) => r.organizationId))]).toEqual([
+    null,
+  ]);
+}
 
 describe('FR-027 communication safety capability projection', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -144,6 +157,74 @@ describe('FR-027 communication safety capability projection', () => {
         capabilities: [],
         undetermined: [],
       });
+    });
+  });
+
+  describe('AC3 denied: a school that is not the tenant’s', () => {
+    it.each([
+      ['another tenant’s school', FOREIGN_SCHOOL],
+      ['an unknown school', UNKNOWN_SCHOOL],
+    ])(
+      'FR-027 AC3 refuses %s with RESOURCE.NOT_FOUND before any authority is asked',
+      async (_label, school) => {
+        const { service, grants, admission } = await build();
+        // Even a grant source that would say yes is never consulted.
+        jest.spyOn(grants, 'isGranted').mockResolvedValue(true);
+        const refusal = await service
+          .read(TENANT, ACTOR, school)
+          .then(() => null)
+          .catch((error: unknown) => error);
+        expect(refusal).toBeInstanceOf(DomainException);
+        expect(refusal).toMatchObject({
+          code: 'RESOURCE.NOT_FOUND',
+          status: 404,
+          message: 'School unavailable',
+        });
+        expect(grants.isGranted).not.toHaveBeenCalled();
+        expect(admission.asked).toEqual([]);
+      },
+    );
+  });
+
+  describe('AC7 school lookup predicates', () => {
+    it('FR-027 AC7 looks the school up by its id and the session tenant', async () => {
+      const { service, prisma } = await build();
+      await service.read(TENANT, ACTOR, SECOND_SCHOOL);
+      expect(prisma.organizations.findFirst.mock.calls).toEqual([
+        [
+          {
+            where: { id: SECOND_SCHOOL, tenant_id: TENANT },
+            select: { id: true },
+          },
+        ],
+      ]);
+    });
+  });
+
+  describe('AC5 no school to ask at', () => {
+    it('FR-027 AC5 without a named school the school-scoped capabilities are undetermined, never empty', async () => {
+      const { service, grants, prisma } = await build();
+      grants.grant('communication.report', null);
+      await expect(service.read(TENANT, ACTOR)).resolves.toEqual({
+        capabilities: ['communication.report'],
+        undetermined: AT_SCHOOL,
+      });
+      expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
+      expectOnlyTenantWideAsked(grants);
+    });
+
+    it('FR-027 AC5 a school lookup that fails leaves the school-scoped capabilities undetermined', async () => {
+      const { service, grants, prisma } = await build();
+      grants.grant('communication.report', null);
+      grants.grant('communication.outbox.read', SCHOOL);
+      prisma.organizations.findFirst.mockRejectedValue(
+        new Error('database unavailable'),
+      );
+      await expect(service.read(TENANT, ACTOR, SCHOOL)).resolves.toEqual({
+        capabilities: ['communication.report'],
+        undetermined: AT_SCHOOL,
+      });
+      expectOnlyTenantWideAsked(grants);
     });
   });
 

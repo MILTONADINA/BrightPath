@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   COMM_CAPABILITY_GRANTS,
@@ -8,7 +10,10 @@ import {
   COMM_EMERGENCY_ADMISSION,
   type CommEmergencyAdmissionSource,
 } from '../emergency/comm-emergency-admission';
-import { answerCommGrant } from './comm-safety-capability-answer.helper';
+import {
+  answerCommGrant,
+  type AuthorityAnswer,
+} from './comm-safety-capability-answer.helper';
 import {
   COMM_SAFETY_CAPABILITIES,
   TENANT_WIDE_SAFETY_CAPABILITIES,
@@ -40,17 +45,11 @@ export class CommSafetyCapabilitiesService {
     actorId: string,
     organizationId?: string,
   ): Promise<CommSafetyCapabilitiesResponseDto> {
+    const school = await this.checkedSchool(tenantId, organizationId);
     const answers = await Promise.all(
       COMM_SAFETY_CAPABILITIES.map(async (capability) => ({
         capability,
-        answer: await answerCommGrant(this.grants, {
-          tenantId,
-          organizationId: TENANT_WIDE.has(capability)
-            ? null
-            : (organizationId ?? null),
-          actorId,
-          capability,
-        }),
+        answer: await this.answer(tenantId, actorId, school, capability),
       })),
     );
     return {
@@ -61,5 +60,52 @@ export class CommSafetyCapabilitiesService {
         .filter(({ answer }) => answer === 'undetermined')
         .map(({ capability }) => capability),
     };
+  }
+
+  /**
+   * The school the school-scoped questions may be asked at, or null when none
+   * was named or the lookup failed. A school that is not the tenant's is refused,
+   * unknown and other-tenant alike.
+   */
+  private async checkedSchool(
+    tenantId: string,
+    organizationId: string | undefined,
+  ): Promise<string | null> {
+    if (!organizationId) return null;
+    let found: { id: string } | null;
+    try {
+      found = await this.prisma.organizations.findFirst({
+        where: { id: organizationId, tenant_id: tenantId },
+        select: { id: true },
+      });
+    } catch {
+      return null;
+    }
+    if (!found) {
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'School unavailable',
+      );
+    }
+    return found.id;
+  }
+
+  private answer(
+    tenantId: string,
+    actorId: string,
+    school: string | null,
+    capability: CommSafetyCapability,
+  ): Promise<AuthorityAnswer> {
+    const tenantWide = TENANT_WIDE.has(capability);
+    // A school-scoped question with no school to ask at has no answer.
+    if (!tenantWide && school === null) {
+      return Promise.resolve('undetermined');
+    }
+    return answerCommGrant(this.grants, {
+      tenantId,
+      organizationId: tenantWide ? null : school,
+      actorId,
+      capability,
+    });
   }
 }

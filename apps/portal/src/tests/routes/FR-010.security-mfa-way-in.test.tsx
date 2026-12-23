@@ -1,7 +1,7 @@
 /**
  * Feature 42 FR-010.a: every signed-in person reaches two-step sign-in from the
  * header account menu and from the command palette. The real header, palette,
- * route guards and MFA settings page; only the signed-in user, the header's
+ * root route guard and MFA settings page; only the signed-in user, the header's
  * unrelated widgets and the transport are stubbed.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -46,7 +46,6 @@ vi.mock('@/components/accessibility/AccessibilityMenu', () => ({ AccessibilityMe
 vi.mock('@/components/pwa/OfflineIndicator', () => ({ OfflineIndicator: () => null }));
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
-import { RBACRoute } from '@/components/RBACRoute';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { CommandMenu } from '@/components/navigation/CommandMenu';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
@@ -67,7 +66,8 @@ function app() {
           <Route element={<ProtectedRoute />}>
             <Route element={<Shell />}>
               <Route path="/dashboard" element={<p>start page</p>} />
-              <Route path={MFA} element={<RBACRoute path={MFA}><MFASettingsPage /></RBACRoute>} />
+              {/* As in shared.routes.tsx: a universal route, with no role gate of its own. */}
+              <Route path={MFA} element={<MFASettingsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<p>elsewhere</p>} />

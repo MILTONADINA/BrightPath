@@ -1,0 +1,108 @@
+{
+  "verdict": "FIX",
+  "head": "f0cd2af3febfcc4e5fa85960ae3f8007fd30ed58",
+  "summary": "Membership, restriction and blocks are re-decided inside the insert transaction and the two commit orders hold. The head is red in 3 spec files (15 tests) where the builder reported 2 (5 tests), and the FOR SHARE lock lets overlapping sends hold off a removal, a self-leave or a mark-read.",
+  "findings": [
+    {
+      "file": "backend/src/messages/conversation-send-membership.helper.ts",
+      "line": 45,
+      "clause": "FR-029 (BP-MESSAGE-GROUP-001, concurrent send and removal); INV-CONC-001",
+      "severity": "high",
+      "command": "PG_POOL_MAX=40 KS=12,16,16 pnpm exec jest src/messages/zz-verify-probe.spec.ts -t V2 (temporary probe over the shipped services, local PostgreSQL 16.16 with all 735 migrations)",
+      "last_line": "V2 k=16: removal STILL NOT COMMITTED after 8000 ms; messages accepted after the removal request: 1633",
+      "what": "New share lockers are admitted ahead of a waiting UPDATE, so while sends overlap the removal is never granted and the member being removed keeps sending. Deterministic two-connection case (V1): after 20 alternating later lockers the UPDATE was still waiting. Real service, removed member sending with 12, 16 or 16 parallel requests: not committed after 8000 ms, about 1500 to 1600 messages accepted after the request. Same result when another member does the sending and SENDER is removed (k=16, k=32). Control with FOR SHARE deleted: committed in 44 ms (k=16) and 28 ms (k=32). Bounds of the proof: the service was called directly, so HTTP throttles (default tiers 5/s, 30 per 10 s, 120/min) did not apply and one user over HTTP may not reach this concurrency; with the default single-process pool of 10 the removal did commit (133 ms at k=8, 1073 ms and 173 messages at k=16, 68 ms at k=32). The unbounded case needs more concurrent lock holders than one default pool gave, for example several instances or a busy group on a slow database. The builder listed this as 'trade-off, not measured'. Untested repair idea: a lock that send and removal both take and that queues new senders behind a waiting removal (removeParticipant is in the Lane)."
+    },
+    {
+      "file": "backend/src/communication/fr-025-whole-row.spec.ts",
+      "line": 559,
+      "clause": "AC6; INV-VERIFY-013",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/communication/fr-025-whole-row.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       10 failed, 167 passed, 177 total",
+      "what": "Regression that is absent from the builder report and from its patch. TypeError: tx.$queryRaw is not a function on the conversation send and attachment cases (sanitizer and file-lifecycle proofs). On base 584e3b74ee: 177 passed. With group-send-race-out-of-lane.patch applied: still 10 failed. The report says 5 tests in 2 files are the only red ones and that AC6 is open only until the patch is applied; both statements are false. 'jest --findRelatedTests src/messages/messages-send.service.ts' (integration specs excluded) gives 3 failed suites, 15 failed, 1016 passed."
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "line": 66,
+      "clause": "AC6",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest <FR-027 spec> ; same for src/messages/messages-sanitized-send.spec.ts",
+      "last_line": "Tests:       3 failed, 5 passed, 8 total | Tests:       2 failed, 4 passed, 6 total",
+      "what": "Reported by the builder and confirmed: both specs pass on base (8/8, 6/6), fail at head, and pass with the builder's patch applied (8/8, 6/6). The patch is not on the branch, so the head cannot merge as it is."
+    },
+    {
+      "file": "backend/src/messages/conversation-send-membership.helper.ts",
+      "line": 45,
+      "clause": "FR-029; INV-CONC-001",
+      "severity": "medium",
+      "command": "PG_POOL_MAX=40 pnpm exec jest src/messages/zz-verify-probe.spec.ts -t V4",
+      "last_line": "V4 mark-read STILL WAITING after 8000 ms",
+      "what": "The lock covers every active member row, so an uninvolved member's mark-read waits behind other people's overlapping sends, holding a pooled connection (16 parallel senders). Control without FOR SHARE: done after 58 ms. By the same lock, a member leaving the group waits too. Cost of row-locking every member on each send in a large group was not measured."
+    },
+    {
+      "file": "backend/src/messages/conversation-send-membership.helper.ts",
+      "line": 59,
+      "clause": "tenant and resource predicate proof (verifier check 2)",
+      "severity": "medium",
+      "command": "one mutant at a time, then the race spec, the FR-029 spec and messages-send.service.spec.ts, one file per jest run",
+      "last_line": "messages-send.membership-race: 11 passed, 11 total | FR-029: 7 passed, 7 total | messages-send.service: 18 passed, 18 total",
+      "what": "The predicates are present, but these can each be deleted with all three specs green: sender re-read tenant_id (helper :59) and conversation_id (:57); block probe tenant_id (:80); audience read tenant_id (:91) and conversation_id (:90); replay membership tenant_id (replay helper :50) and conversation_id (:48); also the lock's left_at (:43) and the audience ceiling assert. Without conversation_id on the replay membership read, a departed sender who is in any other conversation would get a new attachment download URL, and no test would notice. The in-memory double holds one conversation and one tenant."
+    },
+    {
+      "file": "supabase/migrations/20260904120000_durable_realtime_event_feed.sql",
+      "line": 181,
+      "clause": "AC3 / FR-001 US-09.1 (new delivery stops)",
+      "severity": "medium",
+      "command": "pnpm exec jest src/messages/zz-verify-probe.spec.ts -t V3 (local PostgreSQL 16)",
+      "last_line": "V3 blocked recipient { events: 1, suppressions: 1 }",
+      "what": "Pre-existing, not introduced here, and outside the Lane: a blocked recipient gets a new_message realtime_events row although the suppression is recorded and the push is withheld (no suppression filter found under backend/src/events). AC2's 'no delivery row' holds for a removed recipient (events 0) but not for a blocked one, and the in-memory tests cannot see this trigger."
+    },
+    {
+      "file": "backend/src/messages/conversation-send-membership-replay.helper.ts",
+      "line": 56,
+      "clause": "FR-009 moderation projection; AC5",
+      "severity": "low",
+      "command": "code reading of replayedSendResponse and MessagesConversationsService.toMessageResponse",
+      "last_line": "moderated = false (default); findStoredSend has no is_deleted filter",
+      "what": "A departed sender's replay returns the stored body of their own message even if it is under a moderation restriction or deleted. Current members already got this; the change extends it to people who have left. The builder raised the moderation half as a question. Not executed."
+    },
+    {
+      "file": "backend/src/messages/conversation-send-membership.helper.ts",
+      "line": 86,
+      "clause": "INV-AUTHZ-014",
+      "severity": "low",
+      "command": "code reading",
+      "last_line": "if (anyBlock.length === 0) return new Set();",
+      "what": "A participant added between the pre-check and the insert receives the message without the sender's relationship or matrix check being re-run. Same as base and outside the brief's list (membership, restriction, blocks). Not executed."
+    }
+  ],
+  "criteria": [
+    { "criterion": "AC1", "result": "PASS", "proof": "Base service under the new spec: 9 failed, 2 passed. Mutant 'sender refusal removed': AC1 and AC4 fail. PostgreSQL probe: send refused, 0 messages." },
+    { "criterion": "AC2", "result": "PASS", "proof": "Mutants 'block re-check removed' and 'audience left_at removed' fail the AC2 tests. PostgreSQL: removed recipient has 0 realtime events and 0 suppressions (removal committed before the send, not inside the window)." },
+    { "criterion": "AC3", "result": "PASS with the realtime-row finding", "proof": "Mutants 'restriction re-check removed' and 'block re-check removed' each fail 2 race tests." },
+    { "criterion": "AC4", "result": "PASS for commit ordering, FAIL for the removal getting through under load (finding 1)", "proof": "Mutants 'no lock call' and 'FOR SHARE removed' fail the AC4 test. Builder's PostgreSQL probe re-run: 4 passed, 4 total." },
+    { "criterion": "AC5", "result": "PASS", "proof": "Replay lookup mutants (tenant, sender, conversation) and 'departed sender keeps attachments' fail AC5 tests. The other-tenant and race-loser tests also pass on base, as the builder said; they are proven by mutation only." },
+    { "criterion": "AC6", "result": "FAIL", "proof": "15 tests red in 3 files at head, all 3 files green on base (8, 6 and 177 tests)." }
+  ],
+  "checks": [
+    { "check": "1 every criterion's test fails without the change", "result": "FAIL", "proof": "AC1 to AC5 proven (see criteria); AC6 red." },
+    { "check": "2 tenant, school and resource predicates", "result": "FAIL", "proof": "Predicates present on every new query; several can be removed with no test failing (finding 5). Mutants on the lock's tenant_id and the replay lookup's tenant_id do fail a test." },
+    { "check": "3 role names grant nothing", "result": "PASS", "proof": "No role logic added in the diff." },
+    { "check": "4 unbound or erroring source refuses", "result": "PASS (code reading)", "proof": "The only new catch path is the existing P2002 replay; other errors propagate and roll the transaction back." },
+    { "check": "5 nobody acts on themselves", "result": "PASS / not applicable", "proof": "No approval or appointment path; sender id is server-derived and membership is read from the database." },
+    { "check": "6 stable refusal codes, no protected identifier", "result": "PASS", "proof": "OPERATION_NOT_PERMITTED, COMMUNICATION_MODERATION_SEND_RESTRICTED, MESSAGE_RECIPIENT_UNAVAILABLE; details carry only the caller's conversationId." },
+    { "check": "7 no cast, suppression, skipped or weakened test, lowered baseline", "result": "PASS", "proof": "Diff scan found no as any, as unknown as, eslint-disable, ts-ignore, skip, only, todo or removed expect/it/test line. One narrowing assertion 'as Record<string, unknown> | null' at replay helper :56. tsc exit 0; eslint on 6 changed files exit 0; tenancy invariants exit 0 (114/114); messages-send.service.ts 199 lines." },
+    { "check": "8 nothing admitted or enabled", "result": "PASS", "proof": "No release catalogue, profile, capability, role or flag file changed." },
+    { "check": "9 additive migrations", "result": "PASS / not applicable", "proof": "No migration or schema change." },
+    { "check": "10 every changed file inside the Lane", "result": "PASS", "proof": "All 10 files match the builder's Lane." }
+  ],
+  "not_done": [
+    "Docker-based canonical backend verification, full gate run, whole-module coverage comparison and the semgrep ratchet: not run.",
+    "messages.integration.spec.ts and other integration specs: not run.",
+    "Staging, hosted services and devices: not touched.",
+    "PostgreSQL proofs ran on a local throwaway 16.16 cluster (the repository's runner uses 17 in Docker).",
+    "Starvation was not measured through HTTP with throttling, nor across multiple backend instances.",
+    "Possible lock-order deadlock between a send and the direct-conversation reactivation in conversation-dedup.helper.ts (updates member rows in no stated order): seen by reading only, not reproduced."
+  ],
+  "method_notes": "Temporary probe spec and all mutants were removed or restored; git status showed no change before this report was written. The probe was an extension of docs/evidence/group-send-race-pg-probe.spec.ts.txt."
+}

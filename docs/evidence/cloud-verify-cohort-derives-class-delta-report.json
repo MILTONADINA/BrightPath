@@ -1,0 +1,81 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the test-only delta 55a31414d2..ad8866e5cd holds on ad8866e5cd; the specs run are green, the two pinned link routes are classified truthfully, and no HIGH or CRITICAL finding.",
+  "head": "ad8866e5cd",
+  "judged": "git diff 55a31414d2 ad8866e5cd: one commit (ad8866e5), two spec files, 26 lines added, none removed, no product code.",
+  "base_moved": "While this verification ran, feature/cohort-derives-class-20261223 moved from ad8866e5cd to 0cdc614adf (feat(enrolment): the link list names its rows, and a drafter can pick a section). Product code differs (16 files, among them the link controller, view helper, module, catalogue entries, a new cohort-section-options.service.ts and G3.3.section-link-rows.spec-helper.ts). That commit is NOT judged and nothing was run on it. Every statement below describes ad8866e5cd.",
+  "criteria": [
+    {
+      "criterion": "0. One test-only commit over 55a31414d2",
+      "result": "HOLDS",
+      "evidence": "git log 55a31414d2..ad8866e5cd lists ad8866e5 only. git diff --stat: backend/src/sync/sync-helper.service.spec.ts (+13), backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts (+13)."
+    },
+    {
+      "criterion": "1a. The transaction double answers classes.findFirst as the database does",
+      "result": "HOLDS for the path it is used on. It is slightly kinder than the database: it ignores where and select.",
+      "evidence": "backend/src/sync/sync-helper.service.spec.ts:50 answers { source_cohort_key: null } for any argument. The cascade is reached only after the tenant-scoped ownership read (sync-soft-delete.helper.ts, case 'classes'), so a null marker is what the database returns for a typed class there. The product read carries id and tenant_id (classes/class-soft-delete.helper.ts:20-23), but no assertion in this spec would notice if it stopped doing so (follow-up F1)."
+    },
+    {
+      "criterion": "1b. An offline delete of a derived class is refused and writes nothing",
+      "result": "HOLDS",
+      "evidence": "sync-helper.service.spec.ts:426 expects ACADEMIC.CLASS.DERIVED_READ_ONLY and no call of tx.classes.update or tx.class_sections.updateMany, the two writes of the cascade (class-soft-delete.helper.ts:25-29). By reading, not mutated: without line 24 of the helper both writes resolve and the call resolves, so the case would fail. The case calls SyncHelperService, not the HTTP route. By reading, DELETE on the sync record route (sync-record.controller.ts) only reads before softDeleteSafe."
+    },
+    {
+      "criterion": "2. v1-effect-fence.G2-6 is green with the two link writes pinned",
+      "result": "HOLDS",
+      "evidence": "17 of 17 at ad8866e5cd. With the sync spec, 59 of 59, as the brief states."
+    }
+  ],
+  "pin_ruling": {
+    "ruling": "TRUTHFUL. Both routes are classified as the code behaves.",
+    "effect_set": "Both POSTs belong in V1_EFFECTFUL_ROUTES. release-catalogue/fragments/cohort-section-links.entries.ts gives both requirement_id BP-ENROLMENT-CREATE-001 (row 21 of LIST_A_OPERATION_IDS) and effect_class ZERO_OR_ONE; the list GET is NONE and is rightly absent. The spec derives the set from the catalogue and compares with toEqual, so both entries are required, and both routes now run through the lifecycle and authority-generation fence cases.",
+    "draft": "Rightly NOT in the in-service list: SupabaseGuard plus SchoolCapabilityGuard with the enrolment capability (cohort-section-link.controller.ts), a current-grant guard.",
+    "publication": "Rightly in the in-service list. ApproverPathSchoolGuard only records the path school and admits nobody (approver-grants/approver-path-school.guard.ts). The module binds SectionLinkApprovers to NamedApproverService with useExisting. That service reads the stored nominations and subtracts access_grant_revocations on every call, with no cache (named-approver.service.ts decision; approver-grants-read.helper.ts nominations and unrevoked). cohort-section-link.service.ts:102 asks before any read and :119 asks again inside the writing transaction, where the service takes the school lock first.",
+    "cited_proof": "Present and real by reading: common/tenancy/G3.3.section-link-rows.spec-helper.ts runs the real CohortSectionLinkService and the real NamedApproverService over a fake store. afterRevocation revokes the nomination itself, siblingSchool and impersonated are each expected to answer 403 with no publication, and the positive case admits with one publication. It is wired in G3.3.first-half-operations.spec.ts:119 and :151. Not run by me (not a named spec); the section-links verification reports 187 of 187 for that spec at 55a31414d2, and the helper and product code are unchanged up to ad8866e5cd.",
+    "limits_of_the_proof": "That helper calls the controller directly and checks only that the guards are declared. The impersonated case is refused by the controller's caller(), not by the service. The revoked case is refused by the first check (:102), so no part of the cited proof reaches the in-transaction check (:119) that the pin comment names; that part is true by reading only.",
+    "note": "The comment at v1-effect-fence.G2-6.spec.ts:332 still heads the in-service list 'Platform control-plane effects'; the new entry is a school route (follow-up F2). This is a move of a pinned list in a spec file. It adds two routes to the fences and exempts exactly one from the guard-based current-grant requirement."
+  },
+  "findings": [],
+  "follow_ups": [
+    "F1 (LOW). In sync-helper.service.spec.ts, assert that the in-transaction marker read is called with { id, tenant_id }; today the double would answer the same without the tenant predicate.",
+    "F2 (LOW). Reword the header of IN_SERVICE_CURRENT_GRANT_ROUTES (v1-effect-fence.G2-6.spec.ts:332): it now holds a school-level effect, not only platform control-plane effects.",
+    "F3 (LOW, already raised on 55a31414d2). By reading, no test fails if the in-transaction named-approver check (cohort-section-link.service.ts:119) is removed: the service spec's fake approver returns a constant and asserts no call. A case that withdraws the nomination between the two checks would.",
+    "Join: backend/openapi.json and backend/operation-catalogue.json at ad8866e5cd contain no cohort-section-links path, which fits the brief's census red. Regenerate them and the census matrix.",
+    "Verify 0cdc614adf separately: it has product code, adds a route and edits the G3.3 helper that the pin comment cites."
+  ],
+  "tests": [
+    "jest src/sync/sync-helper.service.spec.ts: Tests: 42 passed, 42 total",
+    "jest src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts: Tests: 17 passed, 17 total",
+    "jest -c jest.repo-contract.config.js src/academic-versions/feature31-FR-005b.cohort-class.repo-contract.test.ts: Tests: 8 passed, 8 total (it also logs 'Postgres idle client error: Connection terminated unexpectedly' without failing; not investigated)",
+    "jest src/academic-versions/FR-005.BP-ACADEMIC-COHORT-001.spec.ts: Tests: 15 passed, 15 total",
+    "jest src/academic-versions/FR-005.cohort-versions.spec.ts: Tests: 6 passed, 6 total",
+    "jest src/academic-versions/academic-cohort-version.service.spec.ts: Tests: 12 passed, 12 total"
+  ],
+  "checks": [
+    "python3 scripts/code-quality-subgates.py unbounded-queries: exit 0, PASS: 8354 backend files, 1736 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: exit 0, PASS: 8287 source files scanned with four per-tree floors"
+  ],
+  "design_choices": [
+    "'The derive specs' is not one named file: ran the FR-005b cohort-class repo-contract test and the three academic-versions specs that reference the derive."
+  ],
+  "six_points": {
+    "note": "The delta is test-only and builds no item, so it neither adds nor removes any of the six points. ACCEPT is not a statement that the item is finished.",
+    "1_real_route": "Not shown by the delta: the new case calls the service; G2-6 reads real handler metadata and runs the fence guards, not HTTP.",
+    "2_stored_holder_in_real_wiring": "Not exercised by the delta.",
+    "3_screen_capability_ids": "Not applicable: no screen.",
+    "4_record_written_by_product_chain": "Not exercised by the delta.",
+    "5_way_in": "Not met: no screen at ad8866e5cd.",
+    "6_needed_records_producible": "Not verified.",
+    "item_finished": false
+  },
+  "owner_questions": [],
+  "changed_assertions": [],
+  "not_done": [
+    "production-mode-admission-census.spec.ts (the 3 named reds) was not run: not among the named specs; only the absence of the paths in the two generated files was read.",
+    "The builder's related run (254 unit specs, repo-contract 54 of 54) was not re-run.",
+    "G3.3.first-half-operations.spec.ts and the section-link specs were not run.",
+    "No mutants, probes, gate sections, ratchets [36] [43] [44], Docker or whole suite (owner order).",
+    "No type check: this branch changes no package, and backend/tsconfig.json excludes spec files, so it would not cover the two changed files; both load and pass under jest.",
+    "0cdc614adf was not judged."
+  ]
+}

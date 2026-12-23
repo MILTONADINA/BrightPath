@@ -26,6 +26,8 @@
     "backend/operation-catalogue.json (16 new backend routes; check-release-catalogue.mjs then reports failures=0 unmapped_new=0; until then it reports 16 UNRECOGNIZED_BINDING)",
     "backend/openapi.json, the generated TypeScript and Dart clients, the shared projection and the Supabase types",
     "docs/security/inventories/crypto-inventory.json (node scripts/security-inventories.mjs --write; the approver-grants randomUUID site)",
+    "docs/security/inventories/portal-release-calls .json and .md (node scripts/check-portal-release-calls.mjs --write): they record catalogue_entry_count 176, now 192; its test 'real-tree inventory is deterministic' is red until then, and the two G2.1 tests in scripts/check-release-catalogue-unmapped.test.mjs are red until the operation inventory is regenerated",
+    "the production-mode admission census matrix (docs/security/inventories/production-mode-admission-census .json and .md), after the operation inventory: backend/src/release-authority/production-mode-admission-census.spec.ts stops at line 806, 'missing build operation alumni.cost_owner_approval.approve', so its 3 tests and whatever they assert afterwards are unmeasured for the 16 entries",
     "wire-contract inventory and the DTO authority-field baseline: review organization_id on AlumniWirePrerequisiteDraftDto, AlumniWirePrerequisitePublishDto, TvetGovernedDecisionDto and TvetGovernedQueryDto"
   ],
   "measure_or_pin_once_per_batch": {
@@ -45,7 +47,9 @@
     },
     "G3.3_first_half": {
       "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
-      "why": "the first half is the first floor(N/2) catalogue entries (line 111), so 16 more entries move 8 operations of other modules into it; the figure depends on every wave in the batch, so measure after all catalogue entries are joined",
+      "why": "the first half is the first floor(N/2) catalogue entries (line 111), so 16 more entries move 8 operations of other modules into it (N 176 -> 192, half 88 -> 96); the figure depends on every wave in the batch, so measure after all catalogue entries are joined",
+      "eighth_operation": "finance.due_policy.record also moves in; it already has a guard row (COLLECTION), so it does not fail",
+      "pins_after_the_first_failing_assertion": "the enumeration test stops at line 737, so lines 766-775 have not run: GUARD_IDS 73, the last first-half id finance.refund.request (on this branch it becomes platform.tenant.activation_offers_read) and NOT_PROVEN 15 must be measured",
       "rows_to_add_as_measured_on_this_branch": [
         "finance.provider.callback",
         "publication.grade.published.read",
@@ -132,6 +136,7 @@
     ],
     "screens": "none of the wave's journeys has a portal or app screen",
     "open_decisions": [
+      "Before any outcomes publication route is enabled: the approver guard holds one pool connection and the exclusive school lock while the serializable write takes a second. With the serverless pool of 3, three publications at once can leave no connection for the inner write, which would then fail at the transaction wait limit. Not measured; all routes are disabled",
       "TVET mapping competency_rule_versions -> tvet.competency_rules and competency_outcome_invalidations -> tvet.evidence_invalidation is UNCONFIRMED (see the round 2 report)",
       "picks_for_the_owner in module-build-tvet-r6-report.json and the decision list in module-build-tvet-r5-report.json",
       "decisions_needed in module-build-alumni-policies r3 and r4 reports",

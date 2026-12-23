@@ -219,6 +219,39 @@ describe('J165 governed progression policy publisher', () => {
     expect(await f.approve(approval)).toEqual(published);
   });
 
+  it('replays the interval end as first answered after a supersession shortened it', async () => {
+    const f = await fixture();
+    await f.name();
+    const body = f.draftInput({ effective_to: '2028-01-01' });
+    const drafted = await f.service.draft(f.actor, body);
+    const [{ id: v1 }] = f.world.prisma.rows('progression_policy_versions');
+    const approval = {
+      ...record,
+      intent_id: randomUUID(),
+      draft_id: String(v1),
+      base_version_id: null,
+    };
+    const published = await f.approve(approval);
+    const v2 = await f.draft({ effective_from: '2027-01-01' });
+    await f.approve({
+      ...record,
+      intent_id: randomUUID(),
+      draft_id: v2,
+      base_version_id: String(v1),
+    });
+    expect(f.world.prisma.rows('progression_policy_versions')[0]).toMatchObject(
+      {
+        effective_to: new Date('2027-01-01'),
+      },
+    );
+    expect(published).toMatchObject({
+      effective_to: '2028-01-01',
+      record: { ...record, effective_to: '2028-01-01' },
+    });
+    expect(await f.service.draft(f.actor, body)).toEqual(drafted);
+    expect(await f.approve(approval)).toEqual(published);
+  });
+
   it('grant check: refuses no grant, sibling school, self-issued grants, revoked grants and role-only authority', async () => {
     const f = await fixture();
     await expect(

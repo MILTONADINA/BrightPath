@@ -1,0 +1,12 @@
+{
+  "verdict": "PARTIAL",
+  "base": "f2c22a52429939bfb2be4ec9ae66421f0ce3efa4",
+  "state": "in progress",
+  "findings": [],
+  "spec_map": [],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "owner_must_add": [],
+  "commits": [],
+  "not_done": []
+}

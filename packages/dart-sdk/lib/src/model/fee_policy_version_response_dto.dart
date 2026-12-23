@@ -29,6 +29,7 @@ part 'fee_policy_version_response_dto.g.dart';
 /// * [dueOffset]
 /// * [discountPrecedence]
 /// * [feeStructureIds]
+/// * [feeItemIds]
 /// * [lines]
 /// * [createdBy]
 /// * [updatedBy]
@@ -89,6 +90,9 @@ abstract class FeePolicyVersionResponseDto
 
   @BuiltValueField(wireName: r'fee_structure_ids')
   BuiltList<String> get feeStructureIds;
+
+  @BuiltValueField(wireName: r'fee_item_ids')
+  BuiltList<String> get feeItemIds;
 
   @BuiltValueField(wireName: r'lines')
   BuiltList<JsonObject> get lines;
@@ -232,6 +236,11 @@ class _$FeePolicyVersionResponseDtoSerializer
     yield r'fee_structure_ids';
     yield serializers.serialize(
       object.feeStructureIds,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
+    yield r'fee_item_ids';
+    yield serializers.serialize(
+      object.feeItemIds,
       specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
     yield r'lines';
@@ -417,6 +426,13 @@ class _$FeePolicyVersionResponseDtoSerializer
             specifiedType: const FullType(BuiltList, [FullType(String)]),
           ) as BuiltList<String>;
           result.feeStructureIds.replace(valueDes);
+          break;
+        case r'fee_item_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.feeItemIds.replace(valueDes);
           break;
         case r'lines':
           final valueDes = serializers.deserialize(

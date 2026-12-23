@@ -233839,6 +233839,15 @@
             "description": "Fee structure IDs included in the policy. At most 100.",
             "type": "array"
           },
+          "fee_item_ids": {
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Current fee item IDs of the school, year, currency and cohort of the draft (FR-015.a). At most 100.",
+            "type": "array"
+          },
           "name": {
             "type": "string",
             "description": "Policy name",
@@ -233946,6 +233955,14 @@
             },
             "type": "array"
           },
+          "fee_item_ids": {
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array"
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -233996,6 +234013,7 @@
           "due_offset",
           "discount_precedence",
           "fee_structure_ids",
+          "fee_item_ids",
           "lines",
           "created_by",
           "updated_by",
@@ -234099,6 +234117,15 @@
               "format": "uuid"
             },
             "description": "Fee structure IDs included in the policy. At most 100.",
+            "type": "array"
+          },
+          "fee_item_ids": {
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Current fee item IDs of the school, year, currency and cohort of the draft (FR-015.a). At most 100.",
             "type": "array"
           },
           "name": {
@@ -239268,7 +239295,8 @@
               "no_payer_linkage",
               "stale_enrollment",
               "student_out_of_scope",
-              "existing_obligation"
+              "existing_obligation",
+              "no_applicable_fee"
             ],
             "nullable": true
           },

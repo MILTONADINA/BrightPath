@@ -9,7 +9,7 @@
       "criterion": "Finding 1 / B1229-1: the credential trap runs the paths the verdict named",
       "clause": "INV-MONEY-271",
       "test": "platform-payment-separation.spec.ts 'reads no ambient credential while it loads and takes payments'",
-      "red": "Tests: 1 failed, 23 passed, 24 total (expect(run.outcomes).toEqual: expected 11 path outcomes, received {})",
+      "red": "Tests: 1 failed, 23 passed, 24 total (expect(run.outcomes).toEqual: expected 11 path outcomes, received {}; the twelfth, the bind-failure hold, was added after and had no red run)",
       "green": "Tests: 24 passed, 24 total",
       "code": "backend/src/platform-payments/platform-payment-separation.spec.ts: runPaymentPaths"
     }
@@ -17,11 +17,10 @@
   "red_note": "The red shows that the named paths did not run under the trap. No product file was edited or planted to make one of them read the environment.",
   "behaviour_cannot_show": [
     "Erased type-only imports and type names (unchanged from the first report).",
-    "An environment read on a branch these scenarios do not take, for example a callback-review hold in the M-Pesa intake, a bind failure after a send, or a settlement binding outside this folder.",
     "A read made inside node_modules on the adapter's behalf."
   ],
   "changed_assertions": [
-    "Added: the eleven path outcomes. Request bytes checked for the canary now include every request, faulted ones too (before: only those the two simulators recorded)."
+    "Added: twelve path outcomes. Request bytes checked for the canary now include every request, faulted ones too (before: only those the two simulators recorded)."
   ],
   "design_choices": [
     "The spec row is in docs/evidence/platform-payments-20261222.md (B1229-1), because this job may not edit invariant specs.",
@@ -40,12 +39,15 @@
   },
   "commits": [
     "bcc9ac804b test(platform-payments): run the recovery and operator paths under the credential trap",
-    "plus the commit that adds this report"
+    "ee6e89de99 docs(evidence): report the b1229 repair of the credential trap finding",
+    "a following commit that runs the bind-failure hold under the trap",
+    "plus the commit that updates this report"
   ],
   "owner_must_add": [],
   "not_done": [
     "origin/dev (f42165f7ee) is not merged. A trial merge conflicted in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and docs/security/inventories/crypto-inventory.json and was aborted. Join step: resolve the spec text, regenerate the inventory, then rerun [36], [43], [44].",
     "Gate [44] is red on five files outside this piece: catalogue-owner-boundaries.spec.ts, release-catalogue-list-paging.census.spec.ts, enabled-screens-census.test.ts, local_store_recovery_test.dart, attendance_session_chooser_test.dart. All checks above ran on this branch without current dev.",
-    "The two LOW findings are outside this brief."
+    "The two LOW findings are outside this brief.",
+    "Not run under the trap: the callback-review hold in the M-Pesa intake. The settlement binding lives outside backend/src/platform-payments, so it is outside this claim."
   ]
 }

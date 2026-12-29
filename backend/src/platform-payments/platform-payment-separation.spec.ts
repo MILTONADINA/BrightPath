@@ -420,6 +420,15 @@ async function runPaymentPaths() {
     await lost.initiation.checkout(kit.expected)
   ).payment_intent_id;
 
+  // A bind that fails after the send holds the claim too.
+  const unbound = cardHost();
+  jest
+    .spyOn(unbound.ledger, 'bind')
+    .mockRejectedValueOnce(new Error('store lost'));
+  outcomes.cardBindHeld = await code(
+    unbound.service.collect(kit.expected, 'stripe'),
+  );
+
   // A definitive refusal releases; a signed success for it is held.
   const refused = cardHost();
   fault = (input) =>
@@ -629,6 +638,7 @@ describe('platform adapter versus school-fee domain boundary', () => {
     expect(run.statuses).toEqual(['paid', 'paid']);
     expect(run.outcomes).toEqual({
       cardHeld: 'PROVIDER_OUTCOME_UNKNOWN',
+      cardBindHeld: 'PROVIDER_OUTCOME_UNKNOWN',
       cardRecovered: 'pi_test1',
       cardCheckout: 'pi_test1',
       cardRefused: 'PROVIDER_REQUEST_REJECTED',

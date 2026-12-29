@@ -69,7 +69,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         phone: profileData.phone || undefined,
         roles,
         organization_id: user.organization_id || undefined,
-      }));
+      }, { ownOutcomeNotice: true }));
     },
     onMutate: outcome.reset,
     onSuccess: () => {
@@ -92,6 +92,11 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setValidationErrors({});
+    // Checked before mutate: a save that was never sent has no unknown outcome.
+    if (!profile?.tenant_id) {
+      toast.error('Required information missing');
+      return;
+    }
     // Validate form data
     try {
       userEditSchema.parse(formData);

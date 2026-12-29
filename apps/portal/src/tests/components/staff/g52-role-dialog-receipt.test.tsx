@@ -4,11 +4,11 @@
  * is lost, or answered 408 or 5xx, may already have been applied, so neither
  * dialog may report it as refused. Real dialogs and classifier; transport stub.
  *
- * Not covered: the stub hides the shared client's own 5xx toast ("Something
- * went wrong", lib/api/backend-api-client.ts), which still shows beside the
- * warning. Neither dialog sends an Idempotency-Key.
+ * The stub hides the shared client's own 5xx toast; its opt-out is proven with
+ * the real client in tests/lib/api/backend-api-client.own-outcome-notice.test.ts.
+ * Neither dialog sends an Idempotency-Key.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,10 +20,11 @@ vi.mock('@/lib/web-session/step-up-broker', () => ({
   withStepUp: (_purpose: string, run: () => Promise<unknown>) => run(),
 }));
 vi.mock('sonner', () => ({ toast: toasts }));
+const actor = vi.hoisted(() => ({ tenantId: 'tenant-1' as string | null }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'actor-1' },
-    profile: { id: 'actor-1', tenant_id: 'tenant-1', school_id: 'school-1' },
+    profile: { id: 'actor-1', tenant_id: actor.tenantId, school_id: 'school-1' },
     roles: [{ role: 'owner' }],
     isLoading: false,
   }),
@@ -87,6 +88,7 @@ beforeEach(() => {
   toasts.success.mockReset();
   toasts.error.mockReset();
   onOpenChange.mockReset();
+  actor.tenantId = 'tenant-1';
 });
 
 describe('role replacement receipt', () => {
@@ -127,6 +129,25 @@ describe('role replacement receipt', () => {
     await waitFor(() => expect(toasts.error).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(UNCONFIRMED)).not.toBeInTheDocument();
     expect(toasts.success).not.toHaveBeenCalled();
+  });
+
+  it('G5.2 BP-GRANT-ISSUE-001 edit user: a save that was never sent is not called unconfirmed', async () => {
+    actor.tenantId = null;
+    saveFromEditUser();
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith('Required information missing'));
+    expect(api.put).not.toHaveBeenCalled();
+    expect(screen.queryByText(UNCONFIRMED)).not.toBeInTheDocument();
+  });
+
+  it('G5.2 BP-GRANT-ISSUE-001 both dialogs tell the client they show their own unknown outcome', async () => {
+    api.put.mockRejectedValue(answered(500));
+    saveFromEditUser();
+    await screen.findByText(UNCONFIRMED);
+    expect(api.put.mock.calls[0][2]).toEqual({ ownOutcomeNotice: true });
+    cleanup();
+    await saveFromManageRoles();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+    expect(api.put.mock.calls[1][2]).toEqual({ ownOutcomeNotice: true });
   });
 
   it('G5.2 BP-GRANT-ISSUE-001 edit user: a coded 403 is a refusal, not an unconfirmed save', async () => {

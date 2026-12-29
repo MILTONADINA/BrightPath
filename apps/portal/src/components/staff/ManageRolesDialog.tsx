@@ -88,7 +88,7 @@ export function ManageRolesDialog({
       await withStepUp('ROLE_GRANT', () => backendApi.put(`/user-roles/${userId}`, {
         roles,
         organization_id: organizationId,
-      }));
+      }, { ownOutcomeNotice: true }));
     },
     onMutate: outcome.reset,
     onSuccess: () => {

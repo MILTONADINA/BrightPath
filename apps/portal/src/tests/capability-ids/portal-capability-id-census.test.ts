@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
 import { census, endpointReaders } from '../../../../../scripts/portal-capability-id-census.mjs';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import generated from '../support/capability-ids.generated.json';
@@ -24,9 +25,14 @@ const PASSED_THROUGH: Record<string, string> = {
   // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
-  // The tenant owner's two ids: held by the owner of record, not by a role, so the closed owner
-  // list (feature 41 FR-009d) covers them. Ledger BM-C498; review
-  // merge-receipts/verifier-owner-routes-4c11adaad7.json; supervisor ruling 2026-12-23, owner confirms before main.
+  // Reason: the census cannot read a member of the imported owner list, and the publication case
+  // below would be wrong for these ids if it could: it asks which ROLE is published an id, and these
+  // are published to no role. The projection emits them to the live owner of record, in that person's
+  // own session, in a non-restricted runtime (backend ux-journeys tenant-owner-operations.helper.ts,
+  // called by staging-release-catalogue.adapter.ts; feature 41 FR-009d). A release runtime answers
+  // none. The case 'every generated owner id is one the server can emit' below checks the list.
+  // Ledger BM-188. Review: merge-receipts/verifier-owner-routes-list-entries.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']": 'the closed owner list',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']": 'the closed owner list',
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
@@ -82,6 +88,12 @@ describe('capability ids the portal asks the projection for', () => {
       .sort();
     // Equality both ways: a new fault fails, and so does a listed one that is now published.
     expect(unpublished).toEqual(Object.keys({ ...SIGNED_PROFILE_ONLY, ...HIDDEN_ON_STAGING }).sort());
+  });
+
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009d: every generated owner id is one the server can emit', () => {
+    const owner = Object.values(TENANT_OWNER_OPERATIONS);
+    expect(owner.length).toBeGreaterThan(0);
+    expect(owner.filter((id) => !EMITTABLE_CAPABILITY_IDS.has(id))).toEqual([]);
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for', () => {

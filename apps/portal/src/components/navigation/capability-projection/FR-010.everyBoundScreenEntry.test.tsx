@@ -64,7 +64,7 @@ const NO_ENTRY: Record<string, string> = {
  * Bound screens a release build does not serve: exactly these, checked both ways.
  * Reason: the tenant owner's ids are published only by a non-restricted runtime
  * (feature 41 FR-009d/e) and no release profile lists the two screens yet. Ledger
- * BM-C498. Review: merge-receipts/verifier-owner-routes-4c11adaad7.json.
+ * BM-188. Review: merge-receipts/verifier-owner-routes-list-entries.json.
  * supervisor ruling 2026-12-23, owner confirms before main.
  */
 const NOT_IN_RELEASE = ['/owner/schools/topology', '/owner/settings/domain'];

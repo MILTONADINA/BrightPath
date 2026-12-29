@@ -15,6 +15,7 @@ import {
 } from './payroll-grant-world.spec-helper';
 import {
   createRunDto,
+  ORG,
   OTHER_ORG,
   PAYROLL_ENV,
   RULE_SET,
@@ -145,6 +146,29 @@ describe('D29-STORED-FIGURES the figures come from stored approved records', () 
     expect(db.__tables.payroll_rule_sets).toHaveLength(1);
   });
 
+  it("reads no rule set or terms of another school, tenant or the tenant's shared row", async () => {
+    const clean = await start();
+    const expected = await lines(clean.app);
+    const { w, app } = await start();
+    const rules = w.db.__tables.payroll_rule_sets;
+    const terms = w.db.__tables.payroll_pay_terms;
+    const [rule] = rules;
+    const [term] = terms;
+    // Each decoy is approved and covers the period: reading one is visible.
+    const places: [string, unknown, string | null][] = [
+      ['sibling', rule.tenant_id, OTHER_ORG],
+      ['foreign', OTHER_TENANT, ORG],
+      ['shared', rule.tenant_id, null],
+    ];
+    for (const [id, tenant_id, organization_id] of places) {
+      rules.push({ ...rule, id, tenant_id, organization_id });
+      terms.push({ ...term, id, tenant_id, organization_id });
+    }
+    const got = await lines(app);
+    expect(got.result.lines).toEqual(expected.result.lines);
+    expect(w.db.__tables.payroll_runs[0].rule_set_id).toBe(rule.id);
+  });
+
   it('a source change reads the stored terms again', async () => {
     const { w, app } = await start();
     const { runId } = await lines(app);
@@ -222,21 +246,8 @@ describe("D29-STORED-FIGURES a holder of another school's grant", () => {
     ).expect(404);
   });
 
-  it("reads none of another school's or tenant's records for its own", async () => {
+  it('finds nothing stored for its own school', async () => {
     const { w, app } = await start(sibling);
-    // Decoys: this school's id under another tenant, and staff of neither.
-    w.db.__tables.payroll_pay_terms.push({
-      ...w.db.__tables.payroll_pay_terms[0],
-      id: 'decoy',
-      tenant_id: OTHER_TENANT,
-      organization_id: OTHER_ORG,
-    });
-    w.db.__tables.payroll_rule_sets.push({
-      ...w.db.__tables.payroll_rule_sets[0],
-      id: 'decoy',
-      tenant_id: OTHER_TENANT,
-      organization_id: OTHER_ORG,
-    });
     const own = await call(app, 'post', RUNS, SIBLING_PREPARER, {
       ...REQUEST,
       organizationId: OTHER_ORG,

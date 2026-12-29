@@ -96,18 +96,15 @@ async function storedRuleSetId(
   run: StoredPayrollRun,
 ): Promise<string> {
   const rs = run.ruleSet;
-  const named = {
-    tenant_id: run.tenantId,
-    country_code: rs.countryCode,
-    version: rs.id,
-  };
-  const found =
-    (await db.payroll_rule_sets.findFirst({
-      where: { ...named, organization_id: run.organizationId },
-    })) ??
-    (await db.payroll_rule_sets.findFirst({
-      where: { ...named, organization_id: null },
-    }));
+  // The school's own row; its unique (school, country, version) key names one.
+  const found = await db.payroll_rule_sets.findFirst({
+    where: {
+      tenant_id: run.tenantId,
+      organization_id: run.organizationId,
+      country_code: rs.countryCode,
+      version: rs.id,
+    },
+  });
   if (!found) throw payrollStoreIntegrity();
   if (found.content_digest !== payrollDigest(rs)) {
     throw payrollRuleSetVersionConflict();

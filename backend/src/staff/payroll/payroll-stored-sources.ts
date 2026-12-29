@@ -52,20 +52,18 @@ export class PayrollStoredSources {
     scope: PayrollRowScope,
     period: PayrollPeriod,
   ): Promise<PayrollRuleSet> {
-    // The school's own first; tenant-wide only by an explicit IS NULL.
-    const school = await this.approvedRules(scope, scope.organizationId);
-    const shared = await this.approvedRules(scope, null);
-    const covers = (rs: PayrollRuleSet) =>
-      rs.effectiveFrom <= period.periodStart &&
-      (rs.effectiveTo === null || rs.effectiveTo >= period.periodEnd);
-    const own = school.filter(covers);
-    const covering = own.length > 0 ? own : shared.filter(covers);
+    const approvedSets = await this.approvedRules(scope);
+    const covering = approvedSets.filter(
+      (rs) =>
+        rs.effectiveFrom <= period.periodStart &&
+        (rs.effectiveTo === null || rs.effectiveTo >= period.periodEnd),
+    );
     if (covering.length > 1) {
       throw new UnprocessableEntityException({
         code: PAYROLL_RULE_SET_AMBIGUOUS,
       });
     }
-    const candidates = covering.length > 0 ? covering : [...school, ...shared];
+    const candidates = covering.length > 0 ? covering : approvedSets;
     const resolved = resolvePayrollRuleSet(candidates, {
       organizationId: scope.organizationId,
       countryCode: candidates[0]?.countryCode ?? '',
@@ -142,9 +140,9 @@ export class PayrollStoredSources {
     });
   }
 
+  /** This school's own sets only: a tenant-wide one is not read (PROVISIONAL). */
   private async approvedRules(
     scope: PayrollRowScope,
-    organizationId: string | null,
   ): Promise<PayrollRuleSet[]> {
     const rows = await readAllPayrollRows(
       'payroll rule sets',
@@ -152,7 +150,7 @@ export class PayrollStoredSources {
         this.prisma.payroll_rule_sets.findMany({
           where: {
             tenant_id: scope.tenantId,
-            organization_id: organizationId,
+            organization_id: scope.organizationId,
             status: 'APPROVED',
           },
           orderBy: { id: 'asc' },

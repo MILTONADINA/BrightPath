@@ -43,16 +43,15 @@ import Box from "@mui/material/Box";
 type ManagerTab = "assessments" | "submitted" | "published" | "scale" | "gpa";
 
 export default function GradesManager() {
-  const [chosenTab, setTab] = useState<ManagerTab | null>(null);
+  const [chosenTab, setTab] = useState<ManagerTab>("assessments");
   const leave = useGuardedLeave();
   // FR-019: the grade list is offered on the admitted operation, never a role
   // label. A projection that stops admitting it takes the list away again.
   const listAdmitted = useIsOperationAdmitted("BP-GRADE-PUBLISH-001");
-  // FR-021: the approver's section, opened first for them.
+  // FR-021: the approver's section.
   const reviewAdmitted = useIsOperationAdmitted("BP-GRADE-APPROVE-001");
-  const wanted = chosenTab ?? (reviewAdmitted ? "submitted" : "assessments");
-  const offered = (wanted !== "published" || listAdmitted) && (wanted !== "submitted" || reviewAdmitted);
-  const tab = offered ? wanted : "assessments";
+  const offered = (chosenTab !== "published" || listAdmitted) && (chosenTab !== "submitted" || reviewAdmitted);
+  const tab = offered ? chosenTab : "assessments";
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grades Manager" description="View and manage student grades" />

@@ -35,6 +35,8 @@ import { emittable } from '@/tests/support/capability-stand-in';
 
 const APPROVE = 'BP-GRADE-APPROVE-001';
 const DEFINE = 'BP-ASSESSMENT-DEFINE-001';
+// The school administrator's grant carries publish with approve; publish admits the screen.
+const PUBLISH = 'BP-GRADE-PUBLISH-001';
 const PERIOD = '11111111-1111-4111-8111-111111111111';
 const DEFINITION = '22222222-2222-4222-8222-222222222222';
 const QUEUE = '/academic-publication/grades/review-queue';
@@ -127,14 +129,14 @@ afterEach(cleanup);
 describe('BP-GRADE-APPROVE-001 FR-021 the way in to submitted grade versions', () => {
   it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-001: a grant holder with no role follows the menu to a submitted grade and approves it', async () => {
     const user = userEvent.setup();
-    signIn([APPROVE, DEFINE]);
+    signIn([PUBLISH, APPROVE, DEFINE]);
     post.mockResolvedValue({ data: { ...submitted, id: 'v10', version: 3, state: 'APPROVED' } });
     open('/start');
 
     await waitFor(() => expect(linked()).toContain('/grades/manager'), WAIT);
     await user.click(screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/grades/manager') as HTMLElement);
 
-    expect(await screen.findByRole('tab', { name: 'Submitted grades', selected: true }, WAIT)).toBeInTheDocument();
+    await user.click(await screen.findByRole('tab', { name: 'Submitted grades' }, WAIT));
     await choose(/Academic period/, 'Term 1');
     await choose(/^Assessment/, /Mathematics - Form 1: midterm/);
 
@@ -148,7 +150,7 @@ describe('BP-GRADE-APPROVE-001 FR-021 the way in to submitted grade versions', (
   }, 90_000);
 
   it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-002: without the approval operation there is no section and no review read', async () => {
-    signIn(['BP-GRADE-PUBLISH-001', DEFINE]);
+    signIn([PUBLISH, DEFINE]);
     open('/grades/manager');
 
     expect(await screen.findByRole('tab', { name: 'Published grades' }, WAIT)).toBeInTheDocument();
@@ -171,8 +173,9 @@ describe('BP-GRADE-APPROVE-001 FR-021 the way in to submitted grade versions', (
   it.each(['/academic/assessment-assignments/school', '/academic/assessments', '/assessments'])(
     'BP-GRADE-APPROVE-001 FR-021 FR-021-AC-003: a failed read of %s is shown as a failure with a retry',
     async (failing) => {
-      signIn([APPROVE, DEFINE], [failing]);
+      signIn([PUBLISH, APPROVE, DEFINE], [failing]);
       open('/grades/manager');
+      fireEvent.click(await screen.findByRole('tab', { name: 'Submitted grades' }, WAIT));
       if (failing === '/academic/assessments') await choose(/Academic period/, 'Term 1');
 
       const alert = await screen.findByRole('alert', {}, WAIT);

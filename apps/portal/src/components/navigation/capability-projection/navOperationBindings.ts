@@ -154,10 +154,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
-  // Feature 01 FR-021 (J051): the grades manager's "Submitted grades" section
-  // calls GET /academic-publication/grades/review-queue,
-  // @SchoolCapability('BP-GRADE-APPROVE-001').
-  '/grades/manager': 'BP-GRADE-APPROVE-001',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

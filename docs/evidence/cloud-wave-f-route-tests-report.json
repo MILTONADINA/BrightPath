@@ -66,5 +66,105 @@
   "not_done": [
     "J147 route test (missing binding above).",
     "J148 route test (missing binding above)."
-  ]
+  ],
+  "repair_round_1": {
+    "verdict": "PARTIAL",
+    "verdict_repaired": "feature/cloud-verify-auto-wave-f-route-tests-20261222: docs/evidence/cloud-verify-auto-wave-f-route-tests-report.json (CTO ruling BM-220)",
+    "dev_merged": "58f36fce26, then bbd700918d",
+    "findings": {
+      "high_J149_seeded_role": "Confirmed by running (RP-4: 403 'No roles assigned to this user' for a grant-only person holding a stored staff grant). J149 retitled as not an admitting case (BM-220). No product code changed.",
+      "medium_J149_seeded_records": "In the new chain spec the engagement model and the capability grant are written through the J148 and J147 routes, and the approver nominations and the grantee's staff grant through their routes. Role labels are still seeded. The older J149 spec keeps its seeded records and says so.",
+      "medium_no_J147_J148_route_tests": "Written (RP-1, RP-2); the two approver families are on the list after the dev merge.",
+      "medium_grantee_check_reads_labels": "Not rebound (BM-220). RP-5 and RP-6 are it.failing and turn red once the rebind makes them pass; then change them to it."
+    },
+    "spec_map": [
+      {
+        "criterion": "RP-1 J148 draft and publish",
+        "clause": "features/feature-85 SL-RULE",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J148",
+        "red": "none: the code existed once dev was merged",
+        "green": "passes (6 of 6 in the file)"
+      },
+      {
+        "criterion": "RP-2 J147 grant",
+        "clause": "features/feature-85 SL-GRANT",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J147",
+        "red": "none for the behaviour (the first run failed on an assertion the database double cannot answer, revoked_at; removed)",
+        "green": "passes"
+      },
+      {
+        "criterion": "RP-3 J149 compute from route-written records",
+        "clause": "features/feature-85 SL-ENGAGE",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J149 (RP-3)",
+        "red": "none",
+        "green": "passes"
+      },
+      {
+        "criterion": "RP-4 grant-only person refused",
+        "clause": "features/feature-85 SL-ENGAGE",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: J149 (RP-4)",
+        "red": "none: it records current behaviour",
+        "green": "403"
+      },
+      {
+        "criterion": "RP-5 grant-only grantee",
+        "clause": "features/feature-85 SL-GRANT",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: RP-5",
+        "red": "Expected: 201 Received: 404 (run as a plain it)",
+        "green": "not yet; it.failing"
+      },
+      {
+        "criterion": "RP-6 label-only grantee refused",
+        "clause": "features/feature-85 SL-GRANT",
+        "test": "backend/src/attendance/tertiary-lifecycle-chain.route.spec.ts: RP-6",
+        "red": "Expected: 404 Received: 201 (run as a plain it)",
+        "green": "not yet; it.failing"
+      }
+    ],
+    "six_points": {
+      "J147": "1 holds (real route and controller guards; app-wide guards not mounted). 2 does not hold for a grant-only caller. 3 not applicable (no screen). 4 does not hold: the callers' role labels are seeded. 5 not applicable (no screen). 6 holds only with a seeded label.",
+      "J148": "1 holds (real route and controller guards; app-wide guards not mounted). 2 does not hold for a grant-only caller. 3 not applicable (no screen). 4 does not hold: the callers' role labels are seeded. 5 not applicable (no screen). 6 holds only with a seeded label.",
+      "J149": "1 holds (real route and controller guards; app-wide guards not mounted). 2 does not hold for a grant-only caller. 3 not applicable (no screen). 4 does not hold: the callers' role labels are seeded. 5 not applicable (no screen). 6 holds only with a seeded label: the model and grant come from routes."
+    },
+    "missing_bindings": [
+      "backend/src/auth/roles.guard.ts: a caller with no role label is refused before any stored grant is read. The tertiary controllers declare no staff admission (the hook is on feature/staff-admission-20261223, not on dev).",
+      "backend/src/attendance/tertiary-grant-lifecycle.service.ts, the grantee membership query: reads user_roles only."
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts",
+        "old_title": "J149 a signed-in holder of a stored grant computes and stores one audited indicator",
+        "new_title": "J149 not an admitting case: a seeded role label and grant compute one audited indicator",
+        "assertions": "unchanged"
+      }
+    ],
+    "merge_conflicts_resolved": [
+      "backend/src/release-catalogue/release-catalogue.entries.ts: kept both sides (waveFEntries and WAVE_A2 rows)",
+      "backend/prisma/schema.prisma: kept both appended model blocks; prisma validate passes"
+    ],
+    "owner_questions": [
+      {
+        "question": "BM-220 names a 'grantor' with only a role label, but the line it cites judges the grantee. Which is meant?",
+        "default_taken": "PROVISIONAL: the grantee (RP-6); the verdict's grant-only grantee case is also written (RP-5)."
+      }
+    ],
+    "checks": {
+      "spec_tests": [
+        "tertiary-lifecycle-chain.route.spec.ts: Tests: 6 passed, 6 total",
+        "tertiary-engagement-compute.route.spec.ts: Tests: 1 passed, 1 total"
+      ],
+      "typecheck": "exit 0",
+      "gate_36": "PASS",
+      "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied; PASS",
+      "gate_44": "RED, not from this repair: cross-surface source-only proof debt, backend/src/common/errors/error-contract-wave-f.spec.ts: 1 > 0 (file already at e6a74c638a, not on dev)",
+      "unbounded_queries": "PASS: 8590 backend files, 1770 findMany calls, zero unbounded",
+      "god_files": "PASS: 8359 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "A grant-only admitting case for J147, J148, J149 (needs the staff admission declaration and the grantee rebind).",
+      "Gate [44] red above: a wave f build spec outside this repair; it needs fixing before a join.",
+      "Gate sections other than [36], [43], [44] (owner order 05:45, 12-23).",
+      "The verdict's LOW finding."
+    ]
+  }
 }

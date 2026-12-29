@@ -1,0 +1,41 @@
+{
+  "verdict": "ACCEPT",
+  "head": "86b190a3dc",
+  "compared_with": "origin/dev 76dd5762a5 (also the merge-base; dev has not moved)",
+  "diff": "6 files: one workflow line, the build report, the custody record, feature 80 (FR-024), one new script and its test. No product code, migration, catalogue, profile or generated file.",
+  "criteria": [
+    "Spec FR-024 (features/feature-80-security-keys-supply-chain.md:92, row 0428 at :558) is implemented by scripts/check-provider-key-custody.mjs:65-171: four scopes, unrecorded, stale, missing-section and underscan failures. HOLDS, with one reader gap (follow_ups 1).",
+    "AC1 each file kind's names are read (check-provider-key-custody.mjs:111-127; test :39-61): HOLDS for the forms tested.",
+    "AC2 an unrecorded name fails; another section or a wildcard does not count (:133-141,154-162; test :63-77): HOLDS.",
+    "AC3 stale record, missing section, empty scope fail (:150-166; test :79-84): HOLDS.",
+    "AC4 secret words equal the FR-023 helper's words (:23-27; test :86-92): HOLDS.",
+    "AC5 the real tree is fully recorded and a seeded key fails in each scope (test :94-104): HOLDS. 336 files, 4 scopes.",
+    "Report claim 'AIRTEL_CLIENT_SECRET is read by an Edge function': HOLDS (supabase/functions/initiate-airtel-payment/index.ts:342).",
+    "Record claim 'no backend or Edge reader for TWILIO_AUTH_TOKEN, AFRICAS_TALKING_API_KEY, MPESA_*_PROD' (docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md): HOLDS by git grep of shipped sources.",
+    "Report claim items 7 and 38 already built: HOLDS. egress-census.test 7/7, security-inventories.test 21/21, --check current.",
+    "Report claim item 8 open because the canary names come from three templates: HOLDS (scripts/secret-canary-scan.mjs:58).",
+    "Report repair BM-192 (.github/workflows/workflow-guard-tests.yml:220, floor 7): HOLDS. script-tests-registered.test 15/15. The GitHub workflow itself was not run.",
+    "Tenant and school boundaries, permission and sign-in checks: not weaker than dev; no runtime code changed.",
+    "Money: no runtime code changed; nothing can be charged or recorded differently.",
+    "Admitting cases with access_grants only: not applicable; no route or operation changed.",
+    "Six points, item 7: points 1-6 not applicable (repository check, no route, screen, holder, capability or record).",
+    "Six points, item 8: points 1-6 not applicable; the item stays OPEN as the build report says.",
+    "Six points, item 11: points 1-6 not applicable (repository check).",
+    "Six points, item 38: points 1-6 not applicable (repository check).",
+    "Spec test: node --test scripts/check-provider-key-custody.test.mjs: tests 7, pass 7, fail 0 (Node 22.24.0; CI pins 24).",
+    "[36] exit clean, last line 'PASS: 671 Flutter test files \u2014 0 orphans'. [43] 'PASS' (0/0/0 over 8707 files). [44] both scripts 'PASS'.",
+    "unbounded-queries: 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded'. god-files: 'PASS: 8300 source files scanned with four per-tree floors'.",
+    "Type check: no TypeScript package changed, so none was run."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. MEDIUM. scripts/check-provider-key-custody.mjs:125 reads shell and Compose expansions only in the braced form. FR-024 says names the shell scripts expand; the unbraced form is also used (deploy/selfhost/volumes/api/envoy/docker-entrypoint.sh:22-25, volumes/db/roles.sql is not scanned). The names seen in that shell file are recorded today, so there is no current miss, but a new name written only unbraced would pass. Read both forms and add a test.",
+    "2. MEDIUM. Build report join_steps 2 is still open: the Workflow Guard Tests path lists do not include the new script, the custody record, supabase/functions, deploy/selfhost, the root, portal and load-test env templates or supabase/config.toml. A change to only those files does not run this check in that workflow, and ci-local-gates.sh does not run it. Until then FR-024 is not enforced on the changes it is meant to catch.",
+    "3. LOW. features/feature-80-security-keys-supply-chain.md:91 (FR-023) still says no gate checks the custody record outside backend/; FR-024 at :92 changes that once follow_ups 2 is done.",
+    "4. LOW. The build report's item 11 state and EXPECTED RED line still describe the registration as open; its repair_bm192 block supersedes them."
+  ],
+  "not_done": [
+    "The red-before-code lines in the build report were not reproduced (no mutants, per the verifier rules).",
+    "No GitHub workflow run, canonical backend verification, whole suite, canary build or other gate section."
+  ]
+}

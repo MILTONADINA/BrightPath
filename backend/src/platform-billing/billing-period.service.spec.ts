@@ -82,7 +82,6 @@ describe('paid school period/invoice/renewal', () => {
     expect(
       f.queries.find((q) => q.text.includes('SELECT ends_at'))?.values,
     ).toEqual([
-      scope.tenantId,
       'KE',
       scope.firstStartsAt,
       new Date(scope.firstStartsAt),

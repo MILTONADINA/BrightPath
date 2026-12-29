@@ -1,0 +1,81 @@
+{
+  "verdict": "FIX",
+  "brief": "lead-b1229-verify-manage-roles-2-8f0851.md",
+  "ledger": "BM-218",
+  "head": "8f0851dd4a68daa9527d96e424aed854e94114b1",
+  "dev_head_seen": "e7b44ea5a90f8812e82bc221b1aee49290907345",
+  "summary": "P1, P2 and F2 are closed on the pinned head, and no tenant or school boundary is crossed. Three open points: the new write rule can silently drop a removal after a save that failed once it had committed (R1); the head no longer merges with current dev (R2); there is no admitting case with a grant-only holder (R3).",
+  "criteria": [
+    "P1 closed (a role removed elsewhere is not written back by Edit User): HOLDS. apps/portal/src/components/admin/EditUserRoleDialog.tsx:69 sends shown_roles; backend/src/users/user-role-set-replacement.helper.ts:115-117 never adds a role the screen showed.",
+    "P2 closed (an unchanged school role never becomes tenant-wide): HOLDS. Same helper :115-117; a newly ticked role by a tenant-wide actor is still written tenant-wide (owner question, unchanged from dev).",
+    "F2 closed (failed save forces a new read in Manage roles): HOLDS. apps/portal/src/components/staff/ManageRolesDialog.tsx:119-126 cancels then invalidates in onSettled; :90 and :207/:222 keep boxes and Save locked until that read is in.",
+    "Claim 'the server decides from stored state at write time': HOLDS for the diff base (rows read inside the locked transaction, helper :93-105); it now depends on the client's shown_roles, see R1.",
+    "Claim 'an untick by a tenant-wide admin removes the role wherever the list read it': HOLDS. helper :90-91, :102, :155. A school-scoped actor keeps the one-school scope.",
+    "Claim 'the account route refuses a save without shown_roles': HOLDS. backend/src/users/dto/user-roles.dto.ts:91-94.",
+    "Claim 'PUT /user-roles/:id is unchanged': HOLDS. backend/src/users/user-roles.controller.ts setRoles passes no shown set; helper :90 then keeps the old scope.",
+    "Claim 'dev has both P1 and P2': HOLDS by reading at 9139bb620b (cited lines checked). backend/src/users is unchanged on e7b44ea5a9, so current dev still has both. P2 line refs and the route line are accurate.",
+    "Claim 'the new spec failed 7 of 7 on dev' and the EU red lines: NOT EXECUTED. By the builder's own account the committed red spec failed on the refused field; the fault lines came from an uncommitted variant.",
+    "changed_assertions claim: HOLDS. controller spec two expectations gain shown_roles, EditUserRoleDialog body plus one case, SEC-117 request body only. No skip, only, todo, as any, as unknown as, eslint-disable or ts-ignore added.",
+    "Heads claim: HOLDS. 368c638747..8f0851dd4a changes only the repair report; origin/fix/manage-roles-edit-user-20261229 is 985e74a304.",
+    "Tenant and school boundaries: HOLDS. Every read and write keeps tenant_id and user_id (helper :99-103, :151-156); school rows are removed only when the administration-authorizing row is tenant-wide (users/user-role-admin-authority.helper.ts, helper :81-91), under the role ceiling at that scope (:126) and owner continuity (:134).",
+    "No permission or sign-in check weaker than dev: HOLDS. Guards and decorators on user-roles.controller.ts are unchanged; a client-supplied shown_roles can only narrow additions, and widens removals only within a tenant-wide administrator's authority.",
+    "Admitting cases over the real route with access_grants rows only: DOES NOT HOLD (R3). backend/src/users/user-roles-edit-user.http.spec.ts seeds the admitted actor in user_roles.",
+    "Spec tests: HOLDS. edit-user http 7/7, user-roles.controller 6/6, SEC-117/118 9/9, EditUserRoleDialog 22/22, ManageRolesDialog stale-roles 6/6, pending-save 4/4, person-isolation 2/2, ManageRolesDialog 9/9.",
+    "Type checks: HOLDS. portal typecheck 0 errors (baseline 0) PASS; backend tsc --noEmit exit 0.",
+    "Ratchets on 8f0851dd4a with current dev NOT merged: [36] PASS (673 Flutter test files, 0 orphans); [37] PASS; [43] PASS (0/0/0 unapplied); [44] PASS both proofs.",
+    "Required checks: unbounded-queries PASS (8438 files, 1743 findMany, zero unbounded); god-files PASS (8311 files)."
+  ],
+  "findings": [
+    {
+      "id": "R1",
+      "severity": "MEDIUM",
+      "title": "After an Edit User save that committed but reported failure, unticking the role just added is ignored and the screen reports success",
+      "method": "Read, not run.",
+      "where": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:69 and :79-83 (no new read, the dialog's user snapshot is kept); backend/src/users/user-role-set-replacement.helper.ts:118-120",
+      "detail": "A role the person newly ticked is not in shown_roles. If that save is stored but the answer is an error, a second save from the same dialog without the role does not remove it, because removals are limited to shown roles; the answer is 200. Dev compares with stored rows only and would remove it, so this is introduced by the repair. Manage roles is not affected.",
+      "suggested_repair": "After any failed save, read the person's roles again and reseed the dialog (or close it and invalidate the list), so the next shown_roles matches what is stored. Add a test that rejects a save after applying it."
+    },
+    {
+      "id": "R2",
+      "severity": "MEDIUM",
+      "title": "The head conflicts with current dev, which rewrote the same role dialog",
+      "method": "git merge-tree --write-tree origin/dev HEAD.",
+      "where": "Content conflicts in apps/portal/src/components/staff/ManageRolesDialog.tsx and apps/portal/src/tests/components/admin/EditUserRoleDialog.test.tsx (dev e7989d0a07, 0fbc7bdaef, c1b26f03e2)",
+      "detail": "Dev moved after the builder's last merge. The F1 and F2 results here were proven on this file and do not carry over a hand resolution. Dev's unknown-outcome notice also needs ownOutcomeNotice on the PUT, and its invalidation does not refresh the Edit User snapshot, so R1 stays.",
+      "suggested_repair": "Merge dev on the piece branch, keep both behaviours, rerun the spec tests of both sides."
+    },
+    {
+      "id": "R3",
+      "severity": "MEDIUM",
+      "title": "No admitting case with a grant-only holder: both role-write routes admit user_roles labels only",
+      "method": "Read.",
+      "where": "backend/src/users/user-roles.controller.ts:117-121 and the @Roles decorators; backend/src/users/user-roles-edit-user.http.spec.ts (actor seeded as a user_roles row)",
+      "detail": "Not a regression: the same on dev, disclosed by the builder as missing_bindings. Reported because the binding admitting-case rule makes a seeded label holder a FIX. Six-point bar points 2 and 4 do not hold.",
+      "suggested_repair": "Needs a grant binding for this route, or an explicit CTO exception for this repair; it is outside what this lane may decide."
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_or_screen": "Holds for the account route over HTTP; screens are not mounted through a router route.",
+    "2_stored_holder": "Does not hold (R3).",
+    "3_capability_ids": "None asked for.",
+    "4_stored_record_chain": "Does not hold (R3).",
+    "5_way_in": "No new screen.",
+    "6_record_producible": "No new record kind."
+  },
+  "follow_ups": [
+    "backend/openapi.json and the generated clients do not carry shown_roles: regenerate at the join (the freshness gate will be red until then). An older portal bundle is refused (400) until reloaded.",
+    "The account route's returned role list holds only the write namespace, so a school role that remains is not listed after a tenant-wide write.",
+    "A tenant-wide write now normalizes stored role labels from every school, so one unrecognised label anywhere refuses the save.",
+    "If the list is read with a wider scope than the administration rows allow to write, an untick of another school's role is ignored with 200 (same outcome on dev).",
+    "No expected-state check on PUT /user-roles/:id.",
+    "Clause ids are still needed for EU-1 to EU-4 and F2.",
+    "Owner questions stand: newly ticked roles by a tenant-wide admin are tenant-wide; rows already widened or re-granted by the old behaviour are not cleaned."
+  ],
+  "not_done": [
+    "R1 has no executed reproduction: the owner order allows the spec tests only.",
+    "Red runs were not repeated on dev or on the red commits.",
+    "Ratchets and tests on a tree merged with current dev: not possible without resolving the R2 conflicts, which a verifier does not do.",
+    "Other specs that import the changed service or helper were not run (spec tests only), among them user-roles-ceiling-attack, user-role-set-organization-scope, user-role-set-profile-scope, user-role-set-replacement.helper, users-roles-admin.service and INV-SEC-276 step-up.",
+    "No browser run, no Docker, no database."
+  ]
+}

@@ -67,12 +67,15 @@ export async function applyAuthoredVersion(
   // The resolver explicitly chose the authored content, so it is applied on the
   // CURRENT server version: the stale-base rule is satisfied, while both
   // retained versions stay in the conflict and resolution rows.
-  const current = await readRecordUpdatedAt(
-    tx,
-    table,
-    conflict.record_id,
-    tenantId,
-  );
+  // FR-032: a write met by natural key sent an id that names no record; the
+  // current version is then that of the record the conflict names. The runner
+  // finds that record by the same key and re-authorizes it.
+  const metId = (conflict.server_version as { id?: unknown } | null)?.id;
+  const current =
+    (await readRecordUpdatedAt(tx, table, conflict.record_id, tenantId)) ??
+    (typeof metId === 'string'
+      ? await readRecordUpdatedAt(tx, table, metId, tenantId)
+      : null);
   await deps.upsertService.upsert(
     table,
     {

@@ -687,7 +687,8 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
 
     it('grants nothing on an administrator invitation the school holder issued', async () => {
       const res = await accept(GRANTEE);
-      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('IDENTITY.INVITATION.REFUSED');
       expect(personGrants()).toHaveLength(0);
     });
 

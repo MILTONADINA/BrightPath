@@ -20872,7 +20872,8 @@ grant of an account that belongs to a tenant, by an appended revocation whose
 reason names the act; a release-owner grant anchored on it dies with it. A platform
 grant MUST NOT count as a surviving membership of an account that belongs to a
 tenant. A profile made again for an account that lost its profile MUST end that
-account's operator grants first. An account that never had a tenant keeps its
+account's operator grants first, and invitation setup MUST make no profile for an
+account an operator grant names. An account that never had a tenant keeps its
 grant through a removal.
 
 **Falsified by:** a principal whose profile names a tenant being admitted to, or

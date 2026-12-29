@@ -92,9 +92,8 @@ export class OrganizationInitService {
       };
     }
 
-    // INV-AUTHZ-356: the check, the sign-up function and the configuration are
-    // one transaction, so no platform grant can be issued between the check
-    // and the tenant binding, and a failure leaves no half-made tenant.
+    // INV-AUTHZ-356: check, sign-up function and configuration are ONE
+    // transaction: nothing is issued in between and no tenant is half made.
     const { tenantId, organizationId } = await this.prisma.$transaction(
       async (tx) => {
         await lockAndAssertNotPlatformAccount(tx, userId);
@@ -114,9 +113,7 @@ export class OrganizationInitService {
           tenantId: created.tenant_id,
           organizationId: created.organization_id,
         };
-
-        // F-005: the body is idempotent, so a resumed signup repairs state
-        // rather than duplicating it.
+        // F-005: idempotent, so a resumed signup repairs state.
         await applyPostRpcConfiguration(tx, {
           userId,
           ...ids,
@@ -129,6 +126,7 @@ export class OrganizationInitService {
         });
         return ids;
       },
+      { timeout: 15_000 }, // the lock wait and the sign-up share it
     );
 
     const metadata = {

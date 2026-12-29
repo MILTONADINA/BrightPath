@@ -250,6 +250,8 @@ const SITES: Array<[string, number, number]> = [
   ['auth/web-credentials/release-control-elevation.helper.ts', 2, 0],
   ['release-authority/release-authority-operator-session.source.ts', 2, 0],
   ['release-authority/control-plane-prerequisite-admission.helper.ts', 3, 0],
+  // Ends an inert row, and asks whether any row names an account.
+  ['auth/role-grants/platform-grant-ending.helper.ts', 0, 2],
   // Reads that keep seeing the row: a yes refuses or demands more.
   ['identity/identity-recovery-assist-target.helper.ts', 1, 1],
   ['auth/role-grants/platform-account-refusal.helper.ts', 0, 1],

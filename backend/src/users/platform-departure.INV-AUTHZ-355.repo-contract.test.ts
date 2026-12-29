@@ -13,6 +13,8 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { configureApp } from '../app-setup';
+import { ensureInvitationSetupProfile } from '../auth/web-ceremonies/invitation-setup.helper';
+import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
 import { signUpSchool } from '../common/testing/whole-chain-school.spec-helper';
 import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -67,6 +69,8 @@ describe('INV-AUTHZ-355 departure from a tenant creates no platform authority', 
 
   /** A fresh sign-in with its second factor, as after ended sessions. */
   async function signInAgain(p: Person): Promise<Person> {
+    // Ended sessions cut off by whole seconds: sign in a second later.
+    await new Promise((done) => setTimeout(done, 1100));
     const fresh = { ...p, session: randomUUID() };
     await sql(
       `UPDATE public.auth_mfa_elevations SET revoked_at = clock_timestamp()
@@ -338,6 +342,8 @@ describe('INV-AUTHZ-355 departure from a tenant creates no platform authority', 
         const back = await signInAgain(p);
 
         // The authority first: this is what the revoked row is for.
+        // A kept account is refused as a non-operator (403); a disabled one is
+        // signed out (401).
         const refused = kept ? 403 : 401;
         expect(await operatorRead(back)).toBe(refused);
         expect(await revocations(p)).toEqual([reason]);
@@ -371,9 +377,18 @@ describe('INV-AUTHZ-355 departure from a tenant creates no platform authority', 
           `/api/v1/identity/users/${admin.id}/recovery-link`,
           { intent_id: randomUUID() },
         );
-        expect([f1.status, f2.status, f3.status, f4.status]).toEqual(
-          kept ? [401, 401, 403, 403] : [401, 401, 401, 401],
-        );
+        // F1 has no tenant to step up in; F2 and F4 stop at the second factor
+        // for a route this account can no longer use; F3 has no tenant.
+        const answer = (r: {
+          status: number;
+          body: { error?: { code?: string }; code?: string };
+        }) => `${r.status} ${r.body.error?.code ?? r.body.code}`;
+        expect([f1, f2, f3, f4].map(answer)).toEqual([
+          '401 AUTH.SESSION.REQUIRED',
+          '403 MFA_REQUIRED',
+          kept ? '403 ACCESS.AUTHORITY.DENIED' : '401 AUTH.SESSION.REQUIRED',
+          '403 MFA_REQUIRED',
+        ]);
       },
     );
   });
@@ -389,6 +404,30 @@ describe('INV-AUTHZ-355 departure from a tenant creates no platform authority', 
     expect(await revocations(p)).toEqual([]);
     expect((await profileOf(p)).status).toBe('active');
     expect(await operatorRead(p)).toBe(ADMITTED);
+  });
+
+  it('counts no platform row as a membership of a school account', async () => {
+    const p = await holder('counted', false);
+    const survivor = (userId: string) =>
+      prisma.$transaction((tx) => canonicalErasureSurvivor(tx, userId));
+    expect(await survivor(p.id)).toBeNull();
+    expect(await survivor(operator.id)).not.toBeNull();
+  });
+
+  it('makes no invitation setup profile for a profile-less grant holder', async () => {
+    const p = await holder('lost-before-setup', false);
+    await sql(`SET session_replication_role = replica`);
+    await sql(`DELETE FROM public.profiles WHERE id = '${p.id}'`);
+    await sql(`SET session_replication_role = origin`);
+    await ensureInvitationSetupProfile(prisma, p.id, p.email);
+    expect(await profileOf(p)).toBeUndefined();
+
+    const ordinary = person('ordinary');
+    await sql(
+      `INSERT INTO auth.users (id, email) VALUES ('${ordinary.id}', '${ordinary.email}')`,
+    );
+    await ensureInvitationSetupProfile(prisma, ordinary.id, ordinary.email);
+    expect((await profileOf(ordinary)).tenant_id).toBeNull();
   });
 
   it('ends the grant when a profile is made again for an account that lost it', async () => {

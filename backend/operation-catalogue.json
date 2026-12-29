@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:0348357d0e540b99fadc3cb2ea2b133235b0807f715a22dc1a76eeb45bfc05c4",
+  "digest": "sha256:86dd78bd1e0029bd7a121225c73e348b11ddfe65c46bb71f12b37cbb514c61b8",
   "count": 3340,
   "unclassified_count": 67,
   "operations": [
@@ -11483,7 +11483,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11497,7 +11497,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34375,7 +34375,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34389,7 +34389,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34403,7 +34403,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34417,7 +34417,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -34431,7 +34431,7 @@
       "owning_module": "institution-model",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "InstitutionModelCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

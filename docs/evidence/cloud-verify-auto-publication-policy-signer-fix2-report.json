@@ -1,0 +1,136 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F1 and F2 are not fixed on dd62919bcd. Own tests 100 passed of 100 (9 files); ratchets [36], [43], [44] PASS; type check exit 0.",
+  "head": "dd62919bcde8a40580acccc308bb257b5c9ca619",
+  "repair_round": "2 of at most 2",
+  "summary": "Neither listed finding is closed on this head. Both closures exist only in the unapplied docs/evidence/publication-policy-signer-wiring.patch, which the repair lane did not allow the builder to apply. What remains is a join step by the wiring owner, not more builder work. No new finding of the three blocking kinds.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "earlier_id": "F6",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       3 failed, 3 passed, 6 total (3241->3242, 3070->3071, 3236->3237)",
+      "note": "The other half is closed: generate-operation-catalogue.mjs --check ends 'count=3327 unclassified=67 check' and check-openapi-freshness.mjs ends 'PASS: backend/openapi.json exactly matches a fresh deterministic export'. The three failures are count pins; the new route is among the bindings the census counts as refused."
+    },
+    {
+      "finding": "F2",
+      "earlier_id": "F7",
+      "result": "FAIL",
+      "command": "grep -rnE 'SELF_SIGN_FORBIDDEN|DRAFTER_UNRECORDED' backend/src/common",
+      "last_line": "grep exit 1 (neither code is registered; the same grep on origin/dev 367569a64d also finds nothing)"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 188,
+      "severity": "medium",
+      "what": "F1: the G5.5 census is red (3 of 6) because of the new GET .../policy/drafts/pending route."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts",
+      "line": 26,
+      "severity": "low",
+      "what": "F2: ACADEMIC.POLICY.DRAFTER_UNRECORDED and ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN are not registered in backend/src/common/errors."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "docs/evidence/publication-policy-signer-wiring.patch",
+      "line": 143,
+      "severity": "high",
+      "what": "Read before applying. The catalogue entry says 'Listed, not admitted' and cites BP-ASSESSMENT-POLICY-001, which the repair report calls a first-release requirement. The PROVISIONAL CATALOGUE ROWS rule makes a list-A row marked disabled or pending a FIX, because release-root selectors take it. List-A membership was not checked here. git apply --check passes on this head; the patch was not applied or tested here."
+    },
+    {
+      "file": "backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts",
+      "line": 475,
+      "severity": "high",
+      "what": "Carried from the earlier report: the fixture inserts a signed policy with no drafted_by, which the new trigger refuses, so gate [17] is expected to fail. The fix is in the unapplied patch. Not run here."
+    },
+    {
+      "file": "supabase/migrations/20261223013000_publication_policy_drafter.sql",
+      "line": 1,
+      "severity": "medium",
+      "what": "Join step: both piece migrations (013000, 013001) sort before the newest migration on origin/dev (20261223225400), so check-migration-order is expected to fail once dev is merged. They need new numbers from the CTO, and policy-signer-db-guard.verifier.mjs names the first file."
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "line": 1,
+      "severity": "medium",
+      "what": "Join step: git merge-tree of this head with origin/dev 367569a64d conflicts in this generated file. Regenerate it with the script after the merge."
+    },
+    {
+      "file": "docs/evidence/publication-policy-signer-wiring.patch",
+      "line": 279,
+      "severity": "low",
+      "what": "The patch edits the generated PROFILE-R2-PER-ID-TRACEABILITY.md. The protected-path rule allows that file to be written only by scripts/profile-r2-per-id-traceability.mjs --write, so regenerate it rather than apply that hunk."
+    },
+    {
+      "file": "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx",
+      "line": 45,
+      "severity": "medium",
+      "what": "Carried from the earlier report, unchanged by this repair: the portal drafts and signs in one session, which is now refused."
+    },
+    {
+      "file": "deploy/selfhost/seed/e2e-principals.mjs",
+      "line": 891,
+      "severity": "medium",
+      "what": "Carried from the earlier report, unchanged by this repair: the seed drafts and signs with one session and no Idempotency-Key."
+    },
+    {
+      "file": "backend/src/academic-publication/policy-signer/policy-intent.helper.ts",
+      "line": 57,
+      "severity": "low",
+      "what": "Carried: a replay returns the row's current state, not the original result."
+    },
+    {
+      "file": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts",
+      "line": 31,
+      "severity": "low",
+      "what": "Carried: the drafter comparison is case-sensitive."
+    }
+  ],
+  "regression_run": [
+    "policy-signer.spec.ts: 25 passed, 25 total",
+    "policy-signer-guards.verifier.spec.ts: 7 passed, 7 total",
+    "policy-signer-backed-guards.spec.ts: 6 passed, 6 total",
+    "academic-publication-policy-current.spec.ts: 4 passed, 4 total",
+    "academic-publication-policy-signing.spec.ts: 12 passed, 12 total",
+    "academic-publication-policy.controller.spec.ts: 8 passed, 8 total",
+    "academic-publication-policy.helper.cov.spec.ts: 3 passed, 3 total",
+    "policy-signer-db-guard.verifier.repo-contract.test.ts: 30 passed, 30 total",
+    "policy-signer-persistence.repo-contract.test.ts: 5 passed, 5 total (one 'Postgres idle client error' line logged)",
+    "release-operation-disabled.census.G5.5.spec.ts: 3 failed, 3 passed, 6 total (F1)",
+    "backend tsc --noEmit --incremental false: exit 0"
+  ],
+  "ratchets": {
+    "36": "PASS (selftest PASS; last line 'PASS: 627 Flutter test files — 0 orphans')",
+    "43": "PASS (selftest 29 cases; 0 RPC / 0 table / 0 column unapplied)",
+    "44": "PASS (both checkers and their selftests exit 0)"
+  },
+  "required_checks": {
+    "unbounded-queries": "PASS: 8273 backend files, 1693 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors (exit 0)"
+  },
+  "integrity": [
+    "The repair's only hand-written code change (d22a6c6b4e...dd62919bcd) turns a computed dynamic import into a static import in policy-signer-db-guard.verifier.mjs. No assertion, skip, cast or suppression changed there.",
+    "The backend/operation-catalogue.json change adds the one pending-draft route with SupabaseGuard and SchoolCapabilityGuard, public_marker false. No release catalogue entry was added on this head.",
+    "No file was mutated. No mutants were run (owner order 05:45)."
+  ],
+  "join_checks": {
+    "against": "origin/dev 367569a64d80474601f49e8bebbe0e809e23dff5",
+    "brings": "18 commits, 34 files over merge base 7a0113f30a (shallow clone)",
+    "merge": "git merge-tree: one content conflict, backend/operation-catalogue.json; the merged tree was not tested",
+    "module_registered": "app.module.ts:396 AcademicPublicationModule; controller and service at academic-publication.module.ts:23 and :32"
+  },
+  "not_done": [
+    "Gate [17] and the grade-history fixture: need Docker and real PostgreSQL.",
+    "Gate [60] (the piece has migrations): its replay needs Docker; its Docker-free specs were not run.",
+    "Two concurrent sessions on a real PostgreSQL; the staging seed script; any staging or hosted proof.",
+    "The wiring patch was not applied, so the builder's '6 passed' census result with it was not reproduced.",
+    "The full backend suite and every gate section other than [36], [43] and [44]."
+  ]
+}

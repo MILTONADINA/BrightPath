@@ -1,0 +1,65 @@
+{
+  "verdict": "FIX",
+  "head": "01dbd26dc69a45d88a897d726836af843d9eae5b",
+  "findings": [
+    {
+      "file": "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "line": 501,
+      "clause": "repair brief: 'Keep the claim as strong: it must fail if the platform adapter gains ... an ambient credential'",
+      "severity": "medium",
+      "command": "grep -n \"recover\\|checkout\\|retireStranded\\|cancelReservation\" backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "last_line": "no output",
+      "what": "The environment trap sees only code the test runs. runPaymentPaths (line 243) calls collect, callback and reconcile with a binding, plus assertConfigured on the two unconfigured adapters. It never runs StripePlatformPaymentAdapter.recover (stripe-platform-payment.adapter.ts:80), StripeSandboxSubscriptionInitiation.recover or checkout (stripe-sandbox-subscription.ts:79 and 122, both on the secret-key path), service.retireStranded or cancelReservation, platform-payment-recovery.ts, or the release and hold branches of collect. A process.env credential read added there failed the old whole-file regex and passes now. Found by reading; nothing was planted. The builder lists this under behaviour_cannot_show, but behaviour can show it: run those paths inside environmentReads. Product code is not affected: none of these files reads process.env today."
+    },
+    {
+      "file": "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "line": 528,
+      "clause": "repair brief: keep the claim as strong (old assertion also refused payment_gateway_configs, public.payments, public.invoices anywhere in a production file)",
+      "severity": "low",
+      "command": "read of platform-payment-census.spec-helper.ts (writesFeeTable)",
+      "last_line": "const writesFeeTable = (source: string) => ORM_WRITE.test(source) || SQL_WRITE.test(source);",
+      "what": "The new check reads only SQL sent by the three PostgreSQL classes (every current statement of theirs is reached). An ORM read, or SQL from a new class or method, is not seen; the census refuses writes only and does not list payment_gateway_configs. The builder discloses the new-method case, not the ORM read of the fee gateway table. No platform file does this today."
+    },
+    {
+      "file": "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "line": 169,
+      "clause": "controls for each detector",
+      "severity": "low",
+      "command": "read of the three 'catches a planted ...' tests",
+      "last_line": "no control isolates the @nestjs/config rule, the indirect 'loaded' arm, or the SQL check",
+      "what": "Those detectors have no planted control. The 'loaded' arm is not vacuous: jest-runtime 30.5.2 require.cache ownKeys returns the module registry keys."
+    },
+    {
+      "file": "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "line": 501,
+      "clause": "repair brief: 'Say in the report what part of the claim, if any, behaviour cannot show'",
+      "severity": "low",
+      "command": "read of the builder report, behaviour_cannot_show",
+      "last_line": "disclosed",
+      "what": "Erased type-only imports and type names are a real limit of behaviour and are disclosed; the builder's owner question (restore them in the census helper?) stands."
+    }
+  ],
+  "criteria": [
+    { "criterion": "AC1 behaviour test replaces the source-reading assertions", "result": "proven", "evidence": "Diff; node scripts/check-cross-surface-source-proofs.mjs no longer names platform-payment-separation.spec.ts (backend: 4 debt files / 6 sites)." },
+    { "criterion": "AC2 fails on a fee import or configuration service", "result": "proven at module load (stronger than before: indirect and re-export loads count); configuration branch has no control", "evidence": "spec run: Tests: 24 passed, 24 total" },
+    { "criterion": "AC3 fails on a shared exported domain symbol", "result": "proven for run-time exports; types are a disclosed limit", "evidence": "spec run: Tests: 24 passed, 24 total" },
+    { "criterion": "AC4 fails on an ambient credential", "result": "NOT proven for adapter and initiation paths the test does not run", "evidence": "finding 1" },
+    { "criterion": "AC5 fee-table names stay covered", "result": "partly: the three PostgreSQL classes only", "evidence": "finding 2" },
+    { "criterion": "No marker comment, baseline line or allow entry; census entry untouched; no product change", "result": "proven", "evidence": "git diff --stat: the spec file and the builder report only" },
+    { "criterion": "Money, tenant scope, permission, admission", "result": "unchanged: test-only diff; nothing admitted or enabled", "evidence": "git diff --stat" }
+  ],
+  "six_point_bar": "Not applicable: a test-only change with no route, screen, capability or stored record.",
+  "checks": {
+    "spec": "pnpm --filter backend exec jest src/platform-payments/platform-payment-separation.spec.ts --maxWorkers=2: Tests: 24 passed, 24 total",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "source_proofs": "node scripts/check-cross-surface-source-proofs.mjs (the AC1 check): exit 1, last line 'flutter apps/flutter/test/features/attendance/attendance_session_chooser_test.dart: 1 > 0'",
+    "unbounded_queries": "PASS: 8295 backend files, 1694 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "repair": "In the same spec, run recover, checkout, retireStranded, cancelReservation, the unbound reconcile and late-success paths and a provider-refusal release inside environmentReads; then list only the true behaviour limits.",
+  "not_done": [
+    "The source-proofs check is still red on five files outside this piece (catalogue-owner-boundaries.spec.ts, release-catalogue-list-paging.census.spec.ts, enabled-screens-census.test.ts, local_store_recovery_test.dart, attendance_session_chooser_test.dart).",
+    "No mutant or probe, so finding 1 rests on reading. No gate sections [36] or [43], no required-check gate run beyond the two named scripts, no Docker or real PostgreSQL.",
+    "The builder's note that backend behavioural companions went from 92 to 91 was not re-measured on the base."
+  ]
+}

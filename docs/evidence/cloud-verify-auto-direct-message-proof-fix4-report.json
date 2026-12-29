@@ -1,0 +1,120 @@
+{
+  "verdict": "FIX",
+  "head": "21da31cd0128f99a2aa744797e739d3bd04b649d",
+  "summary": "The HIGH defect is closed: a sender with no recognised role row is refused on send, start and add whenever the recipients are real accounts of the tenant. The repair line 'refused BEFORE any recipient check' holds on send only. On conversation start and participant add, a recipient tenant lookup still runs before the sender gate and gives a different answer, and the builder report says otherwise. Nothing found that stores a message or a participant for such a sender, crosses a tenant, or widens authority.",
+  "findings": [
+    {
+      "file": "backend/src/messages/conversations-crud.service.ts",
+      "line": 47,
+      "clause": "Repair brief lead-repair-direct-message-sender-fix3 ('refused BEFORE any recipient check'); FR-027",
+      "severity": "medium",
+      "command": "read of createConversation, lines 41-64 (by reading only; not executed)",
+      "last_line": "await this.sendPolicy.assertCanStartConversation(others, userId, tenantId);  (line 64, after the lookup at 47 and the throw at 60)",
+      "what": "POST /conversations reads profiles for the requested ids (filterParticipantsToTenant) and throws ConflictException 'Conversation participants are no longer available' before the policy is called. A sender with no role row gets that 409 for a foreign or unknown id and a 403 for an id of their own tenant, so a recipient check is answered before the sender is judged (and before the FR-024 capability). The code predates this diff; the diff does not move the gate ahead of it. The builder report claims the refusal on start happens before anything about a recipient is read, and the new start cases call path.policy.assertCanStartConversation directly, so no test can see this. Impact is bounded: nothing is written, foreign and unknown ids answer alike, and a caller needs to already hold the id. Repair: judge the sender (capability, then role) before the lookup, with a test through ConversationsCrudService or the route."
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.ts",
+      "line": 49,
+      "clause": "Repair brief lead-repair-direct-message-sender-fix3 ('refused BEFORE any recipient check'); FR-027",
+      "severity": "medium",
+      "command": "read of addParticipants, lines 33-61 (by reading only; not executed)",
+      "last_line": "return { success: true, added: 0 };  (line 55, before the policy call at line 57)",
+      "what": "The same ordering on participant add. A sender whose role has ended, still an admin participant of a non-direct conversation, is not refused at all when no supplied id is in the tenant: the answer is success with added 0. Nothing is added. No test in the diff exercises participant add, although the builder report claims it."
+    },
+    {
+      "file": "backend/src/messages/conversation-audience.helper.ts",
+      "line": 27,
+      "clause": "RULES: THE ADMITTING CASE (grant-only holder); CTO bar points 2 and 4",
+      "severity": "low",
+      "command": "read of loadSenderRoleRows",
+      "last_line": "const rows = await resolveActorRoleRows(prisma, tenantId, senderId);",
+      "what": "A service-level lookup that decides from user_roles label rows. A grant-only holder with no role row is now always refused as sender. The repair brief orders exactly this and it admits nobody, so it is not counted against the builder; it is an owner question before messaging is ever enabled for an operator-provisioned school. Recipients without a role row were already refused at the base."
+    },
+    {
+      "file": "backend/src/auth/app-roles.ts",
+      "line": 363,
+      "clause": "Repair brief: only a RECOGNISED role counts",
+      "severity": "low",
+      "command": "read of normalizeRole (not executed)",
+      "last_line": "if (lowerRole in ROLE_ALIASES) {",
+      "what": "Predates this diff. 'in' also matches inherited object keys, so a stored label 'constructor' or '__proto__' would count as a recognised role and pass the new sender gate. Whether any write path can store such a label was not established. Platform labels such as 'vendor' also count, as the builder report notes."
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.ts",
+      "line": 61,
+      "clause": "FR-027 revoked participant",
+      "severity": "low",
+      "command": "read of sendMessage",
+      "last_line": "if (existing) {",
+      "what": "Predates this diff and is noted by the builder: a replay with a known clientMessageId returns the sender's own stored message before the send policy runs. Nothing new is stored or delivered."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "AC1 sender with no role row is refused, against another school's guardian and a staff recipient",
+      "result": "PASS at service level (send and policy start)",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/direct-message-proof.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       147 passed, 147 total"
+    },
+    {
+      "criterion": "AC2 sender with only unknown labels is refused, against the same two recipients",
+      "result": "PASS at service level (send and policy start)",
+      "command": "same run",
+      "last_line": "Tests:       147 passed, 147 total"
+    },
+    {
+      "criterion": "AC3 sender whose only role has ended is refused, against the same two recipients",
+      "result": "PASS at service level. user_roles has no end date or status column (backend/prisma/schema.prisma:8255), so deleting the row is how the fixture and the product end a role.",
+      "command": "same run",
+      "last_line": "Tests:       147 passed, 147 total"
+    },
+    {
+      "criterion": "The refusal comes BEFORE any recipient check",
+      "result": "Send: PASS (test at direct-message-proof.repo-contract.test.ts:1375; the only earlier reads are about the sender or the sender's own message). Start and participant add: NOT MET, see the two medium findings.",
+      "command": "same run, plus reading of the two callers",
+      "last_line": "Tests:       147 passed, 147 total"
+    },
+    {
+      "criterion": "Tenant, school and authority",
+      "result": "PASS by reading. The sender and recipient role reads carry tenant_id; the recipient read moved unchanged; the new gate only refuses; no role name grants anything new; no capability, catalogue, profile or flag changed.",
+      "command": "git diff 70cc621d7bd2a15376ababbceb213352c37610de...21da31cd0128f99a2aa744797e739d3bd04b649d",
+      "last_line": "5 files changed, 251 insertions(+), 16 deletions(-)"
+    },
+    {
+      "criterion": "The surface compiles",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "(no output)"
+    },
+    {
+      "criterion": "Required check: unbounded queries",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8271 backend files, 1693 findMany calls, zero unbounded"
+    },
+    {
+      "criterion": "Required check: god files",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8231 source files scanned with four per-tree floors"
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_or_screen": "Not shown: the proof suite calls MessagesSendService and the policy directly.",
+    "2_stored_holder_in_real_wiring": "Not shown: the suite stands in a grant source that admits; the product provider is DenyAllCommCapabilityGrants.",
+    "3_screen_capability_ids": "Not applicable: no screen in this diff.",
+    "4_admitting_record_from_product_routes": "Not shown: role rows are seeded by the test.",
+    "5_way_in": "Not applicable: no screen in this diff.",
+    "6_record_producible_through_product": "Not shown."
+  },
+  "owner_questions": [
+    "Should a sender who holds only a named grant, with no user_roles row, ever send a direct message? Default kept: refused."
+  ],
+  "not_done": [
+    "The builder's red (7 failed before the code) was not reproduced: that needs the base product code in the tree.",
+    "The two medium findings and the normalizeRole note rest on reading; no probe or new test was run (owner order 05:45 2026-12-23).",
+    "The builder's list of covered and uncovered role combinations was not checked line by line against all 147 tests.",
+    "No other suite, lint, gate section, /verify or coverage run.",
+    "The test run also printed a 'Postgres idle client error: Connection terminated unexpectedly' log from PrismaService; the suite reported 1 passed."
+  ]
+}

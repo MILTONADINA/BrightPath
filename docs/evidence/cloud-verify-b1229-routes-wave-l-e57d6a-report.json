@@ -1,0 +1,56 @@
+{
+  "verdict": "FIX",
+  "verdict_reason": "The one MEDIUM of the repaired verdict is still open: none of the nine items is delivered. The repair report says so itself, and the stop holds at this head. It needs owner or CTO decisions, so another builder round alone cannot close it. No new HIGH or MEDIUM was found: what the repair changed (one test, two dev merges, one report) holds up.",
+  "head": "e57d6aa57f1ba2148ad970edeadff6b96b690932",
+  "dev_compared": "origin/dev 58f36fce26; the branch holds dev up to 4146089a4c. The pinned base head did not move.",
+  "criteria": [
+    "NOT MET. Every finding of the repaired verdict is closed: the MEDIUM (J083, J091, J135, J138, J192, J193, J194, J195, J197 not delivered) is open (docs/evidence/cloud-reports/b1229-fix-routes-wave-l-report.json, findings[0]). The two LOW findings are outside the repair brief.",
+    "HOLDS. Claim J083: empty role set at backend/src/platform/platform-admin.controller.ts:75; listed as withheld content at backend/src/common/platform-operator-content-routes.ts:297-302.",
+    "HOLDS. Claim J091/J135: TENANCY_LIFECYCLE_LIST_A at backend/src/auth/role-grants/role-grant-module-adapters.ts:22 maps neither saas.catalog.manage nor saas.catalog.approve; the commercial families load nothing (backend/src/platform/catalogue-publication-source.helper.ts, DatabasePublicationSource.load).",
+    "HOLDS. Claim J138/J193/J194/J197: isPlatformReviewer answers false (backend/src/platform/catalogue-named-review.helper.ts:32-33).",
+    "HOLDS. Claim J192: no video evidence family in backend/src/approver-grants/approver-families.ts, here or on origin/dev; the helper returns false for an unlisted family (catalogue-named-review.helper.ts:43).",
+    "HOLDS with a limit. Claim J195: ApproverGrantsHttpModule is mounted (backend/src/app.module.ts:243) and exchange.external_identifiers is a family (approver-families.ts:54). The controller's own comment says a release runtime refuses nomination until a signed manifest lists it, so the gap is closed only as to the route existing.",
+    "HOLDS. Claim [44]: at 517e8f10c2 node scripts/check-cross-surface-source-proofs.mjs fails on wave-l.criteria-map.repo-contract.test.ts (1 > 0); at this head both [44] scripts pass. The new citation check (backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts:83) accepts a strict subset of what existsSync accepted. No script or baseline changed in 8ce5ae9735. See follow_ups for the marker.",
+    "HOLDS. Claim merges: 32831d985f equals the automatic merge of its parents; 517e8f10c2 differs from the automatic merge only in backend/src/app.module.ts (6 lines removed, the conflict), and both module imports are kept.",
+    "HOLDS. Claims on spec test counts, checks, type check, commits and no migration: all reproduced (see runs). git show --stat of 8ce5ae9735 and e57d6aa57f lists only the test and the report.",
+    "HOLDS. No tenant or school boundary crossed over HTTP: the line adds no controller. CataloguePublicationService (backend/src/platform/platform.module.ts:117, exported :122) has no non-spec caller. The only handler path touched, GET /platform/audit-logs, runs the same query and limit as dev through backend/src/platform/provider-auth-audit-reader.helper.ts.",
+    "HOLDS. Permission and sign-in checks are not weaker than on dev: no guard, decorator or catalogue entry changed (release fragment wave-l.entries.ts is empty). RolesGuard denies an empty role set before it reads any principal (backend/src/auth/roles.guard.ts:143-163), so a holder of another school and a caller with no grant are both refused on GET /platform/audit-logs. This is from the code and from the metadata spec common/fr-002-operator-content-denied.spec.ts (185 passed); no spec calls that route over HTTP with RolesGuard.",
+    "NOT PROVEN, part of the MEDIUM. Admitting cases over the real route with access_grants only: none exists, because no item has a route that admits anyone. The J195 admitting case calls the service directly (backend/src/wiring/wave-l.publication-binding.spec.ts). THE BAR: no point holds for any of the nine items."
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "title": "Carried forward, owner-blocked: J083, J091, J135, J138, J192, J193, J194, J195 and J197 are not delivered",
+      "what": "No route, screen or price list. The stop is what the brief orders when no holder exists. It needs a named holder for platform catalogue review, an operator operation for saas.catalog.manage and approve with a source of plan terms, an approver family for video provider evidence, and a decision on GET /platform/audit-logs."
+    }
+  ],
+  "follow_ups": [
+    "LOW: the INV-VERIFY-024-CLASS marker on wave-l.criteria-map.repo-contract.test.ts:1 exempts every dynamic source read in that file from [44]. The walk at its top covers test files, not a production corpus. The file only checks map citations, so no behavioural proof is replaced today; do not add source-text assertions to it.",
+    "LOW, still open from the repaired verdict: the missing_bindings sentence on OWNER-GRANT-001 in docs/evidence/cloud-routes-wave-l-report.json, and wave-l.routes.spec.ts does not exercise the empty @Roles() on J083.",
+    "No spec calls GET /platform/audit-logs through the real RolesGuard.",
+    "The two *.repo-contract.test.ts files run only with -c jest.repo-contract.config.js; the default jest config finds no test in them."
+  ],
+  "runs": [
+    "wave-l.app-registration.spec.ts: Tests: 1 passed, 1 total",
+    "wave-l.publication-binding.spec.ts: Tests: 33 passed, 33 total",
+    "wave-l.routes.spec.ts: Tests: 6 passed, 6 total",
+    "wave-l.wiring.module.spec.ts: Tests: 1 passed, 1 total",
+    "catalogue-publication-source.spec.ts: Tests: 22 passed, 22 total",
+    "catalogue-publication.spec.ts: Tests: 38 passed, 38 total",
+    "provider-auth-audit-reader.helper.spec.ts: Tests: 9 passed, 9 total",
+    "wave-l.criteria-map.repo-contract.test.ts (repo-contract config): Tests: 3 passed, 3 total",
+    "wave-l.fragment.repo-contract.test.ts (repo-contract config): Tests: 2 passed, 2 total",
+    "common/fr-002-operator-content-denied.spec.ts: Tests: 185 passed, 185 total",
+    "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries: PASS: 8434 backend files, 1743 findMany calls, zero unbounded",
+    "god-files: PASS: 8306 source files scanned with four per-tree floors",
+    "[36]: 0 orphans (10 marketing, 7317 backend, 671 Flutter)",
+    "[43]: PASS, 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0)",
+    "[44]: PASS, both selftests and both scripts"
+  ],
+  "not_done": [
+    "No persistence test against a real PostgreSQL (no Docker); the in-memory specs do not prove SQL, constraints, RLS or locks.",
+    "The product code of the wave l line was checked for reachability and guard weakening, not re-reviewed line by line.",
+    "The red line of the new negative test against the old code was not replayed."
+  ]
+}

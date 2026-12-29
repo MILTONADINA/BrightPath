@@ -1,0 +1,86 @@
+{
+  "verdict": "FIX",
+  "head": "f7872209dba98dd600ba5cb07d0af2104f4d1de1",
+  "summary": "The work is four documentation files; no product code, route, screen or test changed, so nothing is admitted or widened and no money or tenant path moved. Stopping J077, J078 and J079 is right at this head. No criterion is built, and the reason written into three feature specs (the provisional grant table lists no such capability) is now stale.",
+  "findings": [
+    {
+      "file": "features/feature-89-tertiary-timetable.md",
+      "line": 300,
+      "clause": "OWNER-GRANT-001-PROVISIONAL addendum-timetable (89:172)",
+      "severity": "medium",
+      "command": "git show origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "line 836: | `timetable.view` | 89:172 ... | named grant, plus the module assignment or relationship check | NONE | - |",
+      "what": "Stale. The J079 note says the provisional table lists no timetable capability. That was true of the table when the builder committed (988302784f, 09:12 CST 12-23). Commit b82add8705 (11:53 CST) added timetable.view and six other timetable.* rows. Merged as written, the spec would tell the next builder that no row exists. The same claim is in the builder report (missing_bindings J079, owner_must_add, design_choices 'marks no capability for these reads as grantable'). Repair: restate the note with what still blocks: TIMETABLE_CAPABILITY_GRANTS_DENY_ALL (timetable.module.ts:71), a guard that decides on role rows (timetable-capability.guard.ts:66), BP-TIMETABLE-VIEW-001 deferred (FIRST_SCHOOL_PORTAL_V1.md:155)."
+    },
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 348,
+      "clause": "OWNER-GRANT-001-PROVISIONAL addendum-records (31:72)",
+      "severity": "medium",
+      "command": "git show origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "lines 860-861: record-boundaries.report-card.issue and .reissue, named grant, MFA REQUIRED",
+      "what": "Stale in the same way. The J077 note says the table lists no report card capability; it now lists issue and reissue. It still lists no record-boundaries.report-card.issue.read, so 'no report card read' (builder report) still holds, as do the empty RECORD_BOUNDARY_GRANTS (record-boundaries.capabilities.ts:72-74)."
+    },
+    {
+      "file": "features/feature-90-transcript-gpa.md",
+      "line": 377,
+      "clause": "OWNER-GRANT-001-PROVISIONAL addendum-records (90:88, 90:247, 90:299)",
+      "severity": "medium",
+      "command": "git show origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "line 864: | `transcript.request.read` | 90:299 ... | named grant | NONE | - |",
+      "what": "Stale. The J078 note says no transcript read capability has a holder in the table, and the builder report says no provisional grant row holds a transcript read. The table now lists transcript.issue, transcript.prepare and transcript.request.read as named grants. transcript.request.read reads requests, not transcript data, so the note should say that exactly."
+    },
+    {
+      "file": "docs/evidence/cloud-screens-reports-report.json",
+      "line": 0,
+      "clause": "builder report accuracy (why_published_routes_do_not_serve)",
+      "severity": "low",
+      "command": "grep -n -A6 'attendanceDailyReportProjection: ReportProjectionDefinition' backend/src/record-boundaries/attendance-projections/attendance-daily-report.projection.ts",
+      "last_line": "requiredAuthority: null,",
+      "what": "'resourceAuthorities: [], so learner rows are never returned' is imprecise. A definition with requiredAuthority null still returns rows; the one registered projection (attendance-daily) returns register rows with no learner identity. The conclusion (it does not serve these three reads) holds."
+    },
+    {
+      "file": "apps/portal/src/components/reports/BulkReportGenerator.tsx",
+      "line": 57,
+      "clause": "b86 RULES product rules: a function the release does not offer says so",
+      "severity": "low",
+      "command": "grep -rn report-card-data apps/portal/src/lib/pdf/pdf-generator/academic.ts",
+      "last_line": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:37:  }>(`/reports/report-card-data/${studentId}/${termId}`);",
+      "what": "Pre-existing, not introduced by this diff, and disclosed by the builder: the Bulk tab still offers report card generation that calls an unpublished path."
+    }
+  ],
+  "criteria": [
+    {
+      "item": "J077 report card data",
+      "built": false,
+      "points_that_hold": [],
+      "six_point_bar": "1 no test; 2 no binding admits a stored holder; 3 to 6 nothing built (no new route, screen, entry or record chain).",
+      "stop_judgement": "Correct at this head: route not published, report card grant lists empty."
+    },
+    {
+      "item": "J078 transcript data",
+      "built": false,
+      "points_that_hold": [],
+      "six_point_bar": "1 no test; 2 existing transcript reads sit behind RolesGuard, which decides on role rows; 3 to 6 nothing built.",
+      "stop_judgement": "Correct at this head: route not published, no transcript data read capability."
+    },
+    {
+      "item": "J079 timetable data",
+      "built": false,
+      "points_that_hold": [],
+      "six_point_bar": "1 no test; 2 binding is TIMETABLE_CAPABILITY_GRANTS_DENY_ALL; 3 to 6 nothing built.",
+      "stop_judgement": "Correct at this head: route not published, binding refuses everyone."
+    }
+  ],
+  "notes": [
+    "No spec test exists for this work, so none was run. No TypeScript changed, so no type check was run.",
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8282 source files scanned with four per-tree floors",
+    "origin/dev is now fe0c5f2ae0 and includes product code. The brief pins the feature head, which matched, so the pinned head was judged.",
+    "For the repair round, read only and not judged: origin/dev publishes /api/v1/access/schools/{organizationId}/capabilities, but its code catalogue (backend/src/auth/role-grants/school-capability.catalogue.ts) has no timetable, record-boundaries or transcript id, so those table rows cannot yet be issued there."
+  ],
+  "not_done": [
+    "The builder's claim that features/check_specs.py prints the same output before and after was not re-run (not a spec test).",
+    "The builder's mapping of J077-J079 to the three unpublished 'data' reads could not be confirmed: a search of this checkout found no roadmap entry for those ids. The builder raised this itself."
+  ]
+}

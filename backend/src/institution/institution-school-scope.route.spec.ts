@@ -7,6 +7,7 @@
  */
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import request = require('supertest');
 import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -22,6 +23,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InstitutionJssPathwayController } from './institution-jss-pathway.controller';
 import { InstitutionPrePrimaryController } from './institution-pre-primary.controller';
 import { InstitutionPrimaryHomeworkController } from './institution-primary-homework.controller';
+import { InstitutionSecondaryCourseRegController } from './institution-secondary-course-reg.controller';
 import { InstitutionSecondaryController } from './institution-secondary.controller';
 import { InstitutionStatsController } from './institution-stats.controller';
 import { PortalCompatController } from './portal-compat.controller';
@@ -32,6 +34,7 @@ import { PortalCompatService } from './services/portal-compat.service';
 import { PrePrimaryMilestonesService } from './services/pre-primary-milestones.service';
 import { PrePrimaryService } from './services/pre-primary.service';
 import { SecondaryPrefectService } from './services/secondary-prefect.service';
+import { SecondarySubjectCombinationService } from './services/secondary-subject-combination.service';
 import { SecondaryService } from './services/secondary.service';
 
 const TENANT = '00000000-0000-4000-8000-00000000000a';
@@ -58,6 +61,8 @@ const ALL_LEVELS: ActiveReleaseProfile = {
 type Who = { role: string; school: string | null };
 const staffOfA: Who = { role: 'principal', school: A };
 const tenantWide: Who = { role: 'principal', school: null };
+// Course registration admits ADMIN, TEACHER and STUDENT only.
+const adminOfA: Who = { role: 'admin', school: A };
 
 const student = (id: string, school: string, tenant = TENANT): Row => ({
   id,
@@ -88,6 +93,34 @@ function store(rows: Row[]) {
     upsert: written,
     updateMany: jest.fn(() => Promise.resolve({ count: 1 })),
   };
+}
+
+/**
+ * The stored double accepts any filter; the real client refuses a key the
+ * model does not declare, so a read or count that sends one fails here too.
+ */
+function refuseUnknownFilters(name: string, stored: ReturnType<typeof store>) {
+  const model = Prisma.dmmf.datamodel.models.find((m) => m.name === name);
+  if (!model) throw new Error(`No model ${name}`);
+  const known = new Set([
+    'AND',
+    'OR',
+    'NOT',
+    ...model.fields.map((field) => field.name),
+  ]);
+  for (const method of ['count', 'findMany', 'findFirst'] as const) {
+    const real = stored[method] as (query: { where?: Row }) => unknown;
+    Object.assign(stored, {
+      [method]: (query: { where?: Row } = {}) => {
+        const unknown = Object.keys(query.where ?? {}).find(
+          (key) => !known.has(key),
+        );
+        return unknown
+          ? Promise.reject(new Error(`${name} has no filter ${unknown}`))
+          : real(query);
+      },
+    });
+  }
 }
 
 function world(who: Who) {
@@ -153,11 +186,17 @@ function world(who: Who) {
     daily_activity_reports: store([]),
     child_milestone_progress: store([]),
     reading_levels: store([]),
-    academic_years: store([{ id: OTHER_ID, tenant_id: TENANT }]),
+    academic_years: store([
+      { id: OTHER_ID, tenant_id: TENANT, is_current: true },
+    ]),
+    student_subject_combinations: store([]),
     staff: store([{ id: OTHER_ID, tenant_id: TENANT, user_id: PERSON }]),
     prefect_board: store([]),
     university_applications: store([]),
   };
+  for (const [name, stored] of Object.entries(tables)) {
+    refuseUnknownFilters(name, stored);
+  }
   const db = {
     ...reads,
     ...tables,
@@ -189,6 +228,7 @@ async function appFor(db: object) {
       InstitutionPrePrimaryController,
       InstitutionPrimaryHomeworkController,
       InstitutionSecondaryController,
+      InstitutionSecondaryCourseRegController,
       InstitutionStatsController,
       PortalCompatController,
     ],
@@ -201,6 +241,7 @@ async function appFor(db: object) {
       PrePrimaryMilestonesService,
       SecondaryService,
       SecondaryPrefectService,
+      SecondarySubjectCombinationService,
       { provide: PrismaService, useValue: db },
       { provide: ACTIVE_RELEASE_PROFILE, useValue: ALL_LEVELS },
     ],
@@ -364,6 +405,25 @@ describe('a sibling learner pathway', () => {
       `/institution/junior-secondary/students/${id}/pathway`,
     );
     expect(answer.status).toBe(status);
+  });
+});
+
+describe('a course registration', () => {
+  const path = '/institution/secondary/course-registrations';
+  const register = (combination_id: string) =>
+    send(adminOfA, 'post', path, { student_id: OWN, combination_id });
+
+  it("takes the learner's own school's combination", async () => {
+    const { answer, tables } = await register('mine');
+    expect(answer.status).toBe(201);
+    expect(tables.student_subject_combinations.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a sibling school's combination as a missing one, writing nothing", async () => {
+    const sibling = await register('theirs');
+    const missing = await register(MISSING);
+    expect([sibling.answer.status, sibling.writes]).toEqual([404, 0]);
+    expect(sibling.answer.body).toEqual(missing.answer.body);
   });
 });
 

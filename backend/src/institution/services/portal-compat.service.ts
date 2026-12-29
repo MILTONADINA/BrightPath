@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
+import {
+  resolveTenantLocalDate,
+  startOfTenantLocalDay,
+} from '../../common/tenant-timezone.util';
 import { createReadingAssessmentOnce } from './portal-reading-assessment-create.helper';
 import {
   PortalDailyReportDto,
@@ -119,7 +122,7 @@ export class PortalCompatService {
     // observed_date is @db.Date — a full `new Date()` instant truncates to the
     // UTC calendar date, off-by-one near tenant-local midnight. Store the
     // tenant-local calendar date instead.
-    const observedDate = await resolveTenantLocalDate(this.prisma, tenantId);
+    const observedDate = await startOfTenantLocalDay(this.prisma, tenantId);
     return this.prisma.child_milestone_progress.upsert({
       where: {
         student_id_milestone_id: {

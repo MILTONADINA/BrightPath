@@ -2,6 +2,7 @@
  * Subject combinations inside the caller's school (BM-148). A combination with
  * no school is a tenant-wide definition and stays visible to every school.
  */
+import { NotFoundException } from '@nestjs/common';
 import { organizationRecordScopeWhere } from '../../common/organization-scope.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { CreateSubjectCombinationDto } from '../dto/institution.dto';
@@ -40,6 +41,38 @@ export async function listSubjectCombinations(
     ...row,
     student_count: _count.student_subject_combinations,
   }));
+}
+
+/**
+ * A learner is registered only for a combination of their own school, or one
+ * with no school. Any other answers 404, as a missing one does.
+ */
+export async function assertCombinationOpenToLearner(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  combinationId: string,
+): Promise<void> {
+  const learner = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId },
+    select: { organization_id: true },
+  });
+  const combination =
+    learner &&
+    (await prisma.subject_combinations.findFirst({
+      where: {
+        id: combinationId,
+        tenant_id: tenantId,
+        ...organizationRecordScopeWhere({
+          tenantWide: false,
+          organizationIds: [learner.organization_id],
+        }),
+      },
+      select: { id: true },
+    }));
+  if (!combination) {
+    throw new NotFoundException('Subject combination not found');
+  }
 }
 
 export async function createCombination(

@@ -96,18 +96,37 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
     schools: table([], []),
     // The only label row there is: it must grant nothing.
     user_roles: table(
-      [{ user_id: OTHER, tenant_id: TENANT, role: 'teacher', organization_id: SCHOOL }],
+      [
+        {
+          user_id: OTHER,
+          tenant_id: TENANT,
+          role: 'teacher',
+          organization_id: SCHOOL,
+        },
+      ],
       [],
     ),
     staff: table(
       [
         { id: STAFF, tenant_id: TENANT, user_id: TEACHER, deleted_at: null },
-        { id: OTHER_STAFF, tenant_id: TENANT, user_id: OTHER, deleted_at: null },
+        {
+          id: OTHER_STAFF,
+          tenant_id: TENANT,
+          user_id: OTHER,
+          deleted_at: null,
+        },
       ],
       [],
     ),
     class_sections: table(
-      [{ id: 'section-1', tenant_id: TENANT, class_id: SECTION, class_teacher_id: STAFF }],
+      [
+        {
+          id: 'section-1',
+          tenant_id: TENANT,
+          class_id: SECTION,
+          class_teacher_id: STAFF,
+        },
+      ],
       [],
     ),
     class_subjects: {
@@ -165,7 +184,12 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
         timezone: 'Africa/Nairobi',
         settings: {},
       })),
-      findFirst: jest.fn(async () => ({ id: TENANT, is_active: true, timezone: 'Africa/Nairobi', settings: {} })),
+      findFirst: jest.fn(async () => ({
+        id: TENANT,
+        is_active: true,
+        timezone: 'Africa/Nairobi',
+        settings: {},
+      })),
     },
     tenant_security_settings: {
       findUnique: jest.fn(async () => ({ require_mfa: false })),
@@ -259,7 +283,9 @@ beforeAll(() => {
   delete process.env.SUPABASE_JWT_SECRET;
   jest
     .spyOn(globalThis, 'fetch')
-    .mockImplementation(async () => new Response(JSON.stringify({ keys: [jwk] })));
+    .mockImplementation(
+      async () => new Response(JSON.stringify({ keys: [jwk] })),
+    );
 });
 afterAll(() => {
   process.env = { ...saved };
@@ -268,8 +294,12 @@ afterAll(() => {
 
 describe('FR-039 markable classes follow the stored grant', () => {
   it('declares the guard and capability of the commit route, and no role list', () => {
-    const handler = AttendanceMarkableClassesController.prototype.findMarkableClasses;
-    const guards = Reflect.getMetadata('__guards__', AttendanceMarkableClassesController) as unknown[];
+    const handler =
+      AttendanceMarkableClassesController.prototype.findMarkableClasses;
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      AttendanceMarkableClassesController,
+    ) as unknown[];
     expect(guards.map((guard) => (guard as { name: string }).name)).toEqual([
       'SupabaseGuard',
       'SchoolCapabilityGuard',
@@ -286,7 +316,9 @@ describe('FR-039 markable classes follow the stored grant', () => {
     expect(response.status).toBe(200);
     expect(ids(response)).toEqual([HOMEROOM, SECTION, SUBJECT]);
     // The admitted holder has no role label row at all.
-    expect(data.user_roles.rows.filter((row) => row.user_id === TEACHER)).toEqual([]);
+    expect(
+      data.user_roles.rows.filter((row) => row.user_id === TEACHER),
+    ).toEqual([]);
   });
 
   it('BP-ATTENDANCE-COMMIT-001 FR-039: pages by keyset, states the mode, and never offsets', async () => {
@@ -323,20 +355,28 @@ describe('FR-039 markable classes follow the stored grant', () => {
     ['inside the scope', SECTION],
     ['outside the scope', SIBLING_CLASS],
     ['of no class', '50000000-0000-4000-8000-000000000999'],
-  ])('BP-ATTENDANCE-COMMIT-001 FR-039: refuses a bare cursor %s alike, before any class is read', async (_name, cursor) => {
-    const data = world();
-    const response = await ask(data, { cursor });
-    expect(response.status).toBe(400);
-    expect(response.body.code).toBe(ErrorCode.PAGE_CURSOR_INVALID);
-    expect(data.classes.findMany).not.toHaveBeenCalled();
-  });
+  ])(
+    'BP-ATTENDANCE-COMMIT-001 FR-039: refuses a bare cursor %s alike, before any class is read',
+    async (_name, cursor) => {
+      const data = world();
+      const response = await ask(data, { cursor });
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe(ErrorCode.PAGE_CURSOR_INVALID);
+      expect(data.classes.findMany).not.toHaveBeenCalled();
+    },
+  );
 
   it('BP-ATTENDANCE-COMMIT-001 FR-039: refuses a cursor minted for another person or another school scope', async () => {
     const cursor = (await ask(world(), { limit: 2 })).body.data.meta.nextCursor;
-    const colleague = world([grant(), grant({ id: 'grant-2', principal_id: OTHER })]);
+    const colleague = world([
+      grant(),
+      grant({ id: 'grant-2', principal_id: OTHER }),
+    ]);
     const theirs = await ask(colleague, { cursor }, { sub: OTHER });
     expect(theirs.body.code).toBe(ErrorCode.PAGE_CURSOR_INVALID);
-    const elsewhere = await ask(world([grant({ organization_id: SIBLING })]), { cursor });
+    const elsewhere = await ask(world([grant({ organization_id: SIBLING })]), {
+      cursor,
+    });
     expect(elsewhere.body.code).toBe(ErrorCode.PAGE_CURSOR_INVALID);
   });
 
@@ -347,7 +387,11 @@ describe('FR-039 markable classes follow the stored grant', () => {
 
   it("lists nothing of another teacher's, and nothing for a teacher with no assignment", async () => {
     const stranger = '30000000-0000-4000-8000-000000000009';
-    const none = await ask(world([grant({ principal_id: stranger })]), {}, { sub: stranger });
+    const none = await ask(
+      world([grant({ principal_id: stranger })]),
+      {},
+      { sub: stranger },
+    );
     expect(none.status).toBe(200);
     expect(ids(none)).toEqual([]);
     expect(ids(await ask(world()))).not.toContain(OTHERS);
@@ -368,7 +412,11 @@ describe('FR-039 markable classes follow the stored grant', () => {
 
   it('BP-ATTENDANCE-COMMIT-001 FR-039: refuses an impersonated session', async () => {
     const data = world();
-    const session = { sub: TEACHER, tenant_id: TENANT, impersonationSessionId: 'imp-1' };
+    const session = {
+      sub: TEACHER,
+      tenant_id: TENANT,
+      impersonationSessionId: 'imp-1',
+    };
     expect((await ask(data, {}, { session })).status).toBe(403);
     expect(data.classes.findMany).not.toHaveBeenCalled();
   });

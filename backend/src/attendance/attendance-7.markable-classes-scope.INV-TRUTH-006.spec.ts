@@ -51,10 +51,7 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
     const { prisma, service } = build([]);
     await service.findPage('teacher-a', 'tenant-a', at(), 100);
     expect(prisma.classes.findMany.mock.calls[0][0].where).toMatchObject({
-      OR: [
-        { organization_id: { in: [] } },
-        { organization_id: { in: [] } },
-      ],
+      OR: [{ organization_id: { in: [] } }, { organization_id: { in: [] } }],
     });
   });
 

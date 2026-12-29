@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-025 to FR-028 over HTTP. Only credential verification, the
+ * Feature 77 FR-026 to FR-029 over HTTP. Only credential verification, the
  * database and the audit writer are doubled; the pipes, guards, controller,
  * family admission and response projection are the shipped ones.
  */
@@ -80,7 +80,7 @@ describe('feature 77 research catalogue over HTTP', () => {
     await app?.close();
   });
 
-  it('the shipped module answers the release refusal: no profile admits BP-TERTIARY', async () => {
+  async function shippedModuleAnswers() {
     const module = await Test.createTestingModule({
       imports: [ResearchCatalogueModule],
     })
@@ -91,16 +91,35 @@ describe('feature 77 research catalogue over HTTP', () => {
       .compile();
     app = module.createNestApplication();
     await app.init();
-    for (const res of [
+    return [
       await http().get(BASE),
       await http().post(BASE).send(BODY),
       await http()
         .post(`${BASE}/${intent(5)}/revoke`)
-        .send({}),
-    ]) {
-      expect(res.status).toBe(404);
-      expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        .send({ intent_id: intent(6), reason: 'withdrawn' }),
+    ];
+  }
+
+  it('the shipped module answers the release refusal in a restricted runtime: no profile admits BP-TERTIARY', async () => {
+    const vercel = process.env.VERCEL;
+    process.env.VERCEL = '1';
+    try {
+      for (const res of await shippedModuleAnswers()) {
+        expect(res.status).toBe(404);
+        expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
+      }
+    } finally {
+      if (vercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = vercel;
     }
+  });
+
+  it('outside a restricted runtime the shipped module still refuses everyone: no approver is bound', async () => {
+    for (const res of await shippedModuleAnswers()) {
+      expect(res.status).toBe(403);
+    }
+    expect(db.activations).toEqual([]);
+    expect(db.revocations).toEqual([]);
   });
 
   it('with the unbound approver every route is 403 and nothing is written', async () => {

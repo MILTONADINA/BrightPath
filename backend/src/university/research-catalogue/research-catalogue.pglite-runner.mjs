@@ -1,4 +1,4 @@
-// Feature 77 FR-025 to FR-027 at the database, on the whole committed migration
+// Feature 77 FR-026 to FR-028 at the database, on the whole committed migration
 // chain replayed into in-process PGlite. The chain is replayed up to the file
 // before the lifecycle migration, one row is written in the old shape, then the
 // lifecycle migration and every later one are applied, so existing data is the

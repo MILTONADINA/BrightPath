@@ -102,7 +102,7 @@ describe('FR-017 exit keeps payslip access and reports each work item separately
   it('an interrupted grants item fails alone; sessions wait for it and the rest keep their own states', async () => {
     const store = new MemoryGrantStore([grant({ principal_id: TEACHER })]);
     jest
-      .spyOn(store, 'findLiveGrants')
+      .spyOn(store, 'listGrants')
       .mockRejectedValueOnce(new Error('interrupted'));
     const prisma = exitPrisma(store);
     const fence = fenceFor(prisma);

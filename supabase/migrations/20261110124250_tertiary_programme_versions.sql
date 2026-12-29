@@ -10,7 +10,8 @@
 -- Restore path: additive. Every object in this file is new and nothing that existed before it is
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table tertiary_programme_versions.
---   No later migration mentions these objects.
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261223225400_programme_version_programme_record).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -7,7 +7,7 @@ const FAMILIES = Object.keys(RESEARCH_FAMILY_CANDIDATES);
 /** Non-blank, with no leading or trailing space, so one version has one spelling. */
 const TRIMMED = /^\S(.*\S)?$/s;
 
-/** Body of POST .../activations (FR-026). No start time: the database clock. */
+/** Body of POST .../activations (FR-027). No start time: the database clock. */
 export class ResearchCatalogueActivateDto {
   @ApiProperty({ enum: FAMILIES })
   @IsIn(FAMILIES)
@@ -30,7 +30,7 @@ export class ResearchCatalogueActivateDto {
   intent_id!: string;
 }
 
-/** Body of POST .../activations/:activationId/revoke (FR-027). */
+/** Body of POST .../activations/:activationId/revoke (FR-028). */
 export class ResearchCatalogueRevokeDto {
   @ApiProperty({ maxLength: 500 })
   @IsString()
@@ -43,7 +43,7 @@ export class ResearchCatalogueRevokeDto {
   intent_id!: string;
 }
 
-/** Query of GET .../activations (FR-028). */
+/** Query of GET .../activations (FR-029). */
 export class ResearchCatalogueListQueryDto extends UniversityPageQueryDto {}
 
 /** One activation and, once appended, its revocation. */

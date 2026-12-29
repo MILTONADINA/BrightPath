@@ -14,6 +14,7 @@ import {
   dataGrantRow,
   fakeResearchPrisma,
   issueCapability,
+  matches,
   projectRow,
   type FakeResearchPrisma,
 } from './research-grant-fake-prisma.spec-helper';
@@ -153,6 +154,29 @@ describe('FR-024 research data grant routes (issue, revoke, participant-data che
         service.createGrant(ISSUER_CTX, PROJECT, {
           ...issue(),
           holder_user_id: ISSUER,
+        }),
+      );
+      expect(code(error)).toBe(ErrorCode.RESEARCH_CONFLICT_OF_INTEREST);
+      expect(db.research_data_grants.rows).toHaveLength(0);
+      expect(audits('research.grant.denied')).toHaveLength(1);
+    });
+
+    it("an issuer's own id in capitals is the same self-grant: refused and audited, nothing stored", async () => {
+      // The real user_id columns are uuid: they match an id in any letter case.
+      db.user_roles.findFirst.mockImplementation(({ where } = {}) =>
+        Promise.resolve(
+          db.user_roles.rows.find((row) =>
+            matches(row, {
+              ...where,
+              user_id: String(where?.user_id).toLowerCase(),
+            }),
+          ) ?? null,
+        ),
+      );
+      const error = await refused(
+        service.createGrant(ISSUER_CTX, PROJECT, {
+          ...issue(),
+          holder_user_id: ISSUER.toUpperCase(),
         }),
       );
       expect(code(error)).toBe(ErrorCode.RESEARCH_CONFLICT_OF_INTEREST);

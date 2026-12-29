@@ -125,7 +125,9 @@ assert.ok(
 // typed 151 -> 158; probes and generic sync unchanged.
 const NON_CATALOGUED_BINDINGS = 2751;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 158;
+// Re-measured at the J022 join: 158 -> 174 (13 from routes already on dev whose
+// pin was not moved here, 3 research catalogue routes). None admitted.
+const TYPED_CATALOGUE_BINDINGS = 174;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

@@ -34,6 +34,10 @@ interface FindingRow {
 }
 
 const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
+const PROGRAMME_PROOF =
+  'src/institution-rules/academic-programme.wiring.spec.ts';
+const PARTICIPATION_PROOF =
+  'src/analytics/participation-definition.wiring.spec.ts';
 const REVERSAL_PROOF =
   'src/finance-collection/ledger/ledger-reversal.fr-028.spec.ts';
 const REVERSAL_BRANCHES =
@@ -66,6 +70,9 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
+const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const CAPABILITY_PROOF =
+  'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
 /**
  * Feature 89's author/publisher restriction is policy-dependent, not approved:
@@ -146,6 +153,24 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Wiring wave a2: the drafter or placer never approves their own record.
+  { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
+  { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
+  {
+    id: 'analytics.participation_definition.draft',
+    proofs: [PARTICIPATION_PROOF],
+  },
+  {
+    id: 'analytics.participation_definition.publish',
+    proofs: [PARTICIPATION_PROOF],
+  },
+  // Feature 30 FR-021: nobody names, or withdraws, their own nomination
+  // (APPROVER_SELF_NAMING in the proof, for both).
+  { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
+  { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
+  { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
+  { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -266,6 +291,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'identity.invitation.reissue',
   'identity.recovery_link.issue',
   'access.role_grant.revoke',
+  // The school's own list of its named approvers; a read, no second actor.
+  'access.named_approver.read',
   'academic.calendar.draft',
   'academic.year.create',
   'academic.calendar.publish',
@@ -322,10 +349,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.current_read',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
+  // Wiring wave a2: read-only lists, no second actor.
+  'university.programme.draft_list',
+  'university.programme.list',
+  'analytics.participation_definition.draft_list',
+  'analytics.participation_definition.version_list',
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Feature 77 FR-026 to FR-029: one school-named approver, no second actor.
+  'university.research_catalogue.activation_list',
+  'university.research_catalogue.activate',
+  'university.research_catalogue.revoke',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

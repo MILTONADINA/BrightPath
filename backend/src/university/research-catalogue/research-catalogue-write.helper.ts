@@ -48,7 +48,7 @@ async function change<T>(
   }
 }
 
-/** FR-026: one live activation per family and school; versions never reused. */
+/** FR-027: one live activation per family and school; versions never reused. */
 export function activateFamily(
   deps: Deps,
   scope: CatalogueScope,
@@ -113,7 +113,7 @@ export function activateFamily(
   });
 }
 
-/** FR-027: appends the revocation; the activation row is never written. */
+/** FR-028: appends the revocation; the activation row is never written. */
 export function revokeActivation(
   deps: Deps,
   scope: CatalogueScope,

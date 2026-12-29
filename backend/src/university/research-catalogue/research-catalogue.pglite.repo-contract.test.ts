@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-025 to FR-027: the database side of the research family
+ * Feature 77 FR-026 to FR-028: the database side of the research family
  * activation lifecycle, on the replayed migration chain (PGlite runner).
  */
 import { execFileSync } from 'node:child_process';

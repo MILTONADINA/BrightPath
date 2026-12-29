@@ -32,7 +32,7 @@ const scopeOf = (
 });
 
 /**
- * Feature 77 FR-025 to FR-028 - the school's research family catalogue. The
+ * Feature 77 FR-026 to FR-029 - the school's research family catalogue. The
  * school-named approver is the only authority; no role is read.
  */
 @Injectable()

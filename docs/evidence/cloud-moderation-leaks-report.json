@@ -1,0 +1,156 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_note": "The two findings are repaired and tested, and every reader the sweep found that could be repaired in the lane is repaired. PARTIAL because restricted text still reaches its recipient through one reader: the stored push preview, read back through the notification routes. The text is written inside the lane but can only be withheld on read in the notification module, outside it. Making the preview generic in the lane would change notifications for every unrestricted message, which the brief forbids. The rules allow out-of-lane product code as its own commit, but this brief says to name such leaks and the request said to keep its lane, so it is named (join_steps) and not edited.",
+  "base": "5e4c37e8127165ac0093d06c53676dcf546e93a7",
+  "branch": "feature/cloud-moderation-leaks-20261222",
+  "spec_map": [
+    {
+      "criterion": "The other participant parent-teacher list returns no text and no file id for a restricted message (the author and a moderating participant neither); an undecidable lookup withholds",
+      "clause": "FR-006 (BP-COMMS-MESSAGE-LIFECYCLE-001): \"editing, retracting and moderating a message containing hostile rich content MUST keep versioned sanitized content and lawful retained evidence while unauthorized viewers see only the permitted projection.\" Applied to these readers by the new section \"FR-006 every reader of a restricted message 2026-12-23\" in features/feature-09-communication-moderation.md.",
+      "test": "backend/src/messages/restricted-message-readers.spec.ts :: \"restricted message: parent-teacher list\"",
+      "red": "pnpm --filter backend exec jest src/messages/restricted-message-readers.spec.ts (before any product change): \"Tests: 17 failed, 7 passed, 24 total\"; Expected substring: not \"restricted text\"",
+      "green": "same command: \"Tests: 24 passed, 24 total\"; with 3 later unit tests of the replay view: \"Tests: 27 passed, 27 total\"",
+      "code": "backend/src/messages/conversations-parent-teacher.service.ts:83; backend/src/messages/message-restricted-view.helper.ts (lastMessagePreviews)"
+    },
+    {
+      "criterion": "A resend with the same Idempotency-Key (and a retried edit) returns no text and no file id, and nothing is sent or edited twice; a failed lookup returns an error, never the stored body",
+      "clause": "FR-006 (BP-COMMS-MESSAGE-LIFECYCLE-001): \"editing, retracting and moderating a message containing hostile rich content MUST keep versioned sanitized content and lawful retained evidence while unauthorized viewers see only the permitted projection.\" Applied to these readers by the new section \"FR-006 every reader of a restricted message 2026-12-23\" in features/feature-09-communication-moderation.md. INV-CONC-002: the stored row, replay identity and single effect are unchanged.",
+      "test": "backend/src/messages/restricted-message-readers.spec.ts :: \"restricted message: cached and replayed answers\" (real IdempotencyInterceptor and ResponseInterceptor; create/edit call counts asserted)",
+      "red": "pnpm --filter backend exec jest src/messages/restricted-message-readers.spec.ts (before any product change): \"Tests: 17 failed, 7 passed, 24 total\"; Expected substring: not \"restricted text\"; lookup-failure cases Expected: 500, got 201",
+      "green": "same command: \"Tests: 24 passed, 24 total\"; with 3 later unit tests of the replay view: \"Tests: 27 passed, 27 total\"",
+      "code": "backend/src/common/interceptors/idempotency.interceptor.ts:235 and :309; backend/src/messages/message-replay-view.helper.ts; backend/src/messages/messages.controller.ts:73; backend/src/messages/conversations-crud.controller.ts:55 and :117; backend/src/messages/message-versions/message-versions.controller.ts:85"
+    },
+    {
+      "criterion": "The author, and a moderator holding the capability, see exactly what the spec allows",
+      "clause": "FR-006 says \"unauthorized viewers see only the permitted projection\" and names nothing for the author or the moderator on a restriction, so the normal read path was kept: history and detail already give every reader, the author included, the withheld view. A moderator reads evidence under FR-004 (BP-COMMS-EVIDENCE-PRESERVE-001): \"preserve minimum immutable message and file evidence under a separately authorized safeguarding or dispute purpose; ... unauthorized moderators or referrers MUST NOT read it\". That evidence read (backend/src/communication/evidence-hold.service.ts:52) is not touched by this branch.",
+      "test": "backend/src/messages/restricted-message-readers.spec.ts :: \"gives the author no text and no file id\", \"gives a participant who moderates no text and no file id\", \"gives the sender no version content while restricted\"",
+      "red": "pnpm --filter backend exec jest src/messages/restricted-message-readers.spec.ts (before any product change): \"Tests: 17 failed, 7 passed, 24 total\"; these cases are among the 17 (the raw row reached the author and the moderating participant)",
+      "green": "same command: \"Tests: 24 passed, 24 total\"; with 3 later unit tests of the replay view: \"Tests: 27 passed, 27 total\"",
+      "code": "backend/src/messages/message-restricted-view.helper.ts. Not tested here: the FR-004 evidence read itself, which is unchanged code outside the lane."
+    },
+    {
+      "criterion": "An unrestricted message is unchanged, and lifting a restriction restores the ordinary view",
+      "clause": "New section: \"Lifting the restriction restores the ordinary view.\"",
+      "test": "backend/src/messages/restricted-message-readers.spec.ts :: the unrestricted, lifted and restored cases",
+      "red": "These are guards and passed on the base. Mutation proof on head (every message forced to be withheld, then reversed by hand): \"Tests: 8 failed, 19 passed, 27 total\"; the 8 are exactly the unrestricted, lifted and restored cases",
+      "green": "same command: \"Tests: 24 passed, 24 total\"; with 3 later unit tests of the replay view: \"Tests: 27 passed, 27 total\"",
+      "code": "backend/src/messages/message-restricted-view.helper.ts; backend/src/messages/message-replay-view.helper.ts"
+    }
+  ],
+  "sweep": {
+    "fixed": [
+      "backend/src/messages/conversations-parent-teacher.service.ts:83 - parent-teacher last_message was the raw row (finding 1, HIGH)",
+      "backend/src/common/interceptors/idempotency.interceptor.ts:235 - same-key replay of POST /messages, POST /conversations/:id/messages, PATCH /conversations/messages/:messageId and POST /messages/:messageId/versions (finding 2, MEDIUM, and the retried edits)",
+      "backend/src/messages/messages-send.service.ts:67 and :153 - clientMessageId replay returned the stored row, with a new key or none",
+      "backend/src/messages/conversations-crud.service.ts:181 - legacy edit response of an already restricted message returned the body and a signed attachment URL",
+      "backend/src/messages/message-versions/message-versions.service.ts:78 - versioned edit result, including its intent replay",
+      "backend/src/messages/message-versions/message-versions.service.ts:186 - participant version history (route currently disabled by admission)",
+      "backend/src/messages/conversation-message-versions.service.ts:73 - sender retained version history"
+    ],
+    "already_safe": [
+      "backend/src/messages/messages-conversations.service.ts:79 - conversation history uses the viewer projection",
+      "backend/src/messages/conversations-crud.service.ts:114 - legacy history uses the viewer projection",
+      "backend/src/messages/messages-read.service.ts:124 - conversation detail lastMessage uses the viewer projection",
+      "backend/src/messages/messages-conversation-list-page.helper.ts:184 - conversation list previews are projected",
+      "backend/src/messages/messages-read.service.ts:112 and messages-conversation-list-page.helper.ts:234 - unread readers return counts only",
+      "backend/src/messages/messages-mark-read.service.ts:37, conversation-message-guard.ts:17, conversation-message-history.helper.ts:27, message-versions/message-version-snapshot.helper.ts:27 - lookups or retained-history writes, no body returned to a reader",
+      "backend/src/events/event-feed-authorization.helper.ts:72 - access check; the event payload carries the conversation id only",
+      "backend/src/communication/outbox/comm-dispatch-context.helper.ts:50 - dispatch refuses a restricted message",
+      "backend/src/communication/moderation/comm-moderation-case-list.helper.ts:74, comm-moderation-case.helper.ts:46, comm-moderation-remedy-check.helper.ts:127 - moderation reads return digest, state and file status, no body",
+      "backend/src/communication/message-report.service.ts:65 - reads the body to compute the evidence digest; the response has no body",
+      "backend/src/communication/evidence-hold.service.ts:93 - placing a hold stores the body as evidence; the hold response has no body",
+      "backend/src/communication/evidence-hold.service.ts:52 - the separately authorized evidence read returns the held body by design (FR-004)",
+      "Create conversation and add participants routes return ids and counts, no message",
+      "Sync, offline, export, backup, integrations, notifications, search and supabase/functions have no reader of conversation_messages; the portal only names the table in generated types and permission or realtime mapping",
+      "backend/src/messages/messages-inbox-query.service.ts:83 - inbox search and the offline preload read the legacy messages table, which these restrictions do not govern"
+    ],
+    "leaks_named_not_fixed": [
+      "backend/src/messages/messages-send-suppression.helper.ts:59 writes the first 50 characters of the body as the notification text; backend/src/notifications/notification-delivery.service.ts:93 stores it; backend/src/notifications/notification-records.service.ts:30 and notifications-system.service.ts:102 read it back after a restriction"
+    ]
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/messages-sanitized-send.spec.ts",
+      "change": "no assertion changed; restriction and report tables added to two Prisma doubles"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "change": "no assertion changed; report table added to the Prisma double"
+    },
+    {
+      "file": "backend/src/messages/FR-028.BP-MESSAGE-DIRECT-001.spec.ts",
+      "change": "no assertion changed; restriction and report tables added to the Prisma double"
+    },
+    {
+      "file": "backend/src/messages/message-versions/message-versions.service.cov.spec.ts",
+      "change": "no assertion changed; restriction table added to the Prisma double"
+    },
+    {
+      "file": "backend/src/messages/conversation-message-history.spec.ts",
+      "change": "no assertion changed; restriction and report tables added to the Prisma double"
+    },
+    {
+      "file": "backend/src/messages/conversations-parent-teacher.service.spec.ts",
+      "change": "no assertion changed; restriction and report tables and their types added to the Prisma double"
+    }
+  ],
+  "design_choices": [
+    "A route declares its replay view with a decorator, so common/ does not import messages/. A route with no view replays as before.",
+    "The stored idempotency row is not rewritten; it is projected when read, so lifting a restriction restores the first answer.",
+    "A replay whose restriction lookup fails answers 500 and never the stored body.",
+    "The withheld view applies to the author as well, matching history and detail.",
+    "INV-MONEY-070 replayed: true marking is kept and runs after the view.",
+    "Field check of the withheld shapes: the replay view blanks the same three fields as the moderated branch of toMessageResponse (content, contentType, attachmentUrl); the list preview replaces content, message_type and attachments, the only body or file columns of conversation_messages (client_message_id is kept, as history keeps it); neither version shape has a file identity or URL (attachments_retained is a count only)."
+  ],
+  "owner_questions": [
+    "Should the author keep reading retained versions of their own restricted message? Default taken: no, withheld while the restriction is in force.",
+    "Should a new-message notification carry any message text? Default taken: unchanged, because removing it would change notifications for every unrestricted message."
+  ],
+  "owner_must_add": [],
+  "join_steps": [
+    "Unmerged commit 75605719 (feature/cloud-group-send-replay-fix) rewrites the two clientMessageId replay returns at messages-send.service.ts:67 and :153. If it merges, check that its replayedSendResponse projects a restricted row, keep this behaviour, and remove storedView if unused. The clientMessageId cases in restricted-message-readers.spec.ts will show whether it does.",
+    "Close the stored push preview in the notification module: add messageId to data at backend/src/messages/messages-send-suppression.helper.ts:70, and in the notification list reads replace the text of a type \"message\" row whose messageId is restricted. Rows written earlier carry conversationId only and need a generic text or a backfill decision."
+  ],
+  "not_done": [
+    "Stored push preview still shows the first 50 characters after a restriction (outside the lane; see sweep and join_steps). A push already delivered to a device cannot be recalled.",
+    "The cached response body is still at rest in idempotency_keys; only the answer is projected.",
+    "A retracted or deleted (not restricted) message can still come back on a cached or clientMessageId replay. Present before this branch and outside this brief.",
+    "An attachment URL issued before the restriction stays usable until it expires.",
+    "listParentTeacher applies no block or revoked-relationship filter to counterparts (noticed, FR-001, not changed).",
+    "Not run: integration and e2e suites (no database or Docker), the full backend suite and the other gate sections (not in the merge bar)."
+  ],
+  "lane": "All changed files are under backend/src/messages/**, backend/src/common/interceptors/idempotency.interceptor.ts, features/feature-09-communication-moderation.md and this report. No generated file, pin, baseline, script or migration changed. No MCP tool or connector was called.",
+  "gates_on_head": "green: [own tests and tests reaching changed files (findRelatedTests without integration: 73 suites, 1395 tests; src/messages, src/communication, src/common/interceptors, src/events, src/common/validation: 286 suites, 3281 tests; 0 failed), backend tsc, eslint on each changed file, [36], [43], [44], unbounded-queries, god-files]; run on the code of 8827f24c, which later commits do not change (they touch this report only)",
+  "gate_last_lines": {
+    "[36]": "PASS: 7170 backend suites, 0 orphans (portal 3388 files, 0 orphans; Flutter 627, 0 orphans)",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8567 files; PASS",
+    "[44]": "check-behavioural-proofs: PASS; check-cross-surface-source-proofs: PASS",
+    "unbounded-queries": "PASS: 8275 backend files, 1695 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors",
+    "tsc": "exit 0, no output",
+    "eslint": "exit 0, no findings"
+  },
+  "commits": [
+    {
+      "sha": "cf2c24231a5126b174a579aa599f53c8e110553e",
+      "subject": "docs(feature-09): state what every reader of a restricted message gets"
+    },
+    {
+      "sha": "fcae4f31a9383d966ac732e5a11743f8bd9377d4",
+      "subject": "test(messages): no reader gets a restricted message back (failing first)"
+    },
+    {
+      "sha": "5d4d2c77b7667b888ea6815240e9526939ad8762",
+      "subject": "fix(idempotency): let a route project the response it replays"
+    },
+    {
+      "sha": "0f5b7e201beef57c1cb7e3674616fdd5a2db945f",
+      "subject": "fix(messages): a restricted message is withheld from every reader"
+    },
+    {
+      "sha": "8827f24c6d191d8a543f8133156b0bda779e5750",
+      "subject": "test(messages): cover the replay view directly"
+    }
+  ],
+  "verdict_line": "PARTIAL; [36] green; [43] green; [44] green; own tests green (27/27, and 1395/1395 reaching changed files)"
+}

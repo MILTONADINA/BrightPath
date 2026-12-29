@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-025 to FR-028: the research family activation lifecycle, owned
+ * Feature 77 FR-026 to FR-029: the research family activation lifecycle, owned
  * by the school-named research catalogue approver.
  */
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
@@ -87,7 +87,7 @@ describe('feature 77 research catalogue lifecycle', () => {
     service = build({ decision });
   });
 
-  describe('FR-025 only the school-named approver', () => {
+  describe('FR-026 only the school-named approver', () => {
     const everyOperation = [
       () => service.list(ACTOR, SCHOOL, {}),
       () => service.activate(ACTOR, SCHOOL, activation(1)),
@@ -130,7 +130,7 @@ describe('feature 77 research catalogue lifecycle', () => {
     });
   });
 
-  describe('FR-026 explicit, single and replay-safe activation', () => {
+  describe('FR-027 explicit, single and replay-safe activation', () => {
     it('starts at the database clock and records the actor, reason and intent', async () => {
       const view = await activate(1);
       expect(view).toMatchObject({
@@ -203,7 +203,7 @@ describe('feature 77 research catalogue lifecycle', () => {
     });
   });
 
-  describe('FR-027 revocation by append', () => {
+  describe('FR-028 revocation by append', () => {
     it('appends a revocation, rewrites nothing, and the family reads inactive', async () => {
       const first = await activate(1);
       await expect(activeFamilies()).resolves.toEqual([FAMILY]);
@@ -273,7 +273,7 @@ describe('feature 77 research catalogue lifecycle', () => {
     });
   });
 
-  describe('FR-028 scoped, paged and audited history', () => {
+  describe('FR-029 scoped, paged and audited history', () => {
     it('lists only this tenant and school, newest first, one page at a time', async () => {
       const older = await activate(1);
       await revoke(older.id, 2);

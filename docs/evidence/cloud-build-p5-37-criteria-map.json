@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "item": "P5#37 row 09 FR-023",
+      "clause": "feature 09 FR-023 (effect-time gate meaning, spec line 436); FR-010 for the restriction scopes",
+      "criterion": "AC1",
+      "test": {
+        "file": "backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts",
+        "name": "BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 (six cases)"
+      },
+      "code": [
+        "backend/src/communication/outbox/comm-dispatch-effect-authority.helper.ts:38",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:101",
+        "backend/src/communication/outbox/comm-dispatch-context.helper.ts:87",
+        "backend/src/communication/outbox/comm-outbox-reserve.helper.ts:67",
+        "backend/src/communication/outbox/comm-outbox-recheck.helper.ts:187",
+        "backend/src/communication/sms/sms-budget.helper.ts:93",
+        "backend/src/communication/outbox/comm-outbox-transition.helper.ts:48"
+      ],
+      "missing": []
+    },
+    {
+      "item": "P5#37 uncredited communication rows",
+      "clause": "feature 09 FR-022, FR-024",
+      "criterion": "AC2",
+      "test": null,
+      "code": [],
+      "missing": [
+        "FR-022 uncredited: features/feature-09-communication-moderation.md:97 has no requirement id; the decision at :400 keeps none until one is registered.",
+        "FR-024 uncredited: features/feature-09-communication-moderation.md:99 has no requirement id; same decision at :400."
+      ]
+    }
+  ]
+}

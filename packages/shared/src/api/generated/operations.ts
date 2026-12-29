@@ -205,6 +205,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/grade-levels/{id}',
     tags: ['Academic'],
   },
+  AcademicProgrammeController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/programmes/drafts',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/programmes/drafts',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_list: {
+    method: 'GET',
+    path: '/api/v1/university/programmes',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/programmes/drafts/{draftId}/publish',
+    tags: ['Academic programmes'],
+  },
   AcademicProgramsCoursesController_createProgram: {
     method: 'POST',
     path: '/api/v1/academic/programs',
@@ -1864,6 +1884,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/applications',
     tags: ['Auth ceremonies'],
+  },
+  ApproverNominationsController_list: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_name: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers/{id}/withdrawals',
+    tags: ['Access - Named approvers'],
   },
   AssessmentsController_create: {
     method: 'POST',
@@ -10590,6 +10625,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/analytics/participation/contests/{contestId}/review',
     tags: ['Analytics'],
   },
+  ParticipationDefinitionController_draft: {
+    method: 'POST',
+    path: '/api/v1/analytics/participation/definition-drafts',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/analytics/participation/definition-drafts',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_listVersions: {
+    method: 'GET',
+    path: '/api/v1/analytics/participation/definition-versions',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_publish: {
+    method: 'POST',
+    path: '/api/v1/analytics/participation/definition-drafts/{draftId}/publication',
+    tags: ['Analytics'],
+  },
   ParticipationIndicatorContestsController_raise: {
     method: 'POST',
     path: '/api/v1/analytics/participation/indicators/{valueId}/contests',
@@ -12112,6 +12167,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
   },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
+  },
   ResearchProjectsController_create: {
     method: 'POST',
     path: '/api/v1/academic/research-projects',
@@ -12391,6 +12461,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/archive',
     tags: ['Organization'],
+  },
+  SchoolCapabilityGrantsController_grant: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/capabilities',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityGrantsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/{id}/withdrawals',
+    tags: ['Access - School capability grants'],
   },
   SchoolCreateController_create: {
     method: 'POST',

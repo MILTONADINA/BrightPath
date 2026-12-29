@@ -77,8 +77,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // held by finance_preparer and finance_approver.
   '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
   // ReportProjectionView calls only GET /reports/:projection (feature 37,
-  // BP-REPORT-VIEW-001, school_administrator). The backend route is role-label
-  // gated and grants no report.view.* capability yet, so it answers 404.
+  // BP-REPORT-VIEW-001, school_administrator), @SchoolCapability on
+  // report-projection.controller.ts. The named page comes first so a
+  // report-only principal lands on a page that exists (feature 01 FR-020).
+  '/principal/reports/projections/assessment-mean-scores': 'BP-REPORT-VIEW-001',
   '/principal/reports/projections': 'BP-REPORT-VIEW-001',
   // List A staff invitations (school_administrator in first-school-role.catalogue.ts):
   // IdentityInvitationsPage calls POST /identity/invitations
@@ -130,4 +132,32 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // backend/src/academic-publication/academic-publication-grades.controller.ts:60,83.
   // Append after attendance so existing grant landing routes stay unchanged.
   '/grades/class-entry': 'BP-GRADE-DRAFT-001',
+  // INV-AUTHZ-343 / -344: the platform operator's own route operation, never the
+  // school requirement it shares. AdministratorInvitationPage calls only POST
+  // /platform/tenants/:tenantId/administrator-invitations, which the handler
+  // authorizes by a live platform grant. Appended last: no grant home moves.
+  '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
+  // Feature 18 FR-019.a: the approver's own page. GET /finance/corrections and
+  // /:id admit the preparer or the approver; the decision needs the APPROVE duty.
+  '/finance/adjustments/corrections/approvals': 'BP-FIN-CORRECTION-001:APPROVE',
+  // Feature 31 FR-033.a: the statement dialog reads
+  // /finance/students/list-for-statements and /finance/students/:id/statement,
+  // both @SchoolCapability('BP-STATEMENT-VIEW-001').
+  '/finance/reports': 'BP-STATEMENT-VIEW-001',
 });
+
+/**
+ * Pages a second duty also opens. The preparer's binding stays the page's entry;
+ * the approving or publishing duty reads the same page (FinanceReversals
+ * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
+ */
+export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
+  '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+});
+
+/** Does `admitted` open `route`, whose binding is `bound`? */
+export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
+  const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
+  return [bound, also].some((id) => id !== undefined && admitted.has(id));
+}

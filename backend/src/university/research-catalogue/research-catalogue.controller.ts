@@ -35,7 +35,7 @@ import {
 const REFUSED =
   'RESEARCH.AUTHORITY.MISSING (not the named approver) or AUTH.IMPERSONATION.DENIED';
 
-/** Who is asking; refused before any read while impersonating (FR-025). */
+/** Who is asking; refused before any read while impersonating (FR-026). */
 function catalogueActor(req: RoleScopedRequest): CatalogueActor {
   refuseResearchImpersonation(req, 'research_route');
   const tenantId = req.user?.tenant_id;
@@ -47,7 +47,7 @@ function catalogueActor(req: RoleScopedRequest): CatalogueActor {
 }
 
 /**
- * Feature 77 FR-025 to FR-028. The routes read no role: the school-named
+ * Feature 77 FR-026 to FR-029. The routes read no role: the school-named
  * research catalogue approver, checked in the service, is the authority.
  */
 @ApiTags('University')

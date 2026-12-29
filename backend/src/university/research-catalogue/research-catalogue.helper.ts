@@ -29,7 +29,7 @@ export type ActivationRow = Prisma.research_family_activationsGetPayload<{
 }>;
 
 /**
- * FR-025: refused unless the school named this caller. The denial log carries
+ * FR-026: refused unless the school named this caller. The denial log carries
  * the reason only, never the caller, tenant or school.
  */
 export async function requireCatalogueApprover(
@@ -71,7 +71,7 @@ export async function lockSchoolCatalogue(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
 }
 
-/** FR-026: the database clock, read after the locks, not the server's. */
+/** FR-027: the database clock, read after the locks, not the server's. */
 export async function catalogueNow(
   tx: Prisma.TransactionClient,
 ): Promise<Date> {
@@ -99,7 +99,7 @@ export function activationView(row: ActivationRow) {
   };
 }
 
-/** FR-028: the audit row and fact, on the transaction that made the change. */
+/** FR-029: the audit row and fact, on the transaction that made the change. */
 export async function auditCatalogueChange(
   tx: Prisma.TransactionClient,
   scope: CatalogueScope,

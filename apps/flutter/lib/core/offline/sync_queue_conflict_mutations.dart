@@ -1,11 +1,14 @@
+import 'conflict_resolution_keep_mine.dart';
+import 'conflict_resolution_retry.dart';
 import 'sync_operation.dart';
 
 /// Conflict state transitions run inside SyncQueueManager's locked durable RMW.
 class SyncQueueConflictMutations {
   const SyncQueueConflictMutations._();
 
-  /// Atomically turns every conflict into a clean client-wins replay. A newer
-  /// live same-owner intent wins over a stale conflict instead of being replaced.
+  /// Applies a person's "keep mine" to each conflict in scope (see [keptMine]).
+  /// A newer live same-owner intent replaces a stale conflict instead. Returns
+  /// how many left review; a row nothing safe can be sent for stays in it.
   static int requeueConflicted(
     List<SyncOperation> q, {
     String? userId,
@@ -21,6 +24,8 @@ class SyncQueueConflictMutations {
         )
         .toList()
       ..sort((a, b) => _compareIntent(b, a));
+    final at = DateTime.now().millisecondsSinceEpoch;
+    var resolved = 0;
     for (final op in conflicts) {
       var i = q.indexWhere((o) => identical(o, op));
       if (i == -1) continue;
@@ -33,8 +38,13 @@ class SyncQueueConflictMutations {
       );
       if (op.superseded || newerLive) {
         q.removeAt(i);
+        resolved++;
         continue;
       }
+      // Only a named person's choice is recorded against a server version.
+      final kept = keptMine(op, resolvedBy: userId ?? '', at: at);
+      if (kept == null) continue;
+      resolved++;
 
       // If a legacy blob contains an older pending/syncing sibling, keeping both
       // would replay two full records. Remove an unsent predecessor and flag an
@@ -55,9 +65,27 @@ class SyncQueueConflictMutations {
         }
       }
       i = q.indexWhere((o) => identical(o, op));
-      if (i != -1) q[i] = _cleanConflict(op);
+      if (i != -1) q[i] = kept;
     }
-    return conflicts.length;
+    return resolved;
+  }
+
+  /// "Try again" on one refused row of a pure-append kind (see [mayTryAgain]).
+  static bool tryAgain(
+    List<SyncOperation> q,
+    String operationId, {
+    required String userId,
+    required String tenantId,
+  }) {
+    final i = q.indexWhere(
+      (o) =>
+          o.id == operationId &&
+          o.status == SyncStatus.conflicted &&
+          _matchesScope(o, userId, tenantId),
+    );
+    if (i == -1 || !mayTryAgain(q[i])) return false;
+    q[i] = triedAgain(q[i]);
+    return true;
   }
 
   /// Atomically removes only conflicts matching the captured owner scope and,
@@ -76,35 +104,6 @@ class SyncQueueConflictMutations {
           _matchesScope(op, userId, tenantId),
     );
     return before - q.length;
-  }
-
-  static SyncOperation _cleanConflict(SyncOperation op) => SyncOperation(
-        id: op.id,
-        type: op.type,
-        table: op.table,
-        entityId: op.entityId,
-        data: _withoutConflictBase(op.data, isGrade: op.table == 'grades'),
-        tenantId: op.tenantId,
-        userId: op.userId,
-        // Removing the stale base is not enough for attendance: its create
-        // replay preflight must distinguish this explicit choice from a blind
-        // first-time create before it permits the client-wins write.
-        conflictStrategy: ConflictStrategy.clientWins,
-        timestamp: op.timestamp,
-      );
-
-  /// Returns a copy of [data] with the optimistic-concurrency sentinels removed
-  /// so a re-applied ("keep mine") write is unconditional last-write-wins. The
-  /// original map is never mutated — every other (user-supplied) field is kept.
-  static Map<String, dynamic> _withoutConflictBase(
-    Map<String, dynamic> data, {
-    required bool isGrade,
-  }) {
-    final cleaned = Map<String, dynamic>.of(data)
-      ..remove('_base_updated_at')
-      ..remove('_version');
-    if (isGrade) cleaned['_client_intent'] = 'overwrite';
-    return cleaned;
   }
 
   static bool _isLive(SyncOperation op) =>

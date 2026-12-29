@@ -1,0 +1,19 @@
+{
+  "verdict": "FIX",
+  "head": "4e00f87af8fff34763810daae4e9b6cf60b05356",
+  "status": "early push of HIGH findings; tests and ratchets still to run",
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "HIGH (money recorded twice; latent: payroll is off and no product route writes the pay records)",
+      "where": "backend/src/staff/payroll/payroll-run.service.ts (sourceChange); payroll-initiation-run.helper.ts (newInstructionLedgers)",
+      "what": "A linked run version does not account for instructions already recorded on the version it supersedes."
+    },
+    {
+      "id": "M2",
+      "severity": "HIGH (money wrong; latent, as M1)",
+      "where": "backend/src/staff/payroll/payroll-run.service.ts (createRun); payroll-stored-sources.ts; supabase/migrations/20261110124529_29_payroll_core.sql (payroll_runs_period_version_key)",
+      "what": "Stored pay amounts carry no period basis, and runs of one school with overlapping but unequal periods are not refused."
+    }
+  ]
+}

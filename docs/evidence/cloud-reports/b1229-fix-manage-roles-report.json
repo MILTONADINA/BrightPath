@@ -1,4 +1,5 @@
 {
+  "latest_round": "repair_bm218_20261229 (verdict PARTIAL). The top-level verdict above belongs to the earlier BM-048 round.",
   "verdict": "DONE",
   "brief": "lead-b1229-fix-manage-roles-f1-dev-r3.md",
   "ledger": "BM-048",
@@ -81,7 +82,7 @@
     "ledger": "BM-218",
     "verdict_repaired": "origin/feature/cloud-verify-b1229-manage-roles-bf9dad: P1 (HIGH), P2 (HIGH), F2 (MEDIUM)",
     "dev_has_it": {
-      "answer": "dev has both, at bbd700918d (also 58f36fce26). Shown by the new real-route spec run on that code without the new field: 7 of 7 failed.",
+      "answer": "dev has both. On dev code (users and portal admin files the same at 58f36fce26, bbd700918d and 9139bb620b) the new real-route spec failed 7 of 7. As committed it fails with 200 expected, 400 received (the unknown field is refused); the fault lines below come from a second run with shown_roles left out of the request, which is what dev's screen sends.",
       "route": "PUT /user-roles/:id/account (backend/src/users/user-roles.controller.ts:97)",
       "P1": [
         "backend/src/users/user-role-set-replacement.helper.ts:100",
@@ -95,17 +96,17 @@
       ]
     },
     "branches": {
-      "fix": "fix/manage-roles-edit-user-20261229 at 610d961af6 (from dev; P1 and P2)",
+      "fix": "fix/manage-roles-edit-user-20261229 at 985e74a304 (from dev; P1 and P2)",
       "piece": "feature/cloud-manage-roles-f1-dev-r3-20261222 (fix branch merged, plus F2 and this report)"
     },
-    "dev_head": "bbd700918d",
-    "head_checked": "7dc326623e (this report is the only later change)",
+    "dev_head": "9139bb620b",
+    "head_checked": "368c638747 (this report is the only later change)",
     "spec_map": [
       {
         "criterion": "EU-1 (P1)",
         "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): a role the screen only showed back is never written, and a role changed elsewhere since is left as stored.",
         "test": "user-roles-edit-user.http.spec.ts: EU-1 (three cases)",
-        "red": "Expected value: not \"teacher@A\"; Received [\"teacher@A\"] (and \"teacher@all\" for the tenant-wide admin)",
+        "red": "Run on the old code with shown_roles left out: Expected value: not \"teacher@A\"; Received [\"teacher@A\"] (and \"teacher@all\" for the tenant-wide admin)",
         "green": "Tests: 7 passed, 7 total",
         "code": "backend/src/users/user-role-set-replacement.helper.ts"
       },
@@ -113,7 +114,7 @@
         "criterion": "EU-2 (P2)",
         "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): an unchanged role keeps the school it has; it never gains a tenant-wide copy.",
         "test": "user-roles-edit-user.http.spec.ts: EU-2 (two cases)",
-        "red": "received an extra \"teacher@all\"",
+        "red": "Run on the old code with shown_roles left out: received an extra \"teacher@all\"",
         "green": "Tests: 7 passed, 7 total",
         "code": "backend/src/users/user-role-set-replacement.helper.ts"
       },
@@ -121,7 +122,7 @@
         "criterion": "EU-3 (P2)",
         "clause": "clause id needed (backend/src/users/user-role-set-replacement.helper.ts): an untick by a tenant-wide actor removes the role wherever the merged list read it.",
         "test": "user-roles-edit-user.http.spec.ts: EU-3",
-        "red": "expected [], received [\"teacher@A\"]",
+        "red": "Run on the old code with shown_roles left out: expected [], received [\"teacher@A\"]",
         "green": "Tests: 7 passed, 7 total",
         "code": "backend/src/users/user-role-set-replacement.helper.ts"
       },
@@ -166,23 +167,29 @@
       {
         "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.{stale-roles.test,pending-save.test,person-isolation.test,test}.tsx, one at a time",
         "last_line": "6, 4, 2 and 9 passed"
+      },
+      {
+        "command": "pnpm --filter backend exec jest src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts",
+        "last_line": "Tests: 9 passed, 9 total (1 failed, 8 passed before its account body was updated)"
       }
     ],
     "checks": {
       "backend_tsc": "exit 0",
       "portal_typecheck": "0 errors (baseline 0), PASS",
-      "gate_36": "PASS: 672 Flutter test files, 0 orphans",
+      "gate_36": "PASS: 673 Flutter test files, 0 orphans",
       "gate_43": "PASS",
       "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
-      "unbounded_queries": "PASS: 8435 backend files, 1743 findMany calls, zero unbounded",
-      "god_files": "PASS: 8311 source files scanned with four per-tree floors"
+      "unbounded_queries": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8311 source files scanned with four per-tree floors",
+      "role_rank_gate": "PASS (run on the fix branch; it names EditUserRoleDialog.tsx)"
     },
     "changed_assertions": [
       "user-roles.controller.spec.ts, two updateUserAccount expectations: the old argument list ended at organization_id; it now ends with shown_roles (['hod'], []), and the inputs carry shown_roles.",
-      "EditUserRoleDialog.test.tsx, the request body: the old body had no shown_roles; it now expects shown_roles ['teacher']. One case added."
+      "EditUserRoleDialog.test.tsx, the request body: the old body had no shown_roles; it now expects shown_roles ['teacher']. One case added.",
+      "role-grant-boundaries.SEC-117.SEC-118.http.spec.ts: the account request body had no shown_roles and now sends []. No expectation changed."
     ],
     "missing_bindings": [
-      "PUT /user-roles/:id and /:id/account admit user_roles labels only (backend/src/users/user-roles.controller.ts:99, backend/src/auth/roles.guard.ts). A holder with access_grants rows only is not admitted, so no admitting case for one exists. The new spec runs the real RolesGuard and RecentReauthGuard with a label holder as actor, stubs only SupabaseGuard, and is not evidence for bar points 2 or 4. No guard or grant was changed."
+      "PUT /user-roles/:id and /:id/account admit user_roles labels only (backend/src/users/user-roles.controller.ts:99, backend/src/auth/roles.guard.ts; the label reads are backend/src/auth/request-authorization-snapshot.helper.ts:254 and backend/src/common/organization-scope.helper.ts:73). A holder with access_grants rows only is not admitted, so no admitting case for one exists. The new spec runs the real RolesGuard and RecentReauthGuard with a label holder as actor, stubs only SupabaseGuard, and is not evidence for bar points 2 or 4. No guard or grant was changed."
     ],
     "six_point_bar": {
       "1_real_route_or_screen": "Holds for the account route over HTTP; the screens are not mounted through a router route.",
@@ -213,11 +220,13 @@
       "Other existing specs of the replacement helper and service were not run (owner order: the spec tests only)."
     ],
     "commits": [
-      "dda76577 test(users)",
+      "dda76577 test(users): red spec",
       "f09dabce fix(users)",
-      "610d961a merge origin/dev bbd70091",
+      "610d961a merge origin/dev",
+      "985e74a3 and its parents: account request body in the SEC-117 spec, merge origin/dev",
       "cd185a06 merge fix branch",
-      "7dc32662 and its parent: F2 test and fix",
+      "386b787f test and 7dc32662 fix for F2",
+      "368c6387 and its parents: merges",
       "this report"
     ]
   }

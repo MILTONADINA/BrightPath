@@ -12,3 +12,5 @@ The verdict to repair: `git show origin/feature/cloud-verify-b1229-sync-conflict
 alter stored rows, a money rule, or a gate script, baseline, workflow or protected file: do not do that part, say `QUESTION:` with it in the report
 and do the rest. The repository is public: name weaknesses by id and file, never with exploit steps. Append to the branch's builder report. Your
 final message is one line starting with DONE or PARTIAL.
+
+Rulings (CTO): admit NOBODY new. BM-208: a conflict answer carries only what the caller may read on that route (the HIGH and both MEDIUMs are instances: close the class for every record type a conflict can carry). The sibling branch `feature/cloud-sync-base-version-fix1-20261222` closed the same kind of leak; read it for consistency, do not merge it.

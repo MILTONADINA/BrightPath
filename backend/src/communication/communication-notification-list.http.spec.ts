@@ -1,7 +1,7 @@
 // Feature 53 FR-006 / US-53.2: GET /communication/notifications answers only its
 // own DTO. The wire body is read through the real ResponseInterceptor,
-// controller, service and notification query; only Prisma and the guards are
-// replaced.
+// controller, service, notification query and role guard; only Prisma and the
+// session (SupabaseGuard, which would call the identity provider) are replaced.
 import 'reflect-metadata';
 import {
   Logger,
@@ -14,18 +14,19 @@ import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
+import { matches, type Row } from '../common/testing/in-memory-where';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { NotificationRecordsService } from '../notifications/notification-records.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrincipalService } from '../principal/principal.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnnouncementsService } from './announcements.service';
-import { CommSendPermissionGuard } from './comm-send-permission.guard';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 import { CommunicationBroadcastsController } from './communication-broadcasts.controller';
 import { CommunicationService } from './communication.service';
 import { MessagesService } from './messages.service';
+import { COMM_CAPABILITY_GRANTS } from './outbox/comm-capability-grants';
 
 const TENANT = 'aaaaaaaa-0000-4000-8000-000000000001';
 const USER = 'bbbbbbbb-0000-4000-8000-000000000002';
@@ -72,8 +73,24 @@ interface Schema {
   properties?: Record<string, Schema>;
 }
 
+// The stored role rows the real RolesGuard reads, filtered by the WHERE it sends.
+const TEACHER_ROW = {
+  user_id: USER,
+  role: 'teacher',
+  tenant_id: TENANT,
+  organization_id: null,
+};
+
 describe('GET /communication/notifications response', () => {
+  let storedRoles: Row[];
+  const snapshot = requestSnapshotReads({ tenantId: TENANT });
   const prisma = {
+    ...snapshot,
+    user_roles: {
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(storedRoles.filter((row) => matches(row, where))),
+      ),
+    },
     notifications: { findMany: jest.fn(), count: jest.fn() },
   };
   let app: INestApplication;
@@ -94,6 +111,8 @@ describe('GET /communication/notifications response', () => {
         { provide: AnnouncementsService, useValue: {} },
         { provide: CommunicationBroadcastDispatchService, useValue: {} },
         { provide: PrincipalService, useValue: {} },
+        // Built with the controller for POST broadcasts; this GET never asks it.
+        { provide: COMM_CAPABILITY_GRANTS, useValue: {} },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
       ],
     })
@@ -107,10 +126,6 @@ describe('GET /communication/notifications response', () => {
           return true;
         },
       })
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
-      .overrideGuard(CommSendPermissionGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -121,6 +136,7 @@ describe('GET /communication/notifications response', () => {
   });
 
   beforeEach(() => {
+    storedRoles = [TEACHER_ROW];
     prisma.notifications.findMany.mockReset().mockResolvedValue(ROWS);
     prisma.notifications.count.mockReset().mockResolvedValue(ROWS.length);
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
@@ -136,6 +152,15 @@ describe('GET /communication/notifications response', () => {
       .expect(200);
     return { wire: response.body as Wire, text: response.text };
   }
+
+  it('refuses a caller with no role row, before any notification is read', async () => {
+    storedRoles = [];
+    await request(app.getHttpServer() as Server)
+      .get('/communication/notifications')
+      .expect(403);
+    expect(prisma.notifications.findMany).not.toHaveBeenCalled();
+    expect(prisma.notifications.count).not.toHaveBeenCalled();
+  });
 
   it('carries no tenant id, no user id and no free-form metadata', async () => {
     const { text } = await read();

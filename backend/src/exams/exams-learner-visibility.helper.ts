@@ -26,9 +26,8 @@ export const LEARNER_VISIBLE_EXAM_SESSION_STATUSES = [
 export function isExamLearnerOnly(
   roles: readonly string[] | undefined,
 ): boolean {
-  return (
-    (roles?.length ?? 0) > 0 && roles!.every((role) => LEARNER_ROLES.has(role))
-  );
+  // FR-009.b: no role is not staff, so it sees what a learner sees.
+  return (roles ?? []).every((role) => LEARNER_ROLES.has(role));
 }
 
 /** True when every role the request was authorized with is a learner role. */

@@ -280,7 +280,7 @@ describe('RecordPaymentDialog', () => {
       payment_method: 'cash',
       status: 'completed',
     });
-    expect(payload.receipt_number).toMatch(/^RCP-\d+$/);
+    expect(payload.receipt_number).toMatch(/^RCP-[0-9a-f-]{36}$/);
     expect(payload.payment_date).toBe('2026-08-10');
     expect(payload).not.toHaveProperty('method');
     expect(payload).not.toHaveProperty('paid_at');

@@ -274,7 +274,7 @@ describe('EditUserRoleDialog', () => {
       phone: '+254712345678',
       roles: ['teacher'],
       shown_roles: ['teacher'],
-    });
+    }, { ownOutcomeNotice: true });
   });
 
   it('keeps sending the roles first shown after a box is changed', async () => {
@@ -289,7 +289,22 @@ describe('EditUserRoleDialog', () => {
     expect(backendApi.put).toHaveBeenCalledWith(
       '/user-roles/user1/account',
       expect.objectContaining({ roles: ['teacher', 'student'], shown_roles: ['teacher'] }),
+      { ownOutcomeNotice: true },
     );
+  });
+});
+
+describe('EditUserRoleDialog after an unconfirmed save', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('locks Save until reopened, because what the screen showed may no longer be stored', async () => {
+    vi.mocked(backendApi.put).mockRejectedValueOnce(new Error('Network Error'));
+    wrap(<EditUserRoleDialog open={true} onOpenChange={vi.fn()} user={sampleUser} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(await screen.findByText(/could not confirm whether the roles/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
   });
 });
 

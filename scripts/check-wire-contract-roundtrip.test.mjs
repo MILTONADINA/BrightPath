@@ -11,9 +11,12 @@ test('G6.2 wire disk fixture rejects a stale projection and restores', (t) => {
   fixtureRestoreProof(t, 'wire-contract-roundtrip', violating, clean, evaluate);
 });
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { evaluate, updateBaseline } from './check-wire-contract-roundtrip.mjs';
 import { buildInventory } from './lib/wire-contract-inventory.mjs';
 
@@ -358,3 +361,45 @@ test('rename fails when published_as is a column of its own model', () => {
   const out = renamed([{ ...RENAME, published_as: 'expires_on' }], { dtoProps: ['expires_on'] });
   renameFails(out, 'expires_on is a column of its own model');
 });
+
+// The CLI's write paths, run as a process on a copy of the checker inside a
+// throwaway repository whose only rename entry is refused.
+const HERE = dirname(fileURLToPath(import.meta.url));
+function repoWithBadRename() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'wire-cli-')));
+  const put = (path, text) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  for (const file of ['check-wire-contract-roundtrip.mjs', 'shrink-only-ratchet.mjs',
+    'lib/wire-contract-inventory.mjs', 'lib/wire-contract-selftest.mjs']) {
+    put(`scripts/${file}`, readFileSync(join(HERE, file), 'utf8'));
+  }
+  const typescript = dirname(createRequire(import.meta.url).resolve('typescript/package.json'));
+  mkdirSync(join(root, 'node_modules'));
+  symlinkSync(typescript, join(root, 'node_modules/typescript'), 'dir');
+  put('backend/package.json', '{}');
+  put('backend/node_modules/@prisma/client/index.js', `exports.Prisma = { dmmf: { datamodel: { models: [
+    { name: 'invoices', dbName: null, fields: [{ name: 'due_on', kind: 'scalar', type: 'DateTime', isRequired: true, isList: false }] },
+  ] } } };\n`);
+  put('backend/prisma/schema.prisma', 'model invoices {\n  due_on DateTime @db.Date\n}\n');
+  put('backend/src/.keep', '');
+  put('backend/openapi.json', '{}');
+  put('scripts/wire-contract-renames.json', JSON.stringify([{ ...RENAME, model: 'gone' }]));
+  put('scripts/wire-contract-inventory.json', 'sealed inventory\n');
+  put('scripts/wire-contract-baseline.json', `${JSON.stringify(reviewed({ inventoryFloor: 1, unmapped: ['invoices.due_on'] }))}\n`);
+  return root;
+}
+
+for (const flag of ['--write', '--update']) {
+  test(`${flag} refuses while a rename problem exists and seals nothing`, () => {
+    const root = repoWithBadRename();
+    const sealed = () => ['inventory', 'baseline']
+      .map((name) => readFileSync(join(root, `scripts/wire-contract-${name}.json`), 'utf8'));
+    const before = sealed();
+    const run = spawnSync(process.execPath, [join(root, 'scripts/check-wire-contract-roundtrip.mjs'), flag], { encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /^FAIL: rename entry gone\.answered_effective_to: model gone does not exist \(stale entry\)$/m);
+    assert.deepEqual(sealed(), before);
+  });
+}

@@ -32,6 +32,7 @@ import { ApproverGrantsHttpModule } from '../approver-grants/approver-grants-htt
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
@@ -57,6 +58,8 @@ const SCHOOL = randomUUID();
 const ADMIN = randomUUID();
 const DRAFTER = randomUUID();
 const APPROVER = randomUUID();
+/** Holds no role row: the operator chain writes only role grants. */
+const GRANT_ONLY = randomUUID();
 const OPERATOR = randomUUID();
 const BASE = '/finance/procurement/governed/drafts';
 const NAMING = `/access/schools/${SCHOOL}/approvers`;
@@ -95,7 +98,8 @@ async function seed(prisma: PrismaService) {
       INSERT INTO schools(tenant_id,organization_id,name,type,level)
       VALUES (${TENANT}::uuid,${SCHOOL}::uuid,'Leaf school','k12','primary')`,
   ]);
-  for (const [index, id] of [ADMIN, DRAFTER, APPROVER].entries()) {
+  const people = [ADMIN, DRAFTER, APPROVER, GRANT_ONLY];
+  for (const [index, id] of people.entries()) {
     await prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${id}::uuid)`;
     await prisma.$executeRaw`
       INSERT INTO public.users(id,tenant_id,email,first_name,last_name)
@@ -158,7 +162,7 @@ beforeAll(async () => {
   await seed(db.prisma);
   const wiring = financeProcurementWiring();
   const module = await Test.createTestingModule({
-    imports: [...wiring.imports, ApproverGrantsHttpModule],
+    imports: [...wiring.imports, ApproverGrantsHttpModule, RoleGrantsModule],
     controllers: [ProcurementGovernanceController],
     providers: wiring.providers,
   })
@@ -202,17 +206,17 @@ const post = (person: string, path: string, body: object) =>
     .set('Idempotency-Key', randomUUID())
     .send(body);
 
-const name = (family: string) =>
+const name = (family: string, person: string = APPROVER) =>
   post(ADMIN, NAMING, {
     intent_id: randomUUID(),
     family,
-    person_id: APPROVER,
+    person_id: person,
     effective_to: new Date(Date.now() + 86_400_000).toISOString(),
     reason: 'Appointed by the school board',
   });
 
-const publish = (draftId: string) =>
-  post(APPROVER, `${BASE}/${draftId}/publish`, {
+const publish = (draftId: string, person: string = APPROVER) =>
+  post(person, `${BASE}/${draftId}/publish`, {
     intent_id: randomUUID(),
     expected_previous_id: null,
     reason: 'Checked against the school file',
@@ -280,4 +284,49 @@ it('FR-031-AC-5 FR-031-AC-6 a person the school named publishes a supplier and a
     { kind: 'SUPPLIER', by: APPROVER },
     { kind: 'PURCHASE_ORDER', by: APPROVER },
   ]);
+});
+
+it('FR-031-AC-7 a staff member by grant alone is named, and the role gate still refuses their publish', async () => {
+  await post(ADMIN, '/access/role-grants', {
+    intent_id: randomUUID(),
+    principal_id: GRANT_ONLY,
+    role: 'finance_approver',
+    organization_id: SCHOOL,
+  }).expect(201);
+  const named = await name('FINANCE_SUPPLIER', GRANT_ONLY);
+  expect({ status: named.status, body: named.body as object }).toMatchObject({
+    status: 201,
+    body: { person_id: GRANT_ONLY, state: 'ACTIVE' },
+  });
+  const checker = new NamedApproverService(db.prisma, {
+    user: { tenant_id: TENANT },
+  });
+  await expect(
+    db.prisma.$transaction((tx) =>
+      checker.requireNamedApproverInTransaction(
+        tx,
+        TENANT,
+        SCHOOL,
+        'FINANCE_SUPPLIER',
+        GRANT_ONLY,
+      ),
+    ),
+  ).resolves.not.toThrow();
+  expect(
+    await db.prisma.user_roles.count({ where: { user_id: GRANT_ONLY } }),
+  ).toBe(0);
+
+  const draft = await post(DRAFTER, BASE, {
+    organization_id: SCHOOL,
+    kind: 'SUPPLIER',
+    event_kind: 'PUBLISH',
+    supplier: { name: 'Second Supplier' },
+    intent_id: randomUUID(),
+  }).expect(201);
+  const before = await versions();
+  const refused = await publish(draft.body.id as string, GRANT_ONLY).expect(
+    403,
+  );
+  expect(refused.body).toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+  expect(await versions()).toEqual(before);
 });

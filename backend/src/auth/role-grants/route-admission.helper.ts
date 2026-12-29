@@ -1,0 +1,19 @@
+import type { ExecutionContext } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
+import type { PrismaService } from '../../prisma/prisma.service';
+import type { RoleScopedRequest } from '../roles.guard';
+import { admitSchoolGrant } from './school-grant-route';
+
+/**
+ * The one place RolesGuard asks, at a role refusal, whether the route declares
+ * another way in. A route that declares none is refused exactly as before; a
+ * caller whose label authorises the route never reaches this.
+ */
+export function admitOnRoleRefusal(
+  deps: { reflector: Reflector; prisma: PrismaService },
+  context: ExecutionContext,
+  request: RoleScopedRequest,
+  principal: { userId: string; tenantId: string | undefined },
+): Promise<boolean> {
+  return admitSchoolGrant(deps, context, request, principal);
+}

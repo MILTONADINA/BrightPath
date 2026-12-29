@@ -36,7 +36,7 @@ import {
   type ProvisioningFormValues,
 } from './ProvisioningRequestForm';
 import { EMPTY_PROVISIONING_FORM } from './ProvisioningRequestForm.helpers';
-import { ProvisioningStatusCard } from './ProvisioningStatusCard';
+import { ProvisioningStatusCard, type ProvisioningStatusCardProps } from './ProvisioningStatusCard';
 
 const BLOCKING: readonly LifecycleFailure['kind'][] = ['denied', 'session'];
 
@@ -52,7 +52,9 @@ function requestFrom(values: ProvisioningFormValues, intentId: string): Provisio
   };
 }
 
-export function ProvisioningStatusPanel() {
+type CommittedLinks = ProvisioningStatusCardProps['committedLinks'];
+
+export function ProvisioningStatusPanel({ committedLinks }: { committedLinks?: CommittedLinks }) {
   const T = COPY.provisioning;
   const { isOnline } = useNetworkStatus();
   const { runWithStepUp } = useStepUp();
@@ -204,6 +206,7 @@ export function ProvisioningStatusPanel() {
 
       {result && currentIntent ? (
         <ProvisioningStatusCard
+          committedLinks={committedLinks}
           intentId={currentIntent}
           result={result}
           canRetry={sent !== null && isOnline}

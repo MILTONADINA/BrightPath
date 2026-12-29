@@ -28,16 +28,15 @@ import {
   archiveSubject,
   createSubject,
   fetchLocalePolicyView,
-  fetchSubjects,
-  fetchSubjectsInForce,
   localePolicyErrorKind,
-  localePolicyResponseLost,
   newLocalePolicyIntentId,
   type LocalePolicySubject,
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
-import { useOnline } from './LocalePolicyScreenState.helpers';
 import { SubjectSupersedeAction } from './LocaleTransitionActions';
+import { writeOutcomeUnknown } from './degradedRules';
+import { ARCHIVE_REFUSED, CREATE_REFUSED } from './subjectRefusals';
+import { useSubjectReads } from './useSubjectReads';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -50,27 +49,14 @@ const STATUS_LABEL: Record<LocalePolicySubject['status'], string> = {
 export default function SubjectVersionsPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
-  const online = useOnline();
   const queryClient = useQueryClient();
   const [includeHistory, setIncludeHistory] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   // Intent per subject being archived; a retry of the same action reuses it.
   const [intents, setIntents] = useState<Record<string, string>>({});
 
-  const subjects = useQuery({
-    queryKey: ['locale-subjects', organizationId, includeHistory],
-    enabled: Boolean(organizationId) && online,
-    queryFn: () => fetchSubjects(organizationId as string, includeHistory),
-    retry: false,
-  });
-  // Subject versions in force on the school's calendar date today (BP-GLOBAL-AC-006).
-  const inForce = useQuery({
-    queryKey: ['locale-subjects-in-force', organizationId],
-    enabled: Boolean(organizationId) && online,
-    queryFn: () => fetchSubjectsInForce(organizationId as string),
-    retry: false,
-  });
-  const inForceIds = new Set((inForce.data?.data ?? []).map((s) => s.id));
+  const reads = useSubjectReads(organizationId, includeHistory);
+  const { online, list: subjects, inForce } = reads;
 
   const archive = useMutation({
     mutationFn: (subject: LocalePolicySubject) => {
@@ -89,17 +75,13 @@ export default function SubjectVersionsPage() {
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
     },
     onError: (error) => {
-      if (localePolicyResponseLost(error)) {
+      if (writeOutcomeUnknown(error)) {
         setMessage(
           'We could not confirm whether the subject was archived. Press Archive again to check. Nothing is archived twice.',
         );
         return;
       }
-      setMessage(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'This subject changed since you opened it. Reload and try again.'
-          : 'The subject was not archived. Try again.',
-      );
+      setMessage(ARCHIVE_REFUSED[localePolicyErrorKind(error)]);
     },
   });
 
@@ -125,15 +107,11 @@ export default function SubjectVersionsPage() {
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
     },
     onError: (error) => {
-      if (localePolicyResponseLost(error)) {
+      if (writeOutcomeUnknown(error)) {
         setCreateUnconfirmed(true);
         return;
       }
-      setFormError(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'A subject with this code or name already exists at this school.'
-          : 'The subject was not created. Check the values and try again.',
-      );
+      setFormError(CREATE_REFUSED[localePolicyErrorKind(error)]);
     },
   });
   const markSaved = useUnsavedDraft(form, create.isPending || createUnconfirmed);
@@ -158,7 +136,7 @@ export default function SubjectVersionsPage() {
     }, { onSuccess: () => markSaved(form) });
   };
 
-  const rows = subjects.data?.data ?? [];
+  const rows = reads.page?.data ?? [];
   return (
     <Box component="main" aria-labelledby="subjects-title" sx={{ p: { xs: 2, md: 3 } }}>
       <Typography id="subjects-title" variant="h4" component="h1" gutterBottom>
@@ -167,13 +145,35 @@ export default function SubjectVersionsPage() {
       <OfflineBanner online={online} />
       <FormControlLabel
         control={<Switch checked={includeHistory} onChange={(e) => setIncludeHistory(e.target.checked)} />}
+        // Offline a new filter has no rows to show, and would drop an open draft.
+        disabled={!online}
         label="Show history"
       />
-      {inForce.data?.on_date && (
+      {/* Until a new read answers, the rows stay (an open draft survives) and are labelled. */}
+      {!reads.listCurrent && rows.length > 0 && (
         <Typography variant="body2" role="status" sx={{ mt: 1 }}>
-          Subjects in force on {inForce.data.on_date} (school date): {inForceIds.size}
-          {inForce.data.meta.complete ? '' : ' (first 100 are marked)'}.
+          You are seeing the list as it was last loaded. It may be out of date.
         </Typography>
+      )}
+      {reads.onDate && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          Subjects in force on {reads.onDate} (school date): {reads.inForceCount}
+          {reads.inForceComplete ? '' : ' (first 100 are marked)'}.
+        </Typography>
+      )}
+      {reads.checking && rows.length > 0 && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          Checking which subjects are in force today…
+        </Typography>
+      )}
+      {/* One alert when both reads fail: the list's own says it. */}
+      {reads.failed && !subjects.isError && (
+        <Box sx={{ my: 1 }}>
+          <FailureState error={inForce.error} />
+          <Button size="small" onClick={() => void inForce.refetch()}>
+            Check in force again
+          </Button>
+        </Box>
       )}
       {message && (
         <Alert severity="info" role="status" sx={{ my: 2 }} onClose={() => setMessage(null)}>
@@ -181,7 +181,14 @@ export default function SubjectVersionsPage() {
         </Alert>
       )}
       {subjects.isLoading && <LoadingState label="Loading subjects" />}
-      {subjects.isError && <FailureState error={subjects.error} />}
+      {subjects.isError && (
+        <>
+          <FailureState error={subjects.error} />
+          <Button size="small" onClick={() => void subjects.refetch()}>
+            Reload the list
+          </Button>
+        </>
+      )}
       {subjects.isSuccess && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
       {rows.length > 0 && (
         <Table aria-label="Subjects" size="small">
@@ -208,7 +215,7 @@ export default function SubjectVersionsPage() {
                 <TableCell>{s.curriculum_version}</TableCell>
                 <TableCell>{s.effective_from}</TableCell>
                 <TableCell>{STATUS_LABEL[s.status]}</TableCell>
-                <TableCell>{inForceIds.has(s.id) ? 'Yes' : 'No'}</TableCell>
+                <TableCell>{reads.inForceCell(s.id)}</TableCell>
                 <TableCell>
                   {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
                     organizationId={organizationId} online={online} variants={available} />}
@@ -228,7 +235,7 @@ export default function SubjectVersionsPage() {
           </TableBody>
         </Table>
       )}
-      {subjects.data && !subjects.data.meta.complete && (
+      {reads.page && !reads.page.meta.complete && (
         <Typography variant="body2" role="status" sx={{ mt: 1 }}>
           Showing the first 25 subjects.
         </Typography>

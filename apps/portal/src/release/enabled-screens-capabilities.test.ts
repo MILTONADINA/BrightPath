@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { useCapabilities } from '@/hooks/useCapabilities/useCapabilities';
 import { filterNavigation, unadmittedNavigationExposures } from '@/components/navigation/capability-projection/filterNavigation';
 import { grantHomeRoute, routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const auth = vi.hoisted(() => ({ role: 'teacher' }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
@@ -13,7 +14,7 @@ vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'loading' }),
 }));
-const projection = { status: 'ready' as const, admitted: new Set(['BP-REPORT-VIEW-001']), fetchedAtMs: 100 };
+const projection = { status: 'ready' as const, admitted: emittable(['BP-REPORT-VIEW-001']), fetchedAtMs: 100 };
 const bindings = { '/students': 'BP-REPORT-VIEW-001', '/future-screen': 'BP-REPORT-VIEW-001' };
 
 describe('INV-SEC-300 labels and grants cannot widen enabled screens', () => {

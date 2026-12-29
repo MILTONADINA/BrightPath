@@ -1,0 +1,118 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "Delta between accepted head e4db478bc0 and a0529ec60a in the piece's own files and the join's test, pin and generated hunks for this piece. Not a re-review of the J090 build and not a merge clearance.",
+  "head": "a0529ec60a",
+  "method": "Piece files = git diff 44978dfb4c..e4db478bc0 (31 files). Each compared, by blob and by changed lines, with git diff bbd700918d..a0529ec60a. The top commit a0529ec60a changes only the join report (git diff --stat aeba0cbd94 a0529ec60a).",
+  "criteria": [
+    {
+      "criterion": "Product code of the piece unchanged by the join",
+      "result": "PROVEN",
+      "reading": "All portal files, controllers, services, DTOs, module and summary helper are identical blobs; app.module.ts, schema.prisma, openapi.json and release-catalogue.entries.ts carry the same changed lines. The only product hunk is the migration filename constant in boarding-diet-limit-authority.helper.ts."
+    },
+    {
+      "criterion": "Renames",
+      "result": "PROVEN",
+      "reading": "Migration 20261223090000 -> 20261223232600 is the same blob (0612d4832c). References follow in the helper, the migration test and the build report; git grep for 20261223090000 outside docs/evidence finds nothing."
+    },
+    {
+      "criterion": "Test, pin and generated hunks",
+      "result": "PROVEN",
+      "reading": "spec-helper exposes its students rows; G5.5 3254->3257 and typed 182->185, G3.3 tenant routes 132->135, three ids in SINGLE_ACTOR_ENTRIES and in FR-007 PINNED, admission census 189->192; each matches the three diet-limit routes. New G3.3 prover G3.3.diet-limit-rows.spec-helper.ts. Census harness gains a SentryService double and reads error.code; no assertion removed or relaxed for this."
+    },
+    {
+      "criterion": "No permission, tenant or money behaviour changed or lost",
+      "result": "PROVEN",
+      "reading": "Guardian-link authority, tenant and school predicates are unchanged code. The three rows cite BP-BOARDING-CUSTODY-001, which is in the requirement register and was not found under backend/src/auth/role-grants (list A); admitted by no list, as the FR-003 test now checks. No money path in the piece."
+    },
+    {
+      "criterion": "FR-003 after the join (repair 2 of the accepted head)",
+      "result": "PROVEN, superseded",
+      "reading": "The test and feature-13 are dev's files: the branch's PROVISIONAL withheld-family row and its second test case are gone, replaced by dev's amended FR-003 (excluded-family operations disabled, unrouted and unlisted). The diet-limit rows meet it. The earlier report's owner question on the PROVISIONAL row is moot."
+    },
+    {
+      "criterion": "Admitting case",
+      "result": "NOTE",
+      "reading": "The new G3.3 prover runs the real SupabaseGuard matrix and then calls controller methods directly; it is a tenancy census row, not the admitting case. The HTTP case is boarding-diet-limits.http.spec.ts: real controller, DTOs and pipe over HTTP, only SupabaseGuard stubbed to supply the session; no authorization guard exists on these routes, the guardian link in the handler decides."
+    }
+  ],
+  "findings": [],
+  "observations_below_medium": [
+    "backend/operation-catalogue.json: the join's regeneration also changed guard lists of 8 non-piece operations (1 academic, 7 institution-model) that dev bbd700918d had left stale. The diff of those source folders between dev and head is empty.",
+    "The join report states scripts/check-wire-contract-roundtrip.mjs fails on dev's platform_school_offers.amount_minor; outside this piece, not run here."
+  ],
+  "piece_specs": [
+    {
+      "command": "pnpm --filter backend exec jest src/boarding/boarding-diet-limits.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 23 passed, 23 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/boarding/boarding-diet-limits.http.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 11 passed, 11 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/boarding/boarding-diet-limits.module.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 2 passed, 2 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/boarding/boarding-diet-limit-summary.pglite.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 3 passed, 3 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests: 1 passed, 1 total"
+    },
+    {
+      "command": "node --test supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs",
+      "last_line": "# pass 7, # fail 0"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/api/catering.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests 12 passed (12)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/pages/support/catering/Dashboard.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Tests 12 passed (12)"
+    }
+  ],
+  "join_pinned_suites": [
+    {
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.first-half-operations.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 197 passed, 197 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-fr-007.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 3 passed, 3 total"
+    }
+  ],
+  "checks": {
+    "backend_type_check": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (excludes spec files)",
+    "portal_type_check": "pnpm --filter @brightpath/portal typecheck: PASS (0 errors, baseline 0)",
+    "shared_type_check": "pnpm --filter @brightpath/shared exec tsc --noEmit: exit 0",
+    "unbounded_queries": "PASS: 8443 backend files, 1746 findMany calls, zero unbounded",
+    "god_files": "PASS: 8312 source files scanned with four per-tree floors",
+    "tree_after_tests": "git status --short: clean"
+  },
+  "six_point_bar": "Not re-judged; the delta adds no screen. The join report says the piece's product gaps, including no guardian screen yet, are unchanged.",
+  "not_done": [
+    "The J090 build and the e4db478bc0 repairs were not re-reviewed.",
+    "The joiner's mutation proof of the new G3.3 prover (3 failed, then 197 passed) was not reproduced.",
+    "Generated files (openapi.json, operation catalogue, shared projection, Dart SDK, inventories) were not regenerated or freshness-checked; no Dart or Flutter build or test.",
+    "No gate sections, ratchets, wire-contract or migration-RLS checks, mutants, Docker or browser checks (owner order of 05:45, 12-23)."
+  ]
+}

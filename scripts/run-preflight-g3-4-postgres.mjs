@@ -157,6 +157,9 @@ async function main() {
   // 170 + two own-session reads, tenant restrict/lift and journey signal read.
   // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
   // adding only publication.policy.current.read; table pins await canonical inventory refresh.
+  // 179 = 176 + the three DISABLED notification.inbox.* routes; 316 tables unchanged.
+  // Joined with the three approver naming routes: 182 (measured on the joined tree).
+  // Capability grant issue and withdraw (pull request 1003): 184 (measured on the joined tree).
   assert.equal(census.operations.length, 189);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
@@ -166,6 +169,9 @@ async function main() {
   // Measured coverage count: 316 (docs/evidence/b85-four-reds/measure.mjs).
   // f72f82cb42's own-session and journey-signal bindings reach eight existing
   // tables beyond 86ec3c0dc9's measured 308; no ACL/RLS assertion changes.
+  // 319 = 318 + access_write_fences, counted by the closure since train 10 (dev b1381a0371; not at
+  // c898248525). Ledger BM-153: supervisor ruling 2026-12-23, owner confirms before main.
+  // Review file: merge-receipts/verifier-inbox-pins-811e048e38.json.
   assert.equal(census.tables.length, 334);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));

@@ -138,6 +138,7 @@ import {
   proveSelfPasswordStatus,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveWaveDefinition,
@@ -164,6 +165,7 @@ const PROVERS = {
   SECURITY_LOCKOUTS: proveSecurityLockouts,
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
+  NOTIFICATION_INBOX: proveNotificationInbox,
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
@@ -389,6 +391,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
+  NOTIFICATION_INBOX: [
+    'notification.inbox.list',
+    'notification.inbox.unread-count',
+    'notification.inbox.mark-read',
+  ],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],

@@ -12158,6 +12158,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "uuid-v4",
+          "algorithm": "UUIDV4",
+          "count": 1,
+          "lines": [
+            65
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/flutter/lib/features/security/conduct_draft_cipher.dart",
       "surface": "flutter",
       "uses": [

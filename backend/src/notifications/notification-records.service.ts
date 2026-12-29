@@ -59,11 +59,12 @@ export class NotificationRecordsService {
     return { data, meta: page.meta };
   }
 
+  /** `true` only when the caller's own row is now recorded as read (NI-4). */
   async markAsRead(
     notificationId: string,
     userId: string,
     tenantId: string,
-  ): Promise<void> {
+  ): Promise<true | undefined> {
     const existing = await this.prisma.notifications.findFirst({
       where: {
         id: notificationId,
@@ -85,6 +86,7 @@ export class NotificationRecordsService {
     this.logger.log(
       `Notification ${notificationId} marked as read by ${userId}`,
     );
+    return true;
   }
 
   async markAllAsRead(userId: string, tenantId: string): Promise<void> {

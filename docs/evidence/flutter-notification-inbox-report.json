@@ -1,0 +1,144 @@
+{
+  "verdict": "PARTIAL: stacked on the accepted reset path. The inbox is CODED, NOT ENABLED. Open: the owner's breaking-change exception (BM-010) and three pins for the joiner",
+  "branch": "feature/flutter-notification-inbox-20261222",
+  "base": "44978dfb4c, with 0e21861de3 merged in (7a05b6b94f)",
+  "awaiting_the_owner": "removed-parameter GET /api/v1/notifications query:page: exception entry awaits the owner (BM-010)",
+  "page_parameter_history": "CTO ruling (2) kept page as a deprecated ignored parameter (1d69c619a4). INV-VERIFY-202 forbids page on a catalogued cursor list, so the CTO withdrew it and 257517f8cc undoes that commit. The list stays catalogued and page stays removed; no entry was added to scripts/openapi-breaking-exceptions.json",
+  "coded_not_enabled": "The three entries are DISABLED and the operations are not in NATIVE_V1_OPERATION_IDS (backend/src/release-authority/native-execution-policy.helper.ts), so a release runtime refuses the phone. Adding them is a release decision (CTO ruling 3).",
+  "requirement_id": {
+    "id": "BP-COMMS-READ-ACK-001",
+    "ruling": "kept with the entries disabled; no row credit is claimed; the CTO records whether a notification needs its own requirement",
+    "told_by": "scripts/check-portal-release-calls.mjs: it reads list A of the first-school profile and reports all 16 notification rows NOT-ENABLED. The BP-COMMS family is also DISABLED_RUNTIME in common/full-platform-coverage-register.ts"
+  },
+  "pins_the_joiner_must_measure": [
+    {
+      "pin": "backend/src/common/surface-repo-conformance.baseline.json projectionTreeDigests.dart",
+      "committed": "sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713",
+      "observed": "sha256:4e6ace83f70bceb1726e428547b2f220a477dff4d5a4a918af2bb24b62369c92 at 71b9e0614c; packages/ at this head is identical to that commit",
+      "red": "surface-repo-conformance.repo-contract.test.ts, FR-011 projection identities"
+    },
+    {
+      "pin": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "committed": "73 guard ids, last id finance.refund.request",
+      "observed": "74 guard ids, last id finance.due_policy.record",
+      "red": "G3.3 first half enumeration"
+    },
+    {
+      "pin": "backend/src/release-authority/native-bearer.http.spec.ts",
+      "committed": "census 89",
+      "observed": "census 92; installed native set stays 7",
+      "red": "pins exactly the source-censused modelled native operation set"
+    }
+  ],
+  "other_count_pins_moved_in_round_2_and_left_in_place": [
+    "release-operation-disabled.census.G5.5.spec.ts: 169 to 172",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs and scripts/run-preflight-g3-4-postgres.mjs: 176 to 179",
+    "scripts/check-flutter-release-calls.test.mjs: 89 to 92, catalogued 13 to 16, generated 7 to 10",
+    "release-catalogue-fr-007.spec.ts and separation-of-duty.census.spec.ts: three entries added to their lists",
+    "script-written: release-catalogue-unmapped.baseline (3 lines removed), .openapi-response-schema-baseline.json (1360 to 1358), production-mode admission census, call censuses and their vendored copies"
+  ],
+  "red_on_this_head": [
+    "check-openapi-breaking.mjs: query:page removed (awaiting_the_owner; blocks main, not dev)",
+    "the three tests under pins_the_joiner_must_measure (not rerun after the revert, per O84)"
+  ],
+  "not_rerun_after_the_merge": [
+    "check-cross-surface-source-proofs.mjs: the source-reading test it named is replaced by the reset path's version",
+    "check-flutter-release-calls.mjs --check and the security inventories: the merged reset path changes Flutter files they may record"
+  ],
+  "stacking": {
+    "merge": "7a05b6b94f",
+    "taken_whole": "tool/gen_l10n.sh and test/i18n/gen_l10n_{freshness,guard}_test.dart, identical to 0e21861de3",
+    "conflicts_outside_those": "lib/app_root.dart and lib/startup_recovery.dart: both sides registered a delegate at the same spot; both are kept",
+    "regenerated": "tool/gen_l10n.sh; the eight notification files came out unchanged"
+  },
+  "spec_test_runs_on_the_final_code": [
+    "notification-inbox.spec.ts Tests: 33 passed, 33 total",
+    "notification-inbox.entries.spec.ts Tests: 5 passed, 5 total",
+    "notification_inbox_unavailable_test.dart +4: All tests passed",
+    "notification_session_binding_test.dart +8: All tests passed",
+    "notification_inbox_states_test.dart +20: All tests passed",
+    "notification_inbox_controller_test.dart +2: All tests passed",
+    "notification_generated_feed_test.dart +18: All tests passed",
+    "notification_inbox_destinations_test.dart +17: All tests passed",
+    "notification_inbox_session_test.dart +6: All tests passed",
+    "notification_inbox_route_test.dart +4: All tests passed",
+    "gen_l10n_freshness_test.dart +3: All tests passed",
+    "gen_l10n_guard_test.dart +4: All tests passed",
+    "fr_010_prototype_destinations_test.dart +7: All tests passed",
+    "flutter analyze: No issues found; backend tsc --noEmit: clean"
+  ],
+  "already_red_on_dev": {
+    "what": "apps/flutter/test/core/offline/configured_commit_reconcile_test.dart: 3 tests",
+    "why": "CommittedMarkVersionPageDto requires pagination and pagingMode on 44978dfb4c and the test's fixture gives neither, so decoding throws",
+    "how_known": "model, decoder, test and lib/core/offline are identical to 44978dfb4c; not run on dev"
+  },
+  "round_2b": {
+    "route_rule": {
+      "commit": "3f4e20f72c",
+      "tests": "notification_inbox_route_test.dart 00:01 +4: All tests passed; fr_010_prototype_destinations_test.dart 00:00 +7: All tests passed",
+      "note": "fr_010 pins which rules carry an operation id and gained this entry. My earlier statement that no test required the route to stay unbound was wrong"
+    },
+    "page_parameter": { "commit": "1d69c619a4", "undone_by": "257517f8cc" },
+    "pin_reverts": { "commit": "9df9c5d10c" }
+  },
+  "spec_map": [
+    { "criterion": "AC1", "clause": "NI-1", "test": "notification-inbox.spec.ts", "commit": "18b1922629" },
+    { "criterion": "AC2", "clause": "NI-2", "test": "notification-inbox.spec.ts", "commit": "18b1922629" },
+    { "criterion": "AC3", "clause": "NI-3", "test": "notification-inbox.spec.ts", "commit": "01d0b74486" },
+    { "criterion": "AC4", "clause": "NI-5", "test": "notification_inbox_unavailable_test.dart, notification_session_binding_test.dart", "commit": "dcd49d2253, 6682beb401" },
+    { "criterion": "AC5", "clause": "NI-6", "test": "notification_inbox_states_test.dart, notification_inbox_controller_test.dart, notification_generated_feed_test.dart", "commit": "dcd49d2253, 6682beb401" },
+    { "criterion": "AC6", "clause": "NI-8", "test": "notification_inbox_destinations_test.dart", "commit": "18b1922629" },
+    { "criterion": "AC7", "clause": "NI-4", "test": "notification-inbox.spec.ts", "commit": "18b1922629" },
+    { "criterion": "AC8", "clause": "NI-7", "test": "notification_inbox_session_test.dart", "commit": "18b1922629" },
+    { "criterion": "AC9", "clause": "NI-9", "test": "notification_inbox_destinations_test.dart", "commit": "053a230286" },
+    { "criterion": "AC10", "clause": "NI-10", "test": "notification_inbox_route_test.dart", "commit": "dcd49d2253, 3f4e20f72c" }
+  ],
+  "l10n": {
+    "set": "apps/flutter/lib/l10n/notifications/notifications_<locale>.arb",
+    "command": "cd apps/flutter && flutter pub get && tool/gen_l10n.sh",
+    "untranslated_in_am_ar_fr_ha_sw_yo": "all 21 keys: inboxTitle, inboxRefresh, inboxLoading, inboxUnavailable, inboxUnavailableDetail, inboxEmpty, inboxOffline, inboxRefused, inboxFailed, inboxLoadMore, inboxMoreOffline, inboxMoreFailed, inboxRead, inboxUnread, inboxMarkRead, inboxMarking, inboxMarkFailed, inboxMarkOffline, inboxOpens, inboxUnreadCount, inboxMarkReadLabel",
+    "reused": "retry, from the main set"
+  },
+  "generated_diff_review": "openapi.json: 3 operations and 6 new schemas; page removed from the list. Mobile SDK: additions only. Full SDK: the inbox classes, and a type-name change on the conversations unread-count response (the generator had shared one inline count schema named after the notification route). TypeScript projection: unchanged",
+  "limits": [
+    "the phone sends a fresh UUID as Idempotency-Key on every tap, which gives no replay protection; repeating mark-read is harmless only because the server write sets status to read",
+    "seen by reading, not tested, present before this work: the router's capability redirect uses a principal that is null while a token refresh hydrates, so a refresh may bounce any gated screen"
+  ],
+  "deviations_from_the_brief": [
+    "npm run swagger:export was not run as written: backend/.env exists in this clone and the app reads it from the working directory. The same build and export mode ran from an empty folder with the freshness gate's placeholder settings",
+    "the route lives in notification_routes.dart and the two clinic routes moved to core/router/clinic_routes.dart: app_router.dart was at its 200 line limit",
+    "the controller now depends on NotificationRecordsService, not NotificationService",
+    "mark-read sends 200 (it sent 201), the released contract's status"
+  ],
+  "what_the_other_owners_must_add": [
+    "owner: awaiting_the_owner",
+    "joiner: pins_the_joiner_must_measure",
+    "communication owner: GET /communication/notifications still sends tenantId, userId and all metadata (ordered separately by the CTO)",
+    "communication owner: mark-read accepts but does not require an Idempotency-Key and takes no body intent_id; the catalogue declares INTENT_ID",
+    "navigation owner: nothing in the app links to /notifications yet, and NotificationRouter does not list it",
+    "environment: cp -cR copied backend/.env into this job checkout; suites run from backend/ in round 1 may have loaded it"
+  ],
+  "not_done": [
+    "no device, emulator or signed build",
+    "no full suites, no Docker canonical run, no full ci-local-gates",
+    "no independent review yet",
+    "real-PostgreSQL regression: merge path (no migration and no changed database write)"
+  ],
+  "picks_for_the_owner": [
+    "mark-read answers {success, read}; a missing id and another person's id look the same",
+    "a 401 on mark-read is a failed mark, not a lost inbox, because the transport does not resend a POST",
+    "offline means nothing reached the server (no connection or rejected certificate); a timeout after sending is a failed mark",
+    "a row with no destination is marked only by the button",
+    "page size on the phone is 25; the server cap stays 100"
+  ],
+  "lessons": [
+    "launch correction assumed no checkout existed | stopped, then reused it | sonnet-job.sh:8 | test the path first | job row sonnet-fallback-1222.tsv:155",
+    "cataloguing a list route turns on the paging rule, which reads the controller's whole import closure | narrowed the dependency and the query | release-catalogue-list-paging.census.spec.ts | run that census before adding a list entry | 4 violations before, suites pass after",
+    "I bound the route rule in a shared file before knowing another builder held it | reverted, file identical to dev | lane named the router, not the rules file | ask before touching a shared table | git status showed it unchanged",
+    "backend/.env is present in a prepared job checkout | exported from an empty folder with placeholders | cp -cR of a checkout that has it | refuse to prepare a clone holding .env | find listed backend/.env",
+    "backticks inside a double-quoted search pattern ran as commands | none existed, nothing happened | shell quoting | single quotes for patterns | 'command not found: POST' in the output",
+    "three count pins failed after my first report | ran every census spec | I chose specs by name, and a stale vendored copy kept one green | after any catalogue or route change check the vendored copies | 93 suites, 1085 passed",
+    "a token refresh dropped the inbox while the spec said it did not | keyed the provider on identity | the clause was written without a failing test for hydration | one test per clause sentence | red +5 -1, then green",
+    "I told the CTO no test required the route to stay unbound and fr_010 did | added the entry to its pin | searched for the path, and the pin excludes by omission | search for the rules provider's name, not the route | +99 -1, then +7"
+  ]
+}

@@ -82,13 +82,17 @@ const COMPILED_BINDINGS = 3254;
 // Catalogue owner pass 1: two school-own reads and three manifest-gated
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
+// Feature 09 inbox types three existing bindings (notification.inbox.*), listed
+// DISABLED: 169 -> 172, compiled total unchanged (measured). Not enabling.
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
+// Joined, the two together: 175 (measured on the joined tree).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // FR-039 types the markable-classes read, not admitted: 174 -> 175 (measured).
 // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
 // supervisor ruling 2026-12-23, owner confirms before main.
-const TYPED_CATALOGUE_BINDINGS = 183;
+// Inbox joined on top of both: 177 (measured on the joined tree).
+const TYPED_CATALOGUE_BINDINGS = 186;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

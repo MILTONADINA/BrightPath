@@ -2,6 +2,10 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogueManifestKind } from './dto/tertiary-catalogue-publication.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
@@ -9,6 +13,13 @@ import { TertiaryCapabilityGrants } from './university-capability-grants';
 import { UniversityCataloguePublicationService } from './university-catalogue-publication.service';
 import { UniversityCourseDraftService } from './university-course-draft.service';
 import { UniversityDashboardService } from './university-dashboard.service';
+import { UniversityDepartmentsMutationsService } from './university-departments-mutations.service';
+import { UniversityDepartmentsService } from './university-departments.service';
+import { UniversityFacultyCreateService } from './university-faculty-create.service';
+import { UniversityFacultyService } from './university-faculty.service';
+import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
+import { UniversityController } from './university.controller';
+import { UniversityService } from './university.service';
 
 /*
  * FR-024 on real PostgreSQL semantics: PGlite holding the whole committed
@@ -294,5 +305,126 @@ describe('vice-chancellor course figure on the migration chain (FR-024)', () => 
 
     await expect(courses(publisher)).resolves.toBe(1);
     await expect(courses(other)).resolves.toBe(0);
+  });
+});
+
+/*
+ * GET /university/vc/stats over HTTP: real controller, real RolesGuard, real
+ * PrismaService and stored rows. Only SupabaseGuard is replaced, to say who is
+ * signed in. The route has no school-grant door, so its admitted callers hold a
+ * user_roles row.
+ */
+describe('GET /university/vc/stats course figure (FR-024)', () => {
+  let app: INestApplication;
+  let signedIn: { sub: string; tenant_id: string };
+  let tenant: string;
+  let first: string;
+  let second: string;
+
+  /** A live principal of `tenant`, holding no role yet. */
+  async function person(): Promise<string> {
+    const { userId } = await actor(tenant, 'none');
+    await prisma.$executeRaw`INSERT INTO auth.users(id) VALUES (${userId}::uuid)`;
+    await prisma.profiles.create({
+      data: { id: userId, tenant_id: tenant, full_name: 'Test Person' },
+    });
+    return userId;
+  }
+
+  async function viceChancellor(organizationId: string | null) {
+    const userId = await person();
+    await prisma.user_roles.create({
+      data: {
+        user_id: userId,
+        tenant_id: tenant,
+        organization_id: organizationId,
+        role: 'vice_chancellor',
+      },
+    });
+    return userId;
+  }
+
+  function get(userId: string) {
+    signedIn = { sub: userId, tenant_id: tenant };
+    return request(app.getHttpServer()).get('/university/vc/stats');
+  }
+
+  beforeAll(async () => {
+    tenant = await newTenant();
+    first = await newSchool(tenant);
+    second = await newSchool(tenant);
+    await draft(tenant, first, ['HIS101', 'HIS102']);
+    await draft(tenant, second, ['HIS101']);
+    await publish(tenant, first, ['HIS101', 'HIS102']);
+    await publish(tenant, second, ['HIS101']);
+
+    const moduleRef = await Test.createTestingModule({
+      controllers: [UniversityController],
+      providers: [
+        UniversityService,
+        UniversityDashboardService,
+        // Not on this route's path.
+        { provide: UniversityFacultyService, useValue: {} },
+        { provide: UniversityFacultyCreateService, useValue: {} },
+        { provide: UniversityDepartmentsService, useValue: {} },
+        { provide: UniversityDepartmentsMutationsService, useValue: {} },
+        { provide: UniversityRegistrarDashboardService, useValue: {} },
+        { provide: PrismaService, useValue: prisma },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest<{ user: object }>().user = signedIn;
+          return true;
+        },
+      })
+      .compile();
+    app = moduleRef.createNestApplication({ logger: false });
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('counts every school for an institution-wide role', async () => {
+    const response = await get(await viceChancellor(null)).expect(200);
+
+    expect(response.body).toMatchObject({ courses: 3 });
+  });
+
+  it('counts its own school only for a school-bound role', async () => {
+    const own = await get(await viceChancellor(first)).expect(200);
+    const sibling = await get(await viceChancellor(second)).expect(200);
+
+    expect(own.body).toMatchObject({ courses: 2 });
+    expect(sibling.body).toMatchObject({ courses: 1 });
+  });
+
+  it('refuses a holder of a school grant who has no user_roles row', async () => {
+    const userId = await person();
+    await prisma.access_grants.create({
+      data: {
+        tenant_id: tenant,
+        scope_kind: 'SCHOOL',
+        organization_id: first,
+        principal_id: userId,
+        role: 'teacher',
+        operations: ['CURRICULUM_EDIT'],
+        granted_by: randomUUID(),
+        effective_from: new Date('2026-01-01T00:00:00.000Z'),
+        status: 'ACTIVE',
+        intent_id: randomUUID(),
+        request_digest: 'a'.repeat(64),
+        grant_key: randomUUID(),
+      },
+    });
+
+    const response = await get(userId).expect(403);
+
+    expect(response.body).toMatchObject({
+      message: 'No roles assigned to this user',
+    });
   });
 });

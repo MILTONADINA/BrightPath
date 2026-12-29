@@ -1,0 +1,47 @@
+{
+  "verdict": "FIX",
+  "head": "32d83c2f9ba6f283e0f3bf62a804dfa55f3290a6",
+  "base": "origin/dev 76dd5762a5; it is the merge base of the head",
+  "criteria": [
+    "AC1 settlement list, preselect kept, failed/disabled states, paging under one as_of: PASS (SettlementPicker.tsx:22,30,57,81; ReversalPickers.b1229.test.tsx 5/5).",
+    "AC2 fee-to-unwind from the settlement's allocations, optional, cleared on payment change: PASS against the AC as written; the label overstates after an unwind (follow_ups 1).",
+    "AC3 published versions listed, no-currency row disabled, failure and paging: PASS against the AC as written (PublishedVersionPicker.tsx; IssuePicker.b1229.test.tsx 3/3); rows cannot be told apart (findings F1).",
+    "AC4 three reads through the real capability and applicability guards, grant store only, sign-in guard alone doubled: PASS 3/3 (b1229-finance-picker-reads.admission.spec.ts). Services are doubles and the release admission is a signed staging set.",
+    "Tenant, school, permission, sign-in: no backend product file, catalogue, capability or route changed in origin/dev...HEAD. No check is weaker than on dev. PASS.",
+    "Money recorded once / exact: no POST body, intent or server rule changed; amounts shown are server strings or minor units; nothing summed. PASS for recording; see F1 for which fee gets charged.",
+    "Claim 'spec_map' (4 rows): green lines reproduced. Red lines not re-run.",
+    "Claim 'changed_assertions': the 4 updated unit files pass (8, 30, 13, 4). The playwright label change was not run (by me or the builder).",
+    "Claim 'checks': portal typecheck 0 errors (baseline 0), backend tsc exit 0, unbounded-queries PASS (1741 findMany, zero unbounded), god-files PASS (8304 files).",
+    "[36] check-portal-orphan-tests: selftest and run PASS. [43] check-applied-schema-deps: PASS (0/0/0). [44] behavioural-proofs and cross-surface-source-proofs: PASS.",
+    "Claim 'items.issue.holds.5_way_in' is understated: there is also an 'Issue Fees' menu entry (nav-bound-screens.ts:49, bound to BP-INVOICE-ISSUE-001) that lands directly on the new list.",
+    "Claim 'finance_preparer holds both' BP-PAYMENT-REVERSAL-001 and BP-FIN-VIEW-001: confirmed (first-school-role.catalogue.ts, finance_preparer)."
+  ],
+  "six_points": [
+    "Reversal: 1 yes (routed page test, fake HTTP). 2 yes for the two new reads (guard chain real, services doubled). 3 no new id; menu binding unchanged. 4 not proven by this piece. 5 yes ('Reversals' menu). 6 no: recording a settlement still needs typed payer and custody-holder ids (builder's statement; the missing reads were not independently verified).",
+    "Issue: 1 yes. 2 yes for the list read, same limits. 3 no new id. 4 not proven. 5 yes ('Issue Fees' menu and the Fee Drafts link). 6 no: the fee draft screen still takes typed ids.",
+    "Fee item, fee draft, record settlement: not built, screens unchanged."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "The issue screen's new version list can show different fee versions as identical rows, so the wrong fee can be invoiced",
+      "where": "apps/portal/src/pages/finance/collection/PublishedVersionPicker.tsx:25-29,58-63; confirm view ObligationIssuePage.tsx:64-70",
+      "detail": "A row shows name, version number, 'All grade levels' or 'One grade level', and currency. The list spans every academic year and grade. Names are not unique (20261107120300_fee_policy_versions.sql: only policy_id is in the unique indexes) and version numbers restart per policy. So two fees of one name for two grades, or for two years, read the same, including the button's accessible name. The confirm view adds no academic year, no amount and no lines; a grade appears only as a raw id. On dev this screen was reached from a year-filtered history table or a given link; the 'Issue Fees' menu now lands on this list. The server accepts any published version of the school (finance-obligation-capture.helper.ts, loadPublishedVersion). Another grade's version is issued to that grade's learners; another year's version charges whoever still has an active enrolment in that year.",
+      "fix": "Inside the lane, from fields the response already carries: show the fee lines with their amounts (version.lines) and published_at in each row and in the confirm view, and put a distinguishing part in the button's accessible name. A readable year and grade name needs the reads already listed in join_steps. Add one test with two same-named versions."
+    }
+  ],
+  "follow_ups": [
+    "UnwindLinePicker.tsx:25,33 lists gross 'allocate' amounts as 'applied' and ignores 'unwind' rows, so after a reversal it shows money as applied that no longer is. The server refuses an over-unwind (assertReversalConserves), so no wrong amount is recorded. Show the net per fee, or label it 'originally applied'.",
+    "The payment list is ordered by random settlement id, 100 per page, and includes fully reversed payments; a recent payment can be several pages in. Its label names no learner.",
+    "A preparer with finance grants in more than one school gets 'no permission' on the payment list (builder's 'limits'); the link from the settlement screen reads through the same single-school guard.",
+    "Fee references are the last 8 characters of an id; the fee to unwind would be clearer with an invoice number once a read returns one.",
+    "The playwright journey list-a-finance.spec.ts was edited and not run."
+  ],
+  "not_done": [
+    "Playwright journey not run (needs the full stack).",
+    "No mutation or probe tests (owner order). F1 and follow-up 1 are from reading the code.",
+    "Builder's join_steps about missing reads were not independently verified.",
+    "The advisor review was unavailable (rate limited)."
+  ]
+}

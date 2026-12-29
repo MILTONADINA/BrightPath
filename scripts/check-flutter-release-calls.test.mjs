@@ -74,8 +74,12 @@ test('a catalogued business call is profile-required only inside the installed n
 test('live census keeps the roles read catalogued and refused while the installed set stays seven', () => {
   const report = census();
   assert.equal(report.operation_count, 89);
-  assert.equal(report.catalogued_count, 13);
-  assert.equal(report.operations.filter((row) => !row.catalogued).length, 76);
+  // The catalogued class list (attendance.class.markable_list) is a call the Flutter
+  // sources make, so it moves catalogued 13 -> 14 and uncatalogued 76 -> 75. It is not in the installed native set.
+  // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  assert.equal(report.catalogued_count, 14);
+  assert.equal(report.operations.filter((row) => !row.catalogued).length, 75);
   const roles = report.operations.find((row) => row.binding === 'GET /api/v1/auth/roles');
   assert.equal(roles?.catalogued, true);
   assert.equal(roles.verdict, 'REFUSED_NOT_INSTALLED_NATIVE');
@@ -83,7 +87,11 @@ test('live census keeps the roles read catalogued and refused while the installe
   const installed = [...native.matchAll(/'(backend:[^']+)'/g)].map((match) => match[1]).sort();
   assert.equal(installed.length, 7);
   assert.deepEqual(installed, report.operations.filter((row) => row.verdict === 'PROFILE_REQUIRED').map((row) => row.operation).sort());
-  assert.deepEqual(report.operations.filter((row) => row.verdict === 'REFUSED_NOT_INSTALLED_NATIVE').map((row) => row.binding), ['GET /api/v1/auth/roles']);
+  // The catalogued class list (attendance.class.markable_list) is a call the Flutter
+  // sources make, so it moves into the catalogued-but-not-installed list. It is not in the installed native set.
+  // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  assert.deepEqual(report.operations.filter((row) => row.verdict === 'REFUSED_NOT_INSTALLED_NATIVE').map((row) => row.binding), ['GET /api/v1/attendance/markable-classes', 'GET /api/v1/auth/roles']);
 });
 
 test('the installed set is read only from literal members and refuses every other shape', () => {
@@ -108,7 +116,11 @@ test('current Flutter sources, generated mobile client and typed catalogue repro
   // (7) are unchanged.
   // f72f82cb42 catalogued identity.self.roles.read, which the Flutter sources
   // call: 12 -> 13. It is not in the installed native set (INV-SEC-257).
-  assert.equal(report.catalogued_count, 13);
+  // The catalogued class list (attendance.class.markable_list) is a call the Flutter
+  // sources make, so it moves catalogued 13 -> 14. It is not in the installed native set.
+  // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  assert.equal(report.catalogued_count, 14);
   const generated = report.operations.filter((row) => row.sources.some((source) => source.transport === 'GENERATED'));
   assert.equal(generated.length, 7);
   assert.equal(report.operations.find((row) => row.binding === 'GET /api/v1/attendance/configured-sessions/:id/commit').catalogued, true);
@@ -121,7 +133,11 @@ test('current Flutter sources, generated mobile client and typed catalogue repro
 test('CLI checks freshness and rejects unknown modes instead of silently writing', () => {
   const checked = spawnSync(process.execPath, ['scripts/check-flutter-release-calls.mjs', '--check'], { encoding: 'utf8' });
   assert.equal(checked.status, 0, checked.stderr);
-  assert.match(checked.stdout, /89 operations; 13 catalogued; 76 uncatalogued/);
+  // The catalogued class list (attendance.class.markable_list) is a call the Flutter
+  // sources make, so it moves the CLI line to 14 catalogued, 75 uncatalogued. It is not in the installed native set.
+  // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  assert.match(checked.stdout, /89 operations; 14 catalogued; 75 uncatalogued/);
   const invalid = spawnSync(process.execPath, ['scripts/check-flutter-release-calls.mjs', '--enable'], { encoding: 'utf8' });
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /usage:/);

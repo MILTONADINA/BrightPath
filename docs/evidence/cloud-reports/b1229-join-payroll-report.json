@@ -412,7 +412,7 @@
   "repair_b1229_payroll_period_rules": {
     "verdict": "PARTIAL",
     "brief": "lead-b1229-repair-payroll-period-rules (CTO 2026-12-29): rules a) and b), ledger BM-200",
-    "base": "feature/cloud-b1229-join-payroll at 692944cd42; origin/dev merged before the work (41f052a411, dev e7b44ea5a9) and after it (e2ceb6cddd, dev 6044e217d4)",
+    "base": "feature/cloud-b1229-join-payroll at 692944cd42; origin/dev merged before the work (41f052a411, dev e7b44ea5a9) and after it (e2ceb6cddd, dev 6044e217d4); dev 484bfc1aa3 merged last (24b0bca391)",
     "payroll_state": "OFF: no release list entry, way-in or profile edit. No money verifier has accepted this repair.",
     "six_points": {
       "1": "holds (real staff module and routes; the two reconciliation cases go through the controller with its services, not HTTP)",
@@ -427,16 +427,16 @@
         "criterion": "a) one month through four weekly runs equals one monthly run",
         "clause": "D29-PERIOD-ONCE-004 / AC-PERIOD-ONCE-6",
         "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'totals the same through four weekly runs and one monthly run' (February 2026, nets not divisible by four)",
-        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
-        "green": "Tests: 29 passed, 29 total",
+        "red": "'totals the same through four weekly runs and one monthly run' failed before the code (payroll-period-once: Tests: 11 failed, 18 passed, 29 total)",
+        "green": "payroll-period-once: Tests: 30 passed, 30 total; payroll-fr-017: Tests: 9 passed, 9 total",
         "code": "backend/src/staff/payroll/payroll-period-share.ts shareOfPeriod; payroll-calculation.ts; payroll-run.service.ts calculate"
       },
       {
         "criterion": "a) the pay rule names its frequency",
         "clause": "D29-PERIOD-ONCE-004",
         "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'freezes nothing under a rule set that ...', 'neither instructs nor exports a run frozen with no frequency'",
-        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
-        "green": "Tests: 29 passed, 29 total",
+        "red": "all cited cases failed before the code (payroll-period-once: Tests: 11 failed, 18 passed, 29 total)",
+        "green": "payroll-period-once: Tests: 30 passed, 30 total; payroll-fr-017: Tests: 9 passed, 9 total",
         "code": "payroll-period.ts requirePayFrequency; payroll-stored-sources.ts; payroll-policy.ts"
       },
       {
@@ -444,31 +444,31 @@
         "clause": "D29-PERIOD-ONCE-002",
         "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'D29-PERIOD-ONCE-002' (unchanged)",
         "red": "none: built by an earlier repair; an unequal overlap is refused, so it pays nothing",
-        "green": "Tests: 29 passed, 29 total",
+        "green": "payroll-period-once: Tests: 30 passed, 30 total; payroll-fr-017: Tests: 9 passed, 9 total",
         "code": "payroll-period.ts holdPayrollPeriod"
       },
       {
         "criterion": "b) the signed reference matches id, employee and amount",
         "clause": "D29-RETURN-BOUND / AC-RETURN-BOUND-1",
         "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'records nothing when the reference ...', 'records nothing for a reference without employee and amount'; payroll-fr-017.spec.ts 'return evidence of another amount records nothing'",
-        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
-        "green": "Tests: 29 passed, 29 total",
+        "red": "failed before the code: 'without employee and amount' and the fr-017 amount case (Tests: 2 failed, 7 passed, 9 total). 'names another instruction' and 'states another amount' are guards that passed before the code, which refused any new-format reference",
+        "green": "payroll-period-once: Tests: 30 passed, 30 total; payroll-fr-017: Tests: 9 passed, 9 total",
         "code": "payroll-return.ts returnReference, requireWholeReturn"
       },
       {
         "criterion": "b) a return already applied is refused",
         "clause": "D29-RETURN-BOUND / AC-RETURN-BOUND-2",
         "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'refuses a return that was already applied ...', 'refuses the return id of a return applied on another run'; payroll-fr-017.spec.ts 'a second return of one instruction'",
-        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
-        "green": "Tests: 29 passed, 29 total",
+        "red": "all cited cases failed before the code (payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total)",
+        "green": "payroll-period-once: Tests: 30 passed, 30 total; payroll-fr-017: Tests: 9 passed, 9 total",
         "code": "payroll-return.ts refuseAppliedReturn; payroll-run.repository.ts hasReturn; payroll-reconciliation.service.ts"
       },
       {
         "criterion": "b) bank files are netted per instruction",
         "clause": "D29-PERIOD-ONCE-003 / AC-PERIOD-ONCE-4",
         "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'D29-PERIOD-ONCE-003' (3 cases)",
-        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
-        "green": "Tests: 29 passed, 29 total",
+        "red": "'only the difference' and 'a returned instruction again' failed before the code; 'no file when nothing is left' is a guard that already passed",
+        "green": "payroll-period-once: Tests: 30 passed, 30 total; payroll-fr-017: Tests: 9 passed, 9 total",
         "code": "payroll-period.ts admitBankFile, owedNetLines; payroll-export.service.ts"
       }
     ],
@@ -505,24 +505,30 @@
       "b8e10bd492 spec",
       "e4870f6d8a tests (red)",
       "d944395261 code",
-      "e2ceb6cddd merge dev"
+      "e2ceb6cddd merge dev",
+      "b497ee791f report",
+      "001c275cd7 test: month boundary; netted-file return through the route",
+      "24b0bca391 merge dev"
     ],
     "migrations": [],
     "last_lines": {
-      "spec_tests": "payroll-period-once 29/29; payroll-fr-017 9/9; fr-019 3/3; journey 2/2; rows 017-022 6/6; fr-020 2/2; return response-shape 1/1",
-      "tsc": "exit 0",
+      "spec_tests": "payroll-period-once 30/30 and payroll-fr-017 9/9 on 24b0bca391; before that merge: fr-019 3/3; journey 2/2; rows 017-022 6/6; fr-020 2/2; return response-shape 1/1",
+      "tsc": "exit 0 on 24b0bca391, after prisma generate for the schema dev added",
       "eslint": "exit 0 (files changed by this repair)",
-      "unbounded-queries": "PASS: 8448 backend files, 1745 findMany calls, zero unbounded",
-      "god-files": "PASS: 8314 source files scanned with four per-tree floors",
+      "unbounded-queries": "PASS: 8516 backend files, 1751 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
       "[36]": "PASS: 673 Flutter test files — 0 orphans",
       "[43]": "PASS",
       "[44]": "PASS (both scripts)"
     },
-    "extra_runs": "Beyond the owner order, the payroll spec directory with fr-012 and staff-dto was run to find older specs asserting the old behaviour: 87 suites, 552/552 on the final code.",
+    "extra_runs": "Beyond the owner order, the payroll spec directory with fr-012 and staff-dto was run to find older specs asserting the old behaviour: 87 suites, 552/552 on d944395261, before the last dev merge.",
     "not_done": [
       "Points 3, 5 and 6 open; point 4 open for the pay records.",
       "No database constraint makes a return id unique across runs: two returns of one id posted to two runs at the same moment are not serialised (each still binds its own signed instruction).",
-      "No independent money verifier, no Docker, PostgreSQL, full suite or openapi freshness run; /verify was not run (owner order: spec tests only)."
-    ]
+      "No independent money verifier, no Docker, PostgreSQL, full suite or openapi freshness run; /verify was not run (owner order: spec tests only).",
+      "The independent oracle (FR-011) checks the whole-period lines only; the shares of a part-period run are not re-checked by it.",
+      "The cross-month case was written after the code (no red line). No test covers a run across a year boundary."
+    ],
+    "head_before_report": "24b0bca391 (origin/dev 484bfc1aa3 merged)"
   }
 }

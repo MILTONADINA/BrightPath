@@ -20,7 +20,7 @@
       "severity": "medium",
       "status": "closed",
       "test": "university-thesis-read.pglite.spec.ts (and the same case in university-thesis-read.postgres.integration.spec.ts): 'ignores another tenant\\'s examiner, version and time policy', 'follows no project, enrolment or student link into another tenant', 'reads a result and an examiner stamped with another school'",
-      "failing_line": "Each surviving predicate removed on the repaired code (the finding's own command; the code had them, so there is no red without removal), of 14: examiner tenant 2 failed; research_projects tenant 1; enrolment tenant 1; students tenant 1; latest-version tenant 3; time-policy tenant 2. The other three of the nine (result, examiner and latest-version organization_id) were the F3 defect: they were removed, and the F3 cases failed while they were present.",
+      "failing_line": "Run on the PGlite spec (the finding's command names the PostgreSQL one; both run the same cases). Each surviving predicate removed on the repaired code (the finding's own command; the code had them, so there is no red without removal), of 14: examiner tenant 2 failed; research_projects tenant 1; enrolment tenant 1; students tenant 1; latest-version tenant 3; time-policy tenant 2. The other three of the nine (result, examiner and latest-version organization_id) were the F3 defect: they were removed, and the F3 cases failed while they were present.",
       "passing_line": "Tests: 14 passed, 14 total",
       "commit": "1f46464446, a3906e14cd",
       "why_left": ""
@@ -53,7 +53,8 @@
       "failing_line": "With ORDER BY l.version DESC turned to ASC and the new spec excluded, the thesis-read default run passed: Tests: 9 passed, 9 total",
       "passing_line": "Same change with the new spec included: Tests: 6 failed, 17 passed, 23 total; change reverted: Tests: 23 passed, 23 total",
       "commit": "0698d26b02",
-      "why_left": "Closed through PGlite on a hand-written schema of only the columns the reads and fixtures name. The whole-migration-chain spec is still in no runner (see owner_must_add, optional)."
+      "why_left": "",
+      "note": "Closed through PGlite on a hand-written schema of only the columns the reads and fixtures name. The whole-migration-chain spec is still in no runner (see owner_must_add, optional)."
     }
   ],
   "spec_map": [
@@ -85,10 +86,12 @@
   "spec_runs": {
     "pglite": "Tests: 14 passed, 14 total",
     "postgres_integration": "Tests: 14 passed, 14 total (local PostgreSQL 16, all 735 migrations replayed, 0 failures)",
-    "unit": "university-thesis-read.helper.spec.ts Tests: 9 passed, 9 total"
+    "unit": "university-thesis-read.helper.spec.ts Tests: 9 passed, 9 total",
+    "dvc_pending": "university-dvc-pending.helper.spec.ts Tests: 4 passed, 4 total",
+    "service": "university.service.spec.ts Tests: 88 passed, 88 total"
   },
   "checks": {
-    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no diagnostics",
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: no diagnostics, exit 0",
     "eslint": "no findings on the university-thesis-read files",
     "unbounded_queries": "PASS: 8275 backend files, 1693 findMany calls, zero unbounded",
     "god_files": "PASS: 8231 source files scanned with four per-tree floors",
@@ -103,7 +106,20 @@
     "Which school reads a thesis resubmitted in another school? Default taken: the school of the latest version only; the earlier school no longer sees it. Alternative: every school that holds a version."
   ],
   "needs_decision": [],
-  "changed_assertions": [],
+  "changed_assertions": [
+    {
+      "file": "backend/src/university/university-thesis-read.helper.spec.ts",
+      "test": "'reads theses of the tenant only, never the old table'",
+      "old": "toContain('s.tenant_id = ')",
+      "new": "toContain('versions.tenant_id = ')"
+    },
+    {
+      "file": "backend/src/university/university-thesis-read.helper.spec.ts",
+      "test": "'counts theses once and leaves decided ones out of pending'",
+      "old": "toContain('s.version = 1'), twice",
+      "new": "toContain('versions.version = 1'), twice"
+    }
+  ],
   "owner_must_add": [
     {
       "file": "scripts/wire-contract-inventory.json",
@@ -115,7 +131,7 @@
     {
       "file": "scripts/run-r124-finance-postgres-regression.sh",
       "lines": "GUARDED_HISTORY_JEST_TEST_FILES and GUARDED_HISTORY_JEST_TEST_FLOOR",
-      "change": "optional: add src/university/university-thesis-read.postgres.integration.spec.ts and raise the floor by 14",
+      "change": "add src/university/university-thesis-read.postgres.integration.spec.ts and raise the floor by 14",
       "needed_for": "running the proof on the whole migration chain"
     }
   ],
@@ -124,11 +140,14 @@
     "0698d26b02 test(university): run the FR-025 thesis database cases in every backend test run",
     "1f46464446 test(university): FR-025 moved schools, cross-tenant rows and bad stored zones",
     "a3906e14cd fix(university): FR-025 thesis facts follow the project and a bad stored zone no longer fails the read",
+    "d19688a33a docs(evidence): J101 repair round 1 report",
+    "0afa2490c6 test(university): name the anchor row in the FR-025 statement assertions",
     "the commit that adds this report"
   ],
   "not_done": [
     "F1: the inventory is not rewritten, so gate [93] stays red on this branch.",
     "origin/dev (f42165f7ee at report time) is not merged and no gate section was run: this repair brief says merge nothing and no gate sections.",
     "No whole suite, coverage run or Docker verification."
-  ]
+  ],
+  "code_head": "0afa2490c6"
 }

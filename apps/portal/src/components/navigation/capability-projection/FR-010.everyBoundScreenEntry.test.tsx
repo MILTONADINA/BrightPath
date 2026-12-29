@@ -45,16 +45,16 @@ import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RBACRoute } from '@/components/RBACRoute';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
-import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
+import generated from '@/tests/support/capability-ids.generated.json';
+import { EMITTABLE_CAPABILITY_IDS, emittable, pendingFor, pendingId } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 import { filterNavigation } from './filterNavigation';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from './navOperationBindings';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 
 /** Bound screens that deliberately have no menu entry of their own. */
 const NO_ENTRY: Record<string, string> = {
-  '/grades/manager': 'its entry belongs to the grade list work',
   '/students/roster-batch': 'reached from the button on the Students page',
   '/principal/reports/projections': 'no page exists at this address, only one per named projection',
 };
@@ -63,6 +63,27 @@ const NO_ENTRY: Record<string, string> = {
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
   .filter(([href]) => !href.includes('/:') && !(href in NO_ENTRY))
   .map(([href, id]) => ({ href, id }));
+
+/** FR-010.a (BM-160): the ids pending registration, as the generated table names them. */
+const PENDING_IDS: ReadonlySet<string> = new Set(
+  Object.values(generated.pending_admissions).map((row) => row.id),
+);
+const LISTED = SCREENS.filter(({ id }) => !PENDING_IDS.has(id));
+const PENDING = SCREENS.filter(({ id }) => PENDING_IDS.has(id));
+
+/** The addresses the menu of a build of this mode offers a holder of `ids`. */
+function offered(
+  ids: Set<string>,
+  mode: string,
+  bindings?: Record<string, string>,
+  menu: readonly { href: string }[] = buildNavigationItems(() => true, mode),
+) {
+  return filterNavigation(
+    menu,
+    { status: 'ready', admitted: ids, fetchedAtMs: Date.now() },
+    { mode, bindings },
+  ).items.map((item) => item.href);
+}
 
 function signIn(href: string) {
   // A platform operator has no tenant; every other person works in one.
@@ -123,14 +144,26 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
     for (const href of Object.keys(NO_ENTRY)) expect(Object.keys(NAV_OPERATION_BINDINGS)).toContain(href);
   });
 
-  it('keeps every entry in a production build', () => {
-    const admitted = emittable(SCREENS.map(({ id }) => id));
-    const { items } = filterNavigation(
-      buildNavigationItems(() => true, 'production'),
-      { status: 'ready', admitted, fetchedAtMs: Date.now() },
-      { mode: 'production' },
-    );
-    expect(items.map((item) => item.href)).toEqual(expect.arrayContaining(SCREENS.map(({ href }) => href)));
+  it('keeps every listed entry in a production build', () => {
+    expect(LISTED.length + PENDING.length).toBe(SCREENS.length);
+    const hrefs = offered(emittable(LISTED.map(({ id }) => id)), 'production');
+    expect(hrefs).toEqual(expect.arrayContaining(LISTED.map(({ href }) => href)));
+  });
+
+  it('offers no pending screen in a production build', () => {
+    const hrefs = offered(emittable(PENDING.map(({ id }) => id)), 'production');
+    for (const { href } of PENDING) expect(hrefs).not.toContain(href);
+  });
+
+  // No screen is bound to a pending id yet: the rule is proven on an entry for
+  // the staff directory bound to the hire id, which the server publishes.
+  it('offers a screen bound to a pending id only outside a release build', () => {
+    const bindings = { ...NAV_OPERATION_BINDINGS, '/staff': pendingId('hire') };
+    const held = pendingFor('school_administrator');
+    const entry = [{ href: '/staff' }];
+    expect(offered(held, 'development', bindings, entry)).toEqual(['/staff']);
+    expect(offered(held, 'production', bindings, entry)).toEqual([]);
+    expect(offered(new Set(), 'development', bindings, entry)).toEqual([]);
   });
 
   it.each(SCREENS)('$href: a person holding only $id sees the entry and follows it', async ({ href, id }) => {
@@ -145,7 +178,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it.each(SCREENS)('$href: a person holding everything but $id does not see the entry', async ({ href, id }) => {
     signIn(href);
-    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id));
+    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && held !== NAV_ALSO_ADMITS[href]));
     app();
     await waitFor(() => expect(linked().length).toBeGreaterThan(5));
     expect(linked()).not.toContain(href);

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:a67faaa67d7b49189b4619cdb54745a437f14d73554dbbc45bcf636eee6864f6",
-  "count": 3334,
+  "digest": "sha256:360fe8966ee7796251f887eb1b8b38069a7f9009a032de88487a031fd5b6643f",
+  "count": 3344,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1633,6 +1633,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -3765,6 +3766,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/analytics/analytics-onboarding.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/analytics/participation/definition-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/analytics/participation/definition-drafts",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/participation-definition.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/analytics/participation/definition-versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/analytics/participation/definition-versions",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/participation-definition.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/analytics/participation/indicators",
@@ -16850,6 +16877,20 @@
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/schools/:organizationId/staff-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/schools/:organizationId/staff-candidates",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "HiringAdministratorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hire/hire-existing-member.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/search",
       "surface": "backend-http",
       "method": "GET",
@@ -21372,6 +21413,20 @@
       "source": "backend/src/university/university-professional-registration.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/programmes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/programmes",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/academic-programme.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/programmes/:id/curriculum-rule-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -21384,6 +21439,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/institution-rules/institution-rules-programmes.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/programmes/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/programmes/drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/academic-programme.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/registrar/stats",
@@ -26655,6 +26724,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/analytics/participation-contests.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/analytics/participation/definition-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/analytics/participation/definition-drafts",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/participation-definition.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/analytics/participation/definition-drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/analytics/participation/definition-drafts/:draftId/publication",
+      "owning_module": "analytics",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/analytics/participation-definition.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/analytics/participation/indicators/:valueId/contests",
@@ -39718,6 +39813,21 @@
       "source": "backend/src/learner-onboard/learner-onboard.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/schools/:organizationId/staff-records",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/staff-records",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "HiringAdministratorGuard",
+        "RequireIdempotencyKeyGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hire/hire-existing-member.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/security-ops/incidents",
       "surface": "backend-http",
       "method": "POST",
@@ -44666,6 +44776,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/institution-rules/institution-rules-programmes.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/programmes/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/programmes/drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/academic-programme.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/programmes/drafts/:draftId/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/programmes/drafts/:draftId/publish",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/academic-programme.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/university/registration/coverage/classify",

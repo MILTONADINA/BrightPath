@@ -34,6 +34,7 @@ import { NotificationModule } from './notifications/notification.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { StudentsModule } from './students/students.module';
 import { StaffModule } from './staff/staff.module';
+import { StaffHireModule } from './staff/hire/hire-existing-member.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
@@ -202,6 +203,7 @@ import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
   imports: [
@@ -252,6 +254,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     CommunicationModule,
     StudentsModule,
     StaffModule,
+    StaffHireModule,
     ClassesModule,
     AttendanceModule,
     EnrolmentCreateModule,
@@ -415,6 +418,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    WaveA2WiringModule,
   ],
   controllers: [AppController],
   providers: [

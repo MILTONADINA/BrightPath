@@ -205,6 +205,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/grade-levels/{id}',
     tags: ['Academic'],
   },
+  AcademicProgrammeController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/programmes/drafts',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/programmes/drafts',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_list: {
+    method: 'GET',
+    path: '/api/v1/university/programmes',
+    tags: ['Academic programmes'],
+  },
+  AcademicProgrammeController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/programmes/drafts/{draftId}/publish',
+    tags: ['Academic programmes'],
+  },
   AcademicProgramsCoursesController_createProgram: {
     method: 'POST',
     path: '/api/v1/academic/programs',
@@ -6925,6 +6945,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/health/students/{studentId}/profile',
     tags: ['Health'],
   },
+  HireExistingMemberController_candidates: {
+    method: 'GET',
+    path: '/api/v1/schools/{organizationId}/staff-candidates',
+    tags: ['Staff'],
+  },
+  HireExistingMemberController_hire: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/staff-records',
+    tags: ['Staff'],
+  },
   HodAnalyticsController_coursesDetailed: {
     method: 'GET',
     path: '/api/v1/hod/department/{id}/courses',
@@ -10603,6 +10633,26 @@ export const API_OPERATIONS = {
   ParticipationContestsController_review: {
     method: 'POST',
     path: '/api/v1/analytics/participation/contests/{contestId}/review',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_draft: {
+    method: 'POST',
+    path: '/api/v1/analytics/participation/definition-drafts',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/analytics/participation/definition-drafts',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_listVersions: {
+    method: 'GET',
+    path: '/api/v1/analytics/participation/definition-versions',
+    tags: ['Analytics'],
+  },
+  ParticipationDefinitionController_publish: {
+    method: 'POST',
+    path: '/api/v1/analytics/participation/definition-drafts/{draftId}/publication',
     tags: ['Analytics'],
   },
   ParticipationIndicatorContestsController_raise: {

@@ -488,6 +488,191 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
   };
 }
 
+// Literal copy of fragments/wave-a2.entries.ts (the build check refuses a
+// runtime import here); its spec holds the two equal.
+/** Wiring wave a2. Listing is not admission: nothing below is enabled. */
+const WAVE_A2_ACCEPTANCE: Readonly<Record<string, readonly string[]>> = {
+  'BP-TERTIARY-PROGRAMME-VERSION-001': ['BP-TERTIARY-PROGRAMME-VERSION-AC-001'],
+  'BP-BLUEPRINT-0669-001': ['BP-BLUEPRINT-0669-AC-001'],
+};
+
+/** Who may reach the operation: decides scope, data class and gates. */
+type WaveA2Family = 'PLATFORM' | 'HOLD' | 'SCHOOL';
+
+interface WaveA2Operation {
+  id: string;
+  binding: string;
+  requirement: string;
+  family: WaveA2Family;
+  write: boolean;
+  after?: string;
+  data: string;
+  purpose: string;
+  duty: string;
+  view: string;
+}
+
+const WAVE_A2_GATES: Readonly<Record<WaveA2Family, readonly string[]>> = {
+  PLATFORM: [
+    'locale-policy-admission',
+    'supabase-session',
+    'live-platform-grant',
+  ],
+  HOLD: [
+    'locale-policy-admission',
+    'supabase-session',
+    'locale-policy-capability',
+    'tenant-school-predicate',
+  ],
+  SCHOOL: ['supabase-session', 'tenant-school-predicate'],
+};
+
+const WAVE_A2_REACH: Readonly<Record<WaveA2Family, string>> = {
+  PLATFORM:
+    'platform catalogue records of this deployment; no tenant or school is selected',
+  HOLD: 'records of one leaf school the caller capability covers, inside the session tenant',
+  SCHOOL:
+    'records of one leaf school inside the session tenant; the server checks the school',
+};
+
+function waveA2Entry(op: WaveA2Operation): CatalogueEntry {
+  const platform = op.family === 'PLATFORM';
+  return {
+    catalogue_operation_id: op.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: op.binding,
+    client_versions: [],
+    requirement_id: op.requirement,
+    acceptance_ids: WAVE_A2_ACCEPTANCE[op.requirement] ?? [],
+    scope_kind: platform ? 'PUBLICATION' : 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: platform ? 'CONTROL_PLANE' : 'USER',
+    dependencies: op.after === undefined ? [] : [op.after],
+    data_class: op.data,
+    effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: op.write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      ...WAVE_A2_GATES[op.family],
+      op.write ? 'intent-idempotency' : 'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: op.write
+      ? 'intent replay returns the same record; a changed intent is refused'
+      : 'stateless read; no effect to replay',
+    purpose: op.purpose,
+    resource_scope: WAVE_A2_REACH[op.family],
+    duty_separation: op.duty,
+    projection: op.view,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${op.id}`,
+  };
+}
+
+const DRAFTER_NEVER_APPROVES =
+  'the person who drafted a record never publishes it';
+const NAMED_PUBLISHES =
+  'only a person the school named publishes, never the drafter';
+const READ_ONLY = 'read-only; no record is changed by this read';
+
+const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
+  {
+    id: 'university.programme.draft',
+    binding: 'POST /api/v1/university/programmes/drafts',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'draft one academic programme version',
+    duty: DRAFTER_NEVER_APPROVES,
+    view: 'the programme draft view only',
+  },
+  {
+    id: 'university.programme.publish',
+    binding: 'POST /api/v1/university/programmes/drafts/:draftId/publish',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: true,
+    after: 'university.programme.draft',
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'publish one drafted academic programme version',
+    duty: NAMED_PUBLISHES,
+    view: 'the published version view only',
+  },
+  {
+    id: 'university.programme.draft_list',
+    binding: 'GET /api/v1/university/programmes/drafts',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the programme drafts of one school',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 programme drafts',
+  },
+  {
+    id: 'university.programme.list',
+    binding: 'GET /api/v1/university/programmes',
+    requirement: 'BP-TERTIARY-PROGRAMME-VERSION-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the programmes of one school as in force',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 programmes',
+  },
+  {
+    id: 'analytics.participation_definition.draft',
+    binding: 'POST /api/v1/analytics/participation/definition-drafts',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'draft one participation indicator definition',
+    duty: DRAFTER_NEVER_APPROVES,
+    view: 'the new draft id only',
+  },
+  {
+    id: 'analytics.participation_definition.publish',
+    binding:
+      'POST /api/v1/analytics/participation/definition-drafts/:draftId/publication',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: true,
+    after: 'analytics.participation_definition.draft',
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'publish one drafted participation indicator definition',
+    duty: NAMED_PUBLISHES,
+    view: 'the definition id and version number only',
+  },
+  {
+    id: 'analytics.participation_definition.draft_list',
+    binding: 'GET /api/v1/analytics/participation/definition-drafts',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the definition drafts of one school for its approvers',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 drafts',
+  },
+  {
+    id: 'analytics.participation_definition.version_list',
+    binding: 'GET /api/v1/analytics/participation/definition-versions',
+    requirement: 'BP-BLUEPRINT-0669-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the approved definition versions of one school',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 versions',
+  },
+];
+
+const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  WAVE_A2_OPERATIONS.map(waveA2Entry);
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -6036,6 +6221,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
+  ...WAVE_A2_CATALOGUE_ENTRIES,
+  ...hireExistingMemberEntries(),
 ];
 
 /**
@@ -6083,6 +6270,73 @@ function legacySync(
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
       boot_rule: 'MANIFEST_ADMITTED',
       semantic_digest: `sem.v1:${id}`,
+    },
+  ];
+}
+
+function hireExistingMemberEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-070): no register row names this act yet.
+  const shared = {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    client_versions: [],
+    requirement_id: 'BP-EMPLOYMENT-HIRE-001',
+    acceptance_ids: ['BP-EMPLOYMENT-HIRE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_EMPLOYMENT_RECORD',
+    signals: ['operation_gate_denied_total'],
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+  } as const;
+  return [
+    {
+      ...shared,
+      catalogue_operation_id: 'employment.existing_member.candidates.read',
+      binding: 'GET /api/v1/schools/:organizationId/staff-candidates',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      gates: [
+        'supabase-session',
+        'school-administrator-authority',
+        'second-factor',
+        'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      recovery_path: 'stateless read; no effect to replay',
+      purpose: 'list school members who have no staff record, by name',
+      resource_scope:
+        'the staff members of one leaf school of the session tenant',
+      duty_separation: 'only a current school administrator of that school',
+      projection: 'sign-in id and display name only',
+      semantic_digest: 'sem.v1:employment.existing_member.candidates.read',
+    },
+    {
+      ...shared,
+      catalogue_operation_id: 'employment.existing_member.hire',
+      binding: 'POST /api/v1/schools/:organizationId/staff-records',
+      effect_class: 'ZERO_OR_ONE',
+      idempotency: 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'school-administrator-authority',
+        'second-factor',
+        'intent-idempotency',
+        'tenant-school-predicate',
+        'seat-quota',
+        'manifest-admission',
+      ],
+      audit_policy: 'append-only-employment-audit-fact',
+      recovery_path:
+        'intent replay returns the first record; a second hire is a typed conflict',
+      purpose: 'record one existing school member as staff; grants nothing',
+      resource_scope: 'one staff record at the session leaf school',
+      duty_separation:
+        'only a current school administrator of that school; a hire grants nothing',
+      projection: 'the new record id, person id and school id only',
+      semantic_digest: 'sem.v1:employment.existing_member.hire',
     },
   ];
 }

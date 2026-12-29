@@ -55,7 +55,12 @@ const SOURCE_TABLES = `
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL, name varchar(255) NOT NULL);
 `;
 
-const MIGRATIONS = resolve(__dirname, '../../../supabase/migrations');
+// INV-VERIFY-097: the canonical run mounts only backend/, so these are read from
+// the vendored copies, which scripts/vendor-backend-jest-inputs.mjs keeps byte-equal.
+const MIGRATIONS = resolve(
+  __dirname,
+  '../../test/fixtures/canonical-mount/supabase/migrations',
+);
 
 function versionMigrations(): string {
   const table = readFileSync(

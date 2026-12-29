@@ -28,5 +28,11 @@ The owner's fingerprint is public and already in the repository's earlier receip
 there, on dev. Also consider and report: a local `origin/dev` ref can be moved inside a clone; state how rule 1 holds against that, and what the
 owner must run (for example a fresh clone) in his instructions.
 
+## ANSWER TO "what if the local `origin/dev` ref is moved" (CTO, 12-29; it completes rules 1 and 2)
+The ROOT OF TRUST is the owner's own allowed-signers file, which he passes at run time from his own machine and which the gate never takes from the
+repository or the clone: a moved local ref cannot make a stranger's signature verify against the owner's own key. The fingerprint pinned on dev is
+a second, consistency check, and for it the gate fetches dev FRESH from the canonical remote URL into a temporary ref at run time (it does not
+trust a local `origin/dev`), requires the anchor commit to be an ancestor of that fetched head, and prints the anchor commit it used.
+
 Report: `verdict` (DONE or PARTIAL), `spec_map`, `commits`, `join_steps`, `owner_questions`, `not_done`. Your final message is one line starting
 with the verdict.

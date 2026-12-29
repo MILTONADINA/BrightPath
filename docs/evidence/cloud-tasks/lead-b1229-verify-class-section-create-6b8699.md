@@ -16,3 +16,8 @@ check of each changed package and `[36]` `[43]` `[44]`.
 Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (only HIGH or CRITICAL, money being wrong, a tenant or school boundary, a
 sign-in or permission bypass, or a route that refuses every legitimate caller), `follow_ups`, `not_done`. A HIGH finding: commit and push the report
 at once, then go on. Your final message is one line starting with the verdict.
+
+## ADDED 12-29 (CTO)
+The builder's own `RolesGuard` hook will not land as a second mechanism: a follow-up, after staff admission delta 2 is on dev, redoes the admission
+as one declaration in `staff-grant-routes.census.ts` (`checkedBy: 'membership'`, `pathSchool`) and deletes this copy. So judge the admission RULE
+and the tests, and list the overlap under `join_steps`, not under `findings`.

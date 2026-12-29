@@ -7,12 +7,14 @@
  */
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
+import AssessmentIcon from "@mui/icons-material/Assessment";
 import DomainIcon from "@mui/icons-material/Domain";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
+import FactCheckIcon from "@mui/icons-material/FactCheck";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
 import GradingIcon from "@mui/icons-material/Grading";
 import GroupsIcon from "@mui/icons-material/Groups";
@@ -51,6 +53,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Reversals", href: "/finance/collection/reversals", icon: UndoIcon },
   { label: "Finance Corrections", href: "/finance/adjustments/corrections", icon: RuleIcon },
   { label: "Ledger Reports", href: "/finance/adjustments/reports", icon: SummarizeIcon },
+  { label: "Approve Corrections", href: "/finance/adjustments/corrections/approvals", icon: FactCheckIcon },
+  { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },

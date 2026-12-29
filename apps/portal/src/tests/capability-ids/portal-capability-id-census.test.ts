@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BINDING_TABLE, census, endpointReaders } from '../../../../../scripts/portal-capability-id-census.mjs';
+import { census, endpointReaders } from '../../../../../scripts/portal-capability-id-census.mjs';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import generated from '../support/capability-ids.generated.json';
 import { EMITTABLE_CAPABILITY_IDS, stagingFor } from '../support/capability-stand-in';
@@ -19,13 +19,16 @@ const SRC = path.resolve(__dirname, '../..');
 /** Asks whose id arrives from a caller, and what covers that caller. */
 const PASSED_THROUGH: Record<string, string> = {
   'components/corrections/CorrectWithReason.tsx props.correctionOperationId': 'CorrectWithReason props',
-  'components/navigation/capability-projection/filterNavigation.ts operationIdOf()': 'the table and entry ids',
+  // Reason: a route opened by two duties is checked in one helper (opensRoute), which replaces the
+  // two entries for filterNavigation and grantRouting. Ledger BM-171.
+  // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',
   // The tenant owner's two ids: held by the owner of record, not by a role, so the closed owner
   // list (feature 41 FR-009d) covers them. Ledger BM-C498; review
   // merge-receipts/verifier-owner-routes-4c11adaad7.json; supervisor ruling 2026-12-23, owner confirms before main.
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']": 'the closed owner list',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']": 'the closed owner list',
-  'components/navigation/capability-projection/grantRouting.ts operationId': BINDING_TABLE,
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
   'pages/academic/versions/VersionTransitionAction.tsx props.operation': 'VersionTransitionAction props',
   'pages/admin/role-grants/grant-access.ts operation': 'projectionAdmits calls',

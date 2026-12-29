@@ -1,0 +1,61 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the three repaired findings hold. The PGlite proof no longer runs in the backend-only canonical collection; it runs on the host under gate [84]. This accepts the repair only, not the item as joinable.",
+  "head": "188e1e0a6705b0e99f7c878bdd4c44abcb13beec",
+  "diff": "c336e74f16ffb27267e2c53a882ad15ff6f80c1b...188e1e0a6705b0e99f7c878bdd4c44abcb13beec",
+  "criteria": [
+    {
+      "criterion": "F1: the three research routes are listed in the release catalogue as not admitted",
+      "result": "HOLDS",
+      "checks": [
+        { "command": "node --test scripts/check-release-catalogue-unmapped.test.mjs", "last_lines": "# tests 10 / # pass 10 / # fail 0" },
+        { "command": "node scripts/check-release-catalogue.mjs", "last_line": "release-catalogue: entries=179 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0" },
+        { "command": "pnpm --filter backend exec jest src/university/research-catalogue/research-catalogue.http.spec.ts --maxWorkers=2", "last_line": "Tests:       11 passed, 11 total" },
+        { "command": "node -r ts-node/register/transpile-only -e <print the three rows, test LIST_A_OPERATION_IDS for BP-BLUEPRINT-0595-001, count dependants> (from backend)", "last_line": "listA_size 55 research_on_listA false dependants 0" },
+        { "command": "git diff --name-only c336e74f...HEAD | grep -iE 'baseline|floor|release-profiles|receipts|REGISTER'", "last_line": "no match" }
+      ],
+      "basis": "Practice (deploy/selfhost/practice/practice-root-core.cjs:113-117) and hosted (backend/scripts/hosted-release-root.cjs:65-72) roots select by list A requirement or the TCB rows; none of the three rows qualifies. No profile, manifest or baseline line names them."
+    },
+    {
+      "criterion": "F2: the PGlite spec no longer breaks the backend-only mount, and is not weakened",
+      "result": "HOLDS, by the repo-contract route the repair brief names",
+      "checks": [
+        { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts", "last_line": "Tests:       10 passed, 10 total" },
+        { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7080 backend jest specs read only inside backend/ (INV-VERIFY-097)" }
+      ],
+      "basis": "The file is renamed with 100% similarity. Gate [84] (scripts/ci-local-gates.sh:2804) runs the whole repo-contract config, so it is still collected there. The brief's wording 'runs inside the backend-only mount' is not literally true: the test runs outside it, on the host. The repair brief gave 'a repo-contract test name or the vendored copy' as acceptable ways."
+    },
+    {
+      "criterion": "F3: the restore note of 20261110124351 is true",
+      "result": "HOLDS",
+      "checks": [
+        { "command": "node --test supabase/migrations/tests/restore_note_dependencies.test.mjs", "last_lines": "# tests 7 / # pass 7 / # fail 0" },
+        { "command": "node scripts/check-restore-note-dependencies.mjs", "last_line": "PASS: restore-note dependencies - 292 notes, 0 problems" },
+        { "command": "node scripts/add-migration-review-declarations.mjs --check", "last_line": "PASS: migration review declarations - 293 files, 0 differ from scripts/migration-review-declarations.json" }
+      ],
+      "basis": "Only two migrations mention research_family_activation: this one and 20261223060000_research_family_activation_lifecycle, which the note now names. That one adds a foreign key to the table, so it must be reverted first, and its own restore note covers what it added. The migration diff is comment lines only."
+    }
+  ],
+  "build_checks": [
+    { "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit 0" },
+    { "command": "python3 scripts/code-quality-subgates.py unbounded-queries", "last_line": "PASS: 8281 backend files, 1696 findMany calls, zero unbounded" },
+    { "command": "python3 scripts/code-quality-subgates.py god-files", "last_line": "PASS: 8233 source files scanned with four per-tree floors" }
+  ],
+  "other_tests_run": [
+    { "command": "pnpm --filter backend exec jest src/university/research-catalogue/research-catalogue.spec.ts --maxWorkers=2", "last_line": "Tests:       20 passed, 20 total" },
+    { "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2", "last_line": "Tests:       17 passed, 17 total" }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Join steps in the builder report are still open and were not rerun here. It reports one failure each in release-catalogue-fr-007.spec.ts (pinned id map) and separation-of-duty.census.spec.ts (SINGLE_ACTOR_ENTRIES), both caused by the three new entries.",
+    "Also open per the builder report: the G5.5 and HTTP census pins, the reachability manifest, the shared and Dart projections, the wire-contract inventory and the gate [84] floor.",
+    "The repair adds pagination: LIVE_KEYSET to the DTO, service, feature 77 FR-028 (PROVISIONAL) and backend/openapi.json. This is additive and disclosed, and goes past the letter of the repair brief. OpenAPI freshness was not rerun.",
+    "The medium and low findings of the first verifier's report are unchanged."
+  ],
+  "six_point_bar": "Not judged: this re-check covers only the three repaired findings. The item admits nobody and this diff adds no screen or grant source, so it is not reported as finished.",
+  "not_done": [
+    "No gate sections, sweeps, mutants or probes (owner order 05:45).",
+    "Canonical Docker backend verification was not run, so the mount result rests on the static mount-scope check.",
+    "The join steps above; no merge with current origin/dev."
+  ]
+}

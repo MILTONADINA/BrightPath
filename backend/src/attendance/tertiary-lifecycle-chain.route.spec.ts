@@ -7,6 +7,9 @@
  *
  * Role labels are seeded for the callers in RP-1 to RP-3: these routes admit
  * no one without one, so those cases are NOT grant-only admitting cases (RP-4).
+ * The administrator's issuing grant comes from the approver-grants `world`
+ * fixture (an operator issues it), and the drafter's and publisher's school
+ * membership for their nomination rests on the seeded label.
  * Raw SQL is not run: each statement gets a fixed answer.
  */
 import { randomUUID } from 'node:crypto';
@@ -272,7 +275,7 @@ describe('SL-RULE, SL-GRANT and SL-ENGAGE through the routes', () => {
     jest.restoreAllMocks();
   });
 
-  it('J148 a named drafter and a second named publisher put one engagement model in force (RP-1)', async () => {
+  it('J148 a named drafter and a second named publisher put one engagement model in force; label holders, not the admitting case (RP-1)', async () => {
     const drafted = await as(
       DRAFTER,
       'post',
@@ -307,7 +310,7 @@ describe('SL-RULE, SL-GRANT and SL-ENGAGE through the routes', () => {
     });
   });
 
-  it('J147 a named person grants one capability to another person of the school (RP-2)', async () => {
+  it('J147 a named person grants one capability to another person of the school; label holders, not the admitting case (RP-2)', async () => {
     const response = await grant(GRANTEE);
 
     expect(response.status).toBe(201);
@@ -321,7 +324,12 @@ describe('SL-RULE, SL-GRANT and SL-ENGAGE through the routes', () => {
     );
   });
 
-  it('J149 the grantee computes an indicator from the published model and the grant (RP-3)', async () => {
+  it('J149 the grantee computes an indicator from the published model and the grant; label holder, not the admitting case (RP-3)', async () => {
+    // A label alone does not compute: the route-written grant is what admits.
+    const ungranted = await compute(PUBLISHER, modelId);
+    expect(ungranted.body).toMatchObject({
+      code: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED',
+    });
     const response = await compute(GRANTEE, modelId);
 
     expect(response.status).toBe(201);
@@ -336,6 +344,8 @@ describe('SL-RULE, SL-GRANT and SL-ENGAGE through the routes', () => {
     ]);
   });
 
+  // Records today's behaviour, not the contract: invert it when the route
+  // declares the staff admission.
   it('J149 does not admit a person who holds stored grants and no role label (RP-4)', async () => {
     expect(
       w.db.user_roles.rows.filter((row) => row.user_id === GRANT_ONLY),

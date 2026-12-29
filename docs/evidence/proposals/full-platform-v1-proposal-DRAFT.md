@@ -38,9 +38,10 @@ profile.
 
 A `PROPOSED` row is one the orders need. It stays disabled until the owner signs
 a profile, the row's register cells are dispositioned and signed operation
-admission exists. A `NOT_ADDRESSED` row is one the orders say nothing about; it
-stays disabled. The orders speak of "all modules" and "every module"; what that
-covers is question Q-13, and this draft admits no operation.
+admission exists. A `NOT_ADDRESSED` row is one this draft proposes nothing for,
+because the orders are silent on it or reach it only through "all modules" and
+"every module"; it stays disabled. What those words cover is question Q-13, and
+this draft admits no operation.
 
 ## 3. Trial and payment terms
 
@@ -98,7 +99,7 @@ counted.
 | `BP-TENANT-CONFIG-VERSION-001` | NOT_ADDRESSED | None proposed; control prerequisite | — | none cited |
 | `BP-PAYMENT-INITIATE-001` | PROPOSED | A school starts a payment to BrightPath against a server-held quote | Q-6, Q-11 | none cited for platform collection |
 | `BP-PAYMENT-CALLBACK-001` | PROPOSED | Authenticated provider callback; replay changes nothing | Q-6, Q-11 | none cited for platform collection |
-| `BP-PAYMENT-RECONCILE-001` | PROPOSED | Resolve an indeterminate platform payment without a second charge | Q-6 | `backend/src/subscriptions/lifecycle/saas-collection.service.ts` reconciles a school's collection intent from recorded evidence; no provider adapter is cited |
+| `BP-PAYMENT-RECONCILE-001` | PROPOSED | Resolve an indeterminate platform payment without a second charge | Q-6 | `backend/src/subscriptions/lifecycle/saas-collection.service.ts` reconciles a tenant subscription's collection intent from recorded evidence; no provider adapter is cited |
 | `BP-PAYMENT-SETTLE-001` | PROPOSED | One settlement fact per verified platform payment | Q-6 | none cited for platform collection |
 | `BP-PAYMENT-ALLOCATE-001` | NOT_ADDRESSED | None proposed | — | none cited |
 | `BP-PAYMENT-REFUND-001` | NOT_ADDRESSED | None proposed | — | none cited |
@@ -137,7 +138,7 @@ enabled, nothing is charged and nobody is admitted.
 | Q-5 | No register row covers public self-service sign-up, email confirmation or the one-trial-per-email rule. Add rows, or widen the provisioning and principal rows? | `BP-TENANT-PROVISION-001`, `BP-PRINCIPAL-BIND-001` |
 | Q-6 | Do the `BP-PAYMENT-*` rows cover a school paying BrightPath as well as fee collection from parents, or does platform collection need rows of its own? | `BP-PAYMENT-INITIATE-001`, `BP-PAYMENT-CALLBACK-001`, `BP-PAYMENT-RECONCILE-001`, `BP-PAYMENT-SETTLE-001` |
 | Q-7 | The five rules T-20 to T-24 were decided under delegation. Confirm or change each | `BP-SAAS-RENEW-001`, `BP-SAAS-REACTIVATE-001` |
-| Q-8 | The orders leave out the trial SMS allowance, whose term calendar defines a billing term, the legal invoice series and any tax rate | `BP-SAAS-CATALOG-001`, `BP-SAAS-RENEW-001`, `BP-COMMS-PROVIDER-CHANNEL-001` |
+| Q-8 | The orders leave out the trial SMS allowance, whose term calendar defines a billing term, the legal invoice series, any tax rate and which SMS and email providers to use | `BP-SAAS-CATALOG-001`, `BP-SAAS-RENEW-001`, `BP-COMMS-PROVIDER-CHANNEL-001` |
 | Q-9 | The orders reopen a school at once on a verified payment. Feature 93 FR-013 requires eligibility to be re-evaluated first. Which blockers still apply to a lapsed school that has paid? | `BP-SAAS-REACTIVATE-001` |
 | Q-10 | Which countries may sign up? `CLAUDE.md` rule 7 requires a profile to name its subset, and legal, privacy and hosting preconditions are per country | `BP-TENANT-PROVISION-001` |
 | Q-11 | Approve the provider candidates, their accounts and their terms | `BP-PAYMENT-INITIATE-001`, `BP-PAYMENT-CALLBACK-001` |

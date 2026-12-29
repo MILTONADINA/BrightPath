@@ -12,3 +12,5 @@ The verdict to repair: `git show origin/feature/cloud-verify-b1229-manage-roles-
 alter stored rows, a money rule, or a gate script, baseline, workflow or protected file: do not do that part, say `QUESTION:` with it in the report
 and do the rest. The repository is public: name weaknesses by id and file, never with exploit steps. Append to the branch's builder report. Your
 final message is one line starting with DONE or PARTIAL.
+
+Ruling F3 (CTO): admit NOBODY new; the missing grant-only admitting case (R3) is not to be repaired: record it under `not_done`.

@@ -171,7 +171,7 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 afterEach(() => app.close());
 
-async function start(elevated = false) {
+async function start(elevated = false, session: object = {}) {
   w = world(elevated);
   const moduleRef = await Test.createTestingModule({
     imports: [
@@ -191,6 +191,7 @@ async function start(elevated = false) {
           sub: PERSON,
           tenant_id: TENANT,
           sessionId: 'session-1',
+          ...session,
         };
         return true;
       },
@@ -349,5 +350,36 @@ describe.each(STRUCTURE_ROUTES)('door of %s', (_name, method, path, id) => {
     const response = await send();
     expect(response.status).not.toBe(403);
     expect([200, 400, 404]).toContain(response.status);
+  });
+});
+
+describe('the other checks of the role door', () => {
+  it('refuses an impersonated request although the subject holds the grant', async () => {
+    await start(false, { actorSub: STAFF });
+    w.accessGrants.rows.push(named('TERTIARY_WORKLOAD_VIEW'));
+    await request(app.getHttpServer()).get(ROUTES[0].url(SCHOOL)).expect(403);
+  });
+});
+
+describe('a release-restricted runtime (feature 61 FR-009)', () => {
+  const marker = process.env.NODE_ENV;
+  afterEach(() => {
+    process.env.NODE_ENV = marker;
+  });
+
+  it.each([
+    `/university/faculties/${FACULTY}/versions`,
+    '/university/appointments',
+  ])('refuses %s before any grant is read', async (path) => {
+    await start(true);
+    w.accessGrants.rows.push(
+      named('tertiary.structure.faculty_version.read'),
+      named('tertiary.office.appointment.read'),
+    );
+    process.env.NODE_ENV = 'production';
+    const response = await request(app.getHttpServer()).get(path).expect(404);
+    expect(JSON.stringify(response.body)).toContain(
+      'RELEASE.OPERATION.DISABLED',
+    );
   });
 });

@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
 import { PrismaModule } from '../prisma/prisma.module';
 import { UniversityFacultyVersionsController } from './university-faculty-versions.controller';
 import { UniversityDepartmentVersionsController } from './university-department-versions.controller';
@@ -23,6 +25,13 @@ import {
 } from './university-staff-assignment.reader';
 import { StoredStructureCapabilityGrants } from './university-stored-grants.helper';
 
+const STRUCTURE_CONTROLLERS = [
+  UniversityFacultyVersionsController,
+  UniversityDepartmentVersionsController,
+  UniversityAppointmentsController,
+  UniversityProfessionalRegistrationController,
+];
+
 /**
  * features/feature-62 FR-016..FR-019 (group g4): faculty/department versions,
  * academic-office appointments and the disabled professional-registration
@@ -32,12 +41,7 @@ import { StoredStructureCapabilityGrants } from './university-stored-grants.help
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [
-    UniversityFacultyVersionsController,
-    UniversityDepartmentVersionsController,
-    UniversityAppointmentsController,
-    UniversityProfessionalRegistrationController,
-  ],
+  controllers: [...STRUCTURE_CONTROLLERS],
   providers: [
     UniversityFacultyVersionsService,
     UniversityDepartmentVersionsService,
@@ -57,7 +61,16 @@ import { StoredStructureCapabilityGrants } from './university-stored-grants.help
       provide: STAFF_LEAF_ASSIGNMENTS,
       useClass: PrismaStaffLeafAssignmentReader,
     },
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
   exports: [STAFF_LEAF_ASSIGNMENTS],
 })
-export class UniversityStructureVersionsModule {}
+export class UniversityStructureVersionsModule implements NestModule {
+  /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(FamilyRouteAdmissionMiddleware)
+      .forRoutes(...STRUCTURE_CONTROLLERS);
+  }
+}

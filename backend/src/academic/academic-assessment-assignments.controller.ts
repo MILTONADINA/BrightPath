@@ -12,7 +12,6 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import {
   SchoolCapability,
@@ -22,11 +21,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
 import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
 import { AssessmentAssignmentsService } from './assessment-assignments.service';
-import { assessmentReadActor } from './assessment-read-actor.helper';
 import {
-  ACADEMIC_DEFINE_ROLES,
-  type AcademicRequest,
-} from './academic-structure.helper';
+  assessmentReadActor,
+  DEFINITION_LIST_CAPABILITIES,
+} from './assessment-read-actor.helper';
+import type { AcademicRequest } from './academic-structure.helper';
 import {
   AcademicStructureAssignmentHolderPageDto,
   AcademicStructureAssignmentHoldersQueryDto,
@@ -64,7 +63,12 @@ export class AcademicAssessmentAssignmentsController {
 
   @Get('assessment-assignments')
   @AcademicCatalogueOperation('academic.assessment_assignment.list_mine')
-  @Roles(...ACADEMIC_DEFINE_ROLES)
+  // BP-GRADE-DRAFT-001 grade entry: a teacher grant never carries the definition capability, so
+  // the route declares both (as GET /academic/assessments does). Never a role label. The read is
+  // filtered to the caller's own teacher_id whichever grant admits.
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability(...DEFINITION_LIST_CAPABILITIES)
   @ApiOperation({
     summary: "The caller's live subject/cohort assignments in one school",
   })

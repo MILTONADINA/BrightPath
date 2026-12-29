@@ -34,6 +34,8 @@ import { PAYROLL_STEP_UP_READER, PayrollStepUpGuard } from './payroll-step-up';
 import {
   APPROVER,
   createRunDto,
+  runRequest,
+  seedStoredPayroll,
   fixtureAuthority,
   memoryPrincipalCounter,
   ORG,
@@ -131,8 +133,17 @@ describe('D29-OWN-WORK: the separation flag cannot switch the refusal off', () =
       .set('x-principal', principal)
       .send(body);
 
+  /** The school's stored terms are raised; the request itself names nothing. */
+  const raiseStoredTerms = () => {
+    const raised = createRunDto();
+    for (const member of raised.members) member.base.amount = '1200.00';
+    seedStoredPayroll(db, raised, TENANT);
+  };
+
   async function calculatedRun(): Promise<string> {
-    const created = await post('', PREPARER, createRunDto()).expect(201);
+    seedStoredPayroll(db, createRunDto(), TENANT);
+    const request = runRequest(createRunDto());
+    const created = await post('', PREPARER, request).expect(201);
     const { runId } = created.body as { runId: string };
     await post(`/${runId}/calculations`, PREPARER).expect(201);
     return runId;
@@ -172,15 +183,10 @@ describe('D29-OWN-WORK: the separation flag cannot switch the refusal off', () =
 
   it('[D29-OWN-WORK] another preparer cannot open a linked version of the run and then approve it', async () => {
     const runId = await calculatedRun();
-    const members = createRunDto().members.map((m) => ({
-      ...m,
-      base: { amount: '1200.00', currency: 'ZAR' },
-    }));
-    await post(`/${runId}/source-changes`, OTHER_PREPARER, { members }).expect(
-      403,
-    );
+    raiseStoredTerms();
+    await post(`/${runId}/source-changes`, OTHER_PREPARER).expect(403);
     expect(db.__tables.payroll_runs).toHaveLength(1);
-    await post(`/${runId}/source-changes`, PREPARER, { members }).expect(201);
+    await post(`/${runId}/source-changes`, PREPARER).expect(201);
     expect(db.__tables.payroll_runs).toHaveLength(2);
   });
 
@@ -193,11 +199,8 @@ describe('D29-OWN-WORK: the separation flag cannot switch the refusal off', () =
       deltaNet: '5.00',
     }).expect(201);
     const { version } = appended.body as { version: { correctionId: string } };
-    const members = createRunDto().members.map((m) => ({
-      ...m,
-      base: { amount: '1200.00', currency: 'ZAR' },
-    }));
-    await post(`/${runId}/source-changes`, PREPARER, { members }).expect(201);
+    raiseStoredTerms();
+    await post(`/${runId}/source-changes`, PREPARER).expect(201);
     const refused = await post(
       `/${runId}/corrections/${version.correctionId}/approval`,
       APPROVER,

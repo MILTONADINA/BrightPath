@@ -21566,8 +21566,29 @@ model payroll_rule_sets {
   document        Json
   content_digest  String    @db.Text
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
 
   @@unique([tenant_id, id], map: "payroll_rule_sets_tenant_id_key")
+  @@schema("public")
+}
+
+/// Approved pay terms of one staff record at one school (feature 29 D29-STORED-FIGURES).
+model payroll_pay_terms {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  employee_id           String    @db.Text
+  employment_version_id String    @db.Text
+  effective_from        DateTime  @db.Date
+  effective_to          DateTime? @db.Date
+  document              Json
+  content_digest        String    @db.Text
+  approved_by           String    @db.Uuid
+  approved_at           DateTime  @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, effective_from], map: "payroll_pay_terms_school_idx")
   @@schema("public")
 }
 

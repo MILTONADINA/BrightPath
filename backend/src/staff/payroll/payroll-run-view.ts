@@ -1,6 +1,5 @@
 import { payrollSecondFactor } from './payroll-capability.guard';
 import { ForbiddenException } from '@nestjs/common';
-import { PayrollMemberDto } from '../dto/payroll.dto';
 import { type RoleScopedRequest } from '../../auth/roles.guard';
 import { NO_STAFF_ORGANIZATION_SCOPE } from '../staff-organization-scope.helper';
 import { PayrollMemberInput } from './payroll-calculation';
@@ -36,26 +35,6 @@ export function summarizeRun(run: StoredPayrollRun): PayrollRunSummary {
     cohortDigest: run.snapshot.cohortDigest,
     calculationDigest: run.calculation?.contentDigest ?? null,
     memberCount: run.members.length,
-  };
-}
-
-export function normalizeMember(m: PayrollMemberDto): PayrollRunMember {
-  return {
-    employeeId: m.employeeId,
-    employmentVersionId: m.employmentVersionId,
-    compensationVersionId: m.compensationVersionId,
-    inputsDigest: m.inputsDigest,
-    userId: m.userId ?? null,
-    // An explicit null is the same missing input as an absent one (never a zero).
-    base: {
-      amount: m.base.amount ?? undefined,
-      currency: m.base.currency ?? undefined,
-    },
-    adjustments: m.adjustments.map((a) => ({
-      id: a.id,
-      amount: a.amount ?? undefined,
-      currency: a.currency ?? undefined,
-    })),
   };
 }
 

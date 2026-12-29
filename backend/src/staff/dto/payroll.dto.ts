@@ -1,108 +1,24 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   IsArray,
   IsIn,
-  IsObject,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
   MaxLength,
-  ValidateNested,
 } from 'class-validator';
-import { PAYROLL_AMOUNT_PATTERN } from '../payroll/payroll-money';
-import type { PayrollRuleSet } from '../payroll/payroll-policy';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const CURRENCY = /^[A-Z]{3}$/;
 
-export class PayrollAmountDto {
-  @ApiProperty({ example: '1000.00', description: 'Exact decimal string' })
-  @IsString()
-  @Matches(PAYROLL_AMOUNT_PATTERN)
-  amount!: string;
-
-  @ApiProperty({ example: 'USD' })
-  @IsString()
-  @Matches(CURRENCY)
-  currency!: string;
-}
-
-export class PayrollAdjustmentDto extends PayrollAmountDto {
-  @ApiProperty({ example: 'overtime-2026-11' })
-  @IsString()
-  @MaxLength(64)
-  id!: string;
-}
-
-export class PayrollMemberDto {
-  @ApiProperty({ format: 'uuid', description: 'Staff record id of the school' })
-  @IsString()
-  @MaxLength(64)
-  employeeId!: string;
-
-  @ApiProperty() @IsString() @MaxLength(64) employmentVersionId!: string;
-  @ApiProperty() @IsString() @MaxLength(64) compensationVersionId!: string;
-  @ApiProperty() @IsString() @MaxLength(128) inputsDigest!: string;
-
-  @ApiPropertyOptional({ type: String, nullable: true })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  userId?: string | null;
-
-  @ApiProperty({ type: PayrollAmountDto })
-  @ValidateNested()
-  @Type(() => PayrollAmountDto)
-  base!: PayrollAmountDto;
-
-  @ApiProperty({ type: [PayrollAdjustmentDto] })
-  @IsArray()
-  @ArrayMaxSize(50)
-  @ValidateNested({ each: true })
-  @Type(() => PayrollAdjustmentDto)
-  adjustments!: PayrollAdjustmentDto[];
-}
-
+/** D29-STORED-FIGURES: the school and the period, and no figure. */
 export class PayrollRunCreateDto {
   @ApiProperty() @IsUUID() organizationId!: string;
-  @ApiProperty({ example: 'ZA' }) @Matches(/^[A-Z]{2}$/) countryCode!: string;
-  @ApiProperty({ example: 'ZAR' }) @Matches(CURRENCY) currency!: string;
   @ApiProperty({ example: '2026-11-01' })
   @Matches(ISO_DATE)
   periodStart!: string;
   @ApiProperty({ example: '2026-11-30' }) @Matches(ISO_DATE) periodEnd!: string;
-
-  @ApiProperty({
-    type: [Object],
-    description:
-      'Candidate employer-country rule sets. The resolver refuses unapproved, expired, incomplete or unprovenanced sets.',
-  })
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsObject({ each: true })
-  ruleSets!: PayrollRuleSet[];
-
-  @ApiProperty({ type: [PayrollMemberDto] })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => PayrollMemberDto)
-  members!: PayrollMemberDto[];
-}
-
-export class PayrollSourceChangeDto {
-  @ApiProperty({ type: [PayrollMemberDto] })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => PayrollMemberDto)
-  members!: PayrollMemberDto[];
 }
 
 export class PayrollAcceptanceDto {

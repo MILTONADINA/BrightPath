@@ -90,46 +90,29 @@ export async function writeRunState(
   return { revision, audit };
 }
 
-async function ensureRuleSet(
+/** The stored rule set row the run was built from; a run never writes one. */
+async function storedRuleSetId(
   db: PayrollDb,
   run: StoredPayrollRun,
 ): Promise<string> {
   const rs = run.ruleSet;
-  const document = JSON.parse(JSON.stringify(rs)) as Prisma.InputJsonValue;
-  const digest = payrollDigest(rs);
-  // D29-GRANTS: a school's request never writes a row the tenant shares.
-  const organizationId = run.organizationId;
-  const found = await db.payroll_rule_sets.findFirst({
-    where: {
-      tenant_id: run.tenantId,
-      organization_id: organizationId,
-      country_code: rs.countryCode,
-      version: rs.id,
-    },
-  });
-  if (found) {
-    if (found.content_digest !== digest) throw payrollRuleSetVersionConflict();
-    return found.id;
+  const named = {
+    tenant_id: run.tenantId,
+    country_code: rs.countryCode,
+    version: rs.id,
+  };
+  const found =
+    (await db.payroll_rule_sets.findFirst({
+      where: { ...named, organization_id: run.organizationId },
+    })) ??
+    (await db.payroll_rule_sets.findFirst({
+      where: { ...named, organization_id: null },
+    }));
+  if (!found) throw payrollStoreIntegrity();
+  if (found.content_digest !== payrollDigest(rs)) {
+    throw payrollRuleSetVersionConflict();
   }
-  const created = await db.payroll_rule_sets.create({
-    data: {
-      tenant_id: run.tenantId,
-      organization_id: organizationId,
-      country_code: rs.countryCode,
-      currency: rs.currency,
-      version: rs.id,
-      effective_from: dateOnly(rs.effectiveFrom),
-      effective_to: rs.effectiveTo ? dateOnly(rs.effectiveTo) : null,
-      provenance_ref: rs.provenanceRef ?? null,
-      rounding_policy: rs.rounding
-        ? `${rs.rounding.mode}:${rs.rounding.minorUnits}`
-        : null,
-      status: rs.status,
-      document,
-      content_digest: digest,
-    },
-  });
-  return created.id;
+  return found.id;
 }
 
 /** Members already frozen in the predecessor of a linked version (D29-NOPAYEE-003). */
@@ -168,7 +151,7 @@ async function createRunRoot(
     // Hashing must already have used the stored spelling, never the caller's.
     if (member.employeeId !== staff.id) throw payrollStoreIntegrity();
   }
-  const ruleSetId = await ensureRuleSet(db, run);
+  const ruleSetId = await storedRuleSetId(db, run);
   const s = run.snapshot;
   await db.payroll_runs.create({
     data: {

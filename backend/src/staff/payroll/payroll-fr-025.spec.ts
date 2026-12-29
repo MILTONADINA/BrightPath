@@ -59,15 +59,14 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
     ).toEqual(DISABLED);
   });
 
-  it('FR-025: no rule set for the employer country keeps payroll unavailable even when the profile is enabled', async () => {
+  it('FR-025: no approved rule set of the school keeps payroll unavailable even when the profile is enabled', async () => {
     f = await createPayrollFixture();
 
     expect(
       await refusalOf(() =>
         f.controller.createRun(f.req(PREPARER), {
           ...createRunDto(),
-          countryCode: 'KE',
-          currency: 'KES',
+          ruleSets: [],
         }),
       ),
     ).toMatchObject({ status: 422, code: 'payroll.rule_set_unavailable' });

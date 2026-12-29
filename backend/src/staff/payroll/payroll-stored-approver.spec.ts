@@ -21,6 +21,7 @@ import { PayrollCorrectionService } from './payroll-correction.service';
 import {
   createPayrollFixture,
   createRunDto,
+  runRequest,
   PayrollFixture,
   PREPARER,
 } from './payroll-test-fixture';
@@ -80,7 +81,7 @@ describe('D29-APPROVER: the wire request carries no authority', () => {
     });
     const refused = pipe.transform(
       {
-        ...createRunDto(),
+        ...runRequest(createRunDto()),
         grants: [
           { principalId: 'body-named', capabilities: ['payroll.approve'] },
         ],

@@ -46,6 +46,8 @@ import {
 import {
   APPROVER,
   createRunDto,
+  runRequest,
+  seedStoredPayroll,
   fixtureAuthority,
   INITIATE_BODY,
   memoryPrincipalCounter,
@@ -153,9 +155,10 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       organizationScope: scope,
       stepUpAt: fresh(),
     };
+    seedStoredPayroll(db, createRunDto(), TENANT);
     const run = await app
       .get(PayrollRunService)
-      .createRun(preparer, createRunDto());
+      .createRun(preparer, runRequest(createRunDto()));
     runId = run.runId;
     await app.get(PayrollRunService).calculate(preparer, runId);
   });

@@ -178,13 +178,12 @@ describe('feature 29 requirement rows FR-023..FR-030', () => {
         g.restoreEnv();
       }
     }
-    // Enabled, but no rule set for the employer country: still unavailable.
+    // Enabled, but the school has no approved rule set: still unavailable.
     expect(
       await refusalOf(() =>
         f.controller.createRun(f.req(PREPARER), {
           ...createRunDto({ start: '2026-12-01', end: '2026-12-31' }),
-          countryCode: 'KE',
-          currency: 'KES',
+          ruleSets: [],
         }),
       ),
     ).toEqual({ status: 422, code: 'payroll.rule_set_unavailable' });

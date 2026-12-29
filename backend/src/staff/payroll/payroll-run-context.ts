@@ -31,6 +31,7 @@ import {
   type PayrollWriteCheck,
 } from './payroll-run.repository';
 import { PayrollPayslipRecords } from './payroll-payslip.repository';
+import { PayrollStoredSources } from './payroll-stored-sources';
 
 /** Member as frozen into a run: cohort identity plus the sandbox pay inputs. */
 export interface PayrollRunMember extends PayrollCohortMember {
@@ -138,10 +139,13 @@ export function payrollReadScope(actor: PayrollActor): PayrollReadScope {
 export class PayrollSandboxStore {
   readonly repository: PayrollRunRepository;
   readonly payslips: PayrollPayslipRecords;
+  /** D29-STORED-FIGURES: where every figure of a run is read. */
+  readonly sources: PayrollStoredSources;
 
   constructor(prisma: PrismaService, vault: PayrollPayeeVault) {
     this.repository = new PayrollRunRepository(prisma, vault);
     this.payslips = new PayrollPayslipRecords(prisma, vault);
+    this.sources = new PayrollStoredSources(prisma);
   }
 
   /** Persist one run's new facts and state in one transaction with its audit rows. */

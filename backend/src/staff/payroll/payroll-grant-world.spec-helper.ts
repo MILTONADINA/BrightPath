@@ -7,7 +7,8 @@ import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
-import request = require('supertest');
+import request from 'supertest';
+import type { App } from 'supertest/types';
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
@@ -182,7 +183,10 @@ export function world() {
 
 export type World = ReturnType<typeof world>;
 
-export async function boot(w: World): Promise<INestApplication> {
+export async function boot(
+  w: World,
+  validate = false,
+): Promise<INestApplication> {
   const module = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
@@ -228,7 +232,7 @@ export async function boot(w: World): Promise<INestApplication> {
     })
     .compile();
   const app = module.createNestApplication();
-  app.useGlobalPipes(new BrightPathValidationPipe());
+  if (validate) app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
   return app;
 }
@@ -241,7 +245,7 @@ export function call(
   body?: object,
   headers: Record<string, string> = {},
 ) {
-  const sent = request(app.getHttpServer())
+  const sent = request(app.getHttpServer() as App)
     [method](path)
     .set('x-principal', principal)
     .set('Idempotency-Key', randomUUID());

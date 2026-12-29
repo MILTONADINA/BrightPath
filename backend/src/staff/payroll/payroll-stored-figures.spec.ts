@@ -15,7 +15,6 @@ import {
 } from './payroll-grant-world.spec-helper';
 import {
   createRunDto,
-  ORG,
   OTHER_ORG,
   PAYROLL_ENV,
   RULE_SET,
@@ -41,7 +40,8 @@ async function start(arrange: (w: World) => void = () => undefined) {
   const w = world();
   w.named(PREPARER, 'payroll.prepare');
   arrange(w);
-  const app = await boot(w);
+  // The global validation pipe of the deployed app is installed.
+  const app = await boot(w, true);
   apps.push(app);
   return { w, app };
 }
@@ -181,7 +181,7 @@ describe('D29-STORED-FIGURES the figures come from stored approved records', () 
     [
       'one person has two versions in force',
       (w) => terms(w).push(another(terms(w)[0])),
-      'payroll.pay_terms_unavailable',
+      'payroll.cohort_duplicate',
     ],
     [
       'terms start inside the period',

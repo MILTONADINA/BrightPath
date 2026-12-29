@@ -223,7 +223,10 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
         employeeId: m.employeeId,
         employmentVersionId: m.employmentVersionId,
         compensationVersionId: m.compensationVersionId,
-        inputsDigest: m.inputsDigest,
+        // D29-STORED-FIGURES: the digest of the stored pay terms read.
+        inputsDigest: f.db.__tables.payroll_pay_terms.find(
+          (row) => row.id === m.compensationVersionId,
+        )?.content_digest,
       })),
     );
   });

@@ -20,12 +20,9 @@ import {
   PayrollCapabilityGuard,
   RequiresPayrollCapability,
 } from './payroll/payroll-capability.guard';
-import {
-  PayrollAcceptanceDto,
-  PayrollRunCreateDto,
-  PayrollSourceChangeDto,
-} from './dto/payroll.dto';
+import { PayrollAcceptanceDto, PayrollRunCreateDto } from './dto/payroll.dto';
 import { PayrollInitiationDto } from './dto/payroll-initiation.dto';
+import { PayrollBodyNames } from './payroll/payroll-scope-only.guard';
 import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollRunService } from './payroll/payroll-run.service';
@@ -56,6 +53,7 @@ export class PayrollController {
   @ApiOperation({ summary: 'Freeze a payroll cohort into a new run (sandbox)' })
   @ApiResponse({ status: 201, type: RunSummary, description: 'Run frozen' })
   @ApiResponse({ status: 422, description: 'Cohort or rule set refused' })
+  @PayrollBodyNames('organizationId', 'periodStart', 'periodEnd')
   createRun(@Req() req: RoleScopedRequest, @Body() dto: PayrollRunCreateDto) {
     return this.runs.createRun(actorFromRequest(req), dto);
   }
@@ -78,12 +76,12 @@ export class PayrollController {
   @Post('runs/:runId/source-changes')
   @RequiresPayrollCapability('payroll.prepare')
   @Api.ApiPayrollSourceChangeCreated()
+  @PayrollBodyNames()
   sourceChange(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,
-    @Body() dto: PayrollSourceChangeDto,
   ): Promise<Res.StaffPayrollSourceChangeResponseDto> {
-    return this.runs.sourceChange(actorFromRequest(req), runId, dto);
+    return this.runs.sourceChange(actorFromRequest(req), runId);
   }
 
   @Post('runs/:runId/approvals')

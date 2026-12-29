@@ -12,13 +12,7 @@ import {
 import { EmploymentSafeguardingMineQueryDto } from './employment-safeguarding.dto';
 import { PayrollPayslipListQueryDto } from './payroll-documents.dto';
 import { PayrollRunListQueryDto } from './payroll-runs-read.dto';
-import {
-  PayrollAdjustmentDto,
-  PayrollAmountDto,
-  PayrollMemberDto,
-  PayrollRunCreateDto,
-  PayrollSourceChangeDto,
-} from './payroll.dto';
+import { PayrollRunCreateDto } from './payroll.dto';
 import { StaffHireRecordResponseDto } from './staff-mutation-response.dto';
 import { EmploymentRelationshipsStaffHireAccessDto } from '../staff-mutation-contract.helper';
 import {
@@ -67,17 +61,13 @@ describe('staff query DTOs coerce numeric query strings', () => {
 });
 
 describe('staff body DTOs build nested instances for validation', () => {
-  it('payroll run, member and source-change bodies', () => {
-    const member = { base: { amount: '1.00' }, adjustments: [{ code: 'A' }] };
-    const run = plainToInstance(PayrollRunCreateDto, {
-      members: [member],
-    });
-    expect(run.members[0]).toBeInstanceOf(PayrollMemberDto);
-    expect(run.members[0].base).toBeInstanceOf(PayrollAmountDto);
-    expect(run.members[0].adjustments[0]).toBeInstanceOf(PayrollAdjustmentDto);
-    expect(
-      plainToInstance(PayrollSourceChangeDto, { members: [member] }).members[0],
-    ).toBeInstanceOf(PayrollMemberDto);
+  it('payroll run body keeps the school and period as sent (D29-STORED-FIGURES)', () => {
+    const sent = {
+      organizationId: '11111111-1111-4111-8111-111111111111',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+    };
+    expect(plainToInstance(PayrollRunCreateDto, sent)).toEqual(sent);
   });
 
   it('work-and-leave assessment, leave, schedule and timesheet bodies', () => {

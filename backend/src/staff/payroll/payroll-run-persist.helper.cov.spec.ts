@@ -137,7 +137,7 @@ describe('writeRunState uncovered branches', () => {
     expect(calls).toEqual([]);
   });
 
-  it('creates a run, optional rule-set columns, raw inputs and a frozen audit', async () => {
+  it('creates a run on the stored rule set, raw inputs and a frozen audit', async () => {
     const { db, calls, api } = models();
     const next = run({
       ruleSet: ruleSet({
@@ -160,6 +160,10 @@ describe('writeRunState uncovered branches', () => {
         } as StoredPayrollRun['members'][number],
       ],
     });
+    api.payroll_rule_sets.findFirst.mockResolvedValueOnce({
+      id: 'existing-rs',
+      content_digest: payrollDigest(next.ruleSet),
+    });
     const saved = await writeRunState(
       db,
       next,
@@ -170,15 +174,11 @@ describe('writeRunState uncovered branches', () => {
     );
     expect(saved.revision).toBe(0);
     expect(saved.audit[0]).toMatchObject({ action: 'payroll.run.frozen' });
-    expect(api.payroll_rule_sets.create).toHaveBeenCalledWith(
+    // D29-STORED-FIGURES: a run never writes a rule set.
+    expect(api.payroll_rule_sets.create).not.toHaveBeenCalled();
+    expect(api.payroll_runs.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({
-          tenant_id: 'tenant-a',
-          // D29-GRANTS: the run's school, never a tenant-shared row.
-          organization_id: 'org-1',
-          provenance_ref: 'prov-1',
-          rounding_policy: 'HALF_EVEN:2',
-        }),
+        data: expect.objectContaining({ rule_set_id: 'existing-rs' }),
       }),
     );
     // D29-APPROVER: a run stores no per-run authority.
@@ -229,6 +229,11 @@ describe('writeRunState uncovered branches', () => {
     await expect(
       writeRunState(db, run(), null, null, 'actor-1', vault as never),
     ).rejects.toMatchObject({ code: 'PAYROLL.RULE_SET.VERSION_CONFLICT' });
+
+    // Nothing stored for the school or the tenant: the run is not written.
+    await expect(
+      writeRunState(db, run(), null, null, 'actor-1', vault as never),
+    ).rejects.toMatchObject({ code: 'PAYROLL.STORE.INTEGRITY_FAILED' });
   });
 
   it('compare-and-sets status and refuses a stale or lost revision', async () => {

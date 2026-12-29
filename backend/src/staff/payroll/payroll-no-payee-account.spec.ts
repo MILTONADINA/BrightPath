@@ -1,8 +1,7 @@
-import { ValidationPipe } from '@nestjs/common';
-import {
-  PayrollRunCreateDto,
-  PayrollSourceChangeDto,
-} from '../dto/payroll.dto';
+import { type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PayrollController } from '../payroll.controller';
+import { PayrollScopeOnlyGuard } from './payroll-scope-only.guard';
 import { sha256Text } from './payroll-digest';
 import {
   APPROVER,
@@ -114,33 +113,20 @@ describe('payroll without stored payee accounts', () => {
       expect(row.payee_account_id ?? null).toBeNull();
   });
 
-  it.each([
-    ['freeze', PayrollRunCreateDto],
-    ['source change', PayrollSourceChangeDto],
-  ])(
+  it.each<['createRun' | 'sourceChange']>([['createRun'], ['sourceChange']])(
     'AC-J167-2: a %s request carrying payeeAccountId is refused',
-    async (_name, metatype) => {
-      const dto = staffOnlyDto();
-      const body =
-        metatype === PayrollRunCreateDto ? dto : { members: dto.members };
-      const pipe = new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      });
-      const plain: unknown = JSON.parse(JSON.stringify(body));
-      await expect(
-        pipe.transform(plain, { type: 'body', metatype }),
-      ).resolves.toBeDefined();
-      Reflect.set(dto.members[0], 'payeeAccountId', STAFF3);
-      const attack: unknown = JSON.parse(JSON.stringify(body));
-      await expect(
-        pipe.transform(attack, { type: 'body', metatype }),
-      ).rejects.toMatchObject({
-        response: {
-          message: ['members.0.property payeeAccountId should not exist'],
-        },
-      });
+    (handler) => {
+      const guard = new PayrollScopeOnlyGuard(new Reflector());
+      const members = [{ employeeId: STAFF1, payeeAccountId: STAFF3 }];
+      const context = {
+        getHandler: () => PayrollController.prototype[handler],
+        switchToHttp: () => ({ getRequest: () => ({ body: { members } }) }),
+      } as ExecutionContext;
+      expect(() => guard.canActivate(context)).toThrow(
+        expect.objectContaining({
+          response: { code: 'payroll.request_field_refused' },
+        }),
+      );
     },
   );
 

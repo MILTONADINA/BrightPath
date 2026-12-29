@@ -33,6 +33,9 @@ import { PAYROLL_STEP_UP_READER, PayrollStepUpGuard } from './payroll-step-up';
 import {
   APPROVER,
   createRunDto,
+  type PayrollScenario,
+  runRequest,
+  seedStoredPayroll,
   fixtureAuthority,
   memoryPrincipalCounter,
   ORG,
@@ -144,6 +147,12 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
       .set('x-correlation-id', 'corr-27')
       .send(body);
 
+  /** Store the scenario as approved records, then make the scope-only request. */
+  const create = (scenario: PayrollScenario) => {
+    seedStoredPayroll(db, scenario, TENANT);
+    return post('/payroll/runs', PREPARER, runRequest(scenario));
+  };
+
   it('SEC-013: HTTP uppercase staff UUIDs survive PostgreSQL round trips for initial and linked snapshots', async () => {
     // Separate Node loads PGlite WASM without Jest's dynamic-import VM hooks.
     const suppliedIds = [STAFF1, STAFF2].map((id) => id.toUpperCase());
@@ -169,20 +178,19 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
     for (const [index, member] of dto.members.entries())
       member.employeeId = suppliedIds[index];
     expect(dto.members[0].employeeId).not.toBe(converted[0]);
-    const created = await post('/payroll/runs', PREPARER, dto).expect(201);
+    const created = await create(dto).expect(201);
     const runId: string = created.body.runId;
     await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
     const unchanged = await post(
       `/payroll/runs/${runId}/source-changes`,
       PREPARER,
-      { members: dto.members },
     ).expect(201);
     expect(unchanged.body.changed).toBe(false);
     dto.members[0].inputsDigest = 'updated-inputs';
+    seedStoredPayroll(db, dto, TENANT);
     const linked = await post(
       `/payroll/runs/${runId}/source-changes`,
       PREPARER,
-      { members: dto.members },
     ).expect(201);
     expect(linked.body.changed).toBe(true);
     await post(
@@ -202,7 +210,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
   }, 30000);
 
   it('FR-027: no payee bank account is held; the approved run still exports, its bytes sealed at rest', async () => {
-    const created = await post('/payroll/runs', PREPARER, createRunDto());
+    const created = await create(createRunDto());
     const runId = created.body.runId as string;
     await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
     await post(`/payroll/runs/${runId}/approvals`, APPROVER).expect(201);
@@ -228,7 +236,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
   });
 
   it('FR-027: a run outside the reader scope resolves nothing, not even a member', async () => {
-    const created = await post('/payroll/runs', PREPARER, createRunDto());
+    const created = await create(createRunDto());
     const runId = created.body.runId as string;
     const store = app.get(PayrollSandboxStore);
     const otherSchool = {
@@ -247,7 +255,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
   });
 
   it('FR-027: a payroll route logs only operation, run id, outcome and correlation id, for success and refusal alike', async () => {
-    const created = await post('/payroll/runs', PREPARER, createRunDto());
+    const created = await create(createRunDto());
     const runId = created.body.runId as string;
     await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
     // The school did not name the preparer as an approver: refused.

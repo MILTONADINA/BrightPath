@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { scopeCoversOrganization } from '../../common/organization-scope.helper';
-import {
-  PayrollRunCreateDto,
-  PayrollSourceChangeDto,
-} from '../dto/payroll.dto';
+import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import {
   invalidateApproval,
   PAYROLL_CAPABILITY_MISSING,
@@ -15,7 +12,6 @@ import {
   openLinkedVersion,
 } from './payroll-cohort';
 import { calculatePayroll } from './payroll-calculation';
-import { resolvePayrollRuleSet } from './payroll-policy';
 import { PayrollProfileService } from './payroll-profile';
 import {
   findVisibleRun,
@@ -26,7 +22,6 @@ import {
   StoredPayrollRun,
 } from './payroll-run-context';
 import {
-  normalizeMember,
   PAYROLL_NON_EFFECTS,
   PayrollRunSummary,
   summarizeRun,
@@ -50,9 +45,14 @@ export class PayrollRunService {
       throw refuse(403, 'payroll.school_scope_denied');
     }
     const runId = randomUUID();
+    const scope = {
+      tenantId: actor.tenantId,
+      organizationId: dto.organizationId,
+    };
+    // D29-STORED-FIGURES: the request names school and period; no figure.
     const members = await this.store.repository.resolveMembers(
-      { tenantId: actor.tenantId, organizationId: dto.organizationId },
-      dto.members.map(normalizeMember),
+      scope,
+      await this.store.sources.members(scope, dto),
     );
     const frozen = freezeCohort({
       runId,
@@ -63,29 +63,17 @@ export class PayrollRunService {
       members,
     });
     if (!frozen.ok) throw refuse(422, frozen.code);
-    const resolved = resolvePayrollRuleSet(dto.ruleSets, {
-      organizationId: dto.organizationId,
-      countryCode: dto.countryCode,
-      currency: dto.currency,
-      periodStart: dto.periodStart,
-      periodEnd: dto.periodEnd,
-    });
-    if (!resolved.ok) {
-      throw refuse(422, resolved.code, {
-        gaps: resolved.gaps,
-        manualRecovery: resolved.manualRecovery,
-      });
-    }
+    const ruleSet = await this.store.sources.ruleSet(scope, dto);
     const run: StoredPayrollRun = {
       id: runId,
       tenantId: actor.tenantId,
       organizationId: dto.organizationId,
-      countryCode: dto.countryCode,
-      currency: dto.currency,
+      countryCode: ruleSet.countryCode,
+      currency: ruleSet.currency,
       preparerId: actor.principalId,
       snapshot: frozen.snapshot,
       members,
-      ruleSet: resolved.ruleSet,
+      ruleSet,
       status: 'FROZEN',
       calculation: null,
       approvals: [],
@@ -128,11 +116,7 @@ export class PayrollRunService {
   }
 
   /** FR-002: a source change invalidates approvals and opens a linked version. */
-  async sourceChange(
-    actor: PayrollActor,
-    runId: string,
-    dto: PayrollSourceChangeDto,
-  ) {
+  async sourceChange(actor: PayrollActor, runId: string) {
     requireEnabled(this.profiles.current());
     const run = await findVisibleRun(this.store, actor, runId);
     if (run.preparerId !== actor.principalId) {
@@ -144,7 +128,7 @@ export class PayrollRunService {
     }
     const members = await this.store.repository.resolveMembers(
       run,
-      dto.members.map(normalizeMember),
+      await this.store.sources.members(run, run.snapshot),
     );
     const change = detectSourceChange(run.snapshot, members);
     if (!change.changed) {

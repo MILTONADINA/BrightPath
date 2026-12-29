@@ -108,7 +108,7 @@ const freshStepUpReader = {
 };
 
 export interface PayrollFixture {
-  controller: PayrollController;
+  controller: ScenarioController;
   payslips: PayrollPayslipController;
   recovery: PayrollRecoveryController;
   returns: PayrollReturnController;
@@ -251,7 +251,7 @@ export async function createPayrollFixture(
       payrollStepUpAt: new Date().toISOString(),
     }) as RoleScopedRequest;
   return {
-    controller: module.get(PayrollController),
+    controller: storingController(module.get(PayrollController), db),
     payslips: module.get(PayrollPayslipController),
     recovery: module.get(PayrollRecoveryController),
     returns: module.get(PayrollReturnController),
@@ -281,6 +281,56 @@ export async function createPayrollFixture(
     },
   };
 }
+
+/**
+ * The controller a direct-call spec uses: it stores the scenario's records
+ * first, then makes the real call with the scope-only request.
+ */
+function storingController(
+  real: PayrollController,
+  db: ReturnType<typeof memoryPayrollPrisma>,
+): ScenarioController {
+  const controller = Object.create(real) as ScenarioController;
+  controller.createRun = (req, scenario) => {
+    seedStoredPayroll(db, scenario, req.user.tenant_id);
+    return real.createRun(req, runRequest(scenario));
+  };
+  controller.sourceChange = async (req, runId, next) => {
+    const run = db.__tables.payroll_runs.find((row) => row.id === runId);
+    // An unknown or other-tenant run stores nothing; the real call refuses it.
+    if (run && run.tenant_id === req.user.tenant_id) {
+      seedStoredPayroll(
+        db,
+        {
+          ...createRunDto(),
+          organizationId: run.organization_id as string,
+          ruleSets: db.__tables.payroll_rule_sets
+            .filter((row) => row.id === run.rule_set_id)
+            .map((row) => row.document as PayrollRuleSet),
+          members: next.members,
+        },
+        run.tenant_id as string,
+      );
+    }
+    return real.sourceChange(req, runId);
+  };
+  return controller;
+}
+
+export type ScenarioController = Omit<
+  PayrollController,
+  'createRun' | 'sourceChange'
+> & {
+  createRun(
+    req: RoleScopedRequest,
+    scenario: PayrollScenario,
+  ): ReturnType<PayrollController['createRun']>;
+  sourceChange(
+    req: RoleScopedRequest,
+    runId: string,
+    next: { members: PayrollScenarioMember[] },
+  ): ReturnType<PayrollController['sourceChange']>;
+};
 
 const approval = () => ({
   approved_by: 'records-approver',
@@ -324,6 +374,12 @@ export function seedStoredPayroll(
         currency: rs.currency,
         version: rs.id,
         status: rs.status,
+        effective_from: asDate(rs.effectiveFrom),
+        effective_to: rs.effectiveTo ? asDate(rs.effectiveTo) : null,
+        provenance_ref: rs.provenanceRef,
+        rounding_policy: rs.rounding
+          ? `${rs.rounding.mode}:${rs.rounding.minorUnits}`
+          : null,
         document: JSON.parse(JSON.stringify(rs)) as object,
         content_digest: digest,
       });

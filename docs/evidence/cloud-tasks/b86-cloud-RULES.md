@@ -3,12 +3,15 @@
 ## RESTART 2026-12-29 (read first; where anything below or in a brief differs, this section wins)
 
 - Every session is Sonnet 5.6 at MEDIUM effort.
-- `dev` is `663dc5a435`. This replaces every older "current dev head" below. A brief that pins its own base branch and head keeps them.
+- `dev` is `76dd5762a5` (2:31 PM CST; `663dc5a435` before that). Fetch and use the current head. This replaces every older "current dev head" below. A brief that pins its own base branch and head keeps them.
 - The repository is PUBLIC: no secret, key, token, password, personal data or `.env` content goes into any commit, report or log.
 - CI runs on GitHub-hosted runners.
 - A session may have been cut off on 12-23. If your deliver branch already exists on origin, fetch it, read its report and CONTINUE it
   instead of starting over. Never amend, rebase or force-push it.
 - The report format is unchanged.
+- `git switch -c <branch>` on a CLEAN tree is right: the guard refuses `git checkout` because that one command can also throw away work.
+- Never `git switch` with `--discard-changes` or `-f`, no `git restore`, no `reset --hard`, no stash; on a tree that is not clean, commit first.
+- If the guard refuses anything ELSE, stop and report the exact refusal: never try another spelling of a refused command.
 
 These rules apply to every brief in this folder (`lead-*.md` and `b86-cloud-*.md`). All cloud agents run on Sonnet 5.6 at medium effort.
 

@@ -62,7 +62,8 @@ import {
 // Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
 // Two operator draft routes mounted (feature 30 FR-062) and wiring wave a2's
 // eight routes: 3246 -> 3256 (measured).
-const COMPILED_BINDINGS = 3272;
+// The read of who may be assigned adds one: 3254 -> 3255 (measured).
+const COMPILED_BINDINGS = 3273;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -92,7 +93,8 @@ const COMPILED_BINDINGS = 3272;
 // The grant-only teacher's by-id assessment read and the two mounted operator
 // draft routes type three more, and wiring wave a2 eight, all disabled:
 // 174 -> 185 (measured). Listing is not enabling.
-const TYPED_CATALOGUE_BINDINGS = 201;
+// The read of who may be assigned, not admitted: 182 -> 183 (measured).
+const TYPED_CATALOGUE_BINDINGS = 202;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like

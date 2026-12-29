@@ -872,6 +872,9 @@ import 'package:brightpath_api/src/model/assign_supervisor_dto.dart';
 import 'package:brightpath_api/src/model/assign_teacher_dto.dart';
 import 'package:brightpath_api/src/model/assign_tertiary_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/assign_user_role_dto.dart';
+import 'package:brightpath_api/src/model/assignable_teacher_dto.dart';
+import 'package:brightpath_api/src/model/assignable_teacher_page_dto.dart';
+import 'package:brightpath_api/src/model/assignable_teacher_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/assigned_student_identity_dto.dart';
 import 'package:brightpath_api/src/model/assigned_student_identity_dto_profiles.dart';
 import 'package:brightpath_api/src/model/assignment_page_meta_dto.dart';
@@ -4507,6 +4510,7 @@ import 'package:brightpath_api/src/model/timetable_projection_conflict_dto.dart'
 import 'package:brightpath_api/src/model/timetable_projection_slot_dto.dart';
 import 'package:brightpath_api/src/model/timetable_projection_version_dto.dart';
 import 'package:brightpath_api/src/model/timetable_student_projection_dto.dart';
+import 'package:brightpath_api/src/model/timetable_teacher_assignment_controller_assignable_teachers200_response.dart';
 import 'package:brightpath_api/src/model/timetable_utilization_completeness_dto.dart';
 import 'package:brightpath_api/src/model/timetable_utilization_interval_dto.dart';
 import 'package:brightpath_api/src/model/timetable_utilization_report_dto.dart';
@@ -6169,6 +6173,9 @@ part 'serializers.g.dart';
   AssignTeacherDto,
   AssignTertiaryInvigilatorDto,
   AssignUserRoleDto,
+  AssignableTeacherDto,
+  AssignableTeacherPageDto,
+  AssignableTeacherPageMetaDto,
   AssignedStudentIdentityDto,
   AssignedStudentIdentityDtoProfiles,
   AssignmentPageMetaDto,
@@ -9804,6 +9811,7 @@ part 'serializers.g.dart';
   TimetableProjectionSlotDto,
   TimetableProjectionVersionDto,
   TimetableStudentProjectionDto,
+  TimetableTeacherAssignmentControllerAssignableTeachers200Response,
   TimetableUtilizationCompletenessDto,
   TimetableUtilizationIntervalDto,
   TimetableUtilizationReportDto,

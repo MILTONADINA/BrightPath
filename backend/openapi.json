@@ -164375,6 +164375,99 @@
         ]
       }
     },
+    "/api/v1/timetables/assign-teacher/candidates": {
+      "get": {
+        "operationId": "TimetableTeacherAssignmentController_assignableTeachers",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "user_id of the last row held (meta.nextCursor)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "classId",
+            "required": true,
+            "in": "query",
+            "description": "Class section whose school the list is for",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssignableTeacherPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Class section not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Who may be assigned at the school of a class section",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
     "/api/v1/timetables/assign-teacher": {
       "post": {
         "operationId": "TimetableEntriesController_assignTeacher",
@@ -328611,6 +328704,80 @@
           "day_of_week",
           "start_time",
           "end_time"
+        ]
+      },
+      "AssignableTeacherDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "What POST /timetables/assign-teacher takes as userId",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "description": "Staff record at the school; null for a grant-only holder",
+            "format": "uuid",
+            "nullable": true
+          },
+          "display_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "staff_id",
+          "display_name"
+        ]
+      },
+      "AssignableTeacherPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AssignableTeacherPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignableTeacherDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssignableTeacherPageMetaDto"
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "meta"
         ]
       },
       "AssignTeacherDto": {

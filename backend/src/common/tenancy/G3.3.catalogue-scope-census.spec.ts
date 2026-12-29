@@ -134,7 +134,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // School capability grant and withdrawal (feature-30 FR-086).
   CapabilityIssuerAuthority: 2,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 42,
+  SchoolCapabilityGuard: 43,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
   InstitutionRulesCapabilityGuard: 3,
@@ -182,7 +182,9 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 // School capability grants add their two: 122 -> 124 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132. Wave c1's five named-approver
 // routes on top of that: 132 -> 137 (measured).
-const CATALOGUED_TENANT_ROUTES = 137;
+// Wiring wave a2 adds eight on top: 124 -> 132.
+// The read of who may be assigned adds one: 132 -> 133 (measured).
+const CATALOGUED_TENANT_ROUTES = 138;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

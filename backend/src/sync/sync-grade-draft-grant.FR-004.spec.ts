@@ -31,6 +31,7 @@ function matches(row: unknown, where: Row): boolean {
   const r = row as Row;
   return Object.entries(where).every(([key, want]) => {
     if (key === 'AND') return (want as Row[]).every((w) => matches(r, w));
+    if (key === 'NOT') return !matches(r, want as Row);
     if (key === 'OR') return (want as Row[]).some((w) => matches(r, w));
     const have = r[key];
     if (want === null) return have === null || have === undefined;
@@ -170,6 +171,9 @@ function world() {
     type: 'school',
     is_active: true,
     archived_at: null,
+    // An operational leaf, as the membership rule reads it.
+    schools: { tenant_id: tenant, is_active: true },
+    parent_organization_id: null,
   });
   const subject = (id: string, tenant: string, org: string) => ({
     id,
@@ -293,6 +297,17 @@ function world() {
       roleRow(REVOKED, 'teacher', 'org-A'),
     ]),
     staff: model([]),
+    // The teaching rule reads the holder's live profile.
+    profiles: model(
+      [TEACHER, OTHER_CLASS, LABEL, NO_GRANT, SIBLING, REVOKED, FOREIGN].map(
+        (id) => ({
+          id,
+          tenant_id: id === FOREIGN ? T2 : T,
+          status: 'active',
+          archived_at: null,
+        }),
+      ),
+    ),
     timetable_entries: model([]),
     tenants: model([]),
     tenant_lifecycle_transitions: model([]),

@@ -389,6 +389,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assignment.assign',
   'academic.assignment.supersede',
   'academic.assignment.end',
+  // The read of who may be assigned; a read, no second actor.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list',
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',

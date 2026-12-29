@@ -14631,6 +14631,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/timetables/student/{studentId}',
     tags: ['Timetables'],
   },
+  TimetableTeacherAssignmentController_assignableTeachers: {
+    method: 'GET',
+    path: '/api/v1/timetables/assign-teacher/candidates',
+    tags: ['Timetables'],
+  },
   TimetableVersionDraftController_create: {
     method: 'POST',
     path: '/api/v1/timetables/drafts',

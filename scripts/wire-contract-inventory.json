@@ -6,7 +6,7 @@
     "mappedFields": 35,
     "mappings": 38,
     "unmapped": 451,
-    "handlersWithResponseDto": 887
+    "handlersWithResponseDto": 888
   },
   "mapped": [
     {
@@ -965,7 +965,7 @@
       "table": "class_subjects",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-structure.helper.ts:246"
+      "serializer": "backend/src/academic/academic-structure.helper.ts:251"
     },
     {
       "model": "clinic_visits",

@@ -231,6 +231,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
     'POST /api/v1/academic/assignments/:assignmentKey/end',
+  // The read of who may be assigned, under the assignment requirement.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list':
+    'GET /api/v1/timetables/assign-teacher/candidates',
   'enrolment.prerequisite-policy.draft':
     'POST /api/v1/enrolment-prerequisite-policies',
   'enrolment.prerequisite-policy.publish':

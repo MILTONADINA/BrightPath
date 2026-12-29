@@ -16,11 +16,16 @@ import {
   captureGrantsAt,
   requireAttendanceCaptureGrants,
 } from './attendance-capture-grant.helper';
+import {
+  liveAssignmentOnly,
+  type AssignmentReaderClient,
+} from '../teacher/teaching-assignee.helper';
 
 type AttendanceClassScopeReader = Pick<
   PrismaService,
   'classes' | 'staff' | 'class_sections' | 'class_subjects' | 'tenants'
->;
+> &
+  AssignmentReaderClient;
 
 /** Denial messages for a class the caller cannot see in their school scope. */
 export const ATTENDANCE_CLASS_SCOPE_UNRESOLVED =
@@ -142,6 +147,7 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
     where: {
       tenant_id: tenantId,
       teacher_id: userId,
+      ...(await liveAssignmentOnly(prisma, tenantId, userId)),
       class_sections: { class_id: classId, tenant_id: tenantId },
       OR: [{ effective_to: null }, { effective_to: { gte: today } }],
     },

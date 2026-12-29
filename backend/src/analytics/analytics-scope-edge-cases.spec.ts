@@ -16,6 +16,7 @@ import {
 } from './analytics-access-scope.helper';
 import { scopedKcseRows } from './kcse-analytics-scope.helper';
 import { getScopedNetworkAnalytics } from './network-analytics-scope.helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const TENANT = '00000000-0000-4000-8000-000000000010';
 const SCHOOL = '00000000-0000-4000-8000-00000000000a';
@@ -190,6 +191,7 @@ describe('analytics authorization edge contracts', () => {
       timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
     };
+    staffedAt(prisma, SCHOOL, OTHER_SCHOOL);
 
     await expect(
       assertAnalyticsStudentAccess(
@@ -315,6 +317,7 @@ describe('analytics cohort and network scope edges', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
       },
     };
+    staffedAt(prisma, SCHOOL, OTHER_SCHOOL);
 
     await expect(
       scopedKcseRows(
@@ -352,6 +355,7 @@ describe('analytics cohort and network scope edges', () => {
       },
       students: { findMany: jest.fn() },
     };
+    staffedAt(prisma, SCHOOL, OTHER_SCHOOL);
     await expect(
       scopedKcseRows(
         prisma as unknown as PrismaService,
@@ -436,6 +440,7 @@ describe('analytics cohort and network scope edges', () => {
       schools: { count: jest.fn().mockResolvedValue(3) },
       students: { count: jest.fn().mockResolvedValue(42) },
     };
+    staffedAt(prisma, SCHOOL, OTHER_SCHOOL);
 
     await expect(
       getScopedNetworkAnalytics(

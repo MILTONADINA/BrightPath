@@ -765,7 +765,11 @@ export const TRIAGE_SIZE = 296;
 // Sign-up standing (INV-AUTHZ-563): the admissions outbox relay and the tertiary notice dispatch now
 // spread a filter that leaves out read-only schools. The probe reads a spread as unreadable, so both
 // rows went stale and are removed (298 to 296 rows). Both queries still sweep every other tenant.
-export const TRIAGE_SHA256 = 'c97e27a6124662ad76eb35e37d76d7d26cb5a0fc6ce2d46dccb2f5c5ec8ef207';
+// BM-148 learner routes: six institution citations move line numbers only (same
+// 298 identities, classes and rationales). Review: merge-receipts/
+// verifier-learner-routes-a5358cfff1.json; supervisor ruling 2026-12-23, owner confirms before main.
+// Sign-up join with dev (b1229 F1): digest re-measured from the merged triage file.
+export const TRIAGE_SHA256 = '9b6a92d2da9f90f881c9a83bd994b4feefdcb2a32a72a53f1b0f9bcc38aa155e';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

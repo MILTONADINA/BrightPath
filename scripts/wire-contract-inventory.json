@@ -958,7 +958,7 @@
       "table": "child_milestone_progress",
       "field": "observed_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:111"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:127"
     },
     {
       "model": "class_subjects",
@@ -1140,7 +1140,7 @@
       "table": "daily_activity_reports",
       "field": "report_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:112"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:128"
     },
     {
       "model": "departments",
@@ -2526,14 +2526,14 @@
       "table": "prefect_board",
       "field": "appointed_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:130"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:147"
     },
     {
       "model": "prefect_board",
       "table": "prefect_board",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:130"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:147"
     },
     {
       "model": "prefect_duty_roster",
@@ -2652,21 +2652,21 @@
       "table": "reading_levels",
       "field": "accuracy_percent",
       "kind": "Decimal",
-      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:25"
+      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:26"
     },
     {
       "model": "reading_levels",
       "table": "reading_levels",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:25"
+      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:26"
     },
     {
       "model": "reading_levels",
       "table": "reading_levels",
       "field": "comprehension_score",
       "kind": "Decimal",
-      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:25"
+      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:26"
     },
     {
       "model": "recruitment_employment_relationships",
@@ -3037,7 +3037,7 @@
       "table": "student_pathway_selections",
       "field": "selection_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-jss-pathway.service.ts:33"
+      "serializer": "backend/src/institution/services/institution-jss-pathway.service.ts:47"
     },
     {
       "model": "student_program_enrollments",
@@ -3051,7 +3051,7 @@
       "table": "student_subject_combinations",
       "field": "enrolled_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/secondary-subject-combination.service.ts:104"
+      "serializer": "backend/src/institution/services/secondary-subject-combination.service.ts:105"
     },
     {
       "model": "students",
@@ -3506,21 +3506,21 @@
       "table": "university_applications",
       "field": "application_date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:142"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:159"
     },
     {
       "model": "university_applications",
       "table": "university_applications",
       "field": "deadline",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:142"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:159"
     },
     {
       "model": "university_applications",
       "table": "university_applications",
       "field": "scholarship_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/institution/services/institution-stats.service.ts:142"
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:159"
     },
     {
       "model": "university_exam_mark_entries",

@@ -1,0 +1,114 @@
+{
+  "verdict": "ACCEPT",
+  "head": "0d9366b5352f1b9bacf36d0328680462d853f240",
+  "base_note": "Judged the commit the brief pins; origin/feature/q-wave-c1-delta-20261223 was still at it. origin/dev was 9b8518a900 and was not merged.",
+  "scope": "The answer to the FIX at e11897b401: ca2abdb921 and 7f286fe4ea. The dev join (0947e129e1) and the catalogue regeneration (0d9366b535) were not reviewed.",
+  "criteria": [
+    {
+      "id": 1,
+      "question": "Both grounds of the FIX closed",
+      "holds": true,
+      "claim": "No publication id, date or digest, review link or replay digest is queried or branched on in JSON in the paths the FIX named.",
+      "evidence": [
+        "backend/src/tvet/competency/tvet-rule-publication.helper.ts:35-47 reads the window from columns; :88-97 compares the publication_digest column; :123-143 keeps only mapping_evidence_ref, source_evidence_ref and reason in definition.publication",
+        "backend/src/tvet/competency/tvet-invalidation-review.helper.ts:44-45, :76-83 and :120-129 filter and replay through competency_invalidation_reviews; no changes->> filter remains",
+        "backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts:72-82 reads competency_outcome_invalidations.request_digest",
+        "backend/src/tvet/competency/tvet-competency-units.helper.ts:51-62 and tvet-competency-awards.helper.ts:37-42 are the only two callers of the window check and both select effective_from and effective_until"
+      ],
+      "note": "The review audit changes JSON still carries invalidation_id, outcome_id, rule_version_id and request_digest (tvet-invalidation-review.helper.ts:131-144). It is returned for display; nothing filters or branches on it."
+    },
+    {
+      "id": 2,
+      "question": "Migration on a table that already holds rows",
+      "holds": true,
+      "claim": "Backfill runs in one transaction; a row it cannot type stops it; no column is null-filled for a governed row.",
+      "evidence": [
+        "supabase/migrations/20261223235300_tvet_typed_publication_and_invalidation_reviews.sql:19-37 refuses a row with publication or publication_digest that is incomplete, has a digest not 64 long, or has a differing approver",
+        "same file :41-50 casts and moves the values; :53-70 adds the whole-or-nothing, window, digest and untyped-JSON CHECKs and the foreign keys, which are validated against existing rows",
+        "same file :72-88 backfills request_digest from the audit row and refuses a missing one before SET NOT NULL",
+        "tvet-typed-publication.migration.repo-contract.test.ts: PASS, 8 untypable rows refused; backfill, closed JSON and closed link table, on a whole-chain PGlite replay"
+      ],
+      "note": "competency_outcome_invalidations.organization_id is NOT NULL, so the composite foreign key is not skipped. The proof holds one published row: a two-version supersedes chain and a multi-row digest backfill were judged by reading only. It ran on PGlite, not PostgreSQL server."
+    },
+    {
+      "id": 3,
+      "question": "Link table scope and append-only rule",
+      "holds": true,
+      "claim": "Scoped by tenant and school, closed to browser roles, no rewrite path for the backend role.",
+      "evidence": [
+        "migration :90-105 named foreign keys on tenant, (tenant, school) and (tenant, school, invalidation)",
+        "migration :108-110 row security on, ALL revoked from anon, authenticated and service_role, then SELECT and INSERT only to service_role; :117-118 deny policy",
+        "migration :111-116 triggers for UPDATE, DELETE and TRUNCATE call tvet_producer_history_guard, which raises unconditionally (20261223225600_tvet_producer_submission_reviews.sql:65-69)",
+        "tvet-invalidation-review.helper.ts:146-150 inserts the link in the same transaction as the audit row, which is written first through the transaction client"
+      ]
+    },
+    {
+      "id": 4,
+      "question": "Did dropping the unreadable-date and malformed-JSON cases lose a real protection",
+      "holds": true,
+      "claim": "No product path can deliver such a value.",
+      "evidence": [
+        "competency_rule_versions has one writer in backend/src, tvet-rule-publication.helper.ts:134; none was found in supabase/functions or on origin/dev",
+        "tvet-producer-governance.helper.ts:108-111 refuses a non-finite date and until <= from before the write",
+        "migration :59-62 stops the typed keys returning to definition"
+      ],
+      "note": "Two cases are now admitted that were refused before, both only by direct SQL under service_role: a non-object definition.publication with no typed columns (read as ungoverned), and special timestamps such as infinity, which the column accepts and the window check was not tested against. See follow_ups."
+    },
+    {
+      "id": 5,
+      "question": "Does 'no link row for an old review' lose a review anyone must still see",
+      "holds": true,
+      "claim": "No review could have been recorded through the product before this migration.",
+      "evidence": [
+        "git log origin/dev shows no commit for tvet-invalidation-review.helper.ts, tvet-outcome-invalidation.helper.ts or tvet-rule-publication.helper.ts",
+        "origin/dev has no writer of competency_invalidation_review audit rows or of competency_outcome_invalidations",
+        "At this head no controller calls TvetGovernedProducersService.recordReview, invalidation or rules (tvet-governed-producers.service.ts:88-127); the governed-record controllers fix the family to qualification or placement (tvet-governed-records-controller.helper.ts:67, :82)"
+      ],
+      "note": "Not checkable from the repository: whether any database ran the unmerged wave code and recorded a review. If one did, that review would show as REQUIRED, and a retry of the same intent id would write a second audit row that the join would list beside the first."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "low",
+      "blocking": false,
+      "title": "The foreign-receipt scope case no longer tests the link table",
+      "where": "backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts:262-284",
+      "detail": "It seeds a foreign audit row but no foreign competency_invalidation_reviews row, so it would still pass if the link reads lost their tenant and school predicates. The predicates are present (tvet-invalidation-review.helper.ts:44-45, :80, :124), and tvet-invalidation-review.spec.ts checks only that the ids are among the bound values. Found by reading; no mutant was run.",
+      "fix": "Also seed a foreign competency_invalidation_reviews row with the same invalidation_id and intent id in that case."
+    }
+  ],
+  "follow_ups": [
+    "CHECK isfinite(effective_from) and isfinite(effective_until), and require definition.publication to be an object with all four typed columns, to restore the two fail-closed cases of criterion 4.",
+    "competency_rule_versions.author_id references users(id) only, not the row's tenant (migration :66-67). The write path requires it to equal the certification rule's created_by (tvet-rule-publication.helper.ts:112).",
+    "competency_invalidation_reviews.id is a global primary key and is the caller's intent id: a collision across schools fails on the insert instead of returning a conflict.",
+    "author_id and the link table use ON DELETE RESTRICT: confirm the user and tenant removal procedures expect it."
+  ],
+  "spec_tests": {
+    "tvet-award-publication-window.spec.ts": "Tests: 4 passed, 4 total",
+    "tvet-invalidation-review.spec.ts": "Tests: 9 passed, 9 total",
+    "tvet-outcome-invalidation.spec.ts": "Tests: 13 passed, 13 total",
+    "tvet-rule-publication-window.spec.ts": "Tests: 7 passed, 7 total",
+    "tvet-rule-publication.spec.ts": "Tests: 23 passed, 23 total",
+    "tvet-rule-publication-history.spec.ts": "Tests: 15 passed, 15 total",
+    "tvet-producer-scope.pglite.spec.ts": "Tests: 37 passed, 37 total",
+    "tvet-typed-publication.migration.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+    "wave-c1-json-extensions.spec.ts": "Tests: 33 passed, 33 total",
+    "FR-008.json-boundary.spec.ts": "Tests: 9 passed, 9 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "ratchets": {
+    "[36]": "PASS: 671 Flutter test files — 0 orphans (exit 0)",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8786 files; PASS",
+    "[44]": "check-behavioural-proofs PASS; check-cross-surface-source-proofs PASS (its DEBT lines are baselined)"
+  },
+  "required_checks": {
+    "unbounded-queries": "PASS: 8486 backend files, 1749 findMany calls, zero unbounded",
+    "god-files": "PASS: 8317 source files scanned with four per-tree floors"
+  },
+  "six_point_bar": "Not finished for this piece: publication, invalidation and review have no HTTP route or screen, so points 1, 3 and 5 do not hold. Points 2, 4 and 6 were not judged.",
+  "not_done": [
+    "origin/dev 9b8518a900 not merged.",
+    "The PostgreSQL preflight census whose table count moved from 361 to 362 was not run (needs a PostgreSQL server).",
+    "Other wave specs, whole suites, mutants, Docker and other gate sections were not run."
+  ]
+}

@@ -408,5 +408,121 @@
       "No independent money verifier, no Docker, PostgreSQL, full suite or openapi freshness run; /verify was not run (owner order: spec tests only).",
       "The file-against-initiation race has no test; on one version it relies on the run revision compare-and-set."
     ]
+  },
+  "repair_b1229_payroll_period_rules": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-payroll-period-rules (CTO 2026-12-29): rules a) and b), ledger BM-200",
+    "base": "feature/cloud-b1229-join-payroll at 692944cd42; origin/dev merged before the work (41f052a411, dev e7b44ea5a9) and after it (e2ceb6cddd, dev 6044e217d4)",
+    "payroll_state": "OFF: no release list entry, way-in or profile edit. No money verifier has accepted this repair.",
+    "six_points": {
+      "1": "holds (real staff module and routes; the two reconciliation cases go through the controller with its services, not HTTP)",
+      "2": "holds for grant-only holders in payroll-period-once; database, step-up reader, limit counter and sign-in guard replaced",
+      "3": "does not hold: no screen",
+      "4": "holds by reading for the grants; does not hold for the pay records",
+      "5": "does not hold: no way in",
+      "6": "does not hold"
+    },
+    "spec_map": [
+      {
+        "criterion": "a) one month through four weekly runs equals one monthly run",
+        "clause": "D29-PERIOD-ONCE-004 / AC-PERIOD-ONCE-6",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'totals the same through four weekly runs and one monthly run' (February 2026, nets not divisible by four)",
+        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
+        "green": "Tests: 29 passed, 29 total",
+        "code": "backend/src/staff/payroll/payroll-period-share.ts shareOfPeriod; payroll-calculation.ts; payroll-run.service.ts calculate"
+      },
+      {
+        "criterion": "a) the pay rule names its frequency",
+        "clause": "D29-PERIOD-ONCE-004",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'freezes nothing under a rule set that ...', 'neither instructs nor exports a run frozen with no frequency'",
+        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
+        "green": "Tests: 29 passed, 29 total",
+        "code": "payroll-period.ts requirePayFrequency; payroll-stored-sources.ts; payroll-policy.ts"
+      },
+      {
+        "criterion": "a) overlapping runs never instruct twice",
+        "clause": "D29-PERIOD-ONCE-002",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'D29-PERIOD-ONCE-002' (unchanged)",
+        "red": "none: built by an earlier repair; an unequal overlap is refused, so it pays nothing",
+        "green": "Tests: 29 passed, 29 total",
+        "code": "payroll-period.ts holdPayrollPeriod"
+      },
+      {
+        "criterion": "b) the signed reference matches id, employee and amount",
+        "clause": "D29-RETURN-BOUND / AC-RETURN-BOUND-1",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'records nothing when the reference ...', 'records nothing for a reference without employee and amount'; payroll-fr-017.spec.ts 'return evidence of another amount records nothing'",
+        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
+        "green": "Tests: 29 passed, 29 total",
+        "code": "payroll-return.ts returnReference, requireWholeReturn"
+      },
+      {
+        "criterion": "b) a return already applied is refused",
+        "clause": "D29-RETURN-BOUND / AC-RETURN-BOUND-2",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'refuses a return that was already applied ...', 'refuses the return id of a return applied on another run'; payroll-fr-017.spec.ts 'a second return of one instruction'",
+        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
+        "green": "Tests: 29 passed, 29 total",
+        "code": "payroll-return.ts refuseAppliedReturn; payroll-run.repository.ts hasReturn; payroll-reconciliation.service.ts"
+      },
+      {
+        "criterion": "b) bank files are netted per instruction",
+        "clause": "D29-PERIOD-ONCE-003 / AC-PERIOD-ONCE-4",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'D29-PERIOD-ONCE-003' (3 cases)",
+        "red": "payroll-period-once: Tests: 11 failed, 18 passed, 29 total; payroll-fr-017: Tests: 2 failed, 7 passed, 9 total",
+        "green": "Tests: 29 passed, 29 total",
+        "code": "payroll-period.ts admitBankFile, owedNetLines; payroll-export.service.ts"
+      }
+    ],
+    "design_choices": [
+      "No migration: the frequency is a field of the stored rule set document (payFrequency).",
+      "The share is applied to each calculated line, so the approval, payslip, instruction and file show the same figure. Each share is cumulative by calendar day and rounded down, so slices of an unchanged month total it exactly without reading other runs. NET is computed from the shared lines. A flat rule amount is shared like any other.",
+      "A run across several months is owed the sum of its share of each.",
+      "Unequal overlapping periods stay refused rather than netted by day: the refusal pays nothing.",
+      "'Netted per instruction' is read as: a file row is the net less that employee's live instructed value in the period. Instructions after a file, and a second file, stay refused.",
+      "Repeating a reconciliation id still answers as a replay (FR-008 idempotency, records nothing). Repeating a bank return on the return route is now refused."
+    ],
+    "owner_questions": [
+      "Pay frequency (PROVISIONAL): only MONTHLY. A rule set naming none or another pays nothing. Weekly or fortnightly amounts need an agreed anchor day.",
+      "Terms or rules that change inside a month: each run is rounded down on its own figure, so two slices can exceed the exact day-weighted amount by less than one minor unit per line. Default: left.",
+      "A bank that returns only part of an instruction cannot be recorded: the reference and the reconciliation evidence require the whole amount.",
+      "A period with a bank file gets no second file, so value returned after the file cannot be paid through the product."
+    ],
+    "changed_assertions": [
+      "payroll-period-once: 'refuses a period that is not a month' (422 payroll.run_period_not_a_month, five shapes) -> parts of a month are paid by share; only impossible or inverted dates are refused (payroll.run_period_invalid).",
+      "payroll-period-once: 'neither instructs nor exports a stored run of another period' -> the same for a stored run whose rule set names no frequency.",
+      "payroll-period-once: 'refuses the successor bank file once the period holds instructions' -> the successor file lists only the difference; refused when nothing is left.",
+      "payroll-period-once return cases: statement return:<id>:<instruction> -> with employee, amount and currency.",
+      "fr-019, journey, rows 017-022, fr-020, return response-shape: same statement change; a repeated return answered replay: true -> refused payroll.return_already_applied."
+    ],
+    "test_support_changes": [
+      "payroll-test-fixture.ts: RULE_SET names payFrequency MONTHLY; returnStatement helper builds the signed reference from the stored instruction."
+    ],
+    "join_steps": [
+      "PayrollReturnDto signature description changed again: part of the pending openapi and projection regeneration. A sandbox signer must sign return:<returnId>:<instructionId>:<employeeId>:<amount>:<currency>.",
+      "The earlier join steps stay open."
+    ],
+    "commits": [
+      "41f052a411 merge dev",
+      "b8e10bd492 spec",
+      "e4870f6d8a tests (red)",
+      "d944395261 code",
+      "e2ceb6cddd merge dev"
+    ],
+    "migrations": [],
+    "last_lines": {
+      "spec_tests": "payroll-period-once 29/29; payroll-fr-017 9/9; fr-019 3/3; journey 2/2; rows 017-022 6/6; fr-020 2/2; return response-shape 1/1",
+      "tsc": "exit 0",
+      "eslint": "exit 0 (files changed by this repair)",
+      "unbounded-queries": "PASS: 8448 backend files, 1745 findMany calls, zero unbounded",
+      "god-files": "PASS: 8314 source files scanned with four per-tree floors",
+      "[36]": "PASS: 673 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "extra_runs": "Beyond the owner order, the payroll spec directory with fr-012 and staff-dto was run to find older specs asserting the old behaviour: 87 suites, 552/552 on the final code.",
+    "not_done": [
+      "Points 3, 5 and 6 open; point 4 open for the pay records.",
+      "No database constraint makes a return id unique across runs: two returns of one id posted to two runs at the same moment are not serialised (each still binds its own signed instruction).",
+      "No independent money verifier, no Docker, PostgreSQL, full suite or openapi freshness run; /verify was not run (owner order: spec tests only)."
+    ]
   }
 }

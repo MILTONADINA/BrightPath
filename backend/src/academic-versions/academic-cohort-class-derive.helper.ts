@@ -38,7 +38,8 @@ export async function deriveCohortClass(
     where: { ...school, id: cohort.calendar_version_id },
     select: { academic_year_id: true },
   });
-  const level = await tx.grade_levels.findFirstOrThrow({
+  // FR-005.b (BM-198): a level of the structure alone may have none.
+  const level = await tx.grade_levels.findFirst({
     where: { ...school, code: cohort.level_code, is_active: true },
     select: { id: true },
   });
@@ -49,13 +50,14 @@ export async function deriveCohortClass(
     select: { name: true },
   });
   const source = cohort.cohort_key;
+  await retireOtherYears(tx, school, source, yearId);
+  if (!level) return;
   const values = {
     name: cohort.name,
     grade_level_id: level.id,
     capacity: cohort.capacity,
     is_active: true,
   };
-  await retireOtherYears(tx, school, source, yearId);
   try {
     const classId = await upsertClass(tx, school, source, yearId, values);
     await upsertSection(tx, school, source, yearId, {

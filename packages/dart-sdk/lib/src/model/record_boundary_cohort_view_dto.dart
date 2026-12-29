@@ -21,6 +21,7 @@ part 'record_boundary_cohort_view_dto.g.dart';
 /// * [capacity]
 /// * [status]
 /// * [publishedAt]
+/// * [classDerivation] - Whether this current version has its class; SKIPPED_NO_ACTIVE_GRADE_LEVEL until an active grade level of the code exists and a version is published; null on a superseded version
 @BuiltValue()
 abstract class RecordBoundaryCohortViewDto
     implements
@@ -52,6 +53,11 @@ abstract class RecordBoundaryCohortViewDto
 
   @BuiltValueField(wireName: r'published_at')
   String get publishedAt;
+
+  /// Whether this current version has its class; SKIPPED_NO_ACTIVE_GRADE_LEVEL until an active grade level of the code exists and a version is published; null on a superseded version
+  @BuiltValueField(wireName: r'class_derivation')
+  RecordBoundaryCohortViewDtoClassDerivationEnum? get classDerivation;
+  // enum classDerivationEnum {  DERIVED,  SKIPPED_NO_ACTIVE_GRADE_LEVEL,  };
 
   RecordBoundaryCohortViewDto._();
 
@@ -128,6 +134,14 @@ class _$RecordBoundaryCohortViewDtoSerializer
       object.publishedAt,
       specifiedType: const FullType(String),
     );
+    yield r'class_derivation';
+    yield object.classDerivation == null
+        ? null
+        : serializers.serialize(
+            object.classDerivation,
+            specifiedType: const FullType.nullable(
+                RecordBoundaryCohortViewDtoClassDerivationEnum),
+          );
   }
 
   @override
@@ -217,6 +231,15 @@ class _$RecordBoundaryCohortViewDtoSerializer
           ) as String;
           result.publishedAt = valueDes;
           break;
+        case r'class_derivation':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+                RecordBoundaryCohortViewDtoClassDerivationEnum),
+          ) as RecordBoundaryCohortViewDtoClassDerivationEnum?;
+          if (valueDes == null) continue;
+          result.classDerivation = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -263,4 +286,29 @@ class RecordBoundaryCohortViewDtoStatusEnum extends EnumClass {
       _$recordBoundaryCohortViewDtoStatusEnumValues;
   static RecordBoundaryCohortViewDtoStatusEnum valueOf(String name) =>
       _$recordBoundaryCohortViewDtoStatusEnumValueOf(name);
+}
+
+class RecordBoundaryCohortViewDtoClassDerivationEnum extends EnumClass {
+  /// Whether this current version has its class; SKIPPED_NO_ACTIVE_GRADE_LEVEL until an active grade level of the code exists and a version is published; null on a superseded version
+  @BuiltValueEnumConst(wireName: r'DERIVED')
+  static const RecordBoundaryCohortViewDtoClassDerivationEnum DERIVED =
+      _$recordBoundaryCohortViewDtoClassDerivationEnum_DERIVED;
+
+  /// Whether this current version has its class; SKIPPED_NO_ACTIVE_GRADE_LEVEL until an active grade level of the code exists and a version is published; null on a superseded version
+  @BuiltValueEnumConst(wireName: r'SKIPPED_NO_ACTIVE_GRADE_LEVEL')
+  static const RecordBoundaryCohortViewDtoClassDerivationEnum
+      SKIPPED_NO_ACTIVE_GRADE_LEVEL =
+      _$recordBoundaryCohortViewDtoClassDerivationEnum_SKIPPED_NO_ACTIVE_GRADE_LEVEL;
+
+  static Serializer<RecordBoundaryCohortViewDtoClassDerivationEnum>
+      get serializer =>
+          _$recordBoundaryCohortViewDtoClassDerivationEnumSerializer;
+
+  const RecordBoundaryCohortViewDtoClassDerivationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<RecordBoundaryCohortViewDtoClassDerivationEnum> get values =>
+      _$recordBoundaryCohortViewDtoClassDerivationEnumValues;
+  static RecordBoundaryCohortViewDtoClassDerivationEnum valueOf(String name) =>
+      _$recordBoundaryCohortViewDtoClassDerivationEnumValueOf(name);
 }

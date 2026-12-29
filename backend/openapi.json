@@ -250304,6 +250304,15 @@
           },
           "published_at": {
             "type": "string"
+          },
+          "class_derivation": {
+            "type": "string",
+            "enum": [
+              "DERIVED",
+              "SKIPPED_NO_ACTIVE_GRADE_LEVEL"
+            ],
+            "nullable": true,
+            "description": "Whether this current version has its class; SKIPPED_NO_ACTIVE_GRADE_LEVEL until an active grade level of the code exists and a version is published; null on a superseded version"
           }
         },
         "required": [
@@ -250315,7 +250324,8 @@
           "level_code",
           "capacity",
           "status",
-          "published_at"
+          "published_at",
+          "class_derivation"
         ]
       },
       "RecordBoundaryCohortSupersedeDto": {

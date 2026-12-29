@@ -27,6 +27,7 @@ import { commitLearnerBatchItem } from '../enrollments/learner-batch/learner-bat
 import { LEARNER_BATCH_ITEM_CODES } from '../enrollments/learner-batch/learner-batch.constants';
 import { filterException } from '../common/filters/error-envelope.fixture';
 import { AcademicCohortVersionService } from './academic-cohort-version.service';
+import * as versionReads from './academic-cohort-version.helper';
 
 // The batch option list reads live grants; this file proves the store rows.
 jest.mock('../enrollments/learner-batch/learner-batch-scope.helper', () => ({
@@ -136,6 +137,7 @@ describe('BP-ACADEMIC-COHORT-001 FR-005.b the cohort is the class', () => {
   it('publishing derives one class and one section from the version, once', async () => {
     const dto = input('Grade 5 Blue');
     const cohort = await publish('Grade 5 Blue', dto);
+    expect(cohort.class_derivation).toBe('DERIVED');
     await publish('Grade 5 Blue', dto);
     const classes = await classesOf(cohort.cohort_key);
     expect(classes).toHaveLength(1);
@@ -405,5 +407,54 @@ describe('BP-ACADEMIC-COHORT-001 FR-005.b the cohort is the class', () => {
         where: { tenant_id: tenantId, class_section_id: section.id },
       }),
     ).resolves.toBe(0);
+  });
+
+  it('a level with no active grade level derives no class, and the next publication after one exists derives it', async () => {
+    const scoped = { tenant_id: tenantId, organization_id: school.schoolId };
+    const level = { ...scoped, id: school.gradeLevelId };
+    await prisma.grade_levels.updateMany({
+      where: level,
+      data: { is_active: false },
+    });
+    // The publication guard reads the level structure; this file proves derivation.
+    const guard = jest
+      .spyOn(versionReads, 'assertCohortInputs')
+      .mockResolvedValue(undefined);
+    try {
+      const cohort = await publish('Grade 5 Later');
+      expect(cohort.class_derivation).toBe('SKIPPED_NO_ACTIVE_GRADE_LEVEL');
+      await expect(classesOf(cohort.cohort_key)).resolves.toEqual([]);
+      await expect(sectionsOf(cohort.cohort_key)).resolves.toEqual([]);
+
+      await prisma.grade_levels.updateMany({
+        where: level,
+        data: { is_active: true },
+      });
+      // Nothing is backfilled: the class arrives with the next version.
+      await expect(classesOf(cohort.cohort_key)).resolves.toEqual([]);
+      const next = await service().supersede(
+        actor,
+        tenantId,
+        scope(),
+        cohort.cohort_key,
+        { ...input('Grade 5 Later'), base_version_no: 1 },
+      );
+      expect(next.class_derivation).toBe('DERIVED');
+      await expect(classesOf(cohort.cohort_key)).resolves.toHaveLength(1);
+      await expect(sectionsOf(cohort.cohort_key)).resolves.toHaveLength(1);
+      const history = await service().history(
+        actor,
+        tenantId,
+        scope(),
+        cohort.cohort_key,
+      );
+      expect(history.map((v) => v.class_derivation)).toEqual(['DERIVED', null]);
+    } finally {
+      guard.mockRestore();
+      await prisma.grade_levels.updateMany({
+        where: level,
+        data: { is_active: true },
+      });
+    }
   });
 });

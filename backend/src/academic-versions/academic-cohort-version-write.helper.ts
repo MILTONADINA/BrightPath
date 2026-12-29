@@ -6,8 +6,11 @@ import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { deriveCohortClass } from './academic-cohort-class-derive.helper';
 import {
+  CohortAnswer,
+  withOneClassDerivation,
+} from './academic-cohort-class-state.helper';
+import {
   COHORT_SELECT,
-  CohortView,
   assertCohortInputs,
   toCohortView,
 } from './academic-cohort-version.helper';
@@ -34,7 +37,7 @@ export function write(
     org: string,
     digest: string,
   ) => Promise<Parameters<typeof toCohortView>[0]>,
-): Promise<CohortView> {
+): Promise<CohortAnswer> {
   return guarded(async () => {
     const org = await school(prisma, actorId, tenantId, roleScope);
     await assertSchoolInstitutionModel(prisma, tenantId, org, operation);
@@ -52,7 +55,7 @@ export function write(
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
-      return toCohortView(row);
+      return withOneClassDerivation(prisma, tenantId, org, toCohortView(row));
     } catch (error) {
       if (error instanceof DomainException) throw error;
       const winner = await byIntent(
@@ -102,7 +105,7 @@ async function byIntent(
   });
   if (!row) return null;
   assertSameIntentDigest(row.intent_digest, digest);
-  return toCohortView(row);
+  return withOneClassDerivation(prisma, tenantId, org, toCohortView(row));
 }
 
 export function guarded<T>(work: () => Promise<T>): Promise<T> {

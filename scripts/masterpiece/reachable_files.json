@@ -4745,6 +4745,7 @@
 "backend/src/academic-versions/academic-calendar-version.controller.ts",
 "backend/src/academic-versions/academic-calendar-version.service.ts",
 "backend/src/academic-versions/academic-cohort-class-derive.helper.ts",
+"backend/src/academic-versions/academic-cohort-class-state.helper.ts",
 "backend/src/academic-versions/academic-cohort-version-write.helper.ts",
 "backend/src/academic-versions/academic-cohort-version.controller.ts",
 "backend/src/academic-versions/academic-cohort-version.helper.ts",

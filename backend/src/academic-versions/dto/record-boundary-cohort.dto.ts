@@ -94,4 +94,12 @@ export class RecordBoundaryCohortViewDto {
   @ApiProperty() capacity!: number;
   @ApiProperty({ enum: ['published', 'superseded'] }) status!: string;
   @ApiProperty() published_at!: string;
+  @ApiProperty({
+    enum: ['DERIVED', 'SKIPPED_NO_ACTIVE_GRADE_LEVEL'],
+    nullable: true,
+    type: String,
+    description:
+      'Whether this current version has its class; SKIPPED_NO_ACTIVE_GRADE_LEVEL until an active grade level of the code exists and a version is published; null on a superseded version',
+  })
+  class_derivation!: string | null;
 }

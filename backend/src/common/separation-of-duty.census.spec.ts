@@ -179,7 +179,9 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
   {
     id: 'institution.milestone_definition.version.publish',
-    proofs: ['src/institution/services/milestone-definitions/milestone-definition.spec.ts'],
+    proofs: [
+      'src/institution/services/milestone-definitions/milestone-definition.spec.ts',
+    ],
   },
   {
     id: 'learner.record.version.publish',

@@ -122,6 +122,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
   // The two hire routes (feature 17 D17-HIRE, PENDING REGISTRATION BM-070).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   HiringAdministratorGuard: 2,
   // School capability grant and withdrawal (feature-30 FR-086).
   CapabilityIssuerAuthority: 2,
@@ -142,6 +144,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // School capability grants add their two: 122 -> 124 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132.
 // The two hire routes (BM-070) add two more: 134 (measured).
+// Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+// supervisor ruling 2026-12-23, owner confirms before main
 const CATALOGUED_TENANT_ROUTES = 134;
 
 const reflector = new Reflector();

@@ -46,7 +46,7 @@ import { RBACRoute } from '@/components/RBACRoute';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import generated from '@/tests/support/capability-ids.generated.json';
-import { EMITTABLE_CAPABILITY_IDS, emittable, pendingFor, pendingId } from '@/tests/support/capability-stand-in';
+import { EMITTABLE_CAPABILITY_IDS, emittable, pendingId } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 import { filterNavigation } from './filterNavigation';
 import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from './navOperationBindings';
@@ -155,11 +155,17 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
     for (const { href } of PENDING) expect(hrefs).not.toContain(href);
   });
 
-  // No screen is bound to a pending id yet: the rule is proven on an entry for
-  // the staff directory bound to the hire id, which the server publishes.
-  it('offers a screen bound to a pending id only outside a release build', () => {
-    const bindings = { ...NAV_OPERATION_BINDINGS, '/staff': pendingId('hire') };
-    const held = pendingFor('school_administrator');
+  // The portal cannot tell a pending id from a listed one: it sees an address
+  // and the ids it was answered. A release build withholds an address that is
+  // off the release list whatever id it is bound to (the listed-id control
+  // below); that a restricted runtime answers no pending id at all is the
+  // server's rule, proven in staging-route-admission.spec.ts.
+  it.each([
+    ['the pending hire id', pendingId('hire')],
+    ['a listed id', 'BP-GRANT-ISSUE-001'],
+  ])('withholds an address off the release list in a release build, bound to %s', (_which, id) => {
+    const bindings = { ...NAV_OPERATION_BINDINGS, '/staff': id };
+    const held = emittable([id]);
     const entry = [{ href: '/staff' }];
     expect(offered(held, 'development', bindings, entry)).toEqual(['/staff']);
     expect(offered(held, 'production', bindings, entry)).toEqual([]);

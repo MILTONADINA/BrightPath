@@ -353,6 +353,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.issue',
     'access.named_approver.withdraw',
   ],
+  // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   HIRE_EXISTING_MEMBER: [
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',

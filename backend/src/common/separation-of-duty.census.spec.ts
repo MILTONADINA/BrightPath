@@ -359,6 +359,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
   // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
 ];

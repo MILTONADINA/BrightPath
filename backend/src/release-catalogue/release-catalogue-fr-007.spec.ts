@@ -305,6 +305,8 @@ const PINNED: Record<string, string> = {
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
   // Hire an existing member (BM-070, PENDING REGISTRATION): listed, not admitted.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read':
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':

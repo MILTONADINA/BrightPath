@@ -813,7 +813,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'institution-model/institution-model-scope.helper.ts assertInstitutionScope (assertActorScopedToOrganization for the institution-model roles at exactly this leaf)',
+        'institution-model/institution-model-capability.guard.ts InstitutionModelCapabilityGuard (holdsCapability for the route capability at exactly this leaf)',
     },
   'institution-rules/dto/institution-rules-common.dto.ts::InstitutionRulesLeafDto.organization_id':
     {

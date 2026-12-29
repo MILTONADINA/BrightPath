@@ -66,8 +66,7 @@ const HOLDER_FAMILIES = [
   ],
 ] as const;
 const REFUSED = { code: 'RESEARCH.AUTHORITY.MISSING' };
-const context = () =>
-  universityTestContext(TENANT, PERSON, 'teacher', SCHOOL);
+const context = () => universityTestContext(TENANT, PERSON, 'teacher', SCHOOL);
 
 describe('AS-R5 school nomination (FR-070)', () => {
   let app: INestApplication;

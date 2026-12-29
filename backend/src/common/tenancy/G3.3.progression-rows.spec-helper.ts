@@ -113,7 +113,8 @@ async function policyCall(method: string, caller: Caller): Promise<string> {
     const service = await resolve(who.tenantId);
     // policyActor refuses an impersonated session before any read.
     const actor = actorOf(who, caller.impersonated);
-    const id = String(stored.id);
+    const { id } = stored;
+    if (typeof id !== 'string') throw new Error('the stored draft has no id');
     if (method === 'draft') {
       // A draft is written to the caller's own school, never to a named one.
       const made = await service.draft(actor, draftInput());

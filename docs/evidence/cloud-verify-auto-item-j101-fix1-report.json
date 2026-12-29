@@ -1,0 +1,74 @@
+{
+  "verdict": "FIX",
+  "head": "254c150b054d885d28d7c78c9fbd4984a65a7497",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "note": "Exit 1. The repair diff touches no file under scripts/. Inventory lines 3344 and 3351 still name university-dvc-dashboard.helper.ts:129."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/university/university-thesis-read.pglite.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       14 passed, 14 total",
+      "note": "Six of the nine predicates remain; the three organization_id correlations were removed (F3). By reading the fixtures, not by mutation: each remaining predicate has an adverse row (foreign-tenant examiner, foreign-tenant version 9, foreign-tenant Tokyo time policy, project, enrolment and student cross-tenant links)."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/university/university-thesis-read.pglite.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       14 passed, 14 total",
+      "note": "Cases 'reads a result and an examiner stamped with another school' and 'gives a resubmitted thesis to the school of its latest version'. HAS_RESULT and HAS_EXAMINER match tenant and project; school and zone come from the latest version."
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/university/university-thesis-read.pglite.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       14 passed, 14 total",
+      "note": "Case 'still reads when %s is not valid' (tenant zone and school policy zone). readableZone tries the policy zone, the tenant zone, then UTC."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/university/university-thesis-read.pglite.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       14 passed, 14 total",
+      "note": "jest --listTests with the backend test script's two ignore patterns lists the PGlite spec, so the raw SQL now runs in the default backend run."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 3344,
+      "severity": "high",
+      "what": "F1 is still open: gate [93]'s checker exits 1 on this head. The builder left it because the generated inventory is outside its lane. It needs node scripts/check-wire-contract-roundtrip.mjs --write run by someone allowed to (join step); another builder round under the same lane rule cannot close it. Not run here: --write (read-only verifier)."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/university/university-thesis-read.postgres.integration.spec.ts",
+      "line": 29,
+      "severity": "low",
+      "what": "The whole-migration-chain proof still sits in no runner; only the minimal-schema PGlite twin runs by default. The builder lists the runner change under owner_must_add."
+    },
+    {
+      "file": "features/feature-77-research-supervision.md",
+      "line": 0,
+      "severity": "info",
+      "what": "PROVISIONAL owner question written into FR-025 by the builder: a thesis resubmitted in another school is now read by the latest version's school only; the earlier school no longer sees it."
+    }
+  ],
+  "checks": {
+    "helper_spec": "pnpm --filter backend exec jest src/university/university-thesis-read.helper.spec.ts --maxWorkers=2: Tests:       9 passed, 9 total",
+    "expectations": "The cases moved to university-thesis-read.cases.spec-helper.ts keep their expected values. The two changed assertions in the helper spec follow the SQL alias rename (s. to versions.) and are not weaker. The added lines under backend/ contain no skip, only, todo, cast or suppression.",
+    "unbounded_queries": "PASS: 8275 backend files, 1693 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "university-thesis-read.postgres.integration.spec.ts was not run: no whole-migration-chain database was built, and without one it registers only the admission case. The builder's 14/14 on it is not re-verified.",
+    "No mutants, probes, gate sections, type check, whole suite or Docker run (owner order 12-23 05:45)."
+  ]
+}

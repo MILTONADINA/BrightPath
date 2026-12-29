@@ -23,7 +23,8 @@ vi.mock('@/lib/web-session/step-up-broker', () => ({
 }));
 vi.mock('sonner', () => ({ toast: toasts }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ isLoading: false }) }));
-vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => false }));
+const viewport = vi.hoisted(() => ({ isMobile: false }));
+vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => viewport.isMobile }));
 vi.mock('@/hooks/queries/useStaff', () => ({
   useAllStaff: () => ({
     isLoading: false,
@@ -92,6 +93,7 @@ beforeEach(() => {
   api.put.mockReset();
   toasts.success.mockReset();
   toasts.error.mockReset();
+  viewport.isMobile = false;
 });
 
 describe('Manage roles dialog: ticks belong to one person and one opening', () => {
@@ -165,4 +167,14 @@ describe('Manage roles dialog: ticks belong to one person and one opening', () =
       expect(toasts.success).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('Manage roles has a way in on a phone', () => {
+  it('BP-GRANT-ISSUE-001: the staff card opens the same dialog', async () => {
+    viewport.isMobile = true;
+    mount(<StaffTable searchQuery="" roleFilter="all" />);
+    fireEvent.click(screen.getAllByRole('button', { name: /roles/i })[0]);
+    await waitFor(() => expect(box('teacher')).not.toBeNull());
+    expect(box('teacher').checked).toBe(true);
+  });
 });

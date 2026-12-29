@@ -111,8 +111,8 @@ describe('SL-GRANT tertiary attendance capability grants', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('J147 a person with no role in this school cannot be granted', async () => {
-    prisma.raw = prisma.raw.filter(([f]) => f !== 'FROM public.user_roles');
+  it('J147 a person who is not a member of this school cannot be granted', async () => {
+    prisma.user_roles.findFirst.mockResolvedValue(null);
     await expect(service.grant(actor(APPROVER), dto)).rejects.toMatchObject({
       code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
     });

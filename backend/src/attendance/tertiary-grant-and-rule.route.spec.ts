@@ -91,10 +91,6 @@ function database() {
       return query.values.includes(TENANT) && query.values.includes(SCHOOL)
         ? [{ organization_id: SCHOOL }]
         : [];
-    if (query.sql.includes('SELECT 1 AS present FROM public.user_roles')) {
-      const [tenant_id, organization_id, user_id] = query.values;
-      return rows('user_roles', { tenant_id, organization_id, user_id });
-    }
     return null; // Not the feature's statement: a sign-in read.
   };
   const prisma = {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { schoolMember } from '../approver-grants/approver-grants-read.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttendanceNamedApprovers } from '../tertiary-attendance/tertiary-attendance-policy.helper';
 import type {
@@ -66,14 +66,15 @@ export class TertiaryGrantLifecycleService {
           digest,
         );
         if (replay) return grantView(replay);
-        const member = await tx.$queryRaw<unknown[]>(Prisma.sql`
-          SELECT 1 AS present FROM public.user_roles
-          WHERE tenant_id = ${actor.tenantId}::uuid
-            AND organization_id = ${actor.organizationId}::uuid
-            AND user_id = ${dto.user_id}::uuid
-          LIMIT 1`);
-        if (member.length === 0) throw tertiaryNotFound();
         const now = await databaseNow(tx);
+        const member = await schoolMember(
+          tx,
+          actor.tenantId,
+          actor.organizationId,
+          dto.user_id,
+          now,
+        );
+        if (!member) throw tertiaryNotFound();
         const expiresAt = new Date(dto.expires_at);
         if (expiresAt <= now)
           throw tertiaryStateConflict('The grant window has already ended');

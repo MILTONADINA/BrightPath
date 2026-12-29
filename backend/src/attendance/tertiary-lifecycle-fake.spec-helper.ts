@@ -32,6 +32,10 @@ export class FakeApprovers extends AttendanceNamedApprovers {
 
 export type LifecycleMock = PrismaMock & {
   $executeRaw: jest.Mock;
+  /** The reads of the school-membership reader: a role row, else no member. */
+  user_roles: { findFirst: jest.Mock };
+  organizations: { findFirst: jest.Mock };
+  profiles: { findFirst: jest.Mock };
   /** Rows each raw statement answers, matched by a fragment of its text. */
   raw: Array<[string, unknown[]]>;
 };
@@ -39,10 +43,12 @@ export type LifecycleMock = PrismaMock & {
 export function lifecycleMock(): LifecycleMock {
   const mock = prismaMock() as LifecycleMock;
   mock.$executeRaw = jest.fn().mockResolvedValue(0);
+  mock.user_roles = { findFirst: jest.fn().mockResolvedValue({ id: 'role' }) };
+  mock.organizations = { findFirst: jest.fn().mockResolvedValue(null) };
+  mock.profiles = { findFirst: jest.fn().mockResolvedValue(null) };
   mock.raw = [
     ['clock_timestamp() AS now', [{ now: DB_NOW }]],
     ['FROM public.schools', [{ organization_id: SCHOOL }]],
-    ['FROM public.user_roles', [{ present: 1 }]],
   ];
   mock.$queryRaw.mockImplementation((query: Prisma.Sql) =>
     Promise.resolve(

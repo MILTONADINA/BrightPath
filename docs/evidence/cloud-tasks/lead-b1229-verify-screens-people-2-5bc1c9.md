@@ -8,7 +8,7 @@
 
 You are an independent, READ-ONLY verifier of money, sign-in, permission and tenant-scope behaviour. You did not build or repair this work: try to
 prove the repair wrong. The repair brief is `docs/evidence/cloud-tasks/lead-b1229-repair-screens-people-0cee6b.md` on the briefs branch (it names the verdict it repairs); the repair
-report is `docs/evidence/cloud-reports/b1229-repair-screens-people-report.json` on the base branch. The repair report may be PARTIAL: judge what it claims and name what is still open.
+report is `docs/evidence/cloud-screens-people-report.json` on the base branch. The repair report may be PARTIAL: judge what it claims and name what is still open.
 
 One line each in `criteria`, with file and line: every finding of the repaired verdict is closed; every claim of the repair report; no tenant or
 school boundary can be crossed and no permission or sign-in check is weaker than on dev; admitting cases go over the real route with

@@ -23,10 +23,26 @@
     }
   ],
   "bar": [
-    { "bar": "a. real route or routed screen test", "status": "BLOCKED", "why": "No admitting case can be written from a record a product route writes." },
-    { "bar": "b. binding admits a stored holder", "status": "NOT MET", "why": "The cue grant source refuses everyone (missing_bindings 2)." },
-    { "bar": "c. screen capability ids emitted by GET /me/capabilities", "status": "NOT MET", "why": "No BP-* id for a score or cue read has a holder (missing_bindings 6)." },
-    { "bar": "d. stored record written by product routes", "status": "NOT MET", "why": "The risk routes read role labels only and no route issues the named cue grants (missing_bindings 1 and 4)." }
+    {
+      "bar": "a. real route or routed screen test",
+      "status": "BLOCKED",
+      "why": "No admitting case can be written from a record a product route writes."
+    },
+    {
+      "bar": "b. binding admits a stored holder",
+      "status": "NOT MET",
+      "why": "The cue grant source refuses everyone (missing_bindings 2)."
+    },
+    {
+      "bar": "c. screen capability ids emitted by GET /me/capabilities",
+      "status": "NOT MET",
+      "why": "No BP-* id for a score or cue read has a holder (missing_bindings 6)."
+    },
+    {
+      "bar": "d. stored record written by product routes",
+      "status": "NOT MET",
+      "why": "The risk routes read role labels only and no route issues the named cue grants (missing_bindings 1 and 4)."
+    }
   ],
   "spec_map": [
     {
@@ -128,5 +144,59 @@
     "J061: route or screen that admits a stored holder, and its test",
     "J062: per-learner cue screen, route binding and test",
     "No migration was added"
-  ]
+  ],
+  "repair_b1229": {
+    "verdict": "PARTIAL",
+    "note": "Appended 2026-12-29. Where this block differs from the fields above, this block is current: missing_bindings 3 and 4 are closed on current dev, and binding 2 is closed for the review capability only.",
+    "dev_merged": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+    "code_head": "46f723efd9cb019fab2c7f48e892816de808add7",
+    "findings": {
+      "J061 (medium)": "PARTLY REPAIRED: GET /analytics/support-cues and POST /analytics/support-cues/:cueId/review admit a stored grant-only holder through the real guard and the shared reader. No menu way in.",
+      "J062 (medium)": "NOT REPAIRED: see owner_questions.",
+      "stale bindings (low)": "Recorded in this block; not part of the HIGH/MEDIUM order."
+    },
+    "spec_map": [
+      {
+        "criterion": "J061 stored holder admitted over the real route",
+        "clause": "feature 63 FR-005, open question 6; feature 30 FR-072",
+        "test": "backend/src/analytics/fr-005-review-queue-grant-holder.http.spec.ts",
+        "red": "Tests: 2 failed, 9 passed, 11 total (Expected: 200, Received: 403)",
+        "green": "Tests: 11 passed, 11 total",
+        "code": "backend/src/analytics/stored-support-cue-grant.source.ts; analytics.module.ts; analytics-capability.guard.ts"
+      }
+    ],
+    "bar": {
+      "a": "MET (real route)",
+      "b": "MET",
+      "c": "NOT MET: no screen change; the capability id is dotted, not BP-*",
+      "d": "MET for the grant row (school capability issue route, not re-tested here)",
+      "e": "NOT MET: no menu entry",
+      "f": "NOT MET: no product chain checked that produces a cue for a grant holder"
+    },
+    "design_choices": [
+      "The verdict directs binding the shared reader. This admits holders of an already catalogued, already issuable capability on existing routes; no new holder kind, role, route or capability id. Flagged because the rules say a repair never widens admission.",
+      "Only analytics.support_cue.review is bound. Generate and every other analytics capability stay refused.",
+      "The guard now takes the actor from requestGrantPrincipalId, so an impersonated request is refused."
+    ],
+    "owner_questions": [
+      "QUESTION: J061 menu way in needs the portal to bind /analytics/predictive to analytics.support_cue.review, but scripts/generate-portal-capability-ids.mjs does not emit named school capability ids, so the FR-010 every-bound-screen test would reject the binding. Change the script, or give the row a release requirement id? Default: no portal change.",
+      "QUESTION: J062 (one learner's cue) needs either a new read route or a learner reference on the queue row. Default: neither.",
+      "QUESTION: OWNER-GRANT-001 and feature 63 Data Ownership call for a teacher class-assignment check on cue reads in addition to the grant; the existing queue scopes by school only. Is a school-leaf grant enough for this queue? PROVISIONAL default: yes, rows carry no learner identity."
+    ],
+    "changed_assertions": [],
+    "checks": {
+      "unbounded-queries": "PASS: 8507 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors",
+      "typecheck": "backend tsc --noEmit: no diagnostics",
+      "other_tests_run": "fr-011-capability-grants.spec.ts 10 passed; analytics.module.spec.ts 1 passed",
+      "ratchets": "sections [36], [43], [44] and required-check scripts not run (owner order: spec tests only)"
+    },
+    "outside_this_item": [
+      "auth/role-grants/role-grant-rebinding.spec.ts fails on the inventory entry platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority, which comes from dev and not from this repair."
+    ],
+    "not_done": [
+      "J061 menu entry and routed screen for a grant-only holder",
+      "J062"
+    ]
+  }
 }

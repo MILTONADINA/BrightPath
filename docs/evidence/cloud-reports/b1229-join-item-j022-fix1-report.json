@@ -80,11 +80,13 @@
     "QUESTION": "Census test 5 is left as it was: no exception, no new class, no withholding. The family's existing routes are not consistent and the census has no class for a fenced family answering 404. Should (a) the census gain that class, derived from the controllers behind FamilyRouteAdmissionMiddleware (9 bindings here, all 404), with the four university/programmes routes staying outside it or being fenced too; or (b) every fenced family route (6 wave c1 TVET and 3 research) be withheld from the restricted build by a mechanism you name?",
     "facts": [
       "Test 5 now sees 9 typed answers of 404 RELEASE.OPERATION.DISABLED and 181 of 503 RELEASE_AUTHORITY_UNAVAILABLE.",
-      "6 of the 9 came with dev 484bfc1aa3 (wave c1): TvetAssessorQualificationController and TvetPlacementRecordController, in TVET_CONTROLLERS and behind the fence (backend/src/tvet/tvet.module.ts:176-177). So the family's existing catalogued tvet routes are mounted in the restricted build and answer 404. By this, dev's own census test 5 is red too (inferred; not run on dev).",
+      "6 of the 9 came with dev 484bfc1aa3 (wave c1): TvetAssessorQualificationController and TvetPlacementRecordController, in TVET_CONTROLLERS and behind the fence (backend/src/tvet/tvet.module.ts:113-114 and :177). So the family's existing catalogued tvet routes are mounted in the restricted build and answer 404. By this, dev's own census test 5 is red too (inferred; not run on dev).",
       "The other 3 are the research routes (backend/src/university/research-catalogue/research-catalogue.module.ts:30).",
       "The 4 university/programmes routes (backend/src/institution-rules/academic-programme.controller.ts:68; entries backend/src/release-catalogue/release-catalogue.entries.ts:581-615) are catalogued and mounted, InstitutionRulesModule applies no family middleware (institution-rules.module.ts:69), and they answer 503.",
       "The non-catalogued family routes (370 on dev 9139bb620b) are compiled and unmounted at boot by excludeNonAdmittedHandlers (backend/src/release-catalogue/adr007-release-exclusion.helper.ts:28), the rule for every non-catalogued route, not the family fence.",
-      "The census has no typed class for a fenced family answering 404 (scripts/release-artifact-http-census.test.mjs, test 5)."
+      "The census has no typed class for a fenced family answering 404 (scripts/release-artifact-http-census.test.mjs, test 5).",
+      "Dev's census file at 484bfc1aa3 still pins TYPED_CATALOGUE_BINDINGS at 158 (scripts/release-artifact-http-census.test.mjs:128), so its test 1 cannot pass on that tree either.",
+      "A fence-derived set has nothing to read today: TVET_CONTROLLERS and the university controller arrays are unexported module constants. Deriving by namespace (resolveRouteFamily) gives 13 typed catalogue bindings, of which 9 answer 404 and the 4 programme routes answer 503."
     ],
     "found_outside_this_piece": "The four /university/programmes routes are in the BP-TERTIARY namespace with no family fence (Feature 61 FR-003 asks for every route). Not changed.",
     "checks": {
@@ -105,7 +107,8 @@
       "release_artifact_http_census": "# pass 4 / # fail 1 (test 5: 503 RELEASE_AUTHORITY_UNAVAILABLE x181, 404 RELEASE.OPERATION.DISABLED x9)"
     },
     "not_done": [
-      "release-artifact-http-census test 5 stays red until the QUESTION is answered."
+      "release-artifact-http-census test 5 stays red until the QUESTION is answered.",
+      "After the last dev merge the Dart SDK and scripts/masterpiece/reachable_files.json were merged by git, not regenerated. The shared operations projection was regenerated with no change; backend/openapi.json passed the freshness check."
     ],
     "pins_remeasured": [
       "release-artifact-http-census.test.mjs TYPED_CATALOGUE_BINDINGS 174 to 190 (+16 wave c1, from dev)",

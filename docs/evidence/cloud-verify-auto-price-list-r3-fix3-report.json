@@ -1,0 +1,74 @@
+{
+  "verdict": "ACCEPT",
+  "head": "46adfb7118f93e790c90d891c4a2d711f08738af",
+  "scope_of_verdict": "The diff d9c68165fb...46adfb7118 (the school predicate repair) only. It does not say the price list feature is finished or ready to merge: docs/evidence/cloud-price-list-r3-fix2-report.json still lists F1 (blocker), F2, F3, F4 and F6 as open, and this verification did not re-judge them.",
+  "findings": [
+    {
+      "file": "supabase/migrations/20261223215100_platform_school_offer_school_scope.sql",
+      "line": 49,
+      "clause": "FR-034",
+      "severity": "low",
+      "command": "git ls-tree --name-only origin/dev supabase/migrations/ (dev fe0c5f2ae0)",
+      "last_line": "no 20261222135000 or 202612232110xx pricing migration in the listing",
+      "what": "An offer drafted before this migration keeps a count that can include a sibling school's learners, and platform_school_offer_approve does not recount, so it can still be approved. The price list migrations are not on dev. Whether any hosted database holds them was not checked. Builder's owner question stands: redraft any such draft before approval."
+    },
+    {
+      "file": "backend/src/students/students-mutations.service.ts",
+      "line": 79,
+      "clause": "FR-034 (PROVISIONAL), ADR-006 point 5",
+      "severity": "low",
+      "command": "read of resolveCreateOrganizationId, organizations.findFirst {id, tenant_id}, the two signup functions and organization-init.steps.ts",
+      "last_line": "where: { id: organization_id, tenant_id }",
+      "what": "The count now drops any learner held on an organisation other than the offered school's leaf (under-billing, never billing another school). Pre-existing, outside this diff: the implicit POST /students path takes the organisation from the caller's role rows or profile and checks only id and tenant, not that it is a school leaf. In the signup paths read, the group founder gets role 'owner', which cannot create learners, and the single-school founder's profile points at the paired leaf, so no route to such a row was found. That trace is not exhaustive (invitations, edge-function import and stored data were not checked). Owner question carried forward; a later round could require a school leaf on that create path."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Two schools in one tenant, one archived: the offer counts the remaining school's learners only",
+      "holds": true,
+      "evidence": "docs/evidence/platform-price-list-repair.test.mjs:542 passes (ok 17). It enrols 100 learners on the school and 50 on the archived sibling and asserts 100 and amount_minor 1000000. The predicate is st.organization_id = scope.organization_id; schools.organization_id is unique in schema.prisma.",
+      "red_first": "Not re-executed. Commit 53a37afd (test) precedes d56ccee3 (fix), and the 20261223211003 count has no school predicate."
+    },
+    {
+      "criterion": "New migration, existing ones unedited, version after 20261223215000, row-security patch not applied",
+      "holds": true,
+      "evidence": "The diff adds 20261223215100 and changes no other SQL file. A diff of the function body against 20261223211003 shows only the school lookup and the count changed; SECURITY DEFINER, search_path and timezone settings are unchanged."
+    },
+    {
+      "criterion": "Tenant and school boundary, permissions, nothing admitted or enabled",
+      "holds": true,
+      "evidence": "The tenant predicate on student_enrollments and the student join is kept and the school predicate is added. CREATE OR REPLACE keeps grants; test 'F6 every pricing function pins its search path and is closed to browser roles' passes. No catalogue, profile, capability, role or flag file is in the diff."
+    }
+  ],
+  "six_point_bar": {
+    "item": "a school is billed for its own learners only",
+    "1_real_route_or_screen": "does not hold for the new test: it calls the SQL function directly, as the repair brief asked",
+    "2_binding_admits_stored_holder": "not judged: the diff changes no binding",
+    "3_screen_capability_ids": "no screen in the diff",
+    "4_admitting_record_from_product_chain": "does not hold for the new test: it inserts its rows by SQL",
+    "5_way_in": "no screen in the diff",
+    "6_record_produced_through_product": "not judged"
+  },
+  "spec_tests": [
+    {
+      "command": "node --test --test-reporter=tap --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs",
+      "last_lines": "# tests 31 / # pass 31 / # fail 0 / # skipped 0"
+    },
+    {
+      "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-reporter=tap --test-concurrency=1 docs/evidence/platform-price-list-lifecycle.test.mjs",
+      "last_lines": "# tests 12 / # pass 12 / # fail 0 / # skipped 0"
+    }
+  ],
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "check_lines": [
+    "unbounded-queries: PASS: 8283 backend files, 1694 findMany calls, zero unbounded",
+    "god-files: PASS: 8235 source files scanned with four per-tree floors"
+  ],
+  "join_notes": [
+    "dev (fe0c5f2ae0) already holds migrations later than 20261223215100 (20261223215300 onward), so the price list migrations sort before them. Check the apply order at the join."
+  ],
+  "not_done": [
+    "No mutant, probe, other suite, gate section or ratchet was run (owner order 2026-12-23 05:45 and the brief).",
+    "No hosted database or deployment was checked."
+  ]
+}

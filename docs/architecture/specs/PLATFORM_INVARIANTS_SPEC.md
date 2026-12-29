@@ -20865,9 +20865,8 @@ Stored rows are kept; none is deleted or rewritten.
 **Reads that keep seeing the row,** because a yes only refuses or demands more
 (INV-AUTHZ-174): the second-factor requirement (`principalHoldsMfaRequiredRole`);
 the join refusal (INV-AUTHZ-356); the duplicate-grant refusal at issue; and the
-recovery-assist target ceiling, under which an account that holds a platform
-operator row, with or without a tenant, can be sent no reset link by a school
-actor.
+recovery-assist target ceiling, under which a member of a school who holds a
+platform operator row can be sent no reset link by a school actor.
 
 **Falsified by:** a principal whose profile names a tenant being admitted to, or
 widened by, any decision above on a grant row; a site above deciding on its own

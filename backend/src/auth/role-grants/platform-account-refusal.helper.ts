@@ -35,8 +35,8 @@ export async function assertNotPlatformAccount(
  * The same refusal inside the transaction that binds the tenant. The caller's
  * profile row is locked first, the lock the platform grant writers take, and
  * the grant read and its time come after it. With no profile row yet, the
- * auth account is locked instead: a profile insert locks that row, so none can
- * appear before this transaction ends. Neither row to lock refuses.
+ * auth account is locked instead: profiles.id references it, so another
+ * transaction's profile insert waits for this one. Neither row refuses.
  */
 export async function lockAndAssertNotPlatformAccount(
   tx: RoleGrantClient & Pick<Prisma.TransactionClient, '$queryRaw'>,

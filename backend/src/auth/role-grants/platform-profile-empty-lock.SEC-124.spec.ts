@@ -86,7 +86,9 @@ describe('SEC-124 empty profile lock attack', () => {
       // The issuer's own tenant is read for its authority (INV-AUTHZ-355); the
       // target's eligibility is never read after an empty lock.
       expect(db.profiles.findUnique).not.toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: STAFF } }),
+        expect.objectContaining({
+          where: expect.objectContaining({ id: STAFF }),
+        }),
       );
       expect(db.access_grants.rows).toHaveLength(before);
       expect(db.public_users.rows).toHaveLength(0);

@@ -641,8 +641,8 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
         organization_id: SCHOOL_B,
         tenant_id: TENANT_B,
       });
-      expect(res.status).toBeGreaterThanOrEqual(400);
-      expect(res.status).toBeLessThan(500);
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('ACCESS.GRANT.CEILING_EXCEEDED');
       expect(grantIds()).toEqual(before);
     });
 
@@ -651,10 +651,14 @@ describe('INV-AUTHZ-355 a school account holding a platform grant, over the real
         'post',
         `/access/role-grants/${String(w.foreign.id)}/revocations`,
         GRANTEE,
-        { intent_id: randomUUID(), reason: 'taken', expected_version: 1 },
+        {
+          intent_id: randomUUID(),
+          reason: 'taken',
+          tenant_id: TENANT_B,
+        },
       );
-      expect(res.status).toBeGreaterThanOrEqual(400);
-      expect(res.status).toBeLessThan(500);
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('ACCESS.GRANT.NOT_FOUND');
       expect(revocations()).toHaveLength(0);
     });
 

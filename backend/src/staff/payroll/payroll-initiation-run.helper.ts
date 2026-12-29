@@ -1,3 +1,6 @@
+import { Prisma } from '@prisma/client';
+import { formatMinorUnits } from './payroll-money';
+import { instructedElsewhere } from './payroll-period';
 import {
   appendPaymentFact,
   type PaymentFact,
@@ -16,11 +19,25 @@ import type {
   StoredPayrollRun,
 } from './payroll-run-context';
 
-/** Per-employee instructions for the NET lines not yet instructed. */
-export function newInstructionLedgers(run: StoredPayrollRun): PaymentLedger[] {
+/**
+ * Per-employee instructions for the NET lines not yet instructed. `elsewhere`
+ * is what other runs of the period already instructed; only the rest of the net
+ * is owed, and nothing at all when none is left (D29-PERIOD-ONCE-001).
+ */
+export function newInstructionLedgers(
+  run: StoredPayrollRun,
+  elsewhere: ReadonlyMap<string, Prisma.Decimal> = new Map(),
+): PaymentLedger[] {
   const known = new Set(run.ledgers.map((l) => l.instruction.id));
   return (run.calculation?.lines ?? [])
     .filter((l) => l.kind === 'NET')
+    .flatMap((l) => {
+      const prior = elsewhere.get(l.employeeId);
+      if (!prior) return [l];
+      const owed = new Prisma.Decimal(l.amount).minus(prior);
+      if (owed.lessThanOrEqualTo(0)) return [];
+      return [{ ...l, amount: formatMinorUnits(owed, l.currency) }];
+    })
     .map((l) => ({
       instruction: {
         id: `${run.id}:${l.employeeId}`,
@@ -52,7 +69,11 @@ export async function initiateRun(input: {
   actorId: string;
 }): Promise<{ created: number; ledgers: PaymentLedger[] }> {
   const { store, adapter, environment, actorId } = input;
-  const added = newInstructionLedgers(input.run).map((l) =>
+  // Nothing new to instruct needs no look at the other runs of the period.
+  const elsewhere = newInstructionLedgers(input.run).length
+    ? await instructedElsewhere(store, input.run)
+    : undefined;
+  const added = newInstructionLedgers(input.run, elsewhere).map((l) =>
     recordPreAttempt(l, environment),
   );
   const fresh = new Set(added.map((l) => l.instruction.id));

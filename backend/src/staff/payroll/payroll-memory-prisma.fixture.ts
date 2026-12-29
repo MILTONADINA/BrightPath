@@ -240,6 +240,7 @@ function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
+    if (key === 'OR') return (cond as Row[]).some((c) => matches(row, c));
     const value: unknown = row[key];
     if (cond === null) return value === null || value === undefined;
     if (
@@ -251,6 +252,8 @@ function matches(row: Row, where: Row | undefined): boolean {
       if ('in' in c) return (c.in as unknown[]).some((v) => same(v, value));
       if ('lte' in c) return value !== undefined && row[key] <= c.lte;
       if ('lt' in c) return value !== undefined && row[key] < c.lt;
+      if ('gte' in c) return value !== undefined && row[key] >= c.gte;
+      if ('not' in c) return !same(c.not, value);
       if ('gt' in c) return value !== undefined && row[key] > c.gt;
       if ('equals' in c) return same(c.equals, value);
     }
@@ -400,6 +403,8 @@ export function memoryPayrollPrisma() {
 
   const client: Row = {
     __tables: tables,
+    // The advisory lock of a new run; a spec that needs it to wait replaces it.
+    $executeRaw: () => Promise.resolve(1),
     async $transaction<T>(fn: (tx: Row) => Promise<T>): Promise<T> {
       const snapshot = Object.fromEntries(
         Object.entries(tables).map(([k, rows]) => [

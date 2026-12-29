@@ -8,6 +8,7 @@ import {
 } from './payroll-complete-read.helper';
 import { mapPayrollUniqueViolation } from './payroll-errors';
 import type { PayrollPayeeVault } from './payroll-payee-vault';
+import { holdPayrollPeriod, readOverlappingRuns } from './payroll-period';
 import type { PayrollReadScope, StoredPayrollRun } from './payroll-run-context';
 import {
   hydrateRun,
@@ -89,6 +90,11 @@ export class PayrollRunRepository {
     return rows ? hydrateRun(rows, this.vault) : null;
   }
 
+  /** The other runs of the school whose period touches the run's period. */
+  overlappingRuns(run: StoredPayrollRun) {
+    return readOverlappingRuns(this.prisma, run);
+  }
+
   /** Append each run's new facts; all runs commit together or not at all. */
   async save(
     runs: StoredPayrollRun[],
@@ -105,6 +111,7 @@ export class PayrollRunRepository {
             organizationId: run.organizationId,
           };
           const prevRows = await loadRunRows(tx, scope, run.id);
+          if (!prevRows) await holdPayrollPeriod(tx, run);
           const prev = prevRows ? hydrateRun(prevRows, this.vault) : null;
           const { revision, audit } = await writeRunState(
             tx,

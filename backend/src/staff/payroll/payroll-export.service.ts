@@ -15,6 +15,10 @@ import {
 } from './payroll-profile';
 import { RELEASE_OPERATION_DISABLED } from './payroll-profile-gate';
 import {
+  instructedElsewhere,
+  PAYROLL_PERIOD_ALREADY_INSTRUCTED,
+} from './payroll-period';
+import {
   findVisibleRun,
   hasCurrentApproval,
   PayrollActor,
@@ -103,6 +107,10 @@ export class PayrollExportService {
       ? run.exports.find((e) => e.intentId === intentId)
       : undefined;
     if (prior) return metadataOf(prior);
+    // D29-PERIOD-ONCE-003: the file would list whole net amounts again.
+    if ((await instructedElsewhere(this.store, run)).size > 0) {
+      throw refuse(409, PAYROLL_PERIOD_ALREADY_INSTRUCTED);
+    }
     const outcome = this.adapter.render({
       run: { ...ref, currency: run.currency },
       approvals: run.approvals,

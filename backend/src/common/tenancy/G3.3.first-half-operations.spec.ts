@@ -371,10 +371,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
   OPS_SIGNAL: ['operations.signal.journey.read'],
-  OPERATOR_DRAFT: [
-    'profile.locale.evidence_submit',
-    'release.manifest.draft',
-  ],
+  OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',

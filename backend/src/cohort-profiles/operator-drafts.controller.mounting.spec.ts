@@ -79,9 +79,9 @@ describe('operator draft routes mounted', () => {
   });
 
   it('is in no compiled route of the application', () => {
-    const bindings = compiledRoutesOf(
-      loadAppModule({ fullSurface: true }),
-    ).map((route) => route.binding);
+    const bindings = compiledRoutesOf(loadAppModule({ fullSurface: true })).map(
+      (route) => route.binding,
+    );
     expect(bindings).toContain('POST /api/v1/control/manifest-drafts');
     expect(bindings).toContain(
       'POST /api/v1/profile/locales/:locale/evidence-submissions',

@@ -12,7 +12,8 @@
     "Claim 'tsc exit 0; [36] [43] [44] PASS; unbounded-queries and god-files PASS': confirmed by rerun, same counts.",
     "Claim 'every case runs with no role label and the designed chain asserts it': confirmed (publication-http.spec-helper.ts:146, publication-http.cases.spec-helper.ts).",
     "Claim 'the piece is sound apart from the screen' (implicit; only route and wiring specs were run): REFUTED, see findings 1 and 3. The red lines the report quotes from before the code were not re-run.",
-    "Boundaries: a temporary probe (not committed) called record, list and publish of all four families with no grant, a staff-and-named holder of the sibling school (own and victim nomination id), another tenant, this school's approver on the sibling path, and a nomination not yet started. All 12 routes refused every one (404, 403 APPROVER_NOT_NAMED_YET, or 403 AUTH.MFA.REQUIRED where the caller had no step-up proof); 0 authorships and 0 versions written.",
+    "Boundaries: a temporary probe (not committed) called record, list and publish of all four families with no grant, a staff-and-named holder of the sibling school (own and victim nomination id), another tenant, this school's approver on the sibling path, and a nomination not yet started. Every call was refused and 0 authorships and 0 versions were written. The no-grant and other-tenant publish calls stopped at step-up (403 AUTH.MFA.REQUIRED, no proof seeded), so membership was not exercised there by the probe: the no-grant case rests on reading backend/src/admissions/admissions-policy-publication.service.ts:62 (assertSchoolMember), and the other tenant with a proof is covered by publication-http.cases.spec-helper.ts (404, passing).",
+    "Admitting records at the root of the chain (bar point 4): the specs seed the administrator's SCHOOL school_administrator grant (backend/src/approver-grants/approver-grants.spec-helper.ts:214-240). A product route writes that role, scope and delegable=false: POST /access/role-grants by a platform operator (first-school-role.catalogue.ts ROLE_GRANTORS; role-grant-issue.helper.ts writeRoleGrant), with the role's full operation list where the seed has one. The repair report and publication-http.spec-helper.ts name POST /access/role-grants/platform, which writes only a PLATFORM platform_operator grant (platform-grant-issue.helper.ts:168-193): the claim of route is wrong, the point still holds. That operator write was not exercised by these specs.",
     "No check weaker than on dev: the diff against dev adds routes behind SupabaseGuard plus the school naming grant (capacity-publication.controller.ts:40-87 and siblings) and tightens existing admissions reads (admissions-effective-window.helper.ts, school row lock in admissions-capacity.service.ts). Global guards were judged by reading only.",
     "Admitting case over the real route with access_grants only: holds for the route, service and validation pipe; only SupabaseGuard is overridden (publication-http.spec-helper.ts:164-170). AppModule's global guards are not mounted (see follow_ups)."
   ],
@@ -26,7 +27,7 @@
         "backend/src/admissions/admissions-publication-authority.spec.ts: 1 failed 'refuses one that has not started', 35 passed (36/36 at 4de4d05d8f)",
         "backend/src/admissions/admissions-publication-window.spec.ts: 1 failed 'still replays a publication whose window has since ended', 28 passed (29/29 at 4de4d05d8f)"
       ],
-      "cause": "Stale test harness after the dev merge, not a product defect found. (a) admissions-policy-publication.spec-helper.ts has no access_duty_conflicts delegate, which dev's approver-grants-duty.helper.ts:18 now reads ('Cannot read properties of undefined (reading findMany)'). (b) dev changed approver-grants.spec-helper.ts NOW from 2026-12-22 to the real clock, so fixed dates such as the 2026-12-23 'not started' start are now past. The probe shows a not-yet-started nomination is still refused.",
+      "cause": "Stale test harness after the dev merge; no product defect found. (a) Confirmed by stack trace for one policy-publication and one provenance test: admissions-policy-publication.spec-helper.ts has no access_duty_conflicts delegate, which dev's approver-grants-duty.helper.ts:18 now reads through NamedApproverService.decision. (b) Likely, by reading: dev changed approver-grants.spec-helper.ts NOW from 2026-12-22 to the real clock, so fixed dates such as the 2026-12-23 'not started' start are now past. The product still filters a named grant on effective_from <= now (admissions-publication-grant.helper.ts:71).",
       "fix": "Add the missing delegate(s) to the piece's spec helper and make the fixed dates relative to the shared NOW / at(); keep every assertion. More failures may appear once the first is cleared."
     },
     {
@@ -44,6 +45,7 @@
     }
   ],
   "follow_ups": [
+    "LOW: the repair report (the_bar.point_4_administrator_grant) and the comment at publication-http.spec-helper.ts name the wrong route for the administrator's grant (see criteria).",
     "LOW: admissions-capacity.service.ts findReplay is now school-scoped while the unique key stays (tenant_id, intent_id) (20261110124321 migration line 87). An intent id reused at a sibling school now ends in the 'contended' error instead of the reuse conflict. No data crosses schools.",
     "LOW (carried): capacity programme_id and period_id are only checked as UUIDs (dto/capacity.dto.ts).",
     "LOW (carried): the route specs do not mount AppModule's global guards.",
@@ -77,5 +79,44 @@
   "not_done": [
     "Real PostgreSQL run of the migrations and their triggers (no Docker).",
     "Full backend suite, lint, census specs, openapi freshness."
-  ]
+  ],
+  "the_bar": {
+    "J118": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring (global guards not mounted)",
+        "4 admitting records can be written through product routes",
+        "6 needed records can be produced through the product API"
+      ],
+      "does_not_hold": [
+        "3 no screen asks for a BP-* id",
+        "5 no way in"
+      ]
+    },
+    "J119": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring (global guards not mounted)",
+        "4 admitting records can be written through product routes",
+        "6 needed records can be produced through the product API"
+      ],
+      "does_not_hold": [
+        "3 no screen asks for a BP-* id",
+        "5 no way in"
+      ]
+    },
+    "J120": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring (global guards not mounted)",
+        "4 admitting records can be written through product routes",
+        "6 needed records can be produced through the product API"
+      ],
+      "does_not_hold": [
+        "3 no screen asks for a BP-* id",
+        "5 no way in"
+      ],
+      "note": "programme_id and period_id are not checked against records of the school."
+    }
+  }
 }

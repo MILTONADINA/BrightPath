@@ -1,0 +1,94 @@
+{
+ "verdict": "ACCEPT",
+ "head": "c66d7a335c",
+ "compared_with": "b5d1c2e136 (parent). origin/dev is 663dc5a435: git merge-tree of this head with it is clean; nothing was run on the merged tree.",
+ "criteria": [
+  {
+   "id": 1,
+   "criterion": "Both routes admit a real browser step-up where the web and provider session ids differ",
+   "result": "HOLDS",
+   "evidence": "backend/src/school-capability-grants/school-capability-grants.service.ts:51-55 takes the id from resolveCeremonyContext (ceremony-context.helper.ts:59), the function the writer uses (web-ceremonies/elevation-ceremony.controller.ts:82); :81 passes it to issue and withdraw, and authority.helper.ts:94 reads with it. Production wiring: AuthModule is @Global and exports WEB_CEREMONIES_RUNTIME (auth/auth.module.ts:109, :231), so the @Optional injection resolves although SchoolCapabilityGrantsModule imports only PrismaModule (read, not booted). Step-up test 6 of 6 (both ids distinct, :383-398): issue 201, withdraw 201, access_grants rows only, only SupabaseGuard overridden. school-capability-grants/ repo-contract 50 of 50."
+  },
+  {
+   "id": 2,
+   "criterion": "Still bound to user, session, purpose, school and expiry; other user, revoked, consumed, replay",
+   "result": "HOLDS",
+   "evidence": "Spec test: other session 403, expired 403, none 403, second school 403 CAPABILITY_GRANT_STEP_UP_SCHOOL. Temporary probes on a copy of that test (deleted, not committed): another administrator without an own step-up 403 AUTH.ELEVATION.REQUIRED while the first had one; revoked 403; FACTOR_CHANGE purpose 403; factor version changed 403; same intent and Idempotency-Key replayed 201 with the same id and one row; that intent at school B 403 STEP_UP_SCHOOL. A consumed ROLE_GRANT row cannot exist: the constraint session_elevations_release_control_bound refused the insert state. Note: bindStepUp (authority.helper.ts:88-126) filters tenant, user, session, purpose and revoked only; expiry, generation and factor are enforced by RecentReauthGuard on both routes (school-capability-grants.controller.ts:40, :54)."
+  },
+  {
+   "id": 3,
+   "criterion": "Sweep: every reader of session_elevations uses the web session id for a browser session",
+   "result": "HOLDS",
+   "evidence": "Readers: (a) backend/src/auth/web-credentials/session-elevation.store.ts:119 decide, called from purpose-elevation.helper.ts:75 and web-ceremonies/mfa-ceremony.helper.ts:70 with ctx.sessionId; (b) release-authority/control-plane-prerequisite-admission.helper.ts:155, ctx.sessionId; (c) release-authority/release-authority-operator-session.source.ts:118, reference = bffSessionIdOf (release-authority-control.transport.helper.ts:51); (d) domain-persistence/tenant-provisioning-elevation.helper.ts:48, no session filter (user plus operation binding, consumed rows); (e) same file :125 count, use.sessionId from resolveCeremonyContext (tenant-provisioning-step-up.guard.ts:75-88); (f) backend/src/school-capability-grants/school-capability-grants.authority.helper.ts:94, fixed here. Search covered backend/src, prisma schema, supabase/functions; no raw SQL reader found outside migrations."
+  },
+  {
+   "id": 4,
+   "criterion": "Correction 1: the updateMany sites",
+   "result": "HOLDS; there are eight, not four",
+   "evidence": "In the store: session-elevation.store.ts:69 (ctx id, revokes the previous one), :172 consumeInvitation (ctx id), :198 endForSessionRotation (session filter; no production caller found), :221 endAssuranceOnFactorChange (tenant and user, no session). Outside it (presumably the builder's four): web-credentials/release-control-elevation.helper.ts:97 (web reference), role-grants/release-owner-grant.helper.ts:418 (user, no session), role-grants/platform-grant-revoke.helper.ts:161 (user, no session), domain-persistence/tenant-provisioning-elevation.helper.ts:158 (use.sessionId). None matches a browser row by the provider id."
+  },
+  {
+   "id": 5,
+   "criterion": "A native session cannot get through, even with a fresh password re-auth proof",
+   "result": "HOLDS",
+   "evidence": "backend/src/school-capability-grants/school-capability-grants.service.ts:83 sets mfaVerified only on BFF_SESSION (a per-request WeakMap, web-credentials/credential-channel.ts); authority.helper.ts:49 refuses before the step-up read. Test :452 403 SECOND_FACTOR_REQUIRED. Probe: Bearer with both a proof and a forged ROLE_GRANT elevation under the provider id: 403 SECOND_FACTOR_REQUIRED; cookie plus Bearer 403."
+  },
+  {
+   "id": 6,
+   "criterion": "Correction 2: trace session_reauth_proofs",
+   "result": "HOLDS; no id mismatch",
+   "evidence": "Writer: POST identity/:userId/reauth (auth/auth-identity.controller.ts:139) > auth-reauth-proof.helper.ts consumeFreshReauthProof > auth-identity.helpers.ts:132-190, keyed on req.user.sessionId (provider id) on both channels; fallback user_sessions.session_token, same id. Readers, all through findRecentSessionReauthProof with req.user.sessionId: recent-reauth.guard.ts (Bearer branch only), principal-capabilities.guard.ts:85, approver-nominations.service.ts:48, security-key-rotation.service.ts:35, staff/payroll/payroll-step-up.ts, security/security-sensitive-action-audit.helper.ts. These capability routes read it only in the Bearer branch of RecentReauthGuard."
+  },
+  {
+   "id": 7,
+   "criterion": "Mutation: provider id put back",
+   "result": "HOLDS exactly",
+   "evidence": "service.ts:81 set to user.sessionId: school-capability-grants/ repo-contract 30 failed, 20 passed; G3.3.first-half-operations.spec.ts 2 failed (access.school_capability.issue and .withdraw), 184 passed. File restored."
+  },
+  {
+   "id": 8,
+   "criterion": "Citation changes",
+   "result": "HOLDS as written at this head, see correction 3",
+   "evidence": "library.loss.correct 23:120 is FR-018 and states the correction act. catalogue.ts 'tertiary.office.policy.record' stays 62:120 and nothing outside the catalogue names the id; FR-088 now says so and forbids binding it. FR-087 wording matches. lms.quiz.accommodation.record reads 70:69, a line that states the recording act."
+  },
+  {
+   "id": 9,
+   "criterion": "Correction 3: the lms citation stays 71:133, fixed in addendum 2",
+   "result": "NOT CONFIRMED",
+   "evidence": "This head has 70:69 (school-capability.catalogue.ts:340). No branch on origin contains c66d7a335c besides its own and no addendum 2 was found there, so the fix could not be checked. Not reported as a finding, as instructed."
+  },
+  {
+   "id": 10,
+   "criterion": "Correction 4: the cookie-rotating step-up branch (provider.assure), not walked by the test",
+   "result": "HOLDS",
+   "evidence": "backend/src/auth/web-ceremonies/elevation-proof.helper.ts:160-181 writes the elevation inside the custody transaction with ctx.sessionId and generation+1; bff-mfa-custody.helper.ts grant keeps the bff_sessions id and replaces handle_hash and generation, so writer and readers still agree. Probe with the real BffMfaCustody and only the provider's verification stubbed: new cookie and csrfToken, row on the web session id at generation 1, old handle 401, new handle issue 201, withdraw 201, second school 403. GoTrueMfaProvider.assure itself (gotrue-mfa-provider.helper.ts:203) was read, not run."
+  },
+  {
+   "id": 11,
+   "criterion": "Route and step-up tests, tsc, [36] [43] [44]",
+   "result": "PASS",
+   "evidence": "repo-contract 50/50 (step-up 6/6); G3.3.first-half-operations 186/186; auth/role-grants/school-capability* 92/92; tsc --noEmit exit 0; [36] PASS (classifier selftest and 0 orphans); [43] exit 0, 0/0/0 unapplied over 8645 files; [44] both scripts and selftests exit 0, PASS; unbounded-queries PASS (8350 files, 1719 findMany, zero); god-files PASS (8289 files)."
+  }
+ ],
+ "findings": [],
+ "follow_ups": [
+  "Join: this head carries lms.quiz.accommodation.record 70:69; addendum 2 (not on origin) is said to restore 71:133.",
+  "No spec test walks the assure branch, a revoked step-up or another user's step-up; all behaved correctly in temporary probes.",
+  "bindStepUp relies on RecentReauthGuard for expiry, generation and factor; a future route that calls it without that guard would not check them.",
+  "Outside this diff, not tested: principal-capabilities.guard.ts:85-100 takes mfaVerified from the password re-auth proof alone, browser sessions included."
+ ],
+ "not_done": [
+  "The builder's 319 of 319 tenancy and capability count was not reproduced; only the files in criterion 11 were run.",
+  "App-wide release, subscription and MFA guards are not registered in the test chain; the full AppModule was not booted.",
+  "No Docker or canonical backend run; no lint."
+ ],
+ "six_points": {
+  "item": "school capability grant issue and withdraw",
+  "1_real_route_test": "holds",
+  "2_admits_stored_holder_in_real_wiring": "holds (scope of the chain as in not_done)",
+  "3_screen_asks_BP_ids": "no screen in this piece",
+  "4_written_through_product_routes": "holds for the named grant and the step-up; the test seeds the administrator's role grant and factor binding directly, and their producing routes were not traced here",
+  "5_way_in": "no screen in this piece",
+  "6_record_producible_on_the_chain": "holds"
+ }
+}

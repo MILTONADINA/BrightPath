@@ -85,7 +85,7 @@
     {
       "criterion": "PPR-AC1",
       "status": "proven by spec test",
-      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "six_points": "start and card checkout: 1 no (guards stubbed); 2 no; 4 no. callbacks: 1 yes; 2 and 4 n/a (@Public, the signature or secret admits). all: 3 and 5 n/a (no screen); 6 no",
       "note": "Unbound default refuses 503 before any write. Callbacks are verified before any read."
     },
     {
@@ -115,7 +115,7 @@
     {
       "criterion": "PPR-AC6",
       "status": "proven by spec test",
-      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "six_points": "1 yes (real @Public route); 2 and 4 n/a (the signature or secret admits, not a stored holder); 3 and 5 n/a (no screen); 6 no (no product path publishes a quote)",
       "note": "Signature or secret checked before store or journal access; replay leaves the journal unchanged. See the low R-6 finding."
     },
     {
@@ -133,7 +133,7 @@
     {
       "criterion": "PPR-AC9",
       "status": "proven by spec test (shape against sign-up unverified)",
-      "six_points": "1 no (guards stubbed); 2 no; 3 n/a (no screen); 4 no; 5 n/a (no screen); 6 no (no product path publishes a quote)",
+      "six_points": "1 no (the service is called directly, there is no route); 2 and 4 n/a (server-side port); 3 and 5 n/a; 6 no (no quote publication, no sign-up binding)",
       "note": "No sign-up binding exists on this head."
     }
   ],

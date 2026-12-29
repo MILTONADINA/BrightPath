@@ -140,6 +140,14 @@ const lateLearner = randomUUID();
 const yearIssuers = [randomUUID(), randomUUID(), randomUUID()];
 /** Enrolled in grade 3 by the two-term case, for term 1 and then term 2. */
 const termLearner = randomUUID();
+/** Issuers for the billing period cases, for the same batch limit. */
+const periodIssuers = Array.from({ length: 6 }, () => randomUUID());
+/** One structure per declared billing frequency. */
+const [termFee, yearFee, monthFee] = [
+  randomUUID(),
+  randomUUID(),
+  randomUUID(),
+];
 /** One structure per policy of the legacy bulk cases. */
 const [mixedLater, droppedLater, keptLater, untouched] = [
   randomUUID(),
@@ -229,6 +237,7 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     thirdPreparer,
     labelBursar,
     ...yearIssuers,
+    ...periodIssuers,
   ];
   for (const id of staff) {
     await sql.$executeRaw`INSERT INTO auth.users (id) VALUES (${id}::uuid)`;
@@ -249,6 +258,7 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     [secondPreparer, 'finance_preparer'],
     [thirdPreparer, 'finance_preparer'],
     ...yearIssuers.map((id) => [id, 'finance_preparer'] as const),
+    ...periodIssuers.map((id) => [id, 'finance_preparer'] as const),
   ] as const) {
     await sql.access_grants.create({
       data: {
@@ -364,6 +374,25 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
         category: 'levy',
         amount,
         billing_frequency: 'annual',
+        is_active: true,
+      },
+    });
+  }
+  for (const [id, name, billing_frequency] of [
+    [termFee, 'Term tuition', 'per_term'],
+    [yearFee, 'Annual levy', 'Annual'],
+    [monthFee, 'Monthly bus', 'monthly'],
+  ]) {
+    await sql.fee_structures.create({
+      data: {
+        id,
+        tenant_id: tenant,
+        organization_id: school,
+        academic_year_id: year,
+        name,
+        category: 'levy',
+        amount: '25.00',
+        billing_frequency,
         is_active: true,
       },
     });
@@ -1197,5 +1226,224 @@ it('FR-015.b BP-FEE-POLICY-DRAFT-001 BP-FEE-POLICY-PUBLISH-001 a fee that cannot
   expect(response.status).toBe(400);
   expect(JSON.stringify(response.body)).toContain('Withdrawn levy');
   expect(JSON.stringify(response.body)).toContain('Replaced item');
+  expect(await publishedCount()).toBe(before);
+});
+
+/** Moves the grade 3 learner's one active enrolment to a term. */
+const moveToTerm = (term: string) =>
+  store.student_enrollments.updateMany({
+    where: { tenant_id: tenant, student_id: learner3 },
+    data: { term_id: term },
+  });
+
+async function structurePolicy(structure: string) {
+  const working = await draft({
+    fee_structure_ids: [structure],
+    cohort_all_grades: false,
+    cohort_grade_level_id: grade3,
+  });
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  return { working, first: data<Version & { policy_id: string }>(response) };
+}
+
+it('FR-019.a BP-INVOICE-ISSUE-001 an item superseded before its first bill is still billed once: the lineage, not the row, is what was billed', async () => {
+  const issuer = periodIssuers[0];
+  const firstRow = await gradeThreeItem('Lineage levy', '40.00');
+  const { working, first } = await gradeThreePolicy([firstRow]);
+  const replaced = await post(preparer, `fee-items/${firstRow}/supersede`, {
+    intent_id: randomUUID(),
+    expected_version: 1,
+    organization_id: school,
+    cohort_grade_level_id: grade3,
+    currency: 'KES',
+    name: 'Lineage levy',
+    category: 'tuition',
+    amount: '45.00',
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+  });
+  expect([replaced.status, replaced.body]).toMatchObject([201, {}]);
+  const secondRow = data<{ id: string }>(replaced).id;
+  await moveToTerm(term1);
+  await issue(first, undefined, issuer).expect(201);
+  expect(await chargedLines(learner3, firstRow)).toBe(1);
+
+  const latest = await republish(working, { fee_item_ids: [secondRow] });
+  const run = await issue(latest, term1, issuer);
+  expect(await result(run, learner3)).toEqual({
+    outcome: 'refused',
+    reason: 'existing_obligation',
+    billed: [],
+    already: ['Lineage levy'],
+  });
+  expect(await chargedLines(learner3, secondRow)).toBe(0);
+
+  // Once the lineage is billed the item can no longer be replaced.
+  const late = await supersede(secondRow, 2, 'Lineage levy', '50.00');
+  expect(late.status).toBe(409);
+});
+
+const supersede = (
+  id: string,
+  version: number,
+  name: string,
+  amount: string,
+) =>
+  post(preparer, `fee-items/${id}/supersede`, {
+    intent_id: randomUUID(),
+    expected_version: version,
+    organization_id: school,
+    cohort_grade_level_id: grade3,
+    currency: 'KES',
+    name,
+    category: 'tuition',
+    amount,
+    due_rule: 'days_after_issue',
+    due_offset: 14,
+  });
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a per-term structure is billed once in each term, never twice in a term, and only by a term batch', async () => {
+  const issuer = periodIssuers[1];
+  const { working, first } = await structurePolicy(termFee);
+  await moveToTerm(term1);
+  await issue(first, undefined, periodIssuers[3]).expect(422);
+  const one = await issue(first, term1, issuer);
+  expect(await result(one, learner3)).toMatchObject({
+    outcome: 'issued',
+    billed: ['Term tuition'],
+  });
+
+  const latest = await republish(working, { due_offset: 41 });
+  const again = await issue(latest, term1, issuer);
+  expect(await result(again, learner3)).toMatchObject({
+    outcome: 'refused',
+    reason: 'existing_obligation',
+  });
+  await moveToTerm(term2);
+  // The replaced version never issues again.
+  await issue(first, term2, periodIssuers[3]).expect(409);
+  const intent = randomUUID();
+  const two = await issue(latest, term2, issuer, intent);
+  const charged = () =>
+    store.invoices.count({
+      where: { tenant_id: tenant, student_id: learner3 },
+    });
+  const after = await charged();
+  const replay = await issue(latest, term2, issuer, intent).expect(201);
+  expect(data<{ id: string }>(replay).id).toBe(data<{ id: string }>(two).id);
+  expect(await charged()).toBe(after);
+  expect(await result(two, learner3)).toEqual({
+    outcome: 'issued',
+    reason: null,
+    billed: ['Term tuition'],
+    already: [],
+  });
+  const terms = await store.invoices.findMany({
+    where: {
+      tenant_id: tenant,
+      student_id: learner3,
+      fee_policy_versions: { is: { policy_id: first.policy_id } },
+    },
+    select: { term_id: true },
+  });
+  expect(terms.map((invoice) => invoice.term_id).sort()).toEqual(
+    [term1, term2].sort(),
+  );
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 an annual structure is billed once across both terms', async () => {
+  const issuer = periodIssuers[2];
+  const { first } = await structurePolicy(yearFee);
+  await moveToTerm(term1);
+  const one = await issue(first, term1, issuer);
+  expect(await result(one, learner3)).toMatchObject({
+    outcome: 'issued',
+    billed: ['Annual levy'],
+  });
+  await moveToTerm(term2);
+  const two = await issue(first, term2, issuer);
+  expect(await result(two, learner3)).toEqual({
+    outcome: 'refused',
+    reason: 'existing_obligation',
+    billed: [],
+    already: ['Annual levy'],
+  });
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a per-term line and a yearly line of one version are each billed at their own frequency', async () => {
+  const issuer = periodIssuers[4];
+  const { first } = await policyOf([termFee, yearFee], {
+    cohort_all_grades: false,
+    cohort_grade_level_id: grade3,
+  });
+  await moveToTerm(term1);
+  const one = await issue(first, term1, issuer);
+  expect(await result(one, learner3)).toMatchObject({
+    outcome: 'issued',
+    billed: ['Annual levy', 'Term tuition'],
+  });
+  await moveToTerm(term2);
+  const two = await issue(first, term2, issuer);
+  expect(await result(two, learner3)).toEqual({
+    outcome: 'issued',
+    reason: null,
+    billed: ['Term tuition'],
+    already: ['Annual levy'],
+  });
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a learner withdrawn before the run is not billed', async () => {
+  const issuer = periodIssuers[5];
+  const { first } = await structurePolicy(yearFee);
+  await moveToTerm(term1);
+  const enrolment = (status: string) =>
+    store.student_enrollments.updateMany({
+      where: { tenant_id: tenant, student_id: learner3 },
+      data: { status },
+    });
+  await enrolment('withdrawn');
+  await issue(first, term1, issuer);
+  await enrolment('enrolled');
+  expect(
+    await store.invoices.count({
+      where: {
+        tenant_id: tenant,
+        student_id: learner3,
+        fee_policy_versions: { is: { policy_id: first.policy_id } },
+      },
+    }),
+  ).toBe(0);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a published version holding a frequency with no billing period is refused at the batch and bills nobody', async () => {
+  const issuer = periodIssuers[5];
+  const { first } = await structurePolicy(yearFee);
+  await moveToTerm(term1);
+  const frequency = (billing_frequency: string) =>
+    store.fee_structures.update({
+      where: { id: yearFee },
+      data: { billing_frequency },
+    });
+  await frequency('per_semester');
+  const refused = await issue(first, term1, issuer);
+  await frequency('Annual');
+  expect(refused.status).toBe(422);
+  expect(JSON.stringify(refused.body)).toContain('Annual levy (per_semester)');
+  expect(await billed(first)).toEqual({});
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 BP-FEE-POLICY-PUBLISH-001 a monthly structure marks the preview incomplete by name and frequency and is refused at publication', async () => {
+  const working = await draft({ fee_structure_ids: [structure, monthFee] });
+  const shown = await preview(working.id);
+  expect([shown.preview_incomplete, shown.missing_fees]).toEqual([
+    true,
+    ['Monthly bus (monthly)'],
+  ]);
+  expect(shown.lines.map((line) => line.name)).toEqual(['Activity levy']);
+  const before = await publishedCount();
+  const response = await publish(working);
+  expect(response.status).toBe(400);
+  expect(JSON.stringify(response.body)).toContain('Monthly bus (monthly)');
   expect(await publishedCount()).toBe(before);
 });

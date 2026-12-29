@@ -74,6 +74,7 @@ function prismaMock(frozen: unknown = null) {
           name: 'Tuition',
           category: 'tuition',
           amount: new Prisma.Decimal('1500.5'),
+          billing_frequency: 'annual',
         },
       ]),
     },

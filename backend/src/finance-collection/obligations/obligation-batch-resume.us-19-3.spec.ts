@@ -69,6 +69,7 @@ function harness(
         ],
       }),
     },
+    fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'fee-a', billing_frequency: 'annual' }]) },
     finance_obligation_batches: {
       findFirst: jest
         .fn()

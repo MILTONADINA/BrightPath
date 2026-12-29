@@ -5,6 +5,10 @@ import { readCompleteSet } from '../../common/complete-read.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
+import {
+  billingPeriod,
+  type BillingPeriod,
+} from '../../finance/fee-billing-period.helper';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import {
   FINANCE_CURRENCY_PATTERN,
@@ -24,6 +28,10 @@ export interface FrozenFeeLine {
   term_id: string | null;
   name: string;
   amount: string;
+  /** How often the structure behind a structure line is billed. */
+  period?: BillingPeriod;
+  /** The structure's declared frequency, for a refusal that names it. */
+  frequency?: string;
 }
 
 export interface PublishedVersion {
@@ -109,6 +117,38 @@ async function withItemScopes(
 }
 
 /**
+ * FR-019.a (ledger BM-164): each structure line takes its billing period from
+ * the structure's declared frequency. A published structure cannot be edited.
+ */
+async function withStructurePeriods(
+  tx: Tx,
+  tenantId: string,
+  organizationId: string,
+  lines: FrozenFeeLine[],
+): Promise<FrozenFeeLine[]> {
+  const ids = lines.flatMap((line) => line.fee_structure_id ?? []);
+  if (ids.length === 0) return lines;
+  const rows = await tx.fee_structures.findMany({
+    where: {
+      id: { in: ids },
+      tenant_id: tenantId,
+      OR: [{ organization_id: organizationId }, { organization_id: null }],
+    },
+    select: { id: true, billing_frequency: true },
+    take: ids.length,
+  });
+  const byId = new Map(rows.map((row) => [row.id, row.billing_frequency]));
+  return lines.map((line) => {
+    if (!line.fee_structure_id) return line;
+    const frequency = byId.get(line.fee_structure_id);
+    if (frequency === undefined) {
+      throw unpublished('A frozen fee line has no readable fee structure');
+    }
+    return { ...line, frequency, period: billingPeriod(frequency) };
+  });
+}
+
+/**
  * A new batch is issued only from the latest published version of its policy:
  * a superseded version would charge a fee the school has replaced. A batch
  * already captured keeps the version it froze (BP-BLUEPRINT-0252-R01-AC-001).
@@ -136,12 +176,27 @@ export async function assertLatestVersion(
   }
 }
 
-/** A term-bound item line is charged only by a batch for its own term. */
+/**
+ * A term-bound item line is charged only by a batch for its own term, a
+ * per-term structure only by a batch for a term, and a structure with no
+ * billing period by no batch.
+ */
 export function assertLinesMatchTerm(
   lines: readonly FrozenFeeLine[],
   termId: string | null,
 ): void {
-  if (lines.some((line) => line.term_id && line.term_id !== termId)) {
+  const unbillable = lines.filter((line) => line.period === 'UNSUPPORTED');
+  if (unbillable.length > 0) {
+    const named = unbillable.map((line) => `${line.name} (${line.frequency})`);
+    throw new DomainException(
+      ErrorCode.FINANCE_SCOPE_INVALID,
+      `This fee-policy version has a fee that cannot be billed yet: ${named.join(', ')}`,
+    );
+  }
+  const mismatched = (line: FrozenFeeLine) =>
+    (line.term_id && line.term_id !== termId) ||
+    (line.period === 'TERM' && !termId);
+  if (lines.some(mismatched)) {
     throw new DomainException(
       ErrorCode.FINANCE_SCOPE_INVALID,
       'This fee-policy version has a term fee: issue it for that term',
@@ -213,11 +268,16 @@ export async function loadPublishedVersion(
         : null,
     dueRule: row.due_rule,
     dueOffset: row.due_offset,
-    lines: await withItemScopes(
+    lines: await withStructurePeriods(
       tx,
       tenantId,
       row.organization_id,
-      parseLines(row.lines),
+      await withItemScopes(
+        tx,
+        tenantId,
+        row.organization_id,
+        parseLines(row.lines),
+      ),
     ),
   };
 }

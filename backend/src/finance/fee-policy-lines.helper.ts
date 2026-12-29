@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { billingPeriod } from './fee-billing-period.helper';
 import { usableFeeItemsWhere } from './fee-policy-items.helper';
 import {
   snapshotFeeLines,
@@ -76,7 +77,13 @@ async function readGroup(
           ...first,
           fee_structure_ids: structureIds,
         }),
-        select: { id: true, name: true, category: true, amount: true },
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          amount: true,
+          billing_frequency: true,
+        },
         orderBy: { id: 'asc' },
         take: structureIds.length,
       })
@@ -105,7 +112,14 @@ async function readGroup(
     const wantedItems = distinct(draft.fee_item_ids);
     const own = structures.filter((fee) => wantedStructures.includes(fee.id));
     const chosen = items.filter((item) => wantedItems.includes(item.id));
+    // FR-019.a: a frequency no batch can bill is named, never frozen.
+    const billable = own.filter(
+      (fee) => billingPeriod(fee.billing_frequency) !== 'UNSUPPORTED',
+    );
     const missing = [
+      ...own
+        .filter((fee) => !billable.includes(fee))
+        .map((fee) => `${fee.name} (${fee.billing_frequency})`),
       ...(await namesOf(
         (ids) =>
           db.fee_structures.findMany({
@@ -142,7 +156,7 @@ async function readGroup(
       )),
     ];
     out.set(draft.id, {
-      lines: [...snapshotFeeLines(own), ...snapshotItemLines(chosen)],
+      lines: [...snapshotFeeLines(billable), ...snapshotItemLines(chosen)],
       missing,
       items: chosen,
     });

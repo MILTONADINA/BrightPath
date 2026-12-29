@@ -1,8 +1,12 @@
 import { Prisma } from '@prisma/client';
+import { readCompleteSet } from '../../common/complete-read.helper';
 import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import type { FrozenFeeLine } from './finance-obligation-capture.helper';
 
 type Tx = Prisma.TransactionClient;
+
+/** Versions of the few items one learner is charged; more is refused. */
+const LINEAGE_CEILING = 5_000;
 
 export interface LearnerPolicyYear {
   tenantId: string;
@@ -12,22 +16,55 @@ export interface LearnerPolicyYear {
 }
 
 /**
- * features/feature-19 FR-019.a (ledger BM-142): a year-wide line, a structure
- * line or an item line with no term, is billed at most once per learner,
- * policy, academic year and item, whichever batch or version issued it. Splits
- * the learner's lines into those still to bill and those already billed. Call it
- * inside the transaction that writes the obligation, under the tenant's finance
- * writer lock.
+ * Every row of the due items' supersede chains (`item_key`), so a fee is known
+ * by its lineage and not by whichever row is current.
+ */
+async function lineageOf(tx: Tx, tenantId: string, itemIds: string[]) {
+  if (itemIds.length === 0) return [];
+  const due = await tx.finance_fee_items.findMany({
+    where: { id: { in: itemIds }, tenant_id: tenantId },
+    select: { item_key: true },
+    take: itemIds.length,
+  });
+  return readCompleteSet(
+    'fee item lineage',
+    (take, cursorId) =>
+      tx.finance_fee_items.findMany({
+        where: {
+          tenant_id: tenantId,
+          item_key: { in: due.map((row) => row.item_key) },
+        },
+        select: { id: true, item_key: true },
+        orderBy: { id: 'asc' },
+        take,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      }),
+    { pageSize: 500, ceiling: LINEAGE_CEILING },
+  );
+}
+
+/**
+ * features/feature-19 FR-019.a (ledgers BM-142, BM-164): a yearly structure
+ * or a year-wide item is billed once per learner, policy and academic year,
+ * whichever batch or version issued it, the item by its lineage. A supersede
+ * keeps the term, so a per-term line is already held to once a term by the
+ * policy-and-term check. Call it inside the transaction that writes the
+ * obligation, under the tenant's finance writer lock.
  */
 export async function splitAlreadyBilled(
   tx: Tx,
   who: LearnerPolicyYear,
   lines: readonly FrozenFeeLine[],
 ): Promise<{ due: FrozenFeeLine[]; billed: FrozenFeeLine[] }> {
-  const yearWide = lines.filter((line) => !line.term_id);
-  const structureIds = yearWide.flatMap((line) => line.fee_structure_id ?? []);
-  const itemIds = yearWide.flatMap((line) => line.fee_item_id ?? []);
-  if (structureIds.length + itemIds.length === 0) {
+  const structureIds = lines.flatMap((line) =>
+    line.period === 'YEAR' ? (line.fee_structure_id ?? []) : [],
+  );
+  const lineage = await lineageOf(
+    tx,
+    who.tenantId,
+    lines.flatMap((line) => line.fee_item_id ?? []),
+  );
+  if (structureIds.length + lineage.length === 0) {
     return { due: [...lines], billed: [] };
   }
   const held = await tx.invoice_items.findMany({
@@ -35,7 +72,7 @@ export async function splitAlreadyBilled(
       tenant_id: who.tenantId,
       OR: [
         { fee_structure_id: { in: structureIds } },
-        { source_fee_item_id: { in: itemIds } },
+        { source_fee_item_id: { in: lineage.map((row) => row.id) } },
       ],
       invoices: {
         is: {
@@ -50,14 +87,22 @@ export async function splitAlreadyBilled(
     },
     select: { fee_structure_id: true, source_fee_item_id: true },
     distinct: ['fee_structure_id', 'source_fee_item_id'],
-    take: yearWide.length,
+    take: structureIds.length + lineage.length,
   });
-  const seen = new Set(
-    held.flatMap((row) => row.source_fee_item_id ?? row.fee_structure_id ?? []),
+  const keyOf = new Map(lineage.map((row) => [row.id, row.item_key]));
+  const heldStructures = new Set(held.map((row) => row.fee_structure_id));
+  const heldKeys = new Set(
+    held.flatMap((row) => keyOf.get(row.source_fee_item_id ?? '') ?? []),
   );
-  const isBilled = (line: FrozenFeeLine) =>
-    !line.term_id &&
-    seen.has(line.fee_item_id ?? line.fee_structure_id ?? '');
+  const isBilled = (line: FrozenFeeLine) => {
+    if (!line.fee_item_id) {
+      return (
+        line.period === 'YEAR' && heldStructures.has(line.fee_structure_id)
+      );
+    }
+    const key = keyOf.get(line.fee_item_id);
+    return !line.term_id && !!key && heldKeys.has(key);
+  };
   return {
     due: lines.filter((line) => !isBilled(line)),
     billed: lines.filter(isBilled),

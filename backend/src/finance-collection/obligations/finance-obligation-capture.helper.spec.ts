@@ -36,6 +36,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 const txWith = (r: unknown) =>
   ({
     fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(r) },
+    fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'fs', billing_frequency: 'annual' }]) },
     finance_fee_items: {
       findMany: jest
         .fn()
@@ -75,6 +76,8 @@ describe('loadPublishedVersion', () => {
           term_id: null,
           name: 'Tuition',
           amount: '100.50',
+          frequency: 'annual',
+          period: 'YEAR',
         },
       ],
     });

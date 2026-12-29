@@ -139,6 +139,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
             name: 'Tuition',
             category: 'tuition',
             amount: new Prisma.Decimal('5000'),
+            billing_frequency: 'annual',
           },
         ]),
       },

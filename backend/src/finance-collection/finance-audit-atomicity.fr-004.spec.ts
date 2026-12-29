@@ -758,6 +758,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
             name: 'Tuition',
             category: 'tuition',
             amount: new Prisma.Decimal('1500.00'),
+            billing_frequency: 'annual',
           },
         ]),
       },
@@ -860,6 +861,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
           findMany: jest.fn(),
           count: jest.fn(),
         },
+        fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'fee-a', billing_frequency: 'annual' }]) },
         fee_policy_versions: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'v1',
@@ -1126,6 +1128,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
             name: 'tuition',
             category: 'tuition',
             amount: new Prisma.Decimal('100.00'),
+            billing_frequency: 'annual',
             billing_frequency: 'termly',
             is_active: false,
           }),

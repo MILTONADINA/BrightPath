@@ -147,6 +147,10 @@ async function appOver(world: World) {
   const records = {
     jurisdiction_profiles: { findFirst: stores.jurisdiction },
     institution_schema_variants: { findMany: stores.variants },
+    // LC-004 (wave a2): the view asks which published versions are withheld.
+    // Nothing is published here, so nothing is withheld.
+    jurisdiction_profile_publications: table([]),
+    institution_schema_variant_publications: table([]),
     tenants: {
       findUnique: () => Promise.resolve({ timezone: 'Africa/Nairobi' }),
     },

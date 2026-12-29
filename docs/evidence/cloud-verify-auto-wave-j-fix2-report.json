@@ -1,0 +1,61 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the authorship record is repaired (typed columns, no jsonb, guard and tests hold), but check-domain-persistence-contract still exits 1 on three evidence_provenance jsonb columns that wave j carries over dev.",
+  "head": "02ef91d7493fdd03ead866a27cbb69dcee4b3fdb",
+  "dev_compared": "f42165f7ee23a9ae994597ce6a39d50c30162752",
+  "criteria": [
+    {
+      "criterion": "The persistence check reports no finding the piece causes",
+      "result": "FAIL",
+      "command": "node scripts/check-domain-persistence-contract.mjs (on the head; exit 1)",
+      "last_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_policy_versions.evidence_provenance - no versioned extension registration (validator, index plan, migration cases)",
+      "note": "557 findings, 554 recorded debt. The three NEW lines are evidence_provenance on admission_capacity_versions, admission_expiry_policy_versions and admission_policy_versions. No line names admission_publication_authorships."
+    },
+    {
+      "criterion": "Control: the same check on origin/dev",
+      "result": "PASS",
+      "command": "node scripts/check-domain-persistence-contract.mjs (detached worktree of origin/dev; exit 0)",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    {
+      "criterion": "The authorship record holds typed columns and no jsonb",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-named-publication.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       46 passed, 46 total"
+    },
+    {
+      "criterion": "The database guard holds (real PostgreSQL 16, 740 migrations, 0 failures): author and unnamed person refused, changed values refused, sibling school and other family refused, append-only, no anon or authenticated access",
+      "result": "PASS",
+      "command": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs",
+      "last_line": "PASS wave j persistence: 24 authorship rows, 47 audit rows"
+    },
+    { "criterion": "Tests of the record", "result": "PASS", "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2", "last_line": "Tests:       36 passed, 36 total" },
+    { "criterion": "Tests of the record", "result": "PASS", "command": "pnpm --filter backend exec jest src/admissions/admissions-policy-publication.spec.ts --maxWorkers=2", "last_line": "Tests:       65 passed, 65 total" },
+    { "criterion": "Tests of the record", "result": "PASS", "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-provenance.spec.ts --maxWorkers=2", "last_line": "Tests:       10 passed, 10 total" },
+    { "criterion": "Tests of the record", "result": "PASS", "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-window.spec.ts --maxWorkers=2", "last_line": "Tests:       29 passed, 29 total" },
+    { "criterion": "Wave wiring", "result": "PASS", "command": "pnpm --filter backend exec jest src/wiring/wave-j.wiring.spec.ts --maxWorkers=2", "last_line": "Tests:       6 passed, 6 total" },
+    { "criterion": "The surface compiles", "result": "PASS", "command": "pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "(no output, exit 0)" },
+    { "criterion": "Unbounded queries", "result": "PASS", "command": "python3 scripts/code-quality-subgates.py unbounded-queries", "last_line": "PASS: 8295 backend files, 1699 findMany calls, zero unbounded" },
+    { "criterion": "God files", "result": "PASS", "command": "python3 scripts/code-quality-subgates.py god-files", "last_line": "PASS: 8235 source files scanned with four per-tree floors" }
+  ],
+  "findings": [
+    {
+      "severity": "high",
+      "file": "supabase/migrations/20261222181000_admission_publication_provenance.sql",
+      "line": 7,
+      "what": "Three unregistered jsonb columns (evidence_provenance, also added at lines 10 and 13) keep the persistence check, and so gate [72], red. The migration is not on dev, dev is green, and the file is in wave j's lane (lead-wave-j.md), so joining wave j to dev causes the red.",
+      "judgment": "This reads 'the piece' as wave j over dev. The migration came in with wave j's cloud base (688220e64, feature/b86-base-admissions-20261222), not with wave j's builder or this repair, and the repair brief scoped only 'content'. If 'the piece' means only what was written over that cloud base, this point holds and the verdict would be ACCEPT; the gate stays red at the join either way."
+    }
+  ],
+  "follow_ups": [
+    "Fix for the finding: type the three columns (or a child table) in the unreleased migration and update its guard, writers, Prisma models and tests. Registering a versioned extension is the other route named by the check; it was not tried.",
+    "The fix1 verification reported only the content column for this check; the three lines sort above it in the output.",
+    "Join step still open from the last round (not re-run here): restore-note dependencies and migration review declarations for 20261223060300 and 20261223060301."
+  ],
+  "wave_rulings": "(i) to (iii): the repair changes no catalogue entry, route or release-refusal test. (iv): the only file the repair adds is its report, so no new table file under backend/src and no [43] run.",
+  "not_done": [
+    "The --mutate runs of the persistence script, ci-local-gates.sh sections, eslint and Docker verification (owner order 05:45; no Docker).",
+    "The builder's failing-first lines were not reproduced.",
+    "No staging or hosted service."
+  ]
+}

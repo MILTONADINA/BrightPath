@@ -1,0 +1,123 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The diff only: two unpublished portal callers retired and two PROVISIONAL out-of-scope lines added. It does NOT mean J069 or J070 is CONNECTED: neither item meets any point of the six-point bar. Both stay open on owner questions.",
+  "head": "922d28051d1d8ae41155e70ef7c1e55a94295766",
+  "diff_base": "b197fcd8c6384614a494c0d48f9e8d64579ac529",
+  "dev_note": "dev was 367569a64d at verification. The brief pins its own base branch and head, so 922d28051d was judged. A trial merge with dev (git merge-tree) was clean, and dev's openapi.json publishes neither retired route.",
+  "findings": [
+    {
+      "file": "docs/security/inventories/portal-release-calls.json",
+      "line": 23458,
+      "clause": "generated inventory freshness",
+      "severity": "low",
+      "command": "grep -n \"login-attempts\\|storage/list\" docs/security/inventories/portal-release-calls.json",
+      "last_line": "23487:      \"expression\": \"backendApi.get<{ count: number }>('/security/login-attempts/failed-count')\",",
+      "what": "The inventory still lists the retired POST /api/v1/security/login-attempts. The builder already names the regeneration as a join step. The freshness check itself was not run."
+    },
+    {
+      "file": "docs/evidence/cloud-screens-storage-report.json",
+      "line": 0,
+      "clause": "BP-BLUEPRINT-0010-R01-AC-001",
+      "severity": "low",
+      "command": "grep -rh BP-BLUEPRINT-0010-R01-AC-001 docs/product features",
+      "last_line": "",
+      "what": "The report's why_no_route for J070 overstates this criterion: it denies Storage listing with an issued byte URL, not a NestJS listing route. The retirement still stands on feature 26 FR-012 (no client-chosen bucket path) and feature-15 line 271 (no listing)."
+    },
+    {
+      "file": "apps/portal/src/tests/cloud-screens-storage/J069.login-attempts-published.test.ts",
+      "line": 31,
+      "clause": "J069 AC1, AC2",
+      "severity": "low",
+      "command": "",
+      "last_line": "",
+      "what": "The tests select exports by the name pattern LoginAttempt|FailedLogin, so a writer under another name would not be caught by them."
+    },
+    {
+      "file": "backend/src/security/security.service.ts",
+      "line": 88,
+      "clause": "feature 05 Out of Scope (J069, PROVISIONAL)",
+      "severity": "low",
+      "command": "grep -rn logLoginAttempt backend/src --include=*.ts",
+      "last_line": "",
+      "what": "Pre-existing, outside the diff: the logLoginAttempt facade and security-sessions.service.ts:166 remain, with only spec callers. No controller reaches them."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "J069 AC1",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/cloud-screens-storage/J069.login-attempts-published.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests  2 passed (2)"
+    },
+    { "id": "J069 AC2", "result": "PASS", "command": "same file as J069 AC1", "last_line": "Tests  2 passed (2)" },
+    {
+      "id": "J070 AC1",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/cloud-screens-storage/J070.storage-published.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests  2 passed (2)"
+    },
+    { "id": "J070 AC2", "result": "PASS", "command": "same file as J070 AC1", "last_line": "Tests  2 passed (2)" },
+    {
+      "id": "changed assertion: sessions.test.ts",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/api/sessions.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests  76 passed (76)"
+    },
+    {
+      "id": "changed assertion: storage.test.ts",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/api/storage.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests  4 passed (4)"
+    },
+    {
+      "id": "no handler exists for either retired call",
+      "result": "PASS",
+      "command": "grep of backend/src controller decorators and of logLoginAttempt callers",
+      "last_line": "storage.controller.ts has only upload, download and signed-url; no security POST route takes login attempts"
+    },
+    {
+      "id": "J069 six-point bar",
+      "result": "NOT MET: points 1-6 none hold",
+      "command": "read of the diff",
+      "last_line": "no route or screen built; stopped as the builder brief directs for a binding with no holder (security-login-attempts.controller.ts:57, role labels only)"
+    },
+    {
+      "id": "J070 six-point bar",
+      "result": "NOT MET: points 1-6 none hold",
+      "command": "read of the diff",
+      "last_line": "no route or screen built; feature 26 FR-012 and INV-AUTHZ-055 do not allow the client-chosen bucket path the retired call sent"
+    },
+    {
+      "id": "money, tenant, permission, admission",
+      "result": "PASS",
+      "command": "git diff b197fcd8c6...922d28051d",
+      "last_line": "no backend, migration, catalogue, profile, capability or flag change"
+    },
+    {
+      "id": "portal type check",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal typecheck",
+      "last_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS"
+    },
+    {
+      "id": "unbounded-queries",
+      "result": "PASS (exit 0)",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded"
+    },
+    {
+      "id": "god-files",
+      "result": "PASS (exit 0)",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8282 source files scanned with four per-tree floors"
+    }
+  ],
+  "out_of_scope": [
+    "Builder's observation, not proven here by a run: the BFF portal sign-in records no login_attempts row. Worth a separate check against the lockout decision O-05-3."
+  ],
+  "not_done": [
+    "J069: not CONNECTED. Needs an owner-named holder of the per-user read and a server writer on the BFF sign-in path.",
+    "J070: not CONNECTED. Needs an owner decision on whether a list of server file records is wanted.",
+    "Gate sections [36], [43], [44], the inventory freshness check and the builder's red lines were not run (owner order of 12-23: spec tests only, no probes)."
+  ]
+}

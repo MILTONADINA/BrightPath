@@ -16566,6 +16566,13 @@ value, so a service that formats the value itself is outside this proof) and
 compares it with the declared OpenAPI type. The remaining condition is that
 `MASTERPIECE_WORKFLOW.md` row A9 stays PENDING-GATE until both lists are empty;
 until then the clause is met as a ratchet and not as zero mismatches.
+A column published under another name counts as mapped only through a reviewed
+entry of `scripts/wire-contract-renames.json` (model, column, published_as,
+reason, ledger, review_file) and only on the same evidence as a same-name field
+(a handler whose response DTO declares `published_as` and whose service class
+reaches that model's Prisma delegate); an entry that lacks that evidence, names a
+missing model or column, repeats a column, lacks a required value or is not
+needed MUST fail.
 
 **Falsified by:** a NEW Decimal or Date field mismatch (one not in the known-mismatch
 list); a NEW unmapped field; a coverage floor that falls; an OpenAPI type that is

@@ -3,9 +3,9 @@
     "fields": 487,
     "decimal": 200,
     "date": 287,
-    "mappedFields": 37,
-    "mappings": 40,
-    "unmapped": 450,
+    "mappedFields": 38,
+    "mappings": 41,
+    "unmapped": 449,
     "handlersWithResponseDto": 869
   },
   "mapped": [
@@ -271,6 +271,16 @@
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
       "decimalScale": 2
+    },
+    {
+      "model": "progression_policy_intents",
+      "field": "answered_effective_to",
+      "kind": "Date",
+      "dto": "ProgressionPolicyViewDto",
+      "property": "effective_to",
+      "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
+      "projected": true,
+      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
     },
     {
       "model": "progression_policy_versions",
@@ -2582,13 +2592,6 @@
       "field": "effective_from",
       "kind": "Date",
       "serializer": "backend/src/learner-membership/progression-batch-item.helper.ts:164"
-    },
-    {
-      "model": "progression_policy_intents",
-      "table": "progression_policy_intents",
-      "field": "answered_effective_to",
-      "kind": "Date",
-      "serializer": "backend/src/learner-membership/progression-policy-effect.helper.ts:101"
     },
     {
       "model": "progression_reentries",

@@ -20,9 +20,15 @@
  *   Anything else is `unmapped`, with the file:line of the first Prisma call on the
  *   model (the place its row is read/written and so serialised), or NONE when no
  *   backend source touches the model.
+ *
+ * A REVIEWED RENAME (scripts/wire-contract-renames.json) is the one exception to
+ * the name match: an entry's column is mapped when a handler's response DTO
+ * declares `published_as` AND that handler's service class reaches the entry's
+ * model. Only the name may differ. A bad or unused entry is returned in
+ * `renameProblems`, which the checker fails on.
  */
 import { createRequire } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 
@@ -244,7 +250,59 @@ function projectedDtos(dtos, schemas, classes) {
   return result;
 }
 
-export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
+export const RENAMES_PATH = 'scripts/wire-contract-renames.json';
+const RENAME_KEYS = ['model', 'column', 'published_as', 'reason', 'ledger', 'review_file'];
+
+function readRenames(root) {
+  const path = join(root, RENAMES_PATH);
+  if (!existsSync(path)) return [];
+  const entries = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(entries)) throw new Error(`${RENAMES_PATH} must be an array of entries`);
+  return entries;
+}
+
+/** The entries that may be applied, and a message for each that may not. */
+function reviewRenames(entries, fields, models) {
+  const usable = [];
+  const problems = [];
+  const seen = new Set();
+  for (const entry of entries) {
+    const name = `${entry?.model}.${entry?.column}`;
+    const missing = RENAME_KEYS.filter((k) => typeof entry?.[k] !== 'string' || entry[k].trim() === '');
+    if (missing.length > 0) {
+      problems.push(`rename entry ${name} lacks ${missing.join(', ')}`);
+    } else if (seen.has(name)) {
+      problems.push(`two entries name ${name} in ${RENAMES_PATH}`);
+    } else if (!models.has(entry.model)) {
+      problems.push(`rename entry ${name}: model ${entry.model} does not exist (stale entry)`);
+    } else if (!fields.some((f) => f.model === entry.model && f.field === entry.column)) {
+      problems.push(`rename entry ${name}: Decimal/@db.Date column ${name} does not exist (stale entry)`);
+    } else {
+      usable.push(entry);
+    }
+    seen.add(name);
+  }
+  return { usable, problems };
+}
+
+/** Why a usable entry mapped nothing, or why it was not needed. */
+function renameEvidenceProblems(usable, reached, ownName) {
+  const problems = [];
+  for (const { model, column, published_as: published } of usable) {
+    const name = `${model}.${column}`;
+    const reaching = reached.filter((r) => r.found.has(model));
+    if (ownName.has(name)) {
+      problems.push(`rename entry ${name}: the column is also mapped by its own name (unneeded entry)`);
+    } else if (reaching.length === 0) {
+      problems.push(`rename entry ${name}: no controller handler's service class reaches prisma.${lowerFirst(model)}`);
+    } else if (!reaching.some((r) => r.published.has(published))) {
+      problems.push(`rename entry ${name}: no handler that reaches the model has a response DTO that declares "${published}"`);
+    }
+  }
+  return problems;
+}
+
+export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi, renames }) {
   const root = resolve(repoRoot);
   const fields = schemaFields(dmmfModels, schemaText);
   const delegates = new Map(dmmfModels.map((m) => [lowerFirst(m.name), m.name]));
@@ -257,7 +315,11 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
     list.push(f);
     byModel.set(f.model, list);
   }
+  const { usable, problems } = reviewRenames(
+    renames ?? readRenames(root), fields, new Set(dmmfModels.map((m) => m.name)));
   const mapped = new Map();
+  const ownName = new Set();
+  const reached = [];
   let handlerCount = 0;
   for (const h of handlers(classes)) {
     handlerCount += 1;
@@ -265,22 +327,32 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
     const found = new Set();
     modelsReached(classes, delegates, h.cls, h.name, 0, new Set(), found);
     if (found.size === 0 || !calls) continue;
+    const published = new Set();
+    reached.push({ found, published });
     for (const [dto, projected] of projectedDtos(h.dtos, schemas, classes)) {
       const props = schemas[dto]?.properties;
       if (!props) continue;
-      for (const prop of Object.keys(props)) {
-        const owners = [...found].flatMap((m) => (byModel.get(m) ?? []).filter((f) => f.field === prop));
-        if (owners.length !== 1) continue;
-        const f = owners[0];
+      const map = (f, prop) => {
         const key = `${f.model}.${f.field}|${dto}.${prop}`;
-        if (!mapped.has(key)) {
-          const dtoClasses = classes.get(dto) ?? [];
-          mapped.set(key, {
-            model: f.model, field: f.field, kind: f.kind, dto, property: prop,
-            dtoFile: dtoClasses.length === 1 ? dtoClasses[0].file : 'AMBIGUOUS',
-            projected, handler: h.at,
-            ...(f.decimalScale !== undefined ? { decimalScale: f.decimalScale } : {}),
-          });
+        if (mapped.has(key)) return;
+        const dtoClasses = classes.get(dto) ?? [];
+        mapped.set(key, {
+          model: f.model, field: f.field, kind: f.kind, dto, property: prop,
+          dtoFile: dtoClasses.length === 1 ? dtoClasses[0].file : 'AMBIGUOUS',
+          projected, handler: h.at,
+          ...(f.decimalScale !== undefined ? { decimalScale: f.decimalScale } : {}),
+        });
+      };
+      for (const prop of Object.keys(props)) {
+        published.add(prop);
+        const owners = [...found].flatMap((m) => (byModel.get(m) ?? []).filter((f) => f.field === prop));
+        if (owners.length === 1) {
+          ownName.add(`${owners[0].model}.${owners[0].field}`);
+          map(owners[0], prop);
+        }
+        for (const r of usable) {
+          if (r.published_as !== prop || !found.has(r.model)) continue;
+          map(byModel.get(r.model).find((f) => f.field === r.column), prop);
         }
       }
     }
@@ -297,7 +369,9 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
     });
   const sortBy = (a, b) => (a.model + a.field + (a.dto ?? '') + (a.property ?? ''))
     .localeCompare(b.model + b.field + (b.dto ?? '') + (b.property ?? ''));
+  problems.push(...renameEvidenceProblems(usable, reached, ownName));
   return {
+    ...(problems.length > 0 ? { renameProblems: problems } : {}),
     totals: {
       fields: fields.length,
       decimal: fields.filter((f) => f.kind === 'Decimal').length,

@@ -25,7 +25,11 @@ export interface PolicyEffect {
   authorize: (tx: Tx) => Promise<unknown>;
   /** Performs the effect and returns the version as the answer states it. */
   work: (tx: Tx) => Promise<PolicyVersionRow>;
+  /** The stored intent; read by the service class (INV-VERIFY-078 evidence). */
+  recorded: (tx: Tx) => Promise<RecordedIntent | null>;
 }
+
+type RecordedIntent = Prisma.progression_policy_intentsGetPayload<object>;
 
 /**
  * Every coded refusal of a policy operation is raised before any write or
@@ -68,9 +72,7 @@ export function policyEffect(
         ...effect.input,
         actor_id: actor.actorId,
       });
-      const replay = await tx.progression_policy_intents.findFirst({
-        where: { ...where, intent_id: effect.intentId },
-      });
+      const replay = await effect.recorded(tx);
       if (replay) {
         if (
           replay.actor_id !== actor.actorId ||

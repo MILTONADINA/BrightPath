@@ -27,10 +27,8 @@ import {
 import { policyVersionRecord } from './progression-policy-record.helper';
 
 /**
- * J165: the school's governed progression policy lifecycle. A version is
- * approved only by a person the school named for `progression.policy`, never
- * the person who drafted it. Those people, and holders of the school-issued
- * progression.policy.approve grant, draft and read. No release admission here.
+ * J165: progression policy lifecycle. A `progression.policy` named person approves,
+ * never their own draft; grant holders also draft and read. No release admission.
  */
 @Injectable()
 export class ProgressionPolicyVersionsService {
@@ -47,6 +45,7 @@ export class ProgressionPolicyVersionsService {
         intentId: input.intent_id,
         input: { ...input },
         authorize: (tx) => requirePolicyAuthor(tx, actor, this.approvers),
+        recorded: (tx) => this.recordedIntent(tx, actor, input.intent_id),
         work: (tx) => this.writeDraft(tx, actor, input),
       });
     });
@@ -67,6 +66,7 @@ export class ProgressionPolicyVersionsService {
             actor.actorId,
             tx,
           ),
+        recorded: (tx) => this.recordedIntent(tx, actor, input.intent_id),
         work: (tx) => this.writeApproval(tx, actor, input),
       });
     });
@@ -100,6 +100,20 @@ export class ProgressionPolicyVersionsService {
         afterVersion,
       ),
     );
+  }
+
+  private recordedIntent(
+    tx: Prisma.TransactionClient,
+    actor: ProgressionPolicyActor,
+    intentId: string,
+  ) {
+    return tx.progression_policy_intents.findFirst({
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+        intent_id: intentId,
+      },
+    });
   }
 
   private async writeDraft(

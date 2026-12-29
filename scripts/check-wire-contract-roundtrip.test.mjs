@@ -11,10 +11,11 @@ test('G6.2 wire disk fixture rejects a stale projection and restores', (t) => {
   fixtureRestoreProof(t, 'wire-contract-roundtrip', violating, clean, evaluate);
 });
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { evaluate, updateBaseline } from './check-wire-contract-roundtrip.mjs';
+import { buildInventory } from './lib/wire-contract-inventory.mjs';
 
 const mapping = { model: 'invoices', field: 'amount', kind: 'Decimal', dto: 'D', property: 'amount' };
 const un = (model, field) => ({ model, field, kind: 'Date', serializer: 'backend/src/x.ts:1' });
@@ -215,4 +216,96 @@ test('F5: floors hand-lowered below the measured totals fail (a floor may only r
   m.baseline.inventoryFloor = 4;
   m.baseline.mappedFloor = 1;
   fails(m, 'mappedFloor 1 is below the measured 2');
+});
+
+// Reviewed renames (ledger BM-201): a column published under another name is
+// mapped only on the evidence a same-name field needs.
+const RENAME = {
+  model: 'intents',
+  column: 'answered_effective_to',
+  published_as: 'effective_to',
+  reason: 'replay storage answered as effective_to',
+  ledger: 'BM-201',
+  review_file: 'merge-receipts/verifier-wire-contract-rename.json',
+};
+const dateField = (name) => ({ name, kind: 'scalar', type: 'DateTime', isRequired: false, isList: false });
+function renamed(renames, { dtoProp = 'effective_to', read = 'this.prisma.intents.findFirst()', ownName = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'wire-rename-'));
+  const src = join(root, 'backend/src');
+  mkdirSync(src, { recursive: true });
+  const props = [dtoProp, ...(ownName ? ['answered_effective_to'] : [])];
+  writeFileSync(join(src, 'view.dto.ts'), `export class ViewDto {\n${props.map((n) => `  @ApiProperty() ${n}!: string;`).join('\n')}\n}\n`);
+  writeFileSync(join(src, 'a.service.ts'), `const helper = (p) => p.intents.findFirst();\nexport class AService {\n  draft() { return ${read}; }\n}\n`);
+  writeFileSync(join(src, 'a.controller.ts'), 'export class AController {\n  constructor(private readonly s: AService) {}\n  @ProjectResponseOnto(ViewDto) draft() { return this.s.draft(); }\n}\n');
+  const fresh = buildInventory({
+    repoRoot: root,
+    dmmfModels: [
+      { name: 'intents', dbName: null, fields: [dateField('answered_effective_to')] },
+      { name: 'versions', dbName: null, fields: [dateField('effective_to')] },
+    ],
+    schemaText: 'model intents {\n  answered_effective_to DateTime? @db.Date\n}\nmodel versions {\n  effective_to DateTime? @db.Date\n}\n',
+    openapi: { components: { schemas: { ViewDto: { properties: Object.fromEntries(props.map((n) => [n, { type: 'string', format: 'date' }])) } } } },
+    renames,
+  });
+  return {
+    fresh,
+    failures: evaluate({
+      fresh,
+      committed: JSON.parse(JSON.stringify(fresh)),
+      baseline: {
+        inventoryFloor: fresh.totals.fields,
+        mappedFloor: fresh.totals.mappedFields || 1,
+        unmapped: fresh.unmapped.map((u) => `${u.model}.${u.field}`),
+        knownMismatches: [],
+      },
+    }),
+  };
+}
+const renameFails = (out, needle) => assert.ok(
+  out.failures.some((f) => f.includes(needle)),
+  `no failure containing "${needle}" in ${JSON.stringify(out.failures)}`,
+);
+const isMapped = (out) => out.fresh.mapped.some((m) => m.model === 'intents' && m.field === 'answered_effective_to');
+
+test('rename: a reviewed entry with the full evidence counts the column as mapped', () => {
+  const both = 'this.prisma.intents.findFirst() ?? this.prisma.versions.findFirst()';
+  const out = renamed([RENAME], { read: both });
+  assert.equal(isMapped(out), true);
+  assert.equal(out.fresh.mapped.find((m) => m.model === 'intents').property, 'effective_to');
+  assert.equal(out.fresh.mapped.some((m) => m.model === 'versions'), true);
+  assert.deepEqual(out.failures.filter((f) => f.includes('rename')), []);
+  assert.equal(isMapped(renamed([], { read: both })), false);
+});
+
+test('rename fails when no reached handler DTO declares the published property', () => {
+  const out = renamed([RENAME], { dtoProp: 'something_else' });
+  renameFails(out, 'declares "effective_to"');
+  assert.equal(isMapped(out), false);
+});
+
+test('rename fails when the service class does not reach the model (no helper following)', () => {
+  const out = renamed([RENAME], { read: 'helper(this.prisma)' });
+  renameFails(out, 'reaches prisma.intents');
+  assert.equal(isMapped(out), false);
+});
+
+test('rename fails on a model or a column that does not exist', () => {
+  renameFails(renamed([{ ...RENAME, model: 'gone' }]), 'model gone does not exist');
+  renameFails(renamed([{ ...RENAME, column: 'gone_on' }]), 'column intents.gone_on does not exist');
+});
+
+test('rename fails when two entries name the same column', () => {
+  renameFails(renamed([RENAME, { ...RENAME, published_as: 'other' }]), 'two entries name intents.answered_effective_to');
+});
+
+test('rename fails when an entry lacks reason, ledger or review_file', () => {
+  for (const name of ['reason', 'ledger', 'review_file']) {
+    const out = renamed([{ ...RENAME, [name]: ' ' }]);
+    renameFails(out, `lacks ${name}`);
+    assert.equal(isMapped(out), false);
+  }
+});
+
+test('rename fails when the column is also mapped by its own name', () => {
+  renameFails(renamed([RENAME], { ownName: true }), 'also mapped by its own name');
 });

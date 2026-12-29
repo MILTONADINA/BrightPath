@@ -150,7 +150,7 @@ const registerConflict = (row: Row): Row => ({
   conflict_class: 'ATTENDANCE_REGISTER',
 });
 
-function world(conflict: Row | null) {
+function world(conflict: Row | null, history: Row[] = []) {
   const grades = [grade({}), otherGrade()];
   const find = ({ where }: { where: Row }) =>
     Promise.resolve(grades.find((row) => matches(row, where)) ?? null);
@@ -182,7 +182,7 @@ function world(conflict: Row | null) {
       },
       sync_conflict_resolutions: {
         findFirst: jest.fn().mockResolvedValue(null),
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: jest.fn().mockResolvedValue(history),
         count: jest.fn().mockResolvedValue(0),
         create: jest.fn(({ data }: { data: Row }) =>
           Promise.resolve({ ...data, created_at: SERVER }),
@@ -250,8 +250,8 @@ function world(conflict: Row | null) {
 let app: INestApplication | undefined;
 afterEach(async () => app?.close());
 
-async function serve(conflict: Row | null = null) {
-  const prisma = world(conflict);
+async function serve(conflict: Row | null = null, history: Row[] = []) {
+  const prisma = world(conflict, history);
   const audit = new AuditService(prisma);
   jest.spyOn(audit, 'log').mockImplementation(() => undefined);
   const upsert = new SyncUpsertService(prisma, audit);
@@ -449,6 +449,46 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
     expect(res.body.server_version).toBeNull();
     expect(res.body.authored_version).toEqual({});
     expect(res.text).not.toContain(HIDDEN);
+    expect(res.text).not.toContain(AUTHORED);
+  });
+
+  it('GET /sync/conflicts/:id: an unreadable resolution entry is empty too', async () => {
+    const conflict = conflictOn(otherGrade());
+    const http = await serve(conflict, [
+      {
+        conflict_version: 1,
+        resolver_id: COLLEAGUE,
+        action: 'KEEP_SERVER',
+        intent_id: id(701),
+        authored_version: conflict.authored_version,
+        server_version: conflict.server_version,
+        created_at: SERVER,
+      },
+    ]);
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.resolutions).toHaveLength(1);
+    expect(res.body.resolutions[0]).toMatchObject({
+      authored_version: {},
+      server_version: null,
+    });
+    expect(res.text).not.toContain(HIDDEN);
+    expect(res.text).not.toContain(AUTHORED);
+  });
+
+  it('GET /sync/conflicts/:id: no retained server record, no authored content', async () => {
+    const http = await serve({
+      ...conflictOn(grade({})),
+      server_version: null,
+    });
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.server_version).toBeNull();
+    expect(res.body.authored_version).toEqual({});
     expect(res.text).not.toContain(AUTHORED);
   });
 

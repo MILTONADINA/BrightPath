@@ -98,7 +98,7 @@
         "clause": "features/feature-57-api-sync.md FR-032",
         "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: teacher of the class, teacher of another class, resolution for another class",
         "red": "Tests: 3 failed, 7 passed, 10 total",
-        "green": "Tests: 10 passed, 10 total",
+        "green": "Tests: 12 passed, 12 total (after two more cases)",
         "code": "backend/src/sync/sync-conflict-content.helper.ts mayRead (attendanceRecordReadWhere)"
       },
       {
@@ -106,8 +106,9 @@
         "status": "closed",
         "test": "same file: 'an unreadable row gives no authored version' and the two other-class register cases",
         "red": "included in the 3 failed above",
-        "green": "Tests: 10 passed, 10 total",
-        "code": "sync-conflict-content.helper.ts redactConflictBody"
+        "green": "Tests: 12 passed, 12 total",
+        "code": "sync-conflict-content.helper.ts redactConflictBody",
+        "added_after_the_code": "An unreadable resolutions[] entry, and a conflict with no retained server record: both passed on their first run; no red line."
       },
       {
         "id": "MEDIUM (admitting cases)",
@@ -127,10 +128,22 @@
     "changed_assertions": [],
     "checks": {
       "tests": [
-        "sync-conflict-content-read.FR-032.http: 10 passed",
+        "sync-conflict-content-read.FR-032.http: 12 passed",
         "sync-no-base-version.FR-032: 37 passed",
         "sync-upsert.service: 74 passed",
-        "sync-conflict-resolution.service: 11 passed"
+        "sync-conflict-resolution.service: 11 passed",
+        "sync-conflict-apply.helper.cov: 2 passed",
+        "sync-operation-batch: 6 passed",
+        "sync-fr021-conflict-resolution: 2 passed",
+        "sync-operation.controller: 9 passed",
+        "sync-operation.controller.response-shape: 3 passed",
+        "sync-record.controller: 20 passed",
+        "sync-online-only-old-intent.FR-006.http: 4 passed",
+        "sync-batch-item-validation.F-2.http: 12 passed",
+        "sync-security-round-capability.FR-007: 24 passed",
+        "sync-security-round-race: 2 passed",
+        "error-contract.redaction.cov: 6 passed",
+        "error-contract-structured-details.SEC-028: 8 passed"
       ],
       "typecheck": "backend tsc --noEmit: exit 0",
       "gate_36": "PASS: 673 Flutter test files, 0 orphans",
@@ -144,6 +157,11 @@
       "F8 and the other verdict follow-ups (LOW, or existing on dev).",
       "GET /sync/conflicts/:table/:id returns a current row under its own delete-authority check; it was not part of a finding and was not changed or assessed.",
       "No Flutter, Docker, PostgreSQL or hosted run."
+    ],
+    "commits": [
+      "see git log: 'fix(sync): a conflict read gives registers and authored content only to a caller who may read the record' (spec row, tests and code together; the FR-032 row has no commit of its own)",
+      "b63114c85a merge of origin/dev",
+      "the evidence and test commits after it"
     ]
   }
 }

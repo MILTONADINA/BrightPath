@@ -40,7 +40,7 @@ const FR017_DOUBLES = {
   exports: [PrismaService, AuditService, RateLimitService],
 };
 
-describe('FR-017 admissions release gate (BP-RELEASE-AC-001)', () => {
+describe('feature 04 FR-017 admissions release gate (BP-RELEASE-AC-001)', () => {
   const originalNodeEnv = process.env.NODE_ENV;
   let app: INestApplication;
 

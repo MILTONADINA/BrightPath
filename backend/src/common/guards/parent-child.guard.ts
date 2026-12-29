@@ -7,6 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { studentIdsOf, zeroRoleStaffProof } from './zero-role-staff-proof';
 import { PrismaService } from '../../prisma/prisma.service';
 import { type AppRole } from '../../auth/app-roles';
 import { LEARNER_ROLES } from '../../auth/role-sets';
@@ -140,6 +141,22 @@ export class ParentChildGuard implements CanActivate {
       request.userRoles ??
       []) as string[];
 
+    // Feature 21 FR-009.a: no role is not staff. Only proven staff pass.
+    if (userRoles.length === 0) {
+      const proven = await zeroRoleStaffProof(
+        this.prisma,
+        request,
+        studentIdsOf(request),
+      );
+      if (proven) return true;
+      this.logger.warn(
+        'Parent-child access denied: no role and no staff proof',
+      );
+      throw new ForbiddenException(
+        "You can only access your own children's data",
+      );
+    }
+
     // If user has any staff role (hierarchy level < 80), allow access.
     // Only restrict parent and student roles.
     const isParentOnly = this.isParentOrStudentOnly(userRoles);
@@ -153,7 +170,7 @@ export class ParentChildGuard implements CanActivate {
     // ?studentId=<my-own-child> — the guard would validate the query id (mine)
     // and wave through the body id (a victim's). So the caller must be
     // authorized for ALL distinct candidates; any unauthorized id => 403.
-    const studentIds = this.extractStudentIds(request);
+    const studentIds = studentIdsOf(request);
     if (studentIds.length === 0) {
       // No studentId in the request -- nothing to guard.
       // The endpoint either doesn't need this check or the ID is elsewhere.
@@ -272,34 +289,10 @@ export class ParentChildGuard implements CanActivate {
    * A user with BOTH parent and admin roles should be treated as staff.
    */
   private isParentOrStudentOnly(roles: string[]): boolean {
+    // No roles never reaches here as staff: see the FR-009.a check above.
     if (roles.length === 0) return false;
 
     return roles.every((role) => LEARNER_ROLES.has(role));
-  }
-
-  /**
-   * Collect EVERY distinct studentId the request carries — route params
-   * (:studentId or :id), query string (?studentId / ?student_id, camel + snake
-   * because the portal/dart-sdk wire both), and body ({student_id}/{studentId}).
-   * The caller must be authorized for all of them, so we can't stop at the
-   * first source found (see canActivate).
-   */
-  private extractStudentIds(request: {
-    params?: Record<string, string>;
-    query?: Record<string, string>;
-    body?: Record<string, unknown>;
-  }): string[] {
-    const ids = new Set<string>();
-    const add = (v: unknown) => {
-      if (typeof v === 'string' && v.length > 0) ids.add(v);
-    };
-    add(request.params?.studentId);
-    add(request.params?.id);
-    add(request.query?.studentId);
-    add(request.query?.student_id);
-    add(request.body?.student_id);
-    add(request.body?.studentId);
-    return [...ids];
   }
 
   /**
@@ -388,10 +381,16 @@ export async function validateParentChildAccess(
   userRoles: string[],
   tenantId?: string,
 ): Promise<void> {
-  // If user has any staff role (not in LEARNER_ROLES), allow access
-  const isParentOnly = userRoles.every((role) => LEARNER_ROLES.has(role));
+  // FR-009.a: no role is not staff. A service cannot see an impersonated
+  // session, so it does not admit by the grant store; only a guard does.
+  if (userRoles.length === 0) {
+    throw new ForbiddenException(
+      "You can only access your own children's data",
+    );
+  }
 
-  if (!isParentOnly || userRoles.length === 0) {
+  // If user has any staff role (not in LEARNER_ROLES), allow access
+  if (!userRoles.every((role) => LEARNER_ROLES.has(role))) {
     return; // Staff can access any student
   }
 

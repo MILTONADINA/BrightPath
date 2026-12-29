@@ -11,6 +11,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { GradeVersionView } from '@/lib/api/academic-publication/grade-drafts';
 import { saveGradeDraft } from '@/lib/api/academic-publication/grade-drafts';
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
+// No current school: the assigned-assessment picker is absent; these cases use the typed id.
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => null }),
+}));
 import GradeEntry from '@/pages/grades/GradeEntry';
 import {
   compareDecimalStrings,

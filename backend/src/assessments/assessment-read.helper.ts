@@ -84,7 +84,8 @@ export async function assessmentOrganizationScopeWhere(
 ): Promise<Prisma.assessmentsWhereInput> {
   if (!caller) return {};
   if (!caller.userId) throw new ForbiddenException('Missing caller identity');
-  if (!caller.roles?.length) return {};
+  // FR-009.b: a caller with no role is refused by the scope read, never
+  // tenant-wide.
   const scope = await resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,

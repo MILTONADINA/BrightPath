@@ -23,6 +23,8 @@ export interface TransitionProps {
   newIntent: () => string;
   save: (values: Record<string, string>, intent: string) => Promise<{ version_no: number; id: string }>;
   failure: (error: unknown) => { unknown: boolean; message: string };
+  /** Called once the server has confirmed the new version. */
+  onConfirmed?: (row: { version_no: number }) => void;
 }
 
 /** The entry fails closed; once opened, a revoked operation keeps its draft but cannot submit. */
@@ -43,7 +45,7 @@ function AdmittedTransitionAction(props: TransitionProps) {
   return <TransitionForm {...props} admitted={admitted} />;
 }
 
-function TransitionForm({ label, online, baseVersion, fields, newIntent, save, failure, admitted }:
+function TransitionForm({ label, online, baseVersion, fields, newIntent, save, failure, onConfirmed, admitted }:
   TransitionProps & { admitted: boolean }) {
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, f.value])));
   const [intent, setIntent] = useState(newIntent);
@@ -64,6 +66,7 @@ function TransitionForm({ label, online, baseVersion, fields, newIntent, save, f
       markSaved(submitted);
       setUnconfirmed(false);
       setResult(row);
+      onConfirmed?.(row);
     } catch (cause) {
       const outcome = failure(cause);
       setUnconfirmed(outcome.unknown);

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import { gradeAtSchools } from './grade-row-school.helper';
 
 /**
@@ -66,7 +67,7 @@ export function findPendingGradesPage(
     include: pendingGradesInclude(),
     orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
     take: pendingGradesTake(page),
-    ...(page?.cursor ? { cursor: { id: page.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(page?.cursor, ['verified_at']),
   });
 }
 

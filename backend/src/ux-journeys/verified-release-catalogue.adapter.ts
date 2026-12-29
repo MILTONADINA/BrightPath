@@ -5,6 +5,7 @@ import type {
   PublishedOperation,
 } from '../common/graph-ux-journeys-policy-helper';
 import {
+  FINANCE_APPROVAL_CAPABILITIES,
   ROLE_CAPABILITIES,
   SCHOOL_ROLES,
   type RoleCapability,
@@ -27,6 +28,8 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
+import type { StagingOperatorRelease } from './staging-operator-publication.helper';
+import { rowOfCapability } from './approve-duty-publication.helper';
 import {
   openedRouteOperations,
   platformOperatorOperations,
@@ -92,6 +95,12 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
         set.add(surface);
         surfaces.set(id, set);
       }
+    }
+    // FR-009c: a listed row also publishes its approve duty on the same
+    // surfaces; only a holder of the duty is ever granted it.
+    for (const duty of FINANCE_APPROVAL_CAPABILITIES) {
+      const on = surfaces.get(rowOfCapability(duty));
+      if (on) surfaces.set(duty, on);
     }
     // FR-009a: a named school capability is published only on the surfaces of
     // the requirement its catalogue row names, when a profile lists it.
@@ -185,7 +194,10 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
       capabilities: SCHOOL_CAPABILITIES,
     });
     const school = grants
-      .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
+      // A profile lists rows; an approve duty is admitted through its row.
+      .filter((g) =>
+        admittedAt.get(g.organizationId)?.has(rowOfCapability(g.capability)),
+      )
       .map((g) => g.capability);
     const named = await this.namedAt(
       tenantId,
@@ -240,6 +252,10 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
   }
 }
 
+/** What the staging adapters read of the resolved admission set. */
+type StagingAdmission = Pick<ReleaseAdmissionSet, 'projection'> &
+  StagingOperatorRelease;
+
 /**
  * Bound by configuration, never by a mode switch: only a boot source installed
  * from the protected AC-012 inputs (verified and durably recorded at boot)
@@ -248,20 +264,20 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
  */
 export function uxReleaseCatalogueFor(
   reader: ReleaseAuthorityProfileReader,
-  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
+  admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
 ): UxReleaseCataloguePort {
   if (reader.installed()) return new VerifiedUxReleaseCatalogue(reader);
   // ADR-007 2a: a verified LOCAL staging manifest only; never resolved in a
   // release-restricted runtime, and an installed production source always wins.
   return admission.projection.size > 0
-    ? new StagingUxReleaseCatalogue(admission.projection)
+    ? new StagingUxReleaseCatalogue(admission.projection, admission)
     : new UnsignedUxReleaseCatalogue();
 }
 
 export function uxOperationGrantsFor(
   prisma: SchoolCapabilityClient,
   reader: ReleaseAuthorityProfileReader,
-  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
+  admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
 ): UxOperationGrantPort {
   if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
   return admission.projection.size > 0

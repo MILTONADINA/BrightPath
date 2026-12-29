@@ -1,0 +1,81 @@
+{
+  "verdict": "FIX",
+  "head": "c7e446683845af6a8dbe5f328f4735582aafc0fb",
+  "compared_with_origin_dev": "fe0c5f2ae036eddbfab24b062c7b845da7527b40",
+  "verdict_line": "FIX: ratchets [36] PASS, [43] PASS, [44] PASS; own tests green (spec 5/5, repo-contract 6/6); tsc exit 0; does not merge into current origin/dev (2 conflicts).",
+  "findings": [
+    {
+      "file": "backend/src/university/university-dashboard.service.ts",
+      "line": 22,
+      "clause": "Brief: the piece stands alone against origin/dev",
+      "severity": "high",
+      "command": "git merge-tree --write-tree origin/dev HEAD",
+      "last_line": "CONFLICT (content): Merge conflict in backend/src/university/university.controller.spec.ts",
+      "what": "The piece conflicts with origin/dev in university-dashboard.service.ts and university.controller.spec.ts. Dev commit c85808d9be already makes the same controller change and scopes all six vc/stats figures (INV-TENANCY-013); its course figure still reads university_courses. Repair: merge current dev, keep dev's `own` predicates on students, staff, faculties, departments and programmes, replace only the course count with publishedCourseCount, and rerun the affected specs. On this head alone the other five figures stay institution-wide for a school-bound caller (pre-existing; fixed on dev)."
+    },
+    {
+      "file": "backend/src/university/university-vc-course-figure.spec.ts",
+      "line": 49,
+      "clause": "RULES: THE ADMITTING CASE; THE BAR points 1 and 2",
+      "severity": "medium",
+      "command": "grep -n \"overrideGuard\\|Reflect.apply\\|authorizedRoleRows\" backend/src/university/university-vc-course-figure.spec.ts",
+      "last_line": "54:    { user: { tenant_id: TENANT, sub: 'u1' }, authorizedRoleRows: rows },",
+      "what": "The only proof of the controller half of AC7 overrides RolesGuard, calls the controller through Reflect.apply and hands it invented authorizedRoleRows. The rules name both as a FIX. No test of this piece sends GET /university/vc/stats through the real route and guard chain. Repair: a route test that stubs SupabaseGuard only, with stored authority rows, for an institution-wide caller and a school-bound caller. A grant-only holder (no user_roles row) is refused by RolesGuard ('No roles assigned to this user'); that @Roles gate predates the piece and must be reported as a missing binding, not worked round by seeding a label for the admitted holder."
+    },
+    {
+      "file": "backend/src/university/dto/tertiary-catalogue-publication.dto.ts",
+      "line": 76,
+      "clause": "FR-024 against FR-021",
+      "severity": "medium",
+      "command": "grep -n \"ArrayMaxSize(100)\" backend/src/university/dto/tertiary-catalogue-publication.dto.ts",
+      "last_line": "76:  @ArrayMaxSize(100)",
+      "what": "One publication holds at most 100 items (courses and programmes together), and FR-024 counts only the latest publication of a school. A school can therefore never show more than 100 courses, and publishing a second batch drops the first batch from the figure. Found by reading the code; the builder's test 'counts only the current publication' shows the replacement behaviour. The builder's report does not mention it. Needs an owner answer: is a publication the whole catalogue (then the cap limits the catalogue) or a batch (then this count is wrong)."
+    }
+  ],
+  "criteria": [
+    { "criterion": "AC1 published courses, not drafts", "result": "passes with the change; red without it not re-run", "bar": "1 no, 2 no, 4 no, 6 no" },
+    { "criterion": "AC2 current publication per school, summed", "result": "passes with the change; red not re-run; same currency rule as university-offering-publication.helper.ts (highest publication_version, no date or status column); see the 100-item finding", "bar": "1 no, 2 no, 4 no, 6 no" },
+    { "criterion": "AC3 kind course only", "result": "passes with the change; red not re-run; publication row seeded directly", "bar": "1 no, 2 no, 4 no, 6 no" },
+    { "criterion": "AC4 old rows neither counted nor changed", "result": "passes with the change; red not re-run", "bar": "1 no, 4 no" },
+    { "criterion": "AC5 tenant isolation; zero with no publication", "result": "passes with the change; red not re-run", "bar": "1 no, 4 no" },
+    { "criterion": "AC6 failed read refuses", "result": "passes with the change; red not re-run; the portal page shows ErrorState, not zero (apps/portal/src/pages/university/vc/Dashboard.tsx)", "bar": "1 no" },
+    { "criterion": "AC7 school scope from the caller's role rows", "result": "SQL predicate passes on PGlite; controller half proved only with a stubbed RolesGuard (finding 2)", "bar": "1 no, 2 no" }
+  ],
+  "six_point_bar": "1 no (no real-route or routed-screen test). 2 no (course drafting binds DenyAllTertiaryCapabilityGrants, university.module.ts:273; the test uses a double). 3 not applicable (the piece adds no capability id). 4 no (load policy and one publication seeded directly). 5 yes, pre-existing (useRoleNavigation/nav-academic.ts:160). 6 no (no product chain can produce a published course on a real school today). The item is not finished; the builder says PARTIAL.",
+  "checks": [
+    { "check": 1, "result": "UNPROVEN", "proof": "Green re-run here. No mutant or revert run (owner order in the brief); the builder's red lines are claims." },
+    { "check": 2, "result": "PASS by reading", "proof": "publishedCourseCount predicates tenant_id and organization_id. The school-scope and foreign-school cases pass. No predicate was removed by me." },
+    { "check": 3, "result": "PASS for the diff", "proof": "No new role grant. authorizedRoleRows holds only rows whose own role authorises the route (authorization-snapshot.helper.ts:172-191). The route's @Roles gate is pre-existing." },
+    { "check": 4, "result": "PASS", "proof": "A rejected read rejects the request; an empty school list counts nothing." },
+    { "check": 5, "result": "NOT APPLICABLE", "proof": "Read-only figure; nobody acts on a person." },
+    { "check": 6, "result": "PASS", "proof": "No new refusal." },
+    { "check": 7, "result": "PASS", "proof": "Diff read: no cast, suppression, skip, baseline or floor change. The two changed assertions in existing specs match the new signature." },
+    { "check": 8, "result": "PASS", "proof": "No catalogue, profile, capability, role or flag file in the diff." },
+    { "check": 9, "result": "NOT APPLICABLE", "proof": "No migration." },
+    { "check": 10, "result": "PASS", "proof": "git diff --stat origin/dev...HEAD: 10 files, all in the builder's reported lane, 7 commits. apps/portal/src/tests/w002/bursar.w002.test.ts in the brief's base diff is dev commit 22964fb238, not the builder's. The module is registered (university.module.ts:138, app.module.ts:321)." }
+  ],
+  "tests": {
+    "university-vc-course-figure.spec.ts": "Tests: 5 passed, 5 total",
+    "university-vc-course-figure.repo-contract.test.ts": "Tests: 6 passed, 6 total",
+    "university.controller.spec.ts": "Tests: 215 passed, 215 total",
+    "university.service.spec.ts": "Tests: 88 passed, 88 total",
+    "university-request-identity.controllers.spec.ts": "Tests: 38 passed, 38 total",
+    "university-coverage-gaps.spec.ts": "Tests: 21 passed, 21 total",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "[36]": "PASS: 627 Flutter test files — 0 orphans (exit 0)",
+    "[43]": "PASS",
+    "[44]": "PASS",
+    "unbounded-queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god-files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "owner_questions": [
+    "Is one catalogue publication the whole current catalogue of a school, or one batch? Default taken: none; nothing changed."
+  ],
+  "not_done": [
+    "No mutant or revert proof of red (owner order 05:45).",
+    "No real PostgreSQL, Docker, staging or browser run; the database proof is PGlite over the committed migration chain.",
+    "Gate [84] as a whole, the other gate sections, coverage, lint and generate-operation-catalogue --check were not run.",
+    "Ratchets were run on the judged head, not on a merge with origin/dev (the merge conflicts).",
+    "After the dev merge, recheck gate [93]: the builder reports it pins a line in university-dashboard.service.ts."
+  ]
+}

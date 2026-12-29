@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ownTenantFilter } from '../onboarding/onboarding-state-adoption.helper';
 
 @Injectable()
 export class OrganizationOnboardingReadService {
@@ -11,6 +12,7 @@ export class OrganizationOnboardingReadService {
     userId: string,
     persona = 'school_admin',
     tenantId?: string,
+    impersonationSessionId?: string,
   ) {
     this.logger.log(
       `getUserOnboardingState called for: ${JSON.stringify({ userId, persona })}`,
@@ -20,7 +22,7 @@ export class OrganizationOnboardingReadService {
       where: {
         user_id: userId,
         persona,
-        ...(tenantId ? { tenant_id: tenantId } : {}),
+        ...(tenantId ? ownTenantFilter(tenantId, impersonationSessionId) : {}),
       },
       select: {
         id: true,

@@ -182,6 +182,7 @@ These clauses cover records the finance module keeps beside the sixteen register
   - FR-035-AC-3: `UNKNOWN` creates no decision and retirement removes admission in both finance readers.
   - FR-035-AC-4: a retired governed fund refuses allocation.
   - FR-035-AC-5: the routes validate their bodies, list at most 100 per page, and are refused in a release runtime.
+  - FR-035-AC-6 (PROVISIONAL): the governance routes admit a caller by stored named school grants alone, decided by the feature 30 FR-072 reader for the FR-087 `finance.governance.*` capabilities. A member of the school who holds the capability and has proved a second factor drafts or publishes with no role label row. A role label without the grant admits nobody, and a grant without a proved second factor is refused with `SECURITY.STEP_UP.REQUIRED`.
 - **FR-036** (invoice lines): invoice lines are created only together with their parent invoice, in the same transaction, and a line set that does not agree with the invoice is refused before any write. No standalone line creator exists.
   - FR-036-AC-1: a parent create stores exactly its lines, a replay adds none, and incoherent lines are refused with nothing written.
   - FR-036-AC-2: no route creates an invoice line on its own.

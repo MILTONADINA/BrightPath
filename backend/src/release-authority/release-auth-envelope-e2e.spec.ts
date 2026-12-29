@@ -578,8 +578,10 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
         .map((entry) => [entry.catalogue_operation_id, entry.binding]),
     ).toEqual([
       ['security.lockouts.read', 'GET /api/v1/security/lockouts'],
-      // Feature 09 inbox (pull request 1007): the caller's own rows, tenant
-      // scope, listed DISABLED; measured on the joined tree. Ledger BM-207;
+      // Feature 09 inbox (pull request 1007): notification.inbox.list,
+      // notification.inbox.unread-count and notification.inbox.mark-read are the
+      // caller's own rows, tenant scope, listed DISABLED; measured on the joined
+      // tree. Ledger BM-207;
       // review merge-receipts/verifier-integration-5-98e3509d21.json;
       // supervisor ruling 2026-12-23, owner confirms before main.
       ['notification.inbox.list', 'GET /api/v1/notifications'],

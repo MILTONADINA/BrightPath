@@ -34,6 +34,10 @@ interface FindingRow {
 }
 
 const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
+const PROGRAMME_PROOF =
+  'src/institution-rules/academic-programme.wiring.spec.ts';
+const PARTICIPATION_PROOF =
+  'src/analytics/participation-definition.wiring.spec.ts';
 const REVERSAL_PROOF =
   'src/finance-collection/ledger/ledger-reversal.fr-028.spec.ts';
 const REVERSAL_BRANCHES =
@@ -149,6 +153,17 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Wiring wave a2: the drafter or placer never approves their own record.
+  { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
+  { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
+  {
+    id: 'analytics.participation_definition.draft',
+    proofs: [PARTICIPATION_PROOF],
+  },
+  {
+    id: 'analytics.participation_definition.publish',
+    proofs: [PARTICIPATION_PROOF],
+  },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
@@ -334,6 +349,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.current_read',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
+  // Wiring wave a2: read-only lists, no second actor.
+  'university.programme.draft_list',
+  'university.programme.list',
+  'analytics.participation_definition.draft_list',
+  'analytics.participation_definition.version_list',
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.

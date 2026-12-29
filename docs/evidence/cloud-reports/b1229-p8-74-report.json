@@ -82,7 +82,7 @@
     "spec_test": "Tests:       8 passed, 8 total (jest.repo-contract.config.js)",
     "claim_scan_spec": "Tests:       7 passed, 7 total",
     "tsc_backend": "exit 0, no diagnostics",
-    "gate_36": "PASS: 671 Flutter test files — 0 orphans (all portal, backend and Flutter lines PASS)",
+    "gate_36": "last line: PASS: 671 Flutter test files — 0 orphans",
     "gate_43": "last line PASS",
     "gate_44": "both checkers, last line PASS",
     "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
@@ -102,10 +102,13 @@
     "803f5e3d4d test(release): require a whole-register default, term-row membership and the SMS provider row (red)",
     "f2edb0f7a9 docs(evidence): partition the whole register and name the SMS provider row",
     "df621402d9 merge origin/dev (76dd5762a5)",
-    "this report"
+    "491f4c3db1 docs(evidence): report for b1229 P8 74 (first revision)",
+    "9d8dbdffc1 docs(evidence): tighten the NOT_ADDRESSED, reconciliation and provider wording",
+    "this revision of the report"
   ],
   "not_done": [
     "No independent subset review, no global acceptance cell dispositions, no signature.",
     "Not run: any other suite, features/check_specs.py, canonical backend verification, /verify."
-  ]
+  ],
+  "head_before_report": "9d8dbdffc1"
 }

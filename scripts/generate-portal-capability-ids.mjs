@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Feature 41 FR-009.a: the ids GET /me/capabilities can emit, generated for the
- * portal tests from the backend's two sources of truth. Never edit the JSON by
+ * portal tests from the backend's sources of truth. Never edit the JSON by
  * hand.
  *
  *   node scripts/generate-portal-capability-ids.mjs --write   regenerate
@@ -9,7 +9,16 @@
  *
  * The sources are read with the TypeScript parser. An entry that is not a
  * string literal stops the run: a list that could silently lose ids is refused.
- * The freshness test imports capabilityIdsFrom and gives it the source texts.
+ * The freshness test imports the two readers and gives them the source texts.
+ *
+ * Two runtimes are listed. `capability_ids` is everything a release runtime can
+ * emit under a signed profile. `staging` is what a non-restricted stack
+ * publishes to each role: a school role gets its requirement ids, and the approve
+ * duty `<id>:APPROVE` where approve-duty-publication.helper.ts publishes it
+ * beside its manifest row; the platform operator gets what
+ * staging-operator-publication.helper.ts declares: its role ids except those no
+ * platform route admits and those whose route still carries a role rule, plus
+ * the operator route ids.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,6 +28,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROLE_CATALOGUE = 'backend/src/auth/role-grants/first-school-role.catalogue.ts';
 const PLATFORM_ROUTES = 'backend/src/ux-journeys/platform-operator-operations.helper.ts';
+const STAGING_OPERATOR = 'backend/src/ux-journeys/staging-operator-publication.helper.ts';
+const APPROVE_DUTIES = 'backend/src/ux-journeys/approve-duty-publication.helper.ts';
 const ADMISSIONS = 'backend/src/auth/role-grants/pending-route-admissions.ts';
 const OUTPUT = 'apps/portal/src/tests/support/capability-ids.generated.json';
 
@@ -26,7 +37,9 @@ const ts = createRequire(path.join(ROOT, 'apps/portal/package.json'))('typescrip
 
 /** The expression under Object.freeze(...), `as const` and parentheses. */
 function unwrap(node) {
-  if (ts.isAsExpression(node) || ts.isParenthesizedExpression(node)) return unwrap(node.expression);
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) {
+    return unwrap(node.expression);
+  }
   if (ts.isCallExpression(node) && node.expression.getText() === 'Object.freeze') {
     return unwrap(node.arguments[0]);
   }
@@ -42,6 +55,72 @@ function declared(file, text, name) {
     }
   }
   throw new Error(`${file}: ${name} is not declared`);
+}
+
+function parse(file, text) {
+  return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+}
+
+/** The controller files whose operator routes still carry a role rule. */
+function roleRuledIds(helperText, read) {
+  const ruled = declared(STAGING_OPERATOR, helperText, 'ROLE_RULED_ROUTES');
+  if (!ts.isObjectLiteralExpression(ruled)) throw new Error('ROLE_RULED_ROUTES: expected an object literal');
+  const imports = new Map();
+  for (const statement of parse(STAGING_OPERATOR, helperText).statements) {
+    if (!ts.isImportDeclaration(statement) || !statement.importClause?.namedBindings) continue;
+    if (!ts.isNamedImports(statement.importClause.namedBindings)) continue;
+    for (const element of statement.importClause.namedBindings.elements) {
+      imports.set(element.name.text, statement.moduleSpecifier.text);
+    }
+  }
+  return ruled.properties.filter((property) => {
+    const controller = property.initializer.properties.find((entry) => entry.name.getText() === 'controller');
+    const specifier = imports.get(controller.initializer.getText());
+    if (!specifier) throw new Error(`ROLE_RULED_ROUTES: no import for ${controller.initializer.getText()}`);
+    const file = `${path.posix.join(path.posix.dirname(STAGING_OPERATOR), specifier)}.ts`;
+    return /@UseGuards\([^)]*\bRolesGuard\b/.test(read(file));
+  }).map((property) => property.name.text);
+}
+
+/** What a non-restricted stack publishes to each role, from the source texts `read` returns. */
+export function stagingIdsFrom(read) {
+  const catalogueText = read(ROLE_CATALOGUE);
+  const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
+  const helperText = read(STAGING_OPERATOR);
+  const unrouted = declared(STAGING_OPERATOR, helperText, 'NO_PLATFORM_ROUTE');
+  if (!ts.isNewExpression(unrouted)) throw new Error('NO_PLATFORM_ROUTE: expected a new Set');
+  const hidden = new Set([
+    ...literals(unrouted.arguments[0], 'NO_PLATFORM_ROUTE'),
+    ...roleRuledIds(helperText, read),
+  ]);
+  const routes = literals(
+    declared(PLATFORM_ROUTES, read(PLATFORM_ROUTES), 'PLATFORM_ROUTE_OPERATION_IDS'),
+    'PLATFORM_ROUTE_OPERATION_IDS',
+  );
+  // A duty id is published only while the helper publishes the closed approval list.
+  const duties = new Set(read(APPROVE_DUTIES).includes('FINANCE_APPROVAL_CAPABILITIES')
+    ? literals(declared(ROLE_CATALOGUE, catalogueText, 'FINANCE_APPROVAL_CAPABILITIES'), 'FINANCE_APPROVAL_CAPABILITIES')
+    : []);
+  // FR-009d: a holder of the role is also answered the pending ids its guard admits.
+  const pending = Object.values(admissionsFrom(read(ADMISSIONS)).pending_admissions);
+  return Object.fromEntries(roles.properties.map((property) => {
+    const role = property.name.getText();
+    const ids = literals(unwrap(property.initializer), `ROLE_CAPABILITIES.${role}`);
+    const published = role === 'platform_operator'
+      ? [...ids.filter((id) => !hidden.has(id)), ...routes]
+      : ids.filter((id) => !id.includes(':') || duties.has(id));
+    const admitted = pending.filter((row) => row.role === role).map((row) => row.id);
+    return [role, [...new Set([...published, ...admitted])].sort()];
+  }));
+}
+
+/** The role catalogue as it stands: what each role holds. */
+export function roleIdsFrom(catalogueText) {
+  const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
+  return Object.fromEntries(roles.properties.map((property) => {
+    const role = property.name.getText();
+    return [role, literals(unwrap(property.initializer), `ROLE_CAPABILITIES.${role}`).sort()];
+  }));
 }
 
 function literals(node, where) {
@@ -109,9 +188,11 @@ function main(mode) {
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',
-      sources,
-      capability_ids: capabilityIdsFrom(...sources.map(read)),
+      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS],
+      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES), read(ADMISSIONS)),
       ...admissionsFrom(read(ADMISSIONS)),
+      roles: roleIdsFrom(read(ROLE_CATALOGUE)),
+      staging: stagingIdsFrom(read),
     },
     null,
     2,

@@ -64,7 +64,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     );
     // Vocabulary only, grants decide who is answered: the manifest's rows, the
     // pending ids and duty (FR-009d, e) and the named capabilities (FR-009a).
-    const ids = [
+    const published = [
       'BP-ATTENDANCE-POLICY-001',
       // Reason: FR-009d and FR-009e publish the pending ids and duty here.
       // Ledger BM-126, BM-139, BM-147. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
@@ -77,7 +77,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
       releaseState: 'ADMITTED',
-      published: ids.map((operationId) => ({
+      published: published.map((operationId) => ({
         operationId,
         surfaces: ['portal'],
       })),

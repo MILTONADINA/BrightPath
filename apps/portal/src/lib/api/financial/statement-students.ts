@@ -9,11 +9,11 @@ export interface StatementStudent {
 
 /** Load every student available to the account-statement selector. */
 export function fetchStudentsForStatements(
-  schoolId: string,
+  schoolId?: string,
 ): Promise<StatementStudent[]> {
   return fetchAllRows<StatementStudent>((after) =>
     backendApi.get<StatementStudent[]>('/finance/students/list-for-statements', {
-      params: { school_id: schoolId, limit: 100, ...(after ? { after } : {}) },
+      params: { ...(schoolId ? { school_id: schoolId } : {}), limit: 100, ...(after ? { after } : {}) },
     })
   );
 }

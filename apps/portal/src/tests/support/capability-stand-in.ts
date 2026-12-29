@@ -28,3 +28,11 @@ export function pendingFor(role: string): Set<string> {
 export function approverDuty(family: keyof typeof generated.approver_duties): string {
   return generated.approver_duties[family];
 }
+
+/**
+ * What GET /me/capabilities answers a role on a non-restricted stack. A stand-in
+ * for a person of that role admits nothing outside this set.
+ */
+export function stagingFor(role: keyof typeof generated.staging): Set<string> {
+  return new Set(generated.staging[role]);
+}

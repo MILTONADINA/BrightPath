@@ -29,9 +29,9 @@ import { UniversityService } from './university.service';
  * profile of release-authority-pglite.server.mjs. This file reads supabase/,
  * so it is a repo-contract test (gate [84]).
  *
- * The one test double is the capability source: production binds
- * DenyAllTertiaryCapabilityGrants (OWNER-GRANT-001), so no school can draft a
- * course yet. The load policy row is seeded directly: this tree has no writer.
+ * The drafting setup doubles the capability source (production reads stored
+ * school grants, which this file does not seed) and seeds the load policy row
+ * directly. Neither is on the path of the vice-chancellor read or its route.
  */
 const REPO = resolve(__dirname, '../../..');
 const SERVER = join(

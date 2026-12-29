@@ -29926,7 +29926,6 @@ model platform_payment_callback_receipts {
   recorded_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, school_id, payment_id], map: "platform_payment_callback_receipt_scope")
-
   @@schema("public")
 }
 

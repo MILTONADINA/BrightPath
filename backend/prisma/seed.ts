@@ -14,7 +14,6 @@ const prisma = new PrismaClient({ adapter });
 const ID = {
   TENANT: '11111111-1111-1111-1111-111111111111',
   ORGANIZATION: '22222222-2222-2222-2222-222222222222',
-  SCHOOL: '22222222-3333-4444-5555-666666666666',
   ADMIN_USER: '33333333-3333-3333-3333-333333333333',
   TEACHER_USER: '44444444-4444-4444-4444-444444444444',
   PARENT_USER: '55555555-5555-5555-5555-555555555555',
@@ -76,11 +75,12 @@ async function main() {
         updated_at: new Date(),
       },
     }),
+    // Keyed on the organization: supabase/seed.sql may already have made
+    // this school profile under another id.
     prisma.schools.upsert({
-      where: { id: ID.SCHOOL },
+      where: { organization_id: ID.ORGANIZATION },
       update: {},
       create: {
-        id: ID.SCHOOL,
         tenant_id: ID.TENANT,
         organization_id: ID.ORGANIZATION,
         name: 'Demo Main Campus',
@@ -134,6 +134,15 @@ async function main() {
   console.log('  Parent user:', parentUser.email);
 
   // ── 4. Academic Year ─────────────────────────────────
+  // One current year per tenant: supabase/seed.sql may already hold one.
+  await prisma.academic_years.updateMany({
+    where: {
+      tenant_id: ID.TENANT,
+      is_current: true,
+      id: { not: ID.ACADEMIC_YEAR },
+    },
+    data: { is_current: false },
+  });
   const academicYear = await prisma.academic_years.upsert({
     where: { id: ID.ACADEMIC_YEAR },
     update: {},

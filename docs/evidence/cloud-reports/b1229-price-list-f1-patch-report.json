@@ -1,0 +1,30 @@
+{
+  "verdict": "DONE",
+  "base": "dev bbd700918d1c7515b0e1fed32c8e8476da80af12",
+  "commits": ["5b7b199fc7e9da6756eba0a40ada37b17a324c7d"],
+  "changes": [
+    "docs/evidence/platform-price-list-f1-owner.patch re-cut against dev; not applied to any target file on this branch",
+    "docs/evidence/platform-price-list-f1-owner-patch.test.mjs added (git apply --check)",
+    "docs/evidence/platform-price-list-f1-owner-note.md added",
+    "Dropped the 20261110124439 hunk and its declarations hunk: dev already has that text",
+    "Restore note for 20261110124452 now also names 20261223232400 (newer migration on dev)",
+    "Allowlist pin recomputed: 132 entries, 7af9a0bd7b99c0fedf587a9089e4e182b26f80000b19e691c0c9feacb5e6af62"
+  ],
+  "checks": {
+    "red_before_recut": "error: patch failed: scripts/check-migration-rls.mjs:66 (# fail 1)",
+    "apply_check_after_recut": "node --test docs/evidence/platform-price-list-f1-owner-patch.test.mjs: # pass 1, # fail 0",
+    "in_throwaway_worktree": [
+      "PASS: migration RLS lint — 1492 public tables in 759 migrations, 132 control-plane exemptions, 0 baselined violations",
+      "PASS: migration review - 981 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks",
+      "PASS: restore-note dependencies - 292 notes, 0 problems",
+      "PASS: migration review declarations - 293 files, 0 differ from scripts/migration-review-declarations.json"
+    ],
+    "unbounded_queries": "PASS: 8435 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8311 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Owner: apply the patch, only if the edited migrations were never applied to a tracked database (not verified)",
+    "Gate [31] and the SQL behaviour of the patched platform_pricing_publish were not run",
+    "The apply check is not registered in any gate or workflow; it goes red once the patch is applied"
+  ]
+}

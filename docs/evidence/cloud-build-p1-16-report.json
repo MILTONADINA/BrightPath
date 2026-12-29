@@ -47,11 +47,11 @@
         "ENG": [
           "G1.2 docs/evidence/preflight-v1-classification-20261217.md:62",
           "G1.5 docs/evidence/preflight-v1-classification-20261217.md:65",
-          "G1.6 backend/src/common/separation-of-duty.census.spec.ts:162",
+          "G1.6 backend/src/common/separation-of-duty.census.spec.ts:177",
           "G2.1 backend/release-catalogue-unmapped.baseline:1",
           "G2.2 scripts/ci-local-gates.sh:391",
           "G2.5 docs/evidence/preflight-v1-classification-20261217.md:72",
-          "G3.3 backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:423",
+          "G3.3 backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:441",
           "G3.4 docs/evidence/preflight-v1-classification-20261217.md:77",
           "G3.6 docs/evidence/preflight-v1-classification-20261217.md:79",
           "G4.1 backend/src/common/controller-dto-swagger-coverage.exceptions.json:4",

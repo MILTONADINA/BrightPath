@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { assertStudentOwned } from './institution-student-guard';
+import { assertCombinationOpenToLearner } from './subject-combination-school.helper';
 import {
   requireCallerStudentId,
   resolveCallerStudentId,
@@ -116,15 +117,9 @@ export class SecondarySubjectCombinationService {
       }
     }
 
-    // Cross-tenant FK guard: combination_id/academic_year_id are client FKs and
-    // Prisma bypasses RLS — validate they belong to the caller's tenant.
-    const combination = await this.prisma.subject_combinations.findFirst({
-      where: { id: data.combination_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!combination) {
-      throw new NotFoundException('Subject combination not found');
-    }
+    // Client FKs, and Prisma bypasses RLS: the combination is the tenant's and
+    // shared or the learner's school's; the academic year is the tenant's.
+    await assertCombinationOpenToLearner(this.prisma, tenantId, targetStudentId, data.combination_id); // prettier-ignore
     if (academicYearId) {
       const academicYear = await this.prisma.academic_years.findFirst({
         where: { id: academicYearId, tenant_id: tenantId },

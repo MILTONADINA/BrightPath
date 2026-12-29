@@ -110,7 +110,8 @@ const existingGrade = (overrides: Record<string, unknown> = {}) => ({
   assessment_id: U.assessment,
   class_section_id: U.section,
   term_id: U.term,
-  updated_at: new Date('2026-05-01T00:00:00Z'),
+  // The version gradeRaw() names: FR-032 writes against the stored one only.
+  updated_at: new Date(PAST),
   ...overrides,
 });
 
@@ -1520,7 +1521,7 @@ describe('SyncUpsertService', () => {
     const { _client_created_at: omitted, ...legacyPayload } = gradeRaw();
     expect(omitted).toBe(CLIENT_CREATED_AT);
 
-    const replay = await service.upsert(
+    const replay = service.upsert(
       'grades',
       {
         ...legacyPayload,
@@ -1535,18 +1536,17 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(replay).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
       remarks: 'LEGACY-TOMBSTONE-MUST-STAY-DELETED',
       deleted_at: deletedAt,
       updated_at: deletedAt,
-    });
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
     });
   });
 
@@ -1562,7 +1562,7 @@ describe('SyncUpsertService', () => {
     });
     tx.grades.findFirst.mockResolvedValue(stored);
 
-    const res = await service.upsert(
+    const res = service.upsert(
       'grades',
       {
         ...gradeRaw(),
@@ -1576,6 +1576,11 @@ describe('SyncUpsertService', () => {
       TEACHER,
     );
 
+    await expect(res).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_updated_at: deletedAt.toISOString() },
+    });
+
     expect(stored).toMatchObject({
       marks_obtained: 76,
       letter_grade: 'B',
@@ -1586,12 +1591,6 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
-    expect(res).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: deletedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('refuses a withdrawn grade with 409 and issues no revival token, even with overwrite intent', async () => {

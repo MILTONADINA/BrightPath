@@ -119,7 +119,7 @@
         "effect": "Send no base when none was loaded, or for new security rounds. New records and identical replays are unaffected."
       }
     ],
-    "portal": "No sync write client found: apps/portal/src has no match for sync/intents or sync/record.",
+    "portal": "apps/portal/src/lib/api/offline.ts:154, :165 and :172 (insertRecord, updateRecord, deleteRecord) call /sync/record; only apps/portal/src/tests/lib/api/offline.test.ts calls those functions, so no portal flow is affected. Nothing in apps/portal/src calls sync/intents.",
     "edge_functions": "No sync write client found in supabase/functions."
   },
   "lane": [

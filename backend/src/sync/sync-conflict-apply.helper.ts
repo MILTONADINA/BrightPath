@@ -3,7 +3,6 @@ import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { StoredConflict } from './sync-conflict-store.helper';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncHelperService } from './sync-helper.service';
-import { readRecordUpdatedAt } from './sync-operation-base.helper';
 import { SyncOperationDescriptor } from './sync-operation-catalogue';
 import { SyncUpsertService } from './sync-upsert.service';
 
@@ -64,24 +63,16 @@ export async function applyAuthoredVersion(
       'A conflict resolution can never publish a grade',
     );
   }
-  // The resolver explicitly chose the authored content, so it is applied on the
-  // CURRENT server version: the stale-base rule is satisfied, while both
-  // retained versions stay in the conflict and resolution rows.
-  // FR-032: a write met by natural key sent an id that names no record; the
-  // current version is then that of the record the conflict names. The runner
-  // finds that record by the same key and re-authorizes it.
-  const metId = (conflict.server_version as { id?: unknown } | null)?.id;
-  const current =
-    (await readRecordUpdatedAt(tx, table, conflict.record_id, tenantId)) ??
-    (typeof metId === 'string'
-      ? await readRecordUpdatedAt(tx, table, metId, tenantId)
-      : null);
+  // The resolver chose the authored content over the server version the
+  // conflict retained, so that version is the base (FR-032, PROVISIONAL). A
+  // record changed since is a conflict again, never overwritten; the domain
+  // write finds it by id or natural key.
   await deps.upsertService.upsert(
     table,
     {
       ...payload,
       id: conflict.record_id,
-      _base_updated_at: current?.toISOString(),
+      _base_updated_at: conflict.server_updated_at?.toISOString(),
     },
     userId,
     tenantId,

@@ -14,6 +14,7 @@ import {
   assertNoConflict,
   assertOwnedInTenant,
   assertGradeRefsOwned,
+  isStoredVersion,
   throwSyncConflict,
 } from './sync-upsert.helpers';
 import { SyncGradeAuthority } from './sync-grade-authority.helper';
@@ -374,7 +375,8 @@ export async function upsertAttendance(
  * to `create`, hitting P2002 (→ 500 → the offline op self-evicts and the mark
  * is lost). Finding the tombstone lets an explicit `create` intent revive the
  * occupied slot without colliding on the unique index. With no intent, both
- * same-ID and natural-key tombstone hits remain strict replay no-ops.
+ * same-ID and natural-key tombstone hits are strict replays: identical content
+ * changes nothing and different content is refused (FR-032).
  */
 async function findStoredGrade(
   db: JoinableDbClient,
@@ -540,7 +542,6 @@ export async function upsertGrade(
           // even a non-stale replay cannot resurrect without positive intent.
           assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
           if (
-            existing.deleted_at == null &&
             !gradeReplayEffectMatches(existing, dto, lockedMax ?? dto.max_marks)
           ) {
             // FR-032: no base and a different effect; answer the server version.
@@ -561,11 +562,14 @@ export async function upsertGrade(
             `Grade ${existing.id} is verified and cannot be modified`,
             { gradeId: existing.id },
           );
-        // FR-032: a stored grade changes only against its base version, or the
+        // FR-032: a stored grade changes only against its stored version, or the
         // capability that names a tombstone's exact version. An overwrite
         // intent is not a base. The answer carries the stored record; the
         // caller was authorized for it above.
-        if (!dto._base_updated_at && !revivalAuthorized) {
+        if (
+          !revivalAuthorized &&
+          !isStoredVersion(existing.updated_at, dto._base_updated_at)
+        ) {
           throwSyncConflict(existing);
         }
         let u: { updated_at: Date };

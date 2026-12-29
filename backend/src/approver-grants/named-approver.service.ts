@@ -94,10 +94,10 @@ export class NamedApproverService implements NamedApproverPort {
       return 'APPROVER_NOT_NAMED';
     const held = { tenantId, organizationId: schoolId, family, at };
     const rows = await nominations(client, held);
-    if (rows.some((row) => row.principal_id === ids.personId))
-      // A nomination outlives a departure or a forbidden duty given later;
-      // approval does not (FR-022, FR-037).
-      return (await schoolMember(client, tenantId, schoolId, ids.personId)) &&
+    const person = ids.personId;
+    if (rows.some((row) => row.principal_id === person))
+      // A nomination outlives a departure or a later duty (FR-022, FR-037).
+      return (await schoolMember(client, tenantId, schoolId, person, held)) &&
         !(await holdsForbiddenDuty(client, {
           ...held,
           personId: ids.personId,
@@ -110,6 +110,7 @@ export class NamedApproverService implements NamedApproverPort {
       tenantId,
       schoolId,
       rows.map((row) => row.principal_id),
+      held,
     ))
       ? 'APPROVER_NOT_NAMED'
       : 'APPROVER_NOT_NAMED_YET';

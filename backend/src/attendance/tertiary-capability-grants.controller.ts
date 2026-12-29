@@ -19,7 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
@@ -37,6 +37,7 @@ import {
 } from './tertiary-attendance-decisions.helper';
 import { TertiaryGrantLifecycleService } from './tertiary-grant-lifecycle.service';
 import { TertiaryLifecycleRuntimeGuard } from './tertiary-lifecycle-runtime.guard';
+import { TertiaryNamedRouteGuard } from './tertiary-named-route.guard';
 
 /**
  * SL-GRANT routes. Reaching one grants nothing: the service requires a person
@@ -48,7 +49,11 @@ import { TertiaryLifecycleRuntimeGuard } from './tertiary-lifecycle-runtime.guar
   description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted in this release',
 })
 @Controller('tertiary/attendance/capability-grants')
-@UseGuards(TertiaryLifecycleRuntimeGuard, SupabaseGuard, RolesGuard)
+@UseGuards(
+  TertiaryLifecycleRuntimeGuard,
+  SupabaseGuard,
+  TertiaryNamedRouteGuard,
+)
 @Roles(...TERTIARY_ATTENDANCE_ROUTE_ROLES)
 export class TertiaryCapabilityGrantsController {
   constructor(

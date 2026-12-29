@@ -20,6 +20,7 @@ import {
   nominations,
   schoolGrant,
   schoolMember,
+  type MembershipCheck,
   tenantDuties,
   type SchoolGrant,
 } from './approver-grants-read.helper';
@@ -175,6 +176,7 @@ export async function assertNominee(
   actor: PrincipalActor,
   organizationId: string,
   personId: string,
+  check: MembershipCheck,
 ) {
   await assertGranteeInTenant(tx, actor.tenantId, personId);
   if (personId === actor.principalId) {
@@ -185,7 +187,8 @@ export async function assertNominee(
     new Logger('ApproverGrants').warn('nomination denied: person unavailable');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_UNAVAILABLE' });
   }
-  if (!(await schoolMember(tx, actor.tenantId, organizationId, personId))) {
+  const tenant = actor.tenantId;
+  if (!(await schoolMember(tx, tenant, organizationId, personId, check))) {
     new Logger('ApproverGrants').warn('nomination denied: membership required');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_NOT_IN_SCHOOL' });
   }

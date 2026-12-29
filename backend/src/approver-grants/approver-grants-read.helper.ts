@@ -6,6 +6,8 @@ import {
   canonicalTenantId,
 } from '../auth/canonical-ids.helper';
 import type { GrantRecord } from '../auth/principal-grant.store';
+import { SCHOOL_ROLES } from '../auth/role-grants/first-school-role.catalogue';
+import { liveSchoolGrantRows } from '../auth/role-grants/school-capability-grants.helper';
 import { approverOperation } from './approver-families';
 import { allPresent, requirePresent } from './approver-grants-ids.helper';
 
@@ -13,6 +15,7 @@ export type ApproverClient = Pick<
   Prisma.TransactionClient,
   | 'access_grants'
   | 'access_grant_revocations'
+  | 'platform_grant_revocations'
   | 'profiles'
   | 'organizations'
   | 'user_roles'
@@ -168,6 +171,40 @@ export async function tenantDuties(
   return rows.map(tenantGrant);
 }
 
+/** FR-022 (PROVISIONAL, b1229): the families a grant-only member can be named
+ * for. Every other family still needs the role row.
+ */
+const GRANT_MEMBER_FAMILIES: readonly string[] = [
+  'tertiary_attendance_capability_grant',
+  'tertiary_attendance_rule',
+];
+
+/** The family checked and the database time the check is made at (FR-026). */
+export interface MembershipCheck {
+  family: string;
+  at: Date;
+}
+
+/** A current SCHOOL role grant at exactly this school. A nomination carries no
+ * role, so it never counts.
+ */
+async function grantMember(
+  client: ApproverClient,
+  tenantId: string,
+  organizationId: string,
+  personId: string,
+  { family, at }: MembershipCheck,
+) {
+  if (!GRANT_MEMBER_FAMILIES.includes(family)) return false;
+  const read = await liveSchoolGrantRows(client, {
+    tenantId,
+    principalId: personId,
+    roles: SCHOOL_ROLES,
+    now: at,
+  });
+  return read.rows.some((row) => row.organizationId === organizationId);
+}
+
 /** Exact-school membership, not merely a profile in the same tenant. The row's
  * role label is never read: membership is not approval authority.
  */
@@ -176,17 +213,20 @@ export async function schoolMember(
   tenantId: string,
   organizationId: string,
   personId: string,
+  check: MembershipCheck,
 ) {
   if (!allPresent(tenantId, organizationId, personId)) return false;
+  const row = await client.user_roles.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      user_id: personId,
+    },
+    select: { id: true },
+  });
   return (
-    (await client.user_roles.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        user_id: personId,
-      },
-      select: { id: true },
-    })) !== null
+    row !== null ||
+    (await grantMember(client, tenantId, organizationId, personId, check))
   );
 }
 
@@ -198,6 +238,7 @@ export async function anyUsableNominee(
   tenantId: string,
   organizationId: string,
   personIds: string[],
+  check: MembershipCheck,
 ) {
   if (personIds.length === 0) return false;
   const active = await client.profiles.findMany({
@@ -211,16 +252,19 @@ export async function anyUsableNominee(
     take: 200,
   });
   if (active.length === 0) return false;
-  return (
-    (await client.user_roles.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        user_id: { in: active.map((person) => person.id) },
-      },
-      select: { id: true },
-    })) !== null
-  );
+  const row = await client.user_roles.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      user_id: { in: active.map((person) => person.id) },
+    },
+    select: { id: true },
+  });
+  if (row !== null) return true;
+  for (const { id } of active)
+    if (await grantMember(client, tenantId, organizationId, id, check))
+      return true;
+  return false;
 }
 
 export async function activePerson(

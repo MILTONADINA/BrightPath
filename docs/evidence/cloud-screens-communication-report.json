@@ -79,5 +79,64 @@
     "FR-022 and FR-024: no route, no screen, no test.",
     "No test was run and no type check: no TypeScript changed.",
     "THE BAR (c) is unmet for every communication screen: they ask communication.* ids, not BP-* ids from GET /me/capabilities, and no signed release profile makes that endpoint emit anything."
-  ]
+  ],
+  "repair_1229": {
+    "date": "2026-12-29",
+    "verdict": "PARTIAL",
+    "repairs_head": "dfb85c405a, verdict FIX (docs/evidence/cloud-verify-auto-screens-communication-report.json)",
+    "base": "origin/dev 484bfc1aa3, plain merge 8adbde4358, no conflict",
+    "summary": "None of the three MEDIUM findings can be repaired on this branch: each needs an owner answer, or a binding that another piece already owns and that is not on dev. No product code, no test, no route and no admission changed.",
+    "findings": [
+      {
+        "id": "J064, medium",
+        "status": "NOT REPAIRED",
+        "six_points_held": [],
+        "why": "POST /api/v1/notifications/bulk asks communication.broadcast.send, which the capability catalogue does not list, and @Roles(ADMIN, PRINCIPAL) (backend/src/notifications/notification-broadcast.controller.ts:55). Admitting anyone is a new holder.",
+        "question": "QUESTION: should anyone hold communication.broadcast.send, which spec sentence names them, and may the role-label check on this route be replaced by that grant?"
+      },
+      {
+        "id": "FR-024, medium",
+        "status": "NOT REPAIRED here; waits on another piece",
+        "six_points_held": [],
+        "why": "feature/cloud-b1229-join-comm-dept (57d95b3a15) binds COMM_CAPABILITY_GRANTS to StoredCommCapabilityGrants (backend/src/communication/outbox/comm-stored-grants.ts). It is not on origin/dev 484bfc1aa3. A second copy was not written and that branch was not merged.",
+        "still_open_after_that_piece": [
+          "Checks that pass organizationId: null stay refused by that source: backend/src/communication/moderation/comm-moderation.service.ts:190, moderation/comm-moderation-decision.helper.ts:42, moderation/comm-moderation-case-list.helper.ts:57, message-report.service.ts:50, user-block.service.ts:69 and :147, comm-preference.service.ts:66. So the catalogued communication.moderation.* ids open nothing until each moderation check passes the school of its own case or message (column not checked).",
+          "Portal: apps/portal/src/lib/api/comm-safety.ts:121 fetchCommCapabilities still returns an empty set; GET /api/v1/communication/capabilities is not in backend/openapi.json. The held brief lead-build-bind-comm-capability-portal.md owns this."
+        ],
+        "question": "QUESTION: who binds the own-right ids communication.block, communication.report and communication.preference.set? Default: not bound, refused."
+      },
+      {
+        "id": "FR-022, medium",
+        "status": "NOT REPAIRED",
+        "six_points_held": [],
+        "why": "A cross-channel rule with no requirement id (decision of 2026-11-27) and no route of its own. No id is invented.",
+        "question": "QUESTION: does FR-022 get a requirement id, or is it not creditable? Default: no id."
+      },
+      {
+        "id": "unpublished portal path, low",
+        "status": "not in this repair (HIGH and MEDIUM only)",
+        "why": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:181 still posts to a path backend/openapi.json does not publish."
+      }
+    ],
+    "corrections_to_the_report_above": [
+      "Current dev has the issue route /api/v1/access/schools/{organizationId}/capabilities (backend/openapi.json) and lists communication.dispatch, message.send, moderation.* and emergency.* (backend/src/auth/role-grants/school-capability.catalogue.ts:141 onward). The statements that neither exists are out of date."
+    ],
+    "waits_on": [
+      "feature/cloud-b1229-join-comm-dept reaching dev",
+      "owner answers to the QUESTION lines"
+    ],
+    "spec_rows": [
+      "features/feature-09-communication-moderation.md: PROVISIONAL default, a check that names no school stays refused"
+    ],
+    "spec_map": [],
+    "changed_assertions": [],
+    "not_done": [
+      "J064, FR-022, FR-024: not built.",
+      "No test run and no type check: no code changed by this repair."
+    ],
+    "checks": [
+      "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
+      "python3 scripts/code-quality-subgates.py god-files: PASS: 8326 source files scanned with four per-tree floors"
+    ]
+  }
 }

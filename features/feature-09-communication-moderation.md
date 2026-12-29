@@ -525,6 +525,8 @@ PROVISIONAL defaults from a cloud build, for the supervisor or owner to confirm 
   the provisional grant table gives them no grant, and the shared school-capability reader (feature 30 FR-072)
   answers only grantable ids, so neither serves them. They stay refused until a binding for them is decided.
 - **FR-022 and FR-024** keep no requirement id (decision of 2026-11-27), so no test title can credit either row.
+- **A check that names no school** (2026-12-29): the school-capability reader answers for one school, so a
+  moderation, report, block or preference check that names no school stays refused, whatever grant is stored.
 
 ## Testing Strategy & Quality Gates
 

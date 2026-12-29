@@ -1,0 +1,93 @@
+{
+ "verdict": "PARTIAL",
+ "base": "origin/dev 9139bb620b",
+ "before_after": {
+  "a": {
+   "command": "node scripts/check-domain-persistence-contract.mjs",
+   "before": [
+    "domain persistence contract: 569 findings (FR-001=21, FR-006=5, FR-008=311, FR-014=232); 554 recorded debt",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_accepted_quotes.quote - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_price_drafts.payload - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_price_list_versions.payload - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_price_list_versions.tax - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_region_map_versions.payload - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_region_map_versions.tax - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_school_offers.request - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_trial_term_versions.payload - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-008 UNREGISTERED_JSON_EXTENSION platform_trial_term_versions.tax - no versioned extension registration (validator, index plan, migration cases)",
+    "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_price_approvals - no tenant_id and no closed catalogue class declared in a migration header",
+    "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_price_drafts - no tenant_id and no closed catalogue class declared in a migration header",
+    "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_price_list_versions - no tenant_id and no closed catalogue class declared in a migration header",
+    "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_pricing_publications - no tenant_id and no closed catalogue class declared in a migration header",
+    "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_region_map_versions - no tenant_id and no closed catalogue class declared in a migration header",
+    "NEW   FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions - no tenant_id and no closed catalogue class declared in a migration header"
+   ],
+   "after": null
+  },
+  "b": {
+   "command": "node scripts/check-migration-rls.mjs",
+   "before": [
+    "FAIL: migration RLS lint",
+    "  20261223231700_platform_pricing.sql: dynamic or non-literal EXECUTE inside a function or procedure body cannot be replayed; use literal DDL",
+    "  new violation platform_price_approvals: unclassified-no-tenant-id",
+    "  new violation platform_price_drafts: unclassified-no-tenant-id",
+    "  new violation platform_price_list_versions: unclassified-no-tenant-id",
+    "  new violation platform_pricing_publications: unclassified-no-tenant-id",
+    "  new violation platform_region_map_versions: unclassified-no-tenant-id",
+    "  new violation platform_trial_term_versions: unclassified-no-tenant-id"
+   ],
+   "after": null
+  },
+  "c": {
+   "command": "node scripts/check-restore-note-dependencies.mjs",
+   "before": [
+    "20261110124549_60_conduct_outcome_obligations.sql: revert first (none)",
+    "20261110124550_16_employment_case_roles_completion_remedies.sql: revert first (none)",
+    "20261110124551_09_comm_moderation_enforcement_evidence_expiry.sql: revert first 20261209100100_comm_dispatch_messages",
+    "20261110124552_02_admission_decision_score_and_notice_delivery.sql: revert first (none)",
+    "20261110124554_21_identity_round2_backfill_contact_changes.sql: revert first (none)",
+    "20261110124555_02_tertiary_registration_accommodations.sql: revert first (none)",
+    "20261110124556_60_conduct_measure_reviews.sql: revert first (none)",
+    "20261110124557_75_provider_operation_reservations.sql: revert first (none)",
+    "20261110124601_21_identity_principal_status_context_records.sql: revert first 20261126235000_scoped_access_path_indexes",
+    "20261110124602_59_accounting_policy_versions.sql: revert first (none)",
+    "20261110124603_03_admission_evidence_items.sql: revert first (none)",
+    "20261110124604_05_mfa_session_elevation.sql: revert first 20261118160000_op_rls_close_classification, 20261119210000_bff_mfa_session_binding",
+    "20261119210000_bff_mfa_session_binding.sql: revert first (none)",
+    "20261120120000_library_fine_obligation_corrections.sql: revert first 20261126235000_scoped_access_path_indexes",
+    "  R1 20261110124452_36_tenancy_lifecycle.sql: revert first 20261223232000_platform_school_offers (it depends on commercial_offers)",
+    "  R1 20261110124452_36_tenancy_lifecycle.sql: revert first 20261223232200_platform_school_offer_repairs (it depends on commercial_offers)",
+    "  R1 20261110124452_36_tenancy_lifecycle.sql: revert first 20261223232400_platform_school_offer_school_scope (it depends on commercial_offers)",
+    "FAIL: restore-note dependencies - 292 notes, 3 problems"
+   ],
+   "after": null
+  },
+  "d": {
+   "command": "node scripts/check-release-catalogue.mjs",
+   "before": [
+    "release-catalogue: UNMAPPED_ROUTE GET /api/v1/platform/pricing/versions",
+    "release-catalogue: UNMAPPED_ROUTE GET /api/v1/platform/pricing/versions/in-force",
+    "release-catalogue: UNMAPPED_ROUTE POST /api/v1/platform/pricing/school-offers/:offerId/approve",
+    "release-catalogue: UNMAPPED_ROUTE POST /api/v1/platform/pricing/schools/:schoolId/offers",
+    "release-catalogue: UNMAPPED_ROUTE POST /api/v1/platform/pricing/versions",
+    "release-catalogue: UNMAPPED_ROUTE POST /api/v1/platform/pricing/versions/:draftId/approve",
+    "release-catalogue: entries=189 failures=6 catalogue_unmapped_binding_total=3072 unmapped_new=6 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+   ],
+   "after": null
+  },
+  "e": {
+   "command": "node scripts/check-wire-contract-roundtrip.mjs",
+   "before": [
+    "FAIL: inventoryFloor 485 is below the measured 486: a floor may only rise (run --update)",
+    "FAIL: new unmapped field not in baseline: platform_school_offers.amount_minor"
+   ],
+   "after": null
+  }
+ },
+ "migrations": [],
+ "questions": [],
+ "commits": [],
+ "not_done": [
+  "in progress"
+ ]
+}

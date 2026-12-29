@@ -8,6 +8,7 @@ import {
   assertFamilyRouteAdmitted,
   resolveRouteFamily,
 } from './family-route-admission.helper';
+import { isReleaseRestrictedRuntime } from './guards/release-admission.guard';
 
 /**
  * Feature 61 FR-003 / US-61.1: family admission in front of every route of a
@@ -30,7 +31,12 @@ export class FamilyRouteAdmissionMiddleware implements NestMiddleware {
   use(req: Request, _res: Response, next: NextFunction): void {
     const familyId = resolveRouteFamily(req.originalUrl ?? req.url);
     try {
-      assertFamilyRouteAdmitted(familyId, this.profile);
+      assertFamilyRouteAdmitted(
+        familyId,
+        this.profile,
+        undefined,
+        isReleaseRestrictedRuntime(process.env),
+      );
     } catch (error) {
       this.logger.warn(
         JSON.stringify({

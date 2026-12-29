@@ -1,6 +1,5 @@
-import { Prisma } from '@prisma/client';
-import { formatMinorUnits } from './payroll-money';
-import { admitInstructions } from './payroll-period';
+import type { Prisma } from '@prisma/client';
+import { admitInstructions, owedNetLines } from './payroll-period';
 import {
   appendPaymentFact,
   type PaymentFact,
@@ -29,15 +28,7 @@ export function newInstructionLedgers(
   elsewhere: ReadonlyMap<string, Prisma.Decimal> = new Map(),
 ): PaymentLedger[] {
   const known = new Set(run.ledgers.map((l) => l.instruction.id));
-  return (run.calculation?.lines ?? [])
-    .filter((l) => l.kind === 'NET')
-    .flatMap((l) => {
-      const prior = elsewhere.get(l.employeeId);
-      if (!prior) return [l];
-      const owed = new Prisma.Decimal(l.amount).minus(prior);
-      if (owed.lessThanOrEqualTo(0)) return [];
-      return [{ ...l, amount: formatMinorUnits(owed, l.currency) }];
-    })
+  return owedNetLines(run, elsewhere)
     .map((l) => ({
       instruction: {
         id: `${run.id}:${l.employeeId}`,

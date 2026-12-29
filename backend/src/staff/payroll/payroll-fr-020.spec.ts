@@ -7,6 +7,7 @@ import {
   PayrollFixture,
   PREPARER,
   INITIATE_BODY,
+  returnStatement,
 } from './payroll-test-fixture';
 
 const KEY = 'sandbox-test-key';
@@ -68,7 +69,7 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
       evidenceRef: 'bank-return-1',
       environment: 'SANDBOX',
       signature: sandboxEvidenceSignature(KEY, {
-        batchId: `return:ret-1:${emp1}`,
+        batchId: returnStatement(f.db, 'ret-1', emp1),
         evidenceRef: 'bank-return-1',
         environment: 'SANDBOX',
       }),
@@ -79,19 +80,22 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
       instructionId: emp1,
     });
 
-    // A replayed return still reports the same recovery; nothing new is created.
-    const replay = await f.returns.recordReturn(f.req(APPROVER), runId, {
-      returnId: 'ret-1',
-      instructionId: emp1,
-      evidenceRef: 'bank-return-1',
-      environment: 'SANDBOX',
-      signature: sandboxEvidenceSignature(KEY, {
-        batchId: `return:ret-1:${emp1}`,
+    // A replayed return is refused; nothing new is created.
+    await expect(
+      f.returns.recordReturn(f.req(APPROVER), runId, {
+        returnId: 'ret-1',
+        instructionId: emp1,
         evidenceRef: 'bank-return-1',
         environment: 'SANDBOX',
+        signature: sandboxEvidenceSignature(KEY, {
+          batchId: returnStatement(f.db, 'ret-1', emp1),
+          evidenceRef: 'bank-return-1',
+          environment: 'SANDBOX',
+        }),
       }),
+    ).rejects.toMatchObject({
+      response: { code: 'payroll.return_already_applied' },
     });
-    expect(replay.recovery).toEqual(returned.recovery);
 
     // No blind re-instruction: the returned employee's instruction is not reissued.
     expect(

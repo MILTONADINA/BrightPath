@@ -104,15 +104,15 @@ export class PayrollExportService {
       ? run.exports.find((e) => e.intentId === intentId)
       : undefined;
     if (prior) return metadataOf(prior);
+    // Refused before anything is stored; a stale approval answers first.
+    if (!hasCurrentApproval(run)) throw refuse(409, PAYROLL_APPROVAL_STALE);
     const outcome = this.adapter.render({
       run: { ...ref, currency: run.currency },
       approvals: run.approvals,
-      netLines: run.calculation.lines,
+      netLines: await admitBankFile(this.store, run),
       members: run.members.map((m) => m.employeeId),
     });
     if (!outcome.ok) throw refuse(409, outcome.code);
-    // Refused before anything is stored; a stale approval answers first.
-    await admitBankFile(this.store, run);
     const record: StoredBankExport = {
       exportId: randomUUID(),
       runId: run.id,

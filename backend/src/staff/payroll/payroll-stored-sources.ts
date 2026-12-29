@@ -7,6 +7,7 @@ import {
 } from './payroll-complete-read.helper';
 import { payrollDigest } from './payroll-digest';
 import { payrollStoreIntegrity } from './payroll-errors';
+import { requirePayFrequency } from './payroll-period';
 import {
   PAYROLL_RULE_SET_UNAVAILABLE,
   type PayrollRuleSet,
@@ -77,6 +78,7 @@ export class PayrollStoredSources {
         manualRecovery: resolved.manualRecovery,
       });
     }
+    requirePayFrequency(resolved.ruleSet);
     return resolved.ruleSet;
   }
 

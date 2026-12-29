@@ -8,6 +8,7 @@ import {
   PREPARER,
   RECOVERY,
   ORG,
+  returnStatement,
 } from './payroll-test-fixture';
 import { refusalOf } from './payroll-rows.spec-helper';
 
@@ -67,7 +68,7 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
     evidenceRef: `bank-return-${returnId}`,
     environment: 'SANDBOX' as const,
     signature: sandboxEvidenceSignature(SIGNER, {
-      batchId: `return:${returnId}:${instructionId}`,
+      batchId: returnStatement(f.db, returnId, instructionId),
       evidenceRef: `bank-return-${returnId}`,
       environment: 'SANDBOX',
     }),
@@ -198,12 +199,11 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
       'ACCEPTED',
     );
 
-    const replay = await f.returns.recordReturn(
-      f.req(APPROVER),
-      runId,
-      ret('r19', emp1),
-    );
-    expect(replay).toEqual({ ...first, replay: true });
+    expect(
+      await refusalOf(() =>
+        f.returns.recordReturn(f.req(APPROVER), runId, ret('r19', emp1)),
+      ),
+    ).toMatchObject({ status: 409 });
     expect(f.db.__tables.payroll_returns).toHaveLength(1);
     expect(f.db.__tables.payroll_instruction_facts).toHaveLength(
       factsBefore + 1,

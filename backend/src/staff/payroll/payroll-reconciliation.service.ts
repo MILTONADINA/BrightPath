@@ -6,6 +6,7 @@ import {
   PaymentFactKind,
 } from './payroll-payment';
 import { PayrollProfileService } from './payroll-profile';
+import { refuseSecondReturn, requireWholeReturn } from './payroll-return';
 import { PayrollProviderEvidenceRepository } from './payroll-provider-evidence.repository';
 import {
   findVisibleRun,
@@ -83,6 +84,10 @@ export class PayrollReconciliationService {
         prior.evidence?.evidenceRef !== row.evidence.evidenceRef)
     ) {
       throw refuse(409, PAYROLL_IDEMPOTENCY_KEY_REUSED);
+    }
+    if (!prior && kind === 'RETURN') {
+      refuseSecondReturn(ledger);
+      requireWholeReturn(ledger.instruction, row);
     }
     const outcome = appendPaymentFact(
       ledger,

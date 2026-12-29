@@ -10,6 +10,7 @@ import { PayrollProfileService } from './payroll-profile';
 import { verifySandboxEvidence } from './payroll-evidence';
 import { PayrollInitiationAdapter } from './payroll-initiation.adapter';
 import { initiateRun } from './payroll-initiation-run.helper';
+import { refuseAppliedReturn, returnReference } from './payroll-return';
 import {
   findVisibleRun,
   hasCurrentApproval,
@@ -100,7 +101,8 @@ export class PayrollPaymentService {
   /**
    * FR-019 / FR-020: an authenticated return is a new fact on the instruction's
    * own ledger. Earlier initiation and acceptance history stays; the amount and
-   * payee are the instruction's, never another payee's. A replay is a no-op.
+   * payee are the instruction's, never another payee's. It applies once
+   * (D29-RETURN-BOUND).
    */
   async recordReturn(
     actor: PayrollActor,
@@ -117,6 +119,7 @@ export class PayrollPaymentService {
       (l) => l.instruction.id === dto.instructionId,
     );
     if (!known) throw refuse(422, 'payroll.instruction_unknown');
+    await refuseAppliedReturn(this.store, run, known, dto.returnId);
     // A return always carries the instruction's own amount and currency.
     const { ledger, replay } = await recordEvidencedFact(
       this.store,
@@ -128,8 +131,8 @@ export class PayrollPaymentService {
         kind: 'RETURN',
         amount: known.instruction.amount,
         currency: known.instruction.currency,
-        // The signed statement names the instruction it returns (D29-RETURN-BOUND).
-        statementBatchId: `return:${dto.returnId}:${dto.instructionId}`,
+        // The signed reference names this instruction, employee and amount.
+        statementBatchId: returnReference(dto.returnId, known.instruction),
         evidenceRef: dto.evidenceRef,
         environment: dto.environment,
         signature: dto.signature,

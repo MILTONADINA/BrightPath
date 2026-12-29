@@ -38,6 +38,8 @@ export interface PayrollRuleSet {
   effectiveFrom: string;
   effectiveTo: string | null;
   provenanceRef: string | null;
+  /** The pay period the stored amounts belong to (D29-PERIOD-ONCE-004). */
+  payFrequency?: 'MONTHLY';
   rounding: PayrollRoundingPolicy | null;
   coveredKinds: PayrollRuleKind[];
   rules: PayrollRule[];
@@ -49,6 +51,7 @@ export type PayrollRuleGapReason =
   | 'NOT_YET_EFFECTIVE'
   | 'PROVENANCE_MISSING'
   | 'ROUNDING_MISSING'
+  | 'FREQUENCY_UNSUPPORTED'
   | 'KIND_UNDECLARED';
 
 export interface PayrollRuleGap {

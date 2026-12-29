@@ -95,6 +95,20 @@ export class PayrollRunRepository {
     return readOverlappingRuns(this.prisma, run);
   }
 
+  /** Whether any instruction of the school already took this return id. */
+  async hasReturn(run: StoredPayrollRun, returnId: string): Promise<boolean> {
+    const fact = await this.prisma.payroll_instruction_facts.findFirst({
+      where: {
+        tenant_id: run.tenantId,
+        organization_id: run.organizationId,
+        fact_id: returnId,
+        kind: 'RETURN',
+      },
+      select: { fact_id: true },
+    });
+    return fact !== null;
+  }
+
   /** Append each run's new facts; all runs commit together or not at all. */
   async save(
     runs: StoredPayrollRun[],

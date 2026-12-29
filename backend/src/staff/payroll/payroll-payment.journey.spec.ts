@@ -13,6 +13,7 @@ import {
   PayrollFixture,
   PREPARER,
   ORG,
+  returnStatement,
 } from './payroll-test-fixture';
 
 const KEY = 'sandbox-test-key';
@@ -43,7 +44,11 @@ function acceptance() {
   };
 }
 
-function signedReturn(returnId: string, instructionId: string) {
+function signedReturn(
+  f: PayrollFixture,
+  returnId: string,
+  instructionId: string,
+) {
   const evidenceRef = `bank-return-${returnId}`;
   return {
     returnId,
@@ -51,7 +56,7 @@ function signedReturn(returnId: string, instructionId: string) {
     evidenceRef,
     environment: 'SANDBOX' as const,
     signature: sandboxEvidenceSignature(KEY, {
-      batchId: `return:${returnId}:${instructionId}`,
+      batchId: returnStatement(f.db, returnId, instructionId),
       evidenceRef,
       environment: 'SANDBOX',
     }),
@@ -174,16 +179,19 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
     const returned = await f.returns.recordReturn(
       f.req(APPROVER),
       runId,
-      signedReturn('ret-journey-1', emp1),
+      signedReturn(f, 'ret-journey-1', emp1),
     );
     expect(returned.state).toBe('RETURNED');
     const factsAfterReturn = f.db.__tables.payroll_instruction_facts.length;
-    const returnReplay = await f.returns.recordReturn(
-      f.req(APPROVER),
-      runId,
-      signedReturn('ret-journey-1', emp1),
-    );
-    expect(returnReplay.replay).toBe(true);
+    await expect(
+      f.returns.recordReturn(
+        f.req(APPROVER),
+        runId,
+        signedReturn(f, 'ret-journey-1', emp1),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'payroll.return_already_applied' },
+    });
     expect(f.db.__tables.payroll_instruction_facts).toHaveLength(
       factsAfterReturn,
     );

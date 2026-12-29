@@ -68,7 +68,7 @@ export class PayrollReturnDto {
 
   @ApiProperty({
     description:
-      'HMAC-SHA256 over return:<returnId>:<instructionId>|evidenceRef|environment',
+      'HMAC-SHA256 over return:<returnId>:<instructionId>:<employeeId>:<amount>:<currency>|evidenceRef|environment',
   })
   @IsString()
   @MaxLength(128)

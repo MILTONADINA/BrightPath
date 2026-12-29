@@ -10,6 +10,7 @@ import {
 } from './payroll-money';
 import { PayrollRule, PayrollRuleSet } from './payroll-policy';
 import { verifyLinesWithOracle } from './payroll-oracle-check';
+import { type PayrollSharePeriod, shareOfPeriod } from './payroll-period-share';
 
 /**
  * Exact pay calculation (FR-010, FR-012). Pure: it reads frozen inputs and an
@@ -44,6 +45,8 @@ export interface PayrollCalculationInput {
   cohortVersion?: number;
   ruleSet: PayrollRuleSet;
   members: PayrollMemberInput[];
+  /** The run's period; absent means one whole pay period (D29-PERIOD-ONCE-004). */
+  period?: PayrollSharePeriod;
 }
 
 /** The rule, effective-date and rounding policy the result was computed under (FR-010). */
@@ -125,6 +128,24 @@ export function calculatePayroll(
       })),
     };
   }
+  // The rules give one whole pay period; a run is owed its share of it.
+  const owed = input.period
+    ? shareOfPeriod(sorted, input.period, minor)
+    : sorted;
+  const negative = owed.filter(
+    (l) => l.kind === 'NET' && l.amount.startsWith('-'),
+  );
+  if (negative.length > 0) {
+    return {
+      ok: false,
+      code: PAYROLL_INPUT_INVALID,
+      issues: negative.map((l) => ({
+        code: PAYROLL_INPUT_INVALID,
+        path: `${l.employeeId}.net`,
+        reason: 'NEGATIVE_PROHIBITED' as const,
+      })),
+    };
+  }
   const result = {
     cohortDigest: input.cohortDigest,
     cohortVersion: input.cohortVersion ?? null,
@@ -137,7 +158,7 @@ export function calculatePayroll(
       effectiveFrom: ruleSet.effectiveFrom,
       effectiveTo: ruleSet.effectiveTo,
     },
-    lines: sorted,
+    lines: owed,
   };
   // FR-010: the digest addresses every bound field, including the policy.
   return {

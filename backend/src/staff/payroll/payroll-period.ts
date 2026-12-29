@@ -1,17 +1,24 @@
 /**
  * D29-PERIOD-ONCE: a period is paid once per tenant and employer school. A
  * later run version supersedes the earlier ones, two unequal periods never
- * overlap, a period is one calendar month and it has one payment channel. Every
- * read names the tenant and the school.
+ * overlap, a run pays its share of the pay period and a period has one payment
+ * channel. Every read names the tenant and the school.
  */
 import { Prisma } from '@prisma/client';
-import { derivePaymentState } from './payroll-payment';
+import { derivePaymentState, type PaymentLedger } from './payroll-payment';
+import { formatMinorUnits } from './payroll-money';
 import {
   payrollCursorArgs,
   payrollIdCursor,
   readAllPayrollRows,
 } from './payroll-complete-read.helper';
 import { dateOnly, type PayrollDb } from './payroll-run-hydrate.helper';
+import { PAYROLL_PAY_FREQUENCY } from './payroll-period-share';
+import type { PayrollLine } from './payroll-calculation';
+import {
+  PAYROLL_RULE_SET_UNAVAILABLE,
+  type PayrollRuleSet,
+} from './payroll-policy';
 import {
   type PayrollSandboxStore,
   refuse,
@@ -23,22 +30,38 @@ export const PAYROLL_PERIOD_CURRENCY_CONFLICT =
   'payroll.run_period_currency_conflict';
 export const PAYROLL_PERIOD_ALREADY_INSTRUCTED =
   'payroll.period_already_instructed';
-export const PAYROLL_RUN_PERIOD_NOT_A_MONTH = 'payroll.run_period_not_a_month';
+export const PAYROLL_RUN_PERIOD_INVALID = 'payroll.run_period_invalid';
 export const PAYROLL_PERIOD_BANK_FILE_EXISTS =
   'payroll.period_bank_file_exists';
 
 /**
- * A stored pay amount carries no period basis, so a period is one whole
- * calendar month (D29-PERIOD-ONCE-004, PROVISIONAL). Compared as text, so an
- * impossible date is refused rather than moved into the next month.
+ * Both dates exist and are in order. Compared as text, so an impossible date is
+ * refused rather than moved into the next month.
  */
-function requireCalendarMonth(run: StoredPayrollRun): void {
+function requireRealPeriod(run: StoredPayrollRun): void {
   const { periodStart, periodEnd } = run.snapshot;
-  const [year, month] = periodStart.split('-').map(Number);
-  const lastDay = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
-  if (!periodStart.endsWith('-01') || periodEnd !== lastDay) {
-    throw refuse(422, PAYROLL_RUN_PERIOD_NOT_A_MONTH);
+  const real = (day: string) => {
+    const at = new Date(`${day}T00:00:00.000Z`);
+    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day);
+  };
+  if (!real(periodStart) || !real(periodEnd) || periodStart > periodEnd) {
+    throw refuse(422, PAYROLL_RUN_PERIOD_INVALID);
   }
+}
+
+/** A pay rule that does not say what period its amounts are for pays nothing. */
+export function requirePayFrequency(ruleSet: PayrollRuleSet): void {
+  if (ruleSet.payFrequency === PAYROLL_PAY_FREQUENCY) return;
+  throw refuse(422, PAYROLL_RULE_SET_UNAVAILABLE, {
+    gaps: [
+      {
+        reason: 'FREQUENCY_UNSUPPORTED',
+        ruleSetId: ruleSet.id,
+        kind: null,
+      },
+    ],
+    manualRecovery: 'MANUAL_PAYROLL_FALLBACK',
+  });
 }
 
 /**
@@ -65,7 +88,7 @@ export async function holdPayrollPeriod(
     select: { id: true },
   });
   if (unequal) throw refuse(409, PAYROLL_RUN_PERIOD_OVERLAP);
-  requireCalendarMonth(run);
+  requireRealPeriod(run);
 }
 
 /** A bank file of any run of the period, this one included. */
@@ -94,7 +117,8 @@ export async function admitInstructions(
   run: StoredPayrollRun,
 ): Promise<Map<string, Prisma.Decimal>> {
   const committed = await instructedElsewhere(store, run);
-  requireCalendarMonth(run);
+  requireRealPeriod(run);
+  requirePayFrequency(run.ruleSet);
   if (await periodHasBankFile(store, run)) {
     throw refuse(409, PAYROLL_PERIOD_BANK_FILE_EXISTS);
   }
@@ -102,22 +126,61 @@ export async function admitInstructions(
 }
 
 /**
- * A new bank file lists whole net amounts, so the period must hold neither
- * live instructed value nor another file (D29-PERIOD-ONCE-003 and -005).
+ * The NET lines less what is already instructed for each employee; an employee
+ * with nothing left has no line.
+ */
+export function owedNetLines(
+  run: StoredPayrollRun,
+  instructed: ReadonlyMap<string, Prisma.Decimal>,
+): PayrollLine[] {
+  return (run.calculation?.lines ?? [])
+    .filter((l) => l.kind === 'NET')
+    .flatMap((l) => {
+      const prior = instructed.get(l.employeeId);
+      if (!prior) return [l];
+      const owed = new Prisma.Decimal(l.amount).minus(prior);
+      if (owed.lessThanOrEqualTo(0)) return [];
+      return [{ ...l, amount: formatMinorUnits(owed, l.currency) }];
+    });
+}
+
+/**
+ * The lines a new bank file lists: each net less its live instructed value, on
+ * this version and the others (D29-PERIOD-ONCE-003). One file per period (-005).
  */
 export async function admitBankFile(
   store: PayrollSandboxStore,
   run: StoredPayrollRun,
-): Promise<void> {
-  const elsewhere = await instructedElsewhere(store, run);
-  const here = run.ledgers.some((l) => derivePaymentState(l) !== 'RETURNED');
-  if (here || elsewhere.size > 0) {
-    throw refuse(409, PAYROLL_PERIOD_ALREADY_INSTRUCTED);
+): Promise<PayrollLine[]> {
+  const instructed = await instructedElsewhere(store, run);
+  for (const ledger of run.ledgers) {
+    addLive(instructed, run, ledger);
   }
-  requireCalendarMonth(run);
+  requireRealPeriod(run);
+  requirePayFrequency(run.ruleSet);
   if (await periodHasBankFile(store, run)) {
     throw refuse(409, PAYROLL_PERIOD_BANK_FILE_EXISTS);
   }
+  const owed = owedNetLines(run, instructed);
+  if (instructed.size > 0 && owed.length === 0) {
+    throw refuse(409, PAYROLL_PERIOD_ALREADY_INSTRUCTED);
+  }
+  return owed;
+}
+
+/** Counts one instruction's value unless it was returned (FR-008). */
+function addLive(
+  committed: Map<string, Prisma.Decimal>,
+  run: StoredPayrollRun,
+  ledger: PaymentLedger,
+): void {
+  if (derivePaymentState(ledger) === 'RETURNED') return;
+  const { instruction } = ledger;
+  if (instruction.currency !== run.currency) {
+    throw refuse(409, PAYROLL_PERIOD_CURRENCY_CONFLICT);
+  }
+  const prior = committed.get(instruction.employeeId) ?? new Prisma.Decimal(0);
+  committed.set(instruction.employeeId, prior.plus(instruction.amount));
 }
 
 /**
@@ -145,14 +208,7 @@ async function instructedElsewhere(
     if (other.periodStart !== periodStart || other.periodEnd !== periodEnd) {
       throw refuse(409, PAYROLL_RUN_PERIOD_OVERLAP);
     }
-    for (const { instruction } of live) {
-      if (instruction.currency !== run.currency) {
-        throw refuse(409, PAYROLL_PERIOD_CURRENCY_CONFLICT);
-      }
-      const prior =
-        committed.get(instruction.employeeId) ?? new Prisma.Decimal(0);
-      committed.set(instruction.employeeId, prior.plus(instruction.amount));
-    }
+    for (const ledger of live) addLive(committed, run, ledger);
   }
   return committed;
 }

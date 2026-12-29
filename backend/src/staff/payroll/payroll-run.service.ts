@@ -96,6 +96,7 @@ export class PayrollRunService {
       cohortVersion: run.snapshot.version,
       ruleSet: run.ruleSet,
       members: run.members.map(toCalcMember),
+      period: run.snapshot,
     });
     if (!outcome.ok)
       throw refuse(422, outcome.code, { issues: outcome.issues });

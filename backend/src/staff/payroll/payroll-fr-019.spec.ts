@@ -7,6 +7,7 @@ import {
   PayrollFixture,
   PREPARER,
   INITIATE_BODY,
+  returnStatement,
 } from './payroll-test-fixture';
 
 const KEY = 'sandbox-test-key';
@@ -27,6 +28,7 @@ function acceptance(environment: 'SANDBOX' | 'LIVE' = 'SANDBOX') {
 }
 
 function ret(
+  f: PayrollFixture,
   returnId: string,
   instructionId: string,
   environment: 'SANDBOX' | 'LIVE' = 'SANDBOX',
@@ -38,7 +40,7 @@ function ret(
     evidenceRef,
     environment,
     signature: sandboxEvidenceSignature(KEY, {
-      batchId: `return:${returnId}:${instructionId}`,
+      batchId: returnStatement(f.db, returnId, instructionId),
       evidenceRef,
       environment,
     }),
@@ -71,7 +73,7 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     const recorded = await f.returns.recordReturn(
       f.req(APPROVER),
       runId,
-      ret('ret-1', emp1),
+      ret(f, 'ret-1', emp1),
     );
     expect(recorded).toMatchObject({
       instructionId: emp1,
@@ -106,16 +108,17 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     const first = await f.returns.recordReturn(
       f.req(APPROVER),
       runId,
-      ret('ret-1', emp1),
+      ret(f, 'ret-1', emp1),
     );
-    const replay = await f.returns.recordReturn(
-      f.req(APPROVER),
-      runId,
-      ret('ret-1', emp1),
-    );
+    const factsAfter = f.db.__tables.payroll_instruction_facts.length;
+    await expect(
+      f.returns.recordReturn(f.req(APPROVER), runId, ret(f, 'ret-1', emp1)),
+    ).rejects.toMatchObject({
+      response: { code: 'payroll.return_already_applied' },
+    });
 
-    expect(replay).toEqual({ ...first, replay: true });
-    expect(replay.facts).toBe(4);
+    expect(first.facts).toBe(4);
+    expect(f.db.__tables.payroll_instruction_facts).toHaveLength(factsAfter);
     expect(
       (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies,
     ).toEqual([expect.objectContaining({ currency: 'ZAR' })]);
@@ -126,7 +129,7 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
 
     await expect(
       f.returns.recordReturn(f.req(APPROVER), runId, {
-        ...ret('ret-2', emp2),
+        ...ret(f, 'ret-2', emp2),
         signature: 'deadbeef',
       }),
     ).rejects.toThrow(UnprocessableEntityException);
@@ -134,14 +137,14 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
       f.returns.recordReturn(
         f.req(APPROVER),
         runId,
-        ret('ret-3', emp2, 'LIVE'),
+        ret(f, 'ret-3', emp2, 'LIVE'),
       ),
     ).rejects.toThrow(UnprocessableEntityException);
     await expect(
       f.returns.recordReturn(
         f.req(APPROVER),
         runId,
-        ret('ret-4', `${runId}:emp-404`),
+        ret(f, 'ret-4', `${runId}:emp-404`),
       ),
     ).rejects.toThrow(UnprocessableEntityException);
 

@@ -470,6 +470,24 @@ export interface PayrollScenario {
   members: PayrollScenarioMember[];
 }
 
+/**
+ * What a bank signs for a return (D29-RETURN-BOUND): the id, employee, amount
+ * and currency of the stored instruction. An unknown one signs the ids alone.
+ */
+export function returnStatement(
+  db: ReturnType<typeof memoryPayrollPrisma>,
+  returnId: string,
+  instructionId: string,
+): string {
+  const row = db.__tables.payroll_instructions.find(
+    (i) => i.instruction_id === instructionId || i.id === instructionId,
+  );
+  const bound = row
+    ? `:${String(row.employee_id)}:${String(row.amount_text)}:${String(row.currency)}`
+    : '';
+  return `return:${returnId}:${instructionId}${bound}`;
+}
+
 /** The whole run request (D29-STORED-FIGURES). */
 export function runRequest(scenario: PayrollScenario): PayrollRunCreateDto {
   const { organizationId, periodStart, periodEnd } = scenario;

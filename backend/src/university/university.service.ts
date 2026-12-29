@@ -26,8 +26,8 @@ export class UniversityService {
   ) {}
 
   // ---- VC / DVC Dashboard ----
-  getVCStats(tenantId: string) {
-    return this.dashboard.getVCStats(tenantId);
+  getVCStats(tenantId: string, schools: readonly string[] | null) {
+    return this.dashboard.getVCStats(tenantId, schools);
   }
   getVCAnnouncements(tenantId: string) {
     return this.dashboard.getVCAnnouncements(tenantId);

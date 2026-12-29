@@ -243,6 +243,6 @@ void main() {
         'updated_at',
       ]),
     );
-    expect(db.schemaVersion, 9);
+    expect(db.schemaVersion, 10);
   });
 }

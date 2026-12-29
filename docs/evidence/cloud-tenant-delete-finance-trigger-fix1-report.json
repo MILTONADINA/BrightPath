@@ -1,0 +1,68 @@
+{
+  "verdict": "DONE",
+  "base": "ee6f4088d1047ff4350701394b983747bcf2438e",
+  "branch": "feature/cloud-tenant-delete-finance-trigger-fix1-20261222",
+  "spec_map": [
+    {
+      "criterion": "Section [43] of scripts/ci-local-gates.sh passes with no baseline, allow or exception entry added",
+      "clause": "INV-CONTRACT-008, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs (the two commands section [43] runs)",
+      "red": "TABLE removal_probe — defined in NO migration — backend/src/platform/finance-generation-tenant-removal-pglite-runner.mjs:400 (exit 1)",
+      "green": "PASS: 29 selftest cases; applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8562 files; PASS (exit 0)",
+      "code": "backend/src/platform/finance-generation-tenant-removal-pglite-runner.mjs:401"
+    },
+    {
+      "criterion": "The piece's own tests still pass and no expectation changed",
+      "clause": "FR-019 (BP-TENANT-DELETE-001), features/feature-36-tenancy-lifecycle.md",
+      "test": "backend/src/platform/finance-generation-tenant-removal.repo-contract.test.ts (not edited)",
+      "red": "None: green on the untouched head (Tests: 8 passed, 8 total) and must stay green",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/platform/finance-generation-tenant-removal-pglite-runner.mjs:429"
+    },
+    {
+      "criterion": "The test still fails without the piece's change",
+      "clause": "FR-019, features/feature-36-tenancy-lifecycle.md",
+      "test": "same file, with supabase/migrations/20261223042000_finance_generation_tenant_removal.sql moved out of the chain (uncommitted)",
+      "red": "Received: {\"code\": \"23503\", ... \"finance_materialization_generations_tenant_id_fkey\"}; Tests: 4 failed, 4 passed, 8 total",
+      "green": "Migration restored: Tests: 8 passed, 8 total",
+      "code": "No code change: proof only"
+    },
+    {
+      "criterion": "The test still observes the same thing: the temporary probe records writes",
+      "clause": "FR-019, features/feature-36-tenancy-lifecycle.md",
+      "test": "same file, AC1 (thirteen of fifteen) and AC4, with the probe not cleared between removals (uncommitted)",
+      "red": "AC1: Expected: 0, Received: 13 (ownWrites); AC4: Expected: 0, Received: 15 (otherWrites); Tests: 2 failed, 6 passed, 8 total",
+      "green": "Line restored: Tests: 8 passed, 8 total",
+      "code": "backend/src/platform/finance-generation-tenant-removal-pglite-runner.mjs:386"
+    }
+  ],
+  "changed_assertions": [],
+  "design_choices": [
+    "The probe is now a session TEMP table, always written as pg_temp.removal_probe. It was never part of the schema, and the scanner passes over pg_ namespaces (scripts/check-applied-schema-deps.mjs, rawSqlTableRefsIn). No gate script changed.",
+    "Rejected: reading the probe with db.exec instead of db.query. The scanner does not read exec calls, so that would pass only through a gap in the scanner."
+  ],
+  "commits": [
+    "2c44493f test(platform): the removal probe is a session temp table, so gate 43 reads no shipped table (FR-019)"
+  ],
+  "tests": [
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/finance-generation-tenant-removal --maxWorkers=2 --verbose", "last": "Tests: 8 passed, 8 total" },
+    { "command": "node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs", "last": "PASS" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false", "last": "exit 0" },
+    { "command": "node --check backend/src/platform/finance-generation-tenant-removal-pglite-runner.mjs", "last": "exit 0" },
+    { "command": "pnpm --filter backend exec prettier --check src/platform/finance-generation-tenant-removal-pglite-runner.mjs", "last": "All matched files use Prettier code style!" },
+    { "command": "node scripts/check-migration-only-ddl.mjs", "last": "PASS: 14572 executable sources contain no direct schema/privilege execution bypass" }
+  ],
+  "reds_left": [
+    {
+      "check": "eslint on finance-generation-tenant-removal-pglite-runner.mjs",
+      "cause": "Parsing error: the file was not found by the project service (backend ESLint config does not include .mjs)",
+      "red_on_base": "Yes: backend/src/queues/scale-pglite-runner.mjs, not touched here, gives the same error"
+    }
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "The whole scripts/ci-local-gates.sh run; only the two commands of section [43] were run.",
+    "Docker, the canonical backend verification and real-PostgreSQL scripts (excluded in the cloud).",
+    "Independent verification of this repair."
+  ]
+}

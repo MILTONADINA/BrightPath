@@ -86,7 +86,9 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
 
   it('still enforces mutability, and skips the day bound when no date is sent', async () => {
     await expect(update()).resolves.toBeUndefined();
-    expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
+    // One read of the school's day, by the assignment check (feature 31
+    // FR-002). The day bound, not applied here, would be a second one.
+    expect(prisma.tenants.findUnique).toHaveBeenCalledTimes(1);
 
     // F-5: a missing register answers the no-grant refusal (403), not 404.
     prisma.attendance_records.findFirst.mockResolvedValueOnce(null);

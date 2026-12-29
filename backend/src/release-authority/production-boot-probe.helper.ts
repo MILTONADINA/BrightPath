@@ -125,6 +125,10 @@ export const TCB_MODULES: Readonly<
     '../auth/leaf-school-resolution.helper',
     '../auth/mfa-session-proof.helper',
     '../auth/native-custody-session-end.helper',
+    // INV-AUTHZ-350: decides which platform labels count, so it is measured,
+    // with the role names and normalisation it decides by.
+    '../auth/app-roles',
+    '../auth/platform-operator-authority.helper',
     '../auth/request-authorization-snapshot.helper',
     '../auth/role-grants/current-school-role-grants.helper',
     '../auth/role-grants/first-school-role.catalogue',
@@ -144,6 +148,7 @@ export const TCB_MODULES: Readonly<
     '../auth/web-credentials/credential-channel',
     '../auth/web-credentials/provider-session-liveness.helper',
     '../auth/web-credentials/session-elevation.policy',
+    '../common/errors/error-contract-approver-rows',
     '../common/errors/error-contract-auth-sibling-rows',
     '../common/errors/error-contract-structured-details',
     '../common/errors/error-contract-v1-rows',

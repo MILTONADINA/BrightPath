@@ -1,0 +1,97 @@
+{
+  "verdict": "FIX",
+  "head": "e77b74a180c3633aae867201f3309ce729893779",
+  "base_of_diff": "9ff5f9b5f29ef9df59a03c1f4dec1f81b314fdb6",
+  "verdict_reason": "Both route publications pass, but only because the test writes a user_roles label for each admitted caller. The rules make that a FIX ('THE ADMITTING CASE'). By reading the guard, a holder with only access_grants rows is refused by the real wiring, and the builder did not report that binding. The diff is test and evidence only: no product code, nothing admitted or enabled.",
+  "findings": [
+    {
+      "file": "backend/src/finance/finance-governed-publication.pglite-runner.mjs",
+      "line": 147,
+      "clause": "b86-cloud-RULES 'THE ADMITTING CASE' and six-point bar, points 2 and 4",
+      "severity": "high",
+      "command": "git diff 9ff5f9b5f2...e77b74a180 -- backend (read)",
+      "last_line": "for (const id of [drafter, approver]) ... INSERT INTO user_roles(... role) VALUES (..., 'finance')",
+      "what": "The admitted drafter and approver are given a seeded 'finance' user_roles row. The admitting case must use a grant-only holder. The green J175/J196 results therefore do not show that a school's stored grant holder can publish."
+    },
+    {
+      "file": "backend/src/finance/finance-governance.controller.ts",
+      "line": 114,
+      "clause": "six-point bar, point 2; builder brief 'if the real wiring refuses everyone, say which binding is missing (file and line) and stop for that item'",
+      "severity": "high",
+      "command": "read of finance-governance.controller.ts:63,105,114 and auth/roles.guard.ts:220-221 (by reading, not run: no probe is allowed)",
+      "last_line": "if (userRoles.length === 0) { throw roleRefusal('No roles assigned to this user'); }",
+      "what": "POST drafts and publications sit behind RolesGuard with @Roles(ADMIN, FINANCE, BURSAR). Role rows come only from user_roles (request-authorization-snapshot.helper.ts), so a grant-only holder gets 403 before the grant check. This missing binding is not in the builder's missing_bindings. The same decorators are on the finance branch tip a6d8cc84aa. Whether an invitation chain could write such a label for an operator-provisioned school was not traced; the rules say labels are written only for a self-signed-up founder."
+    },
+    {
+      "file": "backend/src/finance/finance-governed-publication.pglite-runner.mjs",
+      "line": 153,
+      "clause": "six-point bar, point 4",
+      "severity": "medium",
+      "command": "read of the runner and auth/principal-capabilities.helper.ts assertCataloguedOperations",
+      "last_line": "INSERT INTO access_grants(...) issued by a seeded school_administrator row",
+      "what": "All grants are inserted by SQL. No product route can issue finance.governance.* operations (uncatalogued). The builder reports this; it stays a missing binding and the criteria are not proven through a product chain."
+    },
+    {
+      "file": "backend/src/finance/finance-governed-publication.pglite-runner.mjs",
+      "line": 92,
+      "clause": "builder brief: 'through the real module'",
+      "severity": "medium",
+      "command": "git grep of finance.module.ts at the base and at a6d8cc84aa",
+      "last_line": "class PublicationModule {}",
+      "what": "The test declares its own module; FinanceModule at the pinned base does not register the controller or service (the branch tip does). Module wiring is not proven. The builder reports this."
+    },
+    {
+      "file": "backend/src/finance/finance-governed-publication.repo-contract.test.ts",
+      "line": 27,
+      "clause": "FR-035-AC-1, FR-035-AC-2 (features/feature-19-finance-collection.md:179-181)",
+      "severity": "low",
+      "command": "read",
+      "last_line": "it('J175 FR-035-AC-1/AC-2 publishes a restricted fund ...",
+      "what": "The titles and spec_map claim AC-1 and AC-2, but the test never tries a self-publication or a publication without a current policy. It shows success plus one refusal before the grant."
+    },
+    {
+      "file": "backend/src/finance/finance-subscription-catalog-plans.helper.ts",
+      "line": 28,
+      "clause": "rules 'Before your last push': unbounded-queries exits 0",
+      "severity": "low",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "  backend/src/finance/finance-subscription-catalog-plans.helper.ts:28",
+      "what": "Exit 1. Inherited: the file is not in this diff. The builder reports it."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "J175: successful restricted fund publication through the route, caller admitted by a stored record",
+      "status": "NOT PROVEN (test passes, admitting case invalid)",
+      "test_line": "J175 route publication: PASS 201 version=1 and one stored restricted fund",
+      "bar_points": "1 holds (real HTTP route, locally declared module); 2 fails; 3 and 5 not applicable (no screen); 4 fails; 6 holds only for the policy prerequisite, made through the same routes"
+    },
+    {
+      "criterion": "J196: successful provider operation decision publication through the route, caller admitted by a stored record",
+      "status": "NOT PROVEN (test passes, admitting case invalid)",
+      "test_line": "J196 route publication: PASS 201 version=1 and one stored provider operation decision",
+      "bar_points": "same as J175"
+    }
+  ],
+  "test_runs": [
+    {
+      "command": "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/finance/finance-governed-publication.repo-contract.test.ts --maxWorkers=2",
+      "last_lines": ["Test Suites: 1 passed, 1 total", "Tests:       2 passed, 2 total"]
+    }
+  ],
+  "type_check": "tsc --noEmit --incremental false (backend): exit 0",
+  "checks": {
+    "unbounded_queries": "exit 1: backend/src/finance/finance-subscription-catalog-plans.helper.ts:28 (inherited from the base)",
+    "god_files": "exit 0: PASS: 8235 source files scanned with four per-tree floors"
+  },
+  "repair": [
+    "Admit the drafter and approver by access_grants only. If RolesGuard then refuses, record finance-governance.controller.ts:105 and :114 as the missing binding and mark J175/J196 blocked. Changing that guard is product work for a further round, since the builder brief forbids product code.",
+    "Keep the grant-issuer and module bindings listed; point the test at FinanceModule once the registration is joined.",
+    "Drop AC-2 from the titles, or add its negative case."
+  ],
+  "not_done": [
+    "No probe, mutant, sweep, whole suite or gate section (owner order 05:45), so the grant-only refusal is established by reading only.",
+    "The test was not run against the finance branch tip.",
+    "Gate [84]'s repo-contract floor was not run or checked against the two new tests."
+  ]
+}

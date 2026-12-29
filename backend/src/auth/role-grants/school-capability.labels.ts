@@ -391,6 +391,16 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'webhook.rotate': 'Change webhook signing secrets',
     'webhook.verify': 'Verify webhook endpoints',
   },
+  'Institution outcomes and supporters': {
+    'institution_model.message_consent.record':
+      'Record consent for supporter messages',
+    'institution_model.outcome_access.read': 'View who may see an outcome',
+    'institution_model.outcome_approval.record': 'Approve outcomes',
+    'institution_model.source_claim.record': 'Record source claims',
+    'institution_model.source_claim.replay': 'Recheck recorded source claims',
+    'institution_model.thank_you.dispatch': 'Send thank-you messages',
+    'institution_model.thank_you.queue': 'Prepare thank-you messages',
+  },
   'Tertiary programmes': {
     TERTIARY_LATE_PERMISSION_APPROVE: 'Approve late registration',
     TERTIARY_OFFERING_CREATE: 'Create course offerings',

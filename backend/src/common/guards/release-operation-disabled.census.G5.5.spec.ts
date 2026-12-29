@@ -60,7 +60,8 @@ import {
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
 // The two hire routes (BM-070) add two more: 3256 (measured).
-const COMPILED_BINDINGS = 3256;
+// The three named grant screen lists (FR-095 to FR-097): 3259 (measured).
+const COMPILED_BINDINGS = 3259;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -87,7 +88,8 @@ const COMPILED_BINDINGS = 3256;
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // The two hire routes, neither admitted: 182 -> 184 (measured).
-const TYPED_CATALOGUE_BINDINGS = 184;
+// The three named grant screen lists, none admitted: 184 -> 187 (measured).
+const TYPED_CATALOGUE_BINDINGS = 187;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

@@ -1,69 +1,70 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: at 36d1996f8d the control-plane classification is SAFE but the proposed reason text is wrong in two places; on the current billing head 4b87f9b8ec the table carries tenant_id (PBR-6), so no allowlist entry may be added there.",
-  "head": "36d1996f8d600fc6d22123c42fbda3800e96c197",
+  "verdict_line": "FIX: at 36d1996f8d the classification is SAFE but the proposed reason text is wrong in two places; the billing head 4b87f9b8ec still carries the withdrawn tenant_id change, which must go before any entry is added.",
   "billing_term_calendars_entry": {
     "answer": "SAFE",
-    "applies_to": "36d1996f8d only",
-    "proposed_text_source": "docs/evidence/cloud-billing-periods-r2-provisional-fix1-report.json:61",
+    "applies_to": "36d1996f8d, or a later head where the table is again country-keyed with no tenant_id",
+    "proposed_text_source": "docs/evidence/cloud-billing-periods-r2-provisional-fix1-report.json:61 (the only proposed text found: a grep for BM-189 finds briefs on chore/b86-cloud-briefs-20261222 and no entry text there, at 36d1996f8d or on the billing head)",
     "class": "PLATFORM_CONTROL_PLANE is accepted (one of the five classes; the migration header at supabase/migrations/20261223215400_platform_billing_period_snapshots.sql:2-9 says control plane)",
-    "replacement_for_36d1996f8d_only": {
+    "head": "36d1996f8d600fc6d22123c42fbda3800e96c197",
+    "replacement_entry": {
       "table": "billing_term_calendars",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Published country billing term boundaries keyed by country, version and start (20261223215400, seeded empty); no tenant_id because a calendar belongs to a country; RLS on with a deny-direct policy, anon/authenticated revoked, service_role SELECT/INSERT only, append-only; read only by backend/src/platform-billing/billing-period.store.ts; no publisher and no mounted caller yet, so the source of the country (BillingScopePort.resolve) is not implemented."
-    }
-  },
-  "criteria": [
-    {
-      "criterion": "Row security is on and every browser role is denied",
-      "holds_at_36d1996f8d": true,
-      "evidence": "supabase/migrations/20261223215400_platform_billing_period_snapshots.sql:113 enables RLS; :118-119 policy FOR ALL TO anon, authenticated USING (false) WITH CHECK (false); :128 REVOKE ALL from PUBLIC, anon, authenticated, service_role; :129 GRANT SELECT, INSERT to service_role only; :97-100 refuse UPDATE, DELETE and TRUNCATE. No later migration at this head names the table or re-grants on it. The policy is permissive, not RESTRICTIVE; the denial rests on it being the only policy and on the revoke."
+      "reason": "Published country billing term boundaries keyed by country, version and start (20261223215400, seeded empty); no tenant_id because a calendar belongs to a country; RLS on with a deny-direct policy, anon/authenticated revoked, service_role SELECT/INSERT only, append-only; read only by backend/src/platform-billing/billing-period.store.ts; no publisher and no mounted caller yet, so the source of the country (BillingScopePort.resolve) is not implemented; no publication authority is admitted. Ledger BM-189. Review: merge-receipts/verifier-billing-term-calendars.json. supervisor ruling 2026-12-23, owner confirms before main."
     },
-    {
-      "criterion": "Who reads and who writes it, by which server path only",
-      "holds_at_36d1996f8d": true,
-      "evidence": "Reads: backend/src/platform-billing/billing-period.store.ts:137-142 (calendar) and :156-161 (termContaining), called from billing-term-price.helper.ts:70-72 (priceTerm). Writes: no product code inserts; only the INSERT grant at migration :129 and the test runners. BillingPeriodService is not provided by any module (platform-billing.module.ts:7-16) and no non-test code constructs PgBillingDatabase, so no runtime path reads or writes the table today. No hit for the table in supabase/functions, apps or packages/shared/src."
+    "criteria": [
+      {
+        "criterion": "Row security is on and every browser role is denied",
+        "holds_at_36d1996f8d": true,
+        "evidence": "supabase/migrations/20261223215400_platform_billing_period_snapshots.sql:113 enables RLS; :118-119 policy FOR ALL TO anon, authenticated USING (false) WITH CHECK (false); :128 REVOKE ALL from PUBLIC, anon, authenticated, service_role; :129 GRANT SELECT, INSERT to service_role only; :97-100 refuse UPDATE, DELETE and TRUNCATE. No later migration at this head names the table or re-grants on it. The policy is permissive, not RESTRICTIVE; the denial rests on it being the only policy and on the revoke."
+      },
+      {
+        "criterion": "Who reads and who writes it, by which server path only",
+        "holds_at_36d1996f8d": true,
+        "evidence": "Reads: backend/src/platform-billing/billing-period.store.ts:137-142 (calendar) and :156-161 (termContaining), called from billing-term-price.helper.ts:70-72 (priceTerm). Writes: no product code inserts; only the INSERT grant at migration :129 and the test runners. BillingPeriodService is not provided by any module (platform-billing.module.ts:7-16) and no non-test code constructs PgBillingDatabase, so no runtime path reads or writes the table today. No hit for the table in supabase/functions, apps or packages/shared/src."
+      },
+      {
+        "criterion": "Its key is the country and no tenant's data is in it",
+        "holds_at_36d1996f8d": true,
+        "evidence": "Migration :14-23: columns id, country, version, starts_at, ends_at, published_at, provenance; UNIQUE (country, version, starts_at); no tenant or school column. provenance is free text with only a non-empty check, so the schema cannot stop a future publisher writing tenant data there."
+      },
+      {
+        "criterion": "No request value chooses the scope",
+        "holds_at_36d1996f8d": "vacuously: no request can reach the reads, and no server derivation of the country exists to verify",
+        "evidence": "No route reaches the reads: the one billing controller reads stored periods only (billing-period-read.service.ts) and never touches calendars. The country is scope.country (billing-period.store.ts:141, :160), returned by BillingScopePort.resolve (billing-period.service.ts:49). That port has no real implementation: billing-period.ports.ts:12-14 states it derives country from persisted facts, and :63-74 rejects with BILLING_SCOPE_UNCONFIGURED. So the criterion holds because nothing can choose a country, not because a server derivation was verified."
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "high for the join",
+        "finding": "The billing branch head 4b87f9b8ec9c4282ef340d62c228cca8d6f2e731 adds tenant_id to this table (supabase/migrations/20261223225900_platform_billing_calendar_tenant.sql; key (tenant_id, country, version, starts_at); PBR-6 at features/feature-93-workflow-account-release-recovery.md:118). The briefs branch, docs/evidence/cloud-tasks/lead-b1229-repair-billing.md (section 'Do, in this order', item a), says the tenant-column ruling is withdrawn: country-keyed platform table, no tenant_id and no migration. The head therefore carries a withdrawn ruling.",
+        "action": "Before any entry is added, the builder or joiner must remove the tenant change (a new commit: migration 225900, the PBR-6 row and the tenant predicates of 4b87f9b8ec), or the CTO must restore the ruling. While the table has tenant_id, scripts/check-migration-rls.mjs refuses an allowlisted entry for it ('table has tenant_id, remove the exemption', line 1461 on that head). That head was not otherwise reviewed."
+      },
+      {
+        "id": "F2",
+        "severity": "text",
+        "finding": "The proposed reason cites migration 20261222194000. At 36d1996f8d the table is created by 20261223215400.",
+        "action": "Use the replacement text if the entry is used for 36d1996f8d."
+      },
+      {
+        "id": "F3",
+        "severity": "text, overclaim",
+        "finding": "The proposed reason says the table is read 'with the country derived server-side'. No such derivation exists (billing-period.ports.ts:12-14 is a contract comment; :63-74 refuses).",
+        "action": "Say the source is not implemented. Whoever implements BillingScopePort must take the country from stored school facts, never a DTO, query or parameter, and that needs its own review."
+      }
+    ],
+    "checks": {
+      "node scripts/check-migration-rls.mjs (36d1996f8d, unchanged tree)": "exit 1, one line: new violation billing_term_calendars: unclassified-no-tenant-id",
+      "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8376 backend files, 1721 findMany calls, zero unbounded",
+      "python3 scripts/code-quality-subgates.py god-files": "PASS: 8295 source files scanned with four per-tree floors"
     },
-    {
-      "criterion": "Its key is the country and no tenant's data is in it",
-      "holds_at_36d1996f8d": true,
-      "evidence": "Migration :14-23: columns id, country, version, starts_at, ends_at, published_at, provenance; UNIQUE (country, version, starts_at); no tenant or school column. provenance is free text with only a non-empty check, so the schema cannot stop a future publisher writing tenant data there."
-    },
-    {
-      "criterion": "No request value chooses the scope",
-      "holds_at_36d1996f8d": true,
-      "evidence": "No route reaches the reads: the one billing controller reads stored periods only (billing-period-read.service.ts) and never touches calendars. The country is scope.country (billing-period.store.ts:141, :160), returned by BillingScopePort.resolve (billing-period.service.ts:49). That port has no real implementation: billing-period.ports.ts:11-14 states it derives country from persisted facts, and :63-74 rejects with BILLING_SCOPE_UNCONFIGURED. So the criterion holds because nothing can choose a country, not because a server derivation was verified."
-    }
-  ],
-  "findings": [
-    {
-      "id": "F1",
-      "severity": "high for the join",
-      "finding": "The billing branch head 4b87f9b8ec9c4282ef340d62c228cca8d6f2e731 replaces the premise of this entry. supabase/migrations/20261223225900_platform_billing_calendar_tenant.sql adds tenant_id NOT NULL, makes the key (tenant_id, country, version, starts_at) and replaces the browser-deny policy with a tenant SELECT policy for authenticated (no grant, so it still admits nobody). features/feature-93-workflow-account-release-recovery.md:118 records this as PBR-6 (CTO ruling 2026-12-29, PROVISIONAL). The migration names are also renumbered to 20261223225500-225900.",
-      "action": "Do not add the entry on that head or any head containing 20261223225900: scripts/check-migration-rls.mjs refuses an allowlisted table that has tenant_id ('table has tenant_id, remove the exemption', line 1461 there). The allowlist at 4b87f9b8ec does not contain the table. PBR-6 itself was not reviewed here."
-    },
-    {
-      "id": "F2",
-      "severity": "text",
-      "finding": "The proposed reason cites migration 20261222194000. At 36d1996f8d the table is created by 20261223215400.",
-      "action": "Use the replacement text if the entry is used for 36d1996f8d."
-    },
-    {
-      "id": "F3",
-      "severity": "text, overclaim",
-      "finding": "The proposed reason says the table is read 'with the country derived server-side'. No such derivation exists (billing-period.ports.ts:11-14 is a contract comment; :63-74 refuses).",
-      "action": "Say the source is not implemented. Whoever implements BillingScopePort must take the country from stored school facts, never a DTO, query or parameter, and that needs its own review."
-    }
-  ],
-  "checks": {
-    "node scripts/check-migration-rls.mjs (36d1996f8d, unchanged tree)": "exit 1, one line: new violation billing_term_calendars: unclassified-no-tenant-id",
-    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8376 backend files, 1721 findMany calls, zero unbounded",
-    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8295 source files scanned with four per-tree floors"
-  },
-  "not_done": [
-    "No tests run: the brief names none.",
-    "No database run: RLS and grants were judged from the migration SQL, not from a live catalogue.",
-    "The gate was not re-run with the entry added: the branch holds only this report.",
-    "PBR-6 and the other commits after 36d1996f8d were not verified."
-  ]
+    "not_done": [
+      "No tests run: the brief names none.",
+      "No database run: RLS and grants were judged from the migration SQL, not from a live catalogue.",
+      "The gate was not re-run with the entry added: the branch holds only this report.",
+      "PBR-6 and the other commits after 36d1996f8d were not verified.",
+      "merge-receipts/verifier-billing-term-calendars.json was not written: this branch holds only the report. The sibling review on feature/cloud-verify-b1229-billing-36d199 was not read, to keep this one independent."
+    ]
+  }
 }

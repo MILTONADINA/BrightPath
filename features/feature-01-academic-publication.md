@@ -227,6 +227,11 @@
   - Acceptance `FR-020-AC-002`: a person without that grant is refused, and another tenant's or a sibling school's grades never enter a count, a mean or a row.
   - Acceptance `FR-020-AC-003`: mixed maxima and no entered value show no mean and say why.
   - Acceptance `FR-020-AC-004`: a grant-only administrator opens `/principal/reports/projections/assessment-mean-scores` from a navigation entry and reads the figures; without BP-REPORT-VIEW-001 there is no entry and the page does not open; a failed read is shown as a failure with a retry, never as "no records".
+- **FR-021** (BP-GRADE-APPROVE-001, FR-008, BP-UX-WORKFLOW-SURFACE-001, INV-TRUTH-001; journey J051): The person admitted to approve grades MUST reach the submitted grade versions of an assessment from a menu entry, with no role label and no hand-typed address or id. The entry opens `/grades/manager` (admitted by `BP-GRADE-PUBLISH-001`, which the school administrator's grant carries with the approve duty), which offers a "Submitted grades" section only while the capability projection admits `BP-GRADE-APPROVE-001`; choosing a defined assessment also needs `BP-ASSESSMENT-DEFINE-001`. There the person chooses a defined assessment of an academic period, or an older assessment record, and the grade review of FR-007 and FR-008 opens for it. No list across assessments is offered: no published read provides one.
+  - Acceptance `FR-021-AC-001`: a signed-in person with no role label, holding the school administrator's grants, follows the menu entry, opens the "Submitted grades" section, chooses a period and a defined assessment, sees the submitted grade and approves it.
+  - Acceptance `FR-021-AC-002`: without `BP-GRADE-APPROVE-001` there is no "Submitted grades" section and no review read; with no operation there is no entry and the screen is refused.
+  - Acceptance `FR-021-AC-003`: a failed read of the periods, the assessments or the older records shows "Could not load. Try again." with a retry and never reads as none.
+  - Acceptance `FR-021-AC-004`: over the real routes a person holding only stored access grants reads the assessment list and the review queue of their school; a person without the grant is refused.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

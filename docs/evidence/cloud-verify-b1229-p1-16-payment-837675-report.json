@@ -1,0 +1,78 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The V1 repair (0df480f74f..837675ae34) only. The P1 16 piece stays PARTIAL; the six-point bar is not met. One money risk that the repair did not create (finding M1) should be scheduled by the owner.",
+  "head": "837675ae34e5c2bd9657197527447a6d8ef1979c",
+  "diff_judged": "0df480f74f..837675ae34 (repair), and origin/dev...837675ae34 for boundaries (merge base 76dd5762a5)",
+  "dev_note": "origin/dev is 58f36fce26, later than the merge base, and was not merged or tested. git merge-tree of this head and that dev head reports no conflict.",
+  "criteria": [
+    "1 PASS V1 closed (by reading, plus the dialog suite with the record hook mocked): a replayed answer never shows 'Payment recorded', sends no receipt, email or SMS, and rotates the id and day (apps/portal/src/components/fees/RecordPaymentDialog.tsx:166-170, :89-97; record-payment-outcome.ts:18-25). The flag reaches the dialog: backend/src/finance-adjustments/finance-settlements.service.ts:73,126,163 -> dto/finance-adjustments-settlement.dto.ts:141 -> envelope unwrap in packages/shared/src/api/client.ts -> recordPaymentFromHook (apps/portal/src/lib/api/financial/payments.ts) -> useRecordPayment returns it.",
+    "2 PASS not recorded twice while the dialog stays mounted: the receipt number is held across an unanswered or 5xx retry (RecordPaymentDialog.tsx:154,233-238) and the server derives the intent from it (backend/src/finance/legacy-settlement-delegation.helper.ts, legacySettlementIntentId). Not covered across a remount: see follow_ups.",
+    "3 PASS against the spec: features/feature-18-finance-adjustments.md:409 ('clear message that it was already recorded', never a second settlement) and :1357-1362 (PROVISIONAL replay rule). INV-VERIFY-191 (PLATFORM_INVARIANTS_SPEC.md:19794): id rotation follows a 2xx that confirms the stored fact. :409 also says 'compare with the original receipt', which may not exist when the first answer was lost: see follow_ups.",
+    "4 PASS tenant, school, permission and sign-in: the repair commits change no backend file, guard, role, capability or catalogue. Against dev the only backend file of the piece is a new spec (backend/src/auth/public-surface-guard-paths.G25.spec.ts).",
+    "5 PASS admitting cases: the repair adds none and changes no route, so none is claimed or owed. Who POST /finance/payments admits (finance-payments.controller.ts:36,45) was not judged.",
+    "6 PASS repair-report claim, order spec -> test -> fix: 3c66c585fa, 9acb7d39fe, 325fe6821a. The quoted red line was not rerun.",
+    "7 PASS repair-report claims, test counts, type check and both required checks: reproduced below.",
+    "8 PASS repair-report claims on behaviour: an unanswered or 5xx retry keeps id and day; a replay sends nothing and closes with a cleared form; 'Backend not changed by this repair'; the success toast is at line 171; the dialog is 299 lines, under the 300 cap.",
+    "9 PARTIAL whole repair report: its earlier point-5 text and spec_map row still say Manage roles has a way in on a phone. No non-test file imports StaffManagement, the only mounter of StaffTable named by the earlier verdict. The builder states this in not_done and did not correct it (brief limited the repair to V1).",
+    "10 SIX POINTS, the payment repair: 1 NOT HELD (dialog mounted alone, not the routed /invoice/:id page); 2 NOT CHECKED; 3 NOT APPLICABLE (no new capability id); 4 NOT CHECKED; 5 NOT JUDGED (the Record Payment button at apps/portal/src/pages/InvoiceDetail.tsx is unchanged); 6 NOT CHECKED."
+  ],
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "medium",
+      "kind": "money: the dialog sends staff to a payment history that cannot show the payment. Medium for this repair; the root cause is on dev and is more serious on its own.",
+      "method": "by reading, not executed",
+      "files": [
+        "apps/portal/src/components/fees/record-payment-outcome.ts:19",
+        "apps/portal/src/components/fees/RecordPaymentDialog.tsx:140",
+        "apps/portal/src/components/fees/record-payment-receipt.tsx:22",
+        "apps/portal/src/pages/InvoiceDetail.tsx:265",
+        "backend/src/finance/payments-scoped-read.helper.ts:48",
+        "backend/src/finance-adjustments/finance-settlements.service.ts:89"
+      ],
+      "what": "POST /finance/payments stores a ledger_settlements row and a collection_settlements row. The invoice's Payment History reads only the payments table, and Amount Paid and Balance come from invoice columns this route does not write. So a really recorded cash or bank payment leaves the invoice showing the old balance and no new history row. Sequence: a send is stored but its answer is lost; the retry says 'already recorded', clears the form and takes a new id; the history shows nothing; if the operator believes the history over the message and records again, a second settlement is stored. The same applies to the other-method stop: after a reload, the history it names gives no sign of the first payment, so recording it as a bank transfer stores it twice.",
+      "why_not_fix": "The replay message's first sentence is correct and a second row needs the operator to act against it. The unconfirmed notice that says the history shows what the server holds is byte-identical on dev, and dev stored a new row on every send.",
+      "fix": "Have the invoice view read ledger settlements for the invoice (or project them into the history), and until then do not tell staff to check the payment history in record-payment-outcome.ts:19, RecordPaymentDialog.tsx:141 or record-payment-receipt.tsx:22."
+    }
+  ],
+  "follow_ups": [
+    "M1 root cause (dev): owner or CTO should rate and schedule it; every successful staff-recorded payment is affected.",
+    "A replay that confirms this dialog's own unconfirmed payment ends with no receipt PDF, email or SMS (feature-18:1360, PROVISIONAL), against the journey 'the receipt is generated from the committed record' (feature-18:18). Offer the receipt of the replayed settlement explicitly.",
+    "A 4xx on a retry after an unconfirmed send (409 after a changed amount, or 429) removes the unconfirmed warning and shows 'Failed to record payment' although the first send may be stored (RecordPaymentDialog.tsx:240).",
+    "A remount or reload after an unconfirmed payment takes a new receipt number (builder's not_done). feature-18:682-686 says a lost response cannot create more than one settlement. Not created by this piece: dev took a new number on every send.",
+    "No test runs a replayed answer through the real hook or route from this dialog; legacy-payment-route-delegation.spec.ts was not run and was seen only to stub replayed: false.",
+    "Manage roles phone way-in text in the builder report is still wrong (criterion 9)."
+  ],
+  "spec_tests": {
+    "g52-record-payment-receipt": "Tests 8 passed (8)",
+    "RecordPaymentDialog": "Tests 19 passed (19)",
+    "g52-receipt-census": "Tests 11 passed (11)",
+    "g52-role-dialog-receipt": "Tests 16 passed (16)",
+    "manage-roles-dialog-reset": "Tests 9 passed (9)",
+    "ManageRolesDialog": "Tests 9 passed (9)",
+    "StaffTable": "Tests 4 passed (4)",
+    "EditUserRoleDialog": "Tests 21 passed (21)",
+    "backend-api-client.own-outcome-notice": "Tests 2 passed (2)",
+    "public-surface-guard-paths.G25 (backend)": "Tests: 2 passed, 2 total",
+    "cloud-build-p1-16-ledger.test.mjs": "# pass 74 # fail 0",
+    "check-v1-preflight-completion.test.mjs": "# pass 10 # fail 0; checker itself PASS"
+  },
+  "type_checks": {
+    "portal": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
+    "backend": "tsc --noEmit --incremental false: exit 0"
+  },
+  "checks": {
+    "gate_36": "PASS; last line 'PASS: 671 Flutter test files — 0 orphans'",
+    "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8707 files; PASS",
+    "gate_44": "behavioural proofs PASS; cross-surface source proofs PASS",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8303 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "M1 and the replay sequence were not reproduced by a test (read-only verifier).",
+    "The builder's red lines were not rerun.",
+    "The ratchets ran on 837675ae34 as it is, without merging current dev.",
+    "No eslint, Docker, browser, device or full gate run.",
+    "Some shell steps here were chained, piped or looped, against the one-command rule; no file other than this report was changed."
+  ]
+}

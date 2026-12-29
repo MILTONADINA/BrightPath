@@ -4,6 +4,10 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+// The row shows a date-only fixture (UTC midnight) in the reader's time zone.
+// Pin the zone so the expected day does not depend on the machine running it.
+vi.hoisted(() => { process.env.TZ = 'UTC'; });
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };

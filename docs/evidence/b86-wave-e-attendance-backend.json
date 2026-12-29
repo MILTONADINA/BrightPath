@@ -1,0 +1,486 @@
+{
+  "source": "docs/evidence/cloud-tasks/inputs/wave-e-portal-r2/attendance-changed-files.txt (briefs branch). The attendance source branch is not on GitHub: backend, script and migration changes are described from paths and commit titles only; their contents were not read. Portal files were read from the copies under attendance-tip/.",
+  "backend_script_migration_changes": [
+    {
+      "commit": "bd4c510f7d",
+      "title": "fix(attendance): old rosters hid memberships; replay proves version pins",
+      "files": [
+        {
+          "status": "M",
+          "path": "backend/prisma/schema.prisma"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/BP-ATTENDANCE-COMMIT-001.enabled-status.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/BP-ATTENDANCE-COMMIT-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/BP-ATTENDANCE-SESSION-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-006.commit-aggregate.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-007.BP-ATTENDANCE-COMMIT-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-007.stale-roster.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-009.BP-ATTENDANCE-COMMIT-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-012.BP-ATTENDANCE-POLICY-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-017.BP-ATTENDANCE-SESSION-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-017.session-open.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/FR-018.feature-01-truth.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/G5.4.attendance-preflight.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/G5.4.attendance-version-history.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/US-31.2.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-authoritative-audit.spec-helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-capture.spec-helper.ts"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance/attendance-cohort-version.A1-store.spec.ts"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance/attendance-cohort-version.spec-helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-commit-fixture.spec-helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-commit-read.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-commit.controller.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-commit.service.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-read-scope.INV-TENANCY-013.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-roster.A1-store.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-session-open.helper.cov.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-session-open.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-session-read.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-session.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-configured-session.service.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-correction-write.helper.cov.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-correction-write.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-correction.row-proof-w15-feature-01.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-correction.service.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-grant-cohort.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/attendance-grant.BP-GRANT-COHORT-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/dto/attendance-configured-session.dto.cov.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/dto/attendance-configured-session.dto.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/fr-002.attendance-capture.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/tertiary-eligibility.service.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/attendance/tertiary-projection.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/FR-015.BP-ATTENDANCE-PROJECTION-001.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/FR-015.own-learner-course-percentages.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/US-31.3.projection-denominator.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/attendance-daily-report.projection.cov.spec.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/attendance-daily-report.projection.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/attendance-projection-access.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/attendance-projection-fixture.spec-helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/attendance-projection-view.helper.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/attendance-projections.controller.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/attendance-projections.service.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/record-boundaries/attendance-projections/dto/attendance-projection.dto.ts"
+        },
+        {
+          "status": "M",
+          "path": "backend/src/teacher/teacher-effective-assignment.helper.ts"
+        },
+        {
+          "status": "A",
+          "path": "supabase/migrations/20261222094000_attendance_cohort_version_refs.sql"
+        }
+      ]
+    },
+    {
+      "commit": "f7df4f1801",
+      "title": "fix(attendance): publication feeds hid teacher cohorts; scoped SQL and transport tests prove own-version reads",
+      "files": [
+        {
+          "status": "A",
+          "path": "backend/src/attendance-teacher-assignments/attendance-teacher-assignments.controller.ts"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance-teacher-assignments/attendance-teacher-assignments.dto.ts"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance-teacher-assignments/attendance-teacher-assignments.module.ts"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance-teacher-assignments/attendance-teacher-assignments.pglite-runner.mjs"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance-teacher-assignments/attendance-teacher-assignments.service.ts"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance-teacher-assignments/attendance-teacher-assignments.spec-helper.ts"
+        },
+        {
+          "status": "A",
+          "path": "backend/src/attendance-teacher-assignments/attendance-teacher-assignments.spec.ts"
+        }
+      ]
+    }
+  ],
+  "migrations": [
+    "supabase/migrations/20261222094000_attendance_cohort_version_refs.sql"
+  ],
+  "script_changes": "none listed under scripts/ by any of the six commits",
+  "portal_files_brought": [
+    {
+      "path": "apps/portal/src/lib/api/attendance-configured-register.ts",
+      "commits": [
+        "86bf75bff7",
+        "9566e1b859"
+      ],
+      "note": "brought; adds the committed_by type (AC6)"
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "commits": [
+        "86bf75bff7",
+        "9566e1b859",
+        "d0df64bb0f"
+      ],
+      "note": "brought; adds the standard failed-read copy and 48px buttons"
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx",
+      "commits": [
+        "9566e1b859"
+      ],
+      "note": "brought; shows committed_by.display_name or not provided"
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/J045.committed-record.test.tsx",
+      "commits": [
+        "9566e1b859",
+        "d0df64bb0f"
+      ],
+      "note": "brought; adapted to cohort_id (see the report, changed_expectations)"
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx",
+      "commits": [
+        "d0df64bb0f"
+      ],
+      "note": "brought (headingLevel prop)"
+    }
+  ],
+  "portal_files_partly_brought": [
+    {
+      "path": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+      "commits": [
+        "86bf75bff7",
+        "9566e1b859"
+      ],
+      "brought": "CommittedRegister mounted on committed and closed sessions; session title is an h2",
+      "left_out": "cohort-version loading, labels, date choice and empty state",
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "brought": "the one mock of useIsOperationAdmitted",
+      "left_out": "cohort_version_id fixtures and assertions",
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/pages/attendance/g52-commit-receipt.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "brought": "the one mock of useIsOperationAdmitted",
+      "left_out": "cohort_version_id fixtures and assertions",
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "brought": "the one mock of useIsOperationAdmitted",
+      "left_out": "cohort_version_id fixtures and assertions",
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    }
+  ],
+  "portal_files_left_out": [
+    {
+      "path": "apps/portal/e2e/list-a-attendance.spec.ts",
+      "commits": [
+        "86bf75bff7"
+      ],
+      "waits_for": "outside this lane (apps/portal/src only); the spec drives cohort versions. GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/lib/api/attendance-cohort-versions.ts",
+      "commits": [
+        "86bf75bff7",
+        "f7df4f1801"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/lib/api/attendance-configured.ts",
+      "commits": [
+        "86bf75bff7"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/A1.cohort-version.test.tsx",
+      "commits": [
+        "86bf75bff7",
+        "f7df4f1801"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/SessionPicker.tsx",
+      "commits": [
+        "86bf75bff7"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts",
+      "commits": [
+        "86bf75bff7"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/MarkAttendance.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/MarkAttendanceLoadState.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/MarkAttendanceTable.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/A1.legacy-selection.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/attendance/configured/AttendanceCohortSelection.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/pages/useConfiguredAttendanceSession.ts",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/FR-004.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/a11y/g56-configured-session-mark.a11y.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/pages/MarkAttendance.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/pages/attendance/G5.4.roster-drift.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    },
+    {
+      "path": "apps/portal/src/tests/pages/fr-015.attendance-online-only.test.tsx",
+      "commits": [
+        "ac75c4b5c5"
+      ],
+      "waits_for": "GET /api/v1/attendance/teacher-cohort-versions (f7df4f1801, backend/src/attendance-teacher-assignments/*), not in backend/openapi.json on this base, and cohort versions on the wire: the configured-session DTO takes cohort_version_id (bd4c510f7d). Base takes cohort_id (backend/src/attendance/dto/attendance-configured-session.dto.ts:26-28)."
+    }
+  ],
+  "docs_and_specs_not_brought": {
+    "paths": [
+      "docs/evidence/a1-attendance-handoff-20261222.json",
+      "docs/evidence/a1-attendance-persistence-20261222.test.mjs",
+      "docs/evidence/a1-attendance-wire-contract-20261222.md",
+      "docs/evidence/a1-portal-attendance-20261222.json",
+      "docs/evidence/a1-portal-attendance-r2-20261222.json",
+      "docs/evidence/a1-portal-attendance-r3-20261222.json",
+      "docs/evidence/a1-portal-attendance-r4-report.json",
+      "features/feature-31-record-boundaries.md"
+    ],
+    "note": "attendance-branch evidence and its feature 31 text; only portal files were copied to the inputs. A J045 clause is written afresh in features/feature-31-record-boundaries.md on this branch."
+  },
+  "committed_by_dependency": "The committer name needs the backend to publish committed_by on GET /api/v1/attendance/configured-sessions/{id}/commit (d4f9fa5898 per the brief; not on this base and not in backend/openapi.json). Until then every record shows \"not provided by this record\"."
+}

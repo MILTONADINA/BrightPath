@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Alert from "@mui/material/Alert";
 import CircularProgress from "@mui/material/CircularProgress";
 import CloseIcon from "@mui/icons-material/Close";
 import SendIcon from "@mui/icons-material/Send";
@@ -27,7 +28,7 @@ interface MessageComposerProps {
 }
 
 export function MessageComposer({ onSent }: MessageComposerProps) {
-  const { sendMessage, smsAccess, whatsappAccess } = useMessageSend();
+  const { sendMessage, smsAccess, whatsappAccess, sendUnavailable } = useMessageSend();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [channel, setChannel] = useState<MessageChannel>("sms");
@@ -129,34 +130,38 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         <CardTitle>Compose Message</CardTitle>
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {sendUnavailable && <Alert severity="info">{sendUnavailable}</Alert>}
+
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="channel">Channel</Label>
+            <Label id="channel-label" htmlFor="channel">Channel</Label>
             <Select
               value={channel}
               onValueChange={(v) => setChannel(v as MessageChannel)}
             >
-              <SelectTrigger id="channel">
+              <SelectTrigger id="channel" aria-labelledby="channel-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="sms" disabled={!smsAccess.allowed}>
-                  SMS {!smsAccess.allowed && "(Upgrade Required)"}
+                <SelectItem value="sms" disabled={Boolean(sendUnavailable) || !smsAccess.allowed}>
+                  {sendUnavailable ? "SMS (Not available)" : `SMS${smsAccess.allowed ? "" : " (Upgrade Required)"}`}
                 </SelectItem>
-                <SelectItem value="whatsapp" disabled={!whatsappAccess.allowed}>
-                  WhatsApp {!whatsappAccess.allowed && `(${whatsappAccess.reason || "Unavailable"})`}
+                <SelectItem value="whatsapp" disabled={Boolean(sendUnavailable) || !whatsappAccess.allowed}>
+                  {sendUnavailable
+                    ? "WhatsApp (Not available)"
+                    : `WhatsApp${whatsappAccess.allowed ? "" : ` (${whatsappAccess.reason || "Unavailable"})`}`}
                 </SelectItem>
               </SelectContent>
             </Select>
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="recipient-type">Recipients</Label>
+            <Label id="recipient-type-label" htmlFor="recipient-type">Recipients</Label>
             <Select
               value={recipientType}
               onValueChange={(v) => setRecipientType(v as "all" | "class" | "individual")}
             >
-              <SelectTrigger id="recipient-type">
+              <SelectTrigger id="recipient-type" aria-labelledby="recipient-type-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -174,6 +179,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
               <Badge key={`recipient-${recipient}-${index}`} variant="secondary">
                 Recipient {index + 1}
                 <Box component="button"
+                  aria-label={`Remove recipient ${index + 1}`}
                   sx={{ ml: 0.5 }}
                   onClick={() => setRecipients(recipients.filter((_, i) => i !== index))}
                 >
@@ -222,7 +228,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
 
         <Button
           onClick={() => { void handleSend(); }}
-          disabled={isSending || !subject || !body}
+          disabled={Boolean(sendUnavailable) || isSending || !subject || !body}
           sx={{ width: '100%' }}
         >
           {isSending ? (

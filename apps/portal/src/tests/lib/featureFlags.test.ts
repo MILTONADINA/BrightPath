@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
+    request: vi.fn(),
     get: vi.fn(),
     patch: vi.fn(),
   },
@@ -26,7 +27,7 @@ vi.mock('@/hooks/useFeatureFlag', () => ({
 import { backendApi } from '@/lib/api/backendApi';
 import { featureFlags } from '@/lib/featureFlags';
 
-const mockGet = backendApi.get as ReturnType<typeof vi.fn>;
+const mockGet = vi.mocked(backendApi.request);
 const mockPatch = backendApi.patch as ReturnType<typeof vi.fn>;
 
 const flagsApiResponse = [
@@ -36,7 +37,7 @@ const flagsApiResponse = [
 
 describe('featureFlags', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     featureFlags.clearCache();
   });
 
@@ -45,22 +46,18 @@ describe('featureFlags', () => {
     it('returns mapped flags from primary endpoint', async () => {
       mockGet.mockResolvedValueOnce({ data: flagsApiResponse });
       const flags = await featureFlags.getAll();
+      expect(mockGet).toHaveBeenCalledWith({ method: 'GET', url: '/feature-flags' });
       expect(flags).toHaveLength(2);
       expect(flags[0]).toMatchObject({ key: 'payments_webhooks', value: true });
       expect(flags[1]).toMatchObject({ key: 'offline_packs', value: false });
     });
 
-    it('falls back to the legacy endpoint only when the primary route is absent', async () => {
-      mockGet
-        .mockRejectedValueOnce({ response: { status: 404 } })
-        .mockResolvedValueOnce({
-          data: [{ name: 'entitlements_v1', is_enabled: true, conditions: null, description: null, updated_at: null }],
-        });
-
-      const flags = await featureFlags.getAll();
-      expect(flags).toHaveLength(1);
-      expect(flags[0].key).toBe('entitlements_v1');
-      expect(flags[0].value).toBe(true);
+    it('propagates absent-route refusal without a legacy fallback', async () => {
+      const refusal = Object.assign(new Error('RELEASE.OPERATION.DISABLED'), { response: { status: 404 } });
+      mockGet.mockRejectedValueOnce(refusal);
+      await expect(featureFlags.getAll()).rejects.toBe(refusal);
+      expect(mockGet).toHaveBeenCalledTimes(1);
+      expect(backendApi.get).not.toHaveBeenCalled();
     });
 
     it('propagates a primary service outage without trying an unrelated endpoint', async () => {
@@ -71,19 +68,18 @@ describe('featureFlags', () => {
       expect(mockGet).toHaveBeenCalledTimes(1);
     });
 
-    it('propagates the legacy error when an allowed fallback also fails', async () => {
-      const fallbackError = Object.assign(new Error('fallback failed'), { response: { status: 503 } });
-      mockGet
-        .mockRejectedValueOnce({ response: { status: 404 } })
-        .mockRejectedValueOnce(fallbackError);
-
-      await expect(featureFlags.getAll()).rejects.toBe(fallbackError);
+    it('propagates authorization refusal without fallback', async () => {
+      const refusal = Object.assign(new Error('Forbidden'), { response: { status: 403 } });
+      mockGet.mockRejectedValueOnce(refusal);
+      await expect(featureFlags.getAll()).rejects.toBe(refusal);
+      expect(mockGet).toHaveBeenCalledTimes(1);
+      expect(backendApi.get).not.toHaveBeenCalled();
     });
 
-    it('handles null data from API gracefully', async () => {
+    it('rejects malformed null data instead of claiming an empty inventory', async () => {
       mockGet.mockResolvedValueOnce({ data: null });
-      const flags = await featureFlags.getAll();
-      expect(flags).toEqual([]);
+      await expect(featureFlags.getAll()).rejects.toThrow();
+      expect(mockGet).toHaveBeenCalledTimes(1);
     });
   });
 

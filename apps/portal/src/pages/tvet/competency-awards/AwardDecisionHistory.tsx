@@ -39,11 +39,13 @@ export function AwardDecisionHistory({ decisions, isPending, partial }: AwardDec
       <Typography id="decision-history-heading" variant="h6" component="h2">Decision history</Typography>
       {partial && (
         <Alert severity="info" sx={{ my: 1 }}>
-          The full decision history could not be loaded. Only decisions recorded in this session are shown.
+          The full decision history is not available. Only decisions recorded in this session are shown.
         </Alert>
       )}
       {ordered.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">No award decision has been recorded.</Typography>
+        !partial && (
+          <Typography variant="body2" color="text.secondary">No award decision has been recorded.</Typography>
+        )
       ) : (
         <Box component="ol" sx={{ m: 0, pl: 3 }}>
           {ordered.map((d) => {

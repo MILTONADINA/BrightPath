@@ -1,0 +1,306 @@
+{
+  "verdict": "PARTIAL",
+  "base_commit": "cca813de83c10819a92da6cff767cb75a54c2099",
+  "commits": [],
+  "commit_note": "Single continuation commit identified in final response; predecessor cca813de83 is preserved.",
+  "scope": "Reconcile the six authorized legacy test files and routed HOD mean-score screen; no backend changes, release activation, invoice list/readers, or payment-initiation identity repair.",
+  "requirement_rows_note": "All thirteen original audit jobs have empty requirement_rows. Feature constraints below are citations, not invented requirement-to-job mappings.",
+  "jobs": [
+    {
+      "id": "J057",
+      "outcome": "not available",
+      "implemented": false,
+      "tests": [],
+      "owner": "other portal-bindings builder",
+      "verification": "No GET rule-version-by-id in OpenAPI/catalogue. backend/src/tvet/tvet-competency-units.controller.ts:95 lists unit versions, not the missing rule projection. apps/portal/src/hooks/useTvet/competencyAttempts.ts:59 still calls the speculative URL. A5 prohibits new competency disclosure here."
+    },
+    {
+      "id": "J059",
+      "outcome": "not available",
+      "implemented": false,
+      "tests": [],
+      "owner": "other portal-bindings builder",
+      "verification": "backend/src/tvet/tvet-competency-attempts.controller.ts:124 declares POST accommodations, not GET. apps/portal/src/hooks/useTvet/competencyAttempts.ts:99 still calls missing GET. A5 applies."
+    },
+    {
+      "id": "J061",
+      "outcome": "not available",
+      "implemented": false,
+      "tests": [],
+      "owner": "other portal-bindings builder",
+      "verification": "backend/src/analytics/analytics-risk.controller.ts:51 declares alerts, not scores. apps/portal/src/lib/api/analytics/risk-and-advanced.ts:69 still masks missing scores as []. Decision-page Q1 defers the producer."
+    },
+    {
+      "id": "J063",
+      "outcome": "audit wrong",
+      "implemented": true,
+      "tests": [
+        "unavailable-bindings.test.ts: J063"
+      ],
+      "verification": "apps/portal/src/lib/api/comm-safety.ts:121 already returns an empty grant set without a request; no source edit needed. backend/src/communication/communication-config.controller.ts:94 GET allowed-recipients is a different operational audience projection, not authority to infer the sixteen domain grants. No capabilities GET is catalogued. This is fail-closed behavior, not evidence a capability projection exists."
+    },
+    {
+      "id": "J066",
+      "outcome": "not available",
+      "implemented": true,
+      "screen_complete": false,
+      "tests": [
+        "unavailable-bindings.test.ts: J066",
+        "src/tests/lib/api/hod.test.ts (17 cases)",
+        "src/tests/pages/hod/MeanScoresDashboard.test.tsx (5 replacement cases)",
+        "src/tests/bindings-2/hod-unavailable.test.tsx (2 real-screen axe/keyboard cases)"
+      ],
+      "verification": "backend/src/hod/hod-analytics.controller.ts:66 has GET analytics/coverage, not mean-scores. Removed speculative mean-score request and false successful []. apps/portal/src/components/department-head/DepartmentAnalytics.tsx:76 still defaults an absent mean to zero and ignores query failure; its owner must render Not available and remove fabricated severity. This row is NOT complete. Round 2: apps/portal/src/pages/hod/MeanScoresDashboard.tsx now removes fake zero metrics, arbitrary ID inputs and all analytics hooks; explicit Not available plus keyboard return to /hod/dashboard. Existing route verified at apps/portal/src/routes/hod.routes.tsx:24. The separate components/department-head/DepartmentAnalytics.tsx remains outside the exact authorized globs."
+    },
+    {
+      "id": "J068",
+      "outcome": "not available",
+      "implemented": false,
+      "tests": [],
+      "owner": "other portal-bindings builder",
+      "verification": "backend/src/platform/platform-insights.controller.ts:63 has GET custom-reports, not POST :id/run. apps/portal/src/lib/api/platform/directory-and-reports.ts:203 still calls the missing execution route. Decision-page Q1 defers producer and execution."
+    },
+    {
+      "id": "J070",
+      "outcome": "not available",
+      "implemented": true,
+      "tests": [
+        "unavailable-bindings.test.ts: J070",
+        "src/tests/lib/api/storage.test.ts (5 cases)"
+      ],
+      "verification": "backend/src/storage/storage.controller.ts:87 GET download and :115 POST signed-url consume scoped references; no list handler exists or is catalogued. Generic listFiles now rejects locally. Source usage sweep found only tests, not a product screen. No replacement bucket browser is requested."
+    },
+    {
+      "id": "J072",
+      "outcome": "not available",
+      "implemented": false,
+      "tests": [],
+      "owner": "other portal-bindings builder",
+      "verification": "backend/src/university/university-courses-read.controller.ts:66 declares GET course-registrations, not PATCH :id/grade. apps/portal/src/lib/api/tertiary.ts:223 still sends client marks/grade/points. A5 retains refusal pending retirement/publication authority."
+    },
+    {
+      "id": "J074",
+      "outcome": "fixed call",
+      "implemented": true,
+      "tests": [
+        "consent-transport.test.ts (14 tests)",
+        "src/tests/lib/consents/consentService.test.ts (17 cases through real shared cookie/CSRF transport adapter)"
+      ],
+      "verification": "backend/src/consents/consents.controller.ts:43 + :110 is POST /consents/batch-check, :113 retains ADMIN/PRINCIPAL guard, :119 passes tenant and actor to the service. backend/src/consents/consents.service.ts:129 returns one explicit user_id/opted_in row per requested user. packages/shared/src/api/generated/operations.ts:4073 names ConsentsController_batchCheckConsents; backend/operation-catalogue.json:29476 catalogues it. Use generated path through shared BFF transport; exact userIds/type, cookie, x-bp-csrf and absent Authorization proved. Missing/malformed/inconsistent responses reject instead of fabricating opt-out. Not present as a literal in the typed release catalogue; release refusal remains."
+    },
+    {
+      "id": "J076",
+      "outcome": "not available",
+      "implemented": true,
+      "tests": [
+        "unavailable-bindings.test.ts: three J076 provider cases",
+        "src/tests/lib/payments/PaymentProvider.test.ts (9 cases)",
+        "src/tests/lib/payments/PaymentProvider-coverage.test.ts (43 cases, including manager refusal propagation)"
+      ],
+      "verification": "No GET /payments/status/:id exists. backend/src/finance/payments-gateway.controller.ts:60 has GET /payments/by-reference/:reference; finance-gateway-payments.controller.ts:58 has GET /finance/mpesa/status/:checkoutRequestId. Both are generated/catalogued alternatives, not automatically interchangeable. Current portal initiation adapters read transactionId/referenceId/CheckoutRequestID and fabricate fallback IDs, whereas backend/src/finance/finance-momo.service.ts:193 returns transaction_id and finance-gateway-payments.service.ts:191 returns checkoutRequestId. Status now rejects with VerificationError/PAYMENT_STATUS_NOT_AVAILABLE, explicitly unknown and no repeat-charge guidance. No guessed lookup, status=failed on outage, or provider enabling. Initiation repairs and exact identity mapping remain follow-up work, not a completed payment flow."
+    },
+    {
+      "id": "J078",
+      "outcome": "not available",
+      "implemented": false,
+      "tests": [],
+      "owner": "other portal-bindings builder",
+      "verification": "backend/src/reports/report-projection.controller.ts:50 GET :projection is one segment and does not implement transcript-data/:id. apps/portal/src/lib/pdf/pdf-generator/academic.ts:133 still renders an OFFICIAL TRANSCRIPT from a missing data call. A5 requires visible unavailable; do not build a generic export endpoint."
+    },
+    {
+      "id": "J080",
+      "outcome": "not available",
+      "implemented": true,
+      "screen_complete": false,
+      "tests": [
+        "unavailable-bindings.test.ts: J080",
+        "src/tests/lib/pdf/pdf-generator.test.ts (29 cases; three invoice scenarios replaced with refusal/no-read/no-render assertions)"
+      ],
+      "verification": "No reports/invoice-data/:id handler or catalogue entry. backend/src/reports/report-projection.controller.ts:50 is a bounded report projection, not invoice issuance/disclosure. Removed unreachable PDF renderer and placeholder payment instructions. generateInvoice rejects without a read or PDF bytes. apps/portal/src/hooks/usePDFGeneration.ts:54 currently replaces that message with generic Generation Failed; screen owner must show explicit Not available. A5 applies."
+    },
+    {
+      "id": "J082",
+      "outcome": "not available",
+      "implemented": true,
+      "screen_complete": true,
+      "tests": [
+        "unavailable-bindings.test.ts: J082",
+        "employment-unavailable.test.tsx: actual field loading to Not available, axe and keyboard"
+      ],
+      "verification": "backend/src/staff/employment-transition.controller.ts:74 has POST :id/employment-transitions, not GET current. getCurrentTransition now rejects locally. Actual CurrentTransitionField maps rejection to Not available, never false No exit or change recorded. A5 applies; no new staff-disclosure grant."
+    }
+  ],
+  "backend_operations_needed": [
+    {
+      "jobs": [
+        "J057",
+        "J059"
+      ],
+      "operation": "Minimal rule/accommodation reads only after approved reader/field contracts",
+      "requirement_rows": [],
+      "constraints": "A5; features/feature-91-tvet-competency.md; no new backend implementation authorized here"
+    },
+    {
+      "jobs": [
+        "J063"
+      ],
+      "operation": "School-scoped domain communication capability projection, not allowed-recipient inference",
+      "requirement_rows": [],
+      "constraints": "features/feature-09-communication-moderation.md FR-024; exact grant semantics require review"
+    },
+    {
+      "jobs": [
+        "J066"
+      ],
+      "operation": "Approved department mean-score producer/cohort projection if later commissioned",
+      "requirement_rows": [],
+      "constraints": "Decision-page Q1 deferral; no zero/empty substitute"
+    },
+    {
+      "jobs": [
+        "J082"
+      ],
+      "operation": "Minimum employment-current read with effective/restored semantics and explicit case relationship",
+      "requirement_rows": [],
+      "constraints": "A5; features/feature-16-employment-protected-decisions.md FR-020"
+    },
+    {
+      "jobs": [
+        "J080",
+        "J078"
+      ],
+      "operation": "Owner-approved artifact retrieval/disclosure contract, not generic reports/*-data endpoints",
+      "requirement_rows": [],
+      "constraints": "A5; decision-page Q5; invoice and transcript scope must be decided separately"
+    }
+  ],
+  "backend_operations_not_requested": [
+    "J070 generic bucket discovery is retired",
+    "J074 uses existing batch-check",
+    "J076 must first reconcile existing initiation identities and status contracts; no new generic status alias",
+    "J061 and J068 remain deferred; J072 cannot bypass result publication"
+  ],
+  "routes_needed": [],
+  "enabled_screens_needed": [],
+  "rows_not_built": [
+    "J057",
+    "J059",
+    "J061",
+    "J063 capability producer",
+    "J066 mean-score producer",
+    "J068",
+    "J070 generic discovery",
+    "J072",
+    "J076 identity repair/payment flow",
+    "J078",
+    "J080 invoice disclosure",
+    "J082 employment disclosure"
+  ],
+  "standing_answers": {
+    "applied": [
+      "A5: employment and invoice stay unavailable; other-lane competency/transcript/grade retirements reported",
+      "A6: no catalogue/profile changes or activation"
+    ],
+    "A1_to_A4": "No policy values, approval lifecycle, record persistence, or version reevaluation changed."
+  },
+  "states": {
+    "routed_hod": "Known absent producer is a synchronous explicit not-available state, not loading, measured zero, empty cohort or retryable outage. Removes all unreachable parameter/compute/table paths and read/mutation hook instantiation. No fetch means no late or stale cross-tenant result. Existing dashboard return link remains keyboard-operable.",
+    "consent": "Real shared cookie/CSRF adapter; exact generated batch-check URL and userIds/type. Complete true/false answers preserved; missing/empty nonempty-request answers reject, never false consent. Existing 403/503 transport tests rerun.",
+    "payments": "All provider status methods retain typed PAYMENT_STATUS_NOT_AVAILABLE with unknown/no repeat-charge message. Legacy assertions now enforce refusal, provider identity, and zero read/write calls. Existing initiation tests remain adapter unit tests, NOT proof of live initiation or reconciled backend DTO identities.",
+    "invoice": "Three original invoice fixture scenarios retained as explicit refusal/no-read/no-render cases. No invoice list, hook or reader changed.",
+    "employment": "Predecessor actual-field loading/refusal axe/keyboard tests rerun unchanged."
+  },
+  "verification": {
+    "install": {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "evidence_log_line": "Already up to date"
+    },
+    "initial_legacy": {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/api/hod.test.ts src/tests/lib/api/storage.test.ts src/tests/lib/pdf/pdf-generator.test.ts src/tests/lib/payments/PaymentProvider.test.ts src/tests/lib/payments/PaymentProvider-coverage.test.ts src/tests/lib/consents/consentService.test.ts --no-coverage --maxWorkers=3",
+      "evidence_log_line": "      Tests  23 failed | 97 passed (120)",
+      "classification": "Changed contract expectations from predecessor, now repaired; not inherited-red waiver."
+    },
+    "passing_run": {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/bindings-2 src/tests/pages/hod/MeanScoresDashboard.test.tsx src/tests/lib/api/hod.test.ts src/tests/lib/api/storage.test.ts src/tests/lib/pdf/pdf-generator.test.ts src/tests/lib/payments/PaymentProvider.test.ts src/tests/lib/payments/PaymentProvider-coverage.test.ts src/tests/lib/consents/consentService.test.ts --no-coverage --maxWorkers=3",
+      "evidence_log_line": "      Tests  151 passed (151)",
+      "files": " Test Files  11 passed (11)"
+    },
+    "legacy_mutation": {
+      "kind": "mutation",
+      "receipt": "docs/evidence/portal-bindings-2-r2-mutation.json",
+      "expected_exit": 1,
+      "evidence_log_line": "R2 MUTATION: 23 failed | 97 passed; all six legacy files detect bypassed refusals or consent corruption",
+      "mutation": "Temporary successful [] for HOD/storage; Blob for invoice; failed payment object for all three providers; old bulk-check URL plus missing-as-false consent. All seven product files restored byte-for-byte to predecessor."
+    },
+    "hod_mutation": {
+      "kind": "mutation",
+      "receipt": "docs/evidence/portal-bindings-2-r2-hod-mutation.json",
+      "expected_exit": 1,
+      "evidence_log_line": "HOD MUTATION: 4 failed | 3 passed after restoring a fake zero and breaking keyboard navigation",
+      "mutation": "Temporary 0.0% AlertTitle and return link pointing back to unavailable page; restored truthful state and target, then all tests rerun."
+    },
+    "lint": {
+      "command": "pnpm --filter @brightpath/portal exec eslint src/pages/hod/MeanScoresDashboard.tsx src/tests/pages/hod/MeanScoresDashboard.test.tsx src/tests/bindings-2/hod-unavailable.test.tsx src/tests/lib/api/hod.test.ts src/tests/lib/api/storage.test.ts src/tests/lib/pdf/pdf-generator.test.ts src/tests/lib/payments/PaymentProvider.test.ts src/tests/lib/payments/PaymentProvider-coverage.test.ts src/tests/lib/consents/consentService.test.ts --no-warn-ignored --max-warnings=0",
+      "evidence_log_line": "PORTAL ESLINT PASS: all nine changed TypeScript files"
+    },
+    "mount_scope": {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    "registration": {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "\u2139 pass 15",
+      "fail_line": "\u2139 fail 0"
+    },
+    "survey": {
+      "command": "python3 apps/portal/src/tests/bindings-2/verify-bindings.py",
+      "evidence_log_line": "SURVEY PASS: 13 legacy bindings absent; 3 existing alternatives verified; no release activation claimed",
+      "note": "Round-1 handoff/mutation lines printed by this historical script describe predecessor evidence only. Use verify-r2.py and this report for continuation state."
+    },
+    "receipt_check_command": "python3 apps/portal/src/tests/bindings-2/verify-r2.py",
+    "typecheck_build": "Not run: brief forbids whole-project typecheck/heavy preflight; ESLint/Vitest are not typecheck/build proof.",
+    "backend_coverage": "N/A: no backend file changed; no whole-backend or release-convergence claim."
+  },
+  "follow_ups": [
+    {
+      "path": "apps/portal/src/hooks/useTvet/competencyAttempts.ts",
+      "need": "Other builder: J057/J059 local unavailable states without speculative reads; A5"
+    },
+    {
+      "path": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts",
+      "need": "Other builder: J061 remove speculative scoring and false []/zero success"
+    },
+    {
+      "path": "apps/portal/src/lib/api/platform/directory-and-reports.ts",
+      "need": "Other builder: J068 explicit unavailable execution"
+    },
+    {
+      "path": "apps/portal/src/lib/api/tertiary.ts",
+      "need": "Other builder: J072 refuse client grade mutation pending governed source publication"
+    },
+    {
+      "path": "apps/portal/src/lib/pdf/pdf-generator/academic.ts",
+      "need": "Other builder: J078 no unofficial browser PDF labelled official; A5 unavailable"
+    },
+    {
+      "path": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx",
+      "need": "Render mean-score Not available instead of 0.0%/Needs Attention; correct loading/error/refusal and add actual-screen axe/keyboard tests"
+    },
+    {
+      "path": "apps/portal/src/hooks/usePDFGeneration.ts",
+      "need": "Preserve explicit invoice Not available message; no generic Generation Failed or offered download; add actual-screen axe/keyboard proof"
+    },
+    {
+      "path": "apps/portal/src/lib/payments/PaymentProvider/{airtel-money,mpesa,mtn-momo}-provider.ts",
+      "need": "Future bounded initiation-contract reconciliation: real DTO fields/transaction_id/checkoutRequestId, no fabricated transaction IDs, no activation; then exact scoped status lookup end-to-end. This job deliberately leaves the polling outcome unavailable."
+    }
+  ],
+  "LESSONS": [
+    "Legacy mock success canonized absent operations | replaced all six conflicting files without losing their 120 cases | old test expectations and direct API mocking at tests/lib/consents/consentService.test.ts:8 | real shared transport plus explicit rejection/no-effect assertions | initial 23 failures, guard corruption yields 23 failures, restored combined run passes",
+    "Disabled HOD dashboard still displayed measured zero and dead controls | removed unreachable hooks/metrics/form and added explicit refusal plus dashboard link | pages/hod/MeanScoresDashboard.tsx:30-52 at base conflated empty/absent with zero | actual component axe/keyboard and no-hook tests | fake-zero/navigation mutation fails four tests; restored combined run passes",
+    "Filename regex search returned no files for pattern dot | retried with directory read and star glob before accepting discovery | search_files target=files interprets a glob, not a content regex | verify-r2.py asserts the actual routed HOD file exists | initial false directory-absence assertion failed, corrected receipt check passes",
+    "HOD lane expansion omits a separate legacy component | completed routed MeanScoresDashboard inside lane and listed remaining component | brief names pages/hod and components/hod but not components/department-head | exact path follow-up and no out-of-lane writes | verify-r2.py emits OUT-OF-LANE",
+    "Duplicate should route to correct provider headings made a patch ambiguous | added surrounding describe context | repeated test titles in PaymentProvider-coverage.test.ts | patch validation refused atomically | failed patch reported no files modified; contextual replacement then passed lint/tests",
+    "Large one-line mutation JSON exceeded file-tool text response | parse the on-disk receipt in repository-owned verify-r2.py | read_file text is bounded/truncated, not guaranteed a full JSON document | json.loads on Path.read_text plus per-suite checks | tool parse raised JSONDecodeError; receipt verifier parses and validates both mutation runs"
+  ]
+}

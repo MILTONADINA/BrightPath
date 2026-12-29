@@ -157,6 +157,7 @@
 - **FR-015** (INV-CONC-002, INV-CONC-008, INV-CONC-023, INV-CONC-022): One-use credential success MUST replay only its exact operation; ceremony claims MUST use compare-and-swap; security enrolment acknowledgement MUST survive ambiguity; every mutating operation MUST declare `ZERO_OR_ONE` effect cardinality bound to the operation, actor/scope, `intent_id` and effect digest.
 - **FR-016** (BP-RELEASE-AC-001): A ceremony that the release profile does not enable (OAuth, passkey, link, unlink, application submit, repair) MUST have no reachable success path: routes, navigation and jobs absent or denied at the server, and a client MUST NOT switch ceremony or credential mode to borrow another surface's authority.
 - **FR-017** (BP-RELEASE-AC-001, O-05-2, INV-AUTHZ-351): Support access is absent from release 1: a request presenting an impersonation token, or a browser session holding a live support elevation, MUST be refused before any effective identity is derived, whatever wrote the session row; the impersonation and support-elevation controllers stay unregistered.
+- **FR-018** (BP-IDENTITY-PASSWORD-001): The browser MUST NOT author a login-attempt outcome: outcomes are facts the server observes in its own ceremonies, so the portal MUST refuse to write one as not available and send no request. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

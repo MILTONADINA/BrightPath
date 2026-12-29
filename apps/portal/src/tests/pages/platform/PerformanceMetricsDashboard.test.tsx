@@ -1,10 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PlatformPerformance } from '@/hooks/usePlatformPerformance';
 
-type Wire = Partial<Omit<PlatformPerformance, 'telemetryAvailable' | 'unavailableReason'>>;
+type Wire = PlatformPerformance;
+const state: { data: Wire | undefined; error: Error | null; isLoading: boolean; refetch: () => void } = { data: undefined, error: null, isLoading: false, refetch: vi.fn() };
+vi.mock('@/hooks/usePlatformPerformance', () => ({
+  usePlatformPerformance: () => state,
+  // The database-size read has its own tests (bindings-1/database-size).
+  usePlatformDatabaseSize: () => ({ data: null, isPending: false, error: null, refetch: vi.fn() }),
+}));
 
 const api = vi.hoisted(() => ({
   get: vi.fn<(path: string) => Promise<{ data: Wire }>>(),
@@ -33,6 +40,7 @@ vi.mock('@/components/DashboardLayout', () => ({
 import PerformanceMetricsDashboard from '@/pages/platform/PerformanceMetricsDashboard';
 
 const telemetry: Wire = {
+  telemetryAvailable: true,
   avgLatency: 123.6,
   totalRequests: 48210,
   avgErrorRate: 0.256,
@@ -65,34 +73,49 @@ function stat(title: string) {
 
 beforeEach(() => {
   api.get.mockReset();
+  state.data = undefined;
+  state.error = null;
+  state.isLoading = false;
 });
 
 describe('PerformanceMetricsDashboard', () => {
-  it('reads GET /platform/performance and shows only a progress indicator meanwhile', async () => {
-    api.get.mockReturnValue(new Promise(() => {}));
+  it('shows only a progress indicator while the hook is loading', async () => {
+    state.isLoading = true;
     renderPage();
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/platform/performance'));
+    expect(screen.getByRole('progressbar', { name: 'Loading performance metrics' })).toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalled();
     expect(screen.queryByText('Avg Latency')).toBeNull();
+    expect(api.get).not.toHaveBeenCalled();
   });
 
-  it.each([404, 501])('shows "Telemetry unavailable" (no metrics) when the endpoint answers %s', async (status) => {
+  it.each([404, 501])('does not probe even a configured %s response while telemetry is unavailable', async (status) => {
     api.get.mockRejectedValue(httpError(status));
     renderPage();
     expect(await screen.findByText('Telemetry unavailable')).toBeInTheDocument();
-    expect(screen.getByText('Platform performance telemetry is not configured for this deployment.')).toBeInTheDocument();
+    expect(screen.getByText('Platform performance telemetry is not available for this deployment.')).toBeInTheDocument();
     expect(screen.queryByText('Avg Latency')).toBeNull();
+    expect(api.get).not.toHaveBeenCalled();
   });
 
   it('shows the load-failure state, not "unavailable", for any other failure', async () => {
-    api.get.mockRejectedValue(httpError(500));
+    state.error = httpError(500);
     renderPage();
     expect(await screen.findByText('Failed to load')).toBeInTheDocument();
     expect(screen.queryByText('Telemetry unavailable')).toBeNull();
   });
 
+  it('PB-01 retries a failed load with a keyboard-operable control', async () => {
+    state.error = httpError(500);
+    state.refetch = vi.fn();
+    renderPage();
+    const retry = await screen.findByRole('button', { name: /retry|try again/i });
+    retry.focus();
+    await userEvent.setup().keyboard('{Enter}');
+    expect(state.refetch).toHaveBeenCalledOnce();
+  });
+
   it('shows the headline latency, request, error-rate and uptime metrics', async () => {
-    api.get.mockResolvedValue({ data: telemetry });
+    state.data = telemetry;
     renderPage();
     await screen.findByRole('heading', { name: 'Avg Latency' });
     expect(within(stat('Avg Latency')).getByText('124ms')).toBeInTheDocument();
@@ -102,7 +125,7 @@ describe('PerformanceMetricsDashboard', () => {
   });
 
   it('lists endpoint and page-load telemetry rows', async () => {
-    api.get.mockResolvedValue({ data: telemetry });
+    state.data = telemetry;
     renderPage();
     const endpointRow = (await screen.findByText('/attendance')).closest('tr');
     const pageRow = screen.getByText('Dashboard').closest('tr');
@@ -117,8 +140,8 @@ describe('PerformanceMetricsDashboard', () => {
     expect(within(pageRow).getByText('1900ms')).toBeInTheDocument();
   });
 
-  it('shows N/A and the empty-table messages when the endpoint returns no data, never invented numbers', async () => {
-    api.get.mockResolvedValue({ data: {} });
+  it('shows N/A and empty-table messages for an available but unmeasured hook state', async () => {
+    state.data = { ...telemetry, endpoints: [], pageLoads: [], avgLatency: null, totalRequests: null, avgErrorRate: null, uptime: null };
     renderPage();
     expect(await screen.findByText('No endpoint telemetry available yet')).toBeInTheDocument();
     expect(screen.getByText('No page-load telemetry available yet')).toBeInTheDocument();

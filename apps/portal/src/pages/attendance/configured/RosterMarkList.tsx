@@ -11,6 +11,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import type { PolicyStatus, RosterStatus } from '@/lib/api/attendance-configured';
+import { learnerLabelFor } from './learner-label';
 
 const LABELS: Record<PolicyStatus, string> = {
   PRESENT: 'Present',
@@ -27,14 +28,11 @@ interface RosterMarkListProps {
   onMark: (learnerId: string, status: PolicyStatus) => void;
 }
 
-const defaultLabel = (learnerId: string, index: number) =>
-  `Learner ${index + 1} (${learnerId.slice(0, 8)})`;
-
 export function RosterMarkList({
   learners,
   marks,
   enabledStatuses,
-  learnerLabel = defaultLabel,
+  learnerLabel = learnerLabelFor,
   disabled,
   onMark,
 }: RosterMarkListProps) {

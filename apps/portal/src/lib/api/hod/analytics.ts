@@ -2,8 +2,13 @@
  * HOD API - Staff Members, Course Details, Analytics & Delegation Lookup
  */
 
+import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '../backendApi';
 import type { Department } from './department';
+
+/** Generated operation path, relative to the client's /api/v1 base. */
+const operationPath = (operation: { path: string }, departmentId = '') =>
+  operation.path.replace(/^\/api\/v1/, '').replace('{id}', encodeURIComponent(departmentId));
 
 // ============================================================================
 // DEPARTMENT STAFF MEMBERS (with full profile details)
@@ -98,30 +103,24 @@ export interface DepartmentAnalyticsCourse {
 }
 
 export async function fetchDepartmentForHOD(): Promise<Department | null> {
-  const { data } = await backendApi.get<Department | null>('/hod/department');
+  const { data } = await backendApi.get<Department | null>(
+    operationPath(API_OPERATIONS.HodController_findMyDepartment)
+  );
   return data;
 }
 
 export async function fetchDepartmentMeanScores(
-  departmentId: string
+  _departmentId: string
 ): Promise<DepartmentMeanScore[]> {
-  // HOD mean-score analytics is a documented product deferral — no backend
-  // route yet. Degrade to an empty list rather than surfacing a load error.
-  try {
-    const { data } = await backendApi.get<DepartmentMeanScore[]>(
-      `/hod/department/${departmentId}/analytics/mean-scores`
-    );
-    return data ?? [];
-  } catch {
-    return [];
-  }
+  // A deferred producer is not a measured empty cohort or a zero mean.
+  throw new Error('Department mean scores are not available.');
 }
 
 export async function fetchDepartmentAssessmentCoverage(
   departmentId: string
 ): Promise<DepartmentCoverageItem[]> {
   const { data } = await backendApi.get<DepartmentCoverageItem[]>(
-    `/hod/department/${departmentId}/analytics/coverage`
+    operationPath(API_OPERATIONS.HodAnalyticsController_coverage, departmentId)
   );
   return data;
 }
@@ -130,7 +129,7 @@ export async function fetchDepartmentCoursesList(
   departmentId: string
 ): Promise<DepartmentAnalyticsCourse[]> {
   const { data } = await backendApi.get<DepartmentAnalyticsCourse[]>(
-    `/hod/department/${departmentId}/courses/list`
+    operationPath(API_OPERATIONS.HodAnalyticsController_coursesList, departmentId)
   );
   return data;
 }

@@ -1,0 +1,250 @@
+{
+  "verdict": "DONE",
+  "branch": "feature/cloud-wave-e-portal-r2-fix1-20261222",
+  "base": "8cb9c7b41ccb7d03faae80ae89996b88540e242a",
+  "head": "3d08e919 (last code commit; this report is committed on top)",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "src/tests/wave-e/route-gate.release.test.tsx \"AC2: the capabilities the teacher role really holds ...\" (/teacher/attendance/configured and /attendance/configured/mark mounts for a teacher); src/tests/wave-e/opening-operations.test.ts \"names, for each catalogued opening operation, the other capabilities its route accepts\"",
+      "failing_line": "TestingLibraryElementError: Unable to find an element with the text: screen ConfiguredSessionMark. | AssertionError: expected {} to deeply equal { ...(1) }",
+      "passing_line": "src/tests/wave-e/route-gate.release.test.tsx: Tests  155 passed (155); src/tests/wave-e/opening-operations.test.ts: Tests  25 passed (25)",
+      "commit": "8ebb00a2",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "status": "closed",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx \"J045 each committed mark names its learner\" (labels as the roster; dialog names and posts that learner; no roster given)",
+      "failing_line": "Expected element to have text content: Learner 1 (22222222) | Received: Learner on this registerPresent, version 1Correct with reason",
+      "passing_line": "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  25 passed (25)",
+      "commit": "fefc2ce6 (cast removed in 3d08e919)",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx \"shows each history inside the row of its own learner\", \"reads the record again after a saved correction ...\", \"keeps the rows and offers the read again when the second read fails\", \"shows a later version written elsewhere and corrects from it\"",
+      "failing_line": "Expected element to have text content: Mark history: ABSENT, version 1 → EXCUSED, version 2 | Received: Learner on this registerExcused, version 2Correct with reason",
+      "passing_line": "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  25 passed (25)",
+      "commit": "fefc2ce6",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx \"reads on the projection capability alone ...\" and \"reads under BP-ATTENDANCE-PROJECTION-001, as the backend route decorator accepts it\"",
+      "failing_line": "TestingLibraryElementError: Unable to find an element with the text: Marks committed: 37.",
+      "passing_line": "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  25 passed (25)",
+      "commit": "fefc2ce6",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "src/pages/attendance/configured/J045.committed-record.admission.test.tsx (loading; failed read; unavailable authority; Retry)",
+      "failing_line": "Unable to find an accessible element with the role \"progressbar\" and name \"Loading committed record\" | Unable to find role=\"alert\" (Tests  3 failed (3))",
+      "passing_line": "src/pages/attendance/configured/J045.committed-record.admission.test.tsx: Tests  3 passed (3)",
+      "commit": "fefc2ce6",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "src/tests/wave-e/route-gate.release.test.tsx \"CLAUDE.md rule 8: a refusal by the gate is recorded\" (12 gated addresses, admitted and unknown states)",
+      "failing_line": "AssertionError: expected [] to deeply equal [ [ 'u1', '/students', ...(1) ] ]",
+      "passing_line": "src/tests/wave-e/route-gate.release.test.tsx: Tests  155 passed (155)",
+      "commit": "a3f4fd7c",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "closed",
+      "test": "src/tests/wave-e/route-gate.walk.test.ts \"names, in the wave E report, every built address the gate holds closed even with every requirement admitted\"",
+      "failing_line": "AssertionError: expected [ '/attendance/configured/mark', ...(1) ] to deeply equal []",
+      "passing_line": "src/tests/wave-e/route-gate.walk.test.ts: Tests  5 passed (5)",
+      "commit": "fdb1d93c",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\"",
+      "test": "src/tests/wave-e/route-gate.release.test.tsx \"AC2: the capabilities the teacher role really holds ...\" (/teacher/attendance/configured and /attendance/configured/mark mounts for a teacher); src/tests/wave-e/opening-operations.test.ts \"names, for each catalogued opening operation, the other capabilities its route accepts\"",
+      "red": "TestingLibraryElementError: Unable to find an element with the text: screen ConfiguredSessionMark. | AssertionError: expected {} to deeply equal { ...(1) }",
+      "green": "src/tests/wave-e/route-gate.release.test.tsx: Tests  155 passed (155); src/tests/wave-e/opening-operations.test.ts: Tests  25 passed (25)",
+      "code": "apps/portal/src/components/navigation/capability-projection/{teacherEntries.ts,teacherEntries.types.ts,teacherDeclarations.teaching.ts}; apps/portal/src/tests/portal-navigation/generate-declarations.mjs"
+    },
+    {
+      "criterion": "F2",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, \"Committed record (J045)\"",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx \"J045 each committed mark names its learner\" (labels as the roster; dialog names and posts that learner; no roster given)",
+      "red": "Expected element to have text content: Learner 1 (22222222) | Received: Learner on this registerPresent, version 1Correct with reason",
+      "green": "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  25 passed (25)",
+      "code": "apps/portal/src/pages/attendance/configured/{CommittedRegister.tsx,learner-label.ts,RosterMarkList.tsx}; apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx"
+    },
+    {
+      "criterion": "F3",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, \"Committed record (J045)\"",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx \"shows each history inside the row of its own learner\", \"reads the record again after a saved correction ...\", \"keeps the rows and offers the read again when the second read fails\", \"shows a later version written elsewhere and corrects from it\"",
+      "red": "Expected element to have text content: Mark history: ABSENT, version 1 → EXCUSED, version 2 | Received: Learner on this registerExcused, version 2Correct with reason",
+      "green": "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  25 passed (25)",
+      "code": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx; apps/portal/src/pages/attendance/correction/{AttendanceCommittedMarks.tsx,AttendanceMarkCorrection.tsx}"
+    },
+    {
+      "criterion": "F4",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, \"Committed record (J045)\"",
+      "test": "src/pages/attendance/configured/J045.committed-record.test.tsx \"reads on the projection capability alone ...\" and \"reads under BP-ATTENDANCE-PROJECTION-001, as the backend route decorator accepts it\"",
+      "red": "TestingLibraryElementError: Unable to find an element with the text: Marks committed: 37.",
+      "green": "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  25 passed (25)",
+      "code": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx"
+    },
+    {
+      "criterion": "F5",
+      "clause": "features/feature-31-record-boundaries.md Screen Requirements, \"Committed record (J045)\"",
+      "test": "src/pages/attendance/configured/J045.committed-record.admission.test.tsx (loading; failed read; unavailable authority; Retry)",
+      "red": "Unable to find an accessible element with the role \"progressbar\" and name \"Loading committed record\" | Unable to find role=\"alert\" (Tests  3 failed (3))",
+      "green": "src/pages/attendance/configured/J045.committed-record.admission.test.tsx: Tests  3 passed (3)",
+      "code": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx"
+    },
+    {
+      "criterion": "F6",
+      "clause": "features/feature-41-ux-journeys.md FR-010 \"Route gate (release builds)\"",
+      "test": "src/tests/wave-e/route-gate.release.test.tsx \"CLAUDE.md rule 8: a refusal by the gate is recorded\" (12 gated addresses, admitted and unknown states)",
+      "red": "AssertionError: expected [] to deeply equal [ [ 'u1', '/students', ...(1) ] ]",
+      "green": "src/tests/wave-e/route-gate.release.test.tsx: Tests  155 passed (155)",
+      "code": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx; apps/portal/src/routes/route-utils.tsx"
+    },
+    {
+      "criterion": "F7",
+      "clause": "original brief AC4 (required change) and the accuracy of its report",
+      "test": "src/tests/wave-e/route-gate.walk.test.ts \"names, in the wave E report, every built address the gate holds closed even with every requirement admitted\"",
+      "red": "AssertionError: expected [ '/attendance/configured/mark', ...(1) ] to deeply equal []",
+      "green": "src/tests/wave-e/route-gate.walk.test.ts: Tests  5 passed (5)",
+      "code": "docs/evidence/b86-wave-e-r2-report.json out_of_lane_needs[0]"
+    }
+  ],
+  "guard_proofs_by_mutation": [
+    "declaredEntryInRelease given the alternatives: opening-operations \"does not let an alternative stand in ...\" fails (expected true to be false; 1 failed | 24 passed); restored: 25 passed",
+    "gate records on every release render instead of only on a refusal: 4 \"records nothing\" cases fail (4 failed | 151 passed); restored"
+  ],
+  "needs_decision": [],
+  "design_choices": [
+    "F1: the alternatives are a new declaration field, filled for openers by the generator and checked against the backend @SchoolCapability decorators. The catalogue requirement and the release screen list are unchanged: an alternative never counts on the static list, and never makes an uncatalogued opener admissible.",
+    "F1 limit: the release guard judges the policy read by its catalogue requirement (BP-ATTENDANCE-POLICY-001). A school profile that admitted PROJECTION and not POLICY would mount the screen for a teacher and the server would refuse the policy read; the projection (held capabilities within the profile) cannot show a teacher that difference.",
+    "F1 note, unchanged: a school administrator who holds no BP-ATTENDANCE-SESSION-001 can still open the screen and cannot open a session. The declared openers are the reads without which the screen shows nothing; adding the open command would change that criterion.",
+    "F3: the register is read again behind the rows (no spinner, dialog stays) instead of building history from the correction response, so row and history come from the published read.",
+    "F6: every gate refusal is recorded with the same event as the route guards (unauthorized_access_attempt), with the route pattern and no record id. That includes a function the release does not offer, because the projection cannot tell it from a missing grant. The one POST to /security/events is the deliberate exception to \"a held-back screen makes no request\"; both no-request test files replace the logger.",
+    "F7: the test reads docs/evidence/b86-wave-e-r2-report.json, so a screen the gate closes later must be named there."
+  ],
+  "changed_assertions": [
+    {
+      "file": "apps/portal/src/pages/attendance/configured/J045.committed-record.test.tsx",
+      "old": "'makes no call on the projection capability alone': section has 'The committed record is not available to you.' and requests equals []",
+      "new": "'reads on the projection capability alone ...': 'Marks committed: 37' is shown, one commit read, no 'Correct with reason' button (the old assertion was the F4 defect)"
+    }
+  ],
+  "changed_test_setup_no_assertion_changed": [
+    "J045.committed-record, FR-017, g52, g58: the projection module mock also exports useCapabilityProjection (ready, same admitted set)",
+    "route-gate.release: the securityAuditLogger mock is a vi.fn so calls can be read"
+  ],
+  "sweep": [
+    "Any-of routes: the backend has three @SchoolCapability lists with more than one entry: attendance policy list, attendance policy current, committed register. current (F1) and committed (F4) are fixed; list is used only by the policy admin screen, which is not gated by this rule.",
+    "Unnamed learners (F2): CommittedRegister and CommittedMarksCorrection pass labels. AttendanceSessionDetail.tsx:108 passes rows that carry a status only, so the list renders nothing there.",
+    "Unknown shown as refusal (F5), outside this piece and left as it is: apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:70 and apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:108 show the denied alert while projectionAdmits is false, which includes a loading or failed projection. Change: branch on projection.status loading and unavailable first, as PlatformGrantsPage.tsx:56 does for loading."
+  ],
+  "tests": [
+    "src/pages/attendance/configured/J045.committed-record.test.tsx: Tests  25 passed (25) (exit 0)",
+    "src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx: Tests  7 passed (7) (exit 0)",
+    "src/tests/pages/attendance/g52-commit-receipt.test.tsx: Tests  4 passed (4) (exit 0)",
+    "src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx: Tests  7 passed (7) (exit 0)",
+    "src/tests/pages/communication/AnnouncementsPage.test.tsx: Tests  2 passed (2) (exit 0)",
+    "src/tests/pages/grantOnlyLanding.test.tsx: Tests  11 passed (11) (exit 0)",
+    "src/tests/portal-navigation/teacherEntries.release.test.tsx: Tests  28 passed (28) (exit 0)",
+    "src/tests/wave-e/attendance-wrappers.openapi.test.ts: Tests  13 passed (13) (exit 0)",
+    "src/tests/wave-e/mounted-sidebar.release.test.tsx: Tests  2 passed (2) (exit 0)",
+    "src/tests/wave-e/opening-operations.test.ts: Tests  25 passed (25) (exit 0)",
+    "src/tests/wave-e/route-gate.release.test.tsx: Tests  155 passed (155) (exit 0)",
+    "src/tests/wave-e/route-gate.requests.release.test.tsx: Tests  9 passed (9) (exit 0)",
+    "src/tests/wave-e/route-gate.walk.test.ts: Tests  5 passed (5) (exit 0)",
+    "src/tests/wave-e/teacher-routes.release.test.tsx: Tests  59 passed (59) (exit 0)",
+    "src/components/navigation/capability-projection/A3.teacherNavigation.test.ts: Tests  8 passed (8) (exit 0)",
+    "src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.grantRouting.test.ts: Tests  30 passed (30) (exit 0)",
+    "src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts: Tests  3 passed (3) (exit 0)",
+    "src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts: Tests  1 failed | 6 passed (7) (exit 1)",
+    "src/tests/portal-navigation/teacherEntries.declarations.test.ts: Tests  22 passed (22) (exit 0)",
+    "src/release/enabled-screens-capabilities.test.ts: Tests  3 passed (3) (exit 0)",
+    "src/release/enabled-screens-census.test.ts: Tests  3 passed (3) (exit 0)",
+    "src/release/enabled-screens-router.test.tsx: Tests  1 passed (1) (exit 0)",
+    "src/release/enabled-screens.test.ts: Tests  7 passed (7) (exit 0)",
+    "src/tests/wave-e/admin-dashboard.route.test.tsx: Tests  3 passed (3) (exit 0)",
+    "src/tests/lib/e2e-admin-principal-landing.test.ts: Tests  10 passed (10) (exit 0)",
+    "src/tests/pages/first-run/first-run-landing.test.tsx: Tests  14 passed (14) (exit 0)",
+    "src/tests/release/FR-003.department-family-navigation-hook.test.ts: Tests  1 passed (1) (exit 0)",
+    "src/tests/routes/g45-upload-components-unreachable.test.tsx: Tests  10 passed (10) (exit 0)",
+    "src/routes/__tests__/finance-payment-plans.route.test.tsx: Tests  3 passed (3) (exit 0)",
+    "src/routes/__tests__/timetable-authoring.route.test.tsx: Tests  11 passed (11) (exit 0)",
+    "src/pages/attendance/configured/CommittedMarksCorrection.test.tsx: Tests  3 passed (3) (exit 0)",
+    "src/pages/attendance/correction/FR-008.attendanceCorrection.test.tsx: Tests  6 passed (6) (exit 0)",
+    "src/pages/attendance/correction/US-41.4.attendanceCorrectionVersion.test.tsx: Tests  3 passed (3) (exit 0)",
+    "src/tests/a11y/g56-configured-session-mark.a11y.test.tsx: Tests  5 passed (5) (exit 0)",
+    "src/tests/pages/attendance/G5.4.roster-drift.test.tsx: Tests  1 passed (1) (exit 0)",
+    "src/tests/pages/communication/us-09.3-emergency-console.test.tsx: Tests  4 failed | 5 passed (9) (exit 1)",
+    "src/components/ict-support/__tests__/FR-005-route.test.tsx: Tests  11 passed (11) (exit 0)",
+    "src/tests/components/ProtectedRoute.session-refresh.test.tsx: Tests  2 passed (2) (exit 0)",
+    "src/tests/components/RBACRoute.test.tsx: Tests  5 passed (5) (exit 0)",
+    "src/tests/components/ProtectedRoute.test.tsx: Tests  8 passed (8) (exit 0)",
+    "src/tests/pages/clinical/US-07.1.test.tsx: Tests  7 passed (7) (exit 0)",
+    "src/tests/routes/universal-routes.test.tsx: Tests  4 passed (4) (exit 0)",
+    "src/tests/routes/shared.routes.test.tsx: Tests  3 passed (3) (exit 0)",
+    "src/pages/employment/__tests__/FR-001.hr-route-containment.test.tsx: Tests  7 passed (7) (exit 0)",
+    "src/routes/LocalePolicyRoutes.FR-007.test.tsx: Tests  9 passed (9) (exit 0)",
+    "src/routes/LocalePolicyRoutes.FR-005.test.tsx: Tests  5 passed (5) (exit 0)",
+    "src/hooks/useCapabilities/capability-route-params.test.ts: Tests  3 passed (3) (exit 0)",
+    "src/hooks/useCapabilities/list-a-route-ownership.test.ts: Tests  12 passed (12) (exit 0)",
+    "src/hooks/useCapabilities/p7-route-access.test.ts: Tests  6 passed (6) (exit 0)",
+    "src/hooks/useCapabilities/tertiary-route-access.test.ts: Tests  2 passed (2) (exit 0)",
+    "src/pages/attendance/configured/J045.committed-record.admission.test.tsx: Tests  3 passed (3) (exit 0)",
+    "after the last code commit, rerun: J045.committed-record 25 passed; J045 admission 3 passed; route-gate.walk 5 passed; FR-017 7 passed; g52 4 passed; g58 7 passed; G5.4 1 passed; g56 a11y 5 passed; route-gate.requests 9 passed",
+    "portal typecheck ratchet: first run FAIL 0 -> 1 (TS6307, a test imported a backend file); after reading it through the .mjs helper: 0 errors (baseline 0) PASS",
+    "eslint on the changed portal files: exit 0",
+    "node --test scripts/check-portal-release-calls.test.mjs: pass 21, fail 0",
+    "check-portal-release-calls --check-fresh: exit 0, findings 5046 (same as before)",
+    "generate-declarations.mjs: a second run changes nothing",
+    "features/check_specs.py: exit 1 with 19 problems, output identical to the base head",
+    "check-spec-traceability.mjs: PASS"
+  ],
+  "reds_left": [
+    "FR-010.prototypeModulesAbsent list A snapshot: 1 failed | 6 passed, same count as the verifier head; neither the test nor its source is in this diff; the original brief assigns it to another agent",
+    "us-09.3-emergency-console: 4 failed | 5 passed, same count as the verifier head; not in this diff; needs a published communication capability read"
+  ],
+  "owner_must_add": [
+    "Release-catalogue requirement for POST /api/v1/security/events (backend/src/release-catalogue/release-catalogue.entries.ts). It has none, so a release runtime refuses the refusal record (and the route guards' records) and the portal keeps them in its browser retry queue, which has no size cap (apps/portal/src/lib/auth/securityAuditQueue.ts).",
+    "Release-catalogue requirement for AttendanceMarkableClassesController_findMarkableClasses: the marking screen stays closed in a release build until it has one (unchanged from the earlier report)."
+  ],
+  "commits": [
+    "4c2085d7 docs(spec): committed record labels and history, any-of openers, gate refusal record",
+    "ac5adcef test(portal): failing tests for the wave E round 2 verifier findings",
+    "8ebb00a2 fix(portal): an opener is admitted by any capability its backend route accepts",
+    "fefc2ce6 fix(portal): committed record names each learner, keeps its history current and reads on either capability",
+    "a3f4fd7c fix(portal): record a route gate refusal, once per visit, with the route pattern",
+    "fdb1d93c docs(evidence): the marking screen is among the screens the gate now closes",
+    "2cd9f782 chore(portal): read role capabilities in the gate test by parsing, refresh the release-call inventory",
+    "3d08e919 refactor(portal): label committed rows without a cast"
+  ],
+  "not_done": [
+    "No running backend or release runtime, Docker, staging, device, browser or e2e run.",
+    "No whole portal suite; the earlier report's 50 files and the new admission file, one process each.",
+    "semgrep is not installed here, so the semgrep ratchet was not evaluated.",
+    "No pull request opened, nothing merged, nothing admitted, enabled or activated."
+  ]
+}

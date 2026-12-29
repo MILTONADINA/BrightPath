@@ -47,14 +47,11 @@ export async function downloadFile(reference: StorageReference): Promise<Blob> {
 }
 
 export async function listFiles(
-  bucket: string,
-  path: string
+  _bucket: string,
+  _path: string
 ): Promise<Array<{ name: string; id: string }>> {
-  const { data } = await backendApi.get<Array<{ name: string; id: string }>>(
-    '/storage/list',
-    { params: { bucket, path } }
-  );
-  return data;
+  // Storage capabilities authorize one resource, never bucket discovery.
+  throw new Error('Storage listing is not available. Open files from their authorized business resource.');
 }
 
 export async function createSignedUrl(

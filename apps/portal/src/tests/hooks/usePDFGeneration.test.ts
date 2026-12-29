@@ -1,5 +1,7 @@
 /**
- * Tests for usePDFGeneration hook
+ * Tests for usePDFGeneration hook (Feature 52 FR-020): no browser-built
+ * document is offered. Each call says so and reads, builds and downloads
+ * nothing.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
@@ -28,29 +30,36 @@ vi.mock('@/lib/api/lms', () => ({
     mockFetchClassEnrollmentsForReports(...args),
 }));
 
-vi.mock('jszip', () => {
-  class MockZip {
-    file = vi.fn();
-    generateAsync = vi.fn().mockResolvedValue(new Blob(['zip'], { type: 'application/zip' }));
-  }
-  return { default: MockZip };
-});
-
 const mockToast = vi.fn();
 vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
-// Mock browser APIs
-const mockCreateObjectURL = vi.fn().mockReturnValue('blob:mock-url');
-const mockRevokeObjectURL = vi.fn();
-Object.defineProperty(window, 'URL', {
-  value: { createObjectURL: mockCreateObjectURL, revokeObjectURL: mockRevokeObjectURL },
-  writable: true,
-});
-
 import { usePDFGeneration } from '@/hooks/usePDFGeneration';
 import { downloadFile } from '@/lib/utils/download';
+
+type Hook = ReturnType<typeof usePDFGeneration>;
+
+async function call(run: (hook: Hook) => Promise<unknown>) {
+  const { result } = renderHook(() => usePDFGeneration());
+  await act(async () => {
+    await run(result.current);
+  });
+}
+
+function expectRefusal(name: string) {
+  for (const mock of [mockPdfGeneratorGenerateReportCard, mockPdfGeneratorGenerateInvoice,
+    mockPdfGeneratorGenerateTimetable, mockPdfGeneratorGenerateTranscript,
+    mockFetchClassEnrollmentsForReports, downloadFile]) {
+    expect(mock).not.toHaveBeenCalled();
+  }
+  expect(mockToast).toHaveBeenCalledTimes(1);
+  expect(mockToast).toHaveBeenCalledWith({
+    title: 'Export not available',
+    description: `${name} export is not available here. It waits for approval of what may be issued and exported.`,
+    variant: 'destructive',
+  });
+}
 
 describe('usePDFGeneration', () => {
   beforeEach(() => {
@@ -68,162 +77,17 @@ describe('usePDFGeneration', () => {
     expect(typeof result.current.generateBulkReportCards).toBe('function');
   });
 
-  describe('generateReportCard', () => {
-    it('generates and downloads a report card PDF', async () => {
-      const mockBlob = new Blob(['pdf'], { type: 'application/pdf' });
-      mockPdfGeneratorGenerateReportCard.mockResolvedValue(mockBlob);
-
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateReportCard('student-1', 'term-1');
-      });
-
-      expect(mockPdfGeneratorGenerateReportCard).toHaveBeenCalledWith('student-1', 'term-1');
-      expect(downloadFile).toHaveBeenCalledWith(
-        'blob:mock-url',
-        'report-card-student-1-term-1.pdf'
-      );
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Report Generated' })
-      );
-    });
-
-    it('shows error toast on report card failure', async () => {
-      mockPdfGeneratorGenerateReportCard.mockRejectedValue(new Error('PDF error'));
-
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateReportCard('student-1', 'term-1');
-      });
-
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Generation Failed', variant: 'destructive' })
-      );
-    });
-  });
-
-  describe('generateInvoice', () => {
-    it('generates and downloads an invoice PDF', async () => {
-      const mockBlob = new Blob(['pdf'], { type: 'application/pdf' });
-      mockPdfGeneratorGenerateInvoice.mockResolvedValue(mockBlob);
-
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateInvoice('inv-1');
-      });
-
-      expect(mockPdfGeneratorGenerateInvoice).toHaveBeenCalledWith('inv-1');
-      expect(downloadFile).toHaveBeenCalledWith('blob:mock-url', 'invoice-inv-1.pdf');
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Invoice Generated' })
-      );
-    });
-
-    it('shows error toast on invoice generation failure', async () => {
-      mockPdfGeneratorGenerateInvoice.mockRejectedValue(new Error('Invoice error'));
-
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateInvoice('inv-1');
-      });
-
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Generation Failed', variant: 'destructive' })
-      );
-    });
-  });
-
-  describe('generateTimetable', () => {
-    it('generates timetable PDF with default orientation', async () => {
-      const mockBlob = new Blob(['pdf'], { type: 'application/pdf' });
-      mockPdfGeneratorGenerateTimetable.mockResolvedValue(mockBlob);
-
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateTimetable('class-1');
-      });
-
-      expect(mockPdfGeneratorGenerateTimetable).toHaveBeenCalledWith('class-1', undefined);
-      expect(downloadFile).toHaveBeenCalledWith('blob:mock-url', 'timetable-class-1.pdf');
-    });
-
-    it('passes landscape orientation to generator', async () => {
-      const mockBlob = new Blob(['pdf'], { type: 'application/pdf' });
-      mockPdfGeneratorGenerateTimetable.mockResolvedValue(mockBlob);
-
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateTimetable('class-1', { orientation: 'landscape' });
-      });
-
-      expect(mockPdfGeneratorGenerateTimetable).toHaveBeenCalledWith('class-1', 'landscape');
-    });
-  });
-
-  describe('generateTranscript', () => {
-    it('generates and downloads a transcript PDF', async () => {
-      const mockBlob = new Blob(['pdf'], { type: 'application/pdf' });
-      mockPdfGeneratorGenerateTranscript.mockResolvedValue(mockBlob);
-
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateTranscript('student-1');
-      });
-
-      expect(mockPdfGeneratorGenerateTranscript).toHaveBeenCalledWith('student-1');
-      expect(downloadFile).toHaveBeenCalledWith(
-        'blob:mock-url',
-        'transcript-student-1.pdf'
-      );
-    });
-  });
-
-  describe('generateAttendanceReport', () => {
-    it('shows generating and success toasts', async () => {
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateAttendanceReport('2024-01-01', '2024-01-31');
-      });
-
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Report Generated' })
-      );
-    });
-  });
-
-  describe('generateBulkReportCards', () => {
-    it('passes the selected sections to every generated student PDF', async () => {
-      mockFetchClassEnrollmentsForReports.mockResolvedValue([
-        { student_id: 'student-tagged', student_name: 'Tagged Learner' },
-      ]);
-      mockPdfGeneratorGenerateReportCard.mockResolvedValue(
-        new Blob(['tagged-pdf'], { type: 'application/pdf' })
-      );
-      const sections = { grades: false, attendance: true, comments: false };
-      const { result } = renderHook(() => usePDFGeneration());
-
-      await act(async () => {
-        await result.current.generateBulkReportCards('class-tagged', 'term-tagged', sections);
-      });
-
-      expect(mockPdfGeneratorGenerateReportCard).toHaveBeenCalledTimes(1);
-      expect(mockPdfGeneratorGenerateReportCard).toHaveBeenCalledWith(
-        'student-tagged',
-        'term-tagged',
-        sections
-      );
-      expect(downloadFile).toHaveBeenCalledWith(
-        'blob:mock-url',
-        'report-cards-class-class-tagged.zip'
-      );
-    });
+  it.each<[string, string, (hook: Hook) => Promise<unknown>]>([
+    ['generateReportCard', 'Report card', (h) => h.generateReportCard('student-1', 'term-1')],
+    ['generateInvoice', 'Invoice', (h) => h.generateInvoice('inv-1')],
+    ['generateTimetable', 'Timetable', (h) => h.generateTimetable('class-1')],
+    ['generateTimetable (landscape)', 'Timetable', (h) => h.generateTimetable('class-1', { orientation: 'landscape' })],
+    ['generateTranscript', 'Transcript', (h) => h.generateTranscript('student-1')],
+    ['generateAttendanceReport', 'Attendance report', (h) => h.generateAttendanceReport('2024-01-01', '2024-01-31')],
+    ['generateBulkReportCards', 'Bulk report card', (h) => h.generateBulkReportCards(
+      'class-tagged', 'term-tagged', { grades: false, attendance: true, comments: false })],
+  ])('%s says not available and builds, reads and downloads nothing', async (_method, name, run) => {
+    await call(run);
+    expectRefusal(name);
   });
 });

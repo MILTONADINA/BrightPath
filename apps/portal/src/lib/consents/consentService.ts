@@ -4,6 +4,7 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
+import { API_OPERATIONS } from '@brightpath/shared/api';
 
 export type MessageChannel = "sms" | "email" | "whatsapp" | "in_app";
 
@@ -121,26 +122,30 @@ export class ConsentService {
     userIds: string[],
     channel: MessageChannel
   ): Promise<Map<string, boolean>> {
-    // BatchCheckConsentsDto whitelists { userIds, type } — the channel is the
-    // consent `type`; the old { userIds, channel } payload tripped
-    // forbidNonWhitelisted → 400.
+    if (userIds.length === 0) return new Map();
+    // Generated operation, same-origin BFF transport; scope remains server-owned.
+    const operation = API_OPERATIONS.ConsentsController_batchCheckConsents;
     const { data } = await backendApi.post<Array<{ user_id: string; opted_in: boolean }>>(
-      '/consents/bulk-check',
+      operation.path.replace(/^\/api\/v1/, ''),
       { userIds, type: channel }
     );
 
+    // The real contract returns one explicit answer for every requested user.
+    // A missing/malformed answer is unknown, not an authoritative opt-out.
+    if (!Array.isArray(data)) throw new Error('Consent status is not available.');
     const consentMap = new Map<string, boolean>();
-    
-    data?.forEach((record) => {
-      consentMap.set(record.user_id, record.opted_in);
-    });
-
-    // Users not in response are assumed to not have consented
-    userIds.forEach((id) => {
-      if (!consentMap.has(id)) {
-        consentMap.set(id, false);
+    const requested = new Set(userIds);
+    for (const record of data) {
+      if (!record || typeof record.user_id !== 'string' ||
+          !requested.has(record.user_id) || typeof record.opted_in !== 'boolean') {
+        throw new Error('Consent status is not available.');
       }
-    });
+      if (consentMap.has(record.user_id) && consentMap.get(record.user_id) !== record.opted_in) {
+        throw new Error('Consent status is not available.');
+      }
+      consentMap.set(record.user_id, record.opted_in);
+    }
+    if (consentMap.size !== requested.size) throw new Error('Consent status is not available.');
 
     return consentMap;
   }

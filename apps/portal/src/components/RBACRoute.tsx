@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { LoadingSpinner } from "./shared/LoadingSpinner";
+import { gateDecidesAccess } from "./navigation/capability-projection/teacherEntries";
 import { toast } from "sonner";
 import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
 
@@ -33,7 +34,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
     if (!isLoading && !isCapabilityLoading && user && hasCheckedPath.current !== path) {
       hasCheckedPath.current = path;
 
-      if (!canAccessRoute(path)) {
+      if (!gateDecidesAccess(path) && !canAccessRoute(path)) {
         const now = Date.now();
         const homeRoute = getHomeRoute();
 
@@ -102,8 +103,8 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
-  // Block render if no access (prevent network calls)
-  if (!canAccessRoute(path)) {
+  // Block render if no access (prevent network calls). Where the route gate decides, it is the block.
+  if (!gateDecidesAccess(path) && !canAccessRoute(path)) {
     // Show Access Denied message with redirect option
     // The useEffect should auto-redirect, but this provides fallback UI
     const homeRoute = getHomeRoute();

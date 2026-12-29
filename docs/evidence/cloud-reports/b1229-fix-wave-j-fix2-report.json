@@ -57,13 +57,15 @@
     "migration_rls": "RED, same output as origin/dev: new violation platform_trial_term_versions: unclassified-no-tenant-id",
     "release_catalogue": "RED, same as origin/dev: entries=205 failures=6 unmapped_new=6 (platform pricing routes)",
     "wire_contract": "RED: inventoryFloor 485 is below the measured 486; new unmapped field not in baseline: platform_school_offers.amount_minor. origin/dev stops earlier (model admission_publication_authorships has no block), so these two cannot be compared with it; amount_minor belongs to dev's pricing table.",
-    "restore_note_dependencies": "RED: 292 notes, 17 problems; origin/dev has 5. The other 12 lines name this piece's admissions migrations (join step below)."
+    "restore_note_dependencies": "RED: 292 notes, 17 problems; origin/dev has 5. The other 12 lines name this piece's admissions migrations (join step below).",
+    "selftests": "on 098a74fe5: the selftests of gates 36, 43, 44 and 72 exit 0; check-domain-persistence-contract.test.mjs pass 3, fail 0"
   },
   "design_choices": [
     "Four parallel typed lists on each version table, not a child table: no new table, RLS or policy, and it follows the text[] purposes column the piece already uses.",
     "Edited the unreleased migration 20261222181000 in place (it is not on dev). Migration number 20261223233500 is unused. A database that already applied the old file would need it replayed.",
     "provenanceData returns the stored columns, so the returned row and the publication audit fact now carry the four lists instead of evidence_provenance. The signed command shape is unchanged.",
-    "recorded_by is lower-cased before storing, so a replay with an upper-case uuid still matches the uuid column."
+    "recorded_by is lower-cased before storing, so a replay with an upper-case uuid still matches the uuid column.",
+    "A historical version row now reads as four empty lists (NOT NULL DEFAULT {}) where the old column was NULL."
   ],
   "changed_assertions": [
     {
@@ -90,10 +92,15 @@
       "file": "docs/evidence/b86-wave-j-persistence.mjs",
       "old": "rawInsert writes a JSON evidence_provenance value",
       "new": "rawInsert writes the four lists; new: no JSON column on the version tables, thirteen incomplete sets refused, stored lists read back"
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-provenance.spec.ts",
+      "old": "'persists reason, approval window and recorded evidence in the version and atomic audit' (text unchanged): through provenanceData(dto) it required evidence_provenance: [...] on the row and the audit fact",
+      "new": "same text: through provenanceData(dto) it requires the four evidence lists on the row and the audit fact"
     }
   ],
   "commits": [
-    "test(admissions): require typed evidence columns on the published versions (FR-022)",
+    "a80b579431 test(admissions): require typed evidence columns on the published versions (FR-022)",
     "bef6069090 fix(admissions): hold publication evidence in typed columns, not jsonb (FR-022)",
     "dbe236f2ec merge origin/dev",
     "08cfcf8da7 test(admissions): tie publication fixtures to the shared clock and duty store dev now has",
@@ -105,7 +112,8 @@
   ],
   "owner_must_add": [
     "Join step (F3, unchanged): node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs. Not run here.",
-    "Gate wiring for docs/evidence/b86-wave-j-persistence.mjs (needs a local PostgreSQL 16) is still open."
+    "Gate wiring for docs/evidence/b86-wave-j-persistence.mjs (needs a local PostgreSQL 16) is still open.",
+    "Join step: the wire-contract inventory floor (485, measured 486; the script says to run --update) and platform_school_offers.amount_minor. Not run here."
   ],
   "owner_questions": [],
   "not_done": [

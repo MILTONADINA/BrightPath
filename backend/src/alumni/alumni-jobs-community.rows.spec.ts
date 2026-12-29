@@ -58,6 +58,7 @@ const MODELS = [
   'alumni_purpose_consents',
   'alumni_quiet_hours_policies',
   'alumni_cost_owner_approvals',
+  'alumni_governed_policy_receipts',
   'alumni_newsletters',
   'alumni_newsletter_items',
   'alumni_newsletter_dispatches',

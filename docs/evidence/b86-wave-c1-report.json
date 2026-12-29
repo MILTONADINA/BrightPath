@@ -1,0 +1,231 @@
+{
+  "verdict_line": "PARTIAL. Safe to join. OUT-OF-LANE: backend/src/approver-grants/approver-families.ts lacks eight nomination families, and the exit and erasure adapters are not yet updated. DECISION FOR THE OWNER: organizationId and school_id were added to a shared redaction allowlist so the invite prompts keep the school id; the fallback is to leave those four codes unregistered.",
+  "verdict": "PARTIAL",
+  "head": "5fe9dc8e8a is the last source commit; docs commits with this report and the owner list follow it",
+  "merge_commits": {
+    "approver-grants": "c22faff64e",
+    "tvet": "5bd0c4f3d0",
+    "alumni-policies": "eb9f82652c",
+    "alumni-outcomes": "ab91bbbb96"
+  },
+  "history_note": "37e4711c53 and 0d0d6b3e7a carry two red tests in alumni lifecycle-acceptance.spec.ts, fixed in 5fe9dc8e8a; join the branch at its head",
+  "tvet_family_mapping_basis": "UNCONFIRMED: competency_rule_versions to tvet.competency_rules and competency_outcome_invalidations to tvet.evidence_invalidation rest on the name match and docs/evidence/approver-grants-20261222.md:48 citing the two families for the TVET decisions. It decides who may approve; please confirm.",
+  "branches": [
+    {
+      "branch": "bld-approver-grants",
+      "merged_commit": "97bfc5531437f353797a8cf68df059e259dc013b",
+      "conflicts": [],
+      "resolutions": ["docs/security/inventories/crypto-inventory.json put back to the batch head (ac236dc331)"],
+      "modules_registered": ["none of its own; ApproverGrantsModule is imported by TvetModule and AlumniModule"],
+      "files_changed_by_wiring": []
+    },
+    {
+      "branch": "bld-module-build-alumni-tvet",
+      "merged_commit": "f9f97cc0f44bc5d29c48abe9cc716ccc4ca09050",
+      "conflicts": [],
+      "modules_registered": [
+        "TvetModule: TvetAssessorQualificationController and TvetPlacementRecordController (inside the family admission list), TvetGovernedProducersService, TVET_PRODUCER_APPROVERS"
+      ],
+      "ports_bound": {
+        "TVET_PRODUCER_APPROVERS": {
+          "competency_rule_versions": "tvet.competency_rules",
+          "competency_outcome_invalidations": "tvet.evidence_invalidation"
+        },
+        "refusing_no_family": ["competency_assessor_qualifications", "placement_records"]
+      },
+      "error_codes_added": "COMPETENCY.INVALIDATION.*, COMPETENCY.QUALIFICATION.*, COMPETENCY.RULE.*, PLACEMENT.RECORD.*, PRODUCER.* (20)",
+      "casts_removed": 1,
+      "branch_note": "done"
+    },
+    {
+      "branch": "bld-module-build-alumni-policies",
+      "merged_commit": "74719965eb5a49b8f37b52a0534a910d81da3acb",
+      "conflicts": ["backend/prisma/schema.prisma"],
+      "resolutions": ["kept both sides' models (TVET producer, qualification and placement models, then alumni_governed_policy_receipts); prisma validate passed"],
+      "modules_registered": [
+        "AlumniModule: AlumniDirectoryDisclosurePolicyController and AlumniCostApprovalController before AlumniController, ALUMNI_POLICY_PORTS, ALUMNI_DISPATCH_POLICY_PORTS"
+      ],
+      "ports_bound": {
+        "ALUMNI_POLICY_PORTS.isNamedApprover": { "alumni.quiet_hours": "alumni.quiet_hours" },
+        "refusing_no_family": ["alumni.directory_disclosure", "alumni.cost_owner"],
+        "other_owners_still_refusing": ["admitted", "canPreparePolicy", "actingOrganizationId"]
+      },
+      "error_codes_added": "19 ALUMNI_* codes, emitted unchanged and bound by alias to ALUMNI.* entries",
+      "casts_removed": "its added call-site casts, the 4 'as unknown as' included, now go through asDouble (see cast_note)",
+      "branch_note": "done: controller order proved by an HTTP route test (400 before, 403 from the new handler after); the app has its ALUMNI_POLICY_PORTS provider. The dispatch worker got its own refusing token, because the approver binding is request-scoped and would have made the worker request-scoped"
+    },
+    {
+      "branch": "bld-module-build-alumni-outcomes-evidence",
+      "merged_commit": "e77a629bd71d1d83218e0f44bb4a669f7a89b7e5",
+      "conflicts": [],
+      "modules_registered": ["already registered by the branch in AlumniOutcomesModule; proved by a new compile test"],
+      "ports_bound": {},
+      "ports_refusing": ["NAMED_EVIDENCE_APPROVER (no family for METRIC_VALUES, GEOGRAPHY, JOURNEY, WIRE_PREREQUISITE)", "EVIDENCE_RELEASE_ADMISSION", "EVIDENCE_RECEIPT_READER"],
+      "error_codes_added": "17 ALUMNI.EVIDENCE.* and ALUMNI.WIRE.PREREQUISITE_INVALID",
+      "casts_removed": "its added call-site casts now go through asDouble (see cast_note)",
+      "branch_note": "done: alumni-contributions.controller.spec.ts now watches the transaction client, and was seen to fail"
+    }
+  ],
+  "standing_answers_applied": ["A2", "A6"],
+  "cast_note": "The casts moved behind one generic adapter, asDouble, in common/testing/prisma-double.spec-helper.ts (same narrowing as the existing asPrisma); this removes them from the specs, it does not add type checking. 58 of the 62 added lines were 'as never', a form the brief's list does not name.",
+  "release_refusal_in_the_app_graph": "release-operation-disabled.census.G5.5 compiles the real AppModule: its second test passed 'expect(wrong).toEqual([])' (every non-catalogued binding, the new ones included, answers 404 in production) and failed only at the count pin after it. So the app graph compiles with the wave's providers.",
+  "coverage_of_new_source_files": "the two bindings and error-contract-wave-c1-rows.ts: 100% statements, branches, functions, lines (three wiring specs, 86 passed). Whole-module coverage was not measured.",
+  "behaviour_changes": [
+    "The four invite-an-approver codes now keep only their prompt keys on the wire. organizationId and school_id joined the caller-scoped detail keys in error-contract.redaction.ts; only those four rows allowlist them (test). organizationId was needed by a merged test; school_id only to keep the wire the same as before. It lets a school id through a shared security filter: review, or choose the fallback of leaving those four codes unregistered.",
+    "All other wave codes now carry their own message_key and registered=true; retry and client transition are unchanged from the unregistered binding.",
+    "PolicyDecisionDto.expectedVersion and TvetPlacementRecordRequestDto.base_version now have a maximum of 2147483647."
+  ],
+  "activation_blockers": [
+    "The wave's approver ports take no transaction, so the adapter answers without its school lock: a revocation committing during an approval is not excluded (approver-grants r3 requires consumers that write to pass their transaction).",
+    "Eight nomination families are missing (names in the owner list)."
+  ],
+  "audit_items": {
+    "J160": "Coded in the wave: service, binding to tvet.competency_rules. No HTTP route by the branch's design; no screen.",
+    "J162": "Coded in the wave: service, binding to tvet.evidence_invalidation. No HTTP route by the branch's design; no screen.",
+    "J161": "Routes registered. Blocked: approver family, catalogue entry, screen.",
+    "J085": "Routes registered. Blocked: approver family, catalogue entry, screen.",
+    "J137": "Routes registered. Blocked: family alumni.directory_disclosure, acting-school and preparer ports, admission, catalogue, screen.",
+    "J174": "Routes registered. Blocked: family alumni.cost_owner, acting-school and preparer ports, admission, catalogue, screen.",
+    "J173": "Consumer reads wired, approver bound for quiet hours. Blocked: no route, preparer and admission ports, screen.",
+    "J176": "Consumer reads wired. Blocked: no route, admission port, screen.",
+    "J177": "Coded in the wave. Blocked: approver family, receipt reader, release admission.",
+    "J178": "Coded in the wave. Blocked: approver family, receipt reader, release admission.",
+    "J179": "Coded in the wave. Blocked: approver family, receipt reader, release admission.",
+    "J180": "Routes registered. Blocked: approver family, release admission, catalogue, screen."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "wave brief AC1 (no product clause)",
+      "test": "git diff --name-only 7a0113f30a HEAD over the forbidden paths",
+      "red": "after the first merge: docs/security/inventories/crypto-inventory.json differed (files 685 -> 686)",
+      "green": "empty output at 5fe9dc8e8a",
+      "code": "docs/security/inventories/crypto-inventory.json"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-022 (features/feature-91-tvet-competency.md), FR-018 (features/feature-92-tvet-placement.md)",
+      "test": "backend/src/tvet/tvet.module.wiring.spec.ts :: AC2 compiles with its real providers and resolves",
+      "red": "Nest could not find TvetAssessorQualificationController element",
+      "green": "Tests: 9 passed, 9 total (with tvet.module.spec.ts)",
+      "code": "backend/src/tvet/tvet.module.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "feature-45 FR-004, feature-47 FR-007",
+      "test": "backend/src/alumni/alumni.module.wiring.spec.ts :: AC2 compiles; AC2 GET reaches its own handler",
+      "red": "Nest could not find AlumniCostApprovalController element; Expected: 403 Received: 400",
+      "green": "Tests: 18 passed, 18 total (with alumni.module.spec.ts)",
+      "code": "backend/src/alumni/alumni.module.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-018 (features/feature-49-alumni-outcomes-international.md)",
+      "test": "backend/src/alumni-outcomes/alumni-outcomes.module.wiring.spec.ts :: AC2",
+      "red": "mutant, controller removed: Nest could not find AlumniWirePrerequisitesController element",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/alumni-outcomes/alumni-outcomes.module.ts"
+    },
+    {
+      "criterion": "AC2 release refusal",
+      "clause": "standing answer A6",
+      "test": "the three route specs: 'is refused in a release runtime' (16 routes)",
+      "red": "mutant, release guard inverted: Tests: 16 failed, 22 passed (Received function did not throw)",
+      "green": "passed in the module runs below",
+      "code": "backend/src/common/guards/release-admission.guard.ts (mutated and restored, unchanged)"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-025..FR-028 (features/feature-30-principal-capabilities.md)",
+      "test": "tvet.module.wiring.spec.ts and alumni.module.wiring.spec.ts :: AC3",
+      "red": "Nest could not find Symbol(TVET_PRODUCER_APPROVERS) element; Nest could not find Symbol(ALUMNI_POLICY_PORTS) element",
+      "green": "Tests: 9 passed; Tests: 18 passed",
+      "code": "tvet-producer-approvers.binding.ts, governed-policy-approver.binding.ts"
+    },
+    {
+      "criterion": "AC3 unbound port",
+      "clause": "standing answer A2",
+      "test": "alumni-outcomes.module.wiring.spec.ts :: AC3 the port stays unbound and refuses",
+      "red": "mutant, default approver answers true: Expected: false Received: true",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/alumni-outcomes/governed-evidence/evidence-contract.ts (mutated and restored)"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "BP-ERROR-CONTRACT-001 (feature 25)",
+      "test": "backend/src/common/errors/error-contract-wave-c1-rows.spec.ts",
+      "red": "before registration: Tests: 61 failed, 1 passed, 62 total",
+      "green": "Tests: 62 passed, 62 total; the registry specs passed again in the common run",
+      "code": "error-contract-wave-c1-rows.ts, error-codes.ts, error-contract.registry.ts, error-contract.redaction.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "wave brief AC5",
+      "test": "scan of added lines for as unknown as, as any, as never, eslint-disable, ts-ignore, ts-expect-error",
+      "red": "total 62",
+      "green": "total 1: the one inside the new asDouble adapter, the same pattern as asPrisma",
+      "code": "backend/src/common/testing/prisma-double.spec-helper.ts and the wave's specs"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "BP-BLUEPRINT-0387-001 FR-003 (DTO bounds)",
+      "test": "backend/src/common/validation/dto-invariants.spec.ts",
+      "red": "integer-unbounded: PolicyDecisionDto.expectedVersion, TvetPlacementRecordRequestDto.base_version",
+      "green": "only the FR-004 authority-field test still fails (listed under reds_left)",
+      "code": "governed-policy.dto.ts, tvet-governed-records.dto.ts"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "wave brief AC7",
+      "test": "no executable test: the owner list and audit_items above",
+      "red": "not applicable",
+      "green": "not applicable",
+      "code": "docs/evidence/b86-wave-c1-owner-list.json"
+    },
+    {
+      "criterion": "outcomes branch note (:498)",
+      "clause": "FR-018 (feature 49)",
+      "test": "backend/src/alumni/alumni-contributions.controller.spec.ts :: BP-BLUEPRINT-0733-AC-001",
+      "red": "mutant, replay reads inside a transaction: Expected number of calls: 0 Received number of calls: 2 (the $transaction line set aside for this run)",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "the spec only; alumni-wires.service.ts restored"
+    }
+  ],
+  "tests": [
+    { "module": "tvet", "command": "npx jest src/tvet --maxWorkers=2", "last_line": "Tests: 1897 passed, 1897 total (before the @Max bound; its controller spec was rerun after)" },
+    { "module": "alumni", "command": "npx jest src/alumni/ --maxWorkers=2", "last_line": "Tests: 1465 passed, 1465 total (first run: 2 failed, see lessons; the two policy specs that use the bounded DTO's module were rerun after the bound)" },
+    { "module": "alumni-outcomes", "command": "npx jest src/alumni-outcomes/ --maxWorkers=2", "last_line": "Tests: 437 passed, 437 total" },
+    { "module": "common", "command": "npx jest src/common/ --maxWorkers=2", "last_line": "Tests: 6 failed, 8990 passed, 8996 total (2 of the 6 fixed by the bounds; see reds_left)" },
+    { "module": "repo-contract", "command": "npx jest -c jest.repo-contract.config.js --maxWorkers=2", "last_line": "Tests: 520 passed, 520 total" },
+    { "module": "release-catalogue", "command": "npx jest src/release-catalogue --maxWorkers=2", "last_line": "Tests: 444 passed, 444 total" },
+    { "module": "preflight G3.4", "command": "node --test --test-concurrency=2 supabase/migrations/tests/preflight_g3_4_*.test.mjs", "last_line": "tests 319, pass 319, fail 0" },
+    { "module": "types", "command": "npx tsc --noEmit --incremental false -p tsconfig.json (16 GB)", "last_line": "exit 0, no output, on the final source" },
+    { "module": "tenancy", "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "436 findings; 114 current / 114 recorded identities" },
+    { "module": "mount scope", "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7111 backend jest specs read only inside backend/" },
+    { "module": "release catalogue checker", "command": "node scripts/check-release-catalogue.mjs", "last_line": "unmapped_new=0 (reads the stale committed catalogue, so not evidence for the new routes)" }
+  ],
+  "reds_left": [
+    { "check": "release-operation-disabled.census.G5.5.spec.ts (3 tests)", "cause": "16 new compiled bindings: 3257 against the pin 3241", "red_on_batch_head": "no by construction (the bindings are the wave's); not run on the batch head" },
+    { "check": "dto-invariants.spec.ts FR-004 (1 test)", "cause": "organization_id on four new DTOs is not in the authority baseline", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "openapi-projected-response.spec.ts FR-008 (1 test)", "cause": "openapi.json not regenerated", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "generate-operation-catalogue.mjs --check", "cause": "STALE: backend/operation-catalogue.json does not match source", "red_on_batch_head": "no by construction (routes newly registered); not run there" },
+    { "check": "security-inventories.mjs --check", "cause": "crypto-inventory.json kept at the batch head while approver-grants adds a randomUUID site", "red_on_batch_head": "no by construction; not run there" }
+  ],
+  "owner_list_file": "docs/evidence/b86-wave-c1-owner-list.json",
+  "not_done": [
+    "Eight nomination families and their bindings",
+    "Passing the writing transaction to the approver ports",
+    "real-PostgreSQL regression: merge path",
+    "Canonical Docker backend run and /verify (no Docker for builders); whole-module coverage not measured",
+    "The exit, erasure and grant-transition adapter changes approver-grants asks for (backend/src/auth and backend/src/gdpr, outside the lane)",
+    "Full ci-local-gates and the semgrep ratchet: not run",
+    "lint: run on the files the wiring changed, not on the merged branches' other files",
+    "agent-lessons.jsonl not appended (outside the only writable path); lines below"
+  ],
+  "lessons": [
+    "registering a code turned its unregistered detail pass-through into redaction and broke a lifecycle test | school-id keys added to the caller-scoped list, four rows only | registering a code changes what its details carry and no builder note says so | test that only the wave rows allowlist a school id | 2 failed before, 1465 passed after",
+    "approver ports ask for families that are not on the grant's closed list | bound the listed ones, the rest refuse | module builders pick family names without checking approver-families.ts; a port typed as string hides it | type the family argument as ApproverFamily in each port (owner change) | wiring specs assert each unlisted family refuses",
+    "a bare binding to the request-scoped adapter would have made the dispatch worker request-scoped | separate token for the worker | NamedApproverService scope is not in the binding instructions | alumni wiring spec resolves the worker with module.get | passes",
+    "brief names two module builders whose reports leave scope and family gaps to the wiring builder | listed in the owner list | brief assumes a family exists per port | brief generator should compare port families with APPROVER_FAMILIES before launch | not implemented (outside lane)"
+  ]
+}

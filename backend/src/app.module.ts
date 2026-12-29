@@ -98,6 +98,7 @@ import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
+import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
@@ -311,6 +312,7 @@ import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prere
     BoardingModule,
     DisciplinaryModule,
     TvetModule,
+    WaveC1WiringModule,
     ActivitiesModule,
     CohortProfilesModule,
     AssetsModule,

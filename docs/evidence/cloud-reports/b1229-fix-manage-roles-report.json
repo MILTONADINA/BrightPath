@@ -82,7 +82,7 @@
     "ledger": "BM-218",
     "verdict_repaired": "origin/feature/cloud-verify-b1229-manage-roles-bf9dad: P1 (HIGH), P2 (HIGH), F2 (MEDIUM)",
     "dev_has_it": {
-      "answer": "dev has both. On dev code (users and portal admin files the same at 58f36fce26, bbd700918d and 9139bb620b) the new real-route spec failed 7 of 7. As committed it fails with 200 expected, 400 received (the unknown field is refused); the fault lines below come from a second run with shown_roles left out of the request, which is what dev's screen sends.",
+      "answer": "dev has both. On dev code (users and portal admin files the same at 58f36fce26, bbd700918d and 9139bb620b; dev changed the dialog again later without changing this behaviour) the new real-route spec failed 7 of 7. As committed it fails with 200 expected, 400 received (the unknown field is refused); the fault lines below come from a second run with shown_roles left out of the request, which is what dev's screen sends.",
       "route": "PUT /user-roles/:id/account (backend/src/users/user-roles.controller.ts:97)",
       "P1": [
         "backend/src/users/user-role-set-replacement.helper.ts:100",
@@ -96,11 +96,11 @@
       ]
     },
     "branches": {
-      "fix": "fix/manage-roles-edit-user-20261229 at 985e74a304 (from dev; P1 and P2)",
+      "fix": "fix/manage-roles-edit-user-20261229 at ae19771914 (from dev; P1 and P2)",
       "piece": "feature/cloud-manage-roles-f1-dev-r3-20261222 (fix branch merged, plus F2 and this report)"
     },
-    "dev_head": "9139bb620b",
-    "head_checked": "368c638747 (this report is the only later change)",
+    "dev_head": "6044e217d4",
+    "head_checked": "7a80878d97 (this report is the only later change)",
     "spec_map": [
       {
         "criterion": "EU-1 (P1)",
@@ -161,16 +161,12 @@
         "last_line": "Tests: 6 passed, 6 total"
       },
       {
-        "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/admin/EditUserRoleDialog.test.tsx --no-coverage --maxWorkers=2",
-        "last_line": "Tests 22 passed (22)"
-      },
-      {
-        "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.{stale-roles.test,pending-save.test,person-isolation.test,test}.tsx, one at a time",
-        "last_line": "6, 4, 2 and 9 passed"
-      },
-      {
         "command": "pnpm --filter backend exec jest src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts",
         "last_line": "Tests: 9 passed, 9 total (1 failed, 8 passed before its account body was updated)"
+      },
+      {
+        "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/<file>.test.tsx --no-coverage --maxWorkers=2, one at a time",
+        "last_line": "admin/EditUserRoleDialog 23; staff/ManageRolesDialog 9, .stale-roles 6, .pending-save 4, .person-isolation 2; staff/manage-roles-dialog-reset 9; staff/g52-role-dialog-receipt 16; all passed"
       }
     ],
     "checks": {
@@ -180,16 +176,19 @@
       "gate_43": "PASS",
       "gate_44": "PASS (behavioural proofs and cross-surface source proofs)",
       "unbounded_queries": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
-      "god_files": "PASS: 8311 source files scanned with four per-tree floors",
-      "role_rank_gate": "PASS (run on the fix branch; it names EditUserRoleDialog.tsx)"
+      "god_files": "PASS: 8314 source files scanned with four per-tree floors",
+      "role_rank_gate": "PASS: 20091 source files, every role-rank call site declared"
     },
     "changed_assertions": [
       "user-roles.controller.spec.ts, two updateUserAccount expectations: the old argument list ended at organization_id; it now ends with shown_roles (['hod'], []), and the inputs carry shown_roles.",
       "EditUserRoleDialog.test.tsx, the request body: the old body had no shown_roles; it now expects shown_roles ['teacher']. One case added.",
-      "role-grant-boundaries.SEC-117.SEC-118.http.spec.ts: the account request body had no shown_roles and now sends []. No expectation changed."
+      "role-grant-boundaries.SEC-117.SEC-118.http.spec.ts: the account request body had no shown_roles and now sends []. No expectation changed.",
+      "ManageRolesDialog stale-roles (3), pending-save (1) and person-isolation (1) PUT expectations: two arguments before, now also { ownOutcomeNotice: true }, the form dev introduced.",
+      "EditUserRoleDialog.test.tsx: the second new case also expects { ownOutcomeNotice: true }; one case added for the locked Save.",
+      "ManageRolesDialog.stale-roles.test.tsx: the F2 case also expects the unconfirmed notice."
     ],
     "missing_bindings": [
-      "PUT /user-roles/:id and /:id/account admit user_roles labels only (backend/src/users/user-roles.controller.ts:99, backend/src/auth/roles.guard.ts; the label reads are backend/src/auth/request-authorization-snapshot.helper.ts:254 and backend/src/common/organization-scope.helper.ts:73). A holder with access_grants rows only is not admitted, so no admitting case for one exists. The new spec runs the real RolesGuard and RecentReauthGuard with a label holder as actor, stubs only SupabaseGuard, and is not evidence for bar points 2 or 4. No guard or grant was changed."
+      "PUT /user-roles/:id and /:id/account admit user_roles labels only (backend/src/users/user-roles.controller.ts:99, backend/src/auth/roles.guard.ts; the label reads are backend/src/auth/request-authorization-snapshot.helper.ts:254 and backend/src/common/organization-scope.helper.ts:73). A holder with access_grants rows only is not admitted, so no admitting case for one exists. The new spec runs the real RolesGuard and RecentReauthGuard with a label holder as actor, stubs only SupabaseGuard, and is not evidence for bar points 2 or 4. No guard or grant was changed. dev now has a school-grant door for routes that declare one (backend/src/auth/role-grants/school-grant-door.helper.ts); these routes declare none, and adding one would admit people, so it was not done."
     ],
     "six_point_bar": {
       "1_real_route_or_screen": "Holds for the account route over HTTP; the screens are not mounted through a router route.",
@@ -227,7 +226,13 @@
       "cd185a06 merge fix branch",
       "386b787f test and 7dc32662 fix for F2",
       "368c6387 and its parents: merges",
-      "this report"
+      "this report",
+      "39f7ead6, ae197719, 7a80878d: merges of dev and of the fix branch, with the Edit User lock"
+    ],
+    "concurrent_dev_change": [
+      "dev added INV-VERIFY-191 (unconfirmed role save) to both dialogs while this repair ran. Merged, keeping both behaviours.",
+      "Manage roles: the unconfirmed state is held by the outer component, so a late failure still shows on that person's next opening; \"roles on record\" shows only while the failed ticks are still held; a changed read still drops ticks.",
+      "Edit User: after an unconfirmed save, Save is locked until reopened, because the shown roles may no longer be the stored ones (EditUserRoleDialog.test.tsx; red 1 failed | 22 passed, green 23 passed)."
     ]
   }
 }

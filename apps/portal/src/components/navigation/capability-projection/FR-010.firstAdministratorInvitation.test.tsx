@@ -48,7 +48,7 @@ import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RBACRoute } from '@/components/RBACRoute';
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
-import { emittable } from '@/tests/support/capability-stand-in';
+import { emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 
 const PROVISIONING = '/platform-admin/tenants/provisioning';
@@ -137,7 +137,8 @@ beforeEach(() => {
 
 describe('FR-010.b the first administrator of a tenant just set up', () => {
   it('is invited by following the link, with only an email typed', async () => {
-    serves([PROVISION, INVITE_ID]);
+    // Exactly what a non-restricted stack answers a bootstrap operator.
+    serves([...stagingFor('platform_operator')]);
     await provision();
     fireEvent.click(await screen.findByRole('link', { name: LINK }));
     fireEvent.change(await screen.findByLabelText(/Administrator email/), { target: { value: 'admin@example.org' } });

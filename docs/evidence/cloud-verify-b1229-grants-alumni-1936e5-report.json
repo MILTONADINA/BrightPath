@@ -1,0 +1,45 @@
+{
+ "verdict": "ACCEPT",
+ "head": "1936e5d143b29658b5d5503e515ce5c701660fc6",
+ "base": "origin/dev 76dd5762a549 (merge base 663dc5a435). Between the two, git diff shows no change under backend/src/alumni, auth, school-capability-grants, finance or features 45-48; git merge-tree merges cleanly. dev was not merged into this read-only branch.",
+ "scope_of_accept": "The diff adds no tenant or school crossing and no weaker permission or sign-in check than dev, and moves no money. ACCEPT is of the diff, not of roadmap items: the builder's PARTIAL stands and neither item 41 nor J176 meets the six-point bar.",
+ "criteria": [
+  "Grant source is the one shared reader, stored grants only: HOLDS. backend/src/alumni/alumni-stored-grant.sources.ts:54,76,95,115. No alumni.*, mentorship.* or finance.fund.* id is a role default in first-school-role.catalogue.ts, so only a named grant admits.",
+  "Tenant boundary: HOLDS. auth/role-grants/school-capability-holding.helper.ts:92-175 predicates tenant_id on membership, grant and revocation reads; the tenant comes from the authenticated request.",
+  "School boundary: HOLDS. The event guard scopes the request to the schools holding the capability (alumni-event-capability.guard.ts); event, version, policy, check-in and reservation reads checked use scopedOrganizationIds; feature 47 helpers decide on the stored record's organization_id or filter by the admitted school; feature 45 admits only when exactly one school holds it (alumni-stored-grant.sources.ts:109).",
+  "Impersonation refused before any grant read: HOLDS. alumni-event-capability.guard.ts:106, alumni-dm-scope.service.ts:41, alumni-jobs-community.ports.ts:210, alumni-onboarding-events-contribution.helper.ts:151. Stricter than dev.",
+  "Second factor: HOLDS. No source passes a factor; a step-up refusal becomes not held (alumni-stored-grant.sources.ts:28). finance.fund.allocate, finance.fund.correct, contribution accept and verify, media publish and emergency comms stay unheld.",
+  "Money: HOLDS. No money path is newly admitted and no amount or write logic changed.",
+  "Admitting cases over the real route with access_grants only, only SupabaseGuard stubbed: HOLDS for POST /alumni/events, GET /alumni/directory (directory service stubbed, enabled set opened by the test) and GET /alumni/jobs/moderation-queue (flag opened by the test). alumni-stored-grant.route.spec.ts:207,322,352,402. The stored user_roles row in the fake (line 161) is a negative control: the reader never reads it. Feature 48 is provider level only (line 425).",
+  "Report claim: deny-all bindings replaced. HOLDS for the four bindings named (alumni.module.ts, alumni-oec.providers.ts, alumni-grant-source.providers.ts).",
+  "Report claim: feature 48 flags stay off. HOLDS. AlumniOecReleaseGuard with UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS still answers disabled; RolesGuard still precedes it.",
+  "Report claim: missing bindings and join steps. HOLDS for the items spot-checked (catalogue ids absent; alumni-outcomes.module.ts still binds NoAlumniOutcomeGrantsReader; alumni-staff-consent.service.ts:75 decides from roles; authority-field-denylist.ts lines name the RolesGuard scope).",
+  "Report claim: spec 42/42, typecheck clean, two required checks pass. REPRODUCED (see checks).",
+  "Report claim: red lines before the code. NOT VERIFIED (no revert run).",
+  "Item 41 six points: 1 holds for features 46 and 47 and, for admission and scope only, 45; not 48. 2 holds for 45, 46, 47 in non-restricted runtimes with flags opened; not 48. 3 not held (no screen). 4 NOT held: grant rows are seeded in memory, never issued by the product route (the builder says partly). 5 not held. 6 not held.",
+  "J176 six points: none holds."
+ ],
+ "findings": [],
+ "follow_ups": [
+  "Newly open and untested: a grant-only holder of alumni.event.publish can now pass both guards on the feature 46 publish route (alumni-event-model.controller.ts:97 plus AlumniEventPublishGrantGuard). The builder report says feature 48 grant holders are refused and does not mention this route. It is the intended rule, but it has no admitting or refusing test over the route.",
+  "features/feature-46 AE section says the routes stay refused by release admission and flags. The event model routes have no per-route flag: only the global ReleaseAdmissionGuard in a release-restricted runtime. In other runtimes the granted writes are now live (the spec test gets 201 with no switch opened). Correct the sentence or confirm.",
+  "Pre-existing code now reachable: replay lookups by tenant and intent_id run before the school scope check (alumni-checkin.helper.ts:165,326; alumni-reservation-transition.helper.ts:111). A replay needs the same intent id and an identical request digest, so the risk is low; add organization_id to the predicate.",
+  "Pre-existing: publishing a community link takes its owner from user_roles rows (alumni-community-link.helper.ts:75), so a person holding only access_grants rows cannot be named owner on an operator-provisioned school. Bind to the grant store.",
+  "No test for the non-grantable ids of AE-2, AD-3 and AO-2; the reader refuses them by the closed catalogue.",
+  "Existing specs that import the changed files were not run by builder or verifier (alumni-unconfigured-ports.spec.ts and alumni.module.spec.ts read as unaffected)."
+ ],
+ "checks": {
+  "spec": "pnpm --filter backend exec jest src/alumni/alumni-stored-grant.route.spec.ts --maxWorkers=2 -> Tests: 42 passed, 42 total",
+  "typecheck": "backend tsc --noEmit --incremental false -> exit 0",
+  "36": "PASS: 671 Flutter test files, 0 orphans; portal/backend selftest PASS (exit 0)",
+  "43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied, PASS (exit 0)",
+  "44": "behavioural proofs PASS and cross-surface source proofs PASS (exit 0)",
+  "unbounded-queries": "PASS: 8358 backend files, 1719 findMany calls, zero unbounded",
+  "god-files": "PASS: 8292 source files scanned with four per-tree floors"
+ },
+ "not_done": [
+  "Red-before-code lines not reproduced.",
+  "No suite beyond the spec file was run; no mutation, Docker or browser check.",
+  "The assembled AppModule with its global guards was not booted."
+ ]
+}

@@ -432,11 +432,16 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
 
   await t.test('F1 AC3 the owner of record reads only their own school offer', async () => {
     let caller;
+    let proven = true;
     // Stands for SupabaseGuard and BFF intake: it names the session and grants nothing.
     class SessionGuard {
       canActivate(context) {
         const probe = context.switchToHttp().getRequest();
         probe.user = { sub: caller.subject, id: caller.subject, tenant_id: caller.tenant };
+        attachSnapshot(probe, { kind: 'request', subjectId: caller.subject, principalTenantId: caller.tenant,
+          roleRows: [], mfa: { requireMfa: false, sessionProven: proven, hasVerifiedFactor: proven,
+            factor: proven ? { id: 'factor', version: 1, verifiedAtMs: Date.now() } : null,
+            grantRequiresMfa: true } });
         return true;
       }
     }
@@ -450,6 +455,7 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
         { provide: APP_GUARD, useClass: SessionGuard },
         { provide: APP_GUARD, useClass: SchoolReadOnlyGuard },
         { provide: APP_GUARD, useClass: SubscriptionGuard },
+        { provide: APP_GUARD, useClass: MfaPolicyGuard },
       ],
     }).overrideGuard(SupabaseGuard).useValue({ canActivate: () => true }).compile();
     const offers = module.createNestApplication();
@@ -476,6 +482,10 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
     caller = { subject: randomUUID(), tenant: opened.a.result.tenantId };
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
+    // The founder's grant requires a second factor here as on every route.
+    as(opened.a);
+    proven = false;
+    assert.equal((await read().expect(403)).body.error.code, 'MFA_REQUIRED');
     // The admitted owner holds a grant and no role label.
     assert.equal((await pg.query('SELECT count(*)::int n FROM user_roles WHERE user_id=$1', [opened.a.founder_subject])).rows[0].n, 0);
   });

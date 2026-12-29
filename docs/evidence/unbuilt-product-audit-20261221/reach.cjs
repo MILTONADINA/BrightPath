@@ -85,17 +85,65 @@ const isFunctionMember = (node) =>
   (ts.isPropertyAssignment(node) &&
     (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)));
 
-// The declaration that holds a position: a method of an object or class, else the top-level one.
+const functionOf = (node) => {
+  if (ts.isFunctionDeclaration(node)) return node;
+  const value = ts.isVariableDeclaration(node) && node.initializer;
+  return value && (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) ? value : undefined;
+};
+
+// local name -> properties of the object(s) the function returns that hand that local out.
+function returnedMembers(fn) {
+  const members = new Map();
+  const add = (name, property) => members.set(name, [...(members.get(name) || []), property]);
+  const walk = (node) => {
+    if (ts.isFunctionLike(node) && node !== fn) return;
+    let value = ts.isReturnStatement(node) && node.expression;
+    while (value && ts.isParenthesizedExpression(value)) value = value.expression;
+    for (const property of value && ts.isObjectLiteralExpression(value) ? value.properties : []) {
+      if (ts.isShorthandPropertyAssignment(property)) add(property.name.text, property);
+      if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name)) {
+        let from = property.initializer;
+        while (ts.isPropertyAccessExpression(from)) from = from.expression;
+        if (ts.isIdentifier(from)) add(from.text, property);
+      }
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(fn);
+  return members;
+}
+
+const enclosingFunction = (node) => {
+  let parent = node.parent;
+  while (parent && !ts.isFunctionLike(parent)) parent = parent.parent;
+  return parent;
+};
+
+// The properties that return this local from its enclosing function, if it is such a local.
+function returnedAs(declaration) {
+  if (!ts.isVariableDeclaration(declaration) && !ts.isFunctionDeclaration(declaration)) return [];
+  const fn = enclosingFunction(declaration);
+  return (fn && returnedMembers(fn).get(declaration.name.text)) || [];
+}
+
+// The declaration that holds a position: a local its function returns, a method of an object
+// or class, else the top-level one.
 function owner(source, position) {
   const chain = [];
   const walk = (node) => {
-    if (position < node.getStart(source) || position >= node.getEnd()) return;
+    // `const name = ...` belongs to name from the keyword on.
+    const only = ts.isVariableDeclaration(node) && node.parent.declarations && node.parent.declarations.length === 1;
+    if (position < (only ? node.parent : node).getStart(source) || position >= node.getEnd()) return;
     if (isDeclaration(node)) chain.push(node);
     ts.forEachChild(node, walk);
   };
   ts.forEachChild(source, walk);
   const top = chain[0];
   if (!top) return undefined;
+  const member = chain.find(
+    (node) => node !== top && enclosingFunction(node) === functionOf(top) && returnedAs(node).length,
+  );
+  if (member) return member;
   const container =
     ts.isClassDeclaration(top) ||
     (ts.isVariableDeclaration(top) && top.initializer && !ts.isArrowFunction(top.initializer));
@@ -136,22 +184,34 @@ function trace(file, line) {
   // A call at module level runs when the module is loaded.
   if (!first) return { reached: loaded.has(file), dead_ends: loaded.has(file) ? [] : [rel(file) + ' (not imported)'] };
   const seen = new Set();
+  const keyOf = (node) => node.getSourceFile().fileName + ':' + node.name.getStart(node.getSourceFile());
   const todo = [first];
   const deadEnds = [];
   while (todo.length) {
     const declaration = todo.shift();
     const home = declaration.getSourceFile();
     const at = declaration.name.getStart(home);
-    if (seen.has(home.fileName + ':' + at)) continue;
-    seen.add(home.fileName + ':' + at);
+    if (seen.has(keyOf(declaration))) continue;
+    seen.add(keyOf(declaration));
     if (isLoadedPage(declaration)) return { reached: true, dead_ends: [] };
     let users = 0;
+    const handedOut = returnedAs(declaration);
     for (const use of service.getReferencesAtPosition(home.fileName, at) || []) {
       if (!isProduct(use.fileName) || (use.fileName === home.fileName && use.textSpan.start === at)) continue;
       const user = program.getSourceFile(use.fileName);
       if (isImportOrReExport(user, use.textSpan.start)) continue;
+      // Returning a local hands it out; only a use of that member by a caller reaches it.
+      const property = handedOut.find(
+        (node) => node.getSourceFile() === user && use.textSpan.start >= node.getStart(user) && use.textSpan.start < node.end,
+      );
+      if (property) {
+        users += 1;
+        todo.push(property);
+        continue;
+      }
       const next = owner(user, use.textSpan.start);
-      if (next === declaration) continue;
+      // A reference back into what was already followed leads nowhere new.
+      if (next && seen.has(keyOf(next))) continue;
       if (!next) {
         if (loaded.has(use.fileName)) return { reached: true, dead_ends: [] };
         continue;

@@ -435,6 +435,7 @@ export const RULE_SET: PayrollRuleSet = {
   effectiveFrom: '2026-01-01',
   effectiveTo: '2026-12-31',
   provenanceRef: 'authority:sandbox-fixture@v1',
+  payFrequency: 'MONTHLY',
   rounding: { minorUnits: 2, mode: 'HALF_EVEN' },
   coveredKinds: ['EARNING', 'DEDUCTION', 'TAX', 'CONTRIBUTION'],
   rules: [

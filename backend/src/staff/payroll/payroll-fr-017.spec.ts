@@ -110,6 +110,29 @@ describe('FR-017: reconciliation from cited evidence through the route, durably'
       outcome,
     });
 
+  it('D29-RETURN-BOUND: return evidence of another amount records nothing', async () => {
+    await ingest('pev-17-x1', emp1, 'RETURN', '1.00');
+    const before = paymentCounts(f.db.__tables);
+    await expect(
+      reconcile('rec-17-x1', emp1, 'pev-17-x1', 'RETURNED'),
+    ).rejects.toMatchObject({
+      response: { code: 'payroll.return_reference_mismatch' },
+    });
+    expect(paymentCounts(f.db.__tables)).toEqual(before);
+  });
+
+  it('D29-RETURN-BOUND: a second return of one instruction records nothing', async () => {
+    await ingest('pev-17-y1', emp1, 'RETURN', amount1);
+    await reconcile('rec-17-y1', emp1, 'pev-17-y1', 'RETURNED');
+    const before = paymentCounts(f.db.__tables);
+    await expect(
+      reconcile('rec-17-y2', emp1, 'pev-17-y1', 'RETURNED'),
+    ).rejects.toMatchObject({
+      response: { code: 'payroll.return_already_applied' },
+    });
+    expect(paymentCounts(f.db.__tables)).toEqual(before);
+  });
+
   it('FR-017: cited authenticated settlement evidence settles one instruction as durable SETTLEMENT and reconciliation rows', async () => {
     await ingest('pev-17-s1', emp1, 'SETTLEMENT', amount1);
     const out = await reconcile('rec-17-s1', emp1, 'pev-17-s1', 'SETTLED');

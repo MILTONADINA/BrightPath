@@ -17,10 +17,13 @@ import {
   type World,
   world,
 } from './payroll-grant-world.spec-helper';
+import { payrollDigest } from './payroll-digest';
 import { sandboxEvidenceSignature } from './payroll-evidence';
+import type { PayrollRuleSet } from './payroll-policy';
 import {
   createRunDto,
   PAYROLL_ENV,
+  RULE_SET,
   runRequest,
   seedStoredPayroll,
   STAFF1,
@@ -310,28 +313,6 @@ describe('D29-PERIOD-ONCE-002 unequal overlapping periods are refused', () => {
   });
 });
 
-describe('D29-PERIOD-ONCE-003 no second bank file for instructed value', () => {
-  it('refuses the successor bank file once the period holds instructions', async () => {
-    const w = await start();
-    const first = await approvedRun();
-    await initiate(first).expect(201);
-    pay(w, '1500.00', '2000.00');
-    const second = await successorOf(first);
-    const refused = await call(
-      app,
-      'post',
-      `${RUNS}/${second}/bank-exports`,
-      OFFICER,
-      { intentId: 'intent-second-file' },
-    );
-    expect([refused.status, refused.body.code]).toEqual([
-      409,
-      'payroll.period_already_instructed',
-    ]);
-    expect(w.db.__tables.payroll_exports).toEqual([]);
-  });
-});
-
 const bankFile = (runId: string, intentId: string) =>
   call(app, 'post', `${RUNS}/${runId}/bank-exports`, OFFICER, { intentId });
 
@@ -340,30 +321,139 @@ const refusal = (r: { status: number; body: { code?: string } }) => [
   r.body.code,
 ];
 
-describe('D29-PERIOD-ONCE-004 a run covers one whole calendar month', () => {
-  const NOT_A_MONTH = [422, 'payroll.run_period_not_a_month'];
+/** The rows of a generated bank file, as the retrieval route discloses them. */
+async function fileRows(runId: string, intentId: string) {
+  const made = await bankFile(runId, intentId).expect(201);
+  const { exportId } = made.body as { exportId: string };
+  const got = await call(
+    app,
+    'get',
+    `${RUNS}/${runId}/bank-exports/${exportId}?purpose=payroll.bank_file`,
+    OFFICER,
+  ).expect(200);
+  return (got.body as { bytes: string }).bytes.trim().split('\n').slice(2);
+}
+
+const NOTHING_OWED = [409, 'payroll.period_already_instructed'];
+
+describe('D29-PERIOD-ONCE-003 bank files are netted per instruction', () => {
+  it('lists only the difference a later version still owes', async () => {
+    const w = await start();
+    const first = await approvedRun();
+    await initiate(first).expect(201);
+    const paid = nets(w, first);
+    pay(w, '1500.00', '2000.00');
+    const second = await successorOf(first);
+    const owed = minus(nets(w, second)[STAFF1], paid[STAFF1]);
+    expect(await fileRows(second, 'intent-netted')).toEqual([
+      `${STAFF1},ZAR,${owed}`,
+    ]);
+  });
+
+  it('generates no file when nothing is left for anyone', async () => {
+    const w = await start();
+    const first = await approvedRun();
+    await initiate(first).expect(201);
+    pay(w, '500.00', '1000.00');
+    const second = await successorOf(first);
+    expect(refusal(await bankFile(second, 'intent-none'))).toEqual(
+      NOTHING_OWED,
+    );
+    expect(w.db.__tables.payroll_exports).toEqual([]);
+  });
+
+  it('lists a returned instruction again and no other', async () => {
+    const w = await start();
+    const runId = await approvedRun();
+    await initiate(runId).expect(201);
+    returned(w, runId, STAFF1);
+    expect(await fileRows(runId, 'intent-after-return')).toEqual([
+      `${STAFF1},ZAR,${nets(w, runId)[STAFF1]}`,
+    ]);
+  });
+});
+
+describe('D29-PERIOD-ONCE-004 a run pays its share of the pay period', () => {
+  const WEEKS = [
+    ['2026-02-01', '2026-02-07'],
+    ['2026-02-08', '2026-02-14'],
+    ['2026-02-15', '2026-02-21'],
+    ['2026-02-22', '2026-02-28'],
+  ];
+
+  /** Freezes, approves and instructs each period; returns the value per person. */
+  async function paidThrough(periods: string[][]) {
+    const w = await start();
+    pay(w, '1000.03', '2000.07');
+    for (const [from, to] of periods) {
+      const made = await freeze(from, to).expect(201);
+      const { runId } = made.body as { runId: string };
+      await approve(runId);
+      await initiate(runId).expect(201);
+    }
+    const total: Record<string, string> = {};
+    for (const i of instructions(w)) {
+      const who = i.employee_id as string;
+      total[who] = new Prisma.Decimal(total[who] ?? '0')
+        .plus(i.amount_text as string)
+        .toFixed(2);
+    }
+    return { total, count: instructions(w).length };
+  }
+
+  it('totals the same through four weekly runs and one monthly run', async () => {
+    const weekly = await paidThrough(WEEKS);
+    await app.close();
+    const monthly = await paidThrough([['2026-02-01', '2026-02-28']]);
+    expect([weekly.count, monthly.count]).toEqual([8, 2]);
+    expect(weekly.total).toEqual(monthly.total);
+  });
 
   it.each([
-    ['the first half', '2026-11-01', '2026-11-15'],
-    ['the second half', '2026-11-16', '2026-11-30'],
-    ['one day', '2026-11-05', '2026-11-05'],
-    ['two months', '2026-11-01', '2026-12-31'],
-    ['a day past the month', '2026-11-01', '2026-11-31'],
-  ])('refuses %s and writes nothing', async (_n, from, to) => {
+    ['names no frequency', undefined],
+    ['names a weekly frequency', 'WEEKLY'],
+  ])('freezes nothing under a rule set that %s', async (_n, payFrequency) => {
     const w = await start();
-    expect(refusal(await freeze(from, to))).toEqual(NOT_A_MONTH);
+    seedStoredPayroll(
+      w.db,
+      {
+        ...createRunDto(),
+        ruleSets: [{ ...RULE_SET, payFrequency } as PayrollRuleSet],
+      },
+      TENANT,
+    );
+    expect(refusal(await freeze())).toEqual([
+      422,
+      'payroll.rule_set_unavailable',
+    ]);
+    expect(w.db.__tables.payroll_runs).toEqual([]);
+  });
+
+  it.each([
+    ['ends on a date that does not exist', '2026-11-01', '2026-11-31'],
+    ['ends before it starts', '2026-11-20', '2026-11-10'],
+  ])('writes nothing for a period that %s', async (_n, from, to) => {
+    const w = await start();
+    expect(refusal(await freeze(from, to))).toEqual([
+      422,
+      'payroll.run_period_invalid',
+    ]);
     expect(w.db.__tables.payroll_runs).toEqual([]);
     expect(w.db.__tables.payroll_cohort_members).toEqual([]);
   });
 
-  it('neither instructs nor exports a stored run of another period', async () => {
+  it('neither instructs nor exports a run frozen with no frequency', async () => {
     const w = await start();
     const runId = await approvedRun();
-    // A row stored before this rule.
-    w.db.__tables.payroll_runs.find((r) => r.id === runId)!.period_end =
-      new Date('2026-11-15T00:00:00Z');
-    expect(refusal(await initiate(runId))).toEqual(NOT_A_MONTH);
-    expect(refusal(await bankFile(runId, 'intent-half'))).toEqual(NOT_A_MONTH);
+    // A run stored before this rule: its rule set names no frequency.
+    for (const row of w.db.__tables.payroll_rule_sets) {
+      const { payFrequency, ...document } = row.document as PayrollRuleSet;
+      void payFrequency;
+      Object.assign(row, { document, content_digest: payrollDigest(document) });
+    }
+    const none = [422, 'payroll.rule_set_unavailable'];
+    expect(refusal(await initiate(runId))).toEqual(none);
+    expect(refusal(await bankFile(runId, 'intent-old'))).toEqual(none);
     expect(instructions(w)).toEqual([]);
     expect(w.db.__tables.payroll_exports).toEqual([]);
   });
@@ -410,22 +500,25 @@ describe('D29-PERIOD-ONCE-005 one payment channel per period', () => {
   });
 });
 
-describe('D29-RETURN-BOUND a signed return names its instruction', () => {
-  it('records nothing on any other instruction', async () => {
+describe('D29-RETURN-BOUND a return binds to one instruction, once', () => {
+  const APPLIED = [409, 'payroll.return_already_applied'];
+  const UNBOUND = [422, 'payroll.provider_evidence_unauthenticated'];
+
+  const statement = (batchId: string, evidenceRef: string) => ({
+    evidenceRef,
+    environment: 'SANDBOX' as const,
+    signature: sandboxEvidenceSignature(
+      PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY,
+      { batchId, evidenceRef, environment: 'SANDBOX' },
+    ),
+  });
+
+  /** One accepted run and a way to post a return signed for any reference. */
+  async function accepted() {
     const w = await start();
     w.named(OFFICER, 'payroll.reconcile');
     const runId = await approvedRun();
     await initiate(runId).expect(201);
-    const key = PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY;
-    const statement = (batchId: string, evidenceRef: string) => ({
-      evidenceRef,
-      environment: 'SANDBOX' as const,
-      signature: sandboxEvidenceSignature(key, {
-        batchId,
-        evidenceRef,
-        environment: 'SANDBOX',
-      }),
-    });
     await call(
       app,
       'post',
@@ -433,49 +526,69 @@ describe('D29-RETURN-BOUND a signed return names its instruction', () => {
       OFFICER,
       { batchId: 'batch-bound', ...statement('batch-bound', 'accept-1') },
     ).expect(201);
-    const send = (instructionId: string) =>
+    const net = nets(w, runId);
+    const reference = (returnId: string, who: string, amount = net[who]) =>
+      `return:${returnId}:${runId}:${who}:${who}:${amount}:ZAR`;
+    const send = (returnId: string, who: string, signed: string) =>
       call(app, 'post', `${RUNS}/${runId}/payment-returns`, OFFICER, {
-        returnId: 'ret-bound',
-        instructionId,
-        ...statement(`return:ret-bound:${runId}:${STAFF1}`, 'bank-return-1'),
+        returnId,
+        instructionId: `${runId}:${who}`,
+        ...statement(signed, `bank-${returnId}`),
       });
-    await send(`${runId}:${STAFF1}`).expect(201);
-    const before = w.db.__tables.payroll_instruction_facts.length;
-    expect(refusal(await send(`${runId}:${STAFF2}`))).toEqual([
-      422,
-      'payroll.provider_evidence_unauthenticated',
-    ]);
-    expect(w.db.__tables.payroll_instruction_facts).toHaveLength(before);
+    const facts = () => w.db.__tables.payroll_instruction_facts.length;
+    return { runId, reference, send, facts };
+  }
+
+  it.each([
+    ['names another instruction', STAFF2, undefined],
+    ['states another amount', STAFF1, '1.00'],
+  ])('records nothing when the reference %s', async (_n, named, amount) => {
+    const f = await accepted();
+    const before = f.facts();
+    const signed = f.reference('ret-1', named, amount);
+    expect(refusal(await f.send('ret-1', STAFF1, signed))).toEqual(UNBOUND);
+    expect(f.facts()).toBe(before);
   });
 
-  it('records nothing for a statement that names no instruction', async () => {
-    const w = await start();
-    w.named(OFFICER, 'payroll.reconcile');
-    const runId = await approvedRun();
+  it('records nothing for a reference without employee and amount', async () => {
+    const f = await accepted();
+    const short = `return:ret-1:${f.runId}:${STAFF1}`;
+    expect(refusal(await f.send('ret-1', STAFF1, short))).toEqual(UNBOUND);
+  });
+
+  it('refuses a return that was already applied and changes nothing', async () => {
+    const f = await accepted();
+    await f.send('ret-1', STAFF1, f.reference('ret-1', STAFF1)).expect(201);
+    const before = f.facts();
+    for (const [returnId, who] of [
+      ['ret-1', STAFF1], // the same return again
+      ['ret-2', STAFF1], // a second return of the instruction
+      ['ret-1', STAFF2], // its id on another instruction
+    ]) {
+      const signed = f.reference(returnId, who);
+      expect(refusal(await f.send(returnId, who, signed))).toEqual(APPLIED);
+    }
+    expect(f.facts()).toBe(before);
+  });
+
+  it('refuses the return id of a return applied on another run', async () => {
+    const f = await accepted();
+    await f.send('ret-1', STAFF1, f.reference('ret-1', STAFF1)).expect(201);
+    const made = await freeze('2026-12-01', '2026-12-31').expect(201);
+    const { runId } = made.body as { runId: string };
+    await approve(runId);
     await initiate(runId).expect(201);
-    const refused = await call(
+    const other = await call(
       app,
       'post',
       `${RUNS}/${runId}/payment-returns`,
       OFFICER,
       {
-        returnId: 'ret-unbound',
+        returnId: 'ret-1',
         instructionId: `${runId}:${STAFF1}`,
-        evidenceRef: 'bank-return-2',
-        environment: 'SANDBOX',
-        signature: sandboxEvidenceSignature(
-          PAYROLL_ENV.PAYROLL_SANDBOX_EVIDENCE_KEY,
-          {
-            batchId: 'return:ret-unbound',
-            evidenceRef: 'bank-return-2',
-            environment: 'SANDBOX',
-          },
-        ),
+        ...statement('unused', 'bank-ret-1'),
       },
     );
-    expect(refusal(refused)).toEqual([
-      422,
-      'payroll.provider_evidence_unauthenticated',
-    ]);
+    expect(refusal(other)).toEqual(APPLIED);
   });
 });

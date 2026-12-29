@@ -1,0 +1,49 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: no HIGH or CRITICAL finding in origin/dev...d474b63762. One report claim is wrong (a join step). ACCEPT does not mean P5 37 is finished: it holds none of the six points.",
+  "head": "d474b6376252ada80915061f3ee790f4c612c36a",
+  "compared_with": "origin/dev 76dd5762a5; merge base 663dc5a435",
+  "criteria": [
+    "PASS diff scope: four backend source files, one new spec (no existing spec changed), feature 09 and three evidence JSON files; no migration, module, guard, controller, catalogue, profile, role or flag change (git diff --stat origin/dev...HEAD).",
+    "PASS tenant boundary: each count in the diff carries tenant_id (comm-outbox-reserve.helper.ts:64; sms-budget.helper.ts:92,115). The budget is tenant-wide: communication_sms_budget_policies has no school column (backend/prisma/schema.prisma:1764-1782).",
+    "PASS tenant predicates are held by tests that can fail: the outbox double and the acceptance ledger in comm-dispatch-effect-budget.fr-023.spec.ts honour `where` (read, not mutated).",
+    "PASS permission and sign-in: no sign-in or permission line is in the diff, so none is weaker than on dev.",
+    "PASS never sends more than dev would: under a newer version the recount now counts all unsettled rows, a superset of dev's in-period rows (comm-outbox-reserve.helper.ts:104-111); 'undecided' only requeues, nothing is sent (comm-outbox-recheck.helper.ts:192-198); same-version path unchanged (comm-outbox-reserve.helper.ts:100-102).",
+    "PASS counted at least once before a send: unsettled rows are read before acceptances (comm-outbox-reserve.helper.ts:104,110; sms-budget.helper.ts:110-122). The adapter records acceptance before the row leaves dispatching (sms-provider-adapter.ts:83-102, comm-outbox-effect.helper.ts:84-92); the callback commits both in one transaction (comm-provider-status-apply.helper.ts:141-191).",
+    "PASS not charged or recorded twice: the diff adds no write to money or acceptance records and no resend path; a deferred row is claimed by compare-and-set and rechecked in full (comm-outbox-transition.helper.ts, deferOutboxRow).",
+    "PASS report claim, F1 F2 F3 closed: comm-dispatch-effect-budget.fr-023.spec.ts 12 passed of 12. The red lines in the report were not reproduced.",
+    "PASS report claim, spec tests: effect-budget 12/12, effect-gates 6/6, reference 25/25, accept row-proof 13/13, fr-023-gate-recheck 2/2, one file per command.",
+    "PASS report claim, type check: backend tsc --noEmit --incremental false exit 0.",
+    "PASS [36]: 0 orphans; last line 'PASS: 671 Flutter test files — 0 orphans' (7266 backend suites).",
+    "PASS [43]: '0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8651 files', last line PASS.",
+    "PASS [44]: check-behavioural-proofs and check-cross-surface-source-proofs, selftests included, last lines PASS.",
+    "PASS unbounded-queries: '8356 backend files, 1719 findMany calls, zero unbounded'. god-files: '8292 source files scanned'. features/check_specs.py BPA-COMMUNICATION-MODERATION: problems 0.",
+    "PASS report claim, merge: dac8069657 has parents 96793f40f9 and 663dc5a435 and shows no conflict resolution; 63fef3048e adds only 9 lines to feature 09.",
+    "PASS report claim, open double count: a reclaimed row with a recorded acceptance can be counted twice; it can only refuse, never send more.",
+    "PASS report claim, deny-all grant source at the five module lines named, on this head and on origin/dev 76dd5762a5.",
+    "FAIL report claim, join_steps[0] second sentence: feature/school-capability-bindings-2-20261223 (head 1c85701994, read now) binds StoredCommCapabilityGrants in all five modules, not the first two only (communication.module.ts:142, sms.module.ts:42, hod.module.ts:30, messages.module.ts:57, notification.module.ts:51). It is not a safety finding.",
+    "PASS report claim, communication.dispatch is MFA REQUIRED (backend/src/auth/role-grants/school-capability.catalogue.ts:141).",
+    "NOT VERIFIED report claim, feature 09/13/14 row titles (static read by the builder); not re-read.",
+    "NOT VERIFIED report claim, worker-death integration 3/3 (needs PostgreSQL); not run here, and the report says it was not run after the dev merge.",
+    "P5#37 point 1 real route or screen test: does not hold.",
+    "P5#37 point 2 stored holder admitted: does not hold (DenyAll, communication.module.ts:144).",
+    "P5#37 point 3 BP-* capability id asked by a screen: does not hold for this piece (no screen in the diff).",
+    "P5#37 point 4 designed grant chain: does not hold.",
+    "P5#37 point 5 way in: does not hold. DispatchComposer has no importer; DispatchStatusPage is routed by id only (apps/portal/src/routes/shared.routes.tsx:177).",
+    "P5#37 point 6 record producible: does not hold (feature 09:447 audience definition has no public writer; no create call found in backend/src).",
+    "NOT APPLICABLE admitting case with access_grants only: none exists, and the diff adds no route. POST /communication/dispatches refuses every caller through the deny-all source, unchanged from dev."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Join: origin/dev is now 76dd5762a5, past the 663dc5a435 merged here. git merge-tree succeeds; in that range dev changed nothing under backend/src/communication or feature 09, and only added lines to backend/prisma/schema.prisma with no comm_ or communication_ match; the joiner still re-merges and reruns [36] [43] [44].",
+    "Join: correct join_steps[0] before acting on it (see the FAIL line above).",
+    "Low: the second pass reads acceptances before rows (comm-outbox-reserve.helper.ts:112-118), so an indeterminate row resolved by callback between the two reads is missed once and gives 'undecided' instead of 'refused'. Nothing is sent; the next recheck counts it. The clause says a row that settles during the count is counted at least once (feature 09:481 and following).",
+    "Known, unchanged from dev, PROVISIONAL with an owner question: the reservation-time count only counts rows created inside the period (sms-budget.helper.ts:118), so carried-over rows plus a new batch can exceed the period allowance. Decide before any SMS profile is enabled.",
+    "Owner question stands: lowering the allowance suppresses accepted messages for good."
+  ],
+  "not_done": [
+    "No mutation tests, probes, whole suites, Docker or PostgreSQL run (owner order 2026-12-23).",
+    "comm-outbox-worker-death.postgres.integration.spec.ts not run.",
+    "No live SMS provider or hosted database."
+  ]
+}

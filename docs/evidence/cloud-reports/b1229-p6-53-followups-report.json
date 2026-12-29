@@ -54,5 +54,76 @@
     "Clause citation: clause id needed.",
     "No GitHub workflow run. The path-filter test uses its own matcher, which assumes GitHub's ** matches dot files.",
     "Outside this piece: INV-SEC-230 cryptography inventory test fails on origin/dev."
-  ]
+  ],
+  "clause_repair": {
+    "verdict": "DONE",
+    "supersedes": "clause_id_needed, owner_must_add, not_done[0] and checks.spec_traceability above",
+    "base": "origin/dev 9139bb620b merged plain",
+    "spec_map": [
+      {
+        "criterion": "INV-SEC-290 written and cited",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs header citation; scripts/check-spec-traceability.mjs",
+        "red": "spec_traceability FAIL: executed directly by a workflow but cited by no clause (report above)",
+        "green": "568 clauses ... PASS; selftest PASS: 32 selftest cases",
+        "code": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+      },
+      {
+        "criterion": "a record for a name nothing expands fails",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs: a record that only a comment or prose still names is stale",
+        "red": "not ok 6",
+        "green": "ok 6",
+        "code": "scripts/check-provider-key-custody.mjs isLive"
+      },
+      {
+        "criterion": "a record states holder, store and rotation",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs: a record states who holds the key, where it is stored and how it rotates",
+        "red": "not ok 7",
+        "green": "ok 7",
+        "code": "scripts/check-provider-key-custody.mjs incompleteRecord"
+      },
+      {
+        "criterion": "deploy scripts, Compose files and entrypoints are read",
+        "clause": "INV-SEC-290",
+        "test": "scripts/check-provider-key-custody.test.mjs: every tracked deploy script, Compose file and entrypoint is read by a scope",
+        "red": "not ok 8",
+        "green": "ok 8; # tests 10, # pass 10, # fail 0",
+        "code": "scripts/check-provider-key-custody.mjs SCOPES.deploy; docs/security/PROVIDER_KEY_CUSTODY_INVENTORY.md new section"
+      }
+    ],
+    "changed_assertions": [
+      "CLEAN gained incomplete: [].",
+      "record() fixture gained a custodian and rotation preamble and a Store line.",
+      "Scope list ['ci','edge','local','selfhost'] is now ['ci','deploy','edge','local','selfhost'].",
+      "seedFor and namesIn treat .yaml like .yml (monitoring/docker-compose.yaml was read as a template)."
+    ],
+    "design_choices": [
+      "A new deploy scope with its own non-secret exemptions, so generic names such as PASS or API_KEY stay checked in the other scopes.",
+      "Workflow path filters also list '**/*.sh', '**/*compose*.y*ml' and 'monitoring/**' so a new input starts the check.",
+      "Store text in the new record rows comes from the Compose and script comments; no rotation cadence was invented."
+    ],
+    "owner_questions": [
+      "PROVISIONAL: scripts/(run-|test-|ci-|check-|ci/|security/|masterpiece/), tests/ and docs/ are harnesses or gate runners, not deploy scripts.",
+      "PROVISIONAL: a NAME= or NAME: assignment keeps a record live (BFF_SUBJECT_REFERENCE_KEY is only written by a script, PGRST_JWT_SECRET only set in Compose)."
+    ],
+    "checks": {
+      "custody_test": "# tests 10, # pass 10, # fail 0",
+      "custody_script": "PASS: provider key custody outside backend/ (368 files, 5 scopes)",
+      "spec_traceability": "PASS (568 clauses); selftest PASS: 32 selftest cases",
+      "unbounded_queries": "PASS: 8438 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8311 source files scanned with four per-tree floors"
+    },
+    "commits": [
+      "bf6b633a73",
+      "a728562f8b",
+      "2314872e45"
+    ],
+    "not_done": [
+      "No GitHub workflow run.",
+      "Ratchets [36]/[43]/[44] not rerun: the brief names only the traceability script and its selftest.",
+      "The workflow floor for this proof stays 7; 10 tests now run."
+    ]
+  }
 }

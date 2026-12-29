@@ -589,4 +589,3 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     expect(held[0].n).toBe(1);
   });
 });
-

@@ -17,6 +17,11 @@ export interface AuditExportActor {
   grantId: string | null;
   organizationScope: ActorOrganizationScope;
   correlationId: string | null;
+  /**
+   * The route's decision again, on current data, for a long download; rejects
+   * when it no longer holds. Without it a download stops at the next boundary.
+   */
+  revalidate?: (organizationId: string | null) => Promise<void>;
 }
 
 /** Another tenant's or school's snapshot is identity-opaque 404. */

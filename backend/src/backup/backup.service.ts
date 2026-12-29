@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import { BackupRestoreService } from './backup-restore.service';
 import { BackupExportService } from './backup-export.service';
 import { describeRestoreNotUndone } from './backup-restore-hardening.helper';
@@ -52,6 +53,7 @@ export class BackupService {
    * Get backup status for a tenant — last backup time and estimated size.
    */
   async getStatus(tenantId: string): Promise<BackupStatus> {
+    requireTenantId(tenantId);
     const tables = this.getExportableTables();
 
     const [studentCount, staffCount, invoiceCount, gradeCount] =
@@ -78,12 +80,14 @@ export class BackupService {
     };
   }
 
-  exportData(tenantId: string) {
+  async exportData(tenantId: string) {
+    requireTenantId(tenantId);
     return this.exportSvc.exportData(tenantId);
   }
 
   /** Delegate restore to BackupRestoreService */
   async restoreData(tenantId: string, backup: BackupExportResult) {
+    requireTenantId(tenantId);
     const result = await this.restoreService.restoreData(tenantId, backup);
     // Feature 81 FR-001 / US-81.1: the restore has committed; reconcile every
     // effect committed after the snapshot instant by its original idempotency

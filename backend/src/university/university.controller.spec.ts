@@ -193,7 +193,7 @@ describe('UniversityController', () => {
         totalStudents: 100,
       });
       const result = await controller.getVCStats(mockReq());
-      // FR-024: an institution-wide role row passes every school (null).
+      // INV-TENANCY-013: an institution-wide role row passes every school (null).
       expect(mockUniversityService.getVCStats).toHaveBeenCalledWith(
         'tenant-1',
         null,

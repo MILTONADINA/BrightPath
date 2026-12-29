@@ -4,13 +4,18 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_attention_state.dart';
+import '../../core/offline/sync_operation.dart';
+import '../../core/offline/unified_attention/unified_offline_counts.dart';
+import '../offline/presentation/screens/offline_section_entries.dart';
 import 'attention_copy.dart';
 import 'attention_export.dart';
 import 'offline_attention_actions.dart';
 import 'offline_attention_card.dart';
+import 'offline_attention_list.dart';
 import 'offline_attention_provider.dart';
 import 'offline_attention_routes_paths.dart';
 import 'offline_attention_states.dart';
+import 'unmatched_work_section.dart';
 
 /// Feature 25 (FR-006, US-25.2) "Needs attention": every retained failed,
 /// conflicted and indeterminate intent with its preserved work and one safe
@@ -41,6 +46,7 @@ class _OfflineAttentionScreenState
   @override
   Widget build(BuildContext context) {
     final snapshot = ref.watch(offlineAttentionProvider);
+    final saved = ref.watch(offlineWorkViewProvider);
     final interfaceOnline = ref.watch(isOnlineProvider);
     final hasItems = snapshot.value?.isEmpty == false;
     return Scaffold(
@@ -59,14 +65,50 @@ class _OfflineAttentionScreenState
       body: SafeArea(
         child: snapshot.when(
           loading: () => const AttentionLoadingView(),
-          error: (_, __) => const AttentionErrorView(),
-          data: (data) => _body(data, interfaceOnline),
+          // An unreadable queue still shows what the other stores hold, and
+          // says the list may be short.
+          error: (_, __) => _savedItems(saved)
+              ? _list(
+                  const [],
+                  (counts: saved.counts, read: OfflineWorkRead.incomplete),
+                )
+              : const AttentionErrorView(),
+          data: (data) => _body(data, saved, interfaceOnline),
         ),
       ),
     );
   }
 
-  Widget _body(OfflineAttentionSnapshot data, bool interfaceOnline) {
+  bool _savedItems(OfflineWorkView saved) {
+    final counts = saved.counts;
+    return counts is UnifiedOfflineCounts && counts.items.isNotEmpty;
+  }
+
+  Widget _list(
+    List<SyncAttentionItem> items,
+    OfflineWorkView saved, [
+    List<SyncOperation> unmatched = const [],
+  ]) =>
+      OfflineAttentionList(
+        cards: items,
+        saved: saved,
+        apart: unmatched.isEmpty ? null : UnmatchedWorkSection(rows: unmatched),
+        onRetry: () {
+          ref.invalidate(offlineOperationCountsProvider);
+          ref.invalidate(offlineAttentionProvider);
+        },
+        card: (item) => OfflineAttentionCard(
+          item: item,
+          busy: _busy.contains(item.operationId),
+          onAction: () => _run(item),
+        ),
+      );
+
+  Widget _body(
+    OfflineAttentionSnapshot data,
+    OfflineWorkView saved,
+    bool interfaceOnline,
+  ) {
     if (data.access == AttentionAccess.denied) {
       return AttentionDeniedView(
         onSupport: () => context.push(supportPathFor(null)),
@@ -75,23 +117,7 @@ class _OfflineAttentionScreenState
     return Column(
       children: [
         AttentionLocalLabel(interfaceOnline: interfaceOnline),
-        Expanded(
-          child: data.isEmpty
-              ? const AttentionEmptyView()
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: data.items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final item = data.items[index];
-                    return OfflineAttentionCard(
-                      item: item,
-                      busy: _busy.contains(item.operationId),
-                      onAction: () => _run(item),
-                    );
-                  },
-                ),
-        ),
+        Expanded(child: _list(data.items, saved, data.unmatched)),
       ],
     );
   }

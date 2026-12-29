@@ -406,7 +406,7 @@ describe('FR-009 clinical release gate', () => {
     }
   });
 
-  it('BP-RELEASE-AC-001 FR-009: no clinical operation has a reachable success path: every clinical route is denied at the server and clinic_visits is out of the sync envelope', async () => {
+  it('feature 07 BP-RELEASE-AC-001 FR-009: no clinical operation has a reachable success path: every clinical route is denied at the server and clinic_visits is out of the sync envelope', async () => {
     process.env.NODE_ENV = 'production';
     const guard = new ReleaseAdmissionGuard(new Reflector());
     let handlerCount = 0;

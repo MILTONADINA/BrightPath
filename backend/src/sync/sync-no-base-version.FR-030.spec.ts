@@ -14,16 +14,24 @@ import {
   capturingTeacher,
   ORGANIZATION_1_TEACHER_CAPTURE,
 } from '../attendance/attendance-capture-grant.spec-helper';
+import { AuditService } from '../audit/audit.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   pinClock,
   restoreClock,
 } from '../common/testing/fixed-clock.spec-helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { redactedErrorPayload } from '../common/filters/error-envelope.helper';
 import { timestampMatchesVersion } from '../common/timestamp-version';
 import type { SecurityCapabilityGrantSource } from '../security-ops/security-operations-capability.guard';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import { applyAuthoredVersion } from './sync-conflict-apply.helper';
+import type { StoredConflict } from './sync-conflict-store.helper';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import { SyncOperationBatchService } from './sync-operation-batch.service';
+import { versionedConflictError } from './sync-operation-conflict-result';
+import { SYNC_OPERATION_CATALOGUE } from './sync-operation-catalogue';
 import { SyncHelperService } from './sync-helper.service';
 import type { SyncOperationId } from './sync-operation-catalogue';
 import { semanticDigest } from './sync-operation-digest.helper';
@@ -231,8 +239,9 @@ function world() {
   const grants: SecurityCapabilityGrantSource = {
     grantedCapabilities: () => Promise.resolve(['security.round.record']),
   };
-  const audit = { log: jest.fn() };
-  const upsert = new SyncUpsertService(prisma, audit as never, grants);
+  const audit = new AuditService(prisma);
+  jest.spyOn(audit, 'log').mockImplementation(() => undefined);
+  const upsert = new SyncUpsertService(prisma, audit, grants);
   const operations = new SyncOperationService(
     new SyncHelperService(prisma),
     upsert,
@@ -240,7 +249,7 @@ function world() {
     prisma,
     grants,
   );
-  return { db, upsert, operations };
+  return { db, prisma, upsert, operations };
 }
 
 let sequence = 0;
@@ -549,5 +558,273 @@ describe('FR-030 security_rounds.upsert', () => {
       details: { server_updated_at: CURRENT },
     });
     expect(w.db.security_rounds.rows).toEqual(before);
+  });
+});
+
+const gradeMark = {
+  student_id: ID.student,
+  subject_id: ID.subject,
+  assessment_id: ID.assessment,
+  class_section_id: ID.section,
+  term_id: ID.term,
+  marks_obtained: 93,
+  max_marks: 100,
+};
+
+const pushGrade = (
+  w: ReturnType<typeof world>,
+  recordId: string,
+  extra: Row = {},
+) =>
+  w.upsert.upsert(
+    'grades',
+    { id: recordId, ...gradeMark, ...extra },
+    USER,
+    TENANT,
+    ['teacher'],
+  );
+
+describe('FR-030 a base that is not the stored version never writes a grade', () => {
+  const notTheVersion = [
+    '2026-W01',
+    '2026-W01-1T00:00:00Z',
+    '2999-01-01T00:00:00.000Z',
+  ];
+
+  it.each(notTheVersion)('record path, base %s: refused', async (base) => {
+    const w = world();
+    const before = snapshot(w.db.grades.rows);
+
+    await expect(
+      pushGrade(w, ID.record, { _base_updated_at: base }),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+    expect(w.db.grades.rows).toEqual(before);
+  });
+
+  it.each(notTheVersion)('intents path, base %s: refused', async (base) => {
+    const w = world();
+    const before = snapshot(w.db.grades.rows);
+
+    await expect(
+      w.operations.submit(
+        intent('grades.upsert', ID.record, gradeMark, base),
+        USER,
+        TENANT,
+        ['teacher'],
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+    expect(w.db.grades.rows).toEqual(before);
+  });
+});
+
+describe('FR-030 a tombstoned grade never answers success for dropped content', () => {
+  const deleted = () => {
+    const w = world();
+    w.db.grades.rows[0].deleted_at = new Date('2026-06-03T08:00:00.000Z');
+    return w;
+  };
+
+  it.each([
+    ['record id, no intent', ID.record, {}],
+    ['natural key, no intent', ID.fresh, {}],
+    [
+      'record id, create intent with no creation time',
+      ID.record,
+      { _client_intent: 'create' },
+    ],
+  ])('%s, different marks: refused', async (_name, recordId, extra) => {
+    const w = deleted();
+    const before = snapshot(w.db.grades.rows);
+
+    await expect(pushGrade(w, recordId, extra)).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+      details: { server_id: ID.record, server_updated_at: CURRENT },
+    });
+    expect(w.db.grades.rows).toEqual(before);
+  });
+
+  it('identical content replays the stored version', async () => {
+    const w = deleted();
+
+    await expect(
+      pushGrade(w, ID.record, { marks_obtained: 50 }),
+    ).resolves.toMatchObject({ created: false, server_updated_at: CURRENT });
+  });
+});
+
+describe('FR-021/FR-030 applying a retained grade conflict', () => {
+  const retained: StoredConflict = {
+    id: id(90),
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    principal_id: USER,
+    intent_id: id(91),
+    operation_id: 'grades.upsert',
+    record_id: ID.fresh,
+    conflict_class: 'GRADE_ENTRY',
+    authored_version: {
+      payload: { id: ID.fresh, ...gradeMark, _client_intent: 'overwrite' },
+    },
+    server_version: { id: ID.record },
+    server_updated_at: SERVER,
+    created_at: SERVER,
+  };
+  const apply = (w: ReturnType<typeof world>, conflict = retained) =>
+    applyAuthoredVersion(
+      {
+        helper: new SyncHelperService(w.prisma),
+        upsertService: w.upsert,
+        deleteAuthz: new SyncDeleteAuthzService(w.prisma),
+      },
+      w.prisma,
+      conflict,
+      SYNC_OPERATION_CATALOGUE['grades.upsert'],
+      USER,
+      ['teacher'],
+    );
+
+  it('a conflict reached by natural key applies to the stored grade', async () => {
+    const w = world();
+
+    await apply(w);
+
+    expect(w.db.grades.rows).toEqual([
+      expect.objectContaining({ id: ID.record, marks_obtained: 93 }),
+    ]);
+  });
+
+  it('a grade changed after the conflict was retained is not overwritten', async () => {
+    const w = world();
+    Object.assign(w.db.grades.rows[0], {
+      marks_obtained: 77,
+      updated_at: new Date('2026-06-04T10:00:00.000Z'),
+    });
+    const before = snapshot(w.db.grades.rows);
+
+    await expect(
+      apply(w, {
+        ...retained,
+        record_id: ID.record,
+        authored_version: {
+          payload: { id: ID.record, ...gradeMark, _client_intent: 'overwrite' },
+        },
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.SYNC_CONFLICT,
+    });
+    expect(w.db.grades.rows).toEqual(before);
+  });
+});
+
+describe('FR-030 a refused batch item gives the current server version', () => {
+  const batch = (w: ReturnType<typeof world>, item: SyncOperationRecordDto) =>
+    new SyncOperationBatchService(w.operations).submitBatch(
+      [item],
+      USER,
+      TENANT,
+      ['teacher'],
+    );
+
+  it('no base on the record id: rejected with the version', async () => {
+    const item = intent('grades.upsert', ID.record, gradeMark);
+
+    await expect(batch(world(), item)).resolves.toEqual([
+      {
+        intent_id: item.intent_id,
+        status: 'REJECTED',
+        code: ErrorCode.SYNC_BASE_VERSION_REQUIRED,
+        server_id: ID.record,
+        server_updated_at: CURRENT,
+      },
+    ]);
+  });
+
+  it('natural key: conflicted with the stored record version', async () => {
+    const item = intent('grades.upsert', ID.fresh, gradeMark);
+
+    await expect(batch(world(), item)).resolves.toEqual([
+      {
+        intent_id: item.intent_id,
+        status: 'CONFLICTED',
+        code: ErrorCode.SYNC_CONFLICT,
+        server_id: ID.record,
+        server_updated_at: CURRENT,
+      },
+    ]);
+  });
+});
+
+describe('FR-030 another tenant record is never read into an answer', () => {
+  const OTHER = 'tenant-2';
+
+  it('security round looked up by id', async () => {
+    const w = world();
+    w.db.security_rounds.rows[0].tenant_id = OTHER;
+
+    await expect(
+      w.upsert.upsert(
+        'security_rounds',
+        { id: ID.record, checkpoint: 'PHONE' },
+        USER,
+        TENANT,
+        ['security'],
+      ),
+    ).resolves.toMatchObject({ created: true });
+    expect(w.db.security_rounds.rows[0]).toMatchObject({
+      checkpoint: 'SERVER',
+    });
+  });
+
+  it.each([
+    ['grade looked up by id', ID.record],
+    ['grade looked up by natural key', ID.fresh],
+  ])('%s', async (_name, recordId) => {
+    const w = world();
+    w.db.grades.rows[0].tenant_id = OTHER;
+
+    await expect(pushGrade(w, recordId)).resolves.toMatchObject({
+      created: true,
+    });
+    expect(w.db.grades.rows[0]).toMatchObject({ marks_obtained: 50 });
+  });
+
+  it('attendance register looked up by id', async () => {
+    const w = world();
+    w.db.attendance_records.rows[0].tenant_id = OTHER;
+
+    await expect(
+      w.upsert.upsert(
+        'attendance_records',
+        { id: ID.record, class_id: ID.class, date: DAY },
+        USER,
+        TENANT,
+        ['teacher'],
+      ),
+    ).resolves.toMatchObject({ created: true });
+    expect(w.db.attendance_records.rows[0]).toMatchObject({ notes: 'SERVER' });
+  });
+});
+
+describe('FR-021/FR-030 the conflict result reaches the wire', () => {
+  it('keeps the server version and the conflict id after redaction', () => {
+    const error: DomainException = versionedConflictError(
+      intent('grades.upsert', ID.record, gradeMark),
+      gradeMark,
+      {
+        serverVersion: { id: ID.record, marks_obtained: 50 },
+        serverUpdatedAt: CURRENT,
+        serverId: ID.record,
+        withdrawn: false,
+      },
+      { id: id(90) },
+    );
+
+    expect(
+      redactedErrorPayload(error.code, 'm', error.details ?? null).details,
+    ).toMatchObject({
+      conflict_id: id(90),
+      server_version: { id: ID.record, marks_obtained: 50 },
+      server_updated_at: CURRENT,
+    });
   });
 });

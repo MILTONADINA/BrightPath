@@ -9,7 +9,7 @@
     {
       "criterion": "A foreign, sibling or unknown cursor answers 400 'Invalid pagination cursor'",
       "result": "holds on /onboarding/state and /onboarding/status",
-      "evidence": "onboarding-state-tenant.http.spec.ts 15/15 (same user in a foreign tenant, another user in the same tenant, absent id, tenantless session, all with one identical body). keyset-cursor-seven-routes.route.spec.ts 13/13. onboarding_state has no school column, so 'sibling' means another user's row. PrismaService applies applyCallerCursorScope (prisma.service.ts:23; prisma-cursor-scope.wiring.spec.ts 2/2), and scopeOnly keeps user_id and the tenant OR in the second lookup."
+      "evidence": "onboarding-state-tenant.http.spec.ts 15/15 (same user in a foreign tenant, another user in the same tenant, absent id: identical bodies, asserted; tenantless session: status and message asserted, the same body follows from the shared exception). keyset-cursor-seven-routes.route.spec.ts 13/13. onboarding_state has no school column (backend/prisma/schema.prisma:4774-4797), so 'sibling' means another user's row. PrismaService applies applyCallerCursorScope (prisma.service.ts:23; prisma-cursor-scope.wiring.spec.ts 2/2), and scopeOnly keeps user_id and the tenant OR in the second lookup."
     },
     {
       "criterion": "The private pre-check is gone and dev's helper is used",
@@ -48,7 +48,7 @@
     }
   ],
   "join_steps": [
-    "Repin scripts/masterpiece/state.json onboarding-4 (ledger[135], backend/src/onboarding/onboarding.controller.spec.ts). NOT in the builder's owner_must_add, nor raised in the r3 verification. Changed by b583571378: the delegation assertions now expect the whole session object in place of '', which is stronger. Merged file sha256 46bbef8820202cd1569c523976c20431f1c536e4e4cdefcb6acdc7d161441202. Needs a fresh revert proof.",
+    "Repin scripts/masterpiece/state.json onboarding-4 (ledger[135], backend/src/onboarding/onboarding.controller.spec.ts). NOT in the builder's owner_must_add, nor raised in the r3 verification. Changed by b583571378: the delegation assertions now expect the whole session object in place of '': it follows the new argument with the same exactness, not a weakening. Merged file sha256 46bbef8820202cd1569c523976c20431f1c536e4e4cdefcb6acdc7d161441202. Needs a fresh revert proof.",
     "Repin onboarding-11 (ledger[142], onboarding-otp.service.spec.ts) as the builder says; merged file sha256 9a5a3ff1d55b0a81e592c75373d8d92fc40d0844297d7ba4f100bbb068ee6537.",
     "Remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' from scripts/tenancy-invariants-baseline.json (line 70). Gate [91] stops at its triage failure on both dev and the merged tree, so this entry was not exercised by a run."
   ],
@@ -98,9 +98,11 @@
     "6_record_producible": "holds: PATCH /organization/onboarding-state and POST /organization/initialize"
   },
   "follow_ups": [
+    "Before merge, at the join: repin ledger tests onboarding-4 (onboarding.controller.spec.ts, not reported by the builder) and onboarding-11 (onboarding-otp.service.spec.ts), and remove the stale tenancy baseline line. Details in join_steps.",
     "The required check 'Local gates' runs ci-local-gates.sh, and gates [66] and [91] fail on dev 663dc5a435 itself. That is outside this piece.",
     "A session with no tenant can still save a row through PATCH /organization/onboarding-state that its lists then do not return (carried from r3, PROVISIONAL).",
-    "The other r3 follow-ups on FR-004.a behaviour are unchanged by this round."
+    "The other r3 follow-ups on FR-004.a behaviour are unchanged by this round.",
+    "Outside the piece, not judged: organization-onboarding-status.helper.ts:34-39 keeps its own cursor lookup on tenants and answers 'Invalid onboarding cursor'."
   ],
   "not_done": [
     "No Postgres or Docker: the Prisma cursor wrapper, the OR filter, the adoption transaction and the raw upsert were not run against a database.",

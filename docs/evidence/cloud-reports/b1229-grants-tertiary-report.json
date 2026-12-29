@@ -1,0 +1,135 @@
+{
+  "verdict": "PARTIAL",
+  "base": "cut from dev 663dc5a435; origin/dev then moved to 76dd5762a5, merged into the branch",
+  "items": [
+    {
+      "item": 43,
+      "points": {
+        "1_real_route": "HOLDS for lecturer workload read, faculty version history, placement case list, and the door of the other 8 structure/appointment routes; no routed screen",
+        "2_stored_holder_real_wiring": "HOLDS for the university offering family, structure versions and TVET placement sources; DOES NOT HOLD for examinations (still deny-all)",
+        "3_screen_capability_ids": "NOT HELD: no screen changed; GET /me/capabilities emission of these ids not checked",
+        "4_designed_chain_writes_record": "NOT PROVEN: tests seed access_grants directly; the FR-086 grant route was not exercised",
+        "5_way_in": "NOT HELD: no screen or menu entry",
+        "6_record_producible": "NOT PROVEN; see join_steps on the placement case owner"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AS-SC8",
+      "clause": "FR-072c",
+      "test": "backend/src/university/university-stored-grants.http.spec.ts 'admits a holder of the named grant who has no user_roles row' (3 routes) and 'door of %s' (8 routes)",
+      "red": "expected 200 \"OK\", got 403 \"Forbidden\" (body: \"No roles assigned to this user\")",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "backend/src/auth/roles.guard.ts:129; backend/src/auth/role-grants/school-grant-door.helper.ts"
+    },
+    {
+      "criterion": "AS-SC9 step-up",
+      "clause": "FR-072c",
+      "test": "backend/src/university/university-stored-grants.http.spec.ts 'asks for step-up when the session is not elevated'",
+      "red": "Expected substring STEP_UP, received 'No roles assigned to this user'",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "backend/src/university/university-authorization-context.helper.ts"
+    },
+    {
+      "criterion": "AS-SC9 refusals (no grant, revoked, sibling)",
+      "clause": "FR-072c",
+      "test": "backend/src/university/university-stored-grants.http.spec.ts",
+      "red": "none: these passed before the code because the role door refused everyone; they prove something only beside the admitting cases",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "backend/src/university/university-stored-grants.helper.ts; backend/src/tvet/tvet-stored-placement-grants.helper.ts"
+    },
+    {
+      "criterion": "restricted runtime refuses the structure routes",
+      "clause": "feature 61 FR-003/FR-009",
+      "test": "backend/src/university/university-stored-grants.http.spec.ts 'a release-restricted runtime'",
+      "red": "expected 404 \"Not Found\", got 401 \"Unauthorized\" (no family middleware on the module)",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "backend/src/university/university-structure-versions.module.ts"
+    },
+    {
+      "criterion": "impersonation refused at the door",
+      "clause": "FR-072c",
+      "test": "backend/src/university/university-stored-grants.http.spec.ts 'refuses an impersonated request'",
+      "red": "none: written after the code",
+      "green": "Tests: 24 passed, 24 total",
+      "code": "backend/src/auth/role-grants/school-grant-door.helper.ts"
+    }
+  ],
+  "design_choices": [
+    "The role door is unchanged for every route that declares no school-grant capability. A declaring route has a second door, tried only after the role door refuses, decided by the one reader. This keeps the existing guard list on each controller.",
+    "Second factor is read only from the request's session snapshot; sources that get no request pass none.",
+    "Examinations left deny-all: the port names no school, so binding it would let a grant at one school pass a tenant-wide act."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: may a school grant admit any examination act, and against which school? Default taken: no, deny-all kept.",
+    "PROVISIONAL: TVET capabilities that need a second factor are refused because the port carries no session. Default taken: refuse.",
+    "PROVISIONAL: placement.assessment.record is per assessor role, which the reader cannot express. Default taken: never granted.",
+    "PROVISIONAL: may a stored school grant admit a route the role door refuses? Default taken: yes, only on routes that declare a capability. This reverses, for those routes, the note in the header of auth/role-grants/first-school-grant-legacy-roles-guard.spec.ts that the guard is not widened."
+  ],
+  "missing_bindings": [
+    "Examination port has no school: backend/src/university/university-exam-capability.guard.ts:22; its services also require tenant-wide role scope.",
+    "Ids not in the closed catalogue (not added, that is a capability change): TERTIARY_BROWSE_DELEGATE, TERTIARY_DRAFT_DELEGATE, placement.result.appeal.open, placement.evidence.read, placement.outcome.read, placement.result.appeal.read.",
+    "PlacementGrantSource carries no second-factor or assessor-role binding: backend/src/tvet/tvet-placement-capability.guard.ts.",
+    "PlacementGrantSource carries no impersonation fact; the reader leaves that refusal to its caller, so it rests on the route doors."
+  ],
+  "join_steps": [
+    "Add @AdmitsSchoolGrant(<the capability the service already requires>) with a route test on the remaining handlers of backend/src/university/tertiary-*.controller.ts (all except tertiary-lecturer-workload GET) and backend/src/tvet/tvet-placement-*.controller.ts and tvet-logbook-*.controller.ts (all except placement case list). Without it a grant-only person is still refused there although the source now answers.",
+    "backend/src/tvet/tvet-placement-case-scope.helper.ts assertCaseOwnerIsStaff reads user_roles; replace with isStaffMemberOfSchool so an operator-provisioned school can name a case owner.",
+    "auth/role-grants/role-grant-rebinding.spec.ts (not edited, passes) says only list A modules are rebound; three tertiary sources are now rebound and its census does not see it. Update its note and allowlist."
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    {
+      "file": "backend/src/university/university-modules.spec.ts",
+      "old": "TERTIARY_CAPABILITY_GRANTS bound to DenyAllTertiaryCapabilityGrants ('binds every FR-016..FR-019 decision port to its deny-by-default implementation')",
+      "new": "bound to StoredStructureCapabilityGrants; the other ports still asserted deny-by-default; test renamed",
+      "last_line": "Tests: 3 passed, 3 total"
+    }
+  ],
+  "checks": {
+    "tsc": "exit 0",
+    "unbounded-queries": "PASS: 8413 backend files, 1741 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors",
+    "note": "tsc and both checks re-run at the code head"
+  },
+  "commits": [
+    "283e5f0d9e spec",
+    "e122005250 red test",
+    "745e01ae2a code",
+    "dff6198f0c merge of origin/dev 76dd5762a5",
+    "6fa51aec1f first report",
+    "604c01f950 family admission and two cases"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Examination binding.",
+    "Route door on the handlers listed in join_steps.",
+    "Ratchet sections [36], [43], [44] and gates not run (owner order: no gate sections).",
+    "No existing tertiary-service or TVET spec was run (owner order: spec tests only).",
+    "The TVET assessment-record exclusion has no test of its own."
+  ],
+  "code_head": "604c01f950",
+  "role_door_specs": {
+    "roles.guard.spec.ts": "28 passed",
+    "roles-guard-cross-tenant-resource-target.spec.ts": "8 passed",
+    "roles-guard-organization-scope.spec.ts": "17 passed",
+    "roles-guard-registered-code.spec.ts": "23 passed",
+    "first-school-grant-legacy-roles-guard.spec.ts": "3 passed",
+    "role-grant-rebinding.spec.ts": "13 passed",
+    "note": "the last two and roles.guard.spec.ts were run before the structure-module commit, which does not touch them"
+  },
+  "outside_lane": {
+    "commit": "745e01ae2a (shared with the lane work)",
+    "files": [
+      "backend/src/auth/roles.guard.ts",
+      "backend/src/auth/role-grants/school-grant-door.helper.ts",
+      "backend/src/university/university-authorization-context.helper.ts",
+      "backend/src/university/university-tertiary-scope.helper.ts",
+      "backend/src/university/university-tertiary-ports.ts",
+      "the faculty-version, department-version, appointment, professional-registration services and the faculty-version, department-version, appointment, lecturer-workload, placement-case controllers",
+      "backend/src/university/university-modules.spec.ts",
+      "features/feature-30-principal-capabilities.md (commit 283e5f0d9e)"
+    ]
+  }
+}

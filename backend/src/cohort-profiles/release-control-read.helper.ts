@@ -1,4 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /** Manifest projection: never the raw bytes or signatures. */
 export const MANIFEST_VIEW_SELECT = {
@@ -48,7 +49,7 @@ export async function listManifests(
     select: MANIFEST_LIST_SELECT,
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: take + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
   });
   const items = rows.slice(0, take);
   return {
@@ -72,7 +73,7 @@ export async function listCohortMembers(
     },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: take + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    ...callerCursorArgs(query.cursor),
   });
   const items = rows.slice(0, take);
   return {

@@ -31,6 +31,7 @@ export const AUDIT_EVIDENCE_COPY = {
     validation: 'Some details are not valid. Check the form and try again.',
     intentConflict: 'This request conflicts with an earlier one. Start a new export.',
     integrityBreak: 'The evidence failed an integrity check and was not delivered.',
+    incompleteDownload: 'Download incomplete. No file was saved. Try again.',
   },
   search: {
     actor: 'Actor (user id)',

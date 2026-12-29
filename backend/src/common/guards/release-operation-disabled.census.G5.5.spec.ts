@@ -58,8 +58,9 @@ import {
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
-// Two operator draft routes mounted (feature 30 FR-062): 3246 -> 3248 (measured).
-const COMPILED_BINDINGS = 3248;
+// Two operator draft routes mounted (feature 30 FR-062) and wiring wave a2's
+// eight routes: 3246 -> 3256 (measured).
+const COMPILED_BINDINGS = 3256;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -85,8 +86,9 @@ const COMPILED_BINDINGS = 3248;
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // The grant-only teacher's by-id assessment read and the two mounted operator
-// draft routes type three more: 174 -> 177 (measured). Listing is not enabling.
-const TYPED_CATALOGUE_BINDINGS = 177;
+// draft routes type three more, and wiring wave a2 eight, all disabled:
+// 174 -> 185 (measured). Listing is not enabling.
+const TYPED_CATALOGUE_BINDINGS = 185;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like

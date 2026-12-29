@@ -1,0 +1,85 @@
+{
+  "verdict": "FIX",
+  "head": "2f721c0b73218f8d34b09cdc5353ac43455b3fec",
+  "base": "a6d8cc84aa4a3dd9e01f599a21971aeef05a979d (feature/q-finance-governance-20261223, unmoved)",
+  "findings": [
+    {
+      "file": "backend/src/finance/procurement-approver-binding.repo-contract.test.ts",
+      "line": 137,
+      "clause": "b86 rules, THE ADMITTING CASE; feature 19 FR-031-AC-5",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/finance/procurement-approver-binding.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/finance/procurement-approver-binding.repo-contract.test.ts. (Tests: 1 passed, 1 total)",
+      "what": "The test is green, but it seeds a user_roles row for the admitted approver and for the drafter. The rules make that a FIX in a verdict. AC-5 is proven only for a role-row holder, not for a grant-only person of an operator-provisioned school. The test header and the builder report both disclose this."
+    },
+    {
+      "file": "backend/src/finance/procurement-governance.controller.ts",
+      "line": 56,
+      "clause": "J109, J110; six-point bar points 2, 4 and 6",
+      "severity": "medium",
+      "command": "read of the file and of the builder report missing_bindings",
+      "last_line": "@UseGuards(SupabaseGuard, RolesGuard)",
+      "what": "J109 and J110 are not CONNECTED. All three routes keep @Roles(ADMIN, FINANCE, BURSAR) (lines 69, 80, 96), which admits role rows only, so a grant-only school can neither draft nor publish, even with the approver port bound. It fails closed, and the builder reports it. Closing it needs an owner decision on a grantable procurement capability; a builder must not invent one."
+    },
+    {
+      "file": "features/feature-19-finance-collection.md",
+      "line": 170,
+      "clause": "feature 19 FR-031 PROVISIONAL note; feature 30 FR-022",
+      "severity": "medium",
+      "command": "git show origin/dev:backend/src/approver-grants/approver-grants-read.helper.ts (origin/dev bbd700918d, contains ed74aeb0b5)",
+      "last_line": "return isStaffMemberOfSchool(tenantId, organizationId, personId, now, client);",
+      "what": "Stale against current dev. ed74aeb0b5 lets a school name, and keep, a staff member by grant. The note's statement that only a role-row holder can be named, and the builder report's missing_bindings entry for schoolMember, are wrong after a join. The role gate on the routes still stands. The join must correct the note and rerun the AC-5 and AC-6 tests on dev."
+    },
+    {
+      "file": "docs/security/inventories/crypto-inventory.json",
+      "line": 0,
+      "clause": "join step (generated inventory)",
+      "severity": "low",
+      "command": "git diff --stat 40ea6a9103ea0388014b19913bdc916c0db2ba4a 7efc578dd6",
+      "last_line": "1 file changed, 8 deletions(-)",
+      "what": "This conflict resolution is the only difference between merge 7efc578d and the automatic merge of its two parents. The builder reports the inventory as stale; it needs regenerating at the join. No gate was run here."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "FR-031-AC-5 (port bound to the school's named approvers; real route publishes a supplier and a purchase order)",
+      "result": "PARTLY PROVEN",
+      "evidence": "Route test 1 passed. The binding is at backend/src/finance/finance.module.ts:263 and uses the real NamedApproverService and RolesGuard; only SupabaseGuard is doubled. The nomination is written by the naming route. The admitted person has a seeded user_roles row (finding 1). The cross-family refusal is tested in one direction (supplier name, purchase order refused)."
+    },
+    {
+      "criterion": "FR-031-AC-6 (in-transaction check, publishing transaction and caller tenant, before the school row lock)",
+      "result": "PROVEN",
+      "evidence": "procurement-governance.spec.ts: Tests: 65 passed, 65 total. Diff read: the adapter calls requireNamedApproverInTransaction, maps only ForbiddenException to false and rethrows everything else. The order (school grant lock, then school row) matches the grant writers found by searching lockSchoolGrants. No race test was run."
+    },
+    {
+      "criterion": "J109 and J110 successful route write with the real service; existing lifecycle unchanged",
+      "result": "ROUTE WRITE PROVEN, ITEMS NOT CONNECTED",
+      "evidence": "Route test above, and module-build-finance.procurement.repo-contract.test.ts: Tests: 1 passed, 1 total."
+    },
+    {
+      "criterion": "Six-point bar, J109 and J110 alike",
+      "result": "1 holds. 2 holds only for a role-row holder. 3 not applicable: there is no screen. 4 fails for operator-provisioned schools. 5 fails: there is no screen or way in. 6 fails for operator-provisioned schools."
+    },
+    {
+      "criterion": "Money, tenant and school boundaries, sign-in, admission",
+      "result": "NO DEFECT FOUND in the builder's own diff",
+      "evidence": "Money computation is unchanged. The draft is read with tenant and school-scope predicates; the school comes from the stored draft; the named service checks the tenant against the authenticated request and refuses impersonation; the drafter is still refused. No catalogue, profile, capability, role or flag change. The three procurement entries cite BP-RELEASE-OPERATIONS-001, which does not appear in first-school-role.catalogue.ts (where LIST_A_OPERATION_IDS is defined). The merged approver-grants code (de17820a54, an ancestor of dev) was not re-reviewed line by line beyond what the binding calls."
+    }
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8325 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8240 source files scanned with four per-tree floors"
+  },
+  "to_close": [
+    "Join with current dev, correct the FR-031 PROVISIONAL note and missing_bindings, and add an admitting case where the approver is named through dev's grant membership with no user_roles row. The drafter still needs a role row until the route gate is decided.",
+    "Owner decision: which stored grant lets a person of an operator-provisioned school draft and publish procurement records. After it, the admitting case must use grant-only holders throughout."
+  ],
+  "not_done": [
+    "No mutants, probes, race test, whole suites or gate sections (owner order).",
+    "AppModule was not booted; the route test builds its module from FinanceModule's metadata.",
+    "finance.module.spec.ts, finance-governed-routes.spec.ts and the G3.3 tenancy rows were not run.",
+    "Nothing was run on origin/dev; finding 3 comes from reading it.",
+    "The advisor review was unavailable (rate limited)."
+  ]
+}

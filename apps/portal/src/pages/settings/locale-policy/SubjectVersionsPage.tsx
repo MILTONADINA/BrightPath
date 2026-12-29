@@ -32,7 +32,7 @@ import {
   newLocalePolicyIntentId,
   type LocalePolicySubject,
 } from '@/lib/api/locale-policy';
-import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
+import { EmptyState, FailureState, LoadingState, OfflineBanner, UnconfirmedSubject } from './LocalePolicyScreenState';
 import { SubjectSupersedeAction } from './LocaleTransitionActions';
 import { writeOutcomeUnknown } from './degradedRules';
 import { ARCHIVE_REFUSED, CREATE_REFUSED } from './subjectRefusals';
@@ -148,6 +148,7 @@ export default function SubjectVersionsPage() {
         Subjects
       </Typography>
       <OfflineBanner online={online} />
+      {createUnconfirmed && <UnconfirmedSubject listCurrent={listCurrent} />}
       <FormControlLabel
         control={<Switch checked={includeHistory} onChange={(e) => setIncludeHistory(e.target.checked)} />}
         // Offline a new filter has no rows to show, and would drop an open draft.
@@ -281,12 +282,6 @@ export default function SubjectVersionsPage() {
             {formError && (
               <Alert severity="error" role="alert">
                 {formError}
-              </Alert>
-            )}
-            {createUnconfirmed && (
-              <Alert severity="warning" role="status">
-                We could not confirm whether the subject was created. Press Create subject again with the same
-                entries to check. Nothing is created twice.
               </Alert>
             )}
             <Button type="submit" variant="contained" disabled={!listCurrent || create.isPending}>

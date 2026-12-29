@@ -1,0 +1,117 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "Both HIGH findings are repaired and the grant-chain MEDIUM finding is repaired as far as the product writer. The module-registration MEDIUM finding stays open: this branch may not mount the routes without the release catalogue and generated files. Gate [36] and gate [44] are red on files this repair does not touch.",
+  "branch": "feature/cloud-finance-route-tests-20261222",
+  "started_from": "e77b74a180c3633aae867201f3309ce729893779",
+  "dev_merged": "9b8518a900",
+  "head": "The commit that adds this report (it cannot name its own hash).",
+  "findings": [
+    {
+      "finding": "HIGH: admitted drafter and approver held a seeded 'finance' user_roles row",
+      "status": "FIXED",
+      "what": "The runner seeds no label for them and asserts that none exists. A separate label-only principal is refused."
+    },
+    {
+      "finding": "HIGH: RolesGuard refuses a grant-only holder on POST drafts and publications",
+      "status": "FIXED",
+      "what": "The fund and provider routes (drafts list, draft, publication) use FinanceGovernanceGrantGuard, which asks the feature 30 FR-072 shared reader. The service still requires the exact family and duty under the school lock."
+    },
+    {
+      "finding": "MEDIUM: grants inserted by SQL; no product route could issue finance.governance.*",
+      "status": "FIXED up to the product writer",
+      "what": "dev now catalogues the eight ids (FR-087). The test issues them with grantCapability, the writer behind POST /access/schools/{organizationId}/capabilities. It does not go through that HTTP route. The staff and school-administrator role grants and each session's second-factor elevation are still seeded by SQL."
+    },
+    {
+      "finding": "MEDIUM: the test declares its own module; FinanceModule does not register the controller",
+      "status": "NOT FIXED (join step)",
+      "what": "In backend/src/finance/finance.module.ts add FinanceGovernanceController to the controllers array (line 148) and FinanceGovernanceService to the providers array (line 205). feature/q-finance-governance-20261223 (a6d8cc84aa) already does this with its catalogue rows and censuses. Then point the runner at FinanceModule."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "J175: restricted fund publication through the route by a grant-only holder",
+      "clause": "FR-035-AC-1, FR-035-AC-6 (features/feature-19-finance-collection.md)",
+      "test": "backend/src/finance/finance-governed-publication.repo-contract.test.ts > J175",
+      "red": "AssertionError: actual 'No roles assigned to this user', expected 'An institution-named grant is required.'",
+      "green": "J175 route publication: PASS 201 version=1 and one stored restricted fund",
+      "code": "backend/src/finance/finance-governance-grant.guard.ts, finance-governance.controller.ts"
+    },
+    {
+      "criterion": "J196: provider operation decision publication through the route by a grant-only holder",
+      "clause": "FR-035-AC-1, FR-035-AC-6",
+      "test": "backend/src/finance/finance-governed-publication.repo-contract.test.ts > J196",
+      "red": "Same line as J175, from the J196 run.",
+      "green": "J196 route publication: PASS 201 version=1 and one stored provider operation decision",
+      "code": "backend/src/finance/finance-governance-grant.guard.ts, finance-governance.controller.ts"
+    }
+  ],
+  "bar_points": "1 holds through a locally declared module; 2 holds; 3 and 5 do not apply (no screen); 4 holds for the capability grants through the product writer, not for the seeded role grants; 6 holds for the policy prerequisite.",
+  "changed_assertions": [
+    {
+      "file": "backend/src/finance/finance-governed-routes.spec.ts",
+      "old": "every governed route carries @Roles admin, finance, bursar",
+      "new": "procurement routes keep those roles; the three fund and provider routes declare a grant duty and no role. The new guard is stubbed beside RolesGuard in that spec, which tests validation and actor shape only. The release refusal of all six routes is unchanged."
+    },
+    {
+      "file": "backend/src/finance/finance-governed-publication.repo-contract.test.ts",
+      "old": "FR-035-AC-1/AC-2 ... for a stored school grant",
+      "new": "FR-035-AC-1/AC-6 ... for a grant-only holder"
+    },
+    {
+      "file": "backend/src/finance/finance-subscription-catalog.service.spec.ts",
+      "old": "asserted the where clause only",
+      "new": "also asserts take equals the number of listed plans (cherry-pick of e0154eaf)"
+    }
+  ],
+  "test_runs": [
+    "finance-governed-publication.repo-contract.test.ts: Tests: 2 passed, 2 total",
+    "finance-governed-routes.spec.ts: Tests: 8 passed, 8 total",
+    "finance-governance.spec.ts: Tests: 35 passed, 35 total",
+    "finance-subscription-catalog.service.spec.ts: Tests: 13 passed, 13 total (before the second dev merge)"
+  ],
+  "type_check": "backend tsc --noEmit --incremental false: exit 0, no output",
+  "ratchets": {
+    "36": "RED: 'FAIL: 3 backend suite(s) reach no product' (module-build-finance J106, governance, procurement). This piece's own suite was a fourth and is fixed. The three are fixed on feature/q-finance-governance-20261223.",
+    "43": "PASS: 'applied-schema deps: 0 RPC / 0 table / 0 column unapplied'",
+    "44": "behavioural proofs PASS; cross-surface RED: 'backend backend/src/finance/finance-legacy-plan-table.spec.ts: 1 > 0'. Not touched here; the file comes from the finance base branch."
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8437 backend files, 1745 findMany calls, zero unbounded",
+    "god_files": "PASS: 8310 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The shared reader decides which schools the request is scoped to (it requires membership and a proved second factor); the existing service SQL still decides the exact family, duty and school-administrator issuer.",
+    "The drafts list admits a holder of any draft or publish capability; the list query still filters by family.",
+    "The list route asks the reader for eight capabilities and the write routes for four. This is more reads than one role check.",
+    "dev merged (twice) for the shared reader and the FR-087 catalogue. The finance branch tip was not merged: it conflicts with dev in generated and pinned files."
+  ],
+  "missing_bindings": [
+    "Module registration (see the findings).",
+    "Release: nothing admits these operations, so a release runtime refuses the routes. Unchanged."
+  ],
+  "join_steps": [
+    "Joining feature/q-finance-governance-20261223 may conflict in finance-governance.controller.ts and finance-governed-routes.spec.ts, and its censuses may record the old role gate for the three governance routes.",
+    "procurement-governance.controller.ts has the same role-label gate. It was not in the verdict and was not changed."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should a finance, bursar or admin role label still narrow the fund and provider routes in addition to the named grant?",
+      "default_taken": "No. FR-035-AC-6 (PROVISIONAL): the stored named grant alone admits, and a label without a grant admits nobody."
+    }
+  ],
+  "commits": [
+    "23e7f6efa7 merge origin/dev",
+    "4cc1534270 spec FR-035-AC-6",
+    "1d6ab28f57 red test",
+    "98630a7eab guard fix",
+    "84cac5e20f cherry-pick of e0154eaf (bounded price-list read)",
+    "90fd152cf8 gate [36] follows the publication runner",
+    "the second merge of origin/dev, a comment correction and this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Module registration in FinanceModule.",
+    "Gates [36] and [44] on files outside this repair.",
+    "The LOW finding about AC-2 titles was not asked for; the titles now name AC-1 and AC-6."
+  ]
+}

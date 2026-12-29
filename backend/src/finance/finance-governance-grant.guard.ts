@@ -62,7 +62,7 @@ export class FinanceGovernanceGrantGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     const userId = requestGrantPrincipalId(req);
     const tenantId = requestTenantId(req);
-    assertNoSuppliedTenantMismatch(req as never, tenantId, userId, this.logger);
+    assertNoSuppliedTenantMismatch(req, tenantId, userId, this.logger);
     const proven = mfaProven(req, userId);
     const now = new Date();
     const schools = new Set<string>();

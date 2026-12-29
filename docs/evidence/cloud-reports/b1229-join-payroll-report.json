@@ -219,5 +219,94 @@
       "Points 3, 5 and 6 open; point 4 open for the pay records.",
       "No independent verifier, no Docker, PostgreSQL or full suite; openapi freshness not run."
     ]
+  },
+  "repair_b1229_payroll_period": {
+    "verdict": "DONE",
+    "brief": "lead-b1229-repair-payroll-period: verifier findings M1 and M2 (ledger BM-200)",
+    "base": "feature/cloud-b1229-join-payroll at 4e00f87af8; origin/dev merged before the work (9b8518a900) and after it (58f36fce26)",
+    "payroll_state": "OFF: no release list entry, way-in or profile edit. No independent money verifier yet.",
+    "six_points": {
+      "1": "holds (real staff module and routes)",
+      "2": "holds for grant-only holders; database, step-up reader, limit counter and sign-in guard replaced",
+      "3": "does not hold: no screen, by the brief",
+      "4": "holds by reading for the grants; does not hold for the pay records (no product route writes them)",
+      "5": "does not hold: no way in, by the brief",
+      "6": "does not hold, as in repair_b1229_payroll_run"
+    },
+    "spec_map": [
+      {
+        "criterion": "AC-PERIOD-ONCE-1 (M1)",
+        "clause": "D29-PERIOD-ONCE-001",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'instructs only the difference...', 'records nothing again when only one employee changed', 'instructs returned value again'",
+        "red": "first two failed before the code (9 failed, 3 passed, 12 total); 'returned value' is a guard that already passed in its first form",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "payroll-period.ts instructedElsewhere; payroll-initiation-run.helper.ts"
+      },
+      {
+        "criterion": "AC-PERIOD-ONCE-2 (M1 race)",
+        "clause": "D29-PERIOD-ONCE-001",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'records nothing on a version closed while its initiation was under way'",
+        "red": "none: passed before the code (the existing run revision compare-and-set)",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "payroll-run-persist.helper.ts (unchanged)"
+      },
+      {
+        "criterion": "AC-PERIOD-ONCE-3 (M2)",
+        "clause": "D29-PERIOD-ONCE-002",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts four overlap shapes, the racing freezes, the stored overlapping run; the adjacent/equal case",
+        "red": "the overlap, race and stored-row cases failed before the code; adjacent/equal is a guard that already passed",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "payroll-period.ts holdPayrollPeriod; payroll-run.repository.ts save"
+      },
+      {
+        "criterion": "AC-PERIOD-ONCE-4",
+        "clause": "D29-PERIOD-ONCE-003",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'refuses the successor bank file once the period holds instructions'",
+        "red": "failed before the code",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "payroll-export.service.ts"
+      }
+    ],
+    "design_choices": [
+      "No migration (20261223234100 unused). The overlap check runs in the run-writing transaction behind a transaction advisory lock per tenant and school, a pattern already used in the backend. The database itself has no overlap constraint: a writer outside the backend is not stopped.",
+      "The race test models the advisory lock in memory; it has not run on PostgreSQL.",
+      "Prior instructions are read before the successor's write, not inside it: a superseded version has no current approval and the revision compare-and-set refuses a write that read it before it closed, so its instructions cannot grow.",
+      "The bank file refusal (D29-PERIOD-ONCE-003) goes beyond the verifier's two findings: a successor file would list the whole net again."
+    ],
+    "owner_questions": [
+      "A new version's net is below what is already instructed: default no instruction, no recovery.",
+      "Once a period holds instructions, a later version gets no bank file at all, not even for the difference. Default: refused.",
+      "A bank file already downloaded from a superseded version with no instructions is not counted: exports are not proof of payment.",
+      "If an earlier instruction returns after the later version already holds an instruction for that employee, the returned value is not instructed again (one instruction per employee per version).",
+      "Stored pay amounts still carry no period basis: two adjacent half-month runs each pay the whole stored amount. Default: not prorated.",
+      "No route cancels a run, so a wrongly dated run blocks every unequal overlapping period of that school.",
+      "Correction headroom on a later version still reads only that version's instructions; a correction records no payment."
+    ],
+    "changed_assertions": [],
+    "test_support_changes": [
+      "payroll-memory-prisma.fixture.ts: models where gte, not and OR, and a no-op $executeRaw."
+    ],
+    "commits": [
+      "3cfe1e8739 spec",
+      "dccf142d49 tests (red)",
+      "c651f8091d code",
+      "99060b82de merge dev"
+    ],
+    "migrations": [],
+    "last_lines": {
+      "spec_tests": "payroll-period-once 12/12",
+      "also_run": "payroll-initiation-run.helper.cov 2/2; payroll-complete-read.pagination 3/3 (they call the changed functions)",
+      "tsc": "exit 0",
+      "unbounded-queries": "PASS: 8428 backend files, 1745 findMany calls, zero unbounded",
+      "god-files": "PASS: 8306 source files scanned with four per-tree floors",
+      "[36]": "PASS: 672 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "not_done": [
+      "Other payroll specs not run (owner order: spec tests only).",
+      "No Docker, PostgreSQL or full suite; no independent verifier.",
+      "The join steps of repair_b1229_payroll_run (openapi and projections, migration review declarations) are still open; this repair adds none."
+    ]
   }
 }

@@ -11,18 +11,21 @@
     "repaired verdict 'fresh clone' instruction: CLOSED. OWNER-DECISION.md:66-69.",
     "repair brief rule 1 with the CTO trust-root answer: FAIL. H1.",
     "repair brief rule 2 (owner-passed signers file, pinned fingerprint): PASS. tests 'rule 2' and 'rule 4: a stranger key' pass.",
-    "repair brief rule 3 (signature over the exact bytes applied): PARTIAL. the receipt's hashes bind them, but their content is not dev's (H2) and the apply commit can hold other files (M1).",
+    "repair brief rule 3 (signature over the exact bytes applied): FAIL. the receipt's hashes are signed, but the apply step can act on disk bytes that are not the commit's (M2), commit files outside the signed set (M1), and take patches dev never held (H2).",
     "repair brief rule 4 tests, red first: PASS. at 44bc34424c the row 17 file gives pass 9 fail 32, including every test the report names; at 61bd3a04ec the 12-18 file gives 9/3.",
     "repair brief rule 5: PASS. see shared gate.",
     "report claim: spec tests: CONFIRMED. row17 41/41, sign tool 42/42, 12-18 12/12, freshness 3/3.",
     "report claim: check lines: CONFIRMED. unbounded-queries PASS 8410 files, 1741 findMany; god-files PASS 8300 files.",
-    "report claim: rebind.patch applies: TRUE at head, FALSE on current dev. M2.",
-    "report claim: W3 red 'pass 41 fail 1': NOT REPRODUCIBLE from a commit. the privateClone fix is already inside the red commit 44bc34424c (42/42 there).",
+    "report claim: rebind.patch applies: TRUE at head, FALSE on current dev. see follow_ups (base drift).",
+    "report claim: W3 red 'pass 41 fail 1': CONFIRMED. at cd7dc11cbf on a receipts branch: not ok 27, pass 41 fail 1; green 42/42 from 44bc34424c on.",
     "report claim: AC6 not run: NOW RUN, ALL GREEN with scratch-only shims. throwaway key and clones; signed by sign-owner-receipt.py through a pty; apply run from a separate gate clone; steps 1-7 green, backend jest 63/63 and 3/3, traceability PASS. Shims in the scratch 'dev' commit: A4 OWNER_FINGERPRINT/TRUST_R2/TRUST_R4 to the throwaway key; the real 12-18 receipt commit and the A7 test kept on the real public fingerprint; packet completed with the real degraded test at 76dd5762a5.",
     "admitting case / tenant and school boundary / permission and sign-in: NOT APPLICABLE. git diff from 76dd5762a5 to head changes no file under apps, backend or packages; no route, screen or grant.",
     "protected paths: PASS. head changes no file under docs/product.",
     "type check: NOT APPLICABLE at head (no package changed). extra: backend tsc --noEmit on the tree after the scratch apply exit 0.",
-    "five-plus ways to pass the gate: 2 ACCEPTED (H1, H2). refused: stranger key, gate code or pin changed in history, commits after the signature, replace refs, graft, commit-graph, overwritten loose objects, shallow clone, a clean filter hiding changed bytes. Alternates and partial clones were accepted with the genuine content."
+    "ways to make the gate pass: 1 ACCEPTED for a state the owner did not sign (H1). Also accepted: an owner-signed state dev never reviewed (H2) and an altered working tree hidden by a clean filter (M2). Refused: stranger key on an honest gate checkout, gate code or pin changed in history, commits after the signature, replace refs, graft, commit-graph, overwritten loose objects, shallow clone. Alternates and partial clones were accepted with the genuine content.",
+    "report claim: changed_assertions loosened to any REFUSED (AC8, AC10): NOT VACUOUS for the graft case. the gate and signed both refuse with 'must change exactly ... extra.txt'.",
+    "report claim: rule 4 (W1) test: CONFIRMED for the right reason. the gate answers 'commit ... changes scripts/sign-adr007-amendment-4.py, which only dev may change', not the later commits-follow refusal.",
+    "report claim: local_origin_dev (nothing in the checkout can prove otherwise, rely on a fresh clone): DOES NOT MEET the CTO answer. see H1."
   ],
   "findings": [
     {
@@ -42,14 +45,6 @@
       "fix": "In gate mode require the signed commit's parent to hold the dev commit's blobs of the draft, cells.patch, rebind.patch, both helpers and scripts/sign-owner-receipt.py (or read them from the dev commit)."
     },
     {
-      "id": "H3",
-      "severity": "HIGH",
-      "title": "A clean filter in the signing clone's config hides an altered register, and the gate prints OWNER ACCEPT VERIFIED",
-      "where": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:81-84 (says no program from a repository's git config), :307-309 (the clean-tree check is git status in the signing clone)",
-      "evidence": "Probe P4: after a genuine ACCEPT, .git/info/attributes and filter.x.clean are set in the signing clone and one register cell is flipped PENDING to APPLIES on disk (same length). git status is empty, the file differs from HEAD, and the gate prints OWNER ACCEPT VERIFIED. The apply step then works on the disk bytes (repair brief rule 3). The filter also runs inside the gate. Needs write access to the signing clone's .git, the class of W2.",
-      "fix": "Compare each file the apply step reads or writes with the verified commit's blob by reading the bytes, not through git status; or run the apply in a fresh clone of the signed commit."
-    },
-    {
       "id": "M1",
       "severity": "MEDIUM",
       "title": "The apply step runs programs from the signing clone, ignored files and git config included, and commits whatever they leave with no check",
@@ -60,13 +55,14 @@
     {
       "id": "M2",
       "severity": "MEDIUM",
-      "title": "rebind.patch no longer applies on current dev, so a signing branch cut from dev cannot be applied",
-      "where": "docs/evidence/owner-cells-packet-20261223/rebind.patch",
-      "evidence": "git apply --cached --check on bbd700918d: cells.patch exit 0; rebind.patch 'patch failed: features/feature-24-locale-policy.md:75'. The degraded test also has other bytes on dev than at 76dd5762a5, so complete-packet.py needs a new commit id. The draft still reads EVIDENCE-DEGRADED-PORTAL: MISSING.",
-      "fix": "Rebuild the packet on current dev before the owner is asked."
+      "title": "A clean filter in the signing clone's config hides an altered register, and the gate prints OWNER ACCEPT VERIFIED",
+      "where": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:81-84 (says no program from a repository's git config), :307-309 (the clean-tree check is git status in the signing clone)",
+      "evidence": "Probe P4: after a genuine ACCEPT, .git/info/attributes and filter.x.clean are set in the signing clone and one register cell is flipped PENDING to APPLIES on disk (same length). git status is empty, the file differs from HEAD, and the gate prints OWNER ACCEPT VERIFIED; the filter also runs inside the gate. Run through the apply script, steps 1 and 2 pass and step 3 runs on the altered register; for the cell tried, reconcile.py --write then failed an assertion and nothing was committed, and the altered file stayed on disk after the restore. No altered state was committed in any run, so this is graded MEDIUM (first pushed as HIGH 'H3', before the apply run). Needs write access to the signing clone's .git.",
+      "fix": "Compare each file the apply step reads or writes with the verified commit's blob by reading the bytes, not through git status; or run the apply in a fresh clone of the signed commit."
     }
   ],
   "follow_ups": [
+    "Base drift after the repair's merge of 76dd5762a5, to clear before the owner is asked (OWNER-DECISION.md already says to rebuild): on bbd700918d cells.patch applies but rebind.patch does not (features/feature-24-locale-policy.md:75); the degraded test has other bytes, so complete-packet.py needs a new commit id; the draft still reads EVIDENCE-DEGRADED-PORTAL: MISSING (a listed join step).",
     "Mode 'signed' (reconcile.py, CI) reads the fingerprint from the tree it checks and has no history check: review is its only protection.",
     "PROFILE-R2 section 5 has seven pins to re-bind after an apply.",
     "Add the row 17 packet test to scripts/ci-local-gates.sh; widen INV-AUTHZ-323 to row 17.",
@@ -79,5 +75,15 @@
   ],
   "dev_seen": "origin/dev was bbd700918d at the end; the merge base of head and dev is 76dd5762a5. The pinned head was judged.",
   "method": "Read-only on the product. Probes ran in throwaway fixtures and clones under the session scratchpad with throwaway keys; nothing pushed from them. openssh-client installed, clone unshallowed, dependencies installed in scratch clones. No private key of the owner and no .ssh file was read; no MCP tool was called.",
-  "status": "H3 added; the apply run over that state follows"
+  "check_lines": {
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "reproduce": {
+    "base": "import scripts/owner-cells-row17-fixture.mjs; s = row17Fixture(); gate = python3 -I s.anchor/VERIFIER gate --root s.repo --allowed-signers s.allowed",
+    "H1": "in s.repo add 'return True' as the first line of verified_commit in scripts/sign-adr007-amendment-4.py, commit unsigned; fetch it into s.anchor, checkout --detach, update-ref refs/remotes/origin/dev to it; set user.signingkey to a new key; git apply PATCH; write the accepted RECEIPT; commit -S; run gate",
+    "H2": "flip a second PENDING register cell into cells.patch, append a new file to rebind.patch, update their rows and the after-register row in the draft, set ROW17_DRAFT_SHA256 and ROW17_PATCH_SHA256, commit unsigned; s.sign('ACCEPT'); run gate",
+    "M1": "on the signed commit of a scratch apply: py_compile a sourceless scripts/masterpiece/argparse.pyc that writes PLANTED.txt, drops its own directory from sys.path, imports the real argparse and restores sys.path; run the apply script",
+    "M2": "s.sign('ACCEPT'); .git/info/attributes: '<register> filter=x'; filter.x.clean = sh -c 'cat >/dev/null; cat <copy of the signed register>'; replace one ,PENDING, with ,APPLIES, on disk; run gate"
+  }
 }

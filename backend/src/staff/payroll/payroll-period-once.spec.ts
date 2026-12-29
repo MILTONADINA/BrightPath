@@ -196,6 +196,21 @@ describe('D29-PERIOD-ONCE-001 a later version supersedes, it never adds', () => 
     expect(amounts(w, second)[STAFF1]).toBe(nets(w, second)[STAFF1]);
   });
 
+  it('refuses to net an earlier instruction of another currency', async () => {
+    const w = await start();
+    const first = await approvedRun();
+    await initiate(first).expect(201);
+    for (const i of instructions(w, first)) i.currency = 'KES';
+    pay(w, '1500.00', '2000.00');
+    const second = await successorOf(first);
+    const refused = await initiate(second);
+    expect([refused.status, refused.body.code]).toEqual([
+      409,
+      'payroll.run_period_currency_conflict',
+    ]);
+    expect(instructions(w, second)).toEqual([]);
+  });
+
   it('records nothing on a version closed while its initiation was under way', async () => {
     const w = await start();
     const first = await approvedRun();

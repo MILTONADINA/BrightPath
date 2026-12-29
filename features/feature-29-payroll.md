@@ -93,6 +93,7 @@
   | AC-PERIOD-ONCE-2 | An initiation racing the source change records nothing on the superseded version | same file |
   | AC-PERIOD-ONCE-3 | An unequal overlapping period is refused and writes nothing, also when two freezes race; an adjacent period is accepted | same file |
   | AC-PERIOD-ONCE-4 | No bank file is generated for a version whose period already holds instructed value | same file |
+  | AC-PERIOD-ONCE-5 | An earlier instruction in another currency refuses the later initiation with nothing recorded | same file |
 
 - **FR-003** (BP-PAYROLL-BANK-EXPORT-001): Export bytes MUST bind the approved payroll, account and currency cohort and a protected payee projection; producing or downloading them MUST NOT mark wages paid or prove bank acceptance.
 - **FR-004** (BP-PAYROLL-BANK-EXPORT-001): Export generation and retrieval are separate operations, each re-authorizing the current caller, purpose and object; BrightPath does not implicitly become a payroll payment provider.

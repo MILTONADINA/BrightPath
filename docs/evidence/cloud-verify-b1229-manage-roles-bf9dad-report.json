@@ -1,0 +1,93 @@
+{
+  "verdict": "FIX",
+  "brief": "lead-b1229-verify-manage-roles-bf9dad.md",
+  "ledger": "BM-048",
+  "head": "bf9dadbff0563aa9721c02786f664193c1faa1cf",
+  "dev_head": "9b8518a90048c30c8a0b52059be83e6705215fae",
+  "merge_with_dev": "git merge-tree --write-tree origin/dev HEAD: no conflict, tree 46126106ecc0af12537946368d331d35d0a2be55. Dev changes nothing in components/admin, components/staff, pages/admin/UsersRoles.tsx, hooks/useAdmin.ts, lib/queryClient.ts or backend/src/users since the merge base.",
+  "summary": "The repaired finding (F1, paused read) is closed. A removed role can still be granted again from the same dialog when the late save fails after the server committed it (F2). Two further paths through the same write are older than this piece (P1, P2).",
+  "criteria": [
+    "F1 closed: HOLDS. apps/portal/src/components/staff/ManageRolesDialog.tsx:90 requires fetchStatus === 'idle'; query-core 5.108.4 queryObserver.ts:716 makes isFetching false for a paused fetch.",
+    "New test: HOLDS. ManageRolesDialog.stale-roles.test.tsx goes offline after the reopen's read answers and before the held PUT answers, asserts both boxes and Save, and restores onlineManager in afterEach.",
+    "Red line claim: consistent by reading, not executed. At 44b87288 ManageRolesDialog.tsx:90 still has !isFetching.",
+    "Spec tests: HOLDS. stale-roles 5/5, pending-save 4/4, person-isolation 2/2, ManageRolesDialog.test 9/9.",
+    "Type check: HOLDS. pnpm --filter @brightpath/portal typecheck: 0 errors (baseline 0), PASS. No other package changed.",
+    "Ratchets and required checks on bf9dadbff0, current dev not merged: [36] PASS (671 Flutter test files, 0 orphans); [43] PASS (0/0/0 unapplied); [44] PASS both proofs; unbounded-queries PASS (8418 files, 1743 findMany); god-files PASS (8302 files).",
+    "changed_assertions [] claim: HOLDS. No removed expect, skip, only, todo, as any, as unknown as, eslint-disable or ts-ignore in the portal diff from 81df2b32.",
+    "head_checked claim: HOLDS. b0cc8be626..bf9dadbff0 changes only the repair report.",
+    "Hidden-tab claim: HOLDS by reading. query-core retryer.ts:183-186 canContinue needs focus and online; :279 pauses otherwise.",
+    "Boundaries and checks: HOLDS for this diff. git diff of backend from 81df2b32 is empty, so no route, guard or permission check is weaker than on dev. The older school-scope path is P2.",
+    "Admitting cases with access_grants only: not applicable. No backend change, route, guard or holder in this piece, and no admitting case in it.",
+    "Stale roles never savable, a late save included (round 3 report AC2): DOES NOT HOLD (F2)."
+  ],
+  "paths_to_the_same_write": [
+    "replaceUserRoleSet (backend/src/users/user-role-set-replacement.helper.ts:192) has two callers: PUT /user-roles/:id (ManageRolesDialog, mounted from StaffTable and EmploymentTabsContainer) and PUT /user-roles/:id/account (EditUserRoleDialog). Neither takes a version or an expected previous set.",
+    "POST /user-roles (assignRole) adds one role; no portal or Flutter caller was found."
+  ],
+  "findings": [
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "A late save that fails after the server committed leaves the pre-save roles savable, so the removed role can be granted again",
+      "scope": "inside this piece",
+      "method": "Read, not run.",
+      "where": "apps/portal/src/components/staff/ManageRolesDialog.tsx:124-128",
+      "sequence": [
+        "A holds teacher. Press Save with [admin]; the PUT is slow. Close with Escape.",
+        "Reopen A. The new read answers [teacher] before the PUT commits. Boxes are locked only because isSaving.",
+        "The server commits, then the response is lost or comes back 5xx. onError only logs and toasts: no cancel, no invalidate.",
+        "isSaving drops, the read is idle and fetched after mount, so isFresh is true. A reconnect does not refetch within the 5-minute staleTime.",
+        "Teacher is still ticked. Tick another role and Save: the PUT sends [teacher, ...] and grants the removed role again."
+      ],
+      "why_now": "The round 3 verdict listed a failed-after-commit save as a follow-up. With the reopen step it has F1's steps and end state, and breaks the same clause.",
+      "suggested_repair": "Move the cancel-then-invalidate of the saved person's roles query to onSettled, so a failed save also forces a new read. Add a stale-roles test that rejects the held PUT after applying it on the fake server."
+    },
+    {
+      "id": "P1",
+      "severity": "HIGH",
+      "title": "Edit User on Users & Roles writes back a role removed in Manage roles, from a cached list, with no network fault",
+      "scope": "older than this piece and the same on dev; needs its own piece or a widened lane",
+      "method": "Read, not run.",
+      "where": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:48 and :63-69; apps/portal/src/components/staff/ManageRolesDialog.tsx:115-123; apps/portal/src/lib/queryClient.ts:19; apps/portal/src/hooks/useAdmin.ts:123-129",
+      "sequence": [
+        "An admin opens /admin/users-roles. The tenant-users list caches A with teacher.",
+        "The admin goes to the staff screen and removes teacher in Manage roles. Its success invalidates staff and staff-roles, not tenant-users.",
+        "Within the 10-minute cache time the admin returns to Users & Roles. refetchOnMount is false, so the old list is shown.",
+        "Edit A, change only the phone, Save. PUT /user-roles/A/account sends the cached set, teacher included, and grants it again."
+      ],
+      "suggested_repair": "Seed EditUserRoleDialog from a read made after it opens, with the same freshness rule as ManageRolesDialog; invalidating tenant-users alone would not cover another administrator's removal."
+    },
+    {
+      "id": "P2",
+      "severity": "HIGH",
+      "title": "Edit User by a tenant-wide admin can write one school's roles as tenant-wide grants",
+      "scope": "older than this piece and the same on dev; school boundary",
+      "method": "Read, not run.",
+      "where": "backend/src/users/users-profile-role-page.helper.ts:35-60; apps/portal/src/pages/admin/UsersRoles.tsx:217; backend/src/auth/role-grant-scope.helper.ts:35-50; backend/src/users/user-role-set-replacement.helper.ts:75-78",
+      "sequence": [
+        "A holds teacher in school A only (organization_id set).",
+        "The list page returns neither the profile's organization_id nor each role's, and merges roles from every school for a tenant-wide actor.",
+        "Edit then Save sends the merged set with no organization_id. For a tenant-wide actor the write namespace is NULL, so teacher is added as a tenant-wide grant.",
+        "Removing teacher in school A later leaves the tenant-wide copy."
+      ]
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_or_screen": "Partly: real StaffTable, dialog, checkboxes and query client; not mounted through a router route.",
+    "2_stored_holder": "Not assessed: no backend change.",
+    "3_capability_ids": "Not assessed: the diff asks for no capability id.",
+    "4_stored_record_chain": "Not assessed: no record or grant change.",
+    "5_way_in": "Not assessed: no new screen.",
+    "6_record_producible": "Not assessed: no product route change."
+  },
+  "follow_ups": [
+    "A version or expected-previous check on PUT /user-roles/:id and /:id/account would close stale overwrites on the server for F2 and P1.",
+    "A read still in flight from an earlier opening is joined on reopen and accepted as fresh, even after a write made elsewhere.",
+    "Offline with no cached copy the boxes show unticked and locked, which reads as 'no roles' (INV-TRUTH-001); predates this change.",
+    "While the roles are read again, or the read is paused, the boxes are locked with no text saying why."
+  ],
+  "not_done": [
+    "F2, P1 and P2 have no executed reproduction: the owner order allows the spec tests only, so no probe was written.",
+    "No browser run and no backend test or type check: no backend file changed."
+  ]
+}

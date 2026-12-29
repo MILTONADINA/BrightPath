@@ -1,0 +1,74 @@
+{
+  "verdict": "DONE",
+  "base": "ce16a0c2696d18dc2ff7dbead4e9320d91af6e70",
+  "branch": "feature/cloud-wave-f-fix2-20261222",
+  "head_before_report": "abdd81f3c3",
+  "findings": [
+    {
+      "id": "F1",
+      "earlier_id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/approver-grants/approver-grants-ending.spec.ts \"refuses past the materialisation ceiling instead of ending part of the list (INV-TRUTH-006)\"; node scripts/scan-unbounded-materialization.mjs",
+      "failing_line": "Expected constructor: PayloadTooLargeException Received constructor: ConflictException (Tests: 1 failed, 10 passed, 11 total); before the change the scanner said FAIL: unbounded materialisation sites 1 > baseline 0",
+      "passing_line": "Tests: 11 passed, 11 total; OK: unbounded=0 trim=0 (baseline matched)",
+      "commit": "bc934a2192",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "earlier_id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/messages/messages-sanitized-send.spec.ts; backend/src/communication/fr-016-report-rows.spec.ts",
+      "failing_line": "TypeError: tx.$queryRaw is not a function (Tests: 1 failed, 5 passed, 6 total; Tests: 3 failed, 3 passed, 6 total)",
+      "passing_line": "Tests: 6 passed, 6 total (each file)",
+      "commit": "abdd81f3c3",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "INV-TRUTH-006",
+      "test": "approver-grants-ending.spec.ts ceiling test",
+      "red": "Received constructor: ConflictException",
+      "green": "Tests: 11 passed, 11 total",
+      "code": "backend/src/approver-grants/approver-grants-ending.helper.ts (unended, assertMaterializationWithinLimit)"
+    },
+    {
+      "criterion": "F2",
+      "clause": "features/feature-55 GR-12 (row lock first; test doubles only, product code unchanged)",
+      "test": "messages-sanitized-send.spec.ts, fr-016-report-rows.spec.ts",
+      "red": "tx.$queryRaw is not a function",
+      "green": "6 passed, 6 total in each",
+      "code": "test doubles only"
+    }
+  ],
+  "design_choices": [
+    "F1 uses the shared helper assertMaterializationWithinLimit (200,000 rows, 413), not the 10,000 / 409 diff the round 1 report proposed. origin/feature/cloud-wave-c2-r2-fix2-20261222 (commit acec1d66, its finding F10) already fixes the same site this way; the helper and spec hunks here were taken from it unchanged, so the two branches carry one ceiling and the same lines. The read refuses; it never ends part of a list."
+  ],
+  "out_of_lane": [
+    "backend/src/approver-grants/approver-grants-ending.helper.ts and .spec.ts, backend/src/messages/messages-sanitized-send.spec.ts, backend/src/communication/fr-016-report-rows.spec.ts: edited under the rules file's standing answer (product code and tests outside the lane, as their own commits), which says it overrides any brief.",
+    "Original wiring AC1 (git diff 97bfc55314 HEAD -- backend/src/approver-grants shows no change) no longer holds on this branch, for F1 only."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "owner_must_add": [],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8434 backend files, 1726 findMany calls, zero unbounded",
+    "god_files": "PASS: 8281 source files scanned with four per-tree floors",
+    "eslint_changed_files": "exit 0"
+  },
+  "commits": [
+    "bc934a2192 fix(approver-grants): the unended-nomination read refuses past the materialisation ceiling",
+    "abdd81f3c3 test(messages): the message doubles answer the row lock an edit takes first"
+  ],
+  "not_done": [
+    "origin/dev was not merged and sections [36], [43], [44] were not run: the brief says merge nothing and no gate sections (owner order 05:45).",
+    "No route, DTO or migration changed, so nothing was regenerated.",
+    "The verifier's other reds (common/validation dto-invariants, release-catalogue-list-paging census) are not listed findings and were not rerun; they need a reviewed baseline and regenerated files at the join.",
+    "No independent verification of this round."
+  ]
+}

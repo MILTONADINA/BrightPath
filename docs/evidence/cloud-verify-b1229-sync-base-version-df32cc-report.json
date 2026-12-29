@@ -1,0 +1,62 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the conflict read and resolution routes still send an attendance register to a caller whom the normal attendance read does not admit.",
+  "head": "df32cc30d032b73b16993cdb40513b5e267ce978",
+  "repaired_verdict": "origin/feature/cloud-verify-auto-sync-base-version-fix1-20261222:docs/evidence/cloud-verify-auto-sync-base-version-fix1-report.json",
+  "method": "Read of the diff against origin/dev, the listed spec tests, backend type check and the checks below. Findings marked 'by reading' were not executed (no probes).",
+  "criteria": [
+    "Repaired F1-F5, F7, F9, F10 (passed before): still PASS, their specs are green on this head (backend/src/sync/sync-no-base-version.FR-032.spec.ts 37 passed; sync-upsert.service.spec.ts 74; sync-conflict-resolution.service.spec.ts 11).",
+    "Repaired F6: PASS by reading, apps/flutter/lib/core/offline/conflict_resolution_keep_mine.dart:72 sets the base to the server version; Flutter test not run.",
+    "Repaired F8 (low): NOT CLOSED, SYNC.BASE_VERSION.REQUIRED is still absent from backend/src/common/errors/error-contract.registry.ts; the repair report says so.",
+    "Repaired HIGH, grade record in a 409: PASS, backend/src/sync/sync-conflict-content.helper.ts:52-69, spec 6 passed.",
+    "Repaired HIGH, grade server_version on conflict read and resolution result: PASS, sync-conflict-content.helper.ts:73-88. The record-level check the verdict also asked for before retention was not added; the answer is filtered on the way out instead.",
+    "BM-208, a 409 and GET /sync/conflicts/:conflictId carry only what the caller may read: FAIL, sync-conflict-content.helper.ts:29 and sync-conflict-access.helper.ts:33-63 (findings 1 and 2).",
+    "Claim 'one interceptor on the three sync controllers filters what leaves': PASS for server_record and server_version; no other route in backend/src returns a stored conflict row. authored_version is not filtered.",
+    "Claim 'read predicate is gradeReadScopeWhere plus tenant and id': PASS, sync-conflict-content.helper.ts:33-39.",
+    "Claim 'stored conflict keeps both versions': PASS by reading, backend/src/sync/sync-operation.service.ts:153-191.",
+    "Claim 'FR-030 renumbered FR-032': PASS, features/feature-57-api-sync.md:125.",
+    "Claim 'dev has the leak today' (GET and resolution of a conflict, POST and PATCH /sync/record): consistent with the diff against dev, by reading; 'not on POST /sync/intents' is consistent with backend/src/common/errors/error-contract.redaction.ts:84-87 being added here.",
+    "Claim test counts (16 files): PASS, all rerun one file per command: 6, 37, 74, 11, 2, 6, 2, 9, 3, 20, 4, 12, 24, 2, 6, 8 passed.",
+    "Claim type check: PASS, backend tsc --noEmit --incremental false exit 0.",
+    "Claim sections [36] [43] [44], both required checks, openapi freshness: PASS, rerun on this head (672 Flutter test files, 0 orphans; unbounded-queries 8422 files, zero; god-files 8306 files; openapi.json matches a fresh export).",
+    "Claim 'attendance conflict reads by a resolver other than the author were not assessed': true, and it is where finding 1 is.",
+    "Claim red-before-code lines and the amend process note: NOT VERIFIABLE from the head.",
+    "Tenant boundary: PASS by reading, every new read predicates tenant_id (sync-conflict-content.helper.ts:38, sync-conflict-access.helper.ts:35). School scope on the conflict read is unchanged.",
+    "No permission or sign-in check weaker than on dev: PASS by reading, guards and @Roles on the sync controllers are unchanged; dev sends strictly more in a conflict answer.",
+    "Admitting cases over the real route with access_grants only: FAIL, finding 3."
+  ],
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "An attendance register is sent by conflict read and resolution to a caller whom the normal attendance read does not admit",
+      "file": "backend/src/sync/sync-conflict-content.helper.ts",
+      "line": 29,
+      "detail": "By reading. The helper admits every register without asking who reads. The reason given (class admitted before the conflict answer) holds for the write-path 409, not for GET /sync/conflicts/:conflictId or the resolution result, where sync-conflict-access.helper.ts:33-63 checks tenant, school and operation role only. The normal read (attendance/attendance-read-scope.helper.ts:137) also needs a teaching link for a teacher. Limits: same tenant and school, and the conflict id must be known; no route was found that hands a teacher another person's conflict id. dev has the same behaviour, so this is not a regression; BM-208 is not met. Ask: apply attendanceRecordReadWhere to registers in the same filter, with a real-route case for a teacher of another class."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "authored_version of another person's conflict is not filtered for a caller who may not read the record",
+      "file": "backend/src/sync/sync-conflict-content.helper.ts",
+      "line": 77,
+      "detail": "By reading. The conflict read and resolution result (sync-conflict-view.helper.ts:32, 42, 62) send the authored record content (grade or register values proposed for that record) while server_version is withheld. FR-032 as written covers only the server record. Same limits as finding 1."
+    },
+    {
+      "severity": "MEDIUM",
+      "title": "The admitting cases do not meet the admitting-case rule",
+      "file": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts",
+      "line": 188,
+      "detail": "A teacher role row is seeded, the grade write grant and ownership helpers are mocked to admit (lines 42-52) and OfflineRecoveryAdmissionGuard is overridden (line 258). A holder with access_grants only cannot pass: auth/roles.guard.ts:220 refuses a caller with no user_roles row, as on dev. The repair did not introduce this and cannot meet the rule without changing who the sync routes admit; a waiver is the supervisor's decision."
+    }
+  ],
+  "follow_ups": [
+    "LOW backend/src/common/errors/error-contract.registry.ts: register SYNC.BASE_VERSION.REQUIRED (repaired F8).",
+    "LOW backend/src/sync/sync-conflict-content.helper.ts:29: a record that is neither grade nor register (security round, sync-security-round.runner.ts:102) is looked up as a grade and withheld even from the caller who may read it.",
+    "MEDIUM, existing on dev and not changed here, sync-conflict-access.helper.ts:33-63: resolving a conflict (KEEP_SERVER) asks no record-level authority.",
+    "LOW PROVISIONAL: record id and server version time stay in a filtered answer."
+  ],
+  "not_done": [
+    "Flutter tests and Dart SDK freshness (no flutter or dart).",
+    "No probe or executed reproduction of findings 1 and 2; no Docker, PostgreSQL or hosted run.",
+    "origin/dev is ahead of this head; a trial merge reported no conflict and dev changed nothing under backend/src/sync, grades, attendance, common/errors, openapi.json or feature 57. Tests were run on the pinned head, not on a merge."
+  ]
+}

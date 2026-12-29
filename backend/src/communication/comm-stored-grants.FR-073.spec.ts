@@ -15,16 +15,6 @@ import {
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { CommunicationModule } from './communication.module';
 
-jest.mock('../auth/role-grants/school-capability.catalogue', () => {
-  const listed = {
-    'communication.message.send': { spec: 'test', mfa: 'NONE' },
-  };
-  return {
-    SCHOOL_CAPABILITIES: listed,
-    isSchoolCapability: (id: string) =>
-      Object.prototype.hasOwnProperty.call(listed, id),
-  };
-});
 jest.setTimeout(300_000);
 
 const MESSAGE = '40000000-0000-4000-8000-000000000001';
@@ -50,8 +40,8 @@ describe('FR-073 communication grant binding', () => {
         },
       ],
     });
-    // RolesGuard on the communication controllers still reads a label row; it
-    // goes when the grant opt-in of the route guard is applied to these routes.
+    // The refusal cases and the parent route keep a label row; the admitting
+    // cases remove it (a grant-only holder, FR-073).
     world.rows('user_roles').push({
       id: 'role-row',
       user_id: PERSON,
@@ -77,6 +67,7 @@ describe('FR-073 communication grant binding', () => {
   };
 
   it('a stored named grant admits the send step', async () => {
+    world.rows('user_roles').length = 0;
     world.named(CAPABILITY);
     const [status, body] = await edit();
     expect([status, body]).toEqual([200, expect.anything()]);

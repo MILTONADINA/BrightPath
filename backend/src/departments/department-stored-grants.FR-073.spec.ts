@@ -15,17 +15,6 @@ import {
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { DepartmentsModule } from './departments.module';
 
-jest.mock('../auth/role-grants/school-capability.catalogue', () => {
-  const listed = {
-    'department.manage': { spec: 'test', mfa: 'NONE' },
-    'department.read': { spec: 'test', mfa: 'NONE' },
-  };
-  return {
-    SCHOOL_CAPABILITIES: listed,
-    isSchoolCapability: (id: string) =>
-      Object.prototype.hasOwnProperty.call(listed, id),
-  };
-});
 jest.setTimeout(300_000);
 
 const CAPABILITY = 'department.manage';

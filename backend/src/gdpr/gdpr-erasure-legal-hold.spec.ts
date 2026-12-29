@@ -7,6 +7,7 @@
  */
 import { Logger, HttpException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { filterException } from '../common/filters/error-envelope.fixture';
 import { PrismaService } from '../prisma/prisma.service';
 import { GdprErasureService } from './gdpr-erasure.service';
 import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper';
@@ -562,6 +563,44 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain(SECRET.ground);
     warn.mockRestore();
   });
+
+  it.each([
+    [HELD, 409, 'error.rights.erasure.legal_hold', 'never', 'unavailable'],
+    [
+      UNREADABLE,
+      503,
+      'error.rights.erasure.legal_hold_unreadable',
+      'with_backoff',
+      'retry_later',
+    ],
+  ])(
+    'the wire envelope of %s is the registered one',
+    async (code, status, key, retryability, transition) => {
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const w = world();
+      if (code === HELD) w.data.holds.push(hold());
+      else w.register.findFirst.mockRejectedValue(new Error(SECRET.ground));
+
+      const wire = await erase(w).then(
+        () => 'ERASURE ADMITTED',
+        (error: unknown) => filterException(error),
+      );
+
+      expect(wire).toMatchObject({
+        status,
+        body: {
+          error: {
+            code,
+            message_key: key,
+            retryability,
+            client_transition: transition,
+            registered: true,
+          },
+        },
+      });
+      jest.restoreAllMocks();
+    },
+  );
 
   it('locks the register against new holds before reading it', async () => {
     const w = world();

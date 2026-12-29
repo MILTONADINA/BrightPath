@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { createPrismaGrantStore } from '../auth/principal-grant.store';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { APPROVER_FAMILIES, approverOperation } from './approver-families';
 import {
   databaseNow,
@@ -134,7 +135,14 @@ async function unended(
       take: PAGE,
     });
     const gone = new Set(ended.map((row) => row.grant_id));
-    found.push(...grants.filter((grant) => !gone.has(grant.id)));
+    const open = grants.filter((grant) => !gone.has(grant.id));
+    // Refuse rather than end only part of the person's nominations.
+    assertMaterializationWithinLimit(
+      found.length,
+      open.length,
+      'Approver nomination ending',
+    );
+    found.push(...open);
     after = rows[rows.length - 1].id;
     if (rows.length < PAGE) return found;
   }

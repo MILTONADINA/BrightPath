@@ -74,5 +74,74 @@
   "not_done": [
     "F1, F2 and F3: not attempted.",
     "The piece's own tests were not run."
-  ]
+  ],
+  "repair_b1229": {
+    "verdict": "PARTIAL",
+    "base": "continued from 9197d2da73 with plain merges of origin/dev",
+    "findings": [
+      {
+        "id": "F1",
+        "status": "left (option A, as ordered)",
+        "why_left": "Money-rule decision. The release stays refused and no money moves. Marked PROVISIONAL in features/feature-93-workflow-account-release-recovery.md."
+      },
+      {
+        "id": "F2",
+        "status": "fixed",
+        "commit": "aed9f73774 (spec 7a492d8368)"
+      }
+    ],
+    "spec_map": [
+      {
+        "criterion": "F2",
+        "clause": "Feature 93 S-9 (no INV clause id issued)",
+        "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts 'S-9 a card payment settles whatever the school-side Stripe key says'",
+        "red": "Tests: 13 failed, 8 passed, 21 total",
+        "green": "Tests: 21 passed, 21 total",
+        "code": "backend/src/finance/stripe-settlement.queries.ts (reconcileStripeSubscriptionInTransaction, third argument); backend/src/platform-payment-settlement/platform-payment-settlement.apply.ts (PLATFORM_CARD_LIVEMODE)"
+      }
+    ],
+    "route_note": "No HTTP route exists for platform payments (the path is unregistered), so the test runs service, binding and finance function on the replayed migration chain. No guard or access_grants admitting case applies.",
+    "changed_assertions": [
+      "platform-payment-settlement.binding.spec.ts 'S-4 and S-8 settles a card attempt': old, the finance function is called with (tx, dto); new, with (tx, dto, false).",
+      "platform-payment-settlement.pglite-runner.mjs 'S-4 a settlement that fails part way' and 'AC5': the failure was injected by deleting STRIPE_SECRET_KEY, which no longer fails a platform settlement; now injected by a temporary trigger that refuses the invoice write. Assertions unchanged.",
+      "platform-payment-settlement.pglite-runner.mjs: the fixture no longer sets STRIPE_SECRET_KEY."
+    ],
+    "design_choices": [
+      "The finance function takes the key mode as a server-side argument, not a DTO field. The platform passes false: its adapter refuses any card report that is not livemode false. Callers that pass nothing keep the STRIPE_SECRET_KEY check, so the provider-key census is unchanged."
+    ],
+    "owner_questions": [
+      "F1: keep refusing (default, in place) or build an operator resolution with actor, evidence, a fresh terminal-failure query and no paid report, receipt or differing amount?"
+    ],
+    "questions": [
+      "QUESTION (medium, wiring): backend/src/app.module.ts registers neither PlatformPaymentService nor PlatformPaymentSettlementBinding. Registering them needs host wiring for platform custody (new configuration names, provider-key census), routes, DTOs and backend/openapi.json. Feature 93 says the path stays unregistered. Not done.",
+      "QUESTION (medium once wired, re-drive): backend/src/platform-payments/platform-payment-settlement.ts: a paid, unsettled row is retried only on a later read (S-1, S-2). An automatic sweep needs a cross-tenant control-plane read (a catalogue class) and a scheduler; making a callback throw contradicts S-1. Not done."
+    ],
+    "join_steps": [
+      "docs/security/inventories/crypto-inventory.json was regenerated with node scripts/security-inventories.mjs --write to resolve both merges of origin/dev.",
+      "docs/security/inventories/egress-inventory.json is left as origin/dev has it. The generator lists two branch files as UNLISTED: backend/src/platform-payments/platform-payment-transport.ts and stripe-sandbox-subscription.ts. Add reviewed entries in scripts/lib/security-inventory-scan.mjs, then regenerate.",
+      "backend/prisma/schema.prisma and PLATFORM_INVARIANTS_SPEC.md conflicts with origin/dev were resolved by keeping both sides."
+    ],
+    "not_done": [
+      "F1 exit (owner decision); module wiring; automatic re-drive.",
+      "Gate sections: not run (owner order, 'No gate sections').",
+      "ledger-settled-invoice.SEC-045-046.http.spec.ts, recorded red by the verifier before this round, was not rerun.",
+      "No migration added."
+    ],
+    "checks": {
+      "tested_head": "e45020de34",
+      "settlement repo-contract": "Tests: 21 passed, 21 total",
+      "settlement binding spec": "Tests: 13 passed, 13 total",
+      "separation census": "Tests: 18 passed, 18 total",
+      "backend tsc --noEmit --incremental false": "exit 0",
+      "unbounded-queries": "PASS: 8465 backend files, 1743 findMany calls, zero unbounded",
+      "god-files": "PASS: 8312 source files scanned with four per-tree floors"
+    },
+    "commits": [
+      "9179bca672",
+      "83a495bbfc",
+      "7a492d8368",
+      "aed9f73774",
+      "e45020de34"
+    ]
+  }
 }

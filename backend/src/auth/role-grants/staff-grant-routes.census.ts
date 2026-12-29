@@ -103,7 +103,9 @@ export const STAFF_GRANT_ROUTES: Readonly<
  * bindings that break that.
  */
 export function membershipLookupProblems(
-  routes: readonly (Pick<StaffGrantDeclaration, 'school'> & { binding: string })[],
+  routes: readonly (Pick<StaffGrantDeclaration, 'school'> & {
+    binding: string;
+  })[],
   table: Readonly<Record<string, StaffGrantRouteCheck>>,
 ): string[] {
   return routes

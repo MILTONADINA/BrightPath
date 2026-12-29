@@ -195,6 +195,7 @@ describe('INV-CONTRACT-023 asset acquisition responses match their published DTO
   it('activateClass: first write and replay', async () => {
     const prisma = fakePrisma();
     prisma.asset_categories.findFirst.mockResolvedValue({ id: uuid(8) });
+    prisma.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
     const svc = new AssetJourneyClassActivationService(prisma as never);
     const body = {
       organizationId: SCHOOL,

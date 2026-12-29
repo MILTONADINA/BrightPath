@@ -169,7 +169,9 @@ export const proveLocalePolicy: Prover = async (route) => {
     },
   };
   const decide = async (extra: Extra = {}, production = false) => {
-    const guard = await fromModule(LocalePolicyCapabilityGuard, {}, [
+    // The real source reads the grant store; here it holds no grant.
+    const empty = { access_grants: { findMany: () => Promise.resolve([]) } };
+    const guard = await fromModule(LocalePolicyCapabilityGuard, empty, [
       production
         ? LocalePolicyCapabilityService
         : { provide: LocalePolicyCapabilityService, useValue: testSource },
@@ -210,7 +212,8 @@ export const proveLocalePolicy: Prover = async (route) => {
       positive: ADMIT_A1,
       foreignTenant: '403',
       ...same(Object.keys(NAMES_SIBLING), ADMIT_A1),
-      impersonated: ADMIT_A1,
+      // feature-24 LG-4: a school grant is the real person's, never borrowed.
+      impersonated: '403',
       beforeRevocation: ADMIT_A1,
       afterRevocation: '403',
     },

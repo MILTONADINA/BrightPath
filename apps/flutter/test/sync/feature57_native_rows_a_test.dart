@@ -886,6 +886,10 @@ void main() {
     // and the two retained intents stay, locked.
     final custodian = SecureLocalStoreKeyCustodian();
     await custodian.delete();
+    // The sealer reads the key once per database open (BM-205), so the loss
+    // is met at the next open.
+    await db.close();
+    db = AppDatabase(NativeDatabase(file));
     final noKey = IntentStore(db, sealer, clock: () => now);
     await expectLater(
       IntentAuthor(store: noKey, gate: gateAll).author(

@@ -1,7 +1,8 @@
 /**
  * Feature 57 FR-032 (features/feature-57-api-sync.md): a conflict answer
  * carries the server record's content only to a caller whom the normal read of
- * that record admits (gradeReadScopeWhere).
+ * that record admits (gradeReadScopeWhere for a grade,
+ * attendanceRecordReadWhere for an attendance register).
  *
  * Real routes with the real RolesGuard; SupabaseGuard is stubbed only to say
  * who is signed in. The services and the read predicate are real, over an
@@ -74,6 +75,8 @@ const ID = {
 const SERVER = new Date('2026-06-03T10:00:00.000Z');
 const STALE = '2026-06-03T09:00:00.000Z';
 const HIDDEN = 'OTHER-ROW-CONTENT';
+const AUTHORED = 'AUTHORED-CONTENT';
+const COLLEAGUE = id(103);
 
 const grade = (over: Row): Row => ({
   id: ID.own,
@@ -112,9 +115,39 @@ const conflictOn = (row: Row): Row => ({
   operation_id: 'grades.upsert',
   record_id: row.id,
   conflict_class: 'STALE_BASE',
-  authored_version: { base_version: STALE, payload: {} },
+  authored_version: { base_version: STALE, payload: { remarks: AUTHORED } },
   server_version: JSON.parse(JSON.stringify(row)) as Row,
   server_updated_at: SERVER,
+});
+
+/** A register of a class whose only subject teacher is `teacherId`. */
+const register = (recordId: string, teacherId: string): Row => ({
+  id: recordId,
+  tenant_id: TENANT,
+  organization_id: SCHOOL,
+  class_id: ID.class,
+  status: 'draft',
+  notes: teacherId === USER ? 'OWN-ROW-CONTENT' : HIDDEN,
+  classes: {
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    class_sections: [
+      {
+        tenant_id: TENANT,
+        class_subjects: [{ tenant_id: TENANT, teacher_id: teacherId }],
+      },
+    ],
+  },
+});
+const ownRegister = () => register(ID.own, USER);
+const otherRegister = () => register(ID.other, COLLEAGUE);
+
+/** A colleague's retained conflict on a register. */
+const registerConflict = (row: Row): Row => ({
+  ...conflictOn(row),
+  principal_id: COLLEAGUE,
+  operation_id: 'attendance_records.upsert',
+  conflict_class: 'ATTENDANCE_REGISTER',
 });
 
 function world(conflict: Row | null) {
@@ -125,8 +158,14 @@ function world(conflict: Row | null) {
     findFirst: jest.fn().mockResolvedValue(row),
     findMany: jest.fn().mockResolvedValue([row]),
   });
+  const registers = [ownRegister(), otherRegister()];
   const db = withOperationDefaults(
     {
+      attendance_records: {
+        findFirst: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(registers.find((row) => matches(row, where)) ?? null),
+        ),
+      },
       grades: {
         findFirst: jest.fn(find),
         update: jest.fn(),
@@ -358,6 +397,59 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
 
     expect(res.status).toBe(200);
     expect(res.body.server_version).toMatchObject({ id: ID.own });
+    expect(res.body.authored_version.payload).toEqual({ remarks: AUTHORED });
+  });
+
+  it('GET /sync/conflicts/:id: an unreadable row gives no authored version', async () => {
+    const http = await serve({
+      ...conflictOn(otherGrade()),
+      principal_id: COLLEAGUE,
+    });
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.authored_version).toEqual({});
+    expect(res.text).not.toContain(AUTHORED);
+  });
+
+  it('GET /sync/conflicts/:id: the teacher of the class gets the register', async () => {
+    const http = await serve(registerConflict(ownRegister()));
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.server_version).toMatchObject({
+      id: ID.own,
+      notes: 'OWN-ROW-CONTENT',
+    });
+    expect(res.body.authored_version.payload).toEqual({ remarks: AUTHORED });
+  });
+
+  it('GET /sync/conflicts/:id: a teacher of another class gets no register', async () => {
+    const http = await serve(registerConflict(otherRegister()));
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.server_version).toBeNull();
+    expect(res.body.authored_version).toEqual({});
+    expect(res.text).not.toContain(HIDDEN);
+    expect(res.text).not.toContain(AUTHORED);
+  });
+
+  it('POST /sync/conflicts/:id/resolution: no register for another class', async () => {
+    const http = await serve(registerConflict(otherRegister()));
+
+    const res = await http
+      .post(`/sync/conflicts/${ID.conflict}/resolution`)
+      .send(resolution);
+
+    expect(res.status).toBe(201);
+    expect(res.body.server_version).toBeNull();
+    expect(res.body.authored_version).toEqual({});
+    expect(res.text).not.toContain(HIDDEN);
+    expect(res.text).not.toContain(AUTHORED);
   });
 
   it('POST /sync/conflicts/:id/resolution: the result omits it too', async () => {

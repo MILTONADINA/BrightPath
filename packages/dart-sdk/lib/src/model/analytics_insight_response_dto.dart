@@ -17,6 +17,7 @@ part 'analytics_insight_response_dto.g.dart';
 /// * [title]
 /// * [description]
 /// * [affectedCount] - Dimensionless number of affected records
+/// * [source_] - Set by the server: model answer, rules or no answer
 @BuiltValue()
 abstract class AnalyticsInsightResponseDto
     implements
@@ -38,6 +39,11 @@ abstract class AnalyticsInsightResponseDto
   /// Dimensionless number of affected records
   @BuiltValueField(wireName: r'affectedCount')
   num get affectedCount;
+
+  /// Set by the server: model answer, rules or no answer
+  @BuiltValueField(wireName: r'source')
+  AnalyticsInsightResponseDtoSource_Enum get source_;
+  // enum source_Enum {  AI,  RULES,  UNAVAILABLE,  };
 
   AnalyticsInsightResponseDto._();
 
@@ -93,6 +99,11 @@ class _$AnalyticsInsightResponseDtoSerializer
     yield serializers.serialize(
       object.affectedCount,
       specifiedType: const FullType(num),
+    );
+    yield r'source';
+    yield serializers.serialize(
+      object.source_,
+      specifiedType: const FullType(AnalyticsInsightResponseDtoSource_Enum),
     );
   }
 
@@ -155,6 +166,14 @@ class _$AnalyticsInsightResponseDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.affectedCount = valueDes;
+          break;
+        case r'source':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(AnalyticsInsightResponseDtoSource_Enum),
+          ) as AnalyticsInsightResponseDtoSource_Enum;
+          result.source_ = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -227,4 +246,31 @@ class AnalyticsInsightResponseDtoSeverityEnum extends EnumClass {
       _$analyticsInsightResponseDtoSeverityEnumValues;
   static AnalyticsInsightResponseDtoSeverityEnum valueOf(String name) =>
       _$analyticsInsightResponseDtoSeverityEnumValueOf(name);
+}
+
+class AnalyticsInsightResponseDtoSource_Enum extends EnumClass {
+  /// Set by the server: model answer, rules or no answer
+  @BuiltValueEnumConst(wireName: r'AI')
+  static const AnalyticsInsightResponseDtoSource_Enum AI =
+      _$analyticsInsightResponseDtoSourceEnum_AI;
+
+  /// Set by the server: model answer, rules or no answer
+  @BuiltValueEnumConst(wireName: r'RULES')
+  static const AnalyticsInsightResponseDtoSource_Enum RULES =
+      _$analyticsInsightResponseDtoSourceEnum_RULES;
+
+  /// Set by the server: model answer, rules or no answer
+  @BuiltValueEnumConst(wireName: r'UNAVAILABLE')
+  static const AnalyticsInsightResponseDtoSource_Enum UNAVAILABLE =
+      _$analyticsInsightResponseDtoSourceEnum_UNAVAILABLE;
+
+  static Serializer<AnalyticsInsightResponseDtoSource_Enum> get serializer =>
+      _$analyticsInsightResponseDtoSourceEnumSerializer;
+
+  const AnalyticsInsightResponseDtoSource_Enum._(String name) : super(name);
+
+  static BuiltSet<AnalyticsInsightResponseDtoSource_Enum> get values =>
+      _$analyticsInsightResponseDtoSourceEnumValues;
+  static AnalyticsInsightResponseDtoSource_Enum valueOf(String name) =>
+      _$analyticsInsightResponseDtoSourceEnumValueOf(name);
 }

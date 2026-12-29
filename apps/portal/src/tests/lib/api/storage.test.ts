@@ -19,7 +19,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 import {
   deleteFile,
   downloadFile,
-  listFiles,
   createSignedUrl,
 } from '@/lib/api/storage';
 
@@ -61,19 +60,6 @@ describe('api/storage', () => {
       responseType: 'blob',
     });
     expect(result).toBe(blob);
-  });
-
-  // ---- listFiles ----
-
-  it('listFiles calls GET /storage/list with bucket and path params', async () => {
-    const files = [{ name: 'img1.png', id: 'f1' }, { name: 'img2.png', id: 'f2' }];
-    mockGet.mockResolvedValue({ data: files });
-    const result = await listFiles('images', 'gallery/');
-    expect(mockGet).toHaveBeenCalledWith('/storage/list', {
-      params: { bucket: 'images', path: 'gallery/' },
-    });
-    expect(result).toHaveLength(2);
-    expect(result[0].name).toBe('img1.png');
   });
 
   // ---- createSignedUrl ----

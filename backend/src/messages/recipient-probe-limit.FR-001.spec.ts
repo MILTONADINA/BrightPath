@@ -4,7 +4,10 @@
  */
 import { PrismaService } from '../prisma/prisma.service';
 import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
-import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
+import {
+  listAuthorizedRelationshipConversationRecipientIds,
+  listRelationshipConversationRecipients,
+} from './conversation-recipient-directory.helper';
 
 const row = (id: string, organization_id: string) => ({
   id,
@@ -43,5 +46,31 @@ describe('FR-001 the recipient probe answers for every teacher asked about', () 
         ['teacher-a', 'teacher-b'],
       ),
     ).resolves.toEqual(['teacher-a', 'teacher-b']);
+  });
+
+  it('keeps the untargeted directory read at 1,000 rows', async () => {
+    const limits: unknown[] = [];
+    const prisma = staffedAt(
+      {
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'parent', organization_id: null }]),
+        },
+        $queryRaw: jest.fn((query: { values: unknown[] }) => {
+          limits.push(query.values.at(-1));
+          return Promise.resolve([]);
+        }),
+      },
+      'school-a',
+    );
+
+    await listRelationshipConversationRecipients(
+      prisma as unknown as PrismaService,
+      'tenant-1',
+      'parent-1',
+    );
+
+    expect(limits).toEqual([1000]);
   });
 });

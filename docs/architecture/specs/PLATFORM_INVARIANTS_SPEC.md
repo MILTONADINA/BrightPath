@@ -20474,7 +20474,7 @@ a lost answer is indeterminate and retried only by the user under the same
 intent, a refusal is definitive and rotates the intent, and offline nothing is
 sent, queued, replayed or stored.
 
-**Enforced by:** `apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
+**Enforced by:** `apps/portal/src/tests/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
 `apps/portal/src/pages/identity/__tests__/BP-INVITATION-ISSUE-001.AC-005.degraded.test.tsx`.
 
 ### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly

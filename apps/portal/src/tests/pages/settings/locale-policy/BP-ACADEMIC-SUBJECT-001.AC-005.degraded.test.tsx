@@ -35,9 +35,9 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
 }));
 
-import SubjectVersionsPage from './SubjectVersionsPage';
+import SubjectVersionsPage from '@/pages/settings/locale-policy/SubjectVersionsPage';
 import { queryClient as appQueryClient } from '@/lib/queryClient';
-import { OFFLINE_NOTICE } from './LocalePolicyScreenState';
+import { OFFLINE_NOTICE } from '@/pages/settings/locale-policy/LocalePolicyScreenState';
 
 const envelope = <T,>(data: T) => ({ data: { success: true, data } });
 const VIEW = {

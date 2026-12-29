@@ -7,9 +7,9 @@
       "points": {
         "1_real_route": "HOLDS: POST /api/v1/auth/web-session/setup/complete and POST /api/v1/identity/invitations/accept over AppModule with its global and route guards.",
         "2_stored_holder_admitted": "HOLDS under a staging release root: the issuer is admitted from access_grants only and the invitee ends with access_grants rows only. See owner_questions for the release-restricted runtime.",
-        "3_screen_capability_ids": "NOT ASSESSED: test-only piece, no screen.",
+        "3_screen_capability_ids": "Outside this piece; the brief states the item lacked only the route test.",
         "4_designed_chain": "HOLDS with one limit: the first administrator's invitation is written by issuePlatformAdministratorInvitation (helper, not the operator route); later invitations are issued over POST /api/v1/identity/invitations; grants are written by the two acceptance routes.",
-        "5_way_in": "NOT ASSESSED: no screen in this piece.",
+        "5_way_in": "Outside this piece; the brief states the item lacked only the route test.",
         "6_record_produced_by_chain": "HOLDS for invitations and grants. Tenant, billing row and leaf schools are seeded fixtures; the issuer's second factor and re-authentication proof are supplied as session state."
       }
     }
@@ -55,7 +55,7 @@
     "god_files": "PASS: 8292 source files scanned with four per-tree floors",
     "three_ratchets": "NOT RUN: the 2026-12-23 owner order (no gate sections) takes precedence over the text below it."
   },
-  "test_doubles": "SupabaseGuard (session); the identity provider's admin account call (fetch); an in-memory database that evaluates the sent predicates; SearchService. Request limiter queries answer 'within budget'. The staging release root is made by deploy/selfhost/staging/gen-staging-release-root.mjs.",
+  "test_doubles": "SupabaseGuard (session); the identity provider's admin account call (fetch); an in-memory database that evaluates the sent predicates; SearchService. Request limiter queries answer 'within budget'. Release admission goes through resolveStagingReleaseAdmission over a throwaway signed manifest the test writes.",
   "design_choices": [
     "setup/complete is the web-session route (the invitation-token branch); the auth-ceremonies route of the same name does not handle invitations.",
     "No new spec row: US-21.3 and BP-INVITATION-ACCEPT-AC-001 already state the criteria.",
@@ -66,15 +66,20 @@
   "join_steps": [],
   "owner_questions": [
     "BP-INVITATION-ACCEPT-001 has global cell 005 PENDING (backend/src/identity/identity-requirement-gate.ts), so invitations/accept is admitted only where a staging manifest sets it. PROVISIONAL default taken: change nothing.",
-    "The setup/complete acceptance path (backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts) does not itself call the per-requirement check that identity-invitations.controller.ts applies to invitations/accept. Its behaviour in a release-restricted runtime was not tested here. Please confirm this is intended. PROVISIONAL default taken: change nothing."
+    "The setup/complete acceptance path (backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts) does not itself call the per-requirement check that identity-invitations.controller.ts applies to invitations/accept. Its behaviour in a release-restricted runtime was not tested here. Please confirm this is intended. PROVISIONAL default taken: change nothing.",
+    "With the inviter's grant gone, setup/complete (backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts) answers the acceptance refusal (409), after the account and profile already exist; the last test relies on that account. Please confirm this is intended. PROVISIONAL default taken: change nothing."
   ],
-  "commits": ["71294a2d816c209b6d53228020adc873181386f2 test", "this report"],
+  "commits": [
+    "71294a2d816c209b6d53228020adc873181386f2 test",
+    "this report"
+  ],
   "owner_must_add": [],
   "not_done": [
     "invitations/accept for a signed-in account with no tenant is not exercised over the route.",
     "The release-restricted runtime is not exercised.",
     "No real database: constraints, RLS and concurrency are not proved.",
     "The guardian-purpose invitation is not exercised.",
-    "No pull request, per the brief."
+    "No pull request, per the brief.",
+    "A non-restricted runtime without a manifest is not exercised."
   ]
 }

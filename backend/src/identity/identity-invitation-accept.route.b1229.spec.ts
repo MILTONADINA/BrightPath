@@ -9,7 +9,7 @@
  *
  * Real: AppModule, every global and route guard other than SupabaseGuard, the
  * DTO pipe, the web-ceremony runtime, the invitation and grant helpers, and the
- * staging release root (made by the repository's own generator).
+ * staging admission resolution (over a throwaway signed manifest).
  * Doubled: SupabaseGuard (supplies the session), the identity provider's admin
  * HTTP call, and the database (one predicate-evaluating in-memory store).
  *
@@ -21,15 +21,14 @@
  * second factor and re-authentication proof (session state).
  */
 import 'reflect-metadata';
-import { createHash, randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { sign } from 'jsonwebtoken';
+import { sign as signJwt } from 'jsonwebtoken';
 import request from 'supertest';
 import { mkdtempSync } from '../../test/temp-root';
 import { configureApp } from '../app-setup';
@@ -49,6 +48,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { canonicalJson } from '../release-authority/staging-boot-policy.loader';
 import { SearchService } from '../search/search.service';
 import { issuePlatformAdministratorInvitation } from './platform-administrator-invitation.helper';
 
@@ -240,25 +240,55 @@ describe('b1229 invitation acceptance over the real routes and guard chain', () 
 
   beforeAll(async () => {
     root = mkdtempSync(join(tmpdir(), 'bp-b1229-root-'));
-    const releaseDir = join(root, 'release');
-    execFileSync(process.execPath, [
-      resolve(
-        __dirname,
-        '../../../deploy/selfhost/staging/gen-staging-release-root.mjs',
-      ),
-      releaseDir,
-      'b1229-local',
-      'BP-INVITATION-ISSUE-001',
-      'BP-INVITATION-ACCEPT-001',
-    ]);
-    const policy = join(releaseDir, 'boot-policy.json');
+    const keys = generateKeyPairSync('ed25519');
+    const policy = join(root, 'boot-policy.json');
+    writeFileSync(
+      policy,
+      JSON.stringify({
+        schema: 'bp.boot-policy.staging.v1',
+        environment_id: 'b1229-local',
+        keys: [
+          {
+            kid: 'root',
+            alg: 'Ed25519',
+            public_key_spki_b64: keys.publicKey
+              .export({ type: 'spki', format: 'der' })
+              .toString('base64'),
+          },
+        ],
+      }),
+    );
+    const payload = {
+      schema: 'bp.profile-manifest.v1',
+      profile_id: 'b1229-profile',
+      environment_id: 'b1229-local',
+      admitted_requirements: [
+        'BP-INVITATION-ISSUE-001',
+        'BP-INVITATION-ACCEPT-001',
+      ],
+      cells: { 'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' } },
+      not_after: new Date(Date.now() + 3_600_000).toISOString(),
+    };
+    const manifest = join(root, 'profile-manifest.json');
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        payload,
+        kid: 'root',
+        signature_b64: sign(
+          null,
+          Buffer.from(canonicalJson(payload)),
+          keys.privateKey,
+        ).toString('base64'),
+      }),
+    );
     Object.assign(process.env, {
       NODE_ENV: 'test',
       RELEASE_BOOT_POLICY_FILE: policy,
       RELEASE_BOOT_POLICY_SHA256: createHash('sha256')
         .update(readFileSync(policy))
         .digest('hex'),
-      RELEASE_PROFILE_MANIFEST_FILE: join(releaseDir, 'profile-manifest.json'),
+      RELEASE_PROFILE_MANIFEST_FILE: manifest,
       RELEASE_ENVIRONMENT_ID: 'b1229-local',
       BFF_WEB_SESSION_ENABLED: 'true',
       BFF_CEREMONIES_ENABLED: 'true',
@@ -360,7 +390,7 @@ describe('b1229 invitation acceptance over the real routes and guard chain', () 
   const server = () => app.getHttpServer() as Parameters<typeof request>[0];
 
   function bearer(subject: string): string {
-    const token = sign(
+    const token = signJwt(
       {
         sub: subject,
         role: 'authenticated',

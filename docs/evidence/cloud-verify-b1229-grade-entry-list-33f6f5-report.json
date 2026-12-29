@@ -1,0 +1,33 @@
+{
+  "verdict": "ACCEPT",
+  "head": "33f6f57fde910dc25ea5b67af9f69d192b033f2a",
+  "base_compared": "origin/dev 76dd5762a549d363c5c39f3279b58c0402346a57 (diff origin/dev...HEAD)",
+  "criteria": [
+    "HOLDS AC1, grant-only teacher reads own assignments over the real route: academic-assessment-assignments.controller.ts:64-71 (SkipRoles, SchoolCapabilityGuard, BP-ASSESSMENT-DEFINE-001 or BP-GRADE-DRAFT-001); BP-GRADE-DRAFT-001.assigned-assessments.http.spec.ts stubs SupabaseGuard only and seeds access_grants only; re-run 3 of 3 passed.",
+    "HOLDS AC2, pick from assigned assessments with failed, empty and release-unavailable reads distinct: AssignedAssessmentPicker.tsx:36-54, 85-95, 147-152; re-run 5 of 5 passed.",
+    "HOLDS tenant and school boundary: school-capability.guard.ts canActivate refuses a supplied tenant mismatch and an ungranted named school; assessment-assignments-read.helper.ts listMyAssignments predicates tenant_id, teacher_id of the caller and the school organization_id; the definitions read limits a draft-only teacher to assigned pairs (assessment-definition-read.helper.ts listDefinitions, assessment-read-actor.helper.ts).",
+    "HOLDS sign-in not weaker than dev: the route no longer runs the RolesGuard liveness pass (roles.guard.ts returns early on SkipRoles), but supabase.strategy.ts already refuses a disabled profile, inactive tenant and revoked session at authentication; impersonation is refused by SchoolCapabilityGuard.",
+    "HOLDS permission: role labels no longer admit this read (narrower). A school grant is required. No legitimate caller found that loses an act: definition create (academic-structure.controller.ts:71-76) and the grade cohort read were already grant-only.",
+    "HOLDS picked id is gradable: grade-target.helper.ts loadDefinitionTarget takes a definition id under tenant and school; assertLiveAssignment still applies.",
+    "HOLDS money: the diff touches no money path and adds no write.",
+    "HOLDS no catalogue, profile, capability, openapi or migration change; the operation stays bound to BP-ASSESSMENT-DEFINE-001 (academic-structure-applicability.ts:66), recorded PROVISIONAL.",
+    "HOLDS changed test setup: GradeEntry.test.tsx 2, fr-004.grade-draft-cohort-read 5, fr-018.unknown-state 6, g58-assessment-replacement-unsaved-input 3, all passed. fr-005 was not re-run.",
+    "HOLDS checks: backend tsc exit 0; portal typecheck 0 errors PASS; [36] last line 'PASS: 671 Flutter test files, 0 orphans'; [43] PASS; [44] PASS; unbounded-queries 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded'; god-files 'PASS: 8301 source files scanned with four per-tree floors'.",
+    "DOUBTFUL report red line for AC1 ('2 failed, 1 passed'): by reading, dev's RolesGuard answers 403 to a label-less caller, while the refusal case expects 404 for the sibling school, so all 3 should fail on dev. Not re-run (no probes). Does not affect the code.",
+    "NOT RE-CHECKED report claim: openapi_freshness. openapi.json is unchanged in the diff.",
+    "SIX POINTS item 7 (this piece): 1 holds (real route; page component rendered directly, not through the router). 2 holds for the assignment read (in-memory Prisma). 3 not verified against GET /me/capabilities. 4 not proved (grant seeded). 5 entry exists (nav-academic.ts:46-51, BP-GRADE-DRAFT-001), route admission for a grant-only teacher not tested. 6 not proved.",
+    "SIX POINTS J052, J053, J054: none proved by this diff, as the builder report says."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "LOW GradeEntry.tsx:153-156 with :56: the picked name is replaced before the unsaved-input guard answers. If the teacher keeps the current assessment, it loses its name ('Assessment') and the legacy name read runs for a definition id. Grades still go to the open assessment.",
+    "LOW current-school.ts:23 and GradeEntry.tsx:145: a teacher with grants in two or more schools and no profile school gets no picker, while the empty state still says to pick an assessment.",
+    "LOW assessment-read-actor.helper.ts assignedDefinitionPairs has no is_active predicate (the assignment list has one), so the picker can offer a definition of an inactive section; the cohort read still decides.",
+    "LOW AssignedAssessmentPicker.tsx:92-117: assignments whose year has no terms show an empty Period list with no message."
+  ],
+  "not_done": [
+    "Existing backend specs that import the assignments controller were not run (owner order: spec tests only).",
+    "No end-to-end run from grant issue through assignment, definition and pick.",
+    "No browser check; no other suites or gates."
+  ]
+}

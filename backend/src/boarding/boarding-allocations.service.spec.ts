@@ -544,6 +544,30 @@ describe('BoardingAllocationsService', () => {
         ),
       });
     });
+    it('AS-PR-AC10: an actor with no BOARDING_PLACE grant ends nothing', async () => {
+      Object.assign(mockPrismaService, {
+        boarding_placement_assignments: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+      });
+      mockPrismaService.bed_allocations.updateMany.mockClear();
+
+      await expect(
+        service.endBedAllocation(
+          'a1',
+          'tenant-1',
+          new Date('2024-06-30'),
+          scope,
+          'actor-without-grant',
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'BOARDING_CAPABILITY_REQUIRED' },
+      });
+      expect(
+        mockPrismaService.bed_allocations.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
     it('vacates a tenant-owned allocation', async () => {
       mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
         count: 1,

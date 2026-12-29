@@ -235,26 +235,27 @@ void main() {
 
   testWidgets('a row handled elsewhere while the warning is open is left alone',
       (tester) async {
-    final app = await pumpConflictApp(tester);
+    // Keep mine records a choice against a server version, so the row needs one
+    // for the other screen's re-queue to move it.
+    final app = await pumpConflictApp(
+      tester,
+      gradeConflict: const ConflictState(
+        server: ServerVersion(updatedAt: '2026-07-31T08:00:00.000Z'),
+      ),
+    );
     await openFromIndicator(tester);
     await openWarning(tester, 'grade-row');
 
-    // Handled from another screen. A re-queue no longer moves a row that has
-    // no server version (keep mine records a choice against one), so the other
-    // screen drops it.
-    final handled = await app.queue.discardConflictedAtomically(
+    final requeued = await app.queue.requeueConflictedAtomically(
       userId: 'user-a',
       tenantId: 'tenant-1',
       operationId: 'grade-row',
     );
-    expect(handled, 1);
+    expect(requeued, 1);
     await confirmDiscard(tester);
 
     expectAnnounced(find.text('This change was already updated.'));
-    expect(
-      await app.stored(),
-      allConflictRows.where((id) => id != 'grade-row').toList(),
-    );
+    expect(await app.stored(), allConflictRows);
     expect(await app.decisions(), isEmpty);
   });
 

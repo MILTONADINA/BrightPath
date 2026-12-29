@@ -84,7 +84,8 @@ class _SwitchingAuthNotifier extends FakeAuthNotifier {
         timezone: timezone,
       );
 
-  void noPrincipal() => state = const AuthState(status: AuthStatus.unauthenticated);
+  void noPrincipal() =>
+      state = const AuthState(status: AuthStatus.unauthenticated);
 }
 
 ApiClient _probeAnswers(bool Function() up, List<String> probed) {

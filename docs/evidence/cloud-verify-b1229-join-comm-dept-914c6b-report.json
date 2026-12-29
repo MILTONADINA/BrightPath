@@ -1,0 +1,52 @@
+{
+  "verdict": "FIX",
+  "head": "914c6b25477e9149f48ed8bff5b0f7367461a576",
+  "judged": "git diff origin/dev...HEAD, merge base 76dd5762a5 (61 files)",
+  "dev_note": "origin/dev moved during the run to fe0c5f2ae0. The verified branch did not move. The diff above was judged against the merge base; the merged tree with fe0c5f2ae0 was not built or tested (see follow_ups F1).",
+  "verdict_basis": {
+    "only_ground": "Rules file, THE ADMITTING CASE: an admitted holder seeded with a user_roles row is a FIX in a verdict. Two route specs in this diff admit their reviewers that way, because the mark review routes are behind RolesGuard and a grant-only holder cannot use them.",
+    "where": [
+      "backend/src/hod/review-row-school.FR-073.spec.ts reviewer(), line 62 onwards",
+      "backend/src/departments/moved-department-marks.FR-073.spec.ts reviewer(), line 55 onwards",
+      "backend/src/hod/hod.controller.ts:30 and backend/src/hod/hod-delegations.controller.ts:35 (RolesGuard)"
+    ],
+    "scope": "Not introduced by this diff: the review route guards are unchanged. The department r4 verdict (1c85701994) gave the same ground and the builder reports it as open. A test edit alone cannot close it; the review routes need a stored-grant binding. If the coordinator rules these role-guarded routes outside the admitting-case rule, nothing else found here blocks ACCEPT."
+  },
+  "findings": [],
+  "criteria": [
+    "Claim, deny-all no longer wired: HOLDS. COMM_CAPABILITY_GRANTS is StoredCommCapabilityGrants in the communication, sms, messages, notification and hod modules (communication.module.ts, sms.module.ts, messages.module.ts, notification.module.ts, hod.module.ts).",
+    "Claim, grant-only send and edit admitted: HOLDS in the module test (comm-grant-only-sender.FR-073.spec.ts, 7/7, real RolesGuard and capability guards, only SupabaseGuard stubbed, no user_roles row). Release-restricted runtime not shown (follow_ups F2).",
+    "Grant path is opt-in and after label refusal: HOLDS. auth/roles.guard.ts:244 and :303; only communication.controller.ts:53 and :100 carry NamedGrantAdmits.",
+    "Grant path tenant and school boundary: HOLDS. auth/named-grant-admits.helper.ts:41 (impersonation), :50 (supplied tenant), :51 (named schools); scope is the granted schools only; two or more granted schools give no single school and the grant source refuses (comm-send-permission.guard.ts commGrantOrganizationId).",
+    "A send stays at the granted school: HOLDS for the routes read. comm-send-permission.guard.ts:224 (send steps: named recipients, user_id, studentId, stored draft recipients) and :389 (PATCH, stored message recipients); PATCH stays sender-only (communication.service.ts:79 and :84).",
+    "No route asks a school for an id the diff newly makes grantable without a check: HOLDS by reading. Only communication.message.send is asked with a school by an operation a school grant can pass (send guard, PATCH guard, push admission; no producer in notifications/ sets organizationId). broadcast, block, report, preference and outbox ids are not in the school catalogue; moderation is asked with no school and is refused; dispatch and emergency need a second factor that this source never passes, so they stay refused.",
+    "Permission or sign-in weaker than dev: none found. Matrix still narrows a label the person holds; a person with no label has no matrix row, daily limit or approval step (recorded by the builder as PROVISIONAL owner question, feature-30 FR-073).",
+    "Department binding: HOLDS. department-stored-grants.ts reads the stored grants; create, bulk, update, delete, stats and detail are predicated on the granted schools; a school move is checked on a locked row (department-move-guard.ts); grant-only create passes (department-stored-grants.FR-073.spec.ts).",
+    "Marks stay with their school: HOLDS by reading and the spec tests. hod/grade-row-school.helper.ts, hod/grade-review-target.helper.ts, hod/hod-headship.ts; release needs approve and publish and every live grade inside the releaser's schools (assessment-status-patch.helper.ts, grades-assessment-transition.helper.ts). This is stricter than dev.",
+    "Money: no money rule or payment code changed. Nothing is charged or recorded twice by this diff (see follow_ups F3 for SMS quota ordering).",
+    "Changed assertions: the report names three spec files; the diff changes more. Removed lines read: fr-024-legacy-guard-capability now expects the stored source instead of deny-all (intended); hod-w008, grades.service, hod-analytics assertions replaced by stricter ones with the row-school clause. No deny assertion seen removed without a replacement.",
+    "Ratchets: [36] PASS (7302 backend suites, 0 orphans); [43] PASS (0 RPC / 0 table / 0 column unapplied); [44] PASS (behavioural proofs and cross-surface proofs); their selftests PASS.",
+    "Required checks: unbounded-queries PASS (8418 backend files, zero unbounded); god-files PASS (8300 source files).",
+    "Type check: backend tsc --noEmit exit 0. No portal or package file is in the diff.",
+    "Spec tests: the 25 files in the builder's spec_tests, run one per command, all pass with the same counts as the builder's report."
+  ],
+  "six_points": {
+    "36 communication send, stored grant": "Hold: 1, 2, 6 (POST and PATCH /communication/messages). Do not hold: 3 (not a BP id, no screen), 5 (no way in). 4 not shown: tests seed the grant rows.",
+    "department grant binding": "Hold: 1, 2, 6. Do not hold: 3, 5. 4 not shown: tests seed the grant rows.",
+    "J095": "Not reached.",
+    "J096": "Not reached.",
+    "J097": "Not reached."
+  },
+  "follow_ups": [
+    "F1 (join): merging fe0c5f2ae0 conflicts (add/add) in backend/src/auth/role-grants/named-grant-route.spec-helper.ts; no other conflict. The two versions match nulls and relations differently, so rerun every spec that imports the helper after resolving. dev also adds a no-role deny in communication/communication-policy.ts.",
+    "F2 (read, not executed): a grant-admitted request carries either no authorization snapshot or a non-admitting one; release-authority/release-authority-execution-registry.helper.ts around line 249 reads it. Show that a grant-only sender is admitted in a release-restricted runtime, not only in the module test.",
+    "F3 (read, not executed, existing order now reachable): communication-paid-dispatch-governance.helper.ts reserves SMS quota before communications-dispatch.helper.ts may refuse an SMS draft in a release-restricted runtime. Whether that runtime admits the route was not checked.",
+    "F4: backend/src/auth/roles.guard.spec.ts was not run here (rules: spec tests only) although roles.guard.ts changed. The joiner should run it.",
+    "F5: a person with a label at one school and the named grant only at another is admitted by the label and then refused by the grant (fails closed).",
+    "F6: the follow-ups of the communication r2 and department r4 verdicts remain open."
+  ],
+  "not_done": [
+    "No mutants, probes, related-test sweeps, whole suite, Docker or browser runs (owner order).",
+    "Merged tree with current origin/dev not built or tested."
+  ]
+}

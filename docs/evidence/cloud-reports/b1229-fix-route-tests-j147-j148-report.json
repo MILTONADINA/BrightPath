@@ -56,5 +56,52 @@
     "Outside the findings: tertiary-grant-lifecycle.service.ts still checks the GRANTEE's membership from user_roles only, so a grant-only grantee gets 404. The J147 test seeds that row for the grantee.",
     "The other tertiary attendance decision routes still use RolesGuard.",
     "The wave f catalogue rows still name the gate 'role-guard' for these routes; no catalogue row was changed for the new guard."
-  ]
+  ],
+  "repair_of_verdict_eda95f": {
+    "verdict": "DONE",
+    "brief": "lead-b1229-repair-route-tests-j147-j148-eda95f.md",
+    "head": "2958fa2b6dddd59a44c2a1fd0f6303eb6d8bf312 (last merge of origin/dev; only this report follows it)",
+    "merged_dev": "484bfc1aa3",
+    "spec_map": [
+      {
+        "criterion": "M1 (MEDIUM): a grant-only staff member can be named as the J147 grantee",
+        "clause": "features/feature-85 SL-GRANT; features/feature-30 FR-022 and FR-072 staff membership",
+        "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts J147",
+        "red": "before the code: Expected: 201 / Received: 404",
+        "green": "Tests: 2 passed, 2 total",
+        "code": "backend/src/attendance/tertiary-grant-lifecycle.service.ts (schoolMember inside the granting transaction)"
+      }
+    ],
+    "changed_assertions": [
+      "tertiary-grant-and-rule.route.spec.ts: the seeded user_roles row for the grantee is removed; J147 now asserts 404 for a grantee with no membership, then 201 once the grantee holds a teacher role grant.",
+      "tertiary-grant-lifecycle.service.spec.ts: 'a person with no role in this school cannot be granted' is now 'a person who is not a member of this school cannot be granted'; same NOT_FOUND assertion, with the role row read returning null instead of an empty raw statement.",
+      "tertiary-lifecycle-fake.spec-helper.ts: the membership answer moved from a raw user_roles statement to the user_roles, organizations and profiles reads of the shared reader."
+    ],
+    "merge_repairs": [
+      "backend/prisma/schema.prisma: both sides added models at the end of the file; both kept.",
+      "origin/dev gave RolesGuard a private admitByGrant (FR-072c), which broke the type check of TertiaryNamedRouteGuard; the subclass method is renamed admitNamedRoute. No behaviour change."
+    ],
+    "commits": [
+      "9f21dd1be0 Merge remote-tracking branch 'origin/dev' into feature/cloud-route-tests-j147-j148-20261222",
+      "46589a3025 spec(feature-85): a capability grantee is judged by school membership",
+      "3cb1304b6b test(wave-f): J147 grants to a grant-only staff member",
+      "9c23c5b350 fix(wave-f): rename the named route admission, dev's RolesGuard now owns that name",
+      "98e2662804 fix(wave-f): judge a capability grantee by school membership (M1)",
+      "2958fa2b6d Merge remote-tracking branch 'origin/dev' into feature/cloud-route-tests-j147-j148-20261222"
+    ],
+    "checks": {
+      "tests": "6 suites, 35 tests passed (route, grant service, refusals, two controllers, approver binding); rule, engagement and dependent-write suites also passed before the last dev merge",
+      "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+      "section_36": "PASS",
+      "section_43": "PASS",
+      "section_44": "PASS (both scripts)",
+      "unbounded_queries": "PASS: 8662 backend files, 1776 findMany calls, zero unbounded",
+      "god_files": "PASS: 8374 source files scanned with four per-tree floors"
+    },
+    "six_points": "J147 points 1 and 2 hold, and point 6 no longer fails for a grant-only grantee. Points 4 and 6 stay partial: grants and nominations are seeded by the spec, not written through their routes.",
+    "owner_questions": [],
+    "not_done": [
+      "The verdict's follow-ups (below MEDIUM) are unchanged: guard admits any school role grant; a grant-only person with an unrelated role row is judged by RolesGuard; other decision routes use RolesGuard; wave f catalogue rows name the gate role-guard."
+    ]
+  }
 }

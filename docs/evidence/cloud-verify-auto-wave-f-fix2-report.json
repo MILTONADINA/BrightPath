@@ -1,0 +1,61 @@
+{
+  "verdict": "ACCEPT",
+  "head": "d975ab468d7a77d6412280c75e730a75cf9fb3fe",
+  "criteria": [
+    {
+      "finding": "F1",
+      "earlier_id": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-ending.spec.ts --maxWorkers=2 ; node scripts/scan-unbounded-materialization.mjs",
+      "last_line": "Tests: 11 passed, 11 total ; OK: unbounded=0 trim=0 (baseline matched)",
+      "note": "The accumulating loop calls assertMaterializationWithinLimit before each push: it refuses with 413 past 200,000 rows and never returns a partial list. The new test also checks that nothing was written. The repair uses this shared ceiling, not the 10,000 / 409 diff proposed in round 1."
+    },
+    {
+      "finding": "F2",
+      "earlier_id": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/messages/messages-sanitized-send.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/communication/fr-016-report-rows.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total ; Tests: 6 passed, 6 total",
+      "note": "Only the two test doubles gained $queryRaw. The product row lock is unchanged and its result is not used."
+    },
+    {
+      "finding": "no expectation changed, nothing skipped or weakened",
+      "result": "PASS",
+      "command": "git diff ce16a0c2696d18dc2ff7dbead4e9320d91af6e70...d975ab468d7a77d6412280c75e730a75cf9fb3fe",
+      "last_line": "5 files changed, 114 insertions(+), 2 deletions(-)",
+      "note": "The two removed lines are an import line and the old found.push line, neither an assertion. No skip, cast or suppression added; no baseline, pin or script changed."
+    },
+    {
+      "finding": "compile and required checks",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false ; python3 scripts/code-quality-subgates.py unbounded-queries ; python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "tsc exit 0 ; PASS: 8434 backend files, 1726 findMany calls, zero unbounded ; PASS: 8281 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/approver-grants/approver-grants-ending.helper.ts",
+      "line": 160,
+      "severity": "not rated; check at the join",
+      "what": "endNominations has no caller in backend/src outside specs on this head, although its comment says the exit and data-erasure adapters call it. The repair did not change this. Whether another path ends a departed person's nomination was not traced."
+    },
+    {
+      "file": "backend/src/common/validation",
+      "line": 0,
+      "severity": "join step, carried from round 1",
+      "what": "Round 1 recorded red tests in dto-invariants and release-catalogue-list-paging.census. They are not listed findings and were not rerun."
+    },
+    {
+      "file": "backend/src/approver-grants",
+      "line": 0,
+      "severity": "note",
+      "what": "The original wiring criterion (no change to approver-grants since 97bfc55314) no longer holds, for the F1 repair only. The rules file's standing answer allows the out-of-lane edit as its own commit (bc934a2192)."
+    }
+  ],
+  "not_done": [
+    "No mutant or probe (owner order 12-23 05:45): the builder's before-repair failing lines were not re-run.",
+    "No ci-local-gates.sh sections, and no merge of origin/dev.",
+    "No Docker, real database, canonical backend run, staging or hosted service."
+  ]
+}

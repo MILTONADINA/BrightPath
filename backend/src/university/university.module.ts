@@ -63,10 +63,8 @@ import { UniversitySectionAllocationService } from './university-section-allocat
 import { UniversityLecturerAssignmentService } from './university-lecturer-assignment.service';
 import { UniversityLecturerAssignmentEndService } from './university-lecturer-assignment-end.service';
 import { UniversityLecturerWorkloadReadService } from './university-lecturer-workload-read.service';
-import {
-  DenyAllTertiaryCapabilityGrants,
-  TertiaryCapabilityGrants,
-} from './university-capability-grants';
+import { TertiaryCapabilityGrants } from './university-capability-grants';
+import { StoredTertiaryCapabilityGrants } from './university-stored-grants.helper';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
@@ -271,7 +269,7 @@ const UNIVERSITY_CONTROLLERS = [
     },
     {
       provide: TertiaryCapabilityGrants,
-      useClass: DenyAllTertiaryCapabilityGrants,
+      useClass: StoredTertiaryCapabilityGrants,
     },
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     FamilyRouteAdmissionMiddleware,

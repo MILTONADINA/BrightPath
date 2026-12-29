@@ -140,6 +140,10 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import {
+  proveWaveDefinition,
+  proveWaveProgramme,
+} from './G3.3.wave-a2-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -165,6 +169,8 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  ACADEMIC_PROGRAMME: proveWaveProgramme,
+  PARTICIPATION_DEFINITION: proveWaveDefinition,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -392,6 +398,18 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
+  ACADEMIC_PROGRAMME: [
+    'university.programme.draft',
+    'university.programme.publish',
+    'university.programme.draft_list',
+    'university.programme.list',
+  ],
+  PARTICIPATION_DEFINITION: [
+    'analytics.participation_definition.draft',
+    'analytics.participation_definition.publish',
+    'analytics.participation_definition.draft_list',
+    'analytics.participation_definition.version_list',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */

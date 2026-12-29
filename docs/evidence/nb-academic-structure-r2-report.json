@@ -1,0 +1,171 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "backend/src/institution-rules/institution-rules.module.ts:22-34 must register AcademicProgrammeController, AcademicProgrammeService and the ACADEMIC_PROGRAMME_APPROVERS binding; round 1's SubjectCatalogueController is still unregistered too, so check-release-catalogue.mjs FAILS on this branch",
+    "backend/src/university tertiary programme-version writer must require academic_program_id and call requireOfferableProgramme (see other_owners)"
+  ],
+  "items": {
+    "J084": "CODED IN LANES, NOT REACHABLE. Draft, publish, supersede, readers, programme list, lookup and the programme-version column are built and tested. Still needs: module registration, catalogue entries, a bound approver grant, a bound institution-rules capability grant source, the university writer change, regenerated OpenAPI and clients, portal screens.",
+    "J086": "NOT BUILT, unchanged: the owner has not answered how section registrations map to offerings.",
+    "J094": "PARTIAL. The bound period version is now in the enrolment response. No second-person publish: the period writer (university-academic-period.service.ts:130,157) puts a version in force at once for its own readers (university-registration-period-window.helper.ts:110,199; university-offering-publication.helper.ts:94; university-offering-browse.service.ts:89), so a publication kept outside that module would give two answers to which period is in force.",
+    "J115": "As round 1 left it (coded in lanes, not reachable); not touched."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "STRUCT-PROG-001, STRUCT-PROG-002, features/feature-02-academic-structure.md",
+      "test": "backend/src/institution-rules/academic-programme.service.spec.ts, academic-programme.controller.spec.ts, academic-programme-db.repo-contract.test.ts",
+      "red": "Cannot find module './academic-programme.ports' from 'institution-rules/academic-programme.service.spec.ts'; then 22 of 22 refusal mutants KILLED, e.g. self-publish: 1 failed, 16 passed; 8 database mutants KILLED (db-second-person, db-leaf-trigger, db-append-only, db-client-grants, db-tertiary-tenant-fk, db-draft-fk-drafter, db-drafts-append-only, db-drafts-school-leaf)",
+      "green": "Tests: 17 passed (service); 15 passed (controller); 17 passed (database)",
+      "code": "backend/src/institution-rules/academic-programme.service.ts, academic-programme-publish.helper.ts, academic-programme.controller.ts, supabase/migrations/20261223210000_academic_programme_versions.sql"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "STRUCT-PROG-003, features/feature-02-academic-structure.md",
+      "test": "backend/src/institution-rules/academic-programme-readers.spec.ts :: STRUCT-PROG-003 readers use the version in force",
+      "red": "Cannot find module './academic-programme-read.helper'; reader-takes-newest-draft: KILLED, 3 failed, 10 passed; reader-ignores-effective-from: KILLED, 5 failed, 8 passed; curriculum-reader-ignores-in-force: KILLED, 1 failed",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/institution-rules/academic-programme-read.helper.ts, institution-rules-programme.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "STRUCT-PROG-004, features/feature-02-academic-structure.md",
+      "test": "backend/src/institution-rules/academic-programme-readers.spec.ts :: STRUCT-PROG-004 lookup for a new tertiary programme version",
+      "red": "lookup-school-predicate: KILLED, 1 failed, 12 passed (refuses another school); lookup-unpublished, lookup-not-offered, lookup-not-found: KILLED",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/institution-rules/academic-programme-read.helper.ts (requireOfferableProgramme)"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "STRUCT-PROG-005, features/feature-02-academic-structure.md",
+      "test": "backend/src/institution-rules/academic-programme-db.repo-contract.test.ts :: keeps a version written as today and counts it for the owner; writes no row of its own",
+      "red": "db-tertiary-tenant-fk: KILLED, 2 failed, 14 passed (refuses foreignProgramme with 23503)",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "supabase/migrations/20261223210001_programme_version_programme_record.sql, docs/evidence/nb-academic-structure-r2-trace.md (count query, run only on the in-process database)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "STRUCT-TERM-003, features/feature-02-academic-structure.md",
+      "test": "backend/src/grades/grades-enrollments-period-response.spec.ts :: STRUCT-TERM-003",
+      "red": "Expected: \"33333333-3333-4333-8333-333333333333\" Received: undefined",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/grades/grades-enrollments-mapping.helper.ts, dto/capped-list-response.dto.ts; publish step not built (reason in items.J094)"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "Not built here, features/feature-02-academic-structure.md",
+      "test": "none: nothing changed for J086",
+      "red": "not applicable (no executable behaviour)",
+      "green": "not applicable (no executable behaviour)",
+      "code": "none"
+    }
+  ],
+  "commits": [
+    "8334537467 AC1 lifecycle",
+    "c179659d7d AC2, AC3 readers and lookup",
+    "6134e7a925 AC4 column, count query, database proof",
+    "42142a39c6 AC5 response field",
+    "3f9c5e1882 crypto inventory, written by its generator",
+    "1786d5b398 drafts paging test",
+    "e25a954479 first report",
+    "4b89a2934b database refusal of a misstated drafter",
+    "then this amended report"
+  ],
+  "migrations": [
+    "20261223210000_academic_programme_versions.sql",
+    "20261223210001_programme_version_programme_record.sql"
+  ],
+  "ports": [
+    {
+      "port": "AcademicProgrammeApprovers.isNamedApprover(schoolId, 'academic_programme', personId), token ACADEMIC_PROGRAMME_APPROVERS",
+      "default": "NoAcademicProgrammeApprovers answers false",
+      "who_binds": "the shared approver-grant builder (add family academic_programme)"
+    },
+    {
+      "port": "INSTITUTION_RULES_CAPABILITY_GRANTS (existing, unbound): university.curriculum_rule.version drafts, .read lists",
+      "default": "unbound, every draft and list route refuses",
+      "who_binds": "owner of common/capabilities (OWNER-GRANT-001)"
+    }
+  ],
+  "picks_for_the_owner": [
+    "J084: drafting and listing programmes use the existing curriculum-rule capabilities; say if programmes need their own.",
+    "J084: a programme keeps its code and department for life; codes stay unique across the institution, as the existing index requires.",
+    "J084: the first version of a programme that already has a record must take effect at once, so publishing never hides a programme in use.",
+    "J084: a new programme published with a future effective date is refused for curriculum rules until that date. Should schools be able to prepare rules ahead?",
+    "J084: a programme marked not offered is refused to new tertiary programme versions; curriculum rules on it are still allowed.",
+    "J084: accreditation status, accreditation body and coordinator are not governed and are left empty.",
+    "J084: may one tertiary programme_key name two programme records across its versions?",
+    "J084: who reconciles programme versions that have no programme record (count query in the trace).",
+    "J094: the period publish step needs the university module (reason above).",
+    "J086: still open from round 1."
+  ],
+  "other_owners": [
+    "backend/src/university/dto/tertiary-programme-draft.dto.ts after line 36: add @IsUUID() academic_program_id",
+    "backend/src/university/university-programme-draft.service.ts after line 104: await requireOfferableProgramme(tx, { tenantId, organizationId: dto.organization_id, programmeId: dto.academic_program_id })",
+    "same file lines 76-79: compare the stored academic_program_id on replay (skip when stored NULL); lines 140-153: write academic_program_id",
+    "apps/portal/src/pages/tertiary/staff/ProgrammeDraftForm.tsx and src/lib/api/tertiary-staff.ts: send academic_program_id",
+    "university module: append-only second-person publication of period versions, honoured by all period readers, then the same predicate in backend/src/grades/grades-enrollments-period.helper.ts"
+  ],
+  "catalogue_entries_needed": [
+    "POST /api/v1/university/programmes/drafts",
+    "POST /api/v1/university/programmes/drafts/:draftId/publish",
+    "GET /api/v1/university/programmes/drafts",
+    "GET /api/v1/university/programmes",
+    "plus round 1's three /api/v1/subject-catalogue routes"
+  ],
+  "module_registration_needed": [
+    "institution-rules.module.ts controllers: AcademicProgrammeController",
+    "institution-rules.module.ts providers: AcademicProgrammeService, { provide: ACADEMIC_PROGRAMME_APPROVERS, useClass: NoAcademicProgrammeApprovers }",
+    "no new import: the publish route's RolesGuard needs only Reflector and PrismaService (roles.guard.ts:120-123) and the module already imports PrismaModule; read from source, not boot-tested",
+    "billing.module.ts: round 1's entries"
+  ],
+  "error_codes_needed": [
+    "ACADEMIC_PROGRAMME_NOT_FOUND",
+    "ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND",
+    "ACADEMIC_PROGRAMME_DRAFT_NOT_FOUND",
+    "ACADEMIC_PROGRAMME_KEY_REUSED",
+    "ACADEMIC_PROGRAMME_IDENTITY_CHANGE_REFUSED",
+    "ACADEMIC_PROGRAMME_CODE_TAKEN",
+    "ACADEMIC_PROGRAMME_SELF_PUBLISH_REFUSED",
+    "ACADEMIC_PROGRAMME_APPROVER_REQUIRED",
+    "ACADEMIC_PROGRAMME_STALE_BASE",
+    "ACADEMIC_PROGRAMME_ALREADY_PUBLISHED",
+    "ACADEMIC_PROGRAMME_FIRST_VERSION_NOT_EFFECTIVE",
+    "ACADEMIC_PROGRAMME_CHANGED_CONCURRENTLY",
+    "ACADEMIC_PROGRAMME_NOT_PUBLISHED",
+    "ACADEMIC_PROGRAMME_NOT_OFFERED"
+  ],
+  "invariant_clauses_proposed": [],
+  "generated_files_needed": [
+    "backend/openapi.json and client projections: four new routes and academic_period_version_id on the enrolment row (not regenerated)"
+  ],
+  "pins_to_move": {
+    "note": "none moved. G3.4 census and catalogue pins move by the new routes when the catalogue owner adds them; not measured."
+  },
+  "checks": {
+    "backend_tsc_whole": "exit 0 at 3f9c5e1882 with a 16 GB heap (first run without it died out of heap); later change is one spec file, linted and run",
+    "tests": "src/institution-rules + src/grades/grades-enrollments*: 189 passed; grades-enrollments and capped-lists: 52 passed; tertiary-programme-draft: 11 passed; this round's database test: 17 passed; round 1 database test: 16 passed; check-migration-replay.test: 15 passed; projection, separation-of-duty and G5.5 censuses passed",
+    "command_rule": "one wait on the background type check used a shell loop with a command substitution, which the COMMANDS section forbids",
+    "changed_line_coverage": "new and changed source files 99.63% lines before the drafts paging test, whose line was the one uncovered; module coverage against the base commit NOT measured",
+    "passed": "check-tenancy-invariants (114 of 114), check-migration-rls, check-grant-before-rls, check-migration-review, check-migration-order, check-domain-persistence-contract, check-dto-column-bounds, check-controller-dto-bindings, check-backend-jest-mount-scope, eslint on changed files",
+    "failed": "check-release-catalogue: SubjectCatalogueController not registered (round 1; it stops at the first unregistered controller, and AcademicProgrammeController is unregistered too)",
+    "verify_skill": "local checks only. The canonical Docker backend run is INDETERMINATE (Docker forbidden) and the independent gatekeeper was not invoked (no Claude verification agents by owner order)."
+  },
+  "not_done": [
+    "J086; the J094 publish step; the university writer and portal changes",
+    "Portal screens",
+    "run-r124-finance-postgres-regression.sh (needs Docker); database proof is the in-process chain replay",
+    "Whole repo-contract config, preflight_g3_4 tests, generate-operation-catalogue --check",
+    "Independent review"
+  ],
+  "surprises": [
+    "A published programme's row cannot be deleted. No existing route is affected as read from source: the department delete already refuses a department with programmes, and the faculty delete refuses a faculty with departments (university-faculty-delete.helper.ts:43-50)",
+    "academic_programs rows keep the values of the first publication; outside-lane readers (dashboards) show those, not the version in force"
+  ],
+  "lessons": [
+    "tsc ran out of heap | rerun with NODE_OPTIONS=--max-old-space-size=16384 | the COMMANDS section of sonnet-fallback-rules-1222.md gives no plain form carrying the heap setting | add that exact command there | first run SIGABRT, second exit 0",
+    "a 166-line controller was refused by the god-files guard | Swagger texts moved to academic-programme.swagger.ts | none: the guard is the class check | hook refused, then accepted",
+    "crypto inventory went stale from one randomUUID call | regenerated with its generator | brief says generated files belong to owners while the job rules pre-answer this one as the builder's | the brief should name the inventory exception | --check failed, then --write reported 0 unreviewed",
+    "these lessons were not appended to agent-lessons.jsonl: the task limits writes to this checkout"
+  ]
+}

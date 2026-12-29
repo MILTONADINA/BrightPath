@@ -1,4 +1,6 @@
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { organizationFromSection } from './grades-write-organization.guard';
 
 /**
@@ -47,4 +49,33 @@ export async function resolveBulkGradeRowOrganizations(
     ),
   );
   return new Map(entries);
+}
+
+/**
+ * A grade row is never stored without its school (BM-079): every school-scoped
+ * read and count hides a NULL row. The schools of these sections, or a refusal
+ * of the whole write.
+ */
+export async function requireGradeRowOrganizations(
+  db: GradeSectionReader,
+  tenantId: string,
+  classSectionIds: readonly string[],
+): Promise<Map<string, string>> {
+  const found = await resolveBulkGradeRowOrganizations(
+    db,
+    tenantId,
+    classSectionIds,
+  );
+  const schools = new Map<string, string>();
+  for (const [classSectionId, organizationId] of found) {
+    if (!organizationId) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'The class of this grade belongs to no school, so it cannot be saved',
+        { field: 'class_section_id', class_section_id: classSectionId },
+      );
+    }
+    schools.set(classSectionId, organizationId);
+  }
+  return schools;
 }

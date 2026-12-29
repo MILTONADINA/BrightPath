@@ -4829,6 +4829,16 @@ first-school school-role catalogue intersected with the signed request, MUST
 admit no operation (the backend guards stay the only authority), MUST publish on
 the portal surface only, and MUST yield to an installed production boot source;
 with no signed projection the projection stays Unsigned/DenyAll.
+PROVISIONAL (ledger BM-072): in the tenant-less PLATFORM scope only, the staging
+projection MUST also publish to a live `platform_operator` grant the ids that
+role holds in the role catalogue for which a route guard admits the grant, and
+each operator route operation whose route gate the resolved admission set
+satisfies; never an id the guards would refuse that principal, and nothing into
+a tenant scope (feature 41 FR-009b). An impersonated session, platform or
+tenant, MUST be answered no id: no guard behind a publishable id admits it.
+The signed manifest naming `<id>` also names that row's approve duty
+`<id>:APPROVE`, which the projection answers only to a live school grant whose
+catalogue role holds it (feature 41 FR-009c).
 A resolved staging admission set MAY also carry the closed staging identity
 grant map (amendment 2026-11-24, P3 matrix Q-09, delegated decision): the school
 administrator (`admin`) holds `relationship.guardian.write`,
@@ -4845,9 +4855,11 @@ manifest does not admit; a finance row admitted by a staging manifest that is
 not in the derived list A / applicability-register intersection, or a
 caller-chosen finance id; an admission set that can be widened after startup; or
 a release-restricted runtime that becomes ready while any staging release
-variable is set; a staging projection that contains an id outside the school-role
-catalogue, publishes on a non-portal surface, projects a capability the caller
-holds no live school grant for, or is selected while a production boot source
+variable is set; a staging projection that contains, in a tenant scope, an id
+outside the school-role catalogue, publishes on a non-portal surface, projects a
+capability the caller holds no live school grant for, publishes in the platform
+scope an id whose route guard refuses that principal or without a live operator
+grant, or is selected while a production boot source
 is installed; a staging identity grant reachable without a resolved staging
 admission set, granting a purpose or role outside the fixed map, or present in
 the production grant map.
@@ -4859,6 +4871,7 @@ silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
 **Enforced by:**
 `backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
 `backend/src/release-authority/release-admission-set.provider.spec.ts`,
+`backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts`,
 `backend/src/finance-collection/applicability/finance-collection-release-admission.spec.ts`,
 `backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`,
 `backend/src/ux-journeys/staging-release-catalogue.adapter.spec.ts` (the 2a navigation projection), and
@@ -9113,6 +9126,40 @@ scratch copy of the root config: a clean script passes, a planted undefined
 name, ES-module `require`/`__dirname` and an inline `eslint-disable` over an
 undefined name fail, files outside `scripts/` and
 `deploy/` are not linted, and the gate step fails closed).
+
+### INV-STRUCT-013 — Each feature 24 record table MUST have one writer, its lifecycle
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** `institution_schema_variants` MUST be written only by
+`backend/src/locale-policy/locale-policy-variant-lifecycle.helper.ts`,
+`jurisdiction_profiles` only by
+`backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts` and
+`privacy_legal_holds` only by
+`backend/src/locale-policy/locale-policy-legal-hold.helper.ts` (feature 24
+LC-001). Any other module, another lifecycle included, MUST NOT call a Prisma
+create, upsert, update or delete on that table. The lifecycle service of each
+record, driven for real, MUST NOT change another lifecycle's record table.
+
+**Falsified by:** a direct Prisma model call writing one of the three tables
+from any other non-test file under `backend/src` that the rule of that table
+does not report; or a lifecycle run that changes a table outside its own set.
+The rules read direct model calls only: an aliased delegate or raw SQL is not
+reported.
+
+**Why:** Product code reads all three as authority (schema variant in force,
+jurisdiction in force, active legal hold). A second writer skips the draft,
+the second person and the append-only evidence of the lifecycle. The rule
+replaces a unit test that read production source text, which gate `[44]`
+refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-single-writer-institution-schema-variants`,
+`brightpath-single-writer-jurisdiction-profiles` and
+`brightpath-single-writer-privacy-legal-holds`; and
+`backend/src/locale-policy/locale-policy-lifecycle.repo-contract.test.ts`
+(every table of the replayed schema is compared before and after each real
+lifecycle).
 
 ## INV-SEC — secrets, headers, guards
 
@@ -19406,7 +19453,9 @@ grant, and on the portal surface. It MUST be published even when no tenant or sc
 profile is installed. A failed release read MUST publish nothing; a failed grant read
 MUST fail the request and publish nothing. Publication MUST admit nothing: the
 release gate and the handler's live grant check decide every request. The staging
-projection publishes no operator route operation.
+projection has no publication profile: PROVISIONAL (ledger BM-072) it publishes
+an operator route operation only under INV-AUTHZ-045, from the same term the
+route's own gate evaluates on that stack.
 
 **Known limits (recorded, not claimed):** the read is the publication tier without a
 request (`profileOpensOperation`); dependencies, surface and fence are decided by

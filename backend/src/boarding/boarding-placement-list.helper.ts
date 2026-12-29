@@ -226,7 +226,7 @@ export async function listBoardingPlacements(
       where,
       select: PLACEMENT_LIST_SELECT,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
+      ...(cursor ? { cursor, skip } : {}),
       take: limit + 1,
     }),
     prisma.bed_allocations.count({ where }),

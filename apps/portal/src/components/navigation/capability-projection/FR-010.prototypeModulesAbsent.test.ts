@@ -155,6 +155,18 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009b).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
+      // operation (CTO order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/adjustments/corrections/approvals', 'BP-FIN-CORRECTION-001:APPROVE'],
+      // Reason: feature 31 FR-033.a, the statements page, a list A operation (CTO
+      // order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

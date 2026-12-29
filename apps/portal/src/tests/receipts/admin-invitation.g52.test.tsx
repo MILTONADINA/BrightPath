@@ -68,7 +68,8 @@ describe('operator administrator invitation receipt', () => {
     const routes = readFileSync(new NodeURL('../../routes/identity.routes.tsx', import.meta.url), 'utf8');
     expect(routes).toContain('rbacRoute("/platform-admin/administrator-invitations", AdministratorInvitationPage)');
     const lifecycle = readFileSync(new NodeURL('../../pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx', import.meta.url), 'utf8');
-    expect(lifecycle).toContain('to="/platform-admin/administrator-invitations"');
+    // FR-010.b: no link from a page that holds no school id.
+    expect(lifecycle).not.toContain('to="/platform-admin/administrator-invitations"');
   });
   it('sends exact tenant, school and fixed-role DTO with the server-compatible bound elevation; waits for a receipt', async () => {
     let resolve: (value: unknown) => void = () => undefined;

@@ -203,6 +203,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
+import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 
 @Module({
   imports: [
@@ -417,6 +418,7 @@ import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
     PrivacyRightsModule,
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,
+    WaveA2WiringModule,
   ],
   controllers: [AppController],
   providers: [

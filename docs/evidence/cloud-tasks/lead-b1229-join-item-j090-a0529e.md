@@ -10,3 +10,5 @@ their generators. Run the piece's specs, the type check of each changed package,
 or a money column, the five commands the rules file names. Do not rename migrations: list the ones the branch adds, in order. Report
 `docs/evidence/cloud-reports/b1229-join-item-j090-report.json`: `verdict` (DONE or PARTIAL), `head`, `product_files_that_conflicted`, `migrations`,
 `checks`, `not_done`. Your final message is one line starting with the verdict.
+
+FINAL JOIN NUMBER (from the CTO issuer): if `20261223232600_boarding_guardian_diet_limits.sql` is not above dev's newest migration, rename it to version `20261229202100` and update its references. This replaces "do not rename" above. Run the migration order check.

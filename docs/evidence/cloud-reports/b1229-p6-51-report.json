@@ -1,7 +1,7 @@
 {
   "verdict": "PARTIAL",
   "date": "2026-12-29",
-  "base": "feature/cloud-item-p6-51-20261222 df9f0c14a7, merged with origin/dev 663dc5a435 (plain merge 6249ea8c, no conflicts)",
+  "base": "feature/cloud-item-p6-51-20261222 df9f0c14a7, merged with origin/dev 663dc5a435 (6249ea8c) and then with the current dev head 76dd5762a5 after it moved (62d7885b61); both plain merges, no conflicts",
   "branch": "feature/cloud-b1229-p6-51",
   "items": [
     {
@@ -29,7 +29,7 @@
       "clause": "features/feature-25-native-offline-journeys.md FR-002",
       "test": "backend/src/auth/global-guard-error-codes.SEC-028.http.spec.ts: '[SEC-028] %s keeps its code and status and is registered' (4 codes)",
       "red": "Received: null ([SEC-028] MFA_REQUIRED ...) | Tests:       4 failed, 4 total",
-      "green": "Tests:       4 passed, 4 total | re-run on the merged head 6249ea8c: Tests:       4 passed, 4 total",
+      "green": "Tests:       4 passed, 4 total | re-run on the merged head 62d7885b61: Tests:       4 passed, 4 total",
       "code": "backend/src/common/errors/error-contract.registry.ts:331-336",
       "red_source": "recorded by the 12-23 build; not re-observed here"
     },
@@ -38,7 +38,7 @@
       "clause": "features/feature-05-auth-ceremonies.md FR-013",
       "test": "backend/src/auth-ceremonies/ceremony-source-global-ceilings.SEC-105.spec.ts: '[SEC-105] %s accepts its ceiling and refuses anything above by name'",
       "red": "[SEC-105] AUTH_CEREMONY_SOURCE_LIMIT accepts its ceiling ... | Tests:       2 failed, 2 total",
-      "green": "Tests:       2 passed, 2 total | re-run on the merged head 6249ea8c: Tests:       2 passed, 2 total",
+      "green": "Tests:       2 passed, 2 total | re-run on the merged head 62d7885b61: Tests:       2 passed, 2 total",
       "code": "backend/src/auth-ceremonies/ceremony-lifetimes.config.ts:60-61,120-121",
       "red_source": "recorded by the 12-23 build; not re-observed here"
     },
@@ -47,7 +47,7 @@
       "clause": "features/feature-05-auth-ceremonies.md FR-002",
       "test": "backend/src/common/session-custody/login-ceiling-lift.SEC-120.spec.ts (the helper's SQL on PGlite)",
       "red": "[SEC-120] keeps the ceiling when a tagged sibling recovers | Tests:       5 failed, 2 passed, 7 total (the 2 passing are the positive controls)",
-      "green": "Tests:       7 passed, 7 total | re-run on the merged head 6249ea8c: Tests:       7 passed, 7 total",
+      "green": "Tests:       7 passed, 7 total | re-run on the merged head 62d7885b61: Tests:       7 passed, 7 total",
       "code": "backend/src/common/session-custody/login-ceiling-lift.helper.ts:45-72",
       "red_source": "recorded by the 12-23 build; not re-observed here"
     }
@@ -57,11 +57,12 @@
     "SEC-105 spec": "Tests:       2 passed, 2 total",
     "SEC-120 spec": "Tests:       7 passed, 7 total",
     "backend_typecheck": "tsc --noEmit --incremental false: exit 0",
-    "[36]": "PASS: 3407 portal test files — 0 orphans; 61 Playwright, 10 marketing, 7268 backend and 671 Flutter suites — 0 orphans",
+    "[36]": "PASS: 3407 portal test files — 0 orphans; 61 Playwright, 10 marketing, 7299 backend and 671 Flutter suites — 0 orphans",
     "[43]": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
     "[44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)",
-    "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
-    "god_files": "PASS: 8292 source files scanned with four per-tree floors"
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors",
+    "note": "All lines above are from the merged head 62d7885b61."
   },
   "migrations": [],
   "changed_assertions": [],
@@ -109,13 +110,14 @@
     "AUTH_PASSWORD_LOGIN_SOURCE_LIMIT and AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT have a relative rule but no absolute maximum; not changed."
   ],
   "commits": [
-    "6249ea8c merge origin/dev",
-    "docs(evidence): the report commits that follow (this file only)"
+    "6249ea8c merge origin/dev 663dc5a435",
+    "62d7885b61 merge origin/dev 76dd5762a5",
+    "docs(evidence): the report commits (this file only)"
   ],
   "not_done": [
     "The open findings listed under items.",
     "Retests and proofs listed in docs/evidence/cloud-item-p6-51-report.json not_done (Docker, identity provider, browser, device, staging or owner act) remain owed.",
     "By the owner order only the three spec tests were run; no other suite, including existing specs that import the changed files (recovery-lifts-login-ceiling.spec.ts, b76-patrol-count-ceilings.spec.ts, the error-contract specs)."
   ],
-  "head": "6249ea8c78 is the last non-report commit; only report commits follow it"
+  "head": "62d7885b61 is the last non-report commit; only report commits follow it"
 }

@@ -476,9 +476,9 @@ try {
   );
   const K = { ...(await school(7)), country: 'KE' };
   await db.query(
-    `INSERT INTO public.billing_term_calendars(tenant_id,country,version,starts_at,ends_at,published_at,provenance)
-     VALUES ($2,'KE','terms-v1',$1,'2026-04-01T00:00:00Z','2026-06-01T00:00:00Z','owner-calendar-1')`,
-    [START, K.tenantId],
+    `INSERT INTO public.billing_term_calendars(country,version,starts_at,ends_at,published_at,provenance)
+     VALUES ('KE','terms-v1',$1,'2026-04-01T00:00:00Z','2026-06-01T00:00:00Z','owner-calendar-1')`,
+    [START],
   );
   await serviceRole();
   out.notASchool = await code(() =>

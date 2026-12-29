@@ -65,6 +65,8 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         email: profileData.email || undefined,
         phone: profileData.phone || undefined,
         roles,
+        // Without it the server cannot tell a tick the person made from one only shown back.
+        shown_roles: canonicalRoleNames(user.user_roles),
         organization_id: user.organization_id || undefined,
       }));
     },

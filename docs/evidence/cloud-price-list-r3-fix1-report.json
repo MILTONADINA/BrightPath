@@ -1,0 +1,309 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "PARTIAL: both HIGH money defects (F1, F2) and both latent HIGH bypasses (F3, F4) are closed. F2 rests on a rule I chose (supersession), listed first in needs_decision. F5 (blocker) is left because every part of it needs a file outside the lane; the exact changes are in owner_must_add, and with them all four failing checks passed in a throwaway worktree. F6 (collection only), F9 (owner decisions) and F10 (outside the lane) are partly or wholly open.",
+  "task": "lead-repair-price-list-r3, then bld-platform-price-list-r4-1222",
+  "base": "6f4239992296b04b91074f2f2e0f3ff0c716042b",
+  "branch": "feature/cloud-price-list-r3-fix1-20261222",
+  "enabled_or_activated": "nothing: no catalogue, release profile, capability, role, flag, module registration or seed change",
+  "migrations": [
+    "supabase/migrations/20261223232100_platform_price_approved_only.sql (functions only)",
+    "supabase/migrations/20261223232200_platform_school_offer_repairs.sql (functions, one guard function and one trigger on commercial_offers)"
+  ],
+  "owner_statement_r4_ac5": "The hosted bootstrap creates ONE platform operator. Two different operators are needed: one drafts a price and the other approves it, and the same holds for a school offer. The script is backend/scripts/bootstrap-hosted-operator.mjs; lines 171-176 insert the only platform_operator grant (the second insert at line 210 is a release-owner role for the same person and does not count), and lines 93-97 make the script refuse to run once any platform grant exists. The self-host path is deploy/selfhost/seed.sh:95 (bootstrap_platform_operator), which calls the product CLI. Until a second person holds a live platform_operator grant, no price can be approved. The product has a route for that: the first operator grants platform_operator to another existing, active profile (POST platform in backend/src/auth/role-grants/role-grants.controller.ts:103-113, rules in platform-grant-issue.helper.ts:33-45; it needs MFA proof and a recent re-authentication). I read that code and did not run it. Nothing here creates, seeds or grants a person, and there is no solo exception.",
+  "practice_run_to_get_a_price": [
+    "The seeded practice versions stay unapproved and are never read.",
+    "The pricing module is not imported by AppModule and its routes are not catalogued, so the wiring owner must do both before the routes can be called.",
+    "Two different people each need a live platform_operator grant and MFA proof.",
+    "Operator A drafts price_list, region_map and trial_terms (POST /platform/pricing/versions) with an effective_at far enough ahead to be approved first.",
+    "Operator B approves each draft (POST /platform/pricing/versions/{draftId}/approve).",
+    "When effective_at passes, GET /platform/pricing/versions/in-force reads all three and quotes and school offers work."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH (money, undercharge)",
+      "status": "closed",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: F1 an enrolment still holding the legacy status active is billed",
+      "failing_line": "Expected values to be strictly equal: '10' !== '100'",
+      "passing_line": "ok 5 - F1 an enrolment still holding the legacy status active is billed",
+      "commit": "655739878",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH (money, no recovery)",
+      "status": "closed",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: F2 a far-future approved version is superseded by a later approval with an earlier date (also F2 once both..., F2 a draft made before..., F2 an effective time..., F2 a corrected version...)",
+      "failing_line": "{\"ok\":false,\"reason\":\"effective_not_later\"} false !== true",
+      "passing_line": "ok 6 - F2 a far-future approved version is superseded by a later approval with an earlier date",
+      "commit": "655739878",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "HIGH once wired; latent today",
+      "status": "closed",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: F3 a price list offer cannot leave draft outside the price list approval; docs/evidence/platform-price-list-lifecycle.test.mjs :: the existing catalogue approval cannot approve a price list offer",
+      "failing_line": "Missing expected rejection: approved",
+      "passing_line": "ok 10 - F3 a price list offer cannot leave draft outside the price list approval",
+      "commit": "655739878, a5ee5f3c6",
+      "why_left": "The bypass is closed in the database. The existing route would now answer 500 instead of a stable 409; that file is outside the lane (owner_must_add)."
+    },
+    {
+      "id": "F4",
+      "severity": "HIGH once wired; latent today",
+      "status": "closed",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: AC1 the public read, quote and accept use only approved versions in force; AC3 the backend role cannot publish by itself; approval still publishes",
+      "failing_line": "AC3: Missing expected rejection. AC1: actual and expected version ids differ (the unapproved version was returned)",
+      "passing_line": "ok 2 - AC1 ...; ok 4 - AC3 ...",
+      "commit": "655739878, 45456044f",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "BLOCKER for joining the batch",
+      "status": "left",
+      "test": "node scripts/check-migration-rls.mjs; node scripts/check-migration-review.mjs; node scripts/generate-operation-catalogue.mjs --check; node scripts/check-restore-note-dependencies.mjs",
+      "failing_line": "RLS: FAIL: migration RLS lint (dynamic EXECUTE in 20261223231700; six unclassified tables). Review: 6 SCOPE_INVALID MISSING_TENANT_WITHOUT_CLOSED_CLASS. Catalogue: STALE: backend/operation-catalogue.json does not match source. Restore: FAIL: restore-note dependencies - 292 notes, 3 problems (2 on the base; the third is the new 20261223232200)",
+      "passing_line": "not passing on this branch. In a throwaway worktree with the owner_must_add changes: PASS: migration RLS lint; PASS: migration review; PASS: restore-note dependencies - 292 notes, 0 problems; operation catalogue written and --check ran clean",
+      "commit": "",
+      "why_left": "Needs scripts (allowlist and its pins, restore declarations), the operation catalogue, and edits to existing migration files. All are outside the lane or forbidden to a builder."
+    },
+    {
+      "id": "F6",
+      "severity": "MEDIUM (untested guards)",
+      "status": "left",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: the F6 tests; mutants: docs/evidence/platform-price-list-repair-mutations.mjs",
+      "failing_line": "With a guard removed, for example draft_effective_past: not ok - F6 a past-dated or invalid draft is refused with a stable reason (Expected values to be strictly deep-equal)",
+      "passing_line": "# tests 27 # pass 27; MUTANTS: 52; SURVIVORS: 0; UNMUTATED EXIT: 0",
+      "commit": "655739878",
+      "why_left": "Every guard the verifier could break now has a failing test. The second half of the finding is open: no gate runs any platform-price-list proof, and registering them is scripts/ci-local-gates.sh (owner_must_add). Not testable here: the five lock-removal mutants (one connection). Equivalent: offer_approve_no_version, drafts_truncatable. approve_effective_not_later no longer exists; its replacement checks are covered by f2_stale_draft and f2_taken_instant."
+    },
+    {
+      "id": "F7",
+      "severity": "MEDIUM (untested guards)",
+      "status": "closed",
+      "test": "backend/src/platform-pricing/price-list.controller.spec.ts and price-list.service.spec.ts",
+      "failing_line": "With the impersonation refusal removed: expected 403 \"Forbidden\", got 201 \"Created\". With the default deny-all authority removed or made permissive (the verifier's list_default_authority): a service built without an authority refuses: Expected constructor: DomainException. With the offer key check weakened: refuses an offer draft with a malformed idempotency key: expected 400 \"Bad Request\", got 201 \"Created\". With the tax code length check removed: refuses an offer draft with an empty tax code.",
+      "passing_line": "Tests: 78 passed, 78 total (module). TypeScript mutants: 20 in the first pass plus 6 in a second pass (default authority x4, offer key, tax code length), each failing a named test, 0 survivors. In the first pass two offer DTO mutants (intent, tax code made optional) failed only the older missing-value tests; the second pass is the one that shows the new tests fail.",
+      "commit": "be33eacee",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "MEDIUM (defence in depth)",
+      "status": "closed",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: F8 a draft offer row changed after it was priced is not approved",
+      "failing_line": "price_amount: the approval answered ok:true where offer_altered was expected",
+      "passing_line": "ok 11 - F8 a draft offer row changed after it was priced is not approved",
+      "commit": "655739878",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "LOW to MEDIUM",
+      "status": "left",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: F9 approval re-checks the school, the tenant currency and the tenant country; F9 approval refuses once the tenant has a second live school",
+      "failing_line": "UPDATE public.schools SET archived_at=now() WHERE id=$1: the approval answered ok:true where school_unavailable was expected",
+      "passing_line": "ok 12 - F9 ...; ok 13 - F9 ...",
+      "commit": "655739878",
+      "why_left": "Fixed: approval repeats the school, single-school, currency and country checks. Open: recount of students, activation of an approved offer after its price is superseded, and a maximum validity are money or product decisions (needs_decision). An offer already approved for a school archived afterwards can still activate; that check belongs to tenancy-lifecycle (owner_must_add)."
+    },
+    {
+      "id": "F10",
+      "severity": "LOW to MEDIUM",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "All three files are outside the lane (backend/src/tenancy-lifecycle, apps/portal, generated Dart). Exact changes in owner_must_add."
+    },
+    {
+      "id": "F11",
+      "severity": "NOTE (lane)",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "node scripts/security-inventories.mjs --check: security inventories: current",
+      "commit": "",
+      "why_left": "No code change asked: the file owners accept the earlier out-of-lane edits. This round edits features/feature-36-tenancy-lifecycle.md again, which is in the r4 lane, and changes no inventory."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "r4 AC1",
+      "clause": "FR-029, FR-033 (features/feature-36-tenancy-lifecycle.md)",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: AC1 the public read, quote and accept use only approved versions in force",
+      "red": "Expected values to be strictly equal: the returned version id was not the approved one",
+      "green": "ok 2 - AC1 the public read, quote and accept use only approved versions in force",
+      "code": "supabase/migrations/20261223232100_platform_price_approved_only.sql (platform_pricing_public_prices); backend/src/platform-pricing/platform-pricing.service.ts"
+    },
+    {
+      "criterion": "r4 AC2",
+      "clause": "FR-029",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: AC2 a quote accepted earlier keeps its stored amount after a new approved version",
+      "red": "Behaviour already there; with the stored-quote replay removed (ac2_replay): Pricing reconfirmation required",
+      "green": "ok 3 - AC2 a quote accepted earlier keeps its stored amount after a new approved version",
+      "code": "no change: platform_pricing_accept and platform_pricing_accepted"
+    },
+    {
+      "criterion": "r4 AC3",
+      "clause": "FR-026, FR-031",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: AC3 the backend role cannot publish by itself; approval still publishes",
+      "red": "Missing expected rejection.",
+      "green": "ok 4 - AC3 the backend role cannot publish by itself; approval still publishes",
+      "code": "supabase/migrations/20261223232100_platform_price_approved_only.sql (REVOKE on platform_pricing_publish)"
+    },
+    {
+      "criterion": "r4 AC4",
+      "clause": "FR-033",
+      "test": "docs/evidence/platform-price-list-repair.test.mjs :: AC4 with no approved version...; backend/src/platform-pricing/platform-pricing.service.spec.ts :: says unavailable with a stable code...",
+      "red": "Expected values to be strictly deep-equal: the seed price was returned where null was expected; Jest: Received promise resolved instead of rejected",
+      "green": "ok 1 - AC4 ...; Tests: 10 passed, 10 total",
+      "code": "backend/src/platform-pricing/platform-pricing.service.ts (SAAS.OFFER.UNAVAILABLE, reason no_approved_price_version or pricing_unavailable)"
+    },
+    {
+      "criterion": "r4 AC5",
+      "clause": "FR-032",
+      "test": "none: a statement for the owner",
+      "red": "",
+      "green": "",
+      "code": "see owner_statement_r4_ac5"
+    },
+    {
+      "criterion": "r3 AC2 (marked FIX)",
+      "clause": "FR-029, FR-034",
+      "test": "F3 and F6 tests",
+      "red": "Missing expected rejection: approved",
+      "green": "ok 10 - F3 ...",
+      "code": "supabase/migrations/20261223232200_platform_school_offer_repairs.sql (platform_school_offer_guard)"
+    },
+    {
+      "criterion": "r3 AC3 (marked FIX)",
+      "clause": "FR-034",
+      "test": "F1 test",
+      "red": "'10' !== '100'",
+      "green": "ok 5 - F1 ...",
+      "code": "supabase/migrations/20261223232200_platform_school_offer_repairs.sql (platform_school_offer_draft)"
+    },
+    {
+      "criterion": "r3 AC4 (marked FIX)",
+      "clause": "FR-031, FR-033",
+      "test": "F2, AC1 and AC3 tests",
+      "red": "{\"ok\":false,\"reason\":\"effective_not_later\"}",
+      "green": "ok 6 - F2 ...",
+      "code": "supabase/migrations/20261223232100_platform_price_approved_only.sql"
+    },
+    {
+      "criterion": "r3 AC8 (marked FIX)",
+      "clause": "FR-031..FR-034",
+      "test": "F6 and F7 tests",
+      "red": "see F6 and F7",
+      "green": "0 surviving mutants: 52 repair, 20 lifecycle, 39 persistence, 20 TypeScript",
+      "code": "still open: the proofs are not run by any gate (owner_must_add)"
+    }
+  ],
+  "needs_decision": [
+    {
+      "question": "F2, which approved price is in force. Built without asking because without some rule one mistyped year blocks a price for good; it changes a money rule, so please confirm it.",
+      "option_a": "Supersession (built): in force is the approved, effective version with the HIGHEST VERSION NUMBER, not the latest effective date. A later approval with an earlier date cancels a scheduled one; a draft written before that scheduled version was approved cannot.",
+      "option_b": "The verifier's repair: keep dates increasing among approved versions, cap how far ahead effective_at may be (the owner names the horizon), and add a two-operator withdraw for a version not yet in force."
+    },
+    {
+      "question": "Should school offer approval recount students? (drafted at 100, now 500, approves at 100)",
+      "option_a": "Keep the drafted count, which is what the drafter and approver saw (current behaviour).",
+      "option_b": "Recount at approval and refuse when the amount would differ."
+    },
+    {
+      "question": "May an approved offer still be activated after its price is superseded?",
+      "option_a": "Yes: an approved offer is a commitment until valid_to (current; FR-029 and FR-034 only require approval to refuse).",
+      "option_b": "No: activation refuses it, which needs a tenancy-lifecycle change."
+    },
+    {
+      "question": "Is there a maximum offer validity? valid_to 9999-12-31 is accepted.",
+      "option_a": "No bound (current).",
+      "option_b": "A bound the owner names; none was invented."
+    },
+    {
+      "question": "A billing period that starts after a scheduled price takes effect is priced today from the price in force today. A quote accepted then keeps that amount.",
+      "option_a": "Keep, as r4 AC1 orders (in force at the transaction time).",
+      "option_b": "Price a future period from the version scheduled for it; this changes r4 AC1."
+    },
+    {
+      "question": "Suspended or cancelled tenants still get draft offers.",
+      "option_a": "Allow (current).",
+      "option_b": "Refuse at draft and approval."
+    },
+    {
+      "question": "The database accepts KENYA priced in USD per month, and an offer stores a tax rate while its price excludes tax.",
+      "option_a": "Two operators are the only control (current).",
+      "option_b": "The owner states the rules and they are enforced."
+    }
+  ],
+  "design_choices": [
+    "F2: supersession, not a date horizon or a withdraw operation. A later approval with an earlier effective date replaces a scheduled version; in force is the approved, effective version with the highest version number. No horizon number had to be invented, no table was added and nothing stored is changed.",
+    "F2: a draft written before the scheduled version was approved cannot cancel it, so a stale draft cannot undo a decision it never saw. One effective instant per kind.",
+    "F3: a trigger on commercial_offers, so every writer is covered, not only the known route.",
+    "The repair migrations are in the 20261223211 block. The r4 block 20261223032 is unused: a file there sorts before the approvals table it reads (the brief's ordering trap), and r4 AC1 and AC3 are the same change as repair finding F4.",
+    "The public price read refuses (SAAS.OFFER.UNAVAILABLE) when any of the three parts is missing and no longer returns a partial document.",
+    "The TypeScript publish method and its publisher port are removed: the backend role can no longer execute the function they called."
+  ],
+  "changed_assertions": [
+    "platform-pricing.service.spec.ts, 'uses the server clock...': publicPrices resolved and expected a quote-shaped object; now a whole PublicPrices document, because a partial one refuses.",
+    "platform-pricing.service.spec.ts: 'asserts independent publisher authority before any publication write' is replaced by 'has no publication path of its own...'; 'denies all scoped reads, acceptance and publication...' no longer asserts the publish refusal.",
+    "price-list.service.spec.ts: the two arrays of rejected calls are now thunks; same expectations.",
+    "platform-price-list-persistence.test.mjs: setup approves the seed versions before reading them.",
+    "same, 'new versions affect the next billing period': old: a version published for 2099 priced a 2099 period at 1200000; new: approved versions already in force do, and an approved 2099 version does not price anything yet.",
+    "same, 'products above ... safe integer': the large version is now approved and in force; same amount expected.",
+    "same, 'publication is audited atomically...': old: svc.publish by 'operator-1' under service_role; new: draft then approve under service_role, published_by is the approver.",
+    "same, 'a version effective no later than the previous one is refused' (2099 and 2100 both refused after 2100) is now 'a publication at an instant another version holds is refused; an earlier date is not' (2100 refused, 2099 accepted). This is the F2 behaviour change, written into FR-031.",
+    "same, 'only the backend role may execute...': platform_pricing_publish moved from callable to internal.",
+    "platform-price-list-mutations.mjs: monotonic mutant renamed with its test; exec_service added.",
+    "platform-price-list-lifecycle.test.mjs: two mutation anchors follow the replaced function text; offer_no_approved reads the tables directly because its old replacement read became approval-only and so equivalent (it survived once); one test and one mutant added. The new test sits last and asks again only on 'Connection terminated', a quirk of the in-process database socket after a raised error.",
+    "docs/evidence/platform-price-list-20261222.md: a repair-round table is appended for criteria rows PL-04, PL-07, PL-25, PL-28, PL-31; the round 2 rows are left as written."
+  ],
+  "owner_must_add": [
+    "F5.1 Header lines at the top of supabase/migrations/20261223231700_platform_pricing.sql: '--   <table>  PLATFORM_CATALOGUE  owner: platform-pricing' for platform_price_list_versions, platform_region_map_versions, platform_trial_term_versions, platform_pricing_publications; the same in 20261223231900_platform_price_list_lifecycle.sql for platform_price_drafts, platform_price_approvals. These edit existing migration files: do it only if they were never applied to a tracked database (not verified).",
+    "F5.2 In 20261223231700, replace the two EXECUTE format(...) statements in platform_pricing_publish with static statements per kind, as in 20261223232100. No pin can accept the current text: the INTO and USING clauses fail the dynamic SQL check even when the file is listed in VARIABLE_FORMAT_LEGACY (tried).",
+    "F5.3 scripts/migration-rls-control-plane-allowlist.json: one PLATFORM_CONTROL_PLANE entry with a reason for each of the six tables; scripts/check-migration-rls.mjs lines 69-70: ALLOWLIST_SIZE 123 -> 129 and ALLOWLIST_SHA256 recomputed (sha256 of JSON.stringify(entries)).",
+    "F5.4 node scripts/generate-operation-catalogue.mjs (backend/operation-catalogue.json).",
+    "F5.5 node scripts/check-restore-note-dependencies.mjs --write (scripts/migration-review-declarations.json). It also repairs the inherited note for 20261222091000.",
+    "F3 backend/src/tenancy-lifecycle/commercial-offer.service.ts:127, around updateMany: map the database refusal (SQLSTATE 42501, 'a price list offer is approved only through the price list approval') to DomainException OFFER_APPROVAL_CONFLICT. Latent today: saas.catalog.approve has no grant source.",
+    "F6 scripts/ci-local-gates.sh: run with a floor each: node --test --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs (27); TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 on platform-price-list-lifecycle.test.mjs (11) and platform-price-list-persistence.test.mjs (26).",
+    "F9 backend/src/tenancy-lifecycle/activation-offers.service.ts:64-65 and the activation path: do not offer or activate a price-list offer whose school is archived or inactive.",
+    "F10 backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts:22: add 'term' to the read enum (a separate read enum if hand-made offers must not use it, since the same list validates input at line 59), regenerate OpenAPI and clients; apps/portal/src/components/tenancy-lifecycle/TenantOffersPanel.tsx:42-46: add term: 'per term'."
+  ],
+  "commits": [
+    "61f97779c docs: FR-025..FR-034",
+    "655739878 fix: approved-only reads, supersession, offer re-checks, repair proof",
+    "45456044f fix: stable unavailable code, refusal mapping, publish path removed",
+    "be33eacee test: F7 refusals, superseded state",
+    "a5ee5f3c6 test: catalogue approval refused (lifecycle proof)",
+    "7c1cf9273 test: persistence proof under approval-only reads",
+    "248ed1fd5 test: re-point the equivalent mutant",
+    "(this commit) test/docs: drop a test cast, note changed criteria, correct the report"
+  ],
+  "checks": {
+    "repair proof": "27/27; 52 mutants, 0 survivors",
+    "lifecycle proof": "11/11; 20 mutants, 0 survivors",
+    "persistence proof": "26/26; 39 mutants, 0 survivors",
+    "jest src/platform-pricing with coverage": "5 suites, 78/78; statements 266/266, functions 45/45, lines 245/245, branches 79/95",
+    "tsc --noEmit (backend)": "exit 0",
+    "eslint on the changed backend files": "exit 0",
+    "check-spec-traceability": "PASS",
+    "check-tenancy-invariants": "114 current / 114 recorded identities",
+    "security-inventories --check": "current",
+    "check-migration-rls, check-migration-review, operation catalogue": "fail as on the base (F5)",
+    "check-restore-note-dependencies": "fails: 2 problems on the base, 3 here (F5)"
+  },
+  "sweep": "Enrolment status: the offer draft is the only count in the lane's SQL. Approval-less version reads: only the three round-1 read functions, now replaced; platform_price_version_rows is the operator list and marks state. platform_pricing_accepted reads stored quotes only. The new trigger refuses every move out of draft for a price list offer except the price list approval. No non-test code in backend/src moves a commercial offer out of draft other than the catalogue approval (commercial-offer.service.ts:127), and no edge function or other migration does, so no legitimate path is known to be blocked. A future 'retire a draft offer' action would need the guard changed.",
+  "not_done": [
+    "No Docker: no real PostgreSQL regression, no multi-connection concurrency proof, so the advisory locks have no failing test.",
+    "Nothing hosted was touched or checked.",
+    "The semgrep ratchet, the checker self-tests and the full gate run were not run.",
+    "The F5 worktree trial did not run check-migration-rls.test.mjs or the shrink-only ratchet against the changed allowlist.",
+    "The r4 brief's separate report file is not written: the box says its criteria go in this report.",
+    "The platform operator grant route was read, not run."
+  ]
+}

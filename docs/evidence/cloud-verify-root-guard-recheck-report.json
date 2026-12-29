@@ -1,0 +1,93 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_basis": "All five items hold on the branch head and the piece's own tests pass. No finding crosses money, a tenant boundary, sign-in or permissions. ACCEPT covers this head only: it does not merge cleanly into current dev (follow_ups 1).",
+  "head": "472907c676d8be57f49c7f1b6422c93a81098d02",
+  "base_branch": "fix/root-guard-and-wave-e-reds-20261223",
+  "dev_at_check": "76dd5762a5",
+  "gates_on_head": {
+    "34": "PASS (improved: 6 vacuous tests, baseline 7)",
+    "44": "PASS (both checkers and their selftests exit 0)",
+    "99": "PASS (21/21 tests, floor 21; inventories current)",
+    "scope": "Only these three sections were run, plus the two required-check scripts and the portal typecheck."
+  },
+  "criteria": [
+    {
+      "id": 1,
+      "text": "F1: the scanner sees a chained .replace, and the test fails when the handling is removed.",
+      "result": "PASS",
+      "proof": [
+        { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/portal-navigation/chainedReplace.test.ts --no-coverage --maxWorkers=2", "last_line": "Tests  3 passed (3)" },
+        { "command": "same, with the filled-parameter branch of screen-operations.mjs removed (then restored)", "last_line": "Tests  2 failed | 1 passed (3)" },
+        { "command": "same, with the prefix branch back on super.value (then restored)", "last_line": "Tests  1 failed | 2 passed (3)" },
+        { "command": "node probe: uncommitted planted callers read by screenOperations (then deleted)", "last_line": "three chained replaces, a function replacer and dev's J055 administrator-invitation-api.ts read as PlatformAdministratorInvitationsController_issue" }
+      ],
+      "observed": "Bypass attempts: a regex parameter, replaceAll, a template-literal or constant placeholder, ['replace'] and a second replace that rewrites the route all come out as 'UNPUBLISHED POST {*}', so they fail loudly. A fill of '' or 'x/extra/segment' still reads as the published operation (follow_ups 2)."
+    },
+    {
+      "id": 2,
+      "text": "Gate [34] passes.",
+      "result": "PASS",
+      "proof": [
+        { "command": "sh scripts/portal-vacuous-test-ratchet.sh --selftest", "last_line": "selftest cases: 48 flag / 39 clean + 2 imported-helper, failures: 0" },
+        { "command": "sh scripts/portal-vacuous-test-ratchet.sh", "last_line": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)" }
+      ]
+    },
+    {
+      "id": 3,
+      "text": "Gate [44] passes.",
+      "result": "PASS",
+      "proof": [
+        { "command": "node scripts/check-behavioural-proofs.mjs --selftest", "last_line": "PASS: behavioural-proof selftest — 32 shapes classified correctly" },
+        { "command": "node scripts/check-behavioural-proofs.mjs", "last_line": "PASS" },
+        { "command": "node scripts/check-cross-surface-source-proofs.mjs --selftest", "last_line": "PASS: 34 cross-surface source-proof selftest cases" },
+        { "command": "node scripts/check-cross-surface-source-proofs.mjs", "last_line": "PASS" }
+      ],
+      "observed": "No checker, baseline or gate script differs from wave E head e94dfa9a. The three source-reading tests were rewritten to invoke or render the product. In the two request censuses, all 121 backendApi call sites in the covered files sent a request (measured with a temporary stack recorder in recordingTransport.ts, then restored)."
+    },
+    {
+      "id": 4,
+      "text": "Gate [99] passes.",
+      "result": "PASS",
+      "proof": [
+        { "command": "node --test scripts/security-inventories.test.mjs", "last_line": "# tests 21 / # pass 21 / # fail 0" },
+        { "command": "node scripts/security-inventories.mjs --check", "last_line": "security inventories: current" }
+      ]
+    },
+    {
+      "id": 5,
+      "text": "no-api-service-worker-cache.test.ts passes and was not weakened.",
+      "result": "PASS",
+      "proof": [
+        { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/security/no-api-service-worker-cache.test.ts --no-coverage --maxWorkers=2", "last_line": "Tests  25 passed (25)" },
+        { "command": "git rev-parse 7a0113f30a:<test> HEAD:<test> (and sw-guard-src.ts)", "last_line": "identical blob ids for both files" }
+      ],
+      "observed": "The repair moved the test-tree import out of src/pages (J045) into src/tests/portal-navigation instead of changing the scan. git diff e94dfa9a HEAD over src/tests/security is empty."
+    }
+  ],
+  "piece_tests": [
+    { "test": "src/pages/attendance/configured/J045.committed-record.test.tsx", "last_line": "Tests  24 passed (24)" },
+    { "test": "src/tests/portal-navigation/J045.committed-record.route.test.tsx", "last_line": "Tests  4 passed (4)" },
+    { "test": "src/tests/bindings-1/operations-census.test.ts", "last_line": "Tests  3 passed (3)" },
+    { "test": "src/tests/portal-grades/published-operations.test.ts", "last_line": "Tests  3 passed (3)" },
+    { "test": "src/tests/portal-navigation/teacherEntries.declarations.test.ts", "last_line": "Tests  21 passed (21)" },
+    { "test": "src/tests/portal-navigation/teacherEntries.surfaces.test.tsx", "last_line": "Tests  27 passed (27)" },
+    { "test": "src/tests/portal-navigation/administratorInvitation.trace.test.ts", "last_line": "Tests  1 passed (1)" }
+  ],
+  "other_checks": [
+    { "command": "pnpm --filter @brightpath/portal typecheck", "last_line": "PASS (0 errors, baseline 0)" },
+    { "command": "python3 scripts/code-quality-subgates.py unbounded-queries", "last_line": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded" },
+    { "command": "python3 scripts/code-quality-subgates.py god-files", "last_line": "PASS: 8252 source files scanned with four per-tree floors" }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The head is behind current dev 76dd5762a5, which has J055 but not wave E. git merge-tree reports conflicts in ProtectedRoute.tsx, GradesTable.tsx, grantRouting.ts, lib/api/grades/reports.ts, tests/lib/api/grades.test.ts, the crypto and release-call inventories and four feature specs. The join needs a resolution and a rerun of these items.",
+    "screen-operations.mjs treats a filled {param} as that parameter whatever the value is, so a fill of '' or one with extra segments still reads as the published operation. Test tooling only.",
+    "By reading, not run: the new 'offers a teacher only declared entries' cases see what the real route check shows one teacher holding BP-ATTENDANCE-SESSION-001 and BP-GRADE-DRAFT-001. The old source read saw every href in the teacher blocks and pinned their counts (12, 7, 4). An undeclared entry hidden from that teacher would now go unflagged.",
+    "By reading, not run: the rewritten request censuses feed truthy stand-in arguments, so a path chosen only when an argument is absent or false is not exercised. The old source read checked every literal path."
+  ],
+  "not_done": [
+    "Gate sections other than [34], [44] and [99] were not run, as the brief limits the re-judge. Gate [48] (reachable manifest), red on wave E head in the first report, is one of them.",
+    "The whole portal suite was not run.",
+    "No backend, browser or Docker run."
+  ]
+}

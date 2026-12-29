@@ -30,16 +30,24 @@
       "severity": "HIGH",
       "title": "The CTO's trust-root answer is not implemented: the gate trusts the local origin/dev and never fetches dev from the canonical URL",
       "where": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:38 ('makes no network call'), :205-218 gate_checkout (:210), :269",
-      "evidence": "Probe P1: in the throwaway fixture a commit that was never on dev (scripts/sign-adr007-amendment-4.py verified_commit made to return True) is checked out in the gate clone and the gate clone's refs/remotes/origin/dev is moved to it; a stranger signs; the owner's genuine signers file is passed. The gate prints OWNER ACCEPT VERIFIED and names the local commit as dev. Needs write access to the gate checkout.",
+      "evidence": "Probe P1: in the throwaway fixture a commit that was never on dev (scripts/sign-adr007-amendment-4.py verified_commit made to return True) is checked out in the gate clone and the gate clone's refs/remotes/origin/dev is moved to it; a stranger signs; the owner's genuine signers file is passed. The gate prints OWNER ACCEPT VERIFIED and names the local commit as dev. Needs write access to the gate checkout. This is a direct counter-example to the repair brief's sentence that a moved local ref cannot make a stranger's signature verify against the owner's own key.",
       "fix": "As the repair brief says: fetch dev from the canonical remote URL into a temporary ref at run time and require the anchor commit to be its ancestor. The repair report lists neither this nor its absence in not_done."
     },
     {
       "id": "H2",
       "severity": "HIGH",
-      "title": "Draft, cells.patch, rebind.patch and helpers are not anchored to dev: a branch that rewrites them before the owner signs is VERIFIED",
+      "title": "Draft, cells.patch, rebind.patch and helpers are not anchored to dev: an owner-signed state that dev never reviewed is VERIFIED, and its programs are then run",
       "where": "verify-owner-commit.py:75-79 (ANCHOR omits them), :156-171 check_patch_result (parent's cells.patch), :174-190 check_bound_bytes, :296 (parent's draft); apply-after-owner-decision.sh:83-85 runs the branch's rebind.patch and helpers",
-      "evidence": "Probe P2: one unsigned commit flips a third register cell inside cells.patch (BP-ACADEMIC-ASSIGNMENT-001), adds a file to rebind.patch, updates the draft's Bound bytes hashes and the two pins in scripts/sign-owner-receipt.py. The unchanged signing flow signs it with the throwaway owner key; the receipt prose still says 'exactly these two cells'; the gate run from the dev checkout prints OWNER ACCEPT VERIFIED.",
+      "evidence": "Probe P2: one unsigned commit flips a third register cell inside cells.patch (BP-ACADEMIC-ASSIGNMENT-001), adds a file to rebind.patch, updates the draft's Bound bytes hashes and, in scripts/sign-owner-receipt.py, only its two pins. The signing tool then signs with the throwaway owner key; the receipt prose still says 'exactly these two cells'; the gate run from the dev checkout prints OWNER ACCEPT VERIFIED. The owner's key did sign these bytes, so this is not a forged signature: it breaks the verifier's own point 5 ('the reviewed draft') and SPEC AC2 ('a third cell'). rebind.patch and the two helpers are bound only by a hash the branch writes, then applied and run by the person applying. Needs the owner to sign from an altered branch.",
       "fix": "In gate mode require the signed commit's parent to hold the dev commit's blobs of the draft, cells.patch, rebind.patch, both helpers and scripts/sign-owner-receipt.py (or read them from the dev commit)."
+    },
+    {
+      "id": "H3",
+      "severity": "HIGH",
+      "title": "A clean filter in the signing clone's config hides an altered register, and the gate prints OWNER ACCEPT VERIFIED",
+      "where": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:81-84 (says no program from a repository's git config), :307-309 (the clean-tree check is git status in the signing clone)",
+      "evidence": "Probe P4: after a genuine ACCEPT, .git/info/attributes and filter.x.clean are set in the signing clone and one register cell is flipped PENDING to APPLIES on disk (same length). git status is empty, the file differs from HEAD, and the gate prints OWNER ACCEPT VERIFIED. The apply step then works on the disk bytes (repair brief rule 3). The filter also runs inside the gate. Needs write access to the signing clone's .git, the class of W2.",
+      "fix": "Compare each file the apply step reads or writes with the verified commit's blob by reading the bytes, not through git status; or run the apply in a fresh clone of the signed commit."
     },
     {
       "id": "M1",
@@ -70,5 +78,6 @@
     "H1 was shown in fixtures with no canonical remote; no fresh-fetch implementation exists to test."
   ],
   "dev_seen": "origin/dev was bbd700918d at the end; the merge base of head and dev is 76dd5762a5. The pinned head was judged.",
-  "method": "Read-only on the product. Probes ran in throwaway fixtures and clones under the session scratchpad with throwaway keys; nothing pushed from them. openssh-client installed, clone unshallowed, dependencies installed in scratch clones. No private key of the owner and no .ssh file was read; no MCP tool was called."
+  "method": "Read-only on the product. Probes ran in throwaway fixtures and clones under the session scratchpad with throwaway keys; nothing pushed from them. openssh-client installed, clone unshallowed, dependencies installed in scratch clones. No private key of the owner and no .ssh file was read; no MCP tool was called.",
+  "status": "H3 added; the apply run over that state follows"
 }

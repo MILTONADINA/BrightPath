@@ -363,8 +363,9 @@ Accessibility and inclusion: WCAG 2.2 AA; amounts always with currency; shared-d
 | B1229-AC2 | Payment reversal | The fee to unwind is chosen from the chosen settlement's allocations (`GET /finance/settlements/:id/allocations`). It is optional, is cleared when the payment changes, and has no free-text id. |
 | B1229-AC3 | Issue obligations | With no version in the address, the screen lists the published fee versions (`GET /finance/fee-policy-drafts?status=published`) and issuing starts from a chosen row; a version without a currency cannot be chosen. |
 | B1229-AC4 | Both | Each of those three reads admits a caller who holds only a `finance_preparer` role grant (no `user_roles` row) through the real guard chain, scoped to the grant's school, and refuses a caller with no grant. |
+| B1229-AC5 | Issue obligations | Two different published fee versions never read the same: each row of the list, its button's accessible name and the confirm view carry that version's published time (UTC, to the second) and its version reference (the last 8 characters of its id), and the row and confirm view list its fee lines with their amounts. Nothing is summed. |
 
-PROVISIONAL (b1229): the fee item, fee draft and record-settlement screens keep their typed ids, because a read each of them needs does not admit a grant-only finance holder: academic years, grade levels and terms (fee item, fee draft); fee structures (fee draft); a learner's payers and the custody-holding staff (record settlement).
+PROVISIONAL (b1229): the fee item, fee draft and record-settlement screens keep their typed ids, because a read each of them needs does not admit a grant-only finance holder: academic years, grade levels and terms (fee item, fee draft); fee structures (fee draft); a learner's payers and the custody-holding staff (record settlement). PROVISIONAL (b1229-AC5): a version's academic year and grade are not shown by name, because those reads do not admit a grant-only finance holder; the time and reference tell versions apart but do not say which year or grade each is for.
 
 ---
 

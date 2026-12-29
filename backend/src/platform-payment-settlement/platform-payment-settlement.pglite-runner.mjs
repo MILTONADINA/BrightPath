@@ -15,9 +15,8 @@ const {
   PlatformPaymentSettlementBinding,
 } = require('./platform-payment-settlement.binding.ts');
 
-// The finance card settlement reads the key mode from the environment.
-const KEY = ['sk', 'test', 'fixture'].join('_');
-process.env.STRIPE_SECRET_KEY = KEY;
+// A platform settlement must not depend on the school-side Stripe key (S-9).
+delete process.env.STRIPE_SECRET_KEY;
 
 const h = await harness();
 const { section, seed, row } = h;
@@ -45,7 +44,21 @@ const {
   lockPaidAttempt,
   takeProviderReference,
 } = require('./platform-payment-settlement.queries.ts');
+const {
+  reconcileStripeSubscriptionInTransaction,
+} = require('../finance/stripe-settlement.queries.ts');
 
+/** A settlement then fails after the reference and payment were changed. */
+const refuseInvoiceWrites = async () => {
+  await h.db.exec(`
+    CREATE FUNCTION public.test_refuse_invoice() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test refusal'; END $$;
+    CREATE TRIGGER test_refuse_invoice BEFORE UPDATE
+      ON public.subscription_invoices
+      FOR EACH ROW EXECUTE FUNCTION public.test_refuse_invoice();
+  `);
+  return () => h.db.exec(`DROP FUNCTION public.test_refuse_invoice() CASCADE`);
+};
 const invoiceOf = async (scope) =>
   (
     await h.db.query(
@@ -255,7 +268,7 @@ try {
     'S-4 a settlement that fails part way changes nothing and is retried',
     async () => {
       const { scope, service, intent } = await card();
-      delete process.env.STRIPE_SECRET_KEY;
+      const restore = await refuseInvoiceWrites();
       try {
         const failed = await service.reconcile(scope, 'stripe');
         assert.deepEqual(
@@ -265,7 +278,7 @@ try {
         // The reference had been changed inside the rolled-back transaction.
         await stillOwed(scope, 'rolled back');
       } finally {
-        process.env.STRIPE_SECRET_KEY = KEY;
+        await restore();
       }
       // A live-mode school key is not the platform's sandbox custody either.
       const live = await card();
@@ -282,6 +295,34 @@ try {
         'settled',
       );
       await paidOnce(scope, intent.id);
+    },
+  );
+  await section(
+    'S-9 a card payment settles whatever the school-side Stripe key says',
+    async () => {
+      for (const key of [undefined, ['sk', 'live', 'fixture'].join('_')]) {
+        if (key) process.env.STRIPE_SECRET_KEY = key;
+        try {
+          const { scope, service, intent } = await card();
+          const paid = await service.reconcile(scope, 'stripe');
+          assert.equal(paid.settlement, 'settled', key ?? 'no key');
+          await paidOnce(scope, intent.id);
+          // A school-finance caller supplies no mode and is still checked.
+          await assert.rejects(
+            h.prisma.$transaction((tx) =>
+              reconcileStripeSubscriptionInTransaction(tx, {
+                tenant_id: scope.tenantId,
+                payment_reference: intent.id,
+                provider_source: 'platform',
+                provider_livemode: false,
+              }),
+            ),
+            /provenance/,
+          );
+        } finally {
+          delete process.env.STRIPE_SECRET_KEY;
+        }
+      }
     },
   );
   await section('AC4 a held or given-up attempt is never settled', async () => {
@@ -565,13 +606,13 @@ try {
       assert.deepEqual(log, ['commit']);
       // A rolled-back settlement drops nothing and commits nothing.
       const failing = await card();
-      delete process.env.STRIPE_SECRET_KEY;
+      const restore = await refuseInvoiceWrites();
       try {
         log = [];
         await failing.service.reconcile(failing.scope, 'stripe');
         assert.deepEqual(log, []);
       } finally {
-        process.env.STRIPE_SECRET_KEY = KEY;
+        await restore();
       }
       // A cache that is down does not undo or hide a settlement.
       cacheDown = true;

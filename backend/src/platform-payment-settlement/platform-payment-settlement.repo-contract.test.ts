@@ -18,6 +18,7 @@ const SECTIONS = [
   'AC3 M-Pesa both at once: settled once',
   'AC3 a crash between journal and settlement is settled by a later read',
   'S-4 a settlement that fails part way changes nothing and is retried',
+  'S-9 a card payment settles whatever the school-side Stripe key says',
   'AC4 a held or given-up attempt is never settled',
   'AC4 a paid attempt is refused every release',
   'AC4 a contradicted success is never settled',

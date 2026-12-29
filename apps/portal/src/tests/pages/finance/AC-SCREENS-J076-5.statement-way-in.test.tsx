@@ -134,4 +134,17 @@ describe('AC-SCREENS-J076-5 way in from the statement', () => {
     expect(screen.queryByRole('link', { name: /invoice INV-7/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /payment .*KES/i })).not.toBeInTheDocument();
   }, 90_000);
+
+  it('offers no link to a screen a release build does not serve', async () => {
+    serve(['BP-STATEMENT-VIEW-001']);
+    vi.stubEnv('MODE', 'production');
+    try {
+      await openStatement();
+
+      expect(screen.queryByRole('link', { name: /invoice INV-7/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /payment .*KES/i })).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }, 90_000);
 });

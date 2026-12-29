@@ -121,7 +121,7 @@ These five rules refine `BP-SAAS-RENEW-001` for school billing periods. They are
 
 The orders quoted here were given by the supervising session on 2026-12-22 and are treated as the owner's. Each row is `PROVISIONAL: awaiting the owner`: where the quoted words do not settle a rule, the row states the default taken, which admits nobody and can be changed later. None of these rows enables billing.
 
-- **BOR-1** (P8 67; "BILLING: count active students from the enrolment store."). `PROVISIONAL: awaiting the owner`. The billed count MUST be read from the enrolment store: the distinct learners of that tenant and school who at the cutoff hold an enrolment dated on or before it and not completed by it. **Default for "active":** the learner record is not deleted and its status is `active`; the enrolment is not deleted and its status is `enrolled`; dates are compared with the cutoff's UTC calendar date. Status is read as it is now, because the store keeps no status history. A failed read is an error, never a count of zero.
+- **BOR-1** (P8 67; "BILLING: count active students from the enrolment store."). `PROVISIONAL: awaiting the owner`. The billed count MUST be read from the enrolment store: the distinct learners of that tenant and school who at the cutoff hold an enrolment dated on or before it and not completed by it. **Default for "active":** the learner record is not deleted and its status is `active`; the enrolment is not deleted and its status is `enrolled`; dates are compared with the cutoff's UTC calendar date. Status is read as it is now, because the store keeps no status history. A failed read is an error, never a count of zero. **Open:** no reader implements this yet, so no period can be counted.
 - **BOR-2** (P8 67; "Added students are charged from the next period."). `PROVISIONAL: awaiting the owner`. A period's count is taken for its start and frozen with it: a learner added later MUST NOT change that period's amount and is counted by the next period. **Default:** a learner who leaves during a period is not refunded.
 - **BOR-3** (P8 68; "Failed payment: reminders, 14 days of full access, then read-only with export."). `PROVISIONAL: awaiting the owner`. A paid school that misses a renewal keeps full access for 14 days, then is read-only and may still export. **Defaults:** the 14 days run from the start of the unpaid period; a reminder is recorded in-app when the period falls due and no email is sent.
 - **BOR-4** (P8 68; "Never delete data for non-payment."). `PROVISIONAL: awaiting the owner`. No billing path MAY delete or archive school data because a payment is missing or failed.
@@ -135,7 +135,7 @@ The orders quoted here were given by the supervising session on 2026-12-22 and a
 - **PLC-1** (`INV-AUTHZ-044`). Only a live platform-operator grant in the grant store admits a write or an operator list. A role label alone MUST NOT.
 - **PLC-2** (J111 feature, J112 parameter, J113 add-on, J114 pricing rule). An entry is created **inactive**, so creating it offers no price to anyone. The caller names the entry's `id`: a repeat with the same content answers the stored entry, and the same `id` or key with other content is refused. Activate and deactivate are the only changes: an entry's key and price are never edited and no entry is deleted. At most one pricing rule of a `rule_type` is active.
 - **PLC-3**. A price is an exact decimal string with at most two places, never a floating-point number. Parameter tiers MUST NOT overlap.
-- **PLC-4** (J108). A plan instance is created only as `draft`, for an existing tenant and an active plan definition, with the same `id` replay rule. It confers no entitlement, has no billing date and MUST NOT be invoiced. The only change is `draft` to `cancelled`, and a cancelled instance MUST NOT be invoiced. No route activates an instance.
+- **PLC-4** (J108). A plan instance is created only as `draft`, for an existing tenant and an active plan definition, with the same `id` replay rule. It confers no entitlement, has no billing date and MUST NOT be invoiced. The only change is `draft` to `cancelled`, and a cancelled instance MUST NOT be invoiced. No route activates an instance. **Open:** the backend invoice generator refuses them; the `generate-subscription-invoice` edge function does not yet.
 - **PLC-5**. Operator lists are keyset-paginated by `id`: 25 by default, at most 100.
 
 Acceptance criteria:
@@ -148,7 +148,6 @@ Acceptance criteria:
 | PLC-AC4 | a numeric price, three decimal places and overlapping tiers are refused | PLC-3 | same |
 | PLC-AC5 | a draft instance is stored, replayed, listed and cancelled; it is refused for an unknown tenant or inactive definition | PLC-4, PLC-5 | `backend/src/plan-catalogue/plan-instances.route.spec.ts` |
 | PLC-AC6 | neither a draft nor a cancelled instance can be invoiced | PLC-4 | same |
-| BOR-AC1 | the count holds only the school's own active, enrolled learners at the cutoff | BOR-1 | `backend/src/platform-billing/billing-enrolment-count.repo-contract.test.ts` |
 
 ### Billing periods: operator read
 

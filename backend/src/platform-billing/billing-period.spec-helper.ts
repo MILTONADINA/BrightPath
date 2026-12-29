@@ -110,8 +110,8 @@ export function fixture() {
       else if (text.includes('SELECT starts_at, ends_at'))
         rows = terms.filter(
           (t) =>
-            t.starts_at <= new Date(String(values[1])) &&
-            t.ends_at > new Date(String(values[1])),
+            t.starts_at <= new Date(String(values[2])) &&
+            t.ends_at > new Date(String(values[2])),
         );
       else if (text.includes('AS effect_id'))
         rows = [

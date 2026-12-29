@@ -145,7 +145,7 @@
   "repair_2026_12_29": {
     "verdict": "PARTIAL",
     "merged_dev": "484bfc1aa3",
-    "note": "The sections above are corrected in place where they had gone stale. 'base' and 'checks' above describe the first build.",
+    "note": "Statements named by the findings, and the holder and reader statements, are corrected in place. Other file and line citations above were not rechecked after the merge. 'base' and 'checks' above describe the first build.",
     "findings": [
       {
         "finding": "1 (medium): J081, J082, J172 not built",
@@ -173,6 +173,12 @@
     "checks": {
       "unbounded-queries": "exit 0: PASS: 8506 backend files, 1749 findMany calls, zero unbounded",
       "god-files": "exit 0: PASS: 8326 source files scanned with four per-tree floors"
-    }
+    },
+    "brief": "docs/evidence/cloud-tasks/lead-b1229-repair-screens-people-0cee6b.md",
+    "commits": [
+      "5bf0441b00 merge of dev 484bfc1aa3",
+      "the spec-note and report commits that follow it on this branch"
+    ],
+    "not_run": "Gate sections [36], [43] and [44] (owner order: no gate sections; nothing is reported as built)."
   }
 }

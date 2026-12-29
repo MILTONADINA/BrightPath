@@ -12,11 +12,22 @@
   {
    "model": "academic_programs",
    "earlier": "unchecked",
-   "result": "no_writer",
+   "result": "writer_exists",
    "note": null,
-   "writers": [],
+   "writers": [
+    {
+     "at": "backend/src/institution-rules/academic-programme-publish.helper.ts:100",
+     "quote": "await tx.academic_programs.create({",
+     "why": "create"
+    }
+   ],
    "doubts": [],
    "beside": [
+    {
+     "at": "backend/src/institution-rules/academic-programme-db.repo-contract.test.ts:60",
+     "quote": "`INSERT INTO public.academic_programs",
+     "why": "test code"
+    },
     {
      "at": "backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts:174",
      "quote": "await prisma.academic_programs.create({",
@@ -507,11 +518,22 @@
   {
    "model": "participation_indicator_definitions",
    "earlier": "has_writer",
-   "result": "no_writer",
+   "result": "writer_exists",
    "note": null,
-   "writers": [],
+   "writers": [
+    {
+     "at": "backend/src/analytics/participation-definition-prisma.store.ts:165",
+     "quote": "await tx.participation_indicator_definitions.create({",
+     "why": "create"
+    }
+   ],
    "doubts": [],
    "beside": [
+    {
+     "at": "backend/src/analytics/participation-definition-db.repo-contract.test.ts:31",
+     "quote": "return `INSERT INTO public.participation_indicator_definitions",
+     "why": "test code"
+    },
     {
      "at": "supabase/migrations/tests/lms_analytics_recognition_projections.test.mjs:125",
      "quote": "`INSERT INTO public.participation_indicator_definitions",
@@ -645,9 +667,15 @@
   {
    "model": "institution_schema_variants",
    "earlier": "has_writer",
-   "result": "no_writer",
+   "result": "writer_exists",
    "note": null,
-   "writers": [],
+   "writers": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-variant-lifecycle.helper.ts:185",
+     "quote": "const variant = await tx.institution_schema_variants.create({",
+     "why": "create"
+    }
+   ],
    "doubts": [],
    "beside": [
     {
@@ -665,20 +693,37 @@
   {
    "model": "jurisdiction_profiles",
    "earlier": "unchecked",
-   "result": "no_writer",
+   "result": "writer_exists",
    "note": null,
-   "writers": [],
+   "writers": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts:158",
+     "quote": "const profile = await tx.jurisdiction_profiles.create({",
+     "why": "create"
+    }
+   ],
    "doubts": [],
    "beside": []
   },
   {
    "model": "privacy_legal_holds",
    "earlier": "unchecked",
-   "result": "no_writer",
+   "result": "writer_exists",
    "note": null,
-   "writers": [],
+   "writers": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-legal-hold.helper.ts:205",
+     "quote": "const hold = await tx.privacy_legal_holds.create({",
+     "why": "create"
+    }
+   ],
    "doubts": [],
    "beside": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-legal-hold.helper.ts:124",
+     "quote": "const released = await tx.privacy_legal_holds.updateMany({",
+     "why": "update only"
+    },
     {
      "at": "backend/src/platform/tenant-lifecycle/legal-holds/deletion-holds.repo-contract.test.ts:66",
      "quote": "const row = await db.prisma.privacy_legal_holds.create({",
@@ -2031,7 +2076,7 @@
   "J042": "still_open",
   "J043": "still_open",
   "J083": "check_by_hand",
-  "J084": "still_open",
+  "J084": "do_not_build",
   "J085": "still_open",
   "J086": "still_open",
   "J087": "still_open",
@@ -2064,7 +2109,7 @@
   "J114": "still_open",
   "J115": "still_open",
   "J116": "still_open",
-  "J117": "still_open",
+  "J117": "do_not_build",
   "J118": "still_open",
   "J119": "still_open",
   "J120": "still_open",
@@ -2073,9 +2118,9 @@
   "J123": "still_open",
   "J124": "still_open",
   "J125": "still_open",
-  "J126": "still_open",
-  "J127": "still_open",
-  "J128": "still_open",
+  "J126": "do_not_build",
+  "J127": "do_not_build",
+  "J128": "do_not_build",
   "J129": "still_open",
   "J130": "still_open",
   "J131": "still_open",

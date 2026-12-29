@@ -159,7 +159,7 @@ import { EncryptionService } from '../common/encryption.service';
     AlumniRecordsService,
     AlumniEventsService,
     AlumniCollectionPagesService,
-    // Feature 45: fail-closed defaults (no admitted operation, no grants).
+    // Feature 45: no admitted operation; grants come from the stored source.
     AlumniDirectoryService,
     AlumniWithdrawalBoundaryService,
     AlumniDmScopeService,

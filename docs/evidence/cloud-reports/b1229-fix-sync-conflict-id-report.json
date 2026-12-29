@@ -73,5 +73,77 @@
     "The verdict's LOW findings (null-school round, later-than base on delete, unregistered SYNC.BASE_VERSION.REQUIRED) were not in scope.",
     "Join steps from the builder, still open: Dart SDK regeneration, Flutter sending the delete base and recording conflict_id, conflict_id on batch item results."
   ],
-  "process_deviations": "Some commands chained or looped several steps. The regression run put 51 suites in one command. backend/openapi.json's one description was edited by hand for the renumber (the freshness gate passes). The operation catalogue was regenerated to see its diff, then put back by editing the two lines."
+  "process_deviations": "Some commands chained or looped several steps. The regression run put 51 suites in one command. backend/openapi.json's one description was edited by hand for the renumber (the freshness gate passes). The operation catalogue was regenerated to see its diff, then put back by editing the two lines.",
+  "repair_round_2": {
+    "verdict": "PARTIAL",
+    "reason": "F1 (HIGH) and F2 (MEDIUM) repaired, red then green. F3 (MEDIUM) not closed: it needs a permission change (QUESTION).",
+    "verdict_repaired": "docs/evidence/cloud-verify-b1229-sync-conflict-id-48c075-report.json",
+    "stacked_on": "origin/feature/cloud-sync-base-version-fix1-20261222 df32cc30d0 (plain merge)",
+    "dev_merged": "9139bb620b",
+    "dev_has_the_high_today": "yes, by reading origin/dev 9139bb620b, not executed. POST /sync/intents (backend/src/sync/sync-operation.controller.ts:80) and POST|PATCH /sync/record/:table (sync-record.controller.ts:61,80, behind the release gate) reach sync-upsert.runners.ts:500,525,543, which answer before assertUpdatable at :501,526,560; the tombstone narrowing has no school check (sync-upsert.helpers.ts:257). GET /sync/conflicts/:conflictId (sync-conflict-read.controller.ts:64) serves the retained version.",
+    "spec_map": [
+      {
+        "criterion": "F1: a deleted grade of another school gets nothing",
+        "clause": "feature 57 FR-032",
+        "test": "sync-record-grade-authz.FR-032.http.spec.ts: a deleted grade of another school is not answered (soft-deleted, withdrawn)",
+        "red": "Expected: 403 Received: 409",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "backend/src/sync/sync-grade-authority.helper.ts, assertUpdatable tombstone branch"
+      },
+      {
+        "criterion": "CTO ruling: no content of a row the normal read does not return",
+        "clause": "FR-032",
+        "test": "same file: in the administrator's own school; sync-conflict-content-read.FR-032.http.spec.ts: soft-deleted, withdrawn, withdrawn learner",
+        "red": "Tests: 3 failed, 6 passed, 9 total (content-read); own-school cases returned server_record",
+        "green": "Tests: 9 passed, 9 total",
+        "code": "backend/src/sync/sync-conflict-content.helper.ts, mayRead"
+      },
+      {
+        "criterion": "F2: a programme-section grade conflict is filed in its school",
+        "clause": "FR-032",
+        "test": "sync-record-grade-authz.FR-032.http.spec.ts: stores the programme's school, never none",
+        "red": "Expected: \"22222222-2222-4222-8222-222222222222\" Received: null",
+        "green": "Tests: 12 passed, 12 total",
+        "code": "backend/src/sync/sync-operation-school.helper.ts, readRecordSchool and readNewRecordSchool"
+      }
+    ],
+    "merge_resolution": "Base is fix1's: the stored version only (isStoredVersion), and applying a conflict uses the server version the conflict retained (this replaces this branch's earlier current-version read; the natural-key keep-mine tests still pass). This branch's order is kept: the stored grade is authorized before any answer.",
+    "spec_tests": [
+      "sync-record-grade-authz.FR-032.http: 12 passed",
+      "sync-conflict-content-read.FR-032.http: 9 passed",
+      "sync-record-conflict-id.FR-032: 23 passed",
+      "sync-no-base-version.FR-032: 37 passed",
+      "sync-upsert.service: 74 passed",
+      "sync-record.controller: 20 passed",
+      "sync-security-round-race: 2 passed",
+      "sync-security-round-capability.FR-007: 24 passed",
+      "sync-grade-draft-grant.FR-004: 47 passed (run before the last dev merge)"
+    ],
+    "changed_assertions": [],
+    "changed_fixtures": [
+      "sync-upsert.service.spec.ts: tombstone rows now carry organization_id of the teacher's role row; no assertion changed",
+      "sync-record-grade-route.spec-helper.ts: a second school, organization_id and students on the stored grade, roleRows returned",
+      "sync-conflict-content-read.FR-032.http.spec.ts: students on the grade row; serve() takes the stored row's state"
+    ],
+    "checks": {
+      "typecheck": "backend tsc --noEmit: exit 0",
+      "unbounded_queries": "PASS: 8443 backend files, 1743 findMany calls, zero unbounded",
+      "god_files": "PASS: 8311 source files scanned with four per-tree floors",
+      "36": "PASS: 673 Flutter test files, 0 orphans (both checker runs)",
+      "43": "PASS",
+      "44": "PASS (both scripts)",
+      "openapi": "PASS: exactly matches"
+    },
+    "owner_questions": [
+      "QUESTION: F3. The sync routes still refuse a holder of access_grants rows alone. dev now has a grant door (FR-072c, @AdmitsSchoolGrant), but declaring a capability on a sync route admits new people and the checks behind it read role rows. PROVISIONAL default: admit nobody new; no grant-only admitting case exists.",
+      "QUESTION: for a deleted grade, a caller the write authorization admits still gets the record id, server version time, conflict id and, where offered, the revival token, never the content. A literal 'nothing at all' would also remove these and end revival over sync. PROVISIONAL default: keep them.",
+      "QUESTION: BM-223 now withholds a withdrawn grade's content over HTTP; FR-021 / CTO 09:44 said the withdrawn row is the server version the resolver sees. PROVISIONAL default: withhold (the stored conflict keeps it)."
+    ],
+    "not_done": [
+      "F3 (above).",
+      "A programme with no school still files the conflict with no school.",
+      "Attendance conflicts were not assessed for deleted or withdrawn rows.",
+      "Flutter tests; no Docker or PostgreSQL run."
+    ]
+  }
 }

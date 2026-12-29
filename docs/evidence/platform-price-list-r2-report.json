@@ -8,8 +8,8 @@
   "keys": {
     "P": "docs/evidence/platform-price-list-persistence.test.mjs",
     "J": "backend/src/platform-pricing/platform-pricing.service.spec.ts",
-    "SQL": "supabase/migrations/20261222135000_platform_pricing.sql",
-    "SEED": "supabase/migrations/20261222135001_platform_pricing_seed.sql",
+    "SQL": "supabase/migrations/20261223231700_platform_pricing.sql",
+    "SEED": "supabase/migrations/20261223231800_platform_pricing_seed.sql",
     "SVC": "backend/src/platform-pricing/platform-pricing.service.ts",
     "ADP": "backend/src/platform-pricing/postgres-pricing.adapter.ts",
     "F36": "features/feature-36-tenancy-lifecycle.md (BP-SAAS-CATALOG-001)"
@@ -75,12 +75,12 @@
   "ports": ["PricingSqlPort (PostgresPricingAdapter)", "PricingAuthorityPort.school and assertPublisher (no binding)"],
   "catalogue_entries_needed": ["public prices read", "school quote and accepted-quote read", "quote acceptance", "operator publish-new-version"],
   "module_registration_needed": ["PlatformPricingService factory with the existing pool and a real authority adapter in backend/src/app.module.ts"],
-  "migrations": ["20261222135000_platform_pricing.sql (unchanged)", "20261222135001_platform_pricing_seed.sql (unchanged)"],
+  "migrations": ["20261223231700_platform_pricing.sql (unchanged)", "20261223231800_platform_pricing_seed.sql (unchanged)"],
   "runs": {
     "sql_mutants_and_proof": "node docs/evidence/platform-price-list-mutations.mjs -> 38 KILLED; # tests 26, # pass 26, # fail 0; SURVIVORS: 0; UNMUTATED EXIT: 0 (on the files in this commit)",
     "jest": "npx jest src/platform-pricing/platform-pricing.service.spec.ts -> Tests:       6 passed, 6 total; 12 source mutants, each 1 failed",
     "census": "npx jest src/common/separation-of-duty.census.spec.ts -> Tests:       6 passed, 6 total (the one test naming feature 36)",
-    "migration_review": "node scripts/check-migration-review.mjs -> FAIL with the same four SCOPE_INVALID lines round 1 recorded (last: 20261222135000_platform_pricing.sql: platform_pricing_publications: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS)"
+    "migration_review": "node scripts/check-migration-review.mjs -> FAIL with the same four SCOPE_INVALID lines round 1 recorded (last: 20261223231700_platform_pricing.sql: platform_pricing_publications: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS)"
   },
   "defects_found": [],
   "test_gaps_closed": [

@@ -6,7 +6,7 @@
   "head": "d56ccee3cbe25c836fe7b247ee824291ffc87ceb (the last code commit; only this report follows it)",
   "enabled_or_activated": "nothing. No pull request, no merge.",
   "migrations": [
-    "supabase/migrations/20261223215100_platform_school_offer_school_scope.sql (one function replaced; no table, column or row changes)"
+    "supabase/migrations/20261223232400_platform_school_offer_school_scope.sql (one function replaced; no table, column or row changes)"
   ],
   "spec_map": [
     {
@@ -15,7 +15,7 @@
       "test": "docs/evidence/platform-price-list-repair.test.mjs:542 'FR-034 a school is billed for its own learners, not an archived sibling school'",
       "red": "not ok 1 - FR-034 a school is billed for its own learners, not an archived sibling school: '150' !== '100'",
       "green": "ok 17 - FR-034 a school is billed for its own learners, not an archived sibling school",
-      "code": "supabase/migrations/20261223215100_platform_school_offer_school_scope.sql:25 and :49"
+      "code": "supabase/migrations/20261223232400_platform_school_offer_school_scope.sql:25 and :49"
     }
   ],
   "spec_tests": [
@@ -41,8 +41,8 @@
   ],
   "design_choices": [
     "The school predicate is students.organization_id = schools.organization_id, the school's unique leaf organisation (ADR-006). student_enrollments carries no school column, and grade_levels.organization_id is nullable.",
-    "The migration version is 20261223215100: after 20261223215000, one minute apart.",
-    "The function body is the one in 20261223211003 with only the school lookup and the count changed, so the text the two older mutation harnesses match is unchanged."
+    "The migration version is 20261223232400: after 20261223215000, one minute apart.",
+    "The function body is the one in 20261223232200 with only the school lookup and the count changed, so the text the two older mutation harnesses match is unchanged."
   ],
   "owner_questions": [
     "PROVISIONAL (marked in FR-034): a current learner held on any organisation other than the offered school's leaf (a group root or a legacy unpaired organisation) is counted for no school. Default taken: bill fewer learners, never another school's. Whether such rows exist in tracked data was not checked.",

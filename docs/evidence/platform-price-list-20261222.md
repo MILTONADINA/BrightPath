@@ -132,10 +132,10 @@ Last line: "ℹ duration_ms 245.585833"
 Migration review, repository root, after mem-guard:
 nice -n 10 node scripts/check-migration-review.mjs
 "FAIL: migration review (FR-007 / FR-015)"
-"  20261222135000_platform_pricing.sql: platform_price_list_versions: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
-"  20261222135000_platform_pricing.sql: platform_region_map_versions: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
-"  20261222135000_platform_pricing.sql: platform_trial_term_versions: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
-Last line: "  20261222135000_platform_pricing.sql: platform_pricing_publications: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
+"  20261223231700_platform_pricing.sql: platform_price_list_versions: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
+"  20261223231700_platform_pricing.sql: platform_region_map_versions: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
+"  20261223231700_platform_pricing.sql: platform_trial_term_versions: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
+Last line: "  20261223231700_platform_pricing.sql: platform_pricing_publications: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS"
 These are this change's outstanding owner-generated declaration needs, NOT inherited red and NOT a pass. Static RLS/ACL/history DDL and forward-recovery notes are already in-lane; no gate/baseline was weakened.
 
 ## Files
@@ -146,8 +146,8 @@ These are this change's outstanding owner-generated declaration needs, NOT inher
 - backend/src/platform-pricing/postgres-pricing.adapter.ts
 - backend/src/platform-pricing/platform-pricing.service.spec.ts
 - backend/prisma/schema.prisma (additive models only)
-- supabase/migrations/20261222135000_platform_pricing.sql
-- supabase/migrations/20261222135001_platform_pricing_seed.sql
+- supabase/migrations/20261223231700_platform_pricing.sql
+- supabase/migrations/20261223231800_platform_pricing_seed.sql
 - docs/evidence/platform-price-list-persistence.test.mjs
 - docs/evidence/platform-price-list-20261222.md
 
@@ -275,7 +275,7 @@ Not proven here: serialisation of two concurrent publications (the advisory lock
   "ports": ["PricingSqlPort (PostgresPricingAdapter implemented)", "PricingAuthorityPort.school and assertPublisher (integration binding required)", "trial-terms and immutable quote handoffs to trial/billing lanes"],
   "catalogue_entries_needed": ["public prices read", "school quote/accepted read", "quote acceptance", "operator version publication"],
   "module_registration_needed": ["PlatformPricingService factory with existing pool and real authority adapter; owner app.module.ts wiring"],
-  "migrations": ["20261222135000_platform_pricing.sql", "20261222135001_platform_pricing_seed.sql"],
+  "migrations": ["20261223231700_platform_pricing.sql", "20261223231800_platform_pricing_seed.sql"],
   "follow_ups": ["owner declaration regeneration and migration-review rerun", "host proof CI registration", "real PostgreSQL regression", "HTTP/surface and authority/enrolment/billing integration", "approved positive SMS cap if desired", "canonical batch verification and separate release admission"]
 }
 

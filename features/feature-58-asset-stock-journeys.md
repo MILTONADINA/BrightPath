@@ -156,6 +156,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 | **Separation of duties** | Requester != approver for acquisition above the configured threshold and for disposal; performer != inspector for maintenance. |
 | **Recipient** | Only the named receiving principal can acknowledge a handover. |
 | **Direct object references** | Foreign tenant/school ids answer `404`; stale base versions answer `409`. |
+| **Named persons** (PROVISIONAL, ledger BM-059, INV-TENANCY-100) | A recipient, new holder or performer named in a body MUST be a user of the tenant whose profile belongs to the operation's leaf; otherwise `404`, as for an unknown id, and nothing is written. Owner question: may a user of another leaf, or a tenant-wide staff member, be named? |
 | **Reports** | Report scope is the caller's leaf (or an explicit group-root report grant naming leaves); the cohort and completeness are returned with every report. |
 | **Denial logging** | Operation id, class and hashed reference only. |
 

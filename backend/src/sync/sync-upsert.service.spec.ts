@@ -193,6 +193,11 @@ describe('SyncUpsertService', () => {
       // not-enrolled test overrides student_enrollments to []/a subset.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+        // The grade create reads the section's school (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
       },
       student_enrollments: {
         findMany: jest.fn().mockImplementation(({ where }: any) =>
@@ -261,7 +266,12 @@ describe('SyncUpsertService', () => {
       // absent here so authz falls through to the class_subjects.findFirst
       // (default: assigned), so an assigned teacher passes.
       class_sections: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
+        // A real section has a school through its class (BM-079).
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cs',
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        }),
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
       },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },

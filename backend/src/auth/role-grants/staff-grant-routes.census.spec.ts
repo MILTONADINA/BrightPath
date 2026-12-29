@@ -13,11 +13,13 @@ import {
 import { schoolNotFound } from '../authorization-snapshot.helper';
 import { RolesGuard } from '../roles.guard';
 import {
-  declaredStaffGrantRoutes,
   membershipLookupProblems,
   STAFF_GRANT_ROUTES,
-  type DeclaredRoute,
 } from './staff-grant-routes.census';
+import {
+  declaredStaffGrantRoutes,
+  type DeclaredRoute,
+} from './staff-grant-routes.census.spec-helper';
 
 const guardsOf = (route: DeclaredRoute): unknown[] =>
   [route.controller, route.handler].flatMap(

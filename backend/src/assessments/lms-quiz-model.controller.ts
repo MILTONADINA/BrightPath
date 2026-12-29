@@ -44,8 +44,8 @@ import {
 } from '../auth/role-grants/staff-route-schools';
 import { quizCreateDenied, quizNotFound } from './lms-quiz-model.helper';
 import {
-  ApiBindQuizPolicy,
-  ApiCreateDraftQuiz,
+  ApiOkBindQuizPolicy,
+  ApiCreatedDraftQuiz,
 } from './lms-quiz-model.controller.swagger';
 
 /** Provisional authoring limit (spec: 60/min per principal, LB-34 recalibrates). */
@@ -72,7 +72,7 @@ export class LmsQuizModelController {
   @AdmitsStaffByGrant(quizAnchorSchool, quizCreateDenied)
   @Post()
   @Throttle(AUTHORING_LIMIT)
-  @ApiCreateDraftQuiz()
+  @ApiCreatedDraftQuiz()
   create(@Body() dto: LmsQuizCreateDto, @Req() req: RoleScopedRequest) {
     return this.authoring.create(req.user.sub, dto);
   }
@@ -98,7 +98,7 @@ export class LmsQuizModelController {
   @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Put(':id/policies')
   @Throttle(AUTHORING_LIMIT)
-  @ApiBindQuizPolicy()
+  @ApiOkBindQuizPolicy()
   bindPolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizPolicyBindDto,

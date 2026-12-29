@@ -1,8 +1,3 @@
-import {
-  compiledRoutesOf,
-  loadAppModule,
-  type CompiledRoute,
-} from '../../common/testing/app-module-routes.spec-helper';
 import type { HttpException } from '@nestjs/common';
 import {
   quizCreateDenied,
@@ -10,10 +5,7 @@ import {
 } from '../../assessments/lms-quiz-model.helper';
 import { schoolNotFound } from '../authorization-snapshot.helper';
 import { assignmentCapabilityDenied } from '../../lms/lms-assignment-model-capability.guard';
-import {
-  STAFF_GRANT_ROUTE,
-  type StaffGrantDeclaration,
-} from './staff-grant-route';
+import type { StaffGrantDeclaration } from './staff-grant-route';
 import type { PathSchool } from './staff-route-schools';
 
 /** What decides the act once the role gate admits on the staff grant. */
@@ -105,26 +97,13 @@ export const STAFF_GRANT_ROUTES: Readonly<
   },
 };
 
-export interface DeclaredRoute extends CompiledRoute, StaffGrantDeclaration {}
-
-/** Every compiled route whose handler declares the admission. */
-export function declaredStaffGrantRoutes(): DeclaredRoute[] {
-  return compiledRoutesOf(loadAppModule({ fullSurface: true })).flatMap(
-    (route) => {
-      const declared = Reflect.getMetadata(STAFF_GRANT_ROUTE, route.handler) as
-        StaffGrantDeclaration | undefined;
-      return declared ? [{ ...route, ...declared }] : [];
-    },
-  );
-}
-
 /**
  * A membership route proves membership of the school in its own path, so its
  * lookup must be `pathSchool` of a parameter the path carries. Answers the
  * bindings that break that.
  */
 export function membershipLookupProblems(
-  routes: readonly Pick<DeclaredRoute, 'binding' | 'school'>[],
+  routes: readonly (Pick<StaffGrantDeclaration, 'school'> & { binding: string })[],
   table: Readonly<Record<string, StaffGrantRouteCheck>>,
 ): string[] {
   return routes

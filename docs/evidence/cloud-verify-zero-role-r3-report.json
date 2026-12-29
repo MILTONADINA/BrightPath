@@ -1,0 +1,113 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: pending count and the five closed sites restrict a caller with no role, label holders are unchanged, and no unlisted site found is open below its guard.",
+  "head": "7341aa02c8599b4f6beeb04b44bb2060dbed66c9",
+  "base_dev": "663dc5a435833bd551af35d0cab9ed70bcc4618f (merge base e686d7eb19)",
+  "findings": [],
+  "criteria": [
+    {
+      "criterion": "1a pending-count",
+      "result": "HOLDS",
+      "evidence": "tvet/tvet-logbook.controller.ts:139-148. [] and undefined give instructorOnly=true, so the count is bound to the caller (tvet-stats.service.ts:155-164: own units by tenant and assessor staff id, 0 if not staff). For a non-empty role list the new expression equals the old one (all instructor). Class runs RolesGuard, so a zero-role request does not arrive today."
+    },
+    {
+      "criterion": "1b assessment school scope",
+      "result": "HOLDS",
+      "evidence": "assessments/assessment-read.helper.ts:78-95: no role now reaches resolveActorCapabilityOrganizationScope, which throws 403. Non-empty roles: same path as before. The kept `!caller` branch has no request path (callers in the helper pass a caller). The grant-only list and detail reads do not pass through it: readScope calls it only for a held role, and assertAssessmentDetailReadable returns on grantedSchoolIds before assertAssessmentReadable."
+    },
+    {
+      "criterion": "1c exam visibility",
+      "result": "HOLDS",
+      "evidence": "exams/exams-learner-visibility.helper.ts:26-31: [] and undefined see published only; non-empty unchanged. Only request caller is exams.controller under RolesGuard."
+    },
+    {
+      "criterion": "1d invoice payer check",
+      "result": "HOLDS (with the relationships flag on)",
+      "evidence": "finance/payments-scope.util.ts:168: [] is now checked. With identity.relationships off the function returns null for everyone; its one caller has already refused empty roles (finance-gateway-invoice.helper.ts:282). Non-empty unchanged."
+    },
+    {
+      "criterion": "1e transport driver restriction",
+      "result": "HOLDS",
+      "evidence": "transport/transport-driver-scope.helper.ts:26-29: [] and undefined require an assignment. For a non-empty list, every(DRIVER) equals the old includes and every. Both callers run RolesGuard."
+    },
+    {
+      "criterion": "1f broadcast policy",
+      "result": "HOLDS",
+      "evidence": "communication/communication-policy.ts:43-45 denies an empty sender. Non-empty unchanged. Only route caller runs RolesGuard."
+    },
+    {
+      "criterion": "2a computed tenant-wide flags come from role rows",
+      "result": "HOLDS for the flags traced",
+      "evidence": "organizationScope is scopeFromRoleRows(authorizedRoleRows) (auth/roles.guard.ts:301); the other scope helpers traced here derive from rows. Not every tenantWide expression in the tree was re-derived."
+    },
+    {
+      "criterion": "2b !actorUserId -> tenantWide, owner analytics",
+      "result": "NOT REACHABLE",
+      "evidence": "owner-analytics-organization-scope.helper.ts:13. Callers owner-analytics.service.ts:111 and owner-aggregated-report.service.ts:40, both only from owner-analytics.controller (RolesGuard, which refuses a request with no user id) passing req.user.sub, which supabase.strategy sets."
+    },
+    {
+      "criterion": "2c !actorUserId -> tenantWide, owner dashboard",
+      "result": "NOT REACHABLE",
+      "evidence": "owner-dashboard.service.ts:24-31. Only caller is owner-schools.controller.ts:134-140 through ownerDashboardSchoolArgs, which uses requireActorId."
+    },
+    {
+      "criterion": "2d actorScope ?? tenantWide, credit note and overcredit",
+      "result": "NOT REACHABLE",
+      "evidence": "credit-overcredit-guard.ts:34 and finance-collection/ledger/ledger-credit-note.helper.ts:46. The request path is finance-reconciliation.controller applyCreditNote (@Roles under RolesGuard), which passes req.organizationScope and req.user.sub; the guard sets organizationScope on admission."
+    },
+    {
+      "criterion": "2e boarding non-HTTP default",
+      "result": "NOT REACHABLE",
+      "evidence": "boarding-organization-scope.helper.ts:12. A type-checker walk over backend/src found no call that omits, or passes possibly-undefined to, a parameter defaulting to it. The two `data.organizationScope ??` uses (boarding-allocations.service.ts:35, boarding-bed-allocation-write.helper.ts:83) are fed by boarding-placements.controller with boardingRequestScope(req), which fails closed to no schools, including on its @SkipRoles route."
+    },
+    {
+      "criterion": "2f refused-or-empty sites, teacher-branch defaults, warden clamp",
+      "result": "PARTLY CHECKED",
+      "evidence": "The builder's lists are not in the brief or in the repository files searched, so they could not be checked item by item. The sites of this shape found by the sweep refuse or return empty (see 4). The warden clamp was not re-read."
+    },
+    {
+      "criterion": "3 four changed assertions",
+      "result": "HOLDS: corrections",
+      "evidence": "assessment-read.cov.spec.ts: no role was {} (tenant-wide), now 403; the no-caller case is kept. exams-learner-visibility.helper.spec.ts: [] and undefined false -> true. payments-scope.util.coverage.spec.ts: the `[]` returns null line is removed; replaced by the payer-check test in zero-role-service-reads.FR-009.spec.ts. tvet.controller.spec.ts (two tests): the assertion is the same, the input gained authorizedRoles ['admin']; the no-role input is now covered by the it.each in the FR-009 spec. None of the four names appears under scripts/."
+    },
+    {
+      "criterion": "4 own sweep",
+      "result": "HOLDS: one site to record, closed behind",
+      "evidence": "institution/require-student-id.util.ts:22-27 reads no role as not parent/student, so student_id may be omitted (the shared twin of the pre-primary inline check r2 listed). Callers primary, jss scores, jss clubs, jss career run RolesGuard, and each service then resolves a scope from role rows and throws 403 for none (institution-learner-scope.helper.ts:32, jss-career-interests.helper.ts:39, jss-clubs-fk-guard.ts:63-70). Its callers reach no data with no role. Also seen and closed: files-proxy-stream.helper.ts:121 (empty returns null), StudentSchoolScopeGuard and studentReadScopeWhere with isLearnerOnly([])=false (no scope), jss-clubs resolve-target (assertOwnStudentScope refuses), report-card, library, university writer and analytics checks (throw). comm-send-permission.guard.ts:137 allows an empty role list, but it only narrows a send the capability already granted, as for a role with no matrix row."
+    }
+  ],
+  "six_points": {
+    "1_real_route": "DOES NOT HOLD for the six sites of this round: five are tested at helper level and pending-count by calling the controller directly. The guard spec of round one drives HTTP.",
+    "2_backend_admits_stored_holder": "Not applicable: refusal only; this round admits nobody.",
+    "3_capability_ids": "Not applicable: no screen.",
+    "4_stored_record_by_product_route": "Not applicable to a refusal.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_producible": "Not applicable."
+  },
+  "owner_questions": [
+    "PROVISIONAL (carried from r2): no real-chain admitting case exists because this piece moves nobody. Safest default: keep it refusal only; require the admitting case in the piece that lands an admission."
+  ],
+  "follow_ups": [
+    "institution/require-student-id.util.ts:23 and institution-pre-primary-logs.controller.ts:70: drop the `roles.length > 0 &&` so the check itself satisfies FR-009.b.",
+    "attendance-record-read.helper.ts:89 and attendance-stats.service.ts:45 keep the same `length > 0` shape (r2: refused behind). conversation-send-policy.helper.ts (r2) must be closed before a real messaging grant source is bound.",
+    "auth-calendar-billing/data-health.service.ts:28 defaults to tenant-wide on a missing scope; the controller passes req.organizationScope, which RolesGuard sets. Make the parameter required.",
+    "finance/reconciliation.service.ts:123 getCreditNotes passes no actorScope; no request caller of that facade method was found.",
+    "Make the scope and actor arguments at sites 2b to 2e required, so a new caller cannot widen by omission."
+  ],
+  "checks": {
+    "spec_tests": "zero-role-fail-closed.FR-009 38/38; zero-role-service-reads.FR-009 22/22",
+    "changed_specs": "assessment-read.cov 5/5; exams-learner-visibility.helper 71/71; payments-scope.util.coverage 18/18; tvet.controller 317/317; parent-child.guard 39/39; files-non-staff-read 71/71; files.service 40/40; payments-scope-learner-only 70/70; secondary-university-idor-guard 19/19; tvet-edge-contracts 6/6; tvet-student-only-caller 70/70; grades-student-pagination.integration 1/1",
+    "backend_tsc": "exit 0",
+    "gate_36_43_44": "all PASS, exit 0, on head merged with origin/dev 663dc5a435 (clean merge, not committed)",
+    "unbounded_queries": "PASS: 8345 backend files, 1721 findMany calls, zero unbounded",
+    "god_files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The stated 74-suite, 2224-test run was not repeated (owner order: spec tests only).",
+    "The builder's red 7 of 22 was not reproduced (no mutants or probes).",
+    "The builder's lists of stated-fine sites were not available beyond the brief's summary.",
+    "Nothing was run against a real database or a running server.",
+    "The sweep is text search, one type-checker walk for omitted arguments, and reading; a differently written check could be missed.",
+    "The BM-178 messaging item was not examined, as the brief rules it a separate piece."
+  ]
+}

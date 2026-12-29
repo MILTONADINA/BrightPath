@@ -853,3 +853,16 @@ A disabled profile row, release guard or kill switch contains current risk but i
 - Native lane: allowlisted roster intent contract and device measurements.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+**Assigned-lecturer binding (PROVISIONAL, 2026-12-29).** Admission and the capability never say which lecturer. After them, and before any other read, replay or write, each operation below MUST refuse with `TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED` (403) a caller who is not the lecturer currently assigned in that tenant and school (a current assignment of a live staff record of the caller). A missing record and another lecturer's record are refused alike.
+
+| Operation | The caller must be |
+|---|---|
+| Session draft | the lecturer of every staff assignment the draft names, on the drafted offering |
+| Session publish | the lecturer of every staff assignment the stored batch names, on its offering; a replay is refused alike |
+| Session correction | the lecturer of that session |
+| NFC batch submission | the lecturer of the batch's session |
+| Biometric match | the lecturer of the named session |
+| Biometric enrolment | nobody: an enrolment names no session or offering, so no lecturer is assigned to it and every caller is refused |
+
+Delegates are not served: no delegate record exists. Who else may publish a batch, and who may enrol, are owner questions.

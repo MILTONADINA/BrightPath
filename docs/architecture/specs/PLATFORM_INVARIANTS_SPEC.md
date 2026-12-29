@@ -20241,10 +20241,9 @@ tenant-less, as well as present, unarchived and active. A tenant-bound account
 (a school user) MUST be refused before any grant row, users mirror row or
 control-plane audit fact is written: issuance answers it like an unknown
 principal (`ACCESS.GRANT.NOT_FOUND`) and the bootstrap answers
-`INVALID_PRINCIPAL`. The live grant reads are not narrowed instead: a refusal
-that counts a principal's PLATFORM grant as privilege (the recovery-assist
-ceiling, the last-operator rule) MUST keep seeing such a grant, so a grant that
-predates this rule never makes its holder less protected.
+`INVALID_PRINCIPAL`. A grant that predates this rule is inert where it would
+admit or widen, the last-operator count included (INV-AUTHZ-355); the reads
+INV-AUTHZ-355 names, where the row only refuses or demands more, keep seeing it.
 
 SEC-124 concurrency refinement: every PLATFORM authority issuer, including
 operator issuance, first-operator bootstrap and release-owner issuance, MUST
@@ -20259,8 +20258,8 @@ write inherits the same profile lock from its caller.
 
 **Falsified by:** `issuePlatformGrant` or `bootstrapFirstPlatformOperator`
 writing a PLATFORM grant, a users mirror or an audit fact for a profile whose
-`tenant_id` is not null; or a live grant read that drops a tenant-bound holder's
-PLATFORM grant from a privilege check.
+`tenant_id` is not null; or one of the refusing reads INV-AUTHZ-355 names dropping
+a tenant-bound holder's PLATFORM grant.
 
 **Why:** The independent verifier of batch 78's INV-AUTHZ-172 change noted that
 `issuePlatformGrant` still granted a tenant-bound target, and that
@@ -20268,10 +20267,9 @@ PLATFORM grant from a privilege check.
 platform operator could therefore give a school account a PLATFORM grant. Every
 `livePlatformRoleGrants` consumer would then count it: for example,
 `grantorAuthorized` returns `platform_operator` before its tenant check, so that
-school session could issue school role grants in another tenant. Narrowing the
-live read instead broke the recovery-assist ceiling (a tenant-bound holder of a
-platform grant became recoverable by a school administrator), so the rule is
-enforced where the grant is written.
+school session could issue school role grants in another tenant. The rule is
+enforced where the grant is written and, for rows that exist anyway, where it is
+read (INV-AUTHZ-355).
 
 **Enforced by:** `backend/src/auth/role-grants/grant-review.GRANT-REV-F3-F5.spec.ts`
 ("GRANT-REV-F5-3 refused for INV-AUTHZ-174 an active tenant-bound school
@@ -20868,9 +20866,19 @@ the join refusal (INV-AUTHZ-356); the duplicate-grant refusal at issue; and the
 recovery-assist target ceiling, under which a member of a school who holds a
 platform operator row can be sent no reset link by a school actor.
 
+**Losing a tenant MUST NOT create platform authority.** A tenant's user removal
+and a tenant's erasure MUST, in the same transaction, end every `platform_operator`
+grant of an account that belongs to a tenant, by an appended revocation whose
+reason names the act; a release-owner grant anchored on it dies with it. A platform
+grant MUST NOT count as a surviving membership of an account that belongs to a
+tenant. A profile made again for an account that lost its profile MUST end that
+account's operator grants first. An account that never had a tenant keeps its
+grant through a removal.
+
 **Falsified by:** a principal whose profile names a tenant being admitted to, or
 widened by, any decision above on a grant row; a site above deciding on its own
-grant read; a school-bound holder counted as the other live operator.
+grant read; a school-bound holder counted as the other live operator; an account
+that lost its tenant or profile acting on a grant it held while it had one.
 
 **Why:** the issue writer refuses a grant to a school-bound profile
 (INV-AUTHZ-174), but a grant can precede the school: a product route that gives a
@@ -20894,6 +20902,7 @@ SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
 
 **Enforced by:**
 `backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts`,
-`backend/src/auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts`
-and `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
+`backend/src/auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts`,
+`backend/src/users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts` (gate
+[84]) and `backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts`,
 discovered by backend Jest.

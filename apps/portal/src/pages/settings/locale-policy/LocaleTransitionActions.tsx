@@ -25,16 +25,16 @@ const reportingUnknown = (onUnknown?: () => void) => (error: unknown) => {
   return outcome;
 };
 
-interface CommonProps { organizationId: string; online: boolean; variants: LocalePolicyVariant[]; onUnknown?: () => void }
+interface CommonProps { organizationId: string; online: boolean; variants: LocalePolicyVariant[]; onUnknown?: () => void; onConfirmed?: (row: { version_no: number }) => void }
 const variantField = (value: string, variants: LocalePolicyVariant[]) => ({
   name: 'schema_variant_id', label: 'New adopted variant', value,
   options: variants.map((v) => ({ value: v.id, label: `${v.name} (version ${v.version})` })),
 });
 
-export function LevelSupersedeAction({ row, organizationId, online, variants, onUnknown }:
+export function LevelSupersedeAction({ row, organizationId, online, variants, onUnknown, onConfirmed }:
   CommonProps & { row: LocalePolicyLevelStructure }) {
   return <VersionTransitionAction operation="BP-ACADEMIC-LEVEL-001" label="Supersede level structure"
-    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)}
+    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)} onConfirmed={onConfirmed}
     fields={[
       variantField(row.schema_variant_id, variants),
       { name: 'effective_from', label: 'New effective from (YYYY-MM-DD)', value: '' },
@@ -55,10 +55,10 @@ export function LevelSupersedeAction({ row, organizationId, online, variants, on
     }, (body) => supersedeLevelStructure(organizationId, row.id, body))} />;
 }
 
-export function SubjectSupersedeAction({ row, organizationId, online, variants, onUnknown }:
+export function SubjectSupersedeAction({ row, organizationId, online, variants, onUnknown, onConfirmed }:
   CommonProps & { row: LocalePolicySubject }) {
   return <VersionTransitionAction operation="BP-ACADEMIC-SUBJECT-001" label={`Supersede subject ${row.code}`}
-    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)}
+    online={online} baseVersion={row.version_no} newIntent={newLocalePolicyIntentId} failure={reportingUnknown(onUnknown)} onConfirmed={onConfirmed}
     fields={[
       { name: 'name', label: 'New subject name', value: row.name },
       { name: 'curriculum_version', label: 'New curriculum version', value: row.curriculum_version },

@@ -194,7 +194,7 @@ export default function SubjectVersionsPage() {
           </Button>
         </>
       )}
-      {subjects.isSuccess && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
+      {listCurrent && !subjects.isFetching && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
       {rows.length > 0 && (
         <Table aria-label="Subjects" size="small">
           <TableHead>
@@ -223,7 +223,8 @@ export default function SubjectVersionsPage() {
                 <TableCell>{reads.inForceCell(s.id)}</TableCell>
                 <TableCell>
                   {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
-                    organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread} />}
+                    organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread}
+                    onConfirmed={(row) => { setMessage(`Subject ${s.code} superseded: version ${row.version_no} is saved.`); reread(); }} />}
                   {s.status === 'active' && (
                     <Button
                       size="small"

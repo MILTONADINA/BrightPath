@@ -170,7 +170,8 @@ export default function LevelStructuresPage() {
           </Button>
         </>
       )}
-      {listCurrent && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
+      {/* FR-006: empty is stated only by a read that succeeded and is not being asked again. */}
+      {listCurrent && !structures.isFetching && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
       {listCurrent && rows.length > 0 && (
         <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
           {rows.map((s) => (
@@ -195,7 +196,9 @@ export default function LevelStructuresPage() {
       )}
       {/* Outside the list, which is hidden offline: an open draft must stay on screen. */}
       {current && organizationId && <LevelSupersedeAction key={current.id} row={current}
-        organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread} />}
+        organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread}
+        // The dialog is keyed by the current row and goes with it: the page keeps the confirmation.
+        onConfirmed={(row) => { setSavedVersion(row.version_no); reread(); }} />}
       {structures.isSuccess && rows.length === 0 && (
         <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-structure-title" sx={{ mt: 3 }}>
           <Typography id="create-structure-title" component="h2" variant="h6" gutterBottom>

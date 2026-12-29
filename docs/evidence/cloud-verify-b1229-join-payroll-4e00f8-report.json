@@ -5,7 +5,7 @@
   "criteria": [
     "Payroll grant source is the stored school grant reader: HOLDS. backend/src/staff/staff.module.ts:166; payroll/payroll-stored-grants.ts.",
     "Work-leave grant source is the stored grant reader, scoped to holding schools, never tenant-wide: HOLDS. work-leave/work-leave.module.ts:36; work-leave-stored-grants.ts.",
-    "Impersonation is lent no grant: HOLDS by reading. payroll/payroll-capability.guard.ts:92; work-leave/work-leave-access.helper.ts (requireGrant); every payroll controller that reaches a grant read carries PayrollCapabilityGuard.",
+    "Impersonation is lent no grant: HOLDS by reading. payroll/payroll-capability.guard.ts:92 guards every payroll controller; work-leave/work-leave-access.helper.ts (requireGrant) is the only caller of the work-leave grant port and its actor is built by actorOf in the controllers (leave.controller.ts included).",
     "Second factor is this session's server-built proof, never a client value: HOLDS. payroll-capability.guard.ts (payrollSecondFactor); work-leave-deps.provider.ts (actorOf).",
     "No tenant or school boundary crossed: HOLDS by reading and by the spec decoys. Stored readers predicate tenant and school (payroll-stored-sources.ts:99 and :153); members are resolved against staff of that school; per-run checks read grants at the stored run's school (payroll-run-authority.ts).",
     "No permission or sign-in check weaker than dev: no bypass found. Operations dev refused to everyone now admit stored holders, which is the intent. Run and correction approval add a named approver re-read in the writing transaction (payroll-approval.service.ts, payroll-correction.service.ts). Nobody approves their own run or correction (payroll-approval.ts, payroll-corrections.ts).",
@@ -14,26 +14,30 @@
     "Migration 20261223231200 is the number the repair brief gave, sorts after dev's latest, adds tenant_id, RLS deny-direct and an append-only guard, and changes no stored row: HOLDS by reading; not applied to any database.",
     "Money exact: decimal strings and existing arithmetic, unchanged by this diff: HOLDS.",
     "Money never charged or recorded twice, and right for the period: DOES NOT HOLD (M1, M2).",
-    "Admitting cases over the real route with access_grants only: HOLDS. The earlier finding V1 is repaired: the user_roles table is empty (payroll/payroll-grant-world.spec-helper.ts:131). The only guard override is SupabaseGuard; the step-up proof reader and the limit counter (data ports, not guards) are replaced."
+    "Admitting cases over the real route with access_grants only: HOLDS. The earlier finding V1 is repaired: the user_roles table is empty (payroll/payroll-grant-world.spec-helper.ts:131). The only guard override is SupabaseGuard; the step-up proof reader and the limit counter (data ports, not guards) are replaced.",
+    "Global guards: the route specs boot StaffModule or WorkLeaveModule, not AppModule, so none of the APP_GUARD providers in app.module.ts:430-503 runs in them. The guard class files name no role label (their helpers were not read).",
+    "Changed assertion in payroll-grant-binding.spec.ts since 83305778b9: the case 'stores a request's rule set for its own school, never for the tenant' was removed (a request carries none); the school-scope decoy cases in payroll-stored-figures.spec.ts replace it. The world moved to payroll-grant-world.spec-helper.ts with an empty user_roles table."
   ],
   "findings": [
     {
       "id": "M1",
       "severity": "HIGH (money recorded twice; latent: payroll is off, only SANDBOX initiation is admitted and no product route writes the pay records)",
       "where": "backend/src/staff/payroll/payroll-run.service.ts:119 (sourceChange, successor starts with ledgers: [] at :164); payroll-initiation-run.helper.ts:20 (newInstructionLedgers knows only the run's own instructions)",
-      "what": "A linked run version does not account for instructions already recorded on the version it supersedes, so the same pay can be instructed again for the same period. Neither the service nor a database constraint refuses it (the instruction keys include run_id).",
+      "what": "A linked run version does not account for instructions already recorded on the version it supersedes.",
       "origin": "The successor and initiation logic is already on dev, where the routes admitted nobody. This diff admits stored holders to them and changes where sourceChange reads its figures.",
       "basis": "By reading; not run (the order forbids probes).",
-      "repair": "Safest default: refuse a source change, or initiation on a successor, once any predecessor version has recorded instructions, until a delta rule is approved. Add the spec row and its test."
+      "repair": "Safest default: refuse a source change, or initiation on a successor, once any predecessor version has recorded instructions, until a delta rule is approved. Add the spec row and its test.",
+      "spec": "The spec rows read (FR-002, FR-006, FR-007, D29-OWN-WORK) are silent on a new version after initiation; it defeats the money rule of the verify brief (never recorded twice)."
     },
     {
       "id": "M2",
       "severity": "HIGH (money wrong or recorded twice; latent, as M1)",
       "where": "backend/src/staff/payroll/payroll-run.service.ts:38 (createRun); payroll-stored-sources.ts:87 (members); supabase/migrations/20261110124529_29_payroll_core.sql:201 (payroll_runs_period_version_key)",
-      "what": "Stored pay terms carry no period basis: a run takes the whole stored amounts whatever its period length. Only an exactly equal period is refused; a run of the same school whose period overlaps an existing run is accepted.",
-      "origin": "The period key is already on dev. The stored-figures rule that applies whole amounts to any period, and the reachable holder, come with this diff.",
+      "what": "Stored pay terms carry no period basis, and the run freeze does not refuse a period that overlaps another run of the school.",
+      "origin": "The overlap half is unchanged from dev. The amount-basis half comes with stored figures and sits beside the builder's open proration question.",
       "basis": "By reading; not run.",
-      "repair": "Safest default: refuse a new run whose period overlaps another non-superseded run of the school, and record the pay period basis in the terms (or PROVISIONAL: one calendar month only)."
+      "repair": "Safest default: refuse a run whose period overlaps another live run of the school, and record the pay period basis in the terms (PROVISIONAL: one calendar month only).",
+      "spec": "D29-STORED-FIGURES is silent on the amount's period basis and on overlap; FR-005 speaks of one pay period."
     }
   ],
   "six_points": {
@@ -41,7 +45,7 @@
       "1": "holds (real StaffModule and routes)",
       "2": "holds for grant-only holders; sign-in guard, database, step-up proof reader and limit counter replaced",
       "3": "does not hold: no screen",
-      "4": "holds by reading for the grants (POST /access/role-grants, then POST /access/schools/{organizationId}/capabilities); does not hold for rule sets and pay terms",
+      "4": "holds by reading for the grants: the role-grant insert (role-grant-issue.helper.ts:123) and the capability issue path (school-capability-grants.lifecycle.helper.ts:180) write the shape the helper seeds (the capability shape builder was not read line by line); does not hold for rule sets and pay terms",
       "5": "does not hold",
       "6": "does not hold"
     },
@@ -92,7 +96,7 @@
     "leave.controller": "16/16",
     "named-capability-projection.FR-009a": "11/11",
     "backend tsc --noEmit": "exit 0",
-    "[36]": "PASS: 671 Flutter test files — 0 orphans (portal line before it also PASS)",
+    "[36]": "PASS, exit 0: 3410 portal test files, 61 Playwright, 10 marketing, 7311 backend, 671 Flutter, 0 orphans",
     "[43]": "PASS (exit 0)",
     "[44]": "PASS (both scripts, exit 0)",
     "unbounded-queries": "PASS: 8425 backend files, 1744 findMany calls, zero unbounded",
@@ -108,7 +112,7 @@
     "No route spec drives the production step-up proof reader."
   ],
   "not_done": [
-    "Type check of packages/dart-sdk: not attempted (no Dart toolchain was looked for).",
+    "Type check of packages/dart-sdk: no dart in this container (command -v dart finds none).",
     "No Docker, PostgreSQL, full suite, eslint, openapi freshness run or probe (owner order); M1 and M2 are not demonstrated by a test.",
     "Work-leave operations beyond the two tested capabilities were not reviewed one by one."
   ]

@@ -1,0 +1,135 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "backend/src/common/errors/error-contract.registry.ts: register the ALUMNI_POLICY_* and ALUMNI_FEEDBACK_* codes. The entries for ALUMNI_POLICY_SELF_APPROVAL and ALUMNI_POLICY_NAMED_APPROVER_REQUIRED must allow the detail keys prompt, family, organizationId, or redaction may strip the approver prompt",
+    "bld-module-build-alumni-policies-r2-1222.md SPEC line: it cites requirements that do not cover these jobs"
+  ],
+  "why_partial": "Two in-lane behaviours are unproven: current() has not run its JSON-path filter on a real Prisma client, and the Docker PostgreSQL regression was not run. Wiring outside the lane is listed under wiring_needed.",
+  "commits": [
+    "c5c7f5c237 governed quiet-hours policy lifecycle (J173)",
+    "4ba9efa59c governed event feedback grant lifecycle (J176)",
+    "85879f7dae approver prompt, bound and in-force reads, release refusal",
+    "b740da5dac first report",
+    "plus the commit that adds shared error codes and this revised report"
+  ],
+  "error_contract": "RESOURCE.NOT_FOUND, RELEASE.OPERATION.DISABLED and ALUMNI.INTENT.REUSED now use the shared ErrorCode values and statuses. The ALUMNI_POLICY_* and ALUMNI_FEEDBACK_* codes are local, status 400. The two approver refusals reuse the INV-CONC-019 provenNoEffect pass-through of the error filter to deliver a prompt payload; the filter owner may object.",
+  "correction_semantics": "A new version may replace one that has not started. A replacement with a later start leaves the replaced version in force from its own start until the new start.",
+  "spec_note": "The brief's SPEC line cites feature-46 ids (event model), which do not cover quiet hours or feedback grants. The clauses used are feature-47 FR-007, feature-48 FR-013 and the brief's standing answers A1-A6. features/** is outside the lane, so no clause was written.",
+  "answers_applied": ["A1", "A2", "A3", "A4", "A5", "A6"],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "feature-47 FR-007 (features/feature-47-alumni-jobs-community.md:83); standing answer A2. J176 has no approver step by the decision page's Q5 pick: the participant's own grant is never created by an approver or staff member.",
+      "test": "backend/src/alumni/governed-policies/lifecycle-acceptance.spec.ts :: AC1 a one-person school is refused on publication only; AC1 an unnamed person is refused with the same prompt; AC1 approver or staff standing never creates a subject feedback grant",
+      "red": "before code: toMatchObject missing \"details\": {\"prompt\": \"INVITE_AND_NAME_APPROVER\", ...}; J176 mutation (participant refusal disabled): Received promise resolved instead of rejected, operation FEEDBACK_GRANT by the approver",
+      "green": "Tests:       10 passed, 10 total",
+      "code": "quiet-policy-helper.ts, governed-policy-helper.ts, feedback-participant-helper.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "CLAUDE.md rule 8 (explicit tenant and school predicates); feature-48 FR-013",
+      "test": "lifecycle-acceptance.spec.ts :: AC2 quiet hours: another school or tenant neither publishes nor reads; AC2 feedback grant: a sibling-school binding cannot reach another school registration",
+      "red": "mutation (scope removed from the draft query and the registration predicates): Received promise resolved instead of rejected, organization_id school-b, operations QUIET_PUBLISH and FEEDBACK_GRANT",
+      "green": "Tests:       10 passed, 10 total",
+      "code": "quiet-hours.service.ts, feedback-participant-helper.ts, feedback-read-helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "standing answers A3 and A4",
+      "test": "lifecycle-acceptance.spec.ts :: AC3 a correction supersedes a not-yet-effective version and earlier work keeps its version; AC3 withdrawal supersedes the grant receipt and leaves the grant row",
+      "red": "before code: BadRequestException at quiet-hours.service.ts (ALUMNI_POLICY_WINDOW_STALE path); mutation (supersedes_id null): Expected: \"row-1\" Received: null",
+      "green": "Tests:       10 passed, 10 total",
+      "code": "quiet-policy-helper.ts (assertPublishWindow, publishedView), quiet-hours.service.ts (bound), governed-policy-helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "feature-47 FR-007; feature-48 FR-013 (effective grant)",
+      "test": "lifecycle-acceptance.spec.ts :: AC4 the grant read returns only the in-force grant; AC4 the quiet-hours read returns only the version in force at dispatch",
+      "red": "mutation (effective-time filter and grant-state check removed): Received promise resolved instead of rejected, Resolved to value: {\"audience\": \"school-survey\", \"grantId\": \"row-1\", \"receiptId\": \"row-2\", \"version\": 2}",
+      "green": "Tests:       10 passed, 10 total",
+      "code": "quiet-hours.service.ts (current), feedback-read-helper.ts (readCurrentGrant)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "standing answer A6",
+      "test": "lifecycle-acceptance.spec.ts :: AC5 the default ports refuse every lifecycle method and write nothing",
+      "red": "before code: Expected code RELEASE_OPERATION_DISABLED, Received ALUMNI_QUIET_HOURS_NOT_PUBLISHED; mutation (admission removed from withCurrentGrant): Expected \"RELEASE.OPERATION.DISABLED\", Received \"ALUMNI_FEEDBACK_GRANT_MISSING\"",
+      "green": "Tests:       10 passed, 10 total",
+      "code": "quiet-hours.service.ts, feedback-grants.service.ts, feedback-read-helper.ts, governed-policy.ports.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief AC6",
+      "test": "git status --short",
+      "red": "at start: 12 files staged or modified, no commit",
+      "green": "after 85879f7dae only docs/evidence/module-build-alumni-policies-20261222.md remained; it is committed with this report. No file of the interrupted round was dropped.",
+      "code": "all 12 files"
+    }
+  ],
+  "jobs_built": [
+    {
+      "id": "J173",
+      "tests": ["quiet-hours.spec.ts (5)", "lifecycle-acceptance.spec.ts", "persistence.repo-contract.test.ts"]
+    },
+    {
+      "id": "J176",
+      "tests": ["feedback-grants.spec.ts (5)", "lifecycle-acceptance.spec.ts", "persistence.repo-contract.test.ts"]
+    }
+  ],
+  "checks": {
+    "folder_tests_with_coverage": "Tests:       21 passed, 21 total; Statements 100% (188/188), Functions 100% (35/35), Lines 100% (176/176), Branches 93.98% (125/133)",
+    "repo_contract_config": "jest -c jest.repo-contract.config.js collects the persistence proof: Tests:       1 passed, 1 total",
+    "persistence": "PASS alumni persistence: 736 migrations replayed; exact baseline; quiet publication/readback; exact feedback grant/response/withdrawal; rollback; immutable history; direct access denied",
+    "alumni_module_coverage": "jest src/alumni/ (spec and repo-contract files): 191 suites, 1399 passed; statements 99.49% (6929/6964), branches 87.79%, functions 99.9%, lines 99.67%. Round 1 recorded base a58aefcd1d at 99.48% with the wider selector src/alumni; the base was not re-run in this round.",
+    "eslint": "eslint src/alumni/governed-policies/*.ts --max-warnings=0: exit 0, no output",
+    "typescript": "tsc --noEmit --incremental false over this folder and its imports only: exit 0, no output",
+    "tenancy": "selftest OK: 38 probe and ratchet cases hold; 436 findings; 114 current / 114 recorded identities",
+    "inventories": "security inventories: current",
+    "jest_mount_scope": "PASS: 7074 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+  },
+  "not_run": [
+    "scripts/run-r124-finance-postgres-regression.sh (needs Docker, forbidden by the brief): the assembly owner must run it",
+    "whole-project type check and whole backend suite",
+    "independent verification gatekeeper",
+    "current() filters on a Prisma JSON path; it has only run against the unit double and the proof's SQL stand-in: UNCONFIRMED on a real Prisma client and PostgreSQL",
+    "concurrent lock behaviour on independent PostgreSQL connections"
+  ],
+  "rows_not_built": [
+    { "id": "J173", "why": "Import or backfill of existing quiet-policy rows would map existing data (A5)." },
+    { "id": "J176", "why": "Re-grant after withdrawal, or takeover of an existing grant, would need an existing row or index changed. Refused with ALUMNI_FEEDBACK_REGRANT_NOT_AVAILABLE and ALUMNI_FEEDBACK_LEGACY_RECONCILIATION_REQUIRED." },
+    { "id": "J176", "why": "Representative or minor consent and retention need counsel; nothing inferred." }
+  ],
+  "catalogue_entries_needed": [
+    "alumni.quiet_hours.propose",
+    "alumni.quiet_hours.publish",
+    "alumni.quiet_hours.read",
+    "alumni.event.feedback.grant.change",
+    "alumni.event.feedback.grant.read",
+    "alumni.event.feedback.grant.use"
+  ],
+  "module_registration_needed": [
+    "backend/src/alumni/alumni.module.ts: factory-provide AlumniQuietHoursService and AlumniFeedbackGrantsService with PrismaService, AuditService and the refusing default ports"
+  ],
+  "ports": [
+    "isNamedApprover(schoolOrInstitutionId, 'alumni.quiet_hours', personId): bld-approver-grants-1222 binds it",
+    "canPreparePolicy(actor): school-scoped preparation authority, refuses by default",
+    "admitted(actor, operation): signed-release admission, refuses by default"
+  ],
+  "wiring_needed": [
+    "MANDATORY before admitting grant changes: backend/src/alumni/alumni-event-feedback.helper.ts submitEventFeedback must validate and write inside AlumniFeedbackGrantsService.withCurrentGrant; its current raw-grant read does not see withdrawal receipts",
+    "MANDATORY before admitting publication: backend/src/alumni/alumni-consent-dispatch.helper.ts runAlumniDispatchBatch must use AlumniQuietHoursService.current instead of reading alumni_quiet_hours_policies; after a correction that read can pick the superseded row: two rows with one effective_from have no order, and a correction with an earlier start than the version it replaces leaves the old row with the later effective_from, which that read selects outright",
+    "Controllers, DTOs and generated clients for both lifecycles; screens show the INVITE_AND_NAME_APPROVER prompt from error details"
+  ],
+  "migrations": [
+    "supabase/migrations/20261222210000_alumni_governed_policy_receipts.sql (written by the interrupted round in the original block 210; this round added no migration, block 232 unused)"
+  ],
+  "follow_ups": [
+    "The feedback audience is still the participant's own text. A school-published audience vocabulary would need its own clause in feature-48 (FR-013) before it is built."
+  ],
+  "lessons": [
+    "unit double ignored where predicates | double now filters like the database; one older test now stubs the participant gate explicitly so its assertions still reach the grant query | governed-policy.spec-helper.ts matches() | AC2 sibling-school tests | mutation: school-b grant resolved",
+    "interrupted round left no commit | committed per job before adding work | builder sequencing | commit each job as soon as its tests pass | c5c7f5c237, 4ba9efa59c",
+    "brief SPEC line names requirements unrelated to the jobs | cited the real clauses and reported | brief bld-module-build-alumni-policies-r2-1222.md SPEC line | brief generator should check each id's file mentions the job's table | grep of feature-46 shows no quiet-hours or feedback-grant requirement",
+    "feedback service reached the 200-line cap while growing | split into read and participant helpers | none, the god-files guard worked | existing guard | hook refused at 204 lines"
+  ]
+}

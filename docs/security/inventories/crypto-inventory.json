@@ -640,7 +640,23 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            151
+            160
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/alumni/alumni-domain-error.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            39
           ]
         }
       ],
@@ -713,7 +729,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            48
+            49
           ]
         }
       ],
@@ -729,23 +745,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            175
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            112
+            178
           ]
         }
       ],
@@ -1171,7 +1171,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            151
+            152
           ]
         }
       ],
@@ -2392,7 +2392,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            154
+            175
           ]
         }
       ],
@@ -7076,7 +7076,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            19
+            20
           ]
         }
       ],

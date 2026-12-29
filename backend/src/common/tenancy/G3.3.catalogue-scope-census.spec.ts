@@ -114,6 +114,10 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   NominationIssuerAuthority: 3,
   // School capability grant and withdrawal (FR-086) and the three lists of
   // the named grant screen (FR-095 to FR-097).
+  // Reason: the three lists of the named grant reads member (4c4af65916),
+  // 2 -> 5. Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   CapabilityIssuerAuthority: 5,
   RoleGrantsController: 2,
   // Integration 4: 42 -> 53 (measured). Reason: the eleven school-scoped
@@ -133,6 +137,9 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
 // School capability grants add their two: 122 -> 124 (measured); the three
 // named grant screen lists: 124 -> 127 (measured).
+// Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 // Six academic setup reads, three class teacher routes and two enrolment reads:
 // 127 -> 138 (measured).
 // Reason: the rows of members reads 2b (87a23b6c71), class teacher
@@ -183,6 +190,13 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  // Reason: any route of this controller behind the path school guard counts as
+  // decided by the capability issuer; today all three go through admit, which
+  // asks assertCapabilityReader on the canonical school id. A new catalogued
+  // route still needs its own driven row. Member named grant reads
+  // (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   if (
     r.controller === SchoolCapabilityReadsController &&
     guards.includes(ApproverPathSchoolGuard)

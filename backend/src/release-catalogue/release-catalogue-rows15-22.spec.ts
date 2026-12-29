@@ -189,6 +189,10 @@ const ENTRIES = [
     handler: assignments.end,
     dependencies: ['academic.assignment.assign'],
   },
+  // Reason: the two class teacher write rows of member class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   {
     row: 19,
     requirement: ASSIGNMENT,

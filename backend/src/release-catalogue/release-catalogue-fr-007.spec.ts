@@ -172,6 +172,9 @@ const PINNED: Record<string, string> = {
   // supporting reads of a write duty, listed for the operation gate only.
   'publication.grade.published.read':
     'GET /api/v1/academic-publication/grades/published',
+  // Reason: the two reads of the grade chain member (76c8b93981). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.grade.draft.assessments.read':
@@ -205,6 +208,9 @@ const PINNED: Record<string, string> = {
   'access.school_capability.withdraw':
     'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
   // Feature 30 FR-095 to FR-097 named grant screen reads, on no release list.
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'access.school_capability.catalogue.read':
     'GET /api/v1/access/schools/:organizationId/capabilities/catalogue',
   'access.school_capability.grant.read':
@@ -216,6 +222,9 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/schools/:organizationId/learner-onboarding',
   'academic.calendar.draft': 'POST /api/v1/academic/calendars',
   'academic.year.create': 'POST /api/v1/academic/calendar-years',
+  // Reason: a setup read of member reads 2b (87a23b6c71). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'academic.year.list': 'GET /api/v1/academic/calendar-years',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
@@ -234,6 +243,11 @@ const PINNED: Record<string, string> = {
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',
   'academic.assignment.assign': 'POST /api/v1/academic/assignments',
+  // Reason: the setup reads of member reads 2b (87a23b6c71) and the class
+  // teacher routes, both writes among them, of member class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'academic.assignment.staff_choices': 'GET /api/v1/academic/staff-choices',
   'academic.assignment.list': 'GET /api/v1/academic/assignments',
   'academic.class_teacher.list': 'GET /api/v1/academic/class-teachers',

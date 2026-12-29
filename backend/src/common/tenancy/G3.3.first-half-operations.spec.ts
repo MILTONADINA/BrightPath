@@ -360,6 +360,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ACADEMIC_READ: [
     'publication.grade.published.read',
     'publication.grade.history.read',
+    // Reason: the two reads of the grade chain member (76c8b93981), this one
+    // and the drafter read below. Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
     'publication.grade.awaiting.read',
   ],
   DRAFTER_READ: ['publication.grade.draft.assessments.read'],
@@ -369,6 +373,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.issue',
     'access.named_approver.withdraw',
   ],
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   SCHOOL_CAPABILITY_READ: [
     'access.school_capability.catalogue.read',
     'access.school_capability.grant.read',

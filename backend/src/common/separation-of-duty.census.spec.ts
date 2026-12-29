@@ -263,6 +263,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
+  // Reason: the two grade reads (this one and draft.assessments below) of the
+  // grade chain member (76c8b93981), one actor each. Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'publication.grade.awaiting.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
@@ -281,6 +285,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // The school's own list of its named approvers; a read, no second actor.
   'access.named_approver.read',
   // Feature 30 FR-095 to FR-097: the named grant screen only reads.
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'access.school_capability.catalogue.read',
   'access.school_capability.grant.read',
   'access.school_capability.grantee.read',

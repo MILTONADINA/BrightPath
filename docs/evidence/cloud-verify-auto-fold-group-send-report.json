@@ -1,0 +1,115 @@
+{
+  "verdict": "FIX",
+  "head": "cdd08119e6afab0262d9129d282d206f452cbd7d",
+  "base": "87d8c6fb4c147aeda65d503e3cd7282acbab7b00",
+  "summary": "The saved F3 fix is faithfully applied and its spec files pass. No tenant boundary is crossed, no authority is widened and nothing is enabled. It is not finished: no test goes through a real send route, and a keyed client cannot retry the new 409 that tells it to try again.",
+  "findings": [
+    {
+      "file": "backend/src/messages/conversation-send-membership-audience.helper.ts",
+      "line": 56,
+      "clause": "features/feature-31 FR-029 (concurrent send; participant changes explicit); INV-CONC-002 behaviour of the idempotency interceptor",
+      "severity": "medium",
+      "command": "read, not run: backend/src/common/interceptors/idempotency.interceptor.ts lines 228-243 and 325-357",
+      "last_line": "",
+      "what": "The new refusal is transient and says 'Try again', but it is a plain DomainException. For a request carrying Idempotency-Key the interceptor marks the key INDETERMINATE, so a resend with that key is refused with IDEMPOTENCY_OUTCOME_INDETERMINATE instead of being checked again. The retry test (F3: the retry is checked with the new member and stored once) proves retry at service level only, without the interceptor. A keyless resend is not affected. Removal and restriction refusals behave the same way already, but those are not retryable. Note for the repair: marking it ProvenNoEffect as the builder suggests is not accurate by itself, because a daily slot may already be claimed (next finding)."
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.ts",
+      "line": 83,
+      "clause": "merge bar point 1 (a test through the real route); admitting case (real guard chain)",
+      "severity": "medium",
+      "command": "read, not run: the F3 cases in backend/src/messages/messages-send.membership-race.spec.ts call MessagesSendService.sendMessage",
+      "last_line": "",
+      "what": "No test reaches the change through POST /messages or POST /messages/conversations/:id/messages. The builder's report says the same and is PARTIAL for it. One test through a real route with the real interceptor would cover this and the finding above."
+    },
+    {
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": 191,
+      "clause": "features/feature-31 FR-029 (a refused send leaves no effect); daily limit",
+      "severity": "low",
+      "command": "read, not run: claimCommDailySlot (backend/src/communication/comm-send-governance.helper.ts) writes rate_limit on the plain client, before the send transaction",
+      "last_line": "",
+      "what": "When the tenant sets a daily limit, each send refused by the new 409 has already used one slot, and each retry uses another. Members added repeatedly during sends can use up a sender's allowance with nothing stored. The builder's report does not mention this."
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.ts",
+      "line": 82,
+      "clause": "INV-AUTHZ-014; features/feature-31 FR-029 (membership at send time)",
+      "severity": "low",
+      "command": "read, not run",
+      "last_line": "",
+      "what": "'covered' is read before assertCanSend, which does its own later recipient read, so it is not exactly the set the policy vetted. A member removed before the policy read and added back after it, within one send, is delivered to without having been checked. Disclosed by the builder. Passing on the set the policy evaluated would close it."
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.ts",
+      "line": 82,
+      "clause": "features/feature-09 FR-024 (capability asked before any read, as the comment in conversation-send-policy.service.ts states)",
+      "severity": "low",
+      "command": "read, not run",
+      "last_line": "",
+      "what": "The new participant read runs before the capability is asked. verifyParticipant already reads the sender's own row first and nothing is disclosed, but an uncapable participant now causes a full audience read before refusal."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Late-joiner fix from the saved F3 proposal is applied",
+      "result": "holds",
+      "evidence": "Post-image blob ids of 7 of the 9 changed files equal those in the saved patch. FR-027.BP-MESSAGE-DIRECT-001.spec.ts and messages-send.membership-race.spec.ts differ in blob id because their base moved; their added lines match on reading. A member added before the in-transaction check gets a 409 and nothing is stored; one added after it gets no push."
+    },
+    {
+      "criterion": "Doubles named by the patch updated, no assertion weakened",
+      "result": "holds",
+      "evidence": "Diff read: only $queryRaw and findMany doubles, a queued first findMany answer and a $queryRaw reset; no expectation changed."
+    },
+    {
+      "criterion": "Spec tests pass, one file per command",
+      "result": "holds",
+      "evidence": {
+        "src/messages/messages-send.membership-race.spec.ts": "Tests:       42 passed, 42 total",
+        "src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts": "Tests:       7 passed, 7 total",
+        "src/communication/fr-025-whole-row.spec.ts": "Tests:       177 passed, 177 total",
+        "src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts": "Tests:       8 passed, 8 total",
+        "src/messages/messages-sanitized-send.spec.ts": "Tests:       6 passed, 6 total",
+        "src/messages/messages-send.service.spec.ts": "Tests:       18 passed, 18 total",
+        "src/messages/messages.service.spec.ts": "Tests:       33 passed, 33 total"
+      }
+    },
+    {
+      "criterion": "Changed package type checks and the two required checks pass",
+      "result": "holds",
+      "evidence": {
+        "tsc --noEmit --incremental false (backend)": "exit 0, no output",
+        "unbounded-queries": "PASS: 8278 backend files, 1697 findMany calls, zero unbounded",
+        "god-files": "PASS: 8231 source files scanned with four per-tree floors"
+      }
+    },
+    {
+      "criterion": "generate-operation-catalogue --check (builder brief: done means registered)",
+      "result": "holds",
+      "evidence": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check"
+    },
+    {
+      "criterion": "Money, tenant and school boundaries, permissions, nothing admitted (reading)",
+      "result": "holds, with the low findings above",
+      "evidence": "No money path. The new statement and reads predicate tenant_id and conversation_id, matching the realtime trigger's own predicates. A role name grants nothing new. The change only narrows delivery. No catalogue, capability, profile or flag change."
+    },
+    {
+      "criterion": "Merge bar, six points, item F3",
+      "result": "does not hold",
+      "evidence": {
+        "1_real_route_or_routed_screen": "does not hold",
+        "2_backend_binding_admits_stored_holder": "not shown (no guard or binding changed)",
+        "3_capability_ids": "not applicable (no screen)",
+        "4_admitting_record_by_product_chain": "not shown",
+        "5_screen_way_in": "not applicable (no screen)",
+        "6_record_produced_through_product": "not shown"
+      }
+    }
+  ],
+  "not_done": [
+    "The builder's red line (failing test before the code) was not reproduced.",
+    "The new raw statement was not run against PostgreSQL.",
+    "No mutants, probes, sweeps, whole suites or gate sections (owner order), so [36], [43], [44], the semgrep ratchet and reachable_files.json remain join steps and origin/dev was not merged.",
+    "FR-028.BP-MESSAGE-DIRECT-001, conversations-crud.service and conversation-message-history specs were not run. By reading, the change cannot reach their send transaction: the first returns on the replay path and the other two stub MessagesSendService."
+  ]
+}

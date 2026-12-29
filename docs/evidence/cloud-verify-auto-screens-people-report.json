@@ -6,7 +6,7 @@
   "findings": [
     {
       "file": "docs/evidence/cloud-screens-people-report.json",
-      "line": 4,
+      "line": 6,
       "clause": "Brief: J081, J082, J172; THE BAR (rules file, six points)",
       "severity": "medium",
       "command": "git diff --name-only b197fcd8c6...0cee6bd22b",
@@ -18,8 +18,8 @@
       "line": 1031,
       "clause": "OWNER-GRANT-001 provisional table, addendum-people",
       "severity": "medium",
-      "command": "git grep -n employment.transition.record origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
-      "last_line": "...:886:| `employment.transition.record` | 16:58 \"...\" | named grant | REQUIRED | - |",
+      "command": "git grep -n -E \"^\\| .employment\\.(capture\\.configure|transition\\.record)\" origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md:886:| `employment.transition.record` | 16:58 \"As a HR administrator I want to record resignation, contract end, retirement, death closure or transfer on the actual employee, contract ...\" | named grant | REQUIRED | - |",
       "what": "The note says this module's capabilities are absent from the provisional grant table, so no grant holder could be admitted. The current table (a43d35e025) lists employment.transition.record as a named grant. The row was added by b82add8705 (2026-12-23 11:53 CST), after the builder's commits (09:08 to 09:12 CST), so the sentence was true when written. No employment.exit.read row was found, so who may READ the current transition is still open. The same claim is in the builder report, items J082 missing[1]. Correct the sentence before it is merged."
     },
     {
@@ -27,17 +27,17 @@
       "line": 829,
       "clause": "OWNER-GRANT-001 provisional table, addendum-people; feature 43 O-43-1",
       "severity": "medium",
-      "command": "git grep -n employment.capture.configure origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
-      "last_line": "...:885:| `employment.capture.configure` | 43:45 \"...\" | named grant | REQUIRED | - |",
-      "what": "The note says no capability id covers a write of capture_capabilities. The current table proposes employment.capture.configure as a named grant (added by b82add8705, after the builder). This does not by itself unblock J172: O-43-1 (line 357) still says QR/card capture is not built, the id is not in backend/src on origin/dev, and WORK_LEAVE_GRANTS is still deny-all there. The owner question should say that the table now proposes the id while O-43-1 stands."
+      "command": "git grep -n -E \"^\\| .employment\\.(capture\\.configure|transition\\.record)\" origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md:886:| `employment.transition.record` | 16:58 \"As a HR administrator I want to record resignation, contract end, retirement, death closure or transfer on the actual employee, contract ...\" | named grant | REQUIRED | - |",
+      "what": "Line 885 of the same output: `employment.capture.configure`, named grant, MFA REQUIRED. The note says no capability id covers a write of capture_capabilities. The current table proposes employment.capture.configure as a named grant (added by b82add8705, after the builder). This does not by itself unblock J172: O-43-1 (line 357) still says QR/card capture is not built, the id is not in backend/src on origin/dev, and WORK_LEAVE_GRANTS is still deny-all there. The owner question should say that the table now proposes the id while O-43-1 stands."
     },
     {
       "file": "docs/evidence/cloud-screens-people-report.json",
       "line": 67,
       "clause": "Report format: commits",
       "severity": "low",
-      "command": "git log --format=%h b197fcd8c6..0cee6bd22b",
-      "last_line": "9befe2ff54",
+      "command": "git log --format='%h %ci %s' b197fcd8c6..0cee6bd22b",
+      "last_line": "9befe2ff54 2026-12-23 15:08:36 +0000 docs(specs): record the PROVISIONAL defaults for J081, J082 and J172",
       "what": "The third commits entry is a description, not the hash (0cee6bd22b)."
     }
   ],

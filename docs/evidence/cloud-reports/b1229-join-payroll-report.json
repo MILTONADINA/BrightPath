@@ -118,5 +118,106 @@
     "Verifier follow-ups not taken: grant re-read inside the writing transaction; per-school payroll intent keys (needs a migration).",
     "Pre-existing on dev, not this piece: src/common/fr-020-no-direct-secret-env.spec.ts fails 1 of 8 on a DATABASE_URL read in university/university-vc-stats-school-scope.repo-contract.test.ts.",
     "No independent verifier on the new money and permission code; no Docker, PostgreSQL or full suite."
-  ]
+  ],
+  "repair_b1229_payroll_run": {
+    "verdict": "PARTIAL",
+    "brief": "lead-b1229-repair-payroll-run: finding 7a (ledger BM-200) and verifier finding V1",
+    "head_before_report": "0cedbb8381",
+    "six_points": {
+      "1": "holds (real staff module and routes)",
+      "2": "holds for grant-only holders; database, step-up reader, limit counter and sign-in guard replaced",
+      "3": "does not hold: no screen (payroll stays off, by the brief)",
+      "4": "holds by reading for the grants; does NOT hold for the pay records: tests seed rows no product route writes",
+      "5": "does not hold: no way in, by the brief",
+      "6": "does not hold: no product route authors or approves a rule set or pay terms, so outside a test every run is refused"
+    },
+    "spec_map": [
+      {
+        "criterion": "a request carrying a figure is refused",
+        "clause": "D29-STORED-FIGURES",
+        "test": "backend/src/staff/payroll/payroll-stored-figures.spec.ts (six create bodies and one source change)",
+        "red": "Tests: 17 failed, 17 total at 0f5fdb07bb (create accepted the body)",
+        "green": "Tests: 18 passed, 18 total",
+        "code": "backend/src/staff/payroll/payroll-scope-only.guard.ts; backend/src/staff/payroll.controller.ts"
+      },
+      {
+        "criterion": "the same figures twice, from stored approved versions that the run records",
+        "clause": "D29-STORED-FIGURES",
+        "test": "backend/src/staff/payroll/payroll-stored-figures.spec.ts 'gives the same figures twice and records the versions used'",
+        "red": "same run at 0f5fdb07bb",
+        "green": "Tests: 18 passed, 18 total",
+        "code": "backend/src/staff/payroll/payroll-stored-sources.ts; payroll-run.service.ts; payroll-run-persist.helper.ts"
+      },
+      {
+        "criterion": "a holder of another school's grant gets nothing",
+        "clause": "D29-STORED-FIGURES",
+        "test": "backend/src/staff/payroll/payroll-stored-figures.spec.ts 'gets nothing of this school', 'finds nothing stored for its own school', 'reads no rule set or terms of another school, tenant ...'",
+        "red": "0f5fdb07bb: 400 instead of 403, which was the old request shape; the school refusal itself already existed. The decoy case was added after the code.",
+        "green": "Tests: 18 passed, 18 total",
+        "code": "backend/src/staff/payroll/payroll-stored-sources.ts"
+      },
+      {
+        "criterion": "V1: admit with access_grants only",
+        "clause": "D29-GRANTS",
+        "test": "backend/src/staff/payroll/payroll-grant-binding.spec.ts with an empty user_roles table",
+        "red": "none: passed on first run, no product change needed",
+        "green": "Tests: 46 passed, 46 total",
+        "code": "backend/src/staff/payroll/payroll-grant-world.spec-helper.ts"
+      }
+    ],
+    "changed_assertions": [
+      "createRunDto() is now a scenario of stored records; the fixture's controller stores it and then sends the scope-only request, so the direct-call specs send no figure.",
+      "payroll-grant-binding: 'stores a request's rule set for its own school, never for the tenant' removed (a request carries none); replaced by the decoy case in payroll-stored-figures.",
+      "fr-025 and requirement-rows 023-030: 'countryCode KE / currency KES is refused' -> 'a school with no approved rule set is refused' (same code).",
+      "fr-005: inputsDigest equals the request's string -> equals the stored terms row's content digest.",
+      "no-payee-account AC-J167-2: pipe refuses members.0.payeeAccountId -> the scope-only guard refuses the whole body (payroll.request_field_refused).",
+      "run-persist cov: a run creates a school rule set row -> a run never creates one, reuses the stored row, and fails integrity when none is stored.",
+      "stored-approver: the unknown 'grants' field is added to the scope-only request.",
+      "fr-027, fr-032, own-work: store the records, then send the scope-only request; source changes send no body.",
+      "staff-dto-transforms: nested member instances -> the run body keeps school and period."
+    ],
+    "commits": [
+      "e7cc184073 spec(payroll): a run takes no figure from its request (D29-STORED-FIGURES, BM-200)",
+      "fc66e676af spec(payroll): the run route row names its scope-only body",
+      "0f5fdb07bb test(payroll): a run takes no figure from its request, over the real route (red)",
+      "99a20e337d feat(payroll): read every run figure from stored approved records; refuse figures in the request (BM-200)",
+      "62a3ad4a2a fix(payroll): a run reads only its own school's rule sets; prove the scope with decoys",
+      "0cedbb8381 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-join-payroll"
+    ],
+    "commit_note": "fc66e676af also carries the V1 test repair, which its message does not name.",
+    "migrations": [
+      "20261223231200_29_payroll_stored_figures.sql (additive; not applied to any database, no PostgreSQL run)"
+    ],
+    "design_choices": [
+      "New payroll_pay_terms table: no stored record held a versioned, approved pay amount (term versions carry only a reference; staff.salary has no version, currency or approval).",
+      "payroll_rule_sets gains approved_by/approved_at; existing rows were request-written, stay NULL and are not read. No stored row changed.",
+      "Cohort = every staff member of the school with approved terms touching the period.",
+      "'Same figures twice' is proven on two identical stores: one school and period has one version-1 run."
+    ],
+    "owner_questions": [
+      "Who authors and approves rule sets and pay terms, and what the approver sees? Default: no route; every run refused.",
+      "A tenant-wide rule set: default not read (PROVISIONAL).",
+      "A hire or terms change inside a period refuses the whole school's run (no proration rule). Default kept.",
+      "Feature 17 owns compensation; payroll_pay_terms is payroll's own table (PROVISIONAL).",
+      "Runs frozen before this change keep their request-supplied figures and can still be calculated and approved if payroll were enabled."
+    ],
+    "join_steps": [
+      "Regenerate backend/openapi.json, the shared and Dart projections (PayrollRunCreateDto changed; source-changes has no body; three member DTOs are gone). Not regenerated here, so openapi freshness is red until then. No portal code calls either route.",
+      "Add the migration's review declarations (scripts/migration-review-declarations.json) and check any table inventory for payroll_pay_terms."
+    ],
+    "last_lines": {
+      "spec_tests": "stored-figures 18/18; grant-binding 46/46; fr-005 5/5; fr-025 4/4; fr-027 4/4; fr-032 12/12; own-work 4/4; no-payee-account 8/8; stored-approver 12/12; rows 023-030 8/8; run-persist cov 11/11; dto-transforms 16/16",
+      "tsc": "exit 0",
+      "unbounded-queries": "PASS: 8425 backend files, 1744 findMany calls, zero unbounded",
+      "god-files": "PASS: 8302 source files scanned with four per-tree floors",
+      "[36]": "PASS: 671 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "extra_runs": "The whole payroll spec directory was run several times to find specs the changed request shape broke.",
+    "not_done": [
+      "Points 3, 5 and 6 open; point 4 open for the pay records.",
+      "No independent verifier, no Docker, PostgreSQL or full suite; openapi freshness not run."
+    ]
+  }
 }

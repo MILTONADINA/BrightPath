@@ -1,0 +1,65 @@
+{
+  "verdict": "FIX",
+  "head": "356d85e75a850b6d590a276692401e4449bcb2c5",
+  "base": "origin/dev at 76dd5762a549d363c5c39f3279b58c0402346a57, which is also the merge base",
+  "scope": "git diff origin/dev...HEAD (39 files), read only. No product file, test or check changed.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "a route that refuses every legitimate caller on the operator chain; admitting case not met",
+      "where": [
+        "backend/src/auth/roles.guard.ts:220 (a person with no user_roles row is refused)",
+        "backend/src/lms/lms-assignment-model-access.helper.ts:37 (second, service-level label lookup on publish, extension and lateness: no role row at the school answers 404)",
+        "backend/src/lms/lms-named-grant.spec-helper.ts:269 (RolesGuard overridden) and :252 (the stub sign-in plants a tenant-wide admin row, so the lookup above passes)",
+        "backend/src/assessments/lms-quiz-authoring.named-grant.route.spec.ts:90 (RolesGuard overridden)",
+        "backend/src/assessments/lms-quiz-journey.named-grant.route.spec.ts:90 (RolesGuard overridden; the stub sign-in plants organizationScope)"
+      ],
+      "what": "On the assignment publish, extension and lateness routes and the quiz authoring and staff journey routes, a holder with access_grants rows only is refused by the real guard chain. The specs that show these routes admitting replace RolesGuard, which the rules file names as a FIX in a verdict.",
+      "not_a_regression": "origin/dev refuses every caller on these capability checks. A person who also has a user_roles label and the named grant can pass; that case was not run here.",
+      "builder_disclosure": "The builder's report says so (items.42 points 1 and 2, join_steps 1, verdict PARTIAL). Disclosure does not meet the bar. It does not mention the second, service-level lookup.",
+      "repair": "origin/feature/staff-admission-20261223 (143e8b0e42) declares @AdmitsStaffByGrant on these controllers and passes reachRows(req) to the three assignment services, which covers both layers by reading. Join it, keep reachRows, and replace the RolesGuard overrides with the real guard and a grant-only holder. Not run here."
+    }
+  ],
+  "criteria": [
+    "PASS spec tests: the 16 spec files changed against dev, one command each, 16 suites and 115 tests passed; matches the report's spec_tests.",
+    "PASS type check: backend tsc --noEmit --incremental false, exit 0. No other package changed.",
+    "PASS [36]: 'PASS: 671 Flutter test files — 0 orphans'.",
+    "PASS [43]: 'applied-schema deps: 0 RPC / 0 table / 0 column unapplied', PASS.",
+    "PASS [44]: behavioural proofs PASS; cross-surface source proofs PASS.",
+    "PASS unbounded-queries: '8416 backend files, 1741 findMany calls, zero unbounded'. PASS god-files: '8300 source files scanned'.",
+    "PASS report claim openapi: scripts/check-openapi-freshness.mjs passes.",
+    "CONFIRMED report claim catalogue: generate-operation-catalogue.mjs --check exits 1 (STALE). The difference is the digest and the guard lists of the learner submit, attempt and withdraw routes.",
+    "PASS report claim migrations: the diff adds none.",
+    "PASS money: no money path in the diff.",
+    "PASS tenant and school, assignment routes: backend/src/lms/lms-assignment-model-capability.guard.ts:82-87 reads the school from the stored assignment under the tenant.",
+    "PASS tenant and school, quiz authoring and keys: the anchor school comes from stored class and subject rows under the tenant (lms-quiz-model.helper.ts resolveQuizAnchor); an existing quiz's school from quizSchool with the tenant predicate; key routes then read the question in that school.",
+    "PASS tenant and school, journey: the extension takes organization_id from the body, but the scope check, the attempt, the publication and the grant all use that same school (lms-quiz-journey-staff.service.ts:51-82; lms-quiz-journey-attempt.helper.ts:145).",
+    "PASS tenant and school, offline: lease renew and revoke ask at the stored lease's school; preload and quiz package read and ask at the same school.",
+    "PASS impersonation: backend/src/lms/request-school-capability.helper.ts:35-38 (grant ports) and :55-61 (submit, create, withdraw) refuse it.",
+    "PASS with note, permission not weaker than dev: POST attempts and withdraw lost the capability guard (lms-submissions.controller.ts) under the new provisional feature 65 FR-009. Literally weaker than dev, where the guard refused everyone. Still in place: SupabaseGuard, RolesGuard with STUDENT, LmsCapabilityGuard, the impersonation refusal, own learner record, audience and attempt ownership. See follow_ups 1.",
+    "CONFIRMED report claims for J184, J185, J187 'not built': lms-discussion-capability.service.ts:20 refuses everyone; lms-offline-experience.module.ts:61 binds noOfflineQuizSource; a search of backend/src, apps/portal/src and supabase found no product writer of lms_discussion_holds, lms_discussion_retention_plan_items, lms_offline_quiz_proofs or lms_capability_profile (one migration test inserts the last).",
+    "CONFIRMED report claim video recording: lms/video-recording/video-recording.module.ts:29-34 binds refusing defaults.",
+    "NOTE report claim offline: 'points 1 and 2 hold' for lease revoke only with LMS_OFFLINE_PROFILE overridden. The real profile (common/graph-lms-offline-experience-policy-helper.ts FIRST_SCHOOL_PORTAL_V1_LMS_OFFLINE) enables no operation, so real wiring refuses every offline caller. A release fence, disclosed under point 2.",
+    "ITEM 42: point 1 holds only for offline lease revoke under the overridden profile; point 2 the same, and not for staff routes (F1); 3 not held (lms.* ids, no BP-* screen); 4 by reading only (POST access/schools/:organizationId/capabilities would write a matching row; no test uses it); 5 not held; 6 not held.",
+    "ITEM J184: none of the six points holds.",
+    "ITEM J185: none of the six points holds.",
+    "ITEM J187: none of the six points holds."
+  ],
+  "follow_ups": [
+    "1. Feature 65 FR-009 (learner attempt create and withdraw need no capability) is provisional, is not in the builder's owner_questions, and sits against the same spec's API Requirements line 'an exact capability and relationship check'. Owner to confirm.",
+    "2. Join step: regenerate backend/operation-catalogue.json; this head fails its --check.",
+    "3. LmsOfflineCapabilityService.has and the quiz journey assertStaffAuthority now read through the pool while an interactive transaction is open (lease renew and revoke, preload, pack download, extension). Serverless pool max is 3 with a 5 s acquire timeout (prisma/pool-config.helper.ts), so concurrent requests could time out. By reading; not load tested. Pass the transaction client.",
+    "4. LmsOfflineCapabilityService is now request scoped, which makes its consumers request scoped, including the legacy OfflineModule pack gate and controller. Application boot was not checked.",
+    "5. Key routes: a holder is answered SECURITY.STEP_UP.REQUIRED and cannot satisfy it, because the port passes no second factor. Refuses every caller, as dev does.",
+    "6. lms.offline.transfer.reserve has no holder, so the pack download path that asks for it still refuses (by reading). As FR-013 states; unchanged from dev.",
+    "7. Existing specs changed by the base lane against dev (port method rename, removed capability rows for the learner routes, the offline 'grants nothing' case replaced) are not all listed in this report's changed_assertions, which lists one.",
+    "8. The quiz attempt controllers' impersonation gap recorded by the earlier verifier (its follow-up 7) is still open and unexamined."
+  ],
+  "not_done": [
+    "No mutants, probes or extra tests (owner order).",
+    "No run against a real database, and no application boot.",
+    "The staff-admission branch was read, not merged or run; the report's claim that it conflicts with dev was not checked.",
+    "Operation catalogue completeness and other gate sections beyond [36], [43], [44] were not run."
+  ]
+}

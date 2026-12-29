@@ -14,5 +14,9 @@ One line each in `criteria`, with file and line: every finding of the repaired v
 school boundary can be crossed and no permission or sign-in check is weaker than on dev; admitting cases go over the real route with
 `access_grants` only. Run the spec tests and the type check of each changed package.
 
+CTO ruling (BM-215): the six operator routes STAY wired, catalogued disabled and refused in a release-restricted runtime
+(EXECUTION_IDENTITY_UNRESOLVED); that is not a finding. Judge wiring, the disabled catalogue rows, the operator-only guard and the money rules of an
+offer (who may approve, versions, no edit of an approved version). P8-61 belongs to the sign-up F1 builder.
+
 Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (HIGH and MEDIUM, each with severity and title), `follow_ups`, `not_done`. A HIGH
 finding: commit and push the report at once, then go on. Your final message is one line starting with the verdict.

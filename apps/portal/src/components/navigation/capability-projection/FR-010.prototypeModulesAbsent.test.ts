@@ -101,6 +101,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
+      // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
+      ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],
       ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
       // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
       // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
@@ -145,6 +148,18 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
+      // operation (CTO order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/adjustments/corrections/approvals', 'BP-FIN-CORRECTION-001:APPROVE'],
+      // Reason: feature 31 FR-033.a, the statements page, a list A operation (CTO
+      // order 2026-12-23).
+      // Ledger BM-171.
+      // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
       // Reviewed (feature 19 AC-SCREENS-J076-4, finance staff): StaffPaymentStatusPage
       // calls only GET /finance/payments/:id, @SchoolCapability('BP-STATEMENT-VIEW-001').
       ['/finance/payments/:paymentId', 'BP-STATEMENT-VIEW-001'],

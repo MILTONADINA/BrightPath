@@ -3780,6 +3780,18 @@ its historical name because the gate names it by path; it covers the whole
 catalogue). These are local guard-boundary proofs over test doubles, not release
 admission and not a canonical receipt.
 
+### INV-TENANCY-100 — A target id taken from a request body MUST be looked up with the caller's tenant before anything is written
+
+**Applies to:** every backend mutation whose request body names a school, a person or any other tenant-owned row, starting with asset custody handover and legal ownership (`backend/src/assets/asset-custody.service.ts`, `asset-ownership-transfer.helper.ts`), the person ids of the asset journeys and the school id of a journey create that looks no row up under it (`backend/src/assets/journeys/`) and library licence seats and resource grants (`backend/src/library/`).
+
+**Normative:** (dated 2026-12-23) Before the first write, the named row MUST be read with the server-derived tenant in the lookup predicate. A role scope is not that lookup: a tenant-wide scope covers any string. A foreign-tenant id and an unknown id MUST receive the same status and body, with nothing written. An id stored by an earlier request and applied later (an approval) MUST be looked up again when it is applied. Inside the tenant the feature's school rule also applies, with the same refusal: a destination school MUST be a leaf school (never a group root), a custody destination MUST also be covered by the caller's asset capability rows (`features/feature-59-asset-stock-model.md`), and a person who is given a school's record (a licence seat, an asset reservation or reassignment, a work order) MUST be a person of that school (PROVISIONAL for persons, ledger BM-059; `features/feature-23-library.md`, `features/feature-58-asset-stock-journeys.md`). A grant that is tenant-wide by design (a shared-resource permission) requires the tenant predicate only.
+
+**Falsified by:** a tenant-A actor naming a tenant-B school or person in a body and receiving a 2xx, a stored row, or an answer that differs from the answer for an unknown id.
+
+**Why:** BM-059: `POST /assets/custody-handovers` moved a tenant-A asset into a tenant-B school, an ownership approval made a tenant-B school its legal owner, and licence seats and resource grants stored tenant-B user ids. The foreign keys name `organizations(id)` or a user id alone, and the service role bypasses RLS (INV-TENANCY-001/002; see also INV-TENANCY-039 for school-owned targets).
+
+**Enforced by:** `backend/src/assets/asset-target-ids.INV-TENANCY-100.http.spec.ts`, `backend/src/assets/journeys/asj-person-target-ids.INV-TENANCY-100.http.spec.ts` and `backend/src/library/library-target-ids.INV-TENANCY-100.http.spec.ts` (real routes, controllers, services and WHERE evaluation over two tenants; authentication and release admission are synthetic, persistence is in memory, so these are not database or release evidence).
+
 ### INV-SEC-185 — Backend message-link builders MUST have a current classified inventory
 
 **Applies to:** URL builders, interpolated HTML anchor targets and notification deep links in backend email, SMS, push and in-app message senders and renderers.
@@ -4817,6 +4829,16 @@ first-school school-role catalogue intersected with the signed request, MUST
 admit no operation (the backend guards stay the only authority), MUST publish on
 the portal surface only, and MUST yield to an installed production boot source;
 with no signed projection the projection stays Unsigned/DenyAll.
+PROVISIONAL (ledger BM-072): in the tenant-less PLATFORM scope only, the staging
+projection MUST also publish to a live `platform_operator` grant the ids that
+role holds in the role catalogue for which a route guard admits the grant, and
+each operator route operation whose route gate the resolved admission set
+satisfies; never an id the guards would refuse that principal, and nothing into
+a tenant scope (feature 41 FR-009b). An impersonated session, platform or
+tenant, MUST be answered no id: no guard behind a publishable id admits it.
+The signed manifest naming `<id>` also names that row's approve duty
+`<id>:APPROVE`, which the projection answers only to a live school grant whose
+catalogue role holds it (feature 41 FR-009c).
 A resolved staging admission set MAY also carry the closed staging identity
 grant map (amendment 2026-11-24, P3 matrix Q-09, delegated decision): the school
 administrator (`admin`) holds `relationship.guardian.write`,
@@ -4833,9 +4855,11 @@ manifest does not admit; a finance row admitted by a staging manifest that is
 not in the derived list A / applicability-register intersection, or a
 caller-chosen finance id; an admission set that can be widened after startup; or
 a release-restricted runtime that becomes ready while any staging release
-variable is set; a staging projection that contains an id outside the school-role
-catalogue, publishes on a non-portal surface, projects a capability the caller
-holds no live school grant for, or is selected while a production boot source
+variable is set; a staging projection that contains, in a tenant scope, an id
+outside the school-role catalogue, publishes on a non-portal surface, projects a
+capability the caller holds no live school grant for, publishes in the platform
+scope an id whose route guard refuses that principal or without a live operator
+grant, or is selected while a production boot source
 is installed; a staging identity grant reachable without a resolved staging
 admission set, granting a purpose or role outside the fixed map, or present in
 the production grant map.
@@ -4847,6 +4871,7 @@ silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
 **Enforced by:**
 `backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
 `backend/src/release-authority/release-admission-set.provider.spec.ts`,
+`backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts`,
 `backend/src/finance-collection/applicability/finance-collection-release-admission.spec.ts`,
 `backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`,
 `backend/src/ux-journeys/staging-release-catalogue.adapter.spec.ts` (the 2a navigation projection), and
@@ -5666,6 +5691,37 @@ authority over that student with no second person.
 project records. Other writers of the same shape are separate pieces and are not
 yet proven by this clause.
 
+### INV-AUTHZ-566 — The release list and the release catalogue MUST cite registered release rows
+
+**Applies to:** `LIST_A_OPERATION_IDS` (requirement ids, despite the name) and every entry of
+`RELEASE_CATALOGUE_ENTRIES`.
+
+**Normative:** Every id in `LIST_A_OPERATION_IDS` MUST be a row of
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` on list A of the release profile. Every catalogue
+entry's `requirement_id` MUST be a register row. Every entry a release root can enable (`reachableIds`
+over `releaseLists`, dependencies included) MUST cite a list A row or a release control that the
+release lists themselves name (`BP-RELEASE-TCB-001`), and the control MUST be a register row too.
+
+The only exception is the `PENDING_REGISTRATION` list inside the enforcing test: a named operation
+citing a named requirement whose register row the owner has not yet added. Each row of that list MUST
+name its blocks-main ledger row and MUST be refused in a release-restricted runtime with nothing
+admitted; a row whose requirement is registered MUST be removed; the list MUST be empty before main,
+which the ledger row carries, not a test.
+
+No admission step reads the register: a signed manifest that names an operation admits it whatever it
+cites, pending ones included. That is why this is checked where the list and the catalogue are
+written and why a pending row blocks main.
+
+**Falsified by:** a list A id that is no register row or is not on list A; a catalogue entry citing an
+unregistered id and not on the pending list; an entry a root can enable citing an unlisted or disabled
+row; a pending operation served without admission in a release-restricted runtime.
+
+**Why:** A requirement nobody registered and listed has had no review, and the release builders select
+operations from hand-written lists and dependencies, not from the register.
+
+**Enforced by:**
+`backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers
@@ -5674,7 +5730,9 @@ yet proven by this clause.
 
 **Normative:** Any change to a controller or DTO MUST be
 accompanied by a regenerated `backend/openapi.json`, and the committed document
-MUST match a deterministic fresh export exactly.
+MUST match a deterministic fresh export exactly. Every
+`{name}` in a path key MUST be declared as an `in: path` parameter at path or
+operation level.
 
 **Falsified by:** changing a controller route, DTO field, validation rule, or
 response schema and obtaining a different fresh OpenAPI export than the
@@ -9070,6 +9128,87 @@ scratch copy of the root config: a clean script passes, a planted undefined
 name, ES-module `require`/`__dirname` and an inline `eslint-disable` over an
 undefined name fail, files outside `scripts/` and
 `deploy/` are not linted, and the gate step fails closed).
+
+### INV-STRUCT-013 — Each feature 24 record table MUST have one writer, its lifecycle
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** `institution_schema_variants` MUST be written only by
+`backend/src/locale-policy/locale-policy-variant-lifecycle.helper.ts`,
+`jurisdiction_profiles` only by
+`backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.helper.ts` and
+`privacy_legal_holds` only by
+`backend/src/locale-policy/locale-policy-legal-hold.helper.ts` (feature 24
+LC-001). Any other module, another lifecycle included, MUST NOT call a Prisma
+create, upsert, update or delete on that table. The lifecycle service of each
+record, driven for real, MUST NOT change another lifecycle's record table.
+
+**Falsified by:** a direct Prisma model call writing one of the three tables
+from any other non-test file under `backend/src` that the rule of that table
+does not report; or a lifecycle run that changes a table outside its own set.
+The rules read direct model calls only: an aliased delegate or raw SQL is not
+reported.
+
+**Why:** Product code reads all three as authority (schema variant in force,
+jurisdiction in force, active legal hold). A second writer skips the draft,
+the second person and the append-only evidence of the lifecycle. The rule
+replaces a unit test that read production source text, which gate `[44]`
+refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-single-writer-institution-schema-variants`,
+`brightpath-single-writer-jurisdiction-profiles` and
+`brightpath-single-writer-privacy-legal-holds`; and
+`backend/src/locale-policy/locale-policy-lifecycle.repo-contract.test.ts`
+(every table of the replayed schema is compared before and after each real
+lifecycle).
+
+### INV-STRUCT-014 — The governed alumni evidence lifecycle MUST declare no route
+
+**Applies to:** the non-test source of
+`backend/src/alumni-outcomes/governed-evidence`.
+
+**Normative:** That folder MUST NOT declare a Nest controller, module or route
+handler. The lifecycle is reached only through the services the alumni outcomes
+module registers (feature 49 AC5).
+
+**Falsified by:** a `@Controller`, `@Module` or route-handler decorator in that
+folder that the rule does not report. The rule reads that folder only: it says
+nothing about a controller elsewhere that injects the service.
+
+**Why:** Submit and publish of governed evidence have no release admission of
+their own on any route. A route declared beside the lifecycle would open them.
+The rule replaces a unit test that read the folder's source text, which gate
+`[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-alumni-evidence-lifecycle-has-no-route`; its canaries in gate
+`[30]` (`scripts/test_brightpath_semgrep_rules.py`).
+
+### INV-STRUCT-015 — A school id MUST enter refusal details only at the two approval refusals
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** A `school_id`, `organization_id` or `organizationId` MUST NOT be
+put into a refusal's details outside
+`backend/src/alumni-outcomes/governed-evidence/evidence-guard.ts` and
+`backend/src/alumni/governed-policies/governed-policy-helper.ts`.
+
+**Falsified by:** an object literal carrying one of those keys, written as the
+`details` property, as an argument of `new DomainException` or as the result of
+a `*Prompt` function, in another non-test file that the rule does not report.
+The rule reads object literals written there: a payload built in a variable and
+passed by name is not reported.
+
+**Why:** An unregistered refusal code passes its details to the caller
+unchanged, so no redaction protects a school id another emitter adds
+(feature 30 FR-027). The rule replaces a unit test that parsed production
+source, which gate `[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-school-id-in-refusal-details`; its canaries in gate `[30]`
+(`scripts/test_brightpath_semgrep_rules.py`); and the redaction of registered
+codes in `backend/src/common/errors/error-contract-wave-c1-rows.school-id.spec.ts`.
 
 ## INV-SEC — secrets, headers, guards
 
@@ -17701,9 +17840,12 @@ before it writes its audit row or admits the request, re-read the actor's
 `user_roles` rows and require an impersonation-authorizing grant that covers the
 target: an `admin` or `owner` row of the session's tenant whose `organization_id`
 is NULL or equals the target's school, or a tenant-less, organization-less
-`platform_admin` row. The target's lifecycle state (INV-SEC-012) MUST be checked
+`platform_admin` row that counts under INV-AUTHZ-350 (its holder has a live
+platform-operator grant). The target's lifecycle state (INV-SEC-012) MUST be checked
 on the same request. A request that lacks the grant MUST be refused with the same
-closed response as an inactive session.
+closed response as an inactive session. While support access is absent from the
+build (INV-AUTHZ-351) no request reaches this path; the rule binds the dormant
+resolver for the day a profile mounts it.
 
 **Falsified by:** an effective request that admits an impersonation session whose
 impersonating admin holds no admin/owner or platform role row (a demoted admin, or
@@ -19227,6 +19369,72 @@ reads as complete while proving less.
 `backend/src/release-authority/production-mode-admission-census.spec.ts`
 (the same INV-AUTHZ-341/342 test), discovered by backend Jest.
 
+### INV-AUTHZ-350 — A platform role label MUST count only for a tenant-less principal holding a LIVE platform-operator grant
+
+**Applies to:** every NestJS decision that reads a `platform_admin` (or alias
+`super_admin`) `user_roles` row: the request authorization snapshot, and every
+direct reader of those rows.
+
+**Normative:** A role label never creates authority. A platform label row MUST
+count only when the principal has no tenant, the row has no tenant and no
+school, AND the principal holds a live PLATFORM `platform_operator` grant in the
+grant store (inside its window, not revoked, profile live), read in the same
+request. Otherwise the row MUST be treated as absent for authority: a route
+that requires the platform role refuses the caller, a route shared with school
+roles admits only those other roles, and no role-mutation ceiling, capability,
+cross-tenant exemption or support path may be drawn from it. Revoking or
+expiring the grant MUST end that access on the next request. A grant-store read
+that fails MUST refuse, never admit. The rule only narrows: a dropped label
+MUST NOT remove a second-factor requirement the label carried.
+
+**Falsified by:** a caller with the role row and no grant, a revoked grant, an
+expired grant or a tenant-scoped row being admitted to any platform route;
+a direct `user_roles` reader honouring the label without this check; a live
+operator grant plus label being refused where it was admitted before; or a
+label-only principal losing its second-factor requirement.
+
+**Why:** `RolesGuard` admitted the label alone on 144 routes, 128 of them with no
+grant check behind it, so revoking or expiring an operator grant changed
+nothing and a school account with a tenant-scoped row could change another
+school's plan and invoice it.
+
+**Enforced by:**
+`backend/src/auth/platform-operator-authority.INV-AUTHZ-350.spec.ts` (every
+compiled route that requires the platform role, against no grant, revoked,
+expired and tenant-scoped callers, with a live-grant control, and the snapshot
+rule), `backend/src/auth/platform-operator-authority-effects.INV-AUTHZ-350.spec.ts`
+(the invoice and plan writes that must not happen) and
+`backend/src/auth/platform-operator-authority-readers.INV-AUTHZ-350.spec.ts`
+(each direct reader of role rows), discovered by backend Jest.
+
+### INV-AUTHZ-351 — Support access MUST be refused, not merely unstartable, while the release has no support feature
+
+**Applies to:** every authenticated request on the Bearer and BFF channels.
+
+**Normative:** While `/auth/impersonation/*` and browser support elevation are
+absent from the build (feature 05 O-05-2), a request that presents an
+`x-impersonation-token` header, or a browser session that holds a live support
+elevation, MUST be refused before any effective identity is derived. No
+`impersonation_logs` row, however it was written, may make a request act as
+another user. Sign-out and the other `/auth/web-session` requests keep running
+as the signed-in person. `AuthImpersonationController` and
+`BrowserSupportElevationController` MUST stay unregistered.
+
+**Falsified by:** a request answered as a target user; a header or a support row
+that changes the principal, tenant or role rows of a request; or either
+controller appearing in the compiled route graph.
+
+**Why:** the start routes were removed but the honouring path stayed: a session
+row written outside the API made `GET /auth/roles` answer as the target, and
+the only thing refusing the rest was an incidental snapshot mismatch.
+
+**Enforced by:**
+`backend/src/auth/support-access-refused.INV-AUTHZ-351.spec.ts`,
+`backend/src/auth/supabase.strategy.spec.ts`,
+`backend/src/auth/auth-current-coverage-closure.spec.ts` and
+`backend/src/auth/browser-support-elevation-context.helper.spec.ts`,
+discovered by backend Jest.
+
 ### INV-AUTHZ-343 — An operator control-plane page MUST NOT be admitted by an operation a school role holds
 
 **Applies to:** every `/platform-admin/` entry of
@@ -19294,7 +19502,9 @@ grant, and on the portal surface. It MUST be published even when no tenant or sc
 profile is installed. A failed release read MUST publish nothing; a failed grant read
 MUST fail the request and publish nothing. Publication MUST admit nothing: the
 release gate and the handler's live grant check decide every request. The staging
-projection publishes no operator route operation.
+projection has no publication profile: PROVISIONAL (ledger BM-072) it publishes
+an operator route operation only under INV-AUTHZ-045, from the same term the
+route's own gate evaluates on that stack.
 
 **Known limits (recorded, not claimed):** the read is the publication tier without a
 request (`profileOpensOperation`); dependencies, surface and fence are decided by
@@ -20604,3 +20814,28 @@ started inside a running test silently runs no file when it inherits `NODE_TEST_
 
 **Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, single-summary, floor,
 real-run, CLI and census cases with planted hand parsers of every listed shape).
+
+### INV-AUTHZ-353 — A `vendor` role MUST reach platform-wide aggregates only, and a vendor row filed under a tenant or school MUST create no authority
+
+**Applies to:** every NestJS decision that reads a `vendor` `user_roles` row, and
+every route that names the vendor role.
+
+**Normative:** A `vendor` row MUST count only for a principal with no tenant, on a
+row with no tenant and no school; elsewhere it MUST be treated as absent. A vendor
+MUST be admitted only to reads of platform-wide counts and reference lists: the
+platform metrics, the subscription summary and the plan catalogue. No route that
+returns per-school rows or personal data, the principal transfer list among them,
+may name the vendor role. Adding a vendor route MUST extend the closed list in the
+enforcing test. This clause only narrows.
+
+**Falsified by:** a vendor row filed in a tenant being admitted to any of these
+routes or giving scope inside its tenant; a vendor reading the transfer list or
+any other per-school or personal data.
+
+**Why:** `GET /platform/transfer-requests` named the vendor role, so a `vendor`
+row, even one filed inside a school, read other schools' transfer requests with
+names and e-mail addresses. The role is defined as metrics access with no school
+data.
+
+**Enforced by:** `backend/src/auth/platform-vendor-authority.INV-AUTHZ-353.spec.ts`,
+discovered by backend Jest.

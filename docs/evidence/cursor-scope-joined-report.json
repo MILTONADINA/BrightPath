@@ -1,0 +1,144 @@
+{
+  "verdict": "DONE",
+  "item": "BM-062 / API-PAGE-AC-002: join of the two accepted cursor pieces onto dev",
+  "base": "dev c2d77b06cecd141c73ccb6687c96f869c91f3ddf",
+  "branch": "feature/cursor-scope-joined-20261223",
+  "code_head": "a75231b960e5fa0bd44adbfa0ea9c3a1ffccaa98 (only documents change on top of it)",
+  "merged": [
+    "origin/fix/keyset-cursor-scope-r2-20261223 696b2e24df (merge commit 8d2013c4)",
+    "origin/fix/keyset-cursor-bypass-r2-20261223 a453faa832 (merge commit 49ec72f1)"
+  ],
+  "joined_behaviour": "A caller cursor the scoped lookup cannot find is refused with 400 'Invalid pagination cursor' on every list the Prisma wrapper covers (scope piece). The second lookup drops row state as the scope piece classifies it, plus the workflow-state columns a list names, at the top level and under AND (bypass piece). Only a skip of 1 is lowered to 0 for a row that left its list (bypass piece).",
+  "both_touched": [
+    {
+      "file": "backend/src/common/keyset-cursor-scope.helper.ts",
+      "how": "Conflict, resolved by hand. Kept the scope piece's two lookups and refusal. Kept the bypass piece's named workflow columns (new withoutNamed, applied before scopeOnly) and its skip === 1 condition. Dropped the bypass piece's local LIFECYCLE_FIELDS/scopeOnly (replaced by keyset-cursor-state.helper.ts) and its default empty answer."
+    },
+    {
+      "file": "docs/architecture/specs/API_DESIGN_SPEC.md",
+      "how": "Conflict, resolved by hand into one API-PAGE-AC-002 paragraph: scope's general rule, bypass's named-column sentences, the PROVISIONAL marks for the open questions, and one 'Not yet met everywhere' sentence for raw SQL lists."
+    },
+    {
+      "file": "backend/src/common/keyset-pagination.helper.ts",
+      "how": "Merged by git with no conflict (scope exported INVALID_CURSOR, bypass added the cursor marks). Not edited. Its whenAbsent option now has no effect: see not_done."
+    }
+  ],
+  "both_touched_shared_history": "Both branches also differ from dev in 13 more files: analytics/recognition-audience-prisma.store.ts, boarding/boarding-cursor-scope.route.spec.ts, boarding/boarding-occupancy-list.helper.ts, boarding/boarding-operational-list.helper.ts, boarding/boarding-placement-list.helper.ts, boarding/boarding-welfare-event.helper.ts, common/keyset-cursor-scope.helper.spec.ts, common/testing/scoped-cursor-fake.spec-helper.ts, finance/fee-policy-list.helper.ts, it-support/devices/ict-devices-cursor-scope.route.spec.ts, prisma/prisma-cursor-scope.wiring.spec.ts, prisma/prisma.service.ts, docs/evidence/keyset-cursor-scope-report.json. Those come from commits the two branches share (up to dc8d7138), or one side alone changed them after it. Nothing to resolve; none edited here.",
+  "spec_map": [
+    {
+      "criterion": "Join: every miss refused, named columns kept, on the lists the bypass piece patched by bare id",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/common/keyset-cursor-callers.spec.ts",
+      "red": "Tests: 6 failed, 8 passed, 14 total (old assertions on the merged code: BadRequestException: Invalid pagination cursor)",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts isCursorRowListed"
+    },
+    {
+      "criterion": "Join: the three routes the scope piece left OPEN are closed by the bypass piece's call sites",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/common/keyset-cursor-seven-routes.route.spec.ts",
+      "red": "Tests: 3 failed, 10 passed, 13 total (Expected: 200 Received: 400)",
+      "green": "Tests: 13 passed, 13 total",
+      "code": "backend/src/onboarding/onboarding-list-page.helper.ts, backend/src/enrollments/learner-batch/learner-batch-options-helper.ts"
+    },
+    {
+      "criterion": "Join: health-record lists refuse a foreign id as an unknown one",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/clinic-visits/clinical-cursor-scope.spec.ts",
+      "red": "Tests: 2 failed, 2 passed, 4 total (BadRequestException: Invalid pagination cursor)",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/clinic-visits/clinical.helper.ts"
+    }
+  ],
+  "test_lines": {
+    "scope_piece": {
+      "common/keyset-cursor-cut-list.spec.ts": "Tests: 10 passed, 10 total",
+      "common/keyset-cursor-seven-routes.route.spec.ts": "Tests: 13 passed, 13 total",
+      "common/keyset-cursor-scope.helper.spec.ts": "Tests: 13 passed, 13 total",
+      "prisma/prisma-cursor-scope.wiring.spec.ts": "Tests: 2 passed, 2 total",
+      "boarding/boarding-cursor-scope.route.spec.ts": "Tests: 3 passed, 3 total",
+      "it-support/devices/ict-devices-cursor-scope.route.spec.ts": "Tests: 3 passed, 3 total",
+      "common/keyset-pagination.helper.spec.ts": "Tests: 13 passed, 13 total",
+      "release-catalogue/release-catalogue-list-paging.census.spec.ts": "Tests: 17 passed, 17 total",
+      "prisma/prisma.service.spec.ts": "Tests: 9 passed, 9 total"
+    },
+    "bypass_piece": {
+      "boarding/boarding-reconciliation-cursor.spec.ts": "Tests: 3 passed, 3 total",
+      "common/keyset-cursor-impersonation.spec.ts": "Tests: 2 passed, 2 total",
+      "common/keyset-cursor-callers.spec.ts": "Tests: 14 passed, 14 total",
+      "common/keyset-cursor-raw-sql.spec.ts": "Tests: 3 passed, 3 total",
+      "clinic-visits/clinical-cursor-scope.spec.ts": "Tests: 4 passed, 4 total",
+      "boarding/boarding-reconciliation-items.spec.ts": "Tests: 25 passed, 25 total",
+      "boarding/boarding-reconciliation-items.controller.cov.spec.ts": "Tests: 2 passed, 2 total",
+      "boarding/FR-011.spec.ts": "Tests: 87 passed, 87 total",
+      "common/graph-boarding-acceptance.spec.ts": "Tests: 9 passed, 9 total",
+      "auth/impersonation-audit.service.spec.ts": "Tests: 12 passed, 12 total",
+      "auth/auth-impersonation.controller.spec.ts": "Tests: 18 passed, 18 total"
+    }
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit=0",
+  "check_lines": [
+    "PASS: 8337 backend files, 1719 findMany calls, zero unbounded",
+    "PASS: 8287 source files scanned with four per-tree floors"
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/common/keyset-cursor-callers.spec.ts",
+      "tests": "inline cursor (active sessions); shared args builder tertiaryCursorArgs, onboarding cursorArgs, studentRecordPageArgs; shared page runner; email whitelist",
+      "old": "foreign page equals unknown page (empty)",
+      "new": "foreign and unknown both reject with 'Invalid pagination cursor'; own-id assertions unchanged"
+    },
+    {
+      "file": "backend/src/clinic-visits/clinical-cursor-scope.spec.ts",
+      "tests": "encounters and medication orders: answers a foreign-tenant id exactly as an unknown id",
+      "old": "foreign page equals unknown page (empty)",
+      "new": "foreign and unknown both reject with 'Invalid pagination cursor'"
+    },
+    {
+      "file": "backend/src/common/keyset-cursor-seven-routes.route.spec.ts",
+      "tests": "GET /onboarding/state, GET /onboarding/status, GET /enrollments/batches/options (titles no longer say OPEN)",
+      "old": "unknown id answers 200 with no rows; no foreign case",
+      "new": "unknown id answers 400 'Invalid pagination cursor'; another user's row (onboarding, which is scoped by user alone) or a foreign-tenant and a sibling-school row (sections) answer the same; own-id assertions unchanged"
+    }
+  ],
+  "design_choices": [
+    "On a miss the scope piece's rule wins. Its spec and tests are the later decision on a miss; the bypass piece's empty answer was the behaviour it inherited from the shared first commit, not one of its repairs.",
+    "Named workflow columns are removed before the scope piece's state classification, because a named column can be any column and the classification does not know it.",
+    "No route, DTO, schema or migration changed."
+  ],
+  "owner_questions": [
+    {
+      "question": "The join answers 400 on the bare-id lists the bypass piece patched, which answered an empty page there. Neither piece decided this alone. Is that right?",
+      "default_taken": "PROVISIONAL yes. It admits nobody and can be changed later."
+    },
+    {
+      "question": "A health record restricted between two pages, or a received disclosure that stops being APPROVED, now gives 400 on the next page (the bypass report said an empty page). Keep?",
+      "default_taken": "PROVISIONAL yes: the caller starts again from the first page."
+    },
+    {
+      "question": "The questions already open in the four piece reports (status and is_active inside a relation; a hidden row positioning a page; named workflow columns; the impersonation log refusal).",
+      "default_taken": "Unchanged from those reports."
+    }
+  ],
+  "six_points": "A repair join, not a feature. Point 1 holds for the routes in the three route specs (seven routes, boarding, ICT devices); the other patched lists are tested through their list functions. Point 2 holds only as the scope report states it (the boarding and ICT route specs still override an authorization guard). Points 3 to 6 do not apply.",
+  "integration_must_regenerate": "Nothing identified: the diff against c2d77b06 changes no controller, DTO, Prisma schema, migration, packages/** or backend/openapi.json, so the generator chain has no changed input. Generated inventory freshness checks were not run.",
+  "commits": [
+    "8d2013c4 merge scope r2",
+    "49ec72f1 merge bypass r2",
+    "a75231b9 test(pagination): assert the joined refusal where a list answered an empty page",
+    "71e0a5f8 docs(evidence): joined cursor scope report",
+    "docs: PROVISIONAL marks and report touch-ups (branch head)"
+  ],
+  "owner_must_add": [
+    "Join step: a PLATFORM_INVARIANTS_SPEC clause for API-PAGE-AC-002.",
+    "Join step, if wanted: a ratchet refusing a new direct Prisma cursor from route input."
+  ],
+  "not_done": [
+    "Some raw SQL cursor lookups still answer an empty page for a row they cannot find (for example households, moderation cases, support tickets, security audit events, warden allocations; taken from the bypass report's list, not a review of every raw SQL cursor). API-PAGE-AC-002 now says so.",
+    "Seen, not changed: GET /onboarding/state and /onboarding/status scope by user_id alone (backend/src/onboarding/onboarding-state-page.helper.ts) although onboarding_state has a nullable tenant_id, so a user's rows from another tenant are listed.",
+    "Dead code left in place: whenAbsent no longer changes anything. To remove: WhenAbsent, the field, the parameter, its comments and callerRefusesAbsent in backend/src/common/keyset-pagination.helper.ts (lines 18-65), and the 'refuse' argument at backend/src/boarding/boarding-reconciliation-items.helper.ts:225.",
+    "Portal handling of a refused next page was not checked or changed (ReconciliationPage Retry repeats the same cursor; fetchImpersonationLogs fails the whole walk).",
+    "Server loops that decode their own nextCursor now get a 400, not an early end, if a row leaves by a marker the lookup does not drop.",
+    "Only the specs named by the pieces' reports were run. No whole suite, lint, gate, Docker, browser or PostgreSQL run."
+  ]
+}

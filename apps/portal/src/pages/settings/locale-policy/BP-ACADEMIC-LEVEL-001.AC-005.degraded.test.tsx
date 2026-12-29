@@ -11,22 +11,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const ORG = '70000000-0000-4000-8000-000000000024';
 const VARIANT = '70000000-0000-4000-8000-0000000000aa';
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+// The supersede actions go through `request`.
+const mockRequest = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
+    request: (...args: unknown[]) => mockRequest(...args),
   },
+}));
+// The row actions render for an admitted operation only: the staging stand-in.
+const admission = vi.hoisted(() => ({ operations: new Set<string>() }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) => emittable(admission.operations).has(operation),
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
 }));
 
 import LevelStructuresPage from './LevelStructuresPage';
+import { queryClient as appQueryClient } from '@/lib/queryClient';
 import { OFFLINE_NOTICE } from './LocalePolicyScreenState';
 
 const envelope = <T,>(data: T) => ({ data: { success: true, data } });
@@ -92,6 +102,8 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
   beforeEach(() => {
     mockGet.mockReset();
     mockPost.mockReset();
+    mockRequest.mockReset();
+    admission.operations = new Set(['BP-ACADEMIC-LEVEL-001']);
     localStorage.clear();
     sessionStorage.clear();
     setItem = vi.spyOn(Storage.prototype, 'setItem');
@@ -198,6 +210,209 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     expect(await screen.findByText(/In force on|No level structure version is in force/)).toBeInTheDocument();
     await waitFor(() => expect(mockGet.mock.calls.length).toBeGreaterThan(readsBeforeReconnect));
     expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  const IN_FORCE_URL = '/academic/level-structures/in-force';
+  const CLAIM = /In force on|No level structure version is in force|Version 1 — In force/;
+  const CHECKING = 'Checking which version is in force today…';
+  const inForce = (version: typeof CREATED | null) => envelope({ on_date: '2027-02-01', version });
+  const list = () => envelope({ data: [CREATED], meta: { nextCursor: null, complete: true } });
+  /** One stored version; the list and the in-force read answer as given. */
+  function stored(answer: () => Promise<unknown>, rows: () => Promise<unknown> = () => Promise.resolve(list())) {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/settings/locale-policy') return Promise.resolve(envelope(VIEW));
+      return url === IN_FORCE_URL ? answer() : rows();
+    });
+  }
+  const goOffline = () => {
+    setOnline(false);
+    act(() => window.dispatchEvent(new Event('offline')));
+  };
+  const goOnline = () => {
+    setOnline(true);
+    act(() => window.dispatchEvent(new Event('online')));
+  };
+  /** The application's own query defaults (a 5 minute stale time). */
+  function renderAsTheApp() {
+    const client = new QueryClient({ defaultOptions: appQueryClient.getDefaultOptions() });
+    return render(
+      <QueryClientProvider client={client}>
+        <LevelStructuresPage />
+      </QueryClientProvider>,
+    );
+  }
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online within the stale time: nothing is current until a new read answers', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderAsTheApp();
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    goOffline();
+    const answers: Array<() => void> = [];
+    const later = (value: unknown) => () => new Promise((resolve) => answers.push(() => resolve(value)));
+    stored(later(inForce(null)), later(list()));
+    goOnline();
+    expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
+    expect(screen.getByText(CHECKING)).toBeInTheDocument();
+    await act(async () => answers.forEach((answer) => answer()));
+    expect(await screen.findByText(/No level structure version is in force on/)).toBeInTheDocument();
+    expect(screen.getByText('Version 1 — In force')).toBeInTheDocument();
+  });
+
+  /** The list answers only when released; the in-force read answers at once. */
+  function heldList(value: () => unknown) {
+    const answers: Array<() => void> = [];
+    stored(
+      () => Promise.resolve(inForce(null)),
+      () => new Promise((resolve) => answers.push(() => resolve(value()))),
+    );
+    return () => act(async () => answers.forEach((answer) => answer()));
+  }
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, a row cannot be acted on until the list is read again', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderScreen();
+    const supersede = await screen.findByRole('button', { name: 'Supersede level structure' });
+    expect(supersede).toBeEnabled();
+    goOffline();
+    expect(supersede).toBeDisabled();
+    const release = heldList(list);
+    goOnline();
+    expect(supersede).toBeDisabled();
+    await release();
+    await waitFor(() => expect(supersede).toBeEnabled());
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, a first version cannot be saved until the list is read again', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await fillForm(user);
+    goOffline();
+    const none = () => envelope({ data: [], meta: { nextCursor: null, complete: true } });
+    const release = heldList(none);
+    goOnline();
+    expect(screen.getByRole('button', { name: SAVE })).toBeDisabled();
+    fireEvent.submit(screen.getByRole('button', { name: SAVE }).closest('form') as HTMLFormElement);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockPost).not.toHaveBeenCalled();
+    await release();
+    await waitFor(() => expect(screen.getByRole('button', { name: SAVE })).toBeEnabled());
+    expect(screen.getByLabelText('Effective from (YYYY-MM-DD)')).toHaveValue('2027-01-01');
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online and the re-read fails: no cached claim, the cause and a retry', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderAsTheApp();
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    goOffline();
+    mockGet.mockRejectedValue(refusal(503, 'INTERNAL'));
+    goOnline();
+    expect(await screen.findByRole('button', { name: 'Reload the list' }, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
+  });
+
+  /** Both reads wait; the returned call answers them all with one stored version. */
+  function heldReads() {
+    const waiting: Array<() => void> = [];
+    const held = (value: unknown) => () => new Promise((resolve) => waiting.push(() => resolve(value)));
+    stored(held(inForce(CREATED)), held(list()));
+    return () => {
+      // Later reads answer at once: only the held ones were slow.
+      stored(() => Promise.resolve(inForce(CREATED)));
+      return act(async () => waiting.forEach((release) => release()));
+    };
+  }
+  const current = async () => {
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    expect(screen.getByText(/In force on 2027-02-01/)).toBeInTheDocument();
+  };
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a first read still in flight across a reconnect is asked again by itself', async () => {
+    const release = heldReads();
+    renderScreen();
+    goOffline();
+    goOnline();
+    await release();
+    await current();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] leaving during the first read and coming back still reaches a current answer', async () => {
+    const release = heldReads();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const open = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <LevelStructuresPage />
+        </QueryClientProvider>,
+      );
+    open().unmount();
+    open();
+    await release();
+    await current();
+  });
+
+  it('[INV-AUTHZ-321 INV-TRUTH-001] a slow in-force read shows a pending state and no answer', async () => {
+    stored(() => new Promise(() => undefined));
+    renderScreen();
+    expect(await screen.findByText(CHECKING)).toBeInTheDocument();
+    expect(screen.queryByText(/In force on|No level structure version is in force/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['denied', 403, 'AUTH_FORBIDDEN', /You do not have permission/],
+    ['refused by the release', 404, 'RELEASE.OPERATION.DISABLED', /not available for your school yet/],
+    ['failing', 500, 'INTERNAL', /Something went wrong/],
+  ])('[INV-AUTHZ-321 INV-TRUTH-001] an in-force read that is %s names the cause and offers a retry', async (_name, status, code, cause) => {
+    const user = userEvent.setup();
+    let fails = true;
+    stored(() => (fails ? Promise.reject(refusal(status, code)) : Promise.resolve(inForce(CREATED))));
+    renderScreen();
+    expect(await screen.findByText(cause)).toBeInTheDocument();
+    expect(screen.queryByText(/In force on|No level structure version is in force/)).not.toBeInTheDocument();
+    fails = false;
+    await user.click(screen.getByRole('button', { name: 'Check in force again' }));
+    expect(await screen.findByText(/In force on 2027-02-01/)).toBeInTheDocument();
+    expect(screen.queryByText(cause)).not.toBeInTheDocument();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a list refused after reconnect keeps none of the versions', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderScreen();
+    expect(await screen.findByText('Version 1 — In force')).toBeInTheDocument();
+    goOffline();
+    mockGet.mockRejectedValue(refusal(403, 'AUTH_FORBIDDEN'));
+    goOnline();
+    await screen.findByRole('button', { name: 'Reload the list' });
+    expect(screen.queryByRole('button', { name: /Supersede level structure/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(CLAIM)).not.toBeInTheDocument();
+  });
+
+  const listReads = () => mockGet.mock.calls.filter(([url]) => url === '/academic/level-structures').length;
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a save is indeterminate, never "not saved", and read again', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValueOnce(refusal(502, 'INTERNAL'));
+    renderScreen();
+    await fillForm(user);
+    const before = listReads();
+    await user.click(screen.getByRole('button', { name: SAVE }));
+    expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
+    expect(screen.queryByText(/was not saved/)).not.toBeInTheDocument();
+    await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a server error on a supersede is indeterminate, never "refused", and read again', async () => {
+    const user = userEvent.setup();
+    mockRequest.mockRejectedValueOnce(refusal(500, 'INTERNAL'));
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderScreen();
+    await user.click(await screen.findByRole('button', { name: 'Supersede level structure' }));
+    await user.type(screen.getByLabelText('New effective from (YYYY-MM-DD)'), '2028-01-01');
+    const before = listReads();
+    await user.click(screen.getByRole('button', { name: 'Confirm Supersede level structure' }));
+    expect(await screen.findByText(/We could not confirm the new version/)).toBeInTheDocument();
+    expect(screen.queryByText(/was refused/)).not.toBeInTheDocument();
+    await waitFor(() => expect(listReads()).toBeGreaterThan(before));
+    expect(mockRequest).toHaveBeenCalledTimes(1);
   });
 
   it.each([

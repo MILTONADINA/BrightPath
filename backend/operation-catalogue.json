@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:1a259a4319b199c56454e78a27bda4b24e7cc3dae4f47ebb089e95f4c238734e",
-  "count": 3339,
+  "digest": "sha256:342523472ba3a814f94ef25845bb5bf38587bc9bd39ab13a34ea2ae863395059",
+  "count": 3345,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15541,6 +15541,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-policies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/pricing/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/pricing/versions",
+      "owning_module": "platform-pricing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-pricing/price-list.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/pricing/versions/in-force",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/pricing/versions/in-force",
+      "owning_module": "platform-pricing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-pricing/price-list.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/quota-breaches",
@@ -38291,6 +38319,62 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/pricing/school-offers/:offerId/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/pricing/school-offers/:offerId/approve",
+      "owning_module": "platform-pricing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-pricing/school-offer.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/pricing/schools/:schoolId/offers",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/pricing/schools/:schoolId/offers",
+      "owning_module": "platform-pricing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-pricing/school-offer.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/pricing/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/pricing/versions",
+      "owning_module": "platform-pricing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-pricing/price-list.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/pricing/versions/:draftId/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/pricing/versions/:draftId/approve",
+      "owning_module": "platform-pricing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-pricing/price-list.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/release/profiles/:profileId/transitions",

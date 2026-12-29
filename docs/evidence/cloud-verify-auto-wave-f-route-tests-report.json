@@ -1,0 +1,85 @@
+{
+  "verdict": "FIX",
+  "head": "e6a74c638adff7d4c3b5d3fb912debf86aa27fde",
+  "findings": [
+    {
+      "file": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts",
+      "line": 56,
+      "clause": "b86-cloud-RULES.md, THE ADMITTING CASE (and BAR point 4)",
+      "severity": "high",
+      "command": "grep -n \"seed(\\|role: 'registrar'\\|access_grants\" backend/src/attendance/tertiary-engagement-compute.route.spec.ts",
+      "last_line": "194:    stored.seed('tertiary_attendance_capability_grants', {",
+      "what": "The J149 admitted caller is given a seeded user_roles row ('registrar'); access_grants stays empty. The rules call this a FIX. It is not only a test defect: the request's roleRows come from user_roles alone (auth/request-authorization-snapshot.helper.ts:243 and :267), and the controller applies RolesGuard with @Roles (tertiary-engagement-compute.controller.ts:34-35), which refuses an empty set (auth/roles.guard.ts:215-220). So by reading, a holder with only access_grants rows cannot reach this route whatever module grant they hold. Reseeding the test is not enough; the binding is missing. Not probed by running."
+    },
+    {
+      "file": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts",
+      "line": 167,
+      "clause": "b86-cloud-RULES.md, THE BAR points 4 and 6; features/feature-85 SL-ENGAGE",
+      "severity": "medium",
+      "command": "grep -n \"seed(\" backend/src/attendance/tertiary-engagement-compute.route.spec.ts",
+      "last_line": "194:    stored.seed('tertiary_attendance_capability_grants', {",
+      "what": "Both admitting records (the capability grant, line 194, and the APPROVED engagement model, line 167) are written straight into the database double. On this head no product route can write either, because J147 and J148 refuse everyone. The builder's report discloses this."
+    },
+    {
+      "file": "backend/src/tertiary-attendance/school-named-attendance-approvers.ts",
+      "line": 35,
+      "clause": "features/feature-85 SL-GRANT and SL-RULE; lead-build-wave-f-route-tests.md, one successful write per item",
+      "severity": "medium",
+      "command": "git show origin/dev:backend/src/approver-grants/approver-families.ts | grep -n tertiary_attendance",
+      "last_line": "88:  'tertiary_attendance_rule',",
+      "what": "J147 and J148 have no route test. The builder's missing-binding claim is correct on this head (neither family is in APPROVER_FAMILIES, so the adapter returns false; grant, revoke, draft and publish all ask it). origin/dev at 58f36fce26 lists both families (approver-families.ts:87-88, commit 49e2a97f5d), so the next round can merge dev and write both tests."
+    },
+    {
+      "file": "backend/src/attendance/tertiary-grant-lifecycle.service.ts",
+      "line": 70,
+      "clause": "b86-cloud-RULES.md, THE ADMITTING CASE (service-level lookups that decide from label rows); outside this diff",
+      "severity": "medium",
+      "command": "grep -n \"public.user_roles\\|if (member\" backend/src/attendance/tertiary-grant-lifecycle.service.ts",
+      "last_line": "75:        if (member.length === 0) throw tertiaryNotFound();",
+      "what": "The grantee membership check reads user_roles only, so a person holding only access_grants rows cannot be granted a capability. This will affect the J147 round. Pre-existing code, not changed by this diff."
+    },
+    {
+      "file": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts",
+      "line": 147,
+      "clause": "features/feature-85 SL-ENGAGE",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest src/attendance/tertiary-engagement-compute.route.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites matching src/attendance/tertiary-engagement-compute.route.spec.ts.",
+      "what": "Passes (1 of 1), with limits: the app-wide APP_GUARDs are not mounted, raw SQL (including the grant recheck's FOR SHARE and bool_or) gets fixed answers, and no other-tenant or other-school grant row is seeded, so this test alone would not show a dropped tenant predicate on the grant read."
+    }
+  ],
+  "criteria": [
+    {
+      "item": "J147",
+      "result": "NOT PROVEN: no route test",
+      "six_points": "none shown through a route"
+    },
+    {
+      "item": "J148",
+      "result": "NOT PROVEN: no route test",
+      "six_points": "none shown through a route"
+    },
+    {
+      "item": "J149",
+      "result": "PARTIAL: one audited write through the real module, controller, route guards and service passes; 403 before the grant row, 201 after",
+      "six_points": "1 holds (real route, global guards not mounted). 2 does not hold for a grant-only holder. 3 not applicable (no screen in this diff). 4 does not hold. 5 not applicable (no screen). 6 does not hold."
+    }
+  ],
+  "rulings": {
+    "i": "The diff adds no catalogue entry or requirement id.",
+    "ii": "The diff adds no route and no scope-census change.",
+    "iii": "The diff changes no existing assertion.",
+    "iv": "The only new backend file is a spec and creates no table, so section [43] is not triggered; no gate section was run."
+  },
+  "checks": {
+    "spec_test": "Tests:       1 passed, 1 total",
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8434 backend files, 1726 findMany calls, zero unbounded",
+    "god_files": "PASS: 8281 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No gate sections, sweeps, mutants or probes (owner order 05:45, 12-23). Ruling (iv) and the brief's 'What to run' differ on gate sections; no section was triggered or run.",
+    "The wave's catalogue rows and other routes outside the diff were not judged.",
+    "The grant-only refusal is established by reading, not by running."
+  ]
+}

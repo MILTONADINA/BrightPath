@@ -15,7 +15,7 @@ import {
 } from './payroll-run-hydrate.helper';
 import type { StoredPayrollRun } from './payroll-run-context';
 import { writeLedgerAndVersions } from './payroll-ledger-persist.helper';
-import { resolvePayrollPayee } from './payroll-payee-scope.helper';
+import { resolvePayrollStaff } from './payroll-staff-scope.helper';
 
 type Row = Record<string, any>;
 
@@ -132,6 +132,26 @@ async function ensureRuleSet(
   return created.id;
 }
 
+/** Members already frozen in the predecessor of a linked version (D29-NOPAYEE-003). */
+async function predecessorMemberIds(
+  db: PayrollDb,
+  run: StoredPayrollRun,
+): Promise<Set<string>> {
+  const parentId = run.snapshot.parentRunId;
+  if (!parentId) return new Set();
+  const rows = await db.payroll_cohort_members.findMany({
+    where: {
+      tenant_id: run.tenantId,
+      organization_id: run.organizationId,
+      run_id: parentId,
+      employee_id: { in: run.members.map((m) => m.employeeId) },
+    },
+    select: { employee_id: true },
+    take: run.members.length,
+  });
+  return new Set(rows.map((r) => r.employee_id));
+}
+
 async function createRunRoot(
   db: PayrollDb,
   run: StoredPayrollRun,
@@ -141,10 +161,12 @@ async function createRunRoot(
     organization_id: run.organizationId,
   };
   // Validate the entire cohort before any effect; the caller owns the transaction.
+  const frozen = await predecessorMemberIds(db, run);
   for (const member of run.members) {
-    const payee = await resolvePayrollPayee(db, run, member);
-    // Hashing must already have used the stored UUID, never client spelling.
-    if (member.payeeAccountId !== payee.id) throw payrollStoreIntegrity();
+    if (frozen.has(member.employeeId)) continue;
+    const staffId = await resolvePayrollStaff(db, run, member.employeeId);
+    // Hashing must already have used the stored spelling, never the caller's.
+    if (member.employeeId !== staffId) throw payrollStoreIntegrity();
   }
   const ruleSetId = await ensureRuleSet(db, run);
   const s = run.snapshot;
@@ -187,7 +209,6 @@ async function createRunRoot(
   );
   if (grants.length) await db.payroll_run_grants.createMany({ data: grants });
   for (const [index, m] of run.members.entries()) {
-    // FR-005: bind the existing scoped account; freezing is not a payee writer.
     await db.payroll_cohort_members.create({
       data: {
         ...scope,
@@ -196,7 +217,6 @@ async function createRunRoot(
         input_ordinal: index,
         employment_version_id: m.employmentVersionId,
         compensation_version_id: m.compensationVersionId,
-        payee_account_id: m.payeeAccountId,
         inputs_digest: m.inputsDigest,
         user_id: m.userId ?? null,
       },
@@ -402,7 +422,7 @@ async function writeExports(
         currency: record.currency,
         employee_count: record.employeeCount,
         content_digest: record.contentDigest,
-        // FR-027: bank-file bytes hold payee accounts, so they are sealed at rest.
+        // FR-027: bank-file bytes hold per-person pay, so they are sealed at rest.
         sealed_content: vault.seal(record.bytes),
         file_ref: null,
         created_by: record.createdBy ?? actorId,

@@ -5,7 +5,6 @@ import {
   LocalePolicyAdmissionGuard,
 } from './locale-policy-admission.guard';
 import { LocalePolicyCapabilityGuard } from './locale-policy-capability.guard';
-import { LOCALE_POLICY_OPERATIONS } from './locale-policy-operations.catalogue';
 import {
   LocalePolicySafeguardingBoundaryGuard,
   SAFEGUARDING_DOMAINS_KEY,
@@ -306,7 +305,8 @@ describe('feature 24 BP-AUDIT-WRITE-001 FR-004 locale-policy audit atomicity', (
       const handler = () => undefined;
       Reflect.defineMetadata(
         LOCALE_POLICY_OPERATION_KEY,
-        LOCALE_POLICY_OPERATIONS[0].id,
+        // PENDING register cells: refused by admission in every runtime.
+        'LOCALE_SUBJECT_CREATE',
         handler,
       );
       Reflect.defineMetadata(

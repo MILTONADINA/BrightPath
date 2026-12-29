@@ -349,11 +349,20 @@ describe('FinanceController', () => {
 
   describe('findAllInvoices', () => {
     it('should call invoiceService.findAll with user sub and filters', () => {
-      mockInvoiceService.findAll.mockResolvedValue([]);
+      mockInvoiceService.findAll.mockResolvedValue({
+        data: [],
+        meta: {
+          total: 0,
+          limit: 25,
+          hasMore: false,
+          nextCursor: null,
+          generation: '0'.repeat(32),
+        },
+      });
       const result = controller.findAllInvoices(mockReq, {
         student_id: 's-1',
         status: 'paid',
-      } as any);
+      });
       expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
         'user-1',
         's-1',
@@ -362,7 +371,18 @@ describe('FinanceController', () => {
         { limit: 25, after: undefined },
         organizationScope,
       );
-      return expect(result).resolves.toEqual([]);
+      return expect(result).resolves.toEqual({
+        success: true,
+        data: [],
+        meta: {
+          has_more: false,
+          next_cursor: null,
+          prev_cursor: null,
+          limit: 25,
+          timestamp: expect.any(String),
+          generation: '0'.repeat(32),
+        },
+      });
     });
   });
 
@@ -1695,11 +1715,21 @@ describe('FinanceController', () => {
     });
 
     it('findAllInvoices with all params', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([]);
-      await controller.findAllInvoices(mockReq, {
+      const data = [{ id: 'inv-1' }];
+      mockInvoiceService.findAll.mockResolvedValue({
+        data,
+        meta: {
+          total: 26,
+          limit: 25,
+          hasMore: true,
+          nextCursor: 'cursor-1',
+          generation: '1'.repeat(32),
+        },
+      });
+      const result = await controller.findAllInvoices(mockReq, {
         student_id: 'stu-1',
         status: 'pending',
-      } as any);
+      });
       expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
         'user-1',
         'stu-1',
@@ -1708,6 +1738,18 @@ describe('FinanceController', () => {
         { limit: 25, after: undefined },
         organizationScope,
       );
+      expect(result).toEqual({
+        success: true,
+        data,
+        meta: {
+          has_more: true,
+          next_cursor: 'cursor-1',
+          prev_cursor: null,
+          limit: 25,
+          timestamp: expect.any(String),
+          generation: '1'.repeat(32),
+        },
+      });
     });
 
     it('findAllPayments with all params', async () => {

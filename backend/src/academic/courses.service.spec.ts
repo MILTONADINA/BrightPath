@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
 import { CoursesService } from './courses.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { expectNoPrismaCall } from './prisma-untouched.spec-helper';
 
 /**
  * Both the `FOR UPDATE` parent lock and the live-DDL cascade count go through
@@ -119,16 +119,19 @@ describe('CoursesService', () => {
   it('findAll — branch edge cases', async () => {
     mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-    await expect(Reflect.apply(service.findAll, service, [])).rejects.toThrow(
-      ForbiddenException,
-    );
-    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
-      where: { id: undefined },
-      select: { tenant_id: true },
+    await expect(
+      Reflect.apply(service.findAll, service, []),
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'User not found or not associated with a tenant',
     });
+    // Prisma rejects `findUnique({ where: { id: undefined } })` itself, so the
+    // unit must refuse before the lookup, not rely on an empty result.
+    expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
     expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     expect(mockPrismaService.courses.findMany).not.toHaveBeenCalled();
     expect(mockPrismaService.courses.count).not.toHaveBeenCalled();
+    expectNoPrismaCall(mockPrismaService);
   });
 
   describe('create', () => {

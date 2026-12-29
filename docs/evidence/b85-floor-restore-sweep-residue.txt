@@ -1,0 +1,32 @@
+Sites the sweep script marked EMPTY or UNRESOLVED, each checked by hand (2026-12-22).
+Result: every one of the 33 lists has entries. None repaired.
+
+backend/src/enrollments/enrollments.service.spec.ts:3418 | recursive walker over the mockPrismaService literal (jest.fn members); script cannot follow recursion
+backend/src/financial/financial.service.spec.ts:2726 | same walker, same kind of literal
+backend/src/activities/activities-sessions.helpers.spec.ts:238 | programmableFacts().port, activities/testing/activities-us-acceptance.fixtures.ts:364,375
+backend/src/activities/activities.controller.spec.ts:2742 | same fixture, imported as d4ProgrammableFacts (line 61)
+backend/src/common/graph-activities-acceptance.spec.ts:381 | same fixture
+backend/src/alumni/alumni-onboarding-proof.spec.ts:271 | alumni and students literals, lines 39-40
+backend/src/alumni/alumni.controller.spec.ts:419 | handlers array literal, line 393
+backend/src/analytics/advanced-engagement-risk.helper.spec.ts:347 | writes literal, lines 284-295
+backend/src/attendance/attendance.service.spec.ts:1773 | attendance_records and attendance_entries literals, lines 58-75
+backend/src/audit/bp-audit-export-001-proof-b.spec.ts:509 | requests: array literal in both arms, lines 484-508
+backend/src/disciplinary/disciplinary-incidents.service.spec.ts:623 | conduct_allegations and conduct_evidence_items literals, lines 332-343
+backend/src/finance-adjustments/rows/FR-028.spec.ts:662 | legacyMoneyWrites().writes, lines 489-494
+backend/src/finance-adjustments/rows/FR-028.spec.ts:732 | same
+backend/src/finance/finance-payments-attack.spec.ts:164 | untouchedClient() models, lines 115-134
+backend/src/grades/grades-tenant-required.spec.ts:77 | spies(names...), lines 12-14 and 59-65
+backend/src/grades/grades-tenant-required.spec.ts:97 | spies(names...), lines 83-85
+backend/src/grades/grades-tenant-required.spec.ts:114 | spies(names...), line 107
+backend/src/identity/f21-row-proofs-fr-025-fr-026.spec.ts:504 | INVITATION_REFUSAL_REASONS, identity/identity-invitation-refusal.helper.ts:12
+backend/src/identity/identity-FR-021-FR-024-US-21.9-payer-items.spec.ts:491 | writes literal, line 479
+backend/src/integrations/lms-video-webhook.controller.spec.ts:510,521,560 | attendance literal, line 55
+backend/src/lms/lms-assignment-model.controller.spec.ts:162 | services literal, line 38
+backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:270,309,367 | attendance literal, line 63
+backend/src/locale-policy/locale-policy.FR-016.boundary.spec.ts:40 | SAFEGUARDING_DOMAINS, common/graph-locale-policy-policy-helper.ts:267
+backend/src/offline/offline-recovery.helper.spec.ts:249 | OFFLINE_RECOVERY_OPERATIONS, common/graph-offline-recovery-policy-helper.ts:32
+backend/src/release-authority/scheduled-control-plane.practice.spec.ts:587 | CRON_JOBS, cli/cron-jobs.ts:90 (mapped from definitions)
+backend/src/staff/bp-employment-data-purpose-001.spec.ts:134 | STAFF_DATA_PARTITIONS minus 'contact', common/capabilities/employment-relationships.capabilities.ts:31
+backend/src/subscriptions/subscription.service.spec.ts:751 | forbidden literal, lines 738-745
+backend/src/tenancy-lifecycle/tenancy-lifecycle-controllers.cov.spec.ts:61 | svc(names...), lines 30-33 and 56
+backend/src/tvet/tvet.service.spec.ts:178 | mockPrismaService literal, line 26

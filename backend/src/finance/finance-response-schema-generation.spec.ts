@@ -134,6 +134,16 @@ describe('generated finance response schemas', () => {
       prev_cursor: { type: 'string', nullable: true },
       timestamp: { type: 'string', format: 'date-time' },
     });
+    const invoiceMeta = schemas.InvoiceListPageMetaResponseDto;
+    expect(invoiceMeta.properties).not.toHaveProperty('hasMore');
+    expect(invoiceMeta.properties).not.toHaveProperty('nextCursor');
+    expect(invoiceMeta.properties?.has_more).not.toHaveProperty('deprecated');
+    expect(invoiceMeta.properties?.next_cursor).not.toHaveProperty(
+      'deprecated',
+    );
+    expect(invoiceMeta.required).toEqual(
+      expect.arrayContaining(['has_more', 'next_cursor']),
+    );
     expect(
       schemas.InvoiceListPageMetaResponseDto.properties,
     ).not.toHaveProperty('total');

@@ -1865,6 +1865,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/applications',
     tags: ['Auth ceremonies'],
   },
+  ApproverNominationsController_list: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_name: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers',
+    tags: ['Access - Named approvers'],
+  },
+  ApproverNominationsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/approvers/{id}/withdrawals',
+    tags: ['Access - Named approvers'],
+  },
   AssessmentsController_create: {
     method: 'POST',
     path: '/api/v1/assessments',
@@ -12391,6 +12406,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/archive',
     tags: ['Organization'],
+  },
+  SchoolCapabilityGrantsController_grant: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/capabilities',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityGrantsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/{id}/withdrawals',
+    tags: ['Access - School capability grants'],
   },
   SchoolCreateController_create: {
     method: 'POST',

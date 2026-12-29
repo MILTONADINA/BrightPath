@@ -13,6 +13,7 @@ import {
   appendMessageEdit,
   type MessageEditResult,
 } from './message-edit.helper';
+import { withheldWhileRestricted } from '../message-restricted-view.helper';
 import { retractMessage } from './message-retract.helper';
 import { resolveMessageOrganization } from './message-version-snapshot.helper';
 import { toMessageVersionDto } from './message-version-dto.helper';
@@ -66,7 +67,7 @@ export class MessageVersionsService {
     actor: MessageActor,
   ): Promise<MessageEditResult> {
     await this.authorize(CAP.MESSAGE_EDIT, actor);
-    return appendMessageEdit(this.prisma, {
+    const result = await appendMessageEdit(this.prisma, {
       messageId,
       tenantId: actor.tenantId,
       actorId: actor.id,
@@ -74,6 +75,24 @@ export class MessageVersionsService {
       baseVersion: change.baseVersion,
       intentId: change.intentId,
     });
+    const [version] = await this.readable(actor, messageId, [result.version]);
+    return { ...result, version };
+  }
+
+  /** FR-006: no version content is returned while the message is restricted. */
+  private readable<T extends { content: string | null }>(
+    actor: MessageActor,
+    messageId: string,
+    rows: T[],
+  ): Promise<T[]> {
+    const { tenantId } = actor;
+    return withheldWhileRestricted(
+      this.prisma,
+      tenantId,
+      messageId,
+      'content',
+      rows,
+    );
   }
 
   async retract(
@@ -164,7 +183,7 @@ export class MessageVersionsService {
       orderBy: { version_no: 'desc' },
       take: limit + 1,
     });
-    const page = rows.slice(0, limit);
+    const page = await this.readable(actor, messageId, rows.slice(0, limit));
     return {
       data: page.map((row) => toMessageVersionDto(row, false)),
       next_before_version:

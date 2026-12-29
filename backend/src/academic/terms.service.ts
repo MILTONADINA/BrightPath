@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import { Prisma } from '@prisma/client';
 import {
   createTermSafely,
@@ -16,6 +17,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import type { AcademicListPage } from './dto/academic-list-page.dto';
+import { requireCallerId } from './require-caller-id.helper';
 
 @Injectable()
 export class TermsService {
@@ -31,7 +33,7 @@ export class TermsService {
     page: AcademicListPage = {},
   ) {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, BadRequestException) },
       select: { tenant_id: true },
     });
 
@@ -62,6 +64,8 @@ export class TermsService {
   }
 
   async findOne(id: string, tenantId: string) {
+    // INV-TENANCY-001: an undefined tenant_id filter is dropped by Prisma.
+    requireTenantId(tenantId);
     const term = await this.prisma.terms.findFirst({
       where: { id, tenant_id: tenantId },
     });
@@ -72,6 +76,7 @@ export class TermsService {
   }
 
   async update(id: string, tenantId: string, data: Prisma.termsUpdateInput) {
+    requireTenantId(tenantId);
     if (
       data.start_date === undefined &&
       data.end_date === undefined &&

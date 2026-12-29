@@ -110,6 +110,7 @@ export class PageMetaDto {
 }
 
 export class ConfiguredSessionPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) paging_mode!: 'LIVE_KEYSET';
   @ApiProperty({ type: [ConfiguredSessionViewDto] })
   data!: ConfiguredSessionViewDto[];
@@ -117,6 +118,7 @@ export class ConfiguredSessionPageDto {
 }
 
 export class ConfiguredRosterPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) paging_mode!: 'LIVE_KEYSET';
   @ApiProperty({ type: [ConfiguredRosterEntryDto] })
   data!: ConfiguredRosterEntryDto[];

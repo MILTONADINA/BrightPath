@@ -11,6 +11,7 @@ import {
   deactivateEmailWhitelistLogicalRecord,
   writeEmailWhitelistLogicalRecord,
 } from './misc-email-whitelist-write.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * Pre-approved institutional emails (email_whitelist). The Prisma model stores
@@ -94,12 +95,12 @@ export class MiscEmailWhitelistService {
     const tenantId = await this.resolveTenant(userId);
     const limit = query.limit ?? 25;
     const where = { tenant_id: tenantId, is_active: true };
-    const [total, pageRows] = await this.prisma.$transaction([
+    const [total, pageRows] = await Promise.all([
       this.prisma.email_whitelist.count({ where }),
       this.prisma.email_whitelist.findMany({
         where,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        ...(query.after && { cursor: { id: query.after }, skip: 1 }),
+        ...callerCursorArgs(query.after),
         take: limit + 1,
       }),
     ]);

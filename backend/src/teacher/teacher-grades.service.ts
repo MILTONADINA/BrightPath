@@ -173,16 +173,14 @@ export class TeacherGradesService {
             expectedMaxMarks: assessment.max_marks,
           })),
         );
-        await Promise.all(
-          buildGradeUpserts(tx, grades, sectionByStudent, {
-            assessmentId,
-            subjectId,
-            termId,
-            tenantId,
-            maxMarks: lockedMax.get(assessmentId) ?? assessment.max_marks,
-            enteredBy,
-          }),
-        );
+        await buildGradeUpserts(tx, grades, sectionByStudent, {
+          assessmentId,
+          subjectId,
+          termId,
+          tenantId,
+          maxMarks: lockedMax.get(assessmentId) ?? assessment.max_marks,
+          enteredBy,
+        });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );

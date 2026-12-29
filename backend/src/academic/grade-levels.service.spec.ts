@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
 import { GradeLevelsService } from './grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LIVE_CASCADE_CHILDREN } from './live-cascade-children.helper';
+import { expectNoPrismaCall } from './prisma-untouched.spec-helper';
 
 /**
  * `remove` guards the delete on the LIVE `ON DELETE CASCADE` children of
@@ -89,30 +89,32 @@ describe('GradeLevelsService', () => {
   it('create — branch edge cases', async () => {
     mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-    await expect(Reflect.apply(service.create, service, [])).rejects.toThrow(
-      ForbiddenException,
-    );
-    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
-      where: { id: undefined },
-      select: { tenant_id: true },
+    await expect(
+      Reflect.apply(service.create, service, []),
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'User not found or not associated with a tenant',
     });
+    expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
     expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     expect(mockPrismaService.grade_levels.create).not.toHaveBeenCalled();
+    expectNoPrismaCall(mockPrismaService);
   });
 
   it('findAll — branch edge cases', async () => {
     mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-    await expect(Reflect.apply(service.findAll, service, [])).rejects.toThrow(
-      ForbiddenException,
-    );
-    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
-      where: { id: undefined },
-      select: { tenant_id: true },
+    await expect(
+      Reflect.apply(service.findAll, service, []),
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'User not found or not associated with a tenant',
     });
+    expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
     expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     expect(mockPrismaService.grade_levels.findMany).not.toHaveBeenCalled();
     expect(mockPrismaService.grade_levels.count).not.toHaveBeenCalled();
+    expectNoPrismaCall(mockPrismaService);
   });
 
   describe('findAll', () => {

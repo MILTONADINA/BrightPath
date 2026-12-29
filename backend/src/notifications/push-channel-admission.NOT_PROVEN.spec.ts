@@ -394,7 +394,7 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
     const { delivery, prisma, queue } = harness();
     await expect(delivery.sendNotification(note)).resolves.toBe('failed');
     expect(prisma.notifications.update).toHaveBeenCalledWith({
-      where: { id: note.id },
+      where: { id: note.id, tenant_id: TENANT },
       data: {
         status: 'failed',
         sent_at: null,
@@ -416,7 +416,7 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
     const { delivery, prisma } = harness(true, false);
     await expect(delivery.sendNotification(note)).resolves.toBe('failed');
     expect(prisma.notifications.update).toHaveBeenCalledWith({
-      where: { id: note.id },
+      where: { id: note.id, tenant_id: TENANT },
       data: {
         status: 'failed',
         sent_at: null,
@@ -429,7 +429,7 @@ describe('NOT_PROVEN: feature 09 FR-022 push channel admission (no registered ro
     const { delivery, prisma } = harness(true);
     await expect(delivery.sendNotification(note)).resolves.toBe('sent');
     expect(prisma.notifications.update).toHaveBeenCalledWith({
-      where: { id: note.id },
+      where: { id: note.id, tenant_id: TENANT },
       data: { status: 'sent', sent_at: expect.any(Date), error: null },
     });
     expect(sendEach).toHaveBeenCalledTimes(1);

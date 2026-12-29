@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
 import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
 import { MfaCeremonyController } from '../auth-ceremonies/mfa-ceremony.controller';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import {
   SCHOOL_CAPABILITY_KEY,
@@ -20,6 +25,7 @@ import { SentryService } from '../common/monitoring/sentry.service';
 import { LearnerBatchController } from '../enrollments/learner-batch/learner-batch.controller';
 import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import { FinanceStudentsController } from '../finance/finance-students.controller';
+import { FinanceStudentStatementGuard } from '../finance/finance-student-statement.guard';
 import { LearnerOnboardController } from '../learner-onboard/learner-onboard.controller';
 import { LogsController } from '../logs/logs.controller';
 import { RecordBoundaryStatementCohortController } from '../record-boundaries/finance/statement-cohort.controller';
@@ -317,22 +323,31 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     expect(registry.definitions.has(onboard.onboard)).toBe(true);
   });
 
-  it('row 41: the statement page is decided by the school grant; the per-student statement stays role-label gated with a tenant-wide scope', () => {
+  it('row 41: both statement reads require school grants; an admin label still yields no statement authority', () => {
     // OWNER_DECISIONS_2026-10-07.md:699 (authority is per catalogued operation): the school-scoped read
-    // (the cohort page) moved to SchoolCapabilityGuard, whose scope is never
-    // tenantWide; the tenant-wide per-student read stays out of the release.
+    // and the per-student read both use school grants, never tenant-wide labels.
+    // Catalogue admission remains independently pinned above.
     expect(
       Reflect.getMetadata(ROLES_KEY, statementCohort.page),
     ).toBeUndefined();
     expect(
       Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, statementCohort.page),
     ).toEqual(['BP-STATEMENT-VIEW-001']);
-    expect(Reflect.getMetadata(ROLES_KEY, financeStudents.statement)).toEqual(
-      expect.arrayContaining([expect.any(String)]),
-    );
+    expect(
+      Reflect.getMetadata(ROLES_KEY, financeStudents.statement),
+    ).toBeUndefined();
     expect(
       Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, financeStudents.statement),
-    ).toBeUndefined();
+    ).toEqual(['BP-STATEMENT-VIEW-001']);
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, financeStudents.statement),
+    ).toEqual([FinanceStudentStatementGuard]);
+    expect(FinanceStudentStatementGuard.prototype).toBeInstanceOf(
+      SchoolCapabilityGuard,
+    );
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, FinanceStudentsController),
+    ).not.toContain(RolesGuard);
     const tenantId = '00000000-0000-4000-8000-000000000001';
     const scope = scopeFromRoleRows([{ role: 'admin', organization_id: null }]);
     expect(scope.tenantWide).toBe(true);

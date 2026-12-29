@@ -1,0 +1,88 @@
+{
+  "verdict": "FIX",
+  "head": "79c9d8abaaafc255585744410930f5d81ba39d12",
+  "base": "feature/cloud-sync-conflict-id-20261222. It merged dev 9139bb620b; origin/dev is now 6044e217d4, with no change under backend/src/sync, backend/src/grades or features/feature-57-api-sync.md since 9139bb620b.",
+  "method": "Read the diff against dev, the repaired verdict, the repair brief and report, and the spec tests; ran nine spec files one per command, the backend type check, the two required checks, the checkers behind [36] [43] [44] and the OpenAPI freshness check. No probe or mutant: F1 to F3 come from reading and were NOT executed.",
+  "criteria": [
+    "Repaired verdict F1 (HIGH, deleted or withdrawn grade answered across schools): closed. The stored row decides before any answer (backend/src/sync/sync-upsert.runners.ts:437; sync-grade-authority.helper.ts:84-108: grant for the stored assessment, then roles held in the stored school). WITHDRAW sets deleted_at (grades/grades-revision-decision.helper.ts:151), so the deleted branch covers it.",
+    "Repaired verdict F2 (MEDIUM, programme-section conflict filed with no school): closed (backend/src/sync/sync-operation-school.helper.ts:67-80 and 128-134). programs.organization_id is not nullable (prisma/schema.prisma, model programs), so the report's 'programme with no school' remainder does not arise from a programme section.",
+    "Repaired verdict F3 (MEDIUM, no grant-only admitting case): not closed; open owner question, not a finding under the verify brief.",
+    "Claim 'deleted grade of another school gets nothing': confirmed (sync-record-grade-authz.FR-032.http.spec.ts, soft-deleted and withdrawn, real grade grant and ownership checks, predicate-applying store). The POST /sync/intents cases in that file still call SyncOperationService.submit directly; the content-read spec does drive POST /sync/intents over HTTP.",
+    "Claim 'no content of a row the normal read does not return': true for grades (sync-conflict-content.helper.ts:30-48), false for attendance registers (:29). See F1. The HTTP content-read spec has no attendance case and stands in the grade write authority and ownership checks.",
+    "BM-223 'on every sync route': the three controllers that reach conflict content carry SyncConflictContentInterceptor (record, intents and batch, conflict read and resolution); no other caller of SyncUpsertService or SyncOperationService exists outside backend/src/sync. The status route carries no content. The batch item carries server_id and server_updated_at only.",
+    "Conflict read or resolution by a caller who cannot read the row: server_version is withheld for a grade, but authored_version, record_id and server_updated_at still leave (sync-conflict-view.helper.ts:32,62). See F2.",
+    "Deleted grade 409 to a caller the stored row's write authorization admits: server_id, server_updated_at, conflict_id and tombstone_token remain, no content. Classified follow-up (declared owner question 2; removing them ends revival).",
+    "Withdrawn grade content withheld although FR-021 says the resolver sees the withdrawn row: withholding follows BM-223. Classified follow-up (declared owner question 3).",
+    "Claim 'base-version merge: stored version only, apply uses the retained server version': confirmed (sync-upsert.helpers.ts isStoredVersion; sync-conflict-apply.helper.ts).",
+    "Claim 'changed_assertions []' for round 2: confirmed for 2cb4d20222; the sync-upsert.service.spec.ts change adds four fixture lines.",
+    "Claim 'dev has the HIGH today': confirmed by reading origin/dev 6044e217d4 (grade conflicts are answered before assertUpdatable); not executed.",
+    "Claim spec test counts, typecheck, unbounded-queries, god-files, openapi, [36] [43] [44]: reproduced. The red-before-code lines were not re-run.",
+    "Tenant boundary: no crossing found; the stored-grade and conflict lookups read here carry tenant_id.",
+    "School boundary: the repaired grade crossing is closed; none other found.",
+    "Sign-in and permission against dev: no guard, role list or capability changed, and grade write authorization is stricter. One answer is wider than dev: the error contract now passes server_version over the wire (common/errors/error-contract.redaction.ts:86), where dev dropped it. It is narrowed for grades and not for attendance (F1).",
+    "Admitting cases over the real route with access_grants only: none. The grant-only holder is asserted refused (sync-record-grade-authz.FR-032.http.spec.ts, 'a holder of the stored grant alone'). Admitted cases use a seeded user_roles row. No HTTP case shows a successful write.",
+    "Six-point bar, F1-of-repaired-verdict item: point 1 holds for refusals and 409 answers on POST /sync/record/grades (release admission doubled); point 2 does not hold (seeded role row); 3 and 5 not applicable (no screen); 4 does not hold; 6 not shown.",
+    "Six-point bar, conflict-content item: point 1 holds for refusals and 409 or read answers over the three sync controllers (release admission doubled; grade write authority stood in); 2 and 4 do not hold; 3 and 5 not applicable; 6 not shown.",
+    "Six-point bar, programme-school item: point 1 holds for the 409 on POST /sync/record/grades; 2 and 4 do not hold; 3 and 5 not applicable; 6 not shown."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "An attendance register in a conflict answer is not narrowed to the caller's own attendance read",
+      "where": "backend/src/sync/sync-conflict-content.helper.ts:29; sync-operation.service.ts:100-127; sync-conflict-access.helper.ts; normal read: attendance/attendance-read-scope.helper.ts:137",
+      "detail": "mayRead returns true for every register-shaped record. The normal read limits a teaching role to registers of classes that person teaches. The conflict read, the resolution result and a replayed intent check the school and the sync role, not the class, so a staff member of the school who cannot read the register through GET /attendance can receive its entries through sync, the author of a conflict who no longer teaches the class included. BM-223 requires nothing for a row the caller cannot read, on every sync route. The conflict read is as on dev; on the intents replay the wire content is new on this branch, because dev dropped server_version from error details. Read from code, not executed. The repair report says attendance was assessed only for neither deleted nor withdrawn rows.",
+      "limits": "Same tenant and school; needs the conflict or intent id. Sync routes are release-denied today.",
+      "suggested_fix": "Spec row and failing HTTP test first: ask attendanceRecordReadWhere for a register, as gradeReadScopeWhere is asked for a grade."
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "A caller who cannot read a grade still gets a conflict answer about it with the authored values, record id and version time",
+      "where": "backend/src/sync/sync-conflict-content.helper.ts:80-93; sync-conflict-view.helper.ts:32,62; sync-conflict-access.helper.ts",
+      "detail": "Only server_version is removed. A caller with a sync role in the school but no read of the row can read the retained conflict (another author's proposed mark and remarks for that learner) and append a KEEP_SERVER resolution. The repair brief and BM-223 say nothing at all for a row the caller could not read. The content-read spec asserts record_id is returned in this case. Older than this piece on dev for the intents path. Read from code, not executed.",
+      "limits": "Needs the conflict id."
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "A security round conflict loses the server version for the officer entitled to it",
+      "where": "backend/src/sync/sync-conflict-content.helper.ts:29-48; sync-security-round.runner.ts:102",
+      "detail": "Anything that is not register-shaped is looked up as a grade, so a round record is never found and server_record or server_version is always removed. FR-032 requires the authorized caller to get the server's current version. It fails closed, and no security grant source is bound today, so no user reaches it yet. Read from code, not executed."
+    }
+  ],
+  "follow_ups": [
+    "Owner question: grant-only holders on the sync routes (PROVISIONAL default: admit nobody new).",
+    "Owner question: ids and revival token in a deleted grade's 409.",
+    "Owner question: withdrawn content withheld against FR-021.",
+    "A class section with neither class nor programme still files a conflict with no school, which every school scope covers.",
+    "common/errors/error-contract.registry.ts lists conflict_id twice (lines 175 and 178).",
+    "SyncModule binds no SECURITY_CAPABILITY_GRANTS provider (builder's missing_bindings)."
+  ],
+  "spec_tests": [
+    "sync-record-grade-authz.FR-032.http.spec.ts: Tests: 12 passed, 12 total",
+    "sync-conflict-content-read.FR-032.http.spec.ts: Tests: 9 passed, 9 total",
+    "sync-record-conflict-id.FR-032.spec.ts: Tests: 23 passed, 23 total",
+    "sync-no-base-version.FR-032.spec.ts: Tests: 37 passed, 37 total",
+    "sync-upsert.service.spec.ts: Tests: 74 passed, 74 total",
+    "sync-record.controller.spec.ts: Tests: 20 passed, 20 total",
+    "sync-security-round-race.spec.ts: Tests: 2 passed, 2 total",
+    "sync-security-round-capability.FR-007.spec.ts: Tests: 24 passed, 24 total",
+    "sync-grade-draft-grant.FR-004.spec.ts: Tests: 47 passed, 47 total"
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8443 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8311 source files scanned with four per-tree floors",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "36": "PASS: 673 Flutter test files, 0 orphans (selftest PASS)",
+    "43": "PASS (selftest 29 cases)",
+    "44": "PASS (behavioural proofs and cross-surface source proofs, with selftests)"
+  },
+  "not_done": [
+    "F1 to F3 not reproduced by a test (read-only verifier).",
+    "Red lines before the code not re-run; no regression sweep, operation catalogue or shared projection check.",
+    "No Flutter test, Docker or PostgreSQL run.",
+    "Some read and check commands were chained, against the one-command rule."
+  ]
+}

@@ -52498,6 +52498,14 @@
               "default": 50,
               "type": "number"
             }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -52564,6 +52572,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
             }
           }
         ],

@@ -14,6 +14,7 @@ import {
   ApiHeader,
   ApiNotFoundResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
 import { RequireIdempotencyKeyGuard } from '../../auth/security-principal-threat.helper';
@@ -36,6 +37,7 @@ const scopeOf = (request: HiringRequest) => request.hiringScope as HiringScope;
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
+@ApiParam({ name: 'organizationId', format: 'uuid' })
 @ApiForbiddenResponse({
   description:
     'Not the school administrator of this school, or AUTH.MFA.REQUIRED',

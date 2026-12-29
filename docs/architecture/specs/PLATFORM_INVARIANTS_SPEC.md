@@ -4839,6 +4839,12 @@ tenant, MUST be answered no id: no guard behind a publishable id admits it.
 The signed manifest naming `<id>` also names that row's approve duty
 `<id>:APPROVE`, which the projection answers only to a live school grant whose
 catalogue role holds it (feature 41 FR-009c).
+PROVISIONAL (ledger BM-126): two further tenant-scope publications are allowed,
+both only at the school the session acts in and never to an impersonated
+session: a pending-registration id of the closed admissions table, answered to a
+holder of the live school role grant its route guard asks (feature 41 FR-009d),
+and the approve duty of a closed approver family, answered to the person the
+school named for it, as the approve route decides (feature 41 FR-009e).
 A resolved staging admission set MAY also carry the closed staging identity
 grant map (amendment 2026-11-24, P3 matrix Q-09, delegated decision): the school
 administrator (`admin`) holds `relationship.guardian.write`,
@@ -4856,7 +4862,8 @@ not in the derived list A / applicability-register intersection, or a
 caller-chosen finance id; an admission set that can be widened after startup; or
 a release-restricted runtime that becomes ready while any staging release
 variable is set; a staging projection that contains, in a tenant scope, an id
-outside the school-role catalogue, publishes on a non-portal surface, projects a
+outside the school-role catalogue (other than the FR-009d and FR-009e ids, or
+one of those answered to a person its route guard refuses), publishes on a non-portal surface, projects a
 capability the caller holds no live school grant for, publishes in the platform
 scope an id whose route guard refuses that principal or without a live operator
 grant, or is selected while a production boot source
@@ -4872,6 +4879,7 @@ silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
 `backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
 `backend/src/release-authority/release-admission-set.provider.spec.ts`,
 `backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts`,
+`backend/src/ux-journeys/staging-route-admission.spec.ts` (FR-009d and FR-009e),
 `backend/src/finance-collection/applicability/finance-collection-release-admission.spec.ts`,
 `backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`,
 `backend/src/ux-journeys/staging-release-catalogue.adapter.spec.ts` (the 2a navigation projection), and

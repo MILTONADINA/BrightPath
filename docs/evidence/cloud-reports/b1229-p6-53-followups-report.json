@@ -1,0 +1,49 @@
+{
+  "verdict": "PARTIAL",
+  "clause_id_needed": "No clause in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md states that secret names consumed outside backend/ (feature 80 FR-024) must be in the custody record. Nearest, neither a fit: INV-SEC-065 (no public build prefix) and INV-SEC-066 (canary leaks). No citation added and no id invented, so scripts/check-spec-traceability.mjs still fails.",
+  "base": "origin/dev 9b8518a900",
+  "spec_map": [
+    {
+      "criterion": "(a) unbraced shell expansion is read",
+      "clause": "feature 80 FR-024",
+      "test": "scripts/check-provider-key-custody.test.mjs: FR-024 reads workflow secrets, template declarations, compose and shell expansions, and config env()",
+      "red": "not ok 2: actual [] expected ['H_KEY', 'I_TOKEN']",
+      "green": "ok 2; # tests 7, # pass 7, # fail 0",
+      "code": "scripts/check-provider-key-custody.mjs namesIn, shell and compose branch"
+    },
+    {
+      "criterion": "(b) workflow path filters cover what the check reads",
+      "clause": "feature 80 FR-024",
+      "test": "scripts/check-provider-key-custody.test.mjs: FR-024 the repository: every scope is scanned and every consumed secret name is recorded",
+      "red": "not ok 7: inputs matched by no path filter, starting 'scripts/check-provider-key-custody.mjs', 'scripts/check-public-secret-prefix.mjs', ...",
+      "green": "ok 7; # tests 7, # pass 7, # fail 0",
+      "code": ".github/workflows/workflow-guard-tests.yml push and pull_request paths"
+    }
+  ],
+  "changed_assertions": [],
+  "design_choices": [
+    "Assertions were added inside existing tests so the count stays 7 and the workflow floor is untouched.",
+    "Reading the unbraced form surfaced two shell variables in deploy/selfhost/generate-secrets.sh: GENERATED_KEYS (a list of names) and JWT_SECRET_VALUE (carries the generated JWT_SECRET, recorded under that name). Both were added to NOT_A_SECRET with a reason.",
+    "The filters also list the check script, its imported prefix script, the custody record and the backend helper the test reads. '.github/**' covers the whole ci scope root."
+  ],
+  "checks": {
+    "custody_script": "PASS: provider key custody outside backend/ (336 files, 4 scopes)",
+    "spec_traceability": "FAIL: scripts/check-provider-key-custody.test.mjs is executed directly by a workflow but cited by no clause",
+    "gate_36": "PASS: 672 Flutter test files — 0 orphans",
+    "gate_43": "PASS",
+    "gate_44": "PASS (both checkers)",
+    "unbounded_queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8306 source files scanned with four per-tree floors",
+    "node": "22.24.0 locally; CI pins 24",
+    "type_check": "none: no TypeScript package changed"
+  },
+  "commits": ["09844d8ec5"],
+  "owner_questions": [],
+  "owner_must_add": [
+    "A clause id (or an existing clause the CTO names) for feature 80 FR-024, with scripts/check-provider-key-custody.test.mjs in its Enforced by field."
+  ],
+  "not_done": [
+    "Clause citation: clause id needed.",
+    "No GitHub workflow run. The path-filter test uses its own matcher, which assumes GitHub's ** matches dot files."
+  ]
+}

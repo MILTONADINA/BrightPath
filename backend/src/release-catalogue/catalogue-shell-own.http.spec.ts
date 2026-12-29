@@ -379,10 +379,12 @@ it('release-restricted school shell reads return only the authenticated subject 
       { operation_id: 'BP-GRADE-PUBLISH-001' },
     ]);
 
-    // An impersonated session answers for the session's subject only (CR-2),
-    // never for the person acting behind it.
+    // An impersonated session reads the session subject's own profile only
+    // (CR-2), never the person acting behind it, and is published no operation:
+    // the grant port is not asked at all (BM-100).
     signIn(bare, 'user-a');
     findUnique.mockClear();
+    granted.mockClear();
     const target = await read('/api/v1/users/me/profile').expect(200);
     expect(target.body).toMatchObject({ id: bare.id });
     expect(findUnique.mock.calls.map(([args]) => args.where.id)).not.toContain(
@@ -390,12 +392,7 @@ it('release-restricted school shell reads return only the authenticated subject 
     );
     const targets = await read('/api/v1/me/capabilities').expect(200);
     expect(targets.body.items).toEqual([]);
-    expect(granted).toHaveBeenLastCalledWith(
-      'tenant-a',
-      bare.id,
-      'portal',
-      null,
-    );
+    expect(granted).not.toHaveBeenCalled();
 
     current = snapshot('user-b', {
       tenantId: 'tenant-b',

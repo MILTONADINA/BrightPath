@@ -307,6 +307,20 @@ const PINNED: Record<string, string> = {
   // The grant-only teacher's by-id assessment read adds one immutable binding;
   // it is not release admission.
   'assessments.assessment.read': 'GET /api/v1/assessments/:id',
+  // Wiring wave a2: eight immutable bindings, all disabled.
+  'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
+  'university.programme.publish':
+    'POST /api/v1/university/programmes/drafts/:draftId/publish',
+  'university.programme.draft_list': 'GET /api/v1/university/programmes/drafts',
+  'university.programme.list': 'GET /api/v1/university/programmes',
+  'analytics.participation_definition.draft':
+    'POST /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.publish':
+    'POST /api/v1/analytics/participation/definition-drafts/:draftId/publication',
+  'analytics.participation_definition.draft_list':
+    'GET /api/v1/analytics/participation/definition-drafts',
+  'analytics.participation_definition.version_list':
+    'GET /api/v1/analytics/participation/definition-versions',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

@@ -71,8 +71,15 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024); review
 // merge-receipts/review-staff-permission-control-plane-d3929685c8.json (copy under docs/evidence) -> 125.
-export const ALLOWLIST_SIZE = 125;
-export const ALLOWLIST_SHA256 = '2b11a6bb31de31d8d0e0248359d10eb7074e0e9462e44f3b240fd694d6a420a1';
+// 2026-12-23 wiring wave a2: +2 GLOBAL_REFERENCE institution_schema_variant_{drafts,publications}
+// (20261223224700_24_schema_variant_lifecycle.sql; unpublished proposals and publication record of the global
+// variant catalogue, no tenant data, deny-direct, anon/authenticated revoked; class reviewed independently in
+// docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
+// 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
+// 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
+// 2026-12-29 integration 3 merged with wave a2: union of the two reviewed sets above (125 + 126 - 123 shared) -> 128.
+export const ALLOWLIST_SIZE = 128;
+export const ALLOWLIST_SHA256 = 'e161ea86843c688581b8bd7093f41d780a3bbb2510aaf260b974d984d00fecfe';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

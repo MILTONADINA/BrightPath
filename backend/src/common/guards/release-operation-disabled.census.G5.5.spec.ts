@@ -61,7 +61,9 @@ import {
 // Wave n mounts its four progression policy routes: 3247 -> 3251 (measured).
 // The two school capability grant routes (dev e686d7eb19): 3251 -> 3253 (measured).
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
-const COMPILED_BINDINGS = 3253;
+// Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
+// Integration 3 on wave a2: 3261 (measured).
+const COMPILED_BINDINGS = 3261;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -92,7 +94,10 @@ const COMPILED_BINDINGS = 3253;
 // The four progression policy rows (pending registration): 178 -> 182.
 // Their two typed rows: 182 -> 184 (measured).
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
-const TYPED_CATALOGUE_BINDINGS = 184;
+// Integration 3 before wave a2: 184.
+// Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
+// Integration 3 on wave a2: 192 (measured).
+const TYPED_CATALOGUE_BINDINGS = 192;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The three operator draft routes (feature 30 FR-062) are deny-only too, like

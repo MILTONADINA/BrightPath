@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { LifecycleRefusalException } from '../locale-policy/locale-policy-lifecycle.refusal';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequestDataDeletionDto } from './dto/data-privacy.dto';
 
@@ -39,6 +40,18 @@ export class SettingsDataPrivacyService {
     // would leave a persisted 'pending' deletion request with NO audit trail
     // (or vice-versa) — a compliance divergence on a right-to-erasure record.
     const record = await this.prisma.$transaction(async (tx) => {
+      // LC-005: the request covers the whole tenant, so a hold in force in any
+      // of its schools refuses it.
+      const hold = await tx.privacy_legal_holds.findFirst({
+        where: {
+          tenant_id: tenantId,
+          released_at: null,
+          OR: [{ expires_at: null }, { expires_at: { gt: new Date() } }],
+        },
+        select: { id: true },
+      });
+      if (hold) throw new LifecycleRefusalException('LOCALE.HOLD.ACTIVE');
+
       const settings = await tx.system_settings.upsert({
         where: {
           tenant_id_category_key: {

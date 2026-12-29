@@ -105,7 +105,7 @@ describe('FR-025 thesis reads', () => {
     await service.getThesisSubmissions(context(null));
     const [statement] = statements();
     expect(statement?.sql).toContain('public.research_thesis_submissions');
-    expect(statement?.sql).toContain('s.tenant_id = ');
+    expect(statement?.sql).toContain('versions.tenant_id = ');
     expect(statement?.sql).not.toContain('organization_id = ANY');
     expect(statement?.values).toEqual(expect.arrayContaining([TENANT, 100, 0]));
     expect(legacy.findMany).not.toHaveBeenCalled();
@@ -129,9 +129,9 @@ describe('FR-025 thesis reads', () => {
     expect(stats.thesisSubmissions).toBe(7);
     expect(stats.pendingTheses).toBe(7);
     const [all, waiting] = statements();
-    expect(all?.sql).toContain('s.version = 1');
+    expect(all?.sql).toContain('versions.version = 1');
     expect(all?.sql).not.toContain('NOT EXISTS');
-    expect(waiting?.sql).toContain('s.version = 1');
+    expect(waiting?.sql).toContain('versions.version = 1');
     expect(waiting?.sql).toContain('NOT EXISTS');
     expect(legacy.count).not.toHaveBeenCalled();
   });

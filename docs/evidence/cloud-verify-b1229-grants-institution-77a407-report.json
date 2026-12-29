@@ -1,0 +1,58 @@
+{
+  "verdict": "FIX",
+  "head": "77a407513960880df7ff130223b8a78f86ea8115",
+  "diff_judged": "origin/dev (76dd5762a5) ... HEAD",
+  "criteria": [
+    "FIX school boundary on the two GET routes: backend/src/institution-model/institution-model-capability.guard.ts:73-74 (see F1); dev refused this through the handler's own school (institution-model-scope.helper.ts, removed lines).",
+    "HOLDS the 5 POST routes decide on the same body.organization_id the handler uses: institution-model-capability.guard.ts:73; institution-model.controller.ts, institution-model-messaging.controller.ts.",
+    "HOLDS tenant boundary: tenant and actor come from the session and every query carries tenant_id and organization_id: institution-model-scope.helper.ts:33-58, claims, approvals, consent and messaging services.",
+    "HOLDS a role label no longer admits; grant, membership, revocation, end date, impersonation and second factor are decided by the one reader: auth/role-grants/school-capability-holding.helper.ts:104-197, institution-model-capability.guard.ts:80-86.",
+    "HOLDS removing RolesGuard drops no liveness check for disabled profile, revoked session or inactive tenant: the authentication strategy still enforces them (auth/supabase.strategy.ts:193-249).",
+    "HOLDS no other caller of the four services relied on the removed role check (none outside backend/src/institution-model).",
+    "HOLDS money: the diff touches no money path.",
+    "HOLDS (claim) seven ids, second factor on approval, consent and dispatch: school-capability.catalogue.ts:226-238 matches features/feature-62-institution-model.md:375-383.",
+    "HOLDS (claim) admitting cases run the real controllers, guard, reader and services over access_grants rows with only SupabaseGuard stubbed: institution-model-named-grants.route.spec.ts:131-206. The database is an in-memory double.",
+    "HOLDS (claim) the grant route stores this row shape and refuses a self grant: school-capability-grants.lifecycle.helper.ts:167-171, school-capability-grants.authority.helper.ts:82.",
+    "HOLDS (claim) changed assertions in fr-001 and fr-020 specs now test the real guard at another school; the old 'no row written' and 'no query' checks moved to the route spec (route.spec.ts:326-340, touched: false).",
+    "NOT CHECKED (claim) the red run on the base (7 failed, 45 passed).",
+    "ITEM 44 POINT 1 holds for the 7 routes over HTTP (the negative cases never send a request whose method differs from the declared one, hence F1 was missed).",
+    "ITEM 44 POINT 2 holds: stored grant admits in real wiring (database doubled).",
+    "ITEM 44 POINT 3 not applicable: no screen, and the ids are named capabilities, not BP-* ids.",
+    "ITEM 44 POINT 4 does not hold yet: the grant route accepts listed ids, but no test issues one of the seven through it.",
+    "ITEM 44 POINT 5 does not hold: no screen.",
+    "ITEM 44 POINT 6 does not hold yet: not proven end to end."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "school boundary (same tenant), new in this diff",
+      "file": "backend/src/institution-model/institution-model-capability.guard.ts:73",
+      "affects": "GET /institution-model/source-claims/replay and GET /institution-model/outcomes/:outcome/access",
+      "finding": "The school the guard checks can differ from the school the handler reads. A holder of the read capability at one school can make the handler run for another school of the same tenant, and response metadata reflects that school's result. Confirmed with a temporary local probe over the real controllers and guard; the probe is not committed.",
+      "fix_direction": "Take the school from the source each route's handler declares, never from a choice made on the request method; add a refusing case per GET route that covers every method the framework serves it on.",
+      "mitigation_seen": "All seven routes are listed in backend/release-catalogue-unmapped.baseline, so no release admits them today (inferred from the list, not run in a release-restricted runtime)."
+    }
+  ],
+  "follow_ups": [
+    "The seven rows are not in docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md although the catalogue header says it is generated from that table (builder lists this as a join step).",
+    "No test issues one of the seven capabilities through the grant route."
+  ],
+  "checks": {
+    "named-grants.route.spec.ts": "Tests: 52 passed, 52 total",
+    "fr-001.spec.ts": "Tests: 8 passed, 8 total",
+    "fr-020.spec.ts": "Tests: 5 passed, 5 total",
+    "also_run": "school-capability.catalogue.spec.ts and the authority-field specs: Tests: 261 passed, 261 total",
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "gate_36": "PASS: 671 Flutter test files — 0 orphans (all four suites PASS)",
+    "gate_43": "PASS",
+    "gate_44": "PASS (behavioural and cross-surface checkers)",
+    "unbounded-queries": "PASS: 8412 backend files, 1741 findMany calls, zero unbounded",
+    "god-files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Other institution-model, route census and OpenAPI freshness checks (outside the brief).",
+    "No hosted runtime or platform behaviour was exercised for F1.",
+    "No independent advisor review: it was rate-limited."
+  ]
+}

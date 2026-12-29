@@ -308,7 +308,8 @@ try {
   ).rows[0].n;
   assert.equal(calendars, 0);
   await db.query(
-    `INSERT INTO public.billing_term_calendars(country,version,starts_at,ends_at,provenance) VALUES ('KE','terms-v1','2026-01-01T00:00:00Z','2026-04-01T00:00:00Z','owner-calendar-1')`,
+    `INSERT INTO public.billing_term_calendars(tenant_id,country,version,starts_at,ends_at,provenance) VALUES ($1,'KE','terms-v1','2026-01-01T00:00:00Z','2026-04-01T00:00:00Z','owner-calendar-1')`,
+    [scope.tenantId],
   );
   await assert.rejects(
     db.exec("UPDATE public.billing_term_calendars SET version='changed'"),
@@ -326,7 +327,7 @@ try {
   );
   await assert.rejects(
     db.exec(
-      "INSERT INTO public.billing_term_calendars(country,version,starts_at,ends_at,provenance) VALUES('KE','no','2026-01-01T00:00:00Z','2026-04-01T00:00:00Z','no')",
+      "INSERT INTO public.billing_term_calendars(tenant_id,country,version,starts_at,ends_at,provenance) VALUES('11111111-1111-4111-8111-111111111111','KE','no','2026-01-01T00:00:00Z','2026-04-01T00:00:00Z','no')",
     ),
     /permission denied/,
   );

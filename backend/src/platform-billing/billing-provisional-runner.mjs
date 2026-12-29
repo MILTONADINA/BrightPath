@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 require('ts-node/register/transpile-only');
+const { BillingPeriodStore } = require('./billing-period.store.ts');
 const { BillingPeriodService } = require('./billing-period.service.ts');
 const { PgBillingDatabase } = require('./billing-database.ts');
 const { PracticeInvoiceNumbers } = require('./billing-period.ports.ts');
@@ -50,7 +51,19 @@ const code = async (work) => {
       : `database: ${error.message}`;
   }
 };
-async function school(n) {
+// Each tenant's own calendar. Neither of the other two rows may price a Kenyan
+// term (PBR-1): each is newer than the first and contains the trial end, one is
+// another country's and one is not yet published.
+async function publishCalendars(tenantId) {
+  await db.query(
+    `INSERT INTO public.billing_term_calendars(tenant_id,country,version,starts_at,ends_at,published_at,provenance)
+     VALUES ($1,'KE','terms-v1',$2,$3,'2025-12-01T00:00:00Z','owner-calendar-1'),
+            ($1,'NG','terms-ng','2026-01-01T00:00:00Z','2026-05-01T00:00:00Z','2026-01-01T00:00:00Z','owner-calendar-ng'),
+            ($1,'KE','terms-v2','2026-01-01T00:00:00Z','2026-06-01T00:00:00Z','2027-01-01T00:00:00Z','owner-calendar-2')`,
+    [tenantId, TERM_START, TERM_END],
+  );
+}
+async function school(n, { calendar = true } = {}) {
   const scope = {
     tenantId: uuid(n * 10 + 1),
     schoolId: uuid(n * 10 + 2),
@@ -64,6 +77,7 @@ async function school(n) {
     `INSERT INTO public.tenants(id,name,type,slug,country_code) VALUES ($1,$2,'school',$2,'KE')`,
     [scope.tenantId, `rules-${n}`],
   );
+  if (calendar) await publishCalendars(scope.tenantId);
   await db.transaction(async (tx) => {
     await tx.query(
       `INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'School','school')`,
@@ -179,28 +193,31 @@ const serviceRole = () => db.exec('SET ROLE service_role');
 const superuser = () => db.exec('RESET ROLE');
 
 try {
-  await db.query(
-    `INSERT INTO public.billing_term_calendars(country,version,starts_at,ends_at,published_at,provenance)
-     VALUES ('KE','terms-v1',$1,$2,'2025-12-01T00:00:00Z','owner-calendar-1')`,
-    [TERM_START, TERM_END],
-  );
-
-  // PBR-1: neither of these may price a Kenyan term. Each is newer than the row
-  // above and contains the trial end: another country's, and one not yet
-  // published.
-  await db.query(
-    `INSERT INTO public.billing_term_calendars(country,version,starts_at,ends_at,published_at,provenance)
-     VALUES ('NG','terms-ng','2026-01-01T00:00:00Z','2026-05-01T00:00:00Z','2026-01-01T00:00:00Z','owner-calendar-ng'),
-            ('KE','terms-v2','2026-01-01T00:00:00Z','2026-06-01T00:00:00Z','2027-01-01T00:00:00Z','owner-calendar-2')`,
-  );
-
   // PBR-2: quote, then pay it, through the real constraints.
   const A = await school(1);
+  // PBR-6: a tenant with no calendar of its own, and a third tenant whose newer
+  // published calendar contains the trial end.
+  const G = await school(91, { calendar: false });
+  const F = await school(90, { calendar: false });
+  await db.query(
+    `INSERT INTO public.billing_term_calendars(tenant_id,country,version,starts_at,ends_at,published_at,provenance)
+     VALUES ($1,'KE','terms-foreign','2026-01-05T00:00:00Z','2026-05-01T00:00:00Z','2026-01-15T00:00:00Z','owner-calendar-f')`,
+    [F.tenantId],
+  );
+  const reading = (scope, read) =>
+    code(() =>
+      database.transaction((sql) => read(new BillingPeriodStore(sql, scope))),
+    );
+  out.foreignCalendar = {
+    containing: await reading(G, (s) => s.termContaining(TRIAL_END, now)),
+    exact: await reading(G, (s) => s.calendar('2026-01-05T00:00:00.000Z', now)),
+  };
   await serviceRole();
   let quote = null;
   out.prepare = await code(async () => {
     quote = await service.openForTrialPayment(...as(A));
   });
+  out.quoteCalendar = quote?.snapshot.calendarVersion;
   out.periodsAfterPrepare = (await periodsOf(A)).length;
   learners = 500;
   evidence = {

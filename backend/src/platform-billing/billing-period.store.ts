@@ -136,15 +136,17 @@ export class BillingPeriodStore {
   ): Promise<{ endsAt: string; version: string }> {
     const result = await this.sql.query<{ ends_at: Date; version: string }>(
       `SELECT ends_at, version FROM public.billing_term_calendars
-       WHERE country=$1 AND starts_at=$2 AND published_at <= $3
+       WHERE tenant_id=$1 AND country=$2 AND starts_at=$3 AND published_at <= $4
        ORDER BY published_at DESC, version DESC LIMIT 1`,
-      [this.scope.country, startsAt, now],
+      [this.scope.tenantId, this.scope.country, startsAt, now],
     );
     const row = result.rows[0];
     if (!row) refuse('BILLING_TERM_CALENDAR_UNPUBLISHED');
     return { endsAt: row.ends_at.toISOString(), version: row.version };
   }
-  /** The published term of the school's country that `instant` falls inside. */
+  /** The term of the school's country, on its own tenant's published calendar
+   * (PBR-6), that `instant` falls inside.
+   */
   async termContaining(
     instant: string,
     now: Date,
@@ -155,9 +157,9 @@ export class BillingPeriodStore {
       version: string;
     }>(
       `SELECT starts_at, ends_at, version FROM public.billing_term_calendars
-       WHERE country=$1 AND starts_at <= $2 AND ends_at > $2 AND published_at <= $3
+       WHERE tenant_id=$1 AND country=$2 AND starts_at <= $3 AND ends_at > $3 AND published_at <= $4
        ORDER BY published_at DESC, version DESC, starts_at DESC LIMIT 1`,
-      [this.scope.country, instant, now],
+      [this.scope.tenantId, this.scope.country, instant, now],
     );
     const row = result.rows[0];
     if (!row) refuse('BILLING_TERM_CALENDAR_UNPUBLISHED');

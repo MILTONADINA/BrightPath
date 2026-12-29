@@ -48,6 +48,14 @@ describe('provisional billing rules on the complete migration chain', () => {
     expect(seen.chainFailures).toBe(0);
   }, 200000);
 
+  it("PBR-6: another tenant's calendar never prices a term", () => {
+    expect(seen.quoteCalendar).toBe('terms-v1');
+    expect(seen.foreignCalendar).toEqual({
+      containing: 'BILLING_TERM_CALENDAR_UNPUBLISHED',
+      exact: 'BILLING_TERM_CALENDAR_UNPUBLISHED',
+    });
+  });
+
   it('PBR-2: preparing stores no period; paying locks the quoted figures once', () => {
     expect(seen.prepare).toBe('resolved');
     expect(seen.periodsAfterPrepare).toBe(0);

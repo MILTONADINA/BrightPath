@@ -13,6 +13,7 @@ import { releaseTermAdmits } from '../release-authority/runtime-operation-admiss
 import {
   localePolicyOperation,
   requirementActivatable,
+  UNMOUNTED_LOCALE_OPERATIONS,
   type LocalePolicyOperationId,
 } from './locale-policy-operations.catalogue';
 
@@ -36,6 +37,7 @@ export const RELEASE_OPERATION_DISABLED_BODY = {
  * opens, so an unanswered restriction check leaves the static flag deciding.
  */
 function unrestrictedTerm(id: LocalePolicyOperationId): boolean {
+  if (UNMOUNTED_LOCALE_OPERATIONS.has(id)) return false;
   return (
     isReleaseRestrictedRuntime(process.env) === false ||
     localePolicyOperation(id).admitted

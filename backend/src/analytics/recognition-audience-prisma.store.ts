@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { WITHDRAWN_AUDIENCE } from './analytics-collection-policy-prisma.store';
-import { createdAtCursorArgs } from '../common/keyset-pagination.helper';
+import {
+  callerCursor,
+  createdAtCursorArgs,
+} from '../common/keyset-pagination.helper';
 import {
   AudienceAwardRow,
   RecognitionAudienceScope,
@@ -35,7 +38,7 @@ export class RecognitionAudiencePrismaStore implements RecognitionAudienceStore 
         },
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...createdAtCursorArgs(afterAwardId ? { id: afterAwardId } : null),
+      ...createdAtCursorArgs(afterAwardId ? callerCursor(afterAwardId) : null),
       take,
       select: {
         id: true,

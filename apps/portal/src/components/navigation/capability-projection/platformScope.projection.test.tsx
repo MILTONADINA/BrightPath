@@ -10,6 +10,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { backendApi } from '@/lib/backend-api';
 import { __resetProjectionStoreForTests, purgeProjection } from './capabilityProjectionStore';
 import { useCapabilityProjection } from './useCapabilityProjection';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const auth = vi.hoisted(() => ({ profile: null as { id: string; tenant_id: string | null } | null }));
 
@@ -20,7 +21,7 @@ const page = (ids: string[]) => ({
   release_state: 'ADMITTED',
   reason_code: 'admitted',
   surface: 'portal',
-  items: ids.map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
+  items: [...emittable(ids)].map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
   meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
 });
 

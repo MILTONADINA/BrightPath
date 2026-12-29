@@ -1,0 +1,127 @@
+{
+ "verdict": "PARTIAL",
+ "base": "dev 663dc5a435 (head when the branch was cut). origin/dev later moved to 76dd5762a5; it touches no file under backend/src/alumni, backend/src/auth/role-grants or features 45, 46 and 48, and was not merged.",
+ "branch": "feature/cloud-b1229-grants-alumni",
+ "items": {
+  "41": {
+   "status": "Sources bound; feature 48 routes still refuse a grant-only holder.",
+   "six_points": {
+    "1": "Holds for POST /alumni/events (feature 46) and GET /alumni/jobs/moderation-queue (feature 47); for GET /alumni/directory (feature 45) admission and scope only, the directory service being stubbed. Not held for feature 48. Release switches are opened by the test for features 45 and 47.",
+    "2": "Holds for the feature 45, 46 and 47 capability checks. Feature 48: source holds at provider level only; RolesGuard refuses a holder with no role row first.",
+    "3": "Not held: no screen in this piece.",
+    "4": "Partly: the test rows copy the shape the issue route writes (school-capability-grants.lifecycle.helper.ts:215) but were seeded in memory, not issued over the route.",
+    "5": "Not held: no screen or menu entry.",
+    "6": "Not held: not proved. The event and directory acts depend on records and ports this piece did not touch."
+   }
+  },
+  "J176": {
+   "status": "Not connected.",
+   "six_points": {
+    "1": "No",
+    "2": "No: alumni.invite is now sourced, but the issue route sits behind RolesGuard.",
+    "3": "No",
+    "4": "No",
+    "5": "No",
+    "6": "No: the writer of alumni_event_feedback_grants is not on dev."
+   }
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "AE-1, AE-3",
+   "clause": "feature-46 AE",
+   "test": "backend/src/alumni/alumni-stored-grant.route.spec.ts : feature 46 admits the stored named grant; refuses a sibling school",
+   "red": "\u25cf feature 46: POST /alumni/events > AE-1 admits / AE-3 sibling (30 run before the code: 5 failed, 25 passed)",
+   "green": "Tests:       42 passed, 42 total",
+   "code": "backend/src/alumni/alumni-stored-grant.sources.ts StoredAlumniEventGrantSource"
+  },
+  {
+   "criterion": "AE-4, AE-5",
+   "clause": "feature-46 AE",
+   "test": "backend/src/alumni/alumni-stored-grant.route.spec.ts : refuses (impersonated, second factor, revoked, ended, other tenant, delegable, label only)",
+   "red": "none: these refusal controls passed under the deny-all source",
+   "green": "Tests:       42 passed, 42 total",
+   "code": "backend/src/alumni/alumni-event-capability.guard.ts (impersonation refusal)"
+  },
+  {
+   "criterion": "AD-1, AD-2, AD-4",
+   "clause": "feature-45 AD",
+   "test": "backend/src/alumni/alumni-stored-grant.route.spec.ts : feature 45",
+   "red": "\u25cf feature 45: GET /alumni/directory > AD-1 admits (30 run before the code: 5 failed, 25 passed)",
+   "green": "Tests:       42 passed, 42 total",
+   "code": "backend/src/alumni/alumni-stored-grant.sources.ts StoredAlumniDmCapabilityGrants; alumni-dm-scope.service.ts"
+  },
+  {
+   "criterion": "AO-1, AO-4",
+   "clause": "feature-48 AO",
+   "test": "backend/src/alumni/alumni-stored-grant.route.spec.ts : feature 48 source (provider level)",
+   "red": "\u25cf feature 48 source > AO-1, AO-4 (30 run before the code: 5 failed, 25 passed)",
+   "green": "Tests:       42 passed, 42 total",
+   "code": "backend/src/alumni/alumni-stored-grant.sources.ts StoredAlumniOecGrantResolver"
+  },
+  {
+   "criterion": "AO-3",
+   "clause": "feature-48 AO",
+   "test": "backend/src/alumni/alumni-stored-grant.route.spec.ts : feature 48 staff actor",
+   "red": "Received promise resolved instead of rejected",
+   "green": "Tests:       42 passed, 42 total",
+   "code": "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor"
+  },
+  {
+   "criterion": "AJ-1, AJ-2",
+   "clause": "feature-47 AJ",
+   "test": "backend/src/alumni/alumni-stored-grant.route.spec.ts : feature 47 GET /alumni/jobs/moderation-queue",
+   "red": "\u25cf AJ-1 admits the stored named grant; \u25cf AJ-1, AJ-2 refuses an impersonated request (Tests: 2 failed, 40 passed, 42 total)",
+   "green": "Tests:       42 passed, 42 total",
+   "code": "backend/src/alumni/alumni-stored-grant.sources.ts storedAlumniJobsCapability; alumni-jobs-community.ports.ts alumniJcActorFrom"
+  }
+ ],
+ "migrations": [],
+ "changed_assertions": [],
+ "design_choices": [
+  "Directory capability admits only when exactly one school holds it: the request names no school (AD-2).",
+  "No second factor is passed because no port carries the session; the step-up refusal is answered as not held. Widening needs the session on the port.",
+  "ALUMNI_FIELD_GRANTS is left as is: field visibility is the alumnus's consent, not a school capability."
+ ],
+ "missing_bindings": [
+  "Not in the closed catalogue, so refused: alumni.event.read, alumni.event.reserve, alumni.event.accommodation.basis.read, alumni.directory.export, mentorship.offer, mentorship.request, mentorship.participate, alumni.field.publication.review. Two of them gate GET /alumni/events and GET /alumni/events/:id.",
+  "ALUMNI_FIELD_GRANTS, alumni event and event-operation ports, onboarding ports and release flags: unchanged, so admitted requests can still be refused past the guard.",
+  "backend/src/alumni-outcomes/alumni-outcomes.module.ts:48 still binds NoAlumniOutcomeGrantsReader (not named by the brief).",
+  "Feature 44 alumni contribution guard: backend/src/common/capabilities/alumni-contribution-capability.guard.ts alumniContributionPrincipalGrantKeys returns no keys for everyone. Its ids (alumni.contribution.read, offer, accept, complete, link-finance, correct) are checked without a school, and only alumni.contribution.accept is in the closed catalogue. Not bound.",
+  "Feature 50 staff consent: backend/src/common/capabilities/alumni-profile-consent.capabilities.ts ALUMNI_PROFILE_CONSENT_ROLE_GRANTS is empty and backend/src/alumni/alumni-staff-consent.service.ts:75 decides from role labels, with no school in the check. Catalogue ids exist for some (alumni.profile_consent.*). Not bound: the service check must first carry the person and school."
+ ],
+ "join_steps": [
+  "To admit a grant-only holder on feature 48: replace RolesGuard and @Roles with a grant-derived school scope guard at alumni-event-checkin.controller.ts:80,82; alumni-event-media.controller.ts:74,76; alumni-event-thanks.controller.ts:75,89,112; alumni-event-publication.controller.ts:93,95; alumni-service-contributions.controller.ts:64,66; alumni-onboarding-events-contribution.controller.ts:59,71; finance/restricted-fund-allocations.controller.ts:69,81,110; alumni-event-route-merge.helper.ts:24 (event publish, check-in, attendance).",
+  "The same change must update the entries of backend/src/common/validation/authority-field-denylist.ts (lines 416, 452, 458, 792, 798) that record a RolesGuard-derived scope.",
+  "backend/src/auth/role-grants/role-grant-rebinding.spec.ts needs a decision by the joiner: its header says only list A modules are rebound from a deny-all source, which this piece (by its brief) goes beyond. It was not edited and still passes because the deny-all classes remain defined."
+ ],
+ "owner_questions": [
+  {
+   "question": "Which alumni acts that need a second factor should be admitted, and from which session proof?",
+   "default_taken": "PROVISIONAL: none (fund allocation and correction, contribution acceptance and verification, media publication, newsletter approval, emergency communication, mentorship inventory approval stay refused)."
+  },
+  {
+   "question": "Who holds the capabilities missing from the catalogue?",
+   "default_taken": "PROVISIONAL: nobody."
+  }
+ ],
+ "checks": {
+  "spec": "Tests:       42 passed, 42 total",
+  "typecheck": "backend tsc --noEmit --incremental false: no diagnostic output",
+  "extra": "role-grant-rebinding.spec.ts, run because it pins the grant sources: Tests: 13 passed, 13 total",
+  "unbounded-queries": "PASS: 8358 backend files, 1719 findMany calls, zero unbounded",
+  "god-files": "PASS: 8292 source files scanned with four per-tree floors"
+ },
+ "commits": [
+  "see git log origin/dev..HEAD on the branch"
+ ],
+ "owner_must_add": [],
+ "not_done": [
+  "Feature 48 routes and fund allocations over HTTP with a grant-only holder (join_steps).",
+  "J176: no writer for alumni_event_feedback_grants on dev.",
+  "Portal screens and entries.",
+  "Ratchet sections [36], [43], [44] and the two required-check scripts of that section: not run (owner order: spec tests only).",
+  "Other existing specs that import the changed files: not run.",
+  "Feature 44 contribution capabilities and feature 50 staff consent capabilities still refuse everyone (missing_bindings)."
+ ]
+}

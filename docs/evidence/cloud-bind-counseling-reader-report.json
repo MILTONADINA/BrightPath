@@ -1,0 +1,101 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "Counseling is NOT CONNECTED. The PROVISIONAL table marks no counseling capability grantable and no product route writes a named counseling grant, so the item stops under the brief's missing-bindings rule. No product code and no test were written.",
+  "base": {
+    "used": "b729ca2410",
+    "branch_head_at_run": "b096d322bf (feature/shared-capability-grant-reader-20261223 had moved; the brief says to use b729ca2410)",
+    "note_for_binder": "Bind against b096d322bf or later, not the pin. At the pin, membership is read from a user_roles row (approver-grants/approver-grants-read.helper.ts:174-188, called at auth/role-grants/school-capability-holding.helper.ts:61) and there is no capability catalogue. At b096d322bf membership comes from the grant store and the reader answers only for ids in role-grants/school-capability.catalogue.ts, which ships empty."
+  },
+  "items": [
+    {
+      "item": "counseling/counseling-capability.service.ts bound to the shared reader",
+      "status": "NOT CONNECTED",
+      "file": "backend/src/counseling/counseling-capability.service.ts:37-54"
+    }
+  ],
+  "bar": [
+    { "bar": "a. real route or routed screen test", "status": "BLOCKED", "why": "No counseling capability may be granted, so no admitting case exists to test." },
+    { "bar": "b. binding admits a stored holder", "status": "NOT MET", "why": "has() returns false and organizationsWith() returns [] (service lines 38-54)." },
+    { "bar": "c. screen capability ids emitted by GET /me/capabilities", "status": "NOT CHECKED", "why": "This brief changed no screen." },
+    { "bar": "d. stored record written by product routes", "status": "NOT MET", "why": "No product route writes a named counseling grant; see missing_bindings 3 and 4." }
+  ],
+  "spec_map": [
+    {
+      "criterion": "Route test on a stored named grant; no role default",
+      "clause": "feature 10 FR-007; feature 30 FR-072; OWNER-GRANT-001 provisional",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    }
+  ],
+  "missing_bindings": [
+    {
+      "n": 1,
+      "module": "CounselingModule and CounselingAuthorityModule",
+      "token": "CounselingCapabilityService",
+      "where": "backend/src/counseling/counseling.module.ts:79 and backend/src/counseling/counseling-authority.module.ts:16; source backend/src/counseling/counseling-capability.service.ts:37-54",
+      "missing": "A grant source. It refuses every caller."
+    },
+    {
+      "n": 2,
+      "where": "docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md on docs/owner-grant-001-provisional-20261223 (98830278)",
+      "missing": "Any counseling.* row. All 21 ids in backend/src/common/capabilities/counseling.capabilities.ts:7-29 have no grantable holder, MFA condition or duty pair."
+    },
+    {
+      "n": 3,
+      "where": "backend/src/auth/role-grants/ and backend/src/approver-grants/approver-nominations.controller.ts:37",
+      "missing": "The table's issue route /access/schools/{school}/capabilities. Only /access/schools/:organizationId/approvers exists."
+    },
+    {
+      "n": 4,
+      "where": "backend/src/auth/principal-capabilities.helper.ts:237-244 and backend/src/common/capabilities/principal-capabilities.capabilities.ts:114-117",
+      "missing": "The generic POST /access/grants refuses every counseling.* operation as ACCESS.OPERATION_UNKNOWN: the operation metadata map holds only the access.* operations of that file."
+    },
+    {
+      "n": 5,
+      "where": "backend/src/auth/role-grants/school-capability-holding.helper.ts; callers backend/src/counseling/counseling-capability.guard.ts:45 and backend/src/counseling/counseling-disclosure-received.helper.ts:37",
+      "missing": "A reader form answering 'in which schools does P hold C'. The reader answers for one school only; these callers use organizationsWith."
+    },
+    {
+      "n": 6,
+      "where": "backend/src/counseling/counseling-capability.service.ts:38-53",
+      "missing": "Second-factor and impersonation inputs. The reader needs the caller to refuse impersonation and to pass secondFactorVerified from the session; has() and organizationsWith() take neither."
+    }
+  ],
+  "design_choices": [
+    "No delegation to the reader was added ahead of the catalogue: with no grantable id, no test could fail before the code and pass after it on a grant a product route writes.",
+    "safeguarding.counselling.read (feature 24, locale-policy section of the table) is not mapped to any counseling.* id.",
+    "No counseling id was added to any shared catalogue or operation metadata: that would admit callers."
+  ],
+  "owner_questions": [
+    {
+      "id": "O-10-5",
+      "question": "Which counseling capabilities may a school administrator grant by name, with what MFA condition and duty pairs (for example disclose.request with disclose.authorize, or policy.draft with policy.publish)?",
+      "default_taken": "None is grantable; every counseling operation stays refused.",
+      "note": "Feature 10 O-10-3 records that no counseling role or capability exists in release 1.",
+      "marked_in": "features/feature-10-counseling.md (O-10-5)"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "748723c98c docs(counseling): mark O-10-5 provisional: no counseling capability is grantable",
+    "the commit that adds this report"
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8323 backend files, 1712 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors",
+    "tests": "None run: no code changed and no acceptance criterion has a test.",
+    "typecheck": "Not run: no package changed.",
+    "dependency_install": "Not run: nothing needed it."
+  },
+  "owner_must_add": [
+    "counseling.* rows in the OWNER-GRANT-001 provisional table, or a decision that counseling stays ungranted"
+  ],
+  "not_done": [
+    "Binding CounselingCapabilityService to the shared reader",
+    "Route test on a stored named grant",
+    "A reader form that lists the schools where a person holds a capability",
+    "The school capability issue route"
+  ]
+}

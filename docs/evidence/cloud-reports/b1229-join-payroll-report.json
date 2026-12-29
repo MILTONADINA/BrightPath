@@ -221,7 +221,7 @@
     ]
   },
   "repair_b1229_payroll_period": {
-    "verdict": "DONE",
+    "verdict": "PARTIAL",
     "brief": "lead-b1229-repair-payroll-period: verifier findings M1 and M2 (ledger BM-200)",
     "base": "feature/cloud-b1229-join-payroll at 4e00f87af8; origin/dev merged before the work (9b8518a900) and after it (58f36fce26)",
     "payroll_state": "OFF: no release list entry, way-in or profile edit. No independent money verifier yet.",
@@ -265,6 +265,14 @@
         "red": "failed before the code",
         "green": "Tests: 12 passed, 12 total",
         "code": "payroll-export.service.ts"
+      },
+      {
+        "criterion": "AC-PERIOD-ONCE-5",
+        "clause": "D29-PERIOD-ONCE-001",
+        "test": "backend/src/staff/payroll/payroll-period-once.spec.ts 'refuses to net an earlier instruction of another currency'",
+        "red": "none: test written after the code",
+        "green": "Tests: 13 passed, 13 total",
+        "code": "payroll-period.ts instructedElsewhere"
       }
     ],
     "design_choices": [
@@ -290,12 +298,13 @@
       "3cfe1e8739 spec",
       "dccf142d49 tests (red)",
       "c651f8091d code",
-      "99060b82de merge dev"
+      "99060b82de merge dev",
+      "9888a41803 test: AC-PERIOD-ONCE-5"
     ],
     "migrations": [],
     "last_lines": {
-      "spec_tests": "payroll-period-once 12/12",
-      "also_run": "payroll-initiation-run.helper.cov 2/2; payroll-complete-read.pagination 3/3 (they call the changed functions)",
+      "spec_tests": "payroll-period-once 13/13 (earlier entries say 12: the currency case was added after them)",
+      "also_run": "one file each, all passed: fr-002 2, fr-004 6, fr-005 5, fr-006 4, fr-009 6, fr-027 4, no-payee-account 8, payee-injection 40, us-29-2 10, us-29-4 10, rows 001-009 9, rows 010-016 7, rows 023-030 8, stored-figures 18, own-work 4, run-persist.cov 11, initiation-run.cov 2, complete-read.pagination 3, memory-prisma.cov 5, bounded-take 2",
       "tsc": "exit 0",
       "unbounded-queries": "PASS: 8428 backend files, 1745 findMany calls, zero unbounded",
       "god-files": "PASS: 8306 source files scanned with four per-tree floors",
@@ -304,9 +313,12 @@
       "[44]": "PASS (both scripts)"
     },
     "not_done": [
-      "Other payroll specs not run (owner order: spec tests only).",
+      "The rest of the payroll specs and the whole backend suite were not run.",
       "No Docker, PostgreSQL or full suite; no independent verifier.",
       "The join steps of repair_b1229_payroll_run (openapi and projections, migration review declarations) are still open; this repair adds none."
-    ]
+    ],
+    "verdict_note": "M1 and M2 are repaired and their tests pass. PARTIAL because the six-point bar stays open (3, 5, 6 and point 4 for pay records) and no concurrency has run on PostgreSQL.",
+    "head_before_report": "9888a41803",
+    "extra_runs": "The specs above that change a source then instruct or export, or that use a payroll_runs double, were run to check no existing assertion depended on the old behaviour. None did."
   }
 }

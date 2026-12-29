@@ -48,6 +48,7 @@
     "it-support-fr-001,002,003,004,005,009,010,014,015": "7,12,6,2,10,6,13,13,11 passed",
     "FR-011 / FR-012 / FR-013": "10 / 8 / 19 passed",
     "portal FR-006 / FR-007": "6 / 15 passed",
+    "portal FR-005 / FR-005-route": "7 / 11 passed",
     "retitled files (counseling FR-008, library x5)": "11; 13,8,8,3,6 passed"
   },
   "checks": {
@@ -63,7 +64,7 @@
   "migrations": [],
   "changed_assertions": [],
   "join_steps": [
-    "1. ICT ticket desk grant binding (df4587799b) and raise-ticket membership (d5b279f0fb) are not on dev and were not merged here: their verify briefs are lead-held and merging them admits holders. Both verdicts are ACCEPT; raise-ticket follow_ups 1 (candidate-read cap, INV-TRUTH-004) stays open. The label-gate sweep FIX on df4587799b was read against d5b279f0fb, which addresses the raise-ticket refusal.",
+    "1. ICT ticket desk grant binding (df4587799b) and raise-ticket membership (d5b279f0fb) are not on dev and were not merged here: their verify briefs are lead-held and merging them admits holders. Both verdicts are ACCEPT; raise-ticket follow_ups 1 (candidate-read cap, INV-TRUTH-004) stays open. The label-gate sweep's FIX verdict was on df4587799b; d5b279f0fb addresses the raise-ticket refusal it found.",
     "2. backend/src/activities/activities-release-inventory.spec.ts:47-48: prefix both titles with 'feature 03 ' (another brief's lane)."
   ],
   "owner_questions": [

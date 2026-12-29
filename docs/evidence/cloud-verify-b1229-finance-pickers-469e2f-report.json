@@ -1,0 +1,63 @@
+{
+  "verdict": "FIX",
+  "head": "469e2f2644c35a90809d32170bd73fb00a551454",
+  "base": "Pinned branch head matched. Merge base with dev is 76dd5762a5. origin/dev has since moved to 367569a64d; no file this piece changes is among the files dev changed since 76dd5762a5. dev was not merged.",
+  "question_answers": {
+    "version_label_shown": "Yes: 'version N' (version_no), in the row, the button name and the confirm view. N restarts per fee.",
+    "effective_dates_shown": "No. fee_policy_versions stores no effective-from or effective-to date (backend/prisma/schema.prisma, model fee_policy_versions). The period it does store, academic_year_id, is shown on neither the row nor the confirm view.",
+    "what_is_shown_instead": "Publish time (UTC), the last 8 characters of the version id, and fee lines with amounts. They make two rows differ. They do not say which year, grade or school a row is for (finding F1).",
+    "invoice_carries_chosen_id": "Yes, by reading the code: row onPick(version.id) (PublishedVersionPicker.tsx:72), '?version=' (ObligationIssuePage.tsx onPick), GET by that id (VersionPreview), POST fee_policy_version_id = that id (collection-batch-api.ts issueObligationBatch). ObligationIssuePage.fr-019 asserts the POST id from a given address; no test goes from a picker row to the POST."
+  },
+  "tries_to_invoice_the_wrong_version": [
+    "Alike in name, number, currency, scope and lines: rows and button names differ by the reference, but the person cannot tell which row is the one meant. SUCCEEDS as a mistake (F1).",
+    "Two academic years: the year is nowhere on the list or the confirm view. Only the publish date hints at it. SUCCEEDS as a mistake (F1).",
+    "Two grades: both rows say 'One grade level'. The confirm view prints the raw grade id (cohortText), the list does not. SUCCEEDS as a mistake where the lines are equal (F1).",
+    "List read again between choice and send: not broken. The choice is the id in the address and the confirm view reads that id again; a reordered list cannot change it.",
+    "List paged between choice and send: not broken. Pages are keyset by created_at then id (backend/src/finance/fee-policy-list.helper.ts:31-35) and each button holds its own id.",
+    "Confirm view: it shows the version it will send. It does not add the year, the grade name, the school or a learner count before the one-click issue."
+  ],
+  "criteria": [
+    "AC1, AC2: PASS. ReversalPickers.b1229.test.tsx passes. Code unchanged since the 32d83c verdict.",
+    "AC3: PASS. IssuePicker.b1229.test.tsx passes.",
+    "AC4: PASS 3/3, b1229-finance-picker-reads.admission.spec.ts. Services are doubles and the release admission is a signed staging set.",
+    "AC5 as written: PASS. Rows, button names and confirm view carry publish time and reference, rows and confirm view list the lines, nothing is summed (fee-version-identity.tsx). The AC asks only that two versions not read the same, not that a person can identify one; that gap is F1.",
+    "Portal specs: IssuePicker.b1229 and ReversalPickers.b1229, 2 files, 9/9. ObligationIssuePage (fr-019, g52), 2 files, 7/7.",
+    "Portal typecheck: 0 errors (baseline 0, syntax-class 0).",
+    "unbounded-queries: PASS: 8410 backend files, 1741 findMany calls, zero unbounded. god-files: PASS: 8305 source files scanned with four per-tree floors.",
+    "[36] check-portal-orphan-tests selftest and run PASS; [43] check-applied-schema-deps PASS; [44] behavioural-proofs and cross-surface-source-proofs PASS. Run on the unmerged head.",
+    "Builder's premise for the PROVISIONAL: confirmed for the reads checked. GET academic/years (academic.controller.ts:41,67), academic-years (academic-years-compat.controller.ts:28), academic/grade-levels (academic-grade-levels.controller.ts:41,60) and classes/grade-levels are behind RolesGuard, which decides from user_roles rows.",
+    "Six points, Reversal: 1 yes (routed page test, fake HTTP). 2 yes for the two new reads (real guard chain, doubled services). 3 no new id. 4 not proven by this piece. 5 yes (existing Reversals menu). 6 no: recording a settlement still needs typed payer and custody-holder ids (builder's statement, not re-checked).",
+    "Six points, Issue: 1 yes. 2 yes for the list read, same limits. 3 no new id (BP-INVOICE-ISSUE-001 binding unchanged; not re-checked against GET /me/capabilities). 4 not proven. 5 yes (Issue Fees menu and Fee Drafts link). 6 no: the fee draft screen still takes typed ids.",
+    "Six points, fee item, fee draft, record settlement: not built, screens unchanged."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "Versions can now be told apart but not identified, so the wrong year's or grade's fee can still be invoiced (earlier F1 half closed)",
+      "where": "apps/portal/src/pages/finance/collection/PublishedVersionPicker.tsx:29-33,52-72; ObligationIssuePage.tsx VersionPreview; fee-version-identity.tsx",
+      "detail": "Two fees named Tuition, version 1, KES, 'Term fee: KES 1,000.00', one for grade 4 and one for grade 5 (or for two years): the rows differ only in a publish time and 8 id characters. Neither value says year or grade. The reference is drawn only on these two views, so there is nothing to match it against; the time is UTC here and local time in FeeVersionHistory.tsx. The builder's own AC5 rows 1 and 2 are this case and share one publish time. The server accepts any published version of the caller's schools and takes the learners from that version's year and grade (finance-obligation-capture.helper.ts, loadPublishedVersion and captureCohort). With finance grants in more than one school, no school is shown either.",
+      "fix": "Show the year and grade on the row, the button name and the confirm view. Proper fix: the fee-policy read returns the academic year name, grade level name and school name through tenant-scoped relations (DTO change, backend/openapi.json and clients regenerated as a join step), or a finance grant is admitted on the year and grade-level reads. Smallest step inside the portal lane until then: the response already carries academic_year_id and cohort_grade_level_id, the ids typed on the draft screen; show them in full, labelled, on the row and confirm view. That step is weak (ids are hard to read) and does not by itself meet the CTO requirement."
+    }
+  ],
+  "follow_ups": [
+    "F2 (LOW, file unchanged by this piece): FeeVersionHistory.tsx:92 names each button 'Issue invoices from version N', so two fees of one year have identical button names. This is outside AC5's screen wording only if 'the list' means the Issue screen's list; if it means every list, it breaks AC5.",
+    "No test clicks a row on the picker, then Issue, and asserts the POST carries that row's id. Add it to AC5.",
+    "The confirm view shows no due rule, although due_rule and due_offset are in the response and set the invoice due date.",
+    "VersionPreview is not keyed by the version id, so an issue failure and a kept intent would stay if the address changed from one version to another while mounted. No screen path to that was found.",
+    "Carried from the 32d83c verdict, not re-judged: UnwindLinePicker shows gross applied amounts after an unwind; the payment list is ordered by random id; a preparer with grants in several schools gets 'no permission' on the payment list; the fee to unwind is named by id characters only."
+  ],
+  "owner_questions": [
+    {
+      "question": "May invoices be issued while the screen cannot name the version's academic year and grade?",
+      "default_taken": "No ACCEPT until it can. Nothing was changed."
+    }
+  ],
+  "not_done": [
+    "Playwright journey not run (needs the full stack).",
+    "No mutation, probe or render tests of my own (owner order). F1 and the tries are from reading the code and the piece's tests.",
+    "backend tsc not re-run: no backend product file changed, and the one added backend spec passed.",
+    "Red lines before the code were not re-run.",
+    "No pull request opened, nothing merged."
+  ]
+}

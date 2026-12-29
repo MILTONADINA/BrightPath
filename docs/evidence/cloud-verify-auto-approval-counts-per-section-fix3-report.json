@@ -1,0 +1,83 @@
+{
+  "verdict": "ACCEPT",
+  "head": "227c79089ef6cad11a38013cc1d0d11828484eb6",
+  "point": "The portal never sums a missing section as 0.",
+  "summary": "Holds for every answer the published backend routes can give. usePrincipalDashboard totals only when assessments, expenses and leaveRequests are all numbers and the read has no error; otherwise pendingCount is null and the tile does not say 'All clear'. One code-level residual (count ?? 0 on a malformed 2xx) and one older screen that omits expenses from its own total are follow-ups.",
+  "criteria": [
+    {
+      "criterion": "Spec test of the repaired item",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/hooks/usePrincipalDashboard.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests  15 passed (15) (runner summary line; a duration block follows it)"
+    },
+    {
+      "criterion": "The changed surface compiles",
+      "command": "pnpm --filter @brightpath/portal typecheck",
+      "last_line": "PASS (portal typecheck: 0 errors, baseline 0)"
+    },
+    {
+      "criterion": "The committed tree carries the patch the round 1 verifier exercised",
+      "command": "git apply -R --check docs/evidence/approval-counts-portal-f1.patch",
+      "last_line": "(no output, exit 0)"
+    },
+    {
+      "criterion": "Aggregate path (code reading)",
+      "command": "read apps/portal/src/hooks/usePrincipalDashboard.ts:103-113 and apps/portal/src/components/principal/PrincipalStatsGrid.tsx:112-120",
+      "last_line": "a null or absent section, or a read error, gives pendingCount null: 'Unavailable' / 'Unable to load'"
+    },
+    {
+      "criterion": "Single-count fallback cannot turn a refused section into 0 (code reading)",
+      "command": "read apps/portal/src/lib/api/principal-portal/dashboard.ts:53-69, backend/src/principal/principal-approvals.service.ts:173-196 and backend/src/principal/principal-leave-projection.helper.ts:26-64",
+      "last_line": "no tenant-wide scope, no leave grant, or a grant with no school throws; Promise.all rejects the whole read"
+    },
+    {
+      "criterion": "Required check: unbounded-queries",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "exit 1: backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts:23 (8 backend sites; inherited, git diff 6f3103a0aa..227c79089e -- backend scripts is empty)"
+    },
+    {
+      "criterion": "Required check: god-files",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "exit 0: PASS: 8244 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "severity": "low",
+      "file": "apps/portal/src/lib/api/principal-portal/dashboard.ts",
+      "line": 66,
+      "what": "The fallback still maps each single answer with 'count ?? 0' (lines 66-68), so a 2xx body without a numeric count would be summed as 0. The three handlers always return a number or throw, so the published backend does not reach it. Already recorded by the round 1 verifier as a ledger row."
+    },
+    {
+      "severity": "medium",
+      "file": "apps/portal/src/pages/principal/Approvals.tsx",
+      "line": 119,
+      "what": "Older code, untouched by this repair: totalPending adds only the assessment and leave lists, and the page shows 'N pending items' / 'All clear' without reading expenses. A tenant-wide principal with only pending expense claims would see a figure on the dashboard tile and 'All clear' on the page the tile opens. It is not a null section being summed, moves no money and admits nobody. If the point is meant to cover every pending total in the portal, this needs its own item. By code reading."
+    },
+    {
+      "severity": "low",
+      "file": "apps/portal/src/hooks/usePrincipalDashboard.ts",
+      "line": 110,
+      "what": "While the approvals read is still loading, pendingCount is null, so the tile shows 'Unavailable' / 'Unable to load' (not the standard copy, no retry). The loading flash is new with this repair; the copy is older. By code reading."
+    },
+    {
+      "severity": "low",
+      "file": "apps/portal/src/hooks/usePrincipalDashboard.ts",
+      "line": 42,
+      "what": "The queryFn keeps an all-zero literal for a missing school_id. It is unreachable because the query is disabled then. By code reading."
+    },
+    {
+      "severity": "low",
+      "file": "backend/src/departments/school-records/department-membership.readers.ts",
+      "line": 50,
+      "what": "Join step: the unbounded-queries required check is red on this head (8 findMany sites under backend/, listed in the repair report). This branch adds only this report and cannot make it green."
+    }
+  ],
+  "six_point_bar": "Not judged as a whole: the brief narrows this re-check to one point. For point 1, the test drives the real hook with a mocked service, not the routed screen.",
+  "not_done": [
+    "The new tests were not re-run against the old code (that needs a temporary product edit). The red lines are taken from the repair report and the round 1 verifier's report.",
+    "No probe, mutant, related test file, gate section, browser, Docker or database run.",
+    "Tile rendering was judged by reading, not by a test run.",
+    "Current origin/dev was not merged or checked against this head."
+  ]
+}

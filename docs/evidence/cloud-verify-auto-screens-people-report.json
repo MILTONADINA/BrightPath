@@ -1,0 +1,79 @@
+{
+  "verdict": "FIX",
+  "head": "0cee6bd22b2535decbeecc083296603a4b2fd3dc",
+  "compared_with": "b197fcd8c6384614a494c0d48f9e8d64579ac529",
+  "summary": "J081, J082 and J172 are not built, so no criterion is proven. The diff is four documents (the builder report and three PROVISIONAL spec notes): it adds no route, screen, capability, grant or enablement, and no money, tenant, school or sign-in code. The builder's code citations that were checked hold at the pinned head. Two statements about the provisional grant table are out of date because the table gained rows after the builder committed.",
+  "findings": [
+    {
+      "file": "docs/evidence/cloud-screens-people-report.json",
+      "line": 4,
+      "clause": "Brief: J081, J082, J172; THE BAR (rules file, six points)",
+      "severity": "medium",
+      "command": "git diff --name-only b197fcd8c6...0cee6bd22b",
+      "last_line": "features/feature-43-work-and-leave.md",
+      "what": "None of the three items has a route, screen, writer or test. The builder reports PARTIAL and names each as not connected. The items stay open for a further round and the owner's answers."
+    },
+    {
+      "file": "features/feature-16-employment-protected-decisions.md",
+      "line": 1031,
+      "clause": "OWNER-GRANT-001 provisional table, addendum-people",
+      "severity": "medium",
+      "command": "git grep -n employment.transition.record origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "...:886:| `employment.transition.record` | 16:58 \"...\" | named grant | REQUIRED | - |",
+      "what": "The note says this module's capabilities are absent from the provisional grant table, so no grant holder could be admitted. The current table (a43d35e025) lists employment.transition.record as a named grant. The row was added by b82add8705 (2026-12-23 11:53 CST), after the builder's commits (09:08 to 09:12 CST), so the sentence was true when written. No employment.exit.read row was found, so who may READ the current transition is still open. The same claim is in the builder report, items J082 missing[1]. Correct the sentence before it is merged."
+    },
+    {
+      "file": "features/feature-43-work-and-leave.md",
+      "line": 829,
+      "clause": "OWNER-GRANT-001 provisional table, addendum-people; feature 43 O-43-1",
+      "severity": "medium",
+      "command": "git grep -n employment.capture.configure origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
+      "last_line": "...:885:| `employment.capture.configure` | 43:45 \"...\" | named grant | REQUIRED | - |",
+      "what": "The note says no capability id covers a write of capture_capabilities. The current table proposes employment.capture.configure as a named grant (added by b82add8705, after the builder). This does not by itself unblock J172: O-43-1 (line 357) still says QR/card capture is not built, the id is not in backend/src on origin/dev, and WORK_LEAVE_GRANTS is still deny-all there. The owner question should say that the table now proposes the id while O-43-1 stands."
+    },
+    {
+      "file": "docs/evidence/cloud-screens-people-report.json",
+      "line": 67,
+      "clause": "Report format: commits",
+      "severity": "low",
+      "command": "git log --format=%h b197fcd8c6..0cee6bd22b",
+      "last_line": "9befe2ff54",
+      "what": "The third commits entry is a description, not the hash (0cee6bd22b)."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "J081 validate an option group",
+      "met": false,
+      "bar_points_holding": [],
+      "stop_claim": "Holds at the pinned head: no validate-option-group route in backend/src or openapi.json; the portal client calls it (apps/portal/src/lib/subjects.ts:179); no writer of subject_catalog.optional_group_id found in backend/src; option-group create and learner enrolment read are @Roles; subject_option_groups has no organization_id; no sentence found in PRODUCT_SPEC or features naming who validates a selection."
+    },
+    {
+      "criterion": "J082 current employment transition",
+      "met": false,
+      "bar_points_holding": [],
+      "stop_claim": "Route absence holds: the controller has only the two POSTs. StaffController GET :id and the sibling routes are RolesGuard plus @Roles, which reads user_roles only. The grant-table statement is out of date (finding 2)."
+    },
+    {
+      "criterion": "J172 writer for capture_capabilities",
+      "met": false,
+      "bar_points_holding": [],
+      "stop_claim": "Holds: WORK_LEAVE_GRANTS is bound to DENY_ALL (work-leave.module.ts:38), no configure id is in WORK_LEAVE_CAPABILITIES, O-43-1 and the wave c2 Q7 record say no enabling writer. The statement that no id covers the write is out of date for the grant table (finding 3)."
+    }
+  ],
+  "boundary_review": "No product code in the diff. The three notes each state that nobody is admitted or nothing is written. Nothing is admitted, enabled or activated.",
+  "checks": {
+    "unbounded-queries": "exit 0: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "exit 0: PASS: 8282 source files scanned with four per-tree floors",
+    "spec_tests": "none: the brief names no test file and the builder wrote none",
+    "type_check": "not run: the diff changes no compiled surface"
+  },
+  "outside_this_head": [
+    "The verification base branch is still 0cee6bd22b. origin/dev is now 9139bb620b and was not reviewed beyond these points: it still has no current-transition GET and no validate-option-group backend route found by grep, WORK_LEAVE_GRANTS is still deny-all, GET /staff/:id is still @Roles, and its school-capability catalogue is no longer empty but has neither employment.capture.configure nor employment.transition.record. The builder's missing_bindings entry about an unmerged, empty reader needs rechecking on dev before another build round."
+  ],
+  "not_done": [
+    "No tests, type check, gate sections, probes or mutants (none named by the brief; owner order 12-23 05:45).",
+    "Roadmap entries were not read: they are kept outside the repository.",
+    "features/check_specs.py was not run, so the builder's claim of identical output was not checked."
+  ]
+}

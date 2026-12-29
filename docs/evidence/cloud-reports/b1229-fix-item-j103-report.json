@@ -22,7 +22,8 @@
       "test": "backend/src/university/university-vc-course-figure.repo-contract.test.ts :: GET /university/vc/stats course figure (institution-wide role; school-bound role; grant holder with no user_roles row refused)",
       "red": "none: test-only repair of code that already existed",
       "green": "repo-contract 'Tests: 9 passed, 9 total'",
-      "code": "backend/src/university/university.controller.ts getVCStats (unchanged from dev)"
+      "code": "backend/src/university/university.controller.ts getVCStats (unchanged from dev)",
+      "note": "Admitting case not met: the route has no grant door and a grant-only holder gets 403. A stored user_roles holder is admitted through the real RolesGuard."
     },
     {
       "criterion": "Finding 3 (medium): 100-item publication against a whole-catalogue count",
@@ -57,7 +58,7 @@
   ],
   "six_point_bar": {
     "1": "yes for the read: GET /university/vc/stats over HTTP, real controller and RolesGuard",
-    "2": "yes for the read with a stored user_roles holder; a holder of access_grants only is refused",
+    "2": "no: Admitting case not met: the route has no grant door and a grant-only holder gets 403. A stored user_roles holder is admitted through the real RolesGuard.",
     "3": "not applicable: no capability id added",
     "4": "no: the admitted callers in the test hold user_roles labels seeded directly",
     "5": "yes, pre-existing (verdict: useRoleNavigation/nav-academic.ts:160; not rechecked)",
@@ -83,7 +84,7 @@
     "plus this report"
   ],
   "checks": {
-    "run_on": "c7f837723e; later commits change one test comment (suite rerun, 9 passed) and this report",
+    "run_on": "Specs and tsc: c7f837723e (after it, one test comment changed and that suite was rerun, 9 passed). [36], [43], [44] and both subgates: rerun on 237ee7781a with each checker's own exit code 0. origin/dev 484bfc1aa3 is contained in the head.",
     "specs": {
       "university-vc-course-figure.spec.ts": "Tests: 3 passed, 3 total",
       "university-vc-course-figure.repo-contract": "Tests: 9 passed, 9 total",
@@ -105,6 +106,8 @@
   "not_done": [
     "Finding 3 owner answer.",
     "No mutant proof, no Docker, real PostgreSQL, staging or browser run; no other gate section.",
-    "university-vc-stats-school-scope.spec.ts (dev's) still overrides RolesGuard in two route cases; outside this repair."
+    "university-vc-stats-school-scope.spec.ts (dev's) still overrides RolesGuard in two route cases; outside this repair.",
+    "Gate [93] was not rerun. scripts/wire-contract-inventory.json on this head has no entry naming university-dashboard.service.ts.",
+    "The course-figure repo-contract suite now has 9 tests, not 6, for whoever adjusts the gate [84] floor."
   ]
 }

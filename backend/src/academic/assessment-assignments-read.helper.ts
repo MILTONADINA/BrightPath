@@ -81,7 +81,11 @@ export async function listMyAssignments(
     yearIds.length === 0
       ? []
       : await prisma.terms.findMany({
-          where: { tenant_id: tenantId, academic_year_id: { in: yearIds } },
+          where: {
+            tenant_id: tenantId,
+            academic_year_id: { in: yearIds },
+            retired_at: null,
+          },
           select: { id: true, name: true, academic_year_id: true },
           orderBy: [{ start_date: 'asc' }, { id: 'asc' }],
           take: ASSIGNMENT_PERIOD_LIMIT,

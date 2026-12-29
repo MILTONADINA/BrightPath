@@ -88,6 +88,7 @@ describe('assessment-assignments-read.helper', () => {
       expect(prisma.terms.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: 'tenant-1',
         academic_year_id: { in: ['ay-1'] },
+        retired_at: null,
       });
       expect(out.has_more).toBe(true);
       expect(out.next_cursor).toBe('cs-1');

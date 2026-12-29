@@ -7,10 +7,9 @@ import type { ActorOrganizationScope } from '../organization-scope.helper';
  * names exactly one capability below and asks the grant port for the schools
  * in which the caller holds it.
  *
- * Grants are deny-by-default. The grant source (OWNER-GRANT-001) is undecided,
- * so the only provider shipped in this build is {@link DENY_ALL_WORK_LEAVE_GRANTS}:
- * every capability-gated operation is refused until an approved grant source
- * replaces it. Self-service operations (own leave request, own notice
+ * Grants are deny-by-default. The shipped provider reads stored named school
+ * grants (feature 43 D43-GRANTS); {@link DENY_ALL_WORK_LEAVE_GRANTS} is the
+ * default of tests that admit no one. Self-service operations (own leave request, own notice
  * acknowledgement, own assessment response) need no grant: the caller's staff
  * id is derived from the authenticated principal, never from the request.
  */
@@ -50,13 +49,15 @@ export interface WorkLeaveGrantPort {
     tenantId: string,
     actorUserId: string,
     capability: WorkLeaveCapability,
+    /** This session's provider-verified second factor. */
+    secondFactorVerified?: boolean,
   ): Promise<ActorOrganizationScope | null>;
 }
 
 /** Injection token for the grant port. */
 export const WORK_LEAVE_GRANTS = Symbol('WORK_LEAVE_GRANTS');
 
-/** Deny-by-default: no grant source is approved (OWNER-GRANT-001). */
+/** Grants nothing; the default of tests that admit no one. */
 export const DENY_ALL_WORK_LEAVE_GRANTS: WorkLeaveGrantPort = {
   scopeFor: () => Promise.resolve(null),
 };

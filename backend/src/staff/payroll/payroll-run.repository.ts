@@ -58,11 +58,13 @@ export class PayrollRunRepository {
     scope: {
       tenantId: string;
       organizationId: string;
-      members?: readonly { employeeId: string }[];
+      members?: readonly { employeeId: string; userId?: string | null }[];
     },
     members: T[],
   ): Promise<T[]> {
-    const frozen = new Set((scope.members ?? []).map((m) => m.employeeId));
+    const frozen = new Map(
+      (scope.members ?? []).map((m) => [m.employeeId, m.userId ?? null]),
+    );
     return resolvePayrollMembers(this.prisma, scope, members, frozen);
   }
 

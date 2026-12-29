@@ -22,7 +22,7 @@ export async function resolvePayrollStaff(
   db: PayrollDb,
   scope: PayrollRowScope,
   employeeId: string,
-): Promise<string> {
+): Promise<{ id: string; userId: string | null }> {
   assertStaffId(employeeId);
   const staff = await db.staff.findFirst({
     where: {
@@ -31,31 +31,33 @@ export async function resolvePayrollStaff(
       id: employeeId.toLowerCase(),
       deleted_at: null,
     },
-    select: { id: true },
+    select: { id: true, user_id: true },
   });
   if (!staff) throw memberNotFound();
-  return staff.id;
+  return { id: staff.id, userId: staff.user_id ?? null };
 }
 
 /**
- * The cohort with every id in canonical spelling. A member already frozen in the
- * predecessor version is kept without a new read (D29-NOPAYEE-003).
+ * The cohort with every id in canonical spelling and the account of each stored
+ * staff record (D29-SELF-ID). A member already frozen in the predecessor version
+ * keeps its frozen account without a new read (D29-NOPAYEE-003).
  */
 export async function resolvePayrollMembers<T extends { employeeId: string }>(
   db: PayrollDb,
   scope: PayrollRowScope,
   members: readonly T[],
-  frozen: ReadonlySet<string> = new Set(),
-): Promise<T[]> {
+  frozen: ReadonlyMap<string, string | null> = new Map(),
+): Promise<(T & { userId: string | null })[]> {
   // The whole cohort is well formed before the first lookup starts.
   for (const member of members) assertStaffId(member.employeeId);
   return Promise.all(
     members.map(async (member) => {
       const spelled = member.employeeId.toLowerCase();
-      const employeeId = frozen.has(spelled)
-        ? spelled
-        : await resolvePayrollStaff(db, scope, member.employeeId);
-      return { ...member, employeeId };
+      const kept = frozen.get(spelled);
+      if (kept !== undefined)
+        return { ...member, employeeId: spelled, userId: kept };
+      const staff = await resolvePayrollStaff(db, scope, member.employeeId);
+      return { ...member, employeeId: staff.id, userId: staff.userId };
     }),
   );
 }

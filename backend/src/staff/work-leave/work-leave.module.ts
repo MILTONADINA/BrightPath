@@ -1,8 +1,5 @@
 import { Module } from '@nestjs/common';
-import {
-  DENY_ALL_WORK_LEAVE_GRANTS,
-  WORK_LEAVE_GRANTS,
-} from '../../common/capabilities/work-and-leave.capabilities';
+import { WORK_LEAVE_GRANTS } from '../../common/capabilities/work-and-leave.capabilities';
 import {
   UNCONFIGURED_WORK_LEAVE_PORTS,
   WORK_LEAVE_PORTS,
@@ -15,12 +12,13 @@ import { WorkLeaveLeaveRequestsController } from './work-leave-leave-requests.co
 import { WorkLeaveLeaveAdminController } from './work-leave-leave-admin.controller';
 import { WorkLeaveAssessmentController } from './work-leave-assessment.controller';
 import { LeaveController } from '../leave/leave.controller';
+import { StoredWorkLeaveGrantSource } from './work-leave-stored-grants';
 
 /**
- * BPA-WORK-AND-LEAVE (feature 43). Grants are deny-by-default and every
- * external fact port is unconfigured, so no operation has a success path until
- * an approved grant source and adapters replace these providers. The whole
- * feature is also absent from FIRST_SCHOOL_PORTAL_V1 (ReleaseAdmissionGuard).
+ * BPA-WORK-AND-LEAVE (feature 43). Capabilities are stored named school grants
+ * (D43-GRANTS); every external fact port is still unconfigured, so an operation
+ * that needs one has no success path. The whole feature is also absent from
+ * FIRST_SCHOOL_PORTAL_V1 (ReleaseAdmissionGuard).
  */
 @Module({
   controllers: [
@@ -35,7 +33,7 @@ import { LeaveController } from '../leave/leave.controller';
   ],
   providers: [
     WorkLeaveDepsProvider,
-    { provide: WORK_LEAVE_GRANTS, useValue: DENY_ALL_WORK_LEAVE_GRANTS },
+    { provide: WORK_LEAVE_GRANTS, useClass: StoredWorkLeaveGrantSource },
     { provide: WORK_LEAVE_PORTS, useValue: UNCONFIGURED_WORK_LEAVE_PORTS },
   ],
 })

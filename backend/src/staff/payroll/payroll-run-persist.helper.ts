@@ -164,9 +164,9 @@ async function createRunRoot(
   const frozen = await predecessorMemberIds(db, run);
   for (const member of run.members) {
     if (frozen.has(member.employeeId)) continue;
-    const staffId = await resolvePayrollStaff(db, run, member.employeeId);
+    const staff = await resolvePayrollStaff(db, run, member.employeeId);
     // Hashing must already have used the stored spelling, never the caller's.
-    if (member.employeeId !== staffId) throw payrollStoreIntegrity();
+    if (member.employeeId !== staff.id) throw payrollStoreIntegrity();
   }
   const ruleSetId = await ensureRuleSet(db, run);
   const s = run.snapshot;

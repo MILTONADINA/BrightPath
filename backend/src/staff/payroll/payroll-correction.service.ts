@@ -113,6 +113,8 @@ export class PayrollCorrectionService {
       PAYROLL_APPROVER_FAMILY,
       actor.principalId,
     );
+    // D29-CORRECTION-APPROVED: a source change ends the run approval.
+    if (!hasCurrentApproval(run)) throw refuse(409, PAYROLL_APPROVAL_STALE);
     const outcome = approveCorrection({
       known: run.versions ?? [],
       correctionId,

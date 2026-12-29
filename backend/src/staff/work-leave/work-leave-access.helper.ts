@@ -31,6 +31,10 @@ import { refusalFact } from '../../common/graph-work-and-leave-policy-helper';
 export interface WorkLeaveActor {
   tenantId: string;
   actorUserId: string;
+  /** This session's provider-verified second factor. */
+  secondFactorVerified?: boolean;
+  /** A support session: it is lent no grant. */
+  impersonated?: boolean;
 }
 
 export interface WorkLeaveDeps {
@@ -96,11 +100,15 @@ export async function requireGrant(
   actor: WorkLeaveActor,
   capability: WorkLeaveCapability,
 ): Promise<ActorOrganizationScope> {
-  const scope = await deps.grants.scopeFor(
-    actor.tenantId,
-    actor.actorUserId,
-    capability,
-  );
+  // Grants are read by subject, so an impersonated request reads none.
+  const scope = actor.impersonated
+    ? null
+    : await deps.grants.scopeFor(
+        actor.tenantId,
+        actor.actorUserId,
+        capability,
+        actor.secondFactorVerified === true,
+      );
   if (!scope || (!scope.tenantWide && scope.organizationIds.length === 0)) {
     return refuse(
       deps,

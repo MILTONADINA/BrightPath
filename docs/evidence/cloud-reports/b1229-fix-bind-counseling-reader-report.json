@@ -92,13 +92,15 @@
   "0d77206767",
   "83e25ebbe2",
   "d946ca15b4 (merge of origin/dev)",
-  "the commit that adds this report"
+  "98e04cdcb0 (first report)",
+  "the follow-up commit that types the spec ids and corrects the vocabulary comment",
+  "the commit that updates this report"
  ],
  "six_point_bar": {
   "1_real_route_test": "holds for referral.create, with the test seam above; not for the other nine",
   "2_stored_holder_admitted": "holds for referral.create (route), note.write and disclose.request (service only); not for the seven REQUIRED ids",
   "3_screen_ids_emitted": "not applicable: no screen changed",
-  "4_record_written_by_product_chain": "not proven: the school capability issue DTO accepts every catalogue id, but the issue route was not run for a counseling id",
+  "4_record_written_by_product_chain": "not proven by a run: the issue DTO (school-capability-grants.dto.ts, @IsIn over the catalogue keys) and school-capability-grants.lifecycle.helper.ts:107 (isSchoolCapability) accept the ten ids; no route test issued a counseling id",
   "5_way_in": "not applicable: no screen changed",
   "6_record_producible_on_chain": "not met: no operation is enabled, and note.write and disclose.request need a case assignment that no product route can create without case.open (no table row)"
  },
@@ -109,7 +111,9 @@
   "[43]": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
   "[44]": "PASS (behavioural proofs and cross-surface source proofs)",
   "unbounded-queries": "PASS: 8418 backend files, 1743 findMany calls, zero unbounded",
-  "god-files": "PASS: 8305 source files scanned with four per-tree floors"
+  "god-files": "PASS: 8305 source files scanned with four per-tree floors",
+  "openapi": "node scripts/check-openapi-freshness.mjs: PASS, backend/openapi.json exactly matches a fresh deterministic export (no join step for the clients)",
+  "other_catalogue_reader": "src/ux-journeys/staging-release-catalogue.adapter.spec.ts: 7 passed"
  },
  "design_choices": [
   "has() answers no on the reader's step-up refusal, so a FR-007 case refusal stays one existence-hiding 404; organizationsWith() lets it through because it names no record.",
@@ -122,7 +126,8 @@
   "Table rows for counseling.case.open and case.reassign (and the other nine ids): without case.open no product route creates a case or an assignment."
  ],
  "owner_questions": [
-  "The verdict asked that adding catalogue ids be authorized explicitly. This repair took the brief's 'repair every MEDIUM finding' as that authority. O-10-3 says release 1 has no counseling role or capability; no operation is enabled. Revert 83e25ebbe2 if the rows must not be in the dev catalogue yet.",
+  "No other addendum row of the grant table is in the dev code catalogue (0 of the rows in class-c, clinical, item44, boarding, timetable, drafting, tvet, records, people, tertiary, other and lms; the grant table itself is on the docs branch, not on dev). These ten counseling rows are the first. The repair took the brief's 'repair every MEDIUM finding' as the authority the verdict asked for. If they must not be in the dev catalogue yet, delete the ten rows: every counseling id is then refused again, and the binding and the impersonation refusal can stay (FR-007.named-grant.spec.ts would need the matching change).",
+  "O-10-3 says release 1 has no counseling role or capability; no operation is enabled. Confirm that a dev-only catalogue row is compatible with it.",
   "The table lists no 'Not with' pair for counseling.disclose.request and counseling.disclose.authorize. Is that intended?"
  ],
  "owner_must_add": [

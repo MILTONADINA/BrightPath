@@ -1,0 +1,68 @@
+{
+  "verdict": "FIX",
+  "head": "dfb85c405a5d083e71bd07e68999371c4d15e2c2",
+  "summary": "The diff is documents only (the builder report and 12 lines in feature 09). It widens no authority, moves no money and crosses no tenant or school boundary. The builder's blocker claims checked below hold at its base b197fcd8c6. No item is built or proven, so ACCEPT is not available. Nothing calls for REJECT.",
+  "findings": [
+    {
+      "file": "backend/src/notifications/notification.module.ts",
+      "line": 53,
+      "clause": "J064 (feature 09 has no bulk notification requirement)",
+      "severity": "medium",
+      "command": "git grep -n DenyAllCommCapabilityGrants -- backend/src",
+      "last_line": "backend/src/notifications/notification.module.ts:53 binds COMM_CAPABILITY_GRANTS to DenyAllCommCapabilityGrants",
+      "what": "J064 is not built: no screen reaches it and no test exists. POST /notifications/bulk asks communication.broadcast.send (notification-broadcast.controller.ts:54-59), which the provisional grant table marks 'no holder: refused', and also @Roles(ADMIN, PRINCIPAL). Needs an owner answer on the holder before a repair can build it."
+    },
+    {
+      "file": "features/feature-09-communication-moderation.md",
+      "line": 99,
+      "clause": "FR-024",
+      "severity": "medium",
+      "command": "git grep -c 'useClass: DenyAllCommCapabilityGrants' origin/dev -- backend/src",
+      "last_line": "origin/dev:backend/src/notifications/notification.module.ts:1",
+      "what": "FR-024 is not built: no code, no test. Part of the recorded blocker is now out of date. On origin/dev 9139bb620b the issue route /access/schools/{organizationId}/capabilities is published and school-capability.catalogue.ts lists communication.dispatch, message.send, moderation.* and emergency.* (lines 141-154), which the builder's base did not have. A further round can bind a source for those ids. Five modules still bind DenyAll and the portal's fetchCommCapabilities still returns an empty set. block, report and preference.set are own-right and still have no source."
+    },
+    {
+      "file": "features/feature-09-communication-moderation.md",
+      "line": 97,
+      "clause": "FR-022",
+      "severity": "medium",
+      "command": "git show HEAD:docs/evidence/cloud-screens-communication-report.json",
+      "last_line": "\"status\": \"STOPPED, waits for a decision. Not CONNECTED.\"",
+      "what": "FR-022 is not proven. It has no requirement id (decision of 2026-11-27) and the one title read for it, sms-channel-admission.spec.ts:77, is NOT_PROVEN and covers SMS only. Waits on an owner decision."
+    },
+    {
+      "file": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts",
+      "line": 181,
+      "clause": "J064",
+      "severity": "low",
+      "command": "git grep -n createBulkNotificationRecords -- apps/portal/src",
+      "last_line": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:177:export async function createBulkNotificationRecords(",
+      "what": "Already present at the base, not added by this diff: the portal posts to /communication/notifications/bulk, which backend/openapi.json does not publish (it publishes /api/v1/notifications/bulk). Its only screen, components/communication/MessageComposer.tsx, is mounted by no route or page, so no person reaches it today."
+    }
+  ],
+  "criteria": [
+    { "criterion": "J064 bulk notifications", "proven": false, "spec_test": "none named", "six_points_held": [] },
+    { "criterion": "P5#37 FR-024", "proven": false, "spec_test": "none named", "six_points_held": [] },
+    { "criterion": "P5#37 FR-022", "proven": false, "spec_test": "none named", "six_points_held": [] }
+  ],
+  "claims_checked_and_upheld": [
+    "The bulk route, its capability and its role decorator are as stated.",
+    "COMM_CAPABILITY_GRANTS is DenyAll in communication, notifications, sms, messages and hod.",
+    "fetchCommCapabilities returns an empty set, so report and block on a thread render nothing and DispatchStatusPage.tsx:75 asks communication.outbox.read.",
+    "MessageComposer and DispatchComposer are mounted by no route or page.",
+    "No non-test backend code writes comm_dispatch_audiences or comm_dispatch_audience_members (only reads found).",
+    "The shared reader head 1f8c47a0 ships an empty catalogue.",
+    "The 12 spec lines add no requirement id, no holder and no admission; they are marked PROVISIONAL."
+  ],
+  "checks": [
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "No test was run: the builder wrote none and feature 09 names none for these three items.",
+    "No type check: the diff changes no compiled file.",
+    "No gate sections, check_specs, mutants or probes (owner order 12-23 05:45), so the builder's check_specs count of 19 was not re-run.",
+    "Not checked: that J064 is the right roadmap identification beyond its presence in portal-bindings-1-20261222.json, that no other P5 communication row is left beyond FR-022 and FR-024 (the roadmap is not in the repository), and the builder's statement that GET /me/capabilities emits no communication id.",
+    "The pinned head did not move. origin/dev has moved past the builder's base with product code changes; this verdict judges the pinned head, and dev was read only to say whether the blockers still stand."
+  ]
+}

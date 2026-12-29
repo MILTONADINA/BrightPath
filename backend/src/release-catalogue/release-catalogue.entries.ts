@@ -4525,6 +4525,47 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:progression.enrolment.withdraw',
   },
+  // Not part of the row 19 write block: the read beside the legacy
+  // assign-teacher write (that write stays uncatalogued).
+  {
+    catalogue_operation_id: 'timetable.assignable_teacher.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/timetables/assign-teacher/candidates',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; re-request the next cursor page',
+    purpose:
+      'list who may be assigned to teach at the school of one class section, keyset-paged, at most 100 per page',
+    resource_scope:
+      'one class section (query classId) inside the caller tenant, within the caller assignment grant schools; the school is the section school, never caller-selected',
+    duty_separation: 'read-only; assigning is a separate operation',
+    projection: 'user id, staff id or null and display name only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:timetable.assignable_teacher.list',
+  },
 
   // ------------- ATTENDANCE (FIRST_SCHOOL_PORTAL_V1 rows 23-28)
   //

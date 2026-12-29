@@ -10,6 +10,7 @@ import {
 import type { LocalePolicyLevelStructureDto } from './dto/locale-policy-level-structure.dto';
 import { toPage } from './dto/locale-policy-common.dto';
 import { localePolicyNotFound, throwIfRefused } from './locale-policy-request';
+import { variantWithheld } from './locale-policy-variant-lifecycle.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -70,13 +71,19 @@ export async function schoolInstitutionType(
 
 /** FR-009: the variant must be explicitly admitted for this institution type. */
 export async function admittedVariant(
-  tx: Pick<Tx, 'institution_schema_variants'>,
+  tx: Pick<
+    Tx,
+    'institution_schema_variants' | 'institution_schema_variant_publications'
+  >,
   variantId: string,
   institutionType: string,
 ): Promise<SchemaVariant> {
-  const row = await tx.institution_schema_variants.findUnique({
-    where: { id: variantId },
-  });
+  // LC-004: only the version in force at the transaction time may be selected.
+  const row = (await variantWithheld(tx, variantId, new Date()))
+    ? null
+    : await tx.institution_schema_variants.findUnique({
+        where: { id: variantId },
+      });
   const variant: SchemaVariant | null = row
     ? {
         id: row.id,

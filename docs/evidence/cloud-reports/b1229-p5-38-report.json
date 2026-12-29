@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "base": "feature/cloud-build-p5-38-20261222 at 8fc1f582c0, plain merge of origin/dev 663dc5a435 (current head; no conflicts)",
+  "base": "feature/cloud-build-p5-38-20261222 at 8fc1f582c0; plain merges of origin/dev 663dc5a435, then 76dd5762a5 (dev moved during the session); no conflicts. Spec test, tsc, row check, [36] [43] [44] and both required checks rerun on 76dd5762a5.",
   "items": {
     "P5#38": {
       "rows": "Features 04, 52 and 90 have no uncredited row in docs/evidence/cloud-build-p5-38-row-check.mjs. The check is a static reconstruction of the roadmap counter.",
@@ -64,13 +64,13 @@
     "gate_36": "PASS: 671 Flutter test files — 0 orphans (portal and backend lines PASS)",
     "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0); PASS",
     "gate_44": "PASS (both behavioural-proof scripts)",
-    "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
-    "god_files": "PASS: 8292 source files scanned with four per-tree floors"
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors"
   },
   "migrations": [
     {
-      "version": "20261223215400",
-      "file": "supabase/migrations/20261223215400_52_export_data_class_key_custody.sql",
+      "version": "20261223225500",
+      "file": "supabase/migrations/20261223225500_52_export_data_class_key_custody.sql",
       "note": "Two new export_jobs columns and one NOT VALID check constraint. Not applied to any database and not executed here."
     }
   ],
@@ -105,7 +105,7 @@
     "COHORT_EXPORT_GRANT_TABLE is role-keyed, not the shared capability grant reader (b729ca2410). cohort-export-generation.helper.ts currentlyHoldsCapability decides from user_roles rows. Both must change before an export purpose is enabled."
   ],
   "join_steps": [
-    "scripts/migration-review-declarations.json and scripts/add-migration-review-declarations.mjs: add the review declaration for 20261223215400 (gate 73; not run here).",
+    "scripts/migration-review-declarations.json and scripts/add-migration-review-declarations.mjs: add the review declaration for 20261223225500 (gate 73; not run here).",
     "docs/database-schema.md: add export_jobs.data_classes and export_jobs.key_custody_ref."
   ],
   "owner_questions": [
@@ -119,7 +119,10 @@
     "a2a75691a99cd1c2b810c565d3b5ffdd8ec4eb51 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p5-38",
     "df7c039f10308682da7f6ab312e46eaecc93d95d test(p5-38): name feature 04 in the FR-017 release-gate titles",
     "6566d973e5c7864dd01c849217ad3ee087434ee9 feat(p5-38): bind data classes and key custody to an export job (52 FR-004, PROVISIONAL)",
-    "the commit that adds this report"
+    "836453ec1e354200c1c1bdf658149ba58234d779 docs(p5-38): b1229 report, PARTIAL",
+    "9bcffbd59fc730a727be0cb7bcf78f544d2995f3 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-p5-38",
+    "f0fce0a90b7b9c941a92b2a1eae3e7a347c0e9e9 chore(p5-38): order the export custody migration after current dev",
+    "the commit that adds this revision of the report"
   ],
   "not_done": [
     "The six-point bar is not met for P5#38 (see items).",

@@ -1,13 +1,16 @@
 /**
  * Feature 57 FR-032 (features/feature-57-api-sync.md): a conflict answer
  * carries the server record's content only to a caller whom the normal read of
- * that record admits (gradeReadScopeWhere).
+ * that record admits (gradeReadScopeWhere for a grade,
+ * attendanceRecordReadWhere for a register, the GET /security-ops/rounds rule
+ * for a round); a caller it does not admit is told nothing about the record.
  *
  * Real routes with the real RolesGuard; SupabaseGuard is stubbed only to say
  * who is signed in. The services and the read predicate are real, over an
  * in-memory store that applies the grade predicates they send. The write grant
  * and ownership narrowing admit (stand-ins, proved in
- * sync-grade-draft-grant.FR-004.spec.ts). The offline release gates are opened:
+ * sync-grade-draft-grant.FR-004.spec.ts), as does the capture grant of an
+ * intent (sync-attendance-capture-grant.FR-002.spec.ts). The offline release gates are opened:
  * they decide whether a route is offered, not who may read a record.
  */
 import { ExecutionContext, INestApplication } from '@nestjs/common';
@@ -21,6 +24,7 @@ import { requestSnapshotPrisma } from '../common/testing/request-snapshot-prisma
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { OfflineRecoveryAdmissionGuard } from '../offline/offline-recovery.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { SECURITY_CAPABILITY_GRANTS } from '../security-ops/security-operations-capability.guard';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
@@ -43,6 +47,10 @@ jest.mock('../grades/grades-write-authority.helper', () => ({
   ...jest.requireActual('../grades/grades-write-authority.helper'),
   assertGradeDraftsAuthorable: jest.fn(() => Promise.resolve()),
   assertGradeDraftEditable: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('../attendance/attendance-capture-grant.helper', () => ({
+  ...jest.requireActual('../attendance/attendance-capture-grant.helper'),
+  requireAttendanceCaptureGrants: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock('../grades/grades-ownership.service', () => ({
   GradesOwnershipService: jest.fn(() => ({
@@ -74,6 +82,9 @@ const ID = {
 const SERVER = new Date('2026-06-03T10:00:00.000Z');
 const STALE = '2026-06-03T09:00:00.000Z';
 const HIDDEN = 'OTHER-ROW-CONTENT';
+const AUTHORED = 'AUTHORED-CONTENT';
+const COLLEAGUE = id(103);
+const ROUND = id(12);
 
 const grade = (over: Row): Row => ({
   id: ID.own,
@@ -92,6 +103,7 @@ const grade = (over: Row): Row => ({
   deleted_at: null,
   withdrawn_at: null,
   students: { deleted_at: null },
+  class_sections: { classes: { organization_id: SCHOOL } },
   updated_at: SERVER,
   ...over,
 });
@@ -113,12 +125,71 @@ const conflictOn = (row: Row): Row => ({
   operation_id: 'grades.upsert',
   record_id: row.id,
   conflict_class: 'STALE_BASE',
-  authored_version: { base_version: STALE, payload: {} },
+  authored_version: { base_version: STALE, payload: { remarks: AUTHORED } },
   server_version: JSON.parse(JSON.stringify(row)) as Row,
   server_updated_at: SERVER,
 });
 
-function world(conflict: Row | null, stored: Row = {}) {
+/** A register of a class whose only subject teacher is `teacherId`. */
+const register = (recordId: string, teacherId: string): Row => ({
+  id: recordId,
+  tenant_id: TENANT,
+  organization_id: SCHOOL,
+  class_id: ID.class,
+  status: 'draft',
+  notes: teacherId === USER ? 'OWN-ROW-CONTENT' : HIDDEN,
+  updated_at: SERVER,
+  classes: {
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    class_sections: [
+      {
+        tenant_id: TENANT,
+        class_subjects: [{ tenant_id: TENANT, teacher_id: teacherId }],
+      },
+    ],
+  },
+});
+const ownRegister = () => register(ID.own, USER);
+const otherRegister = () => register(ID.other, COLLEAGUE);
+
+const registerPayload = (recordId: string) => ({
+  id: recordId,
+  class_id: ID.class,
+  date: '2026-06-03',
+});
+
+/** A colleague's retained conflict on a register. */
+const registerConflict = (row: Row): Row => ({
+  ...conflictOn(row),
+  principal_id: COLLEAGUE,
+  operation_id: 'attendance_records.upsert',
+  conflict_class: 'ATTENDANCE_REGISTER',
+});
+
+const round = (): Row => ({
+  id: ROUND,
+  tenant_id: TENANT,
+  checkpoint: 'Main gate',
+  status: 'clear',
+  notes: 'ROUND-CONTENT',
+  officer_id: USER,
+  round_time: SERVER,
+  updated_at: SERVER,
+});
+const roundConflict = (): Row => ({
+  ...conflictOn(round()),
+  operation_id: 'security_rounds.upsert',
+  conflict_class: 'SECURITY_ROUND',
+});
+
+interface Setup {
+  role?: string;
+  /** Capabilities the bound grant source holds; none by default. */
+  granted?: string[];
+}
+
+function world(conflict: Row | null, stored: Row = {}, setup: Setup = {}) {
   const grades = [grade(stored), otherGrade()];
   const find = ({ where }: { where: Row }) =>
     Promise.resolve(grades.find((row) => matches(row, where)) ?? null);
@@ -126,8 +197,15 @@ function world(conflict: Row | null, stored: Row = {}) {
     findFirst: jest.fn().mockResolvedValue(row),
     findMany: jest.fn().mockResolvedValue([row]),
   });
+  const registers = [ownRegister(), otherRegister()];
+  const findIn =
+    (rows: Row[]) =>
+    ({ where }: { where: Row }) =>
+      Promise.resolve(rows.find((row) => matches(row, where)) ?? null);
   const db = withOperationDefaults(
     {
+      attendance_records: { findFirst: jest.fn(findIn(registers)) },
+      security_rounds: { findFirst: jest.fn(findIn([round()])) },
       grades: {
         findFirst: jest.fn(find),
         update: jest.fn(),
@@ -186,7 +264,7 @@ function world(conflict: Row | null, stored: Row = {}) {
       subjects: one({ id: ID.subject }),
       terms: one({ id: ID.term }),
     },
-    [{ role: 'teacher', organization_id: SCHOOL }],
+    [{ role: setup.role ?? 'teacher', organization_id: SCHOOL }],
   );
   const models = requestSnapshotPrisma(TENANT, {
     ...db,
@@ -212,13 +290,30 @@ function world(conflict: Row | null, stored: Row = {}) {
 let app: INestApplication | undefined;
 afterEach(async () => app?.close());
 
-async function serve(conflict: Row | null = null, stored: Row = {}) {
-  const prisma = world(conflict, stored);
+let db: ReturnType<typeof world>;
+
+async function serve(
+  conflict: Row | null = null,
+  stored: Row = {},
+  setup: Setup = {},
+) {
+  const prisma = world(conflict, stored, setup);
+  db = prisma;
+  const grants = {
+    grantedCapabilities: () => Promise.resolve(setup.granted ?? []),
+  };
   const audit = new AuditService(prisma);
   jest.spyOn(audit, 'log').mockImplementation(() => undefined);
-  const upsert = new SyncUpsertService(prisma, audit);
+  const upsert = new SyncUpsertService(prisma, audit, grants as never);
   const helper = new SyncHelperService(prisma);
   const deletes = new SyncDeleteAuthzService(prisma);
+  const operations = new SyncOperationService(
+    helper,
+    upsert,
+    deletes,
+    prisma,
+    grants as never,
+  );
   const moduleRef = await Test.createTestingModule({
     controllers: [
       SyncOperationController,
@@ -230,11 +325,12 @@ async function serve(conflict: Row | null = null, stored: Row = {}) {
       { provide: SyncUpsertService, useValue: upsert },
       { provide: SyncHelperService, useValue: helper },
       { provide: SyncDeleteAuthzService, useValue: deletes },
+      { provide: SECURITY_CAPABILITY_GRANTS, useValue: grants },
+      { provide: SyncOperationService, useValue: operations },
       {
-        provide: SyncOperationService,
-        useValue: new SyncOperationService(helper, upsert, deletes, prisma),
+        provide: SyncOperationBatchService,
+        useValue: new SyncOperationBatchService(operations),
       },
-      { provide: SyncOperationBatchService, useValue: {} },
       { provide: SyncOperationStatusService, useValue: {} },
       { provide: SyncConflictReadService, useValue: {} },
       {
@@ -277,13 +373,16 @@ const payload = {
 };
 
 /** A stale write naming `recordId` with the caller's own class in the body. */
-function staleIntent(recordId: string) {
-  const body = { id: recordId, ...payload };
+function staleIntent(
+  recordId: string,
+  operationId = 'grades.upsert',
+  body: Row = { id: recordId, ...payload },
+) {
   return {
-    operation_id: 'grades.upsert',
+    operation_id: operationId,
     intent_id: id(600),
     idempotency_key: 'intent-content-read-1',
-    semantic_digest: semanticDigest('grades.upsert', recordId, body),
+    semantic_digest: semanticDigest(operationId, recordId, body),
     sequence: 1,
     dependencies: [],
     record_id: recordId,
@@ -299,17 +398,28 @@ const resolution = {
   idempotency_key: 'resolution-content-read-1',
 };
 
+/** A refusal that says nothing about the stored record. */
+function expectNoServerFacts(details: Row | undefined) {
+  for (const key of [
+    'server_id',
+    'server_updated_at',
+    'server_record',
+    'conflict_id',
+    'tombstone_token',
+  ]) {
+    expect(details ?? {}).not.toHaveProperty(key);
+  }
+  expect(details?.server_version ?? null).toBeNull();
+}
+
 describe('FR-032 a conflict answer carries only what the caller may read', () => {
-  it('POST /sync/intents: a row the caller may not read is named, not shown', async () => {
+  it('POST /sync/intents: nothing about a row the caller may not read', async () => {
     const http = await serve();
 
     const res = await http.post('/sync/intents').send(staleIntent(ID.other));
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('SYNC.CONFLICT');
-    expect(res.body.error.details).toMatchObject({
-      conflict_id: ID.conflict,
-      server_version: null,
-    });
+    expectNoServerFacts(res.body.error.details);
     expect(res.text).not.toContain(HIDDEN);
   });
 
@@ -325,7 +435,7 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
     });
   });
 
-  it('PATCH /sync/record/grades/:id: the 409 omits an unreadable record', async () => {
+  it('PATCH /sync/record/grades/:id: nothing about an unreadable record', async () => {
     const http = await serve();
 
     const res = await http.patch(`/sync/record/grades/${ID.other}`).send({
@@ -336,20 +446,19 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
     });
 
     expect(res.status).toBe(409);
-    expect(res.body.error.details.server_id).toBe(ID.other);
-    expect(res.body.error.details).not.toHaveProperty('server_record');
+    expectNoServerFacts(res.body.error.details);
     expect(res.text).not.toContain(HIDDEN);
   });
 
-  it('GET /sync/conflicts/:id: an unreadable retained version is absent', async () => {
+  it('GET /sync/conflicts/:id: an unreadable record is a missing one', async () => {
     const http = await serve(conflictOn(otherGrade()));
 
     const res = await http.get(`/sync/conflicts/${ID.conflict}`);
 
-    expect(res.status).toBe(200);
-    expect(res.body.server_version).toBeNull();
-    expect(res.body.record_id).toBe(ID.other);
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain(ID.other);
     expect(res.text).not.toContain(HIDDEN);
+    expect(res.text).not.toContain(AUTHORED);
   });
 
   it('GET /sync/conflicts/:id: a readable retained version is shown', async () => {
@@ -361,16 +470,16 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
     expect(res.body.server_version).toMatchObject({ id: ID.own });
   });
 
-  it('POST /sync/conflicts/:id/resolution: the result omits it too', async () => {
+  it('POST /sync/conflicts/:id/resolution: nothing is read or appended', async () => {
     const http = await serve(conflictOn(otherGrade()));
 
     const res = await http
       .post(`/sync/conflicts/${ID.conflict}/resolution`)
       .send(resolution);
 
-    expect(res.status).toBe(201);
-    expect(res.body.server_version).toBeNull();
+    expect(res.status).toBe(404);
     expect(res.text).not.toContain(HIDDEN);
+    expect(db.sync_conflict_resolutions.create).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -384,6 +493,143 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
 
     expect(res.status).toBe(200);
     expect(res.body.server_version).toBeNull();
+    expect(res.body.authored_version).toEqual({});
     expect(res.text).not.toContain('OWN-ROW-CONTENT');
+    expect(res.text).not.toContain(AUTHORED);
+  });
+
+  it('POST /sync/intents/batch: an unreadable record is not named', async () => {
+    const http = await serve();
+
+    const res = await http
+      .post('/sync/intents/batch')
+      .send({ items: [staleIntent(ID.other)] });
+
+    expect(res.status).toBe(201);
+    expect(res.body[0].status).toBe('CONFLICTED');
+    expect(res.body[0]).not.toHaveProperty('server_id');
+    expect(res.body[0]).not.toHaveProperty('server_updated_at');
+  });
+
+  it('POST /sync/intents/batch: a readable record is named', async () => {
+    const http = await serve();
+
+    const res = await http
+      .post('/sync/intents/batch')
+      .send({ items: [staleIntent(ID.own)] });
+
+    expect(res.body[0]).toMatchObject({
+      status: 'CONFLICTED',
+      server_id: ID.own,
+    });
+  });
+});
+
+describe('FR-032 an attendance register is read by its class', () => {
+  const replay = (recordId: string) =>
+    staleIntent(
+      recordId,
+      'attendance_records.upsert',
+      registerPayload(recordId),
+    );
+  const mine = (row: Row): Row => ({
+    ...registerConflict(row),
+    principal_id: USER,
+    intent_id: id(600),
+    authored_version: {
+      base_version: STALE,
+      payload: registerPayload(row.id as string),
+    },
+  });
+
+  it('POST /sync/intents replay: no register of another class', async () => {
+    const http = await serve(mine(otherRegister()));
+
+    const res = await http.post('/sync/intents').send(replay(ID.other));
+
+    expect(res.status).toBe(409);
+    expectNoServerFacts(res.body.error.details);
+    expect(res.text).not.toContain(HIDDEN);
+  });
+
+  it('POST /sync/intents replay: the class teacher gets the register', async () => {
+    const http = await serve(mine(ownRegister()));
+
+    const res = await http.post('/sync/intents').send(replay(ID.own));
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details.server_version).toMatchObject({
+      id: ID.own,
+      notes: 'OWN-ROW-CONTENT',
+    });
+  });
+
+  it('GET /sync/conflicts/:id: the class teacher gets both versions', async () => {
+    const http = await serve(registerConflict(ownRegister()));
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.server_version).toMatchObject({ id: ID.own });
+    expect(res.body.authored_version.payload).toEqual({ remarks: AUTHORED });
+  });
+
+  it('GET /sync/conflicts/:id: another class’s register is missing', async () => {
+    const http = await serve(registerConflict(otherRegister()));
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain(HIDDEN);
+    expect(res.text).not.toContain(AUTHORED);
+  });
+
+  it('POST resolution: nothing appended for another class’s register', async () => {
+    const http = await serve(registerConflict(otherRegister()));
+
+    const res = await http
+      .post(`/sync/conflicts/${ID.conflict}/resolution`)
+      .send(resolution);
+
+    expect(res.status).toBe(404);
+    expect(db.sync_conflict_resolutions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('FR-032 a security round is read by the round route rule', () => {
+  const officer = { role: 'security', granted: ['security.round.record'] };
+  const changed = {
+    id: ROUND,
+    checkpoint: 'Back gate',
+  };
+
+  it('POST /sync/record/security_rounds: the officer gets the version', async () => {
+    const http = await serve(null, {}, officer);
+
+    const res = await http.post('/sync/record/security_rounds').send(changed);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.details.server_record).toMatchObject({
+      id: ROUND,
+      notes: 'ROUND-CONTENT',
+    });
+  });
+
+  it('GET /sync/conflicts/:id: the officer gets the retained round', async () => {
+    const http = await serve(roundConflict(), {}, officer);
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.server_version).toMatchObject({ id: ROUND });
+  });
+
+  it('GET /sync/conflicts/:id: without the grant there is no conflict', async () => {
+    const http = await serve(roundConflict(), {}, { role: 'security' });
+
+    const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain('ROUND-CONTENT');
   });
 });

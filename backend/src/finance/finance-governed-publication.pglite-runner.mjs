@@ -18,7 +18,8 @@ const item = process.argv[2];
 assert.ok(['J175', 'J196'].includes(item), 'item must be J175 or J196');
 const backend = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repository = resolve(backend, '..');
-const require = createRequire(join(backend, 'noop.js'));
+// Relative specifiers, so gate [36] can follow what this runner executes.
+const require = createRequire(import.meta.url);
 require('reflect-metadata');
 require('ts-node/register/transpile-only');
 
@@ -79,21 +80,19 @@ const { PassportModule } = require('@nestjs/passport');
 const { sign } = require('jsonwebtoken');
 const {
   FinanceGovernanceController,
-} = require('./src/finance/finance-governance.controller.ts');
-const {
-  FinanceGovernanceService,
-} = require('./src/finance/finance-governance.service.ts');
-const { PrismaService } = require('./src/prisma/prisma.service.ts');
-const { SupabaseStrategy } = require('./src/auth/supabase.strategy.ts');
+} = require('./finance-governance.controller.ts');
+const { FinanceGovernanceService } = require('./finance-governance.service.ts');
+const { PrismaService } = require('../prisma/prisma.service.ts');
+const { SupabaseStrategy } = require('../auth/supabase.strategy.ts');
 const {
   BrightPathValidationPipe,
-} = require('./src/common/validation/brightpath-validation.pipe.ts');
+} = require('../common/validation/brightpath-validation.pipe.ts');
 const {
   grantCapability,
-} = require('./src/school-capability-grants/school-capability-grants.lifecycle.helper.ts');
+} = require('../school-capability-grants/school-capability-grants.lifecycle.helper.ts');
 const {
   ROLE_CAPABILITIES,
-} = require('./src/auth/role-grants/first-school-role.catalogue.ts');
+} = require('../auth/role-grants/first-school-role.catalogue.ts');
 
 // No module in the product registers this controller at the pinned base, so
 // this one declares the real classes with nothing overridden.

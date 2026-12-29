@@ -2,14 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 
 /** Separate host collection: migration corpus is outside backend-only mount. */
-const RUNNER = join(
-  __dirname,
-  'finance-governed-publication.pglite-runner.mjs',
-);
+const RUN = join(__dirname, 'finance-governed-publication.pglite-runner.mjs');
 
 function publishThroughRoute(item: 'J175' | 'J196'): string {
   const root = resolve(__dirname, '../../..');
-  const output = execFileSync(process.execPath, [RUNNER, item], {
+  const output = execFileSync(process.execPath, [RUN, item], {
     cwd: join(root, 'backend'),
     env: {
       ...process.env,

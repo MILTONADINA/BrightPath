@@ -355,6 +355,17 @@ Portal only (MUI v7, same-origin `/api` BFF). Existing finance pages in this fea
 
 Accessibility and inclusion: WCAG 2.2 AA; amounts always with currency; shared-device and low-literacy alternatives (icons plus text, clear safe alternatives); screen readers read money correctly; no UI claims "paid" before a ledger settlement; English only in the first profile (OWNER-UX-001).
 
+**No typed record id (b1229).** A screen offers an existing record as a list and never asks for its identifier. A list that fails to load shows "Could not load. Try again." with a retry and is announced (`role="alert"`), never shown as empty; a list the school's release does not offer says "This is not available in your school's release."; a paged list states that more exist and loads them on request.
+
+| Row | Screen | Acceptance criterion |
+|---|---|---|
+| B1229-AC1 | Payment reversal | The payment is chosen from the recorded settlements (`GET /finance/ledger-reports/settlements`), each shown by reference, method, date and money. A payment preselected by `?settlement=` stays selected even when it is not on a loaded page or the list fails. No free-text settlement id. |
+| B1229-AC2 | Payment reversal | The fee to unwind is chosen from the chosen settlement's allocations (`GET /finance/settlements/:id/allocations`). It is optional, is cleared when the payment changes, and has no free-text id. |
+| B1229-AC3 | Issue obligations | With no version in the address, the screen lists the published fee versions (`GET /finance/fee-policy-drafts?status=published`) and issuing starts from a chosen row; a version without a currency cannot be chosen. |
+| B1229-AC4 | Both | Each of those three reads admits a caller who holds only a `finance_preparer` role grant (no `user_roles` row) through the real guard chain, scoped to the grant's school, and refuses a caller with no grant. |
+
+PROVISIONAL (b1229): the fee item, fee draft and record-settlement screens keep their typed ids, because a read each of them needs does not admit a grant-only finance holder: academic years, grade levels and terms (fee item, fee draft); fee structures (fee draft); a learner's payers and the custody-holding staff (record settlement).
+
 ---
 
 ## Data Model Requirements

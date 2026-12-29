@@ -135,26 +135,24 @@ export class BoardingAllocationsService {
     return updated;
   }
 
-  // `placerId` is the /placements route: its caller must hold BOARDING_PLACE.
+  // Every caller names the actor, who must hold BOARDING_PLACE. The soft-delete
+  // cascade releases beds on its own path (student-membership-release.helper).
   async endBedAllocation(
     allocationId: string,
     tenantId: string,
     endDate: Date,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
-    placerId?: string,
+    scope: ActorOrganizationScope,
+    actorId: string,
   ) {
-    const end = (db: Parameters<typeof endOccupiedAllocation>[0]) =>
-      endOccupiedAllocation(db, allocationId, tenantId, endDate, scope);
-    if (!placerId) return end(this.prisma);
     return this.prisma.$transaction(async (tx) => {
       await requirePlacerOfAllocation(
         tx,
         allocationId,
         tenantId,
-        placerId,
+        actorId,
         scope,
       );
-      return end(tx);
+      return endOccupiedAllocation(tx, allocationId, tenantId, endDate, scope);
     });
   }
 

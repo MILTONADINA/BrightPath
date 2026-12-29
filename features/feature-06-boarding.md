@@ -203,6 +203,7 @@ Acceptance of the placement route (PROVISIONAL, ledger BM-152):
 - **AS-PR-AC7** (PROVISIONAL, ledger BM-185): `POST /boarding/placements/{id}/end` takes the rule of create: a staff member of the placement room's school who holds `BOARDING_PLACE` for its dormitory ends it, and a role label alone does not.
 - **AS-PR-AC8** (PROVISIONAL, ledger BM-185): A caller without `BOARDING_PLACE` gets the same 403 `BOARDING_CAPABILITY_REQUIRED` for an existing placement and one that does not exist, and nothing is written.
 - **AS-PR-AC9** (PROVISIONAL, ledger BM-185): A holder of `BOARDING_PLACE` gets the same 404 "Allocation not found" for a sibling school's placement and one that does not exist, and nothing is written.
+- **AS-PR-AC10** (PROVISIONAL, ledger BM-206): `POST /boarding/allocations/{id}/end` takes the same rule as `POST /boarding/placements/{id}/end`: a caller who could not place in that room cannot end the allocation (403 `BOARDING_CAPABILITY_REQUIRED`), whatever role label they hold; another school's allocation is 404 "Allocation not found". The student soft-delete cascade releases beds on its own path, which no controller imports.
 - Every refusal above writes nothing.
 
 Acceptance of the welfare event write order (BP-BOARDING-WELFARE-001; PROVISIONAL, ledger BM-185):

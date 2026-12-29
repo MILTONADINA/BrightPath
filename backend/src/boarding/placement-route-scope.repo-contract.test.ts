@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
@@ -421,6 +422,82 @@ describe('BP-BOARDING-PLACE-001 placement end admission', () => {
       refusal: undefined,
     });
     await expect(occupied()).resolves.toBe(before - 1);
+  });
+
+  it('AS-PR-AC10: the older allocation end route takes the same rule', async () => {
+    const endOld = (id: string) =>
+      request(app.getHttpServer())
+        .post(`/api/v1/boarding/allocations/${id}/end`)
+        .send({ endDate: '2026-03-01' });
+    await prisma.students.create({
+      data: {
+        id: ref(37),
+        tenant_id: tenant,
+        organization_id: school,
+        admission_number: 'P-4',
+        first_name: 'Synthetic',
+        last_name: 'Learner',
+      },
+    });
+    const year = await prisma.academic_years.findFirstOrThrow({
+      where: { tenant_id: tenant },
+    });
+    const { id: held } = await prisma.bed_allocations.create({
+      data: {
+        tenant_id: tenant,
+        student_id: ref(37),
+        dormitory_room_id: home.room,
+        dormitory_id: home.dormitory,
+        academic_year_id: year.id,
+        bed_number: '9',
+        allocation_date: new Date('2026-02-01Z'),
+        status: 'occupied',
+      },
+    });
+    const before = await occupied();
+
+    // A role label that the old list admitted is not the duty.
+    const label = await prisma.user_roles.create({
+      data: {
+        tenant_id: tenant,
+        organization_id: school,
+        user_id: other,
+        role: 'school_admin',
+      },
+    });
+    caller = other;
+    for (const id of [held, ref(99)]) {
+      const res = await endOld(id);
+      expect([res.status, res.body]).toMatchObject([
+        403,
+        { error: { code: 'BOARDING_CAPABILITY_REQUIRED' } },
+      ]);
+    }
+    await prisma.user_roles.delete({ where: { id: label.id } });
+
+    caller = placer;
+    expect(answer(await endOld(atSibling))).toEqual({
+      status: 404,
+      refusal: 'Allocation not found',
+    });
+    await expect(occupied()).resolves.toBe(before);
+    expect(answer(await endOld(held))).toEqual({
+      status: 201,
+      refusal: undefined,
+    });
+    await expect(occupied()).resolves.toBe(before - 1);
+  });
+
+  it('AS-PR-AC10: no controller imports the soft-delete cascade', () => {
+    const src = resolve(__dirname, '..');
+    const importers = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.controller.ts'))
+      .filter((file) =>
+        readFileSync(join(src, file), 'utf8').includes(
+          'student-membership-release.helper',
+        ),
+      );
+    expect(importers).toEqual([]);
   });
 });
 

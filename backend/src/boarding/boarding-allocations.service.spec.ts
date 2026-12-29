@@ -530,6 +530,20 @@ describe('BoardingAllocationsService', () => {
   });
 
   describe('endBedAllocation', () => {
+    const scope = { tenantWide: true, organizationIds: [] };
+    beforeEach(() => {
+      Object.assign(mockPrismaService, {
+        boarding_placement_assignments: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }),
+        },
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([{ dormitory_id: 'd1', organization_id: 'o1' }]),
+        $transaction: jest.fn((work: (tx: unknown) => unknown) =>
+          work(mockPrismaService),
+        ),
+      });
+    });
     it('vacates a tenant-owned allocation', async () => {
       mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
         count: 1,
@@ -540,7 +554,7 @@ describe('BoardingAllocationsService', () => {
       });
 
       const end = new Date('2024-06-30');
-      await service.endBedAllocation('a1', 'tenant-1', end);
+      await service.endBedAllocation('a1', 'tenant-1', end, scope, 'actor-1');
 
       expect(mockPrismaService.bed_allocations.findFirst).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 'tenant-1' },
@@ -559,7 +573,13 @@ describe('BoardingAllocationsService', () => {
       });
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
       await expect(
-        service.endBedAllocation('a1', 'tenant-1', new Date()),
+        service.endBedAllocation(
+          'a1',
+          'tenant-1',
+          new Date(),
+          scope,
+          'actor-1',
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.bed_allocations.updateMany).toHaveBeenCalled();
     });

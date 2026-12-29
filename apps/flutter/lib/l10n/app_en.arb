@@ -181,5 +181,20 @@
   "payerFinish": "Finish and clear this screen",
   "payerClearedTitle": "This screen is cleared",
   "payerClearedBody": "Nothing about your payment is kept on this device.",
-  "payerAmountUnavailable": "Amount unavailable"
+  "payerAmountUnavailable": "Amount unavailable",
+  "offlineWorkUnavailableTitle": "Saved work could not be checked", "@offlineWorkUnavailableTitle": {"description": "A saved-work store could not be read"},
+  "offlineWorkUnavailableBody": "Counts may be incomplete. Nothing was changed or deleted.", "@offlineWorkUnavailableBody": {"description": "Explains the unreadable saved work notice"},
+  "offlineStatusUnavailable": "Status unavailable", "@offlineStatusUnavailable": {"description": "Offline operation status when saved work could not be read"},
+  "offlineStatusChecking": "Checking saved work", "@offlineStatusChecking": {"description": "Offline operation status while saved work is read"},
+  "offlineOtherWorkBody": "{count, plural, =1{1 saved item needs attention. This release does not list its task.} other{{count} saved items need attention. This release does not list their tasks.}}",
+  "@offlineOtherWorkBody": {"description": "Saved work of operations the release does not list", "placeholders": {"count": {"type": "int"}}},
+  "offlineOtherWorkOpen": "Open needs attention", "@offlineOtherWorkOpen": {"description": "Opens the Needs attention list"},
+  "offlineWorkWaitingCount": "{count} waiting to send", "@offlineWorkWaitingCount": {"description": "Saved items waiting to be sent", "placeholders": {"count": {"type": "int"}}},
+  "offlineWorkDecisionCount": "{count} needing a decision", "@offlineWorkDecisionCount": {"description": "Saved items needing a decision", "placeholders": {"count": {"type": "int"}}},
+  "offlineWorkUnknownCount": "{count} with an unknown outcome", "@offlineWorkUnknownCount": {"description": "Saved items with an unknown outcome", "placeholders": {"count": {"type": "int"}}},
+  "offlineWorkLockedCount": "{count} locked on this phone", "@offlineWorkLockedCount": {"description": "Saved items locked on this phone", "placeholders": {"count": {"type": "int"}}},
+  "offlineWorkStateWaiting": "Waiting to send", "@offlineWorkStateWaiting": {"description": "State of one saved item: waiting"},
+  "offlineWorkStateDecision": "Needs a decision", "@offlineWorkStateDecision": {"description": "State of one saved item: needs a person"},
+  "offlineWorkStateUnknown": "Outcome unknown", "@offlineWorkStateUnknown": {"description": "State of one saved item: unknown outcome"},
+  "offlineWorkStateLocked": "Locked on this phone", "@offlineWorkStateLocked": {"description": "State of one saved item: locked"}
 }

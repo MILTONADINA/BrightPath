@@ -6,10 +6,15 @@ import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { fetchReportProjection, type ReportProjectionResponse } from '@/lib/api/tenant-isolation-reports';
+import {
+  fetchReportProjection,
+  reportProjectionTitle,
+  type ReportProjectionResponse,
+} from '@/lib/api/tenant-isolation-reports';
 import { asTenantIsolationError } from '@/lib/api/tenant-isolation-errors';
 import { ConsistencyChip } from '@/components/tenant-isolation/ConsistencyChip';
 import { CohortTotal } from '@/components/tenant-isolation/CohortTotal';
+import { MeanScoreTable } from '@/components/tenant-isolation/MeanScoreTable';
 import { AttributedRowsTable, SchoolCountsTable } from '@/components/tenant-isolation/ReportResultTables';
 import { EmptyState, LoadingRows, OfflineState, RequestErrorState } from '@/components/tenant-isolation/TenantIsolationStates';
 
@@ -27,6 +32,7 @@ function resultBody(report: ReportProjectionResponse) {
     return result.schools.length === 0 ? <EmptyState /> : <SchoolCountsTable schools={result.schools} />;
   }
   if (result.rows.length === 0) return <EmptyState />;
+  if (report.projection === 'assessment-mean-scores') return <MeanScoreTable rows={result.rows} />;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {result.shape === 'NETWORK' && <SchoolCountsTable schools={result.schools} />}
@@ -104,7 +110,7 @@ export default function ReportProjectionView() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box>
         <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
-          Report: {projection}
+          Report: {reportProjectionTitle(projection)}
         </Typography>
         <Typography sx={{ color: 'text.secondary' }}>
           Only records you are authorized to see. Every figure names its cohort, currency and time.

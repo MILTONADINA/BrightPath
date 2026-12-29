@@ -27,6 +27,7 @@ import { RBACRoute } from '@/components/RBACRoute';
 import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
 import { PROJECTION_MAX_AGE_MS } from './capabilityProjectionStore';
 import { untrustedReadView } from './capabilityProjectionClient';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 // Read the closed role catalogue itself, never a copy of its lists.
 const catalogue = readFileSync(
@@ -57,7 +58,7 @@ const INVITE_PAGE = '/platform-admin/administrator-invitations';
 const INVITE_OPERATION = 'identity.platform_administrator.invitation_issue';
 const SIGNALS_PAGE = '/platform-admin/signals';
 const ready = (ids: string[], fetchedAtMs = Date.now()): CapabilityProjection =>
-  ({ status: 'ready', admitted: new Set(ids), fetchedAtMs });
+  ({ status: 'ready', admitted: emittable(ids), fetchedAtMs });
 
 function mount(path: string, projection: CapabilityProjection) {
   state.projection = projection;

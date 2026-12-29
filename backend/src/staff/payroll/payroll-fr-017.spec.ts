@@ -62,10 +62,14 @@ describe('FR-017: reconciliation from cited evidence through the route, durably'
       INITIATE_BODY,
     );
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
-    emp1 = `${runId}:emp-1`;
-    emp2 = `${runId}:emp-2`;
-    const one = summary.instructions.find((i) => i.employeeId === 'emp-1');
-    const two = summary.instructions.find((i) => i.employeeId === 'emp-2');
+    emp1 = `${runId}:e1111111-1111-4111-8111-111111111111`;
+    emp2 = `${runId}:e2222222-2222-4222-8222-222222222222`;
+    const one = summary.instructions.find(
+      (i) => i.employeeId === 'e1111111-1111-4111-8111-111111111111',
+    );
+    const two = summary.instructions.find(
+      (i) => i.employeeId === 'e2222222-2222-4222-8222-222222222222',
+    );
     if (!one || !two) throw new Error('instructions missing');
     amount1 = one.amount;
     amount2 = two.amount;
@@ -149,7 +153,9 @@ describe('FR-017: reconciliation from cited evidence through the route, durably'
     // The other payee is untouched.
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(
-      summary.instructions.find((i) => i.employeeId === 'emp-2')?.state,
+      summary.instructions.find(
+        (i) => i.employeeId === 'e2222222-2222-4222-8222-222222222222',
+      )?.state,
     ).toBe('INSTRUCTED');
   });
 

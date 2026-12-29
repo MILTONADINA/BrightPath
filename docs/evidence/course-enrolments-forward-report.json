@@ -1,0 +1,142 @@
+{
+  "verdict": "DONE",
+  "first_line": "OUT-OF-LANE: supabase/migrations/tests/preflight-g3-4.helper.mjs:361 (table census pin 316 to 318; the three G3.4 proofs are red until the wiring owner moves it)",
+  "items": {
+    "J086": "FULLY CODED: writer, end facts, reader, migration, spec clause and tests. Not enabled in any release. Open before merge: the census pin; real-PostgreSQL regression; canonical backend run; independent verification."
+  },
+  "trace": {
+    "conclusion": "No production writer of course_enrollments exists, so this is not NO-WORK.",
+    "searches": "git grep -w course_enrollments over backend, supabase, deploy, scripts, apps/portal/src, apps/flutter/lib (JSON included), and git grep for createCourseEnrollment over the clients and edge functions",
+    "table": [
+      "supabase/migrations/20260117000000_baseline.sql:1503 create; :8119-8125 indexes; :11388-11394 foreign keys (section_id to course_sections, NOT NULL)",
+      "supabase/migrations/20260117000007_add_fk_indexes.sql:71 and 20260404000003_add_missing_tenant_id_indexes.sql:15 indexes",
+      "supabase/migrations/20260404000002_close_rls_gaps.sql:681-698 row level security",
+      "backend/prisma/schema.prisma:2640 model; backend/prisma/migrations/0_baseline/migration.sql:1841; backend/prisma/applied-ddl.sql:506 and :6090"
+    ],
+    "readers_only": [
+      "backend/src/timetable/timetable-version-projection.helper.ts:11 (at base 7a0113f30a)",
+      "backend/src/university/university-courses-read.service.ts:62 findMany",
+      "backend/src/university/university-dashboard.service.ts:87,92 count; :114 include",
+      "backend/src/university/university-chair-dashboard.helper.ts:50 where filter",
+      "backend/src/university/university-dean-dashboard.helper.ts:96 where filter",
+      "backend/src/auth-calendar-billing/data-health.service.ts:149 where filter"
+    ],
+    "name_only": "portal generated types and useCourseCredits.ts (permission and audit strings), scripts wire-contract and campaign JSON",
+    "not_this_table": "POST /grades/students/:id/enrollments (apps/portal/src/lib/api/grades/academic.ts:144) writes student_course_enrollments (backend/src/academic/student-course-enrollment-race.util.ts:24). No seed, edge function, portal or Flutter writer of course_enrollments was found.",
+    "registration_write_path": [
+      "backend/src/university/university-registration-commit.service.ts:163 calls writeRegistrationCommit",
+      "backend/src/university/university-registration-outcome.helper.ts:276 tertiary_course_reservations.createMany (offering_id)",
+      "backend/src/university/university-registration-transition-write.helper.ts:44 transition row; :72 and :95 new seats; :84 releases a seat, always after :44"
+    ],
+    "end_sites": "git grep -w over supabase/migrations, backend/src, deploy, scripts, apps/portal/e2e: nothing else writes or deletes a seat or a registration aggregate",
+    "premise_correction": "The existing university journey already registers against course offerings (tertiary_course_reservations). course_enrollments is keyed on a course section and is mutable, so it cannot hold an append-only offering enrolment. Two new tables were added; course_enrollments is neither written nor changed."
+  },
+  "standing_answers_applied": ["A3 append-only records with actor and time", "A6 nothing added to the release catalogue"],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-020, features/feature-89-tertiary-timetable.md",
+      "test": "this report, field trace (a trace, not an automated test)",
+      "red": "not applicable: evidence criterion",
+      "green": "not applicable: evidence criterion",
+      "code": "docs/evidence/course-enrolments-forward-report.json"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-020.1 and FR-020.2",
+      "test": "backend/src/course-enrolments/course-enrolments-db.repo-contract.test.ts :: the AC2 cases (commit and replay, rollback, drop/withdraw/add, swap/correct, backend role)",
+      "red": "before the code: Tests: 10 failed, 10 total. Mutant no-start: 7 failed, 5 passed; no-end: 5 failed, 7 passed; commit-service replay check removed: 12 failed, 12 total",
+      "green": "Tests: 12 passed, 12 total",
+      "code": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-020.3",
+      "test": "backend/src/timetable/FR-020.course-enrolment-projection.spec.ts :: AC3; backend/src/course-enrolments/offering-registrations.spec.ts :: the three AC3 cases",
+      "red": "before the code: Expected [1, 2], Received [1]. Mutant takes-ended: 4 failed, 6 passed; first-page-only, projection-without-sections, projection-without-offerings: 1 failed each",
+      "green": "Tests: 13 passed, 13 total (both spec files)",
+      "code": "backend/src/course-enrolments/offering-registrations.ts, backend/src/timetable/timetable-version-projection.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-020.5",
+      "test": "offering-registrations.spec.ts :: the six AC4 cases; course-enrolments-db.repo-contract.test.ts :: the two AC4 cases",
+      "red": "each predicate removed once, each run 1 or more failed: reader starts tenant, school, learner; reader ends tenant, school, enrolment ids; trigger end tenant, school, learner, offering; NOT EXISTS tenant, school",
+      "green": "reader Tests: 13 passed; database Tests: 12 passed",
+      "code": "offering-registrations.ts, 20261223016000_tertiary_course_enrolments.sql"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-020.4 and FR-020.5",
+      "test": "course-enrolments-db.repo-contract.test.ts :: the AC5 cases; offering-registrations.spec.ts :: AC5 %s only reads",
+      "red": "mutants: copies-existing-seats 3 failed; planted-write, no-append-only, any-delete-allowed, no-cascade-exception, seat-fk-restrict, no-revoke, no-revoke-ends, no-rls: 1 failed each. Delete rules before their fix: update or delete on table \"students\" violates foreign key constraint \"tertiary_course_enrolments_student_id_fkey\"",
+      "green": "database Tests: 12 passed; reader Tests: 13 passed",
+      "code": "20261223016000_tertiary_course_enrolments.sql, backend/prisma/schema.prisma"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief",
+      "test": "this report",
+      "red": "not applicable: evidence criterion",
+      "green": "not applicable: evidence criterion",
+      "code": "docs/evidence/course-enrolments-forward-report.json"
+    }
+  ],
+  "checks": {
+    "jest_src_timetable": "src/timetable: 61 suites, 650 tests passed; with coverage and the reader spec: 62 suites, 662 tests passed",
+    "coverage": "every statement and function this change adds or modifies is covered, and it removes none, so neither module's coverage can have fallen. timetable plus course-enrolments: 97.58% statements (2065/2116). Partial branches in the changed files are on lines that predate the change",
+    "tsc": "tsc --noEmit --incremental false, 16 GB heap, on the final tree: exit 0, no output (run once earlier too, before the delete-rule fix)",
+    "eslint": "changed backend TypeScript files: exit 0; node --check on the .mjs runner: exit 0",
+    "whole_chain_prisma_parity": "pass 3, fail 0",
+    "preflight_g3_4": "as committed: fail 3 (318 !== 316 with the first delete rules; the pin is still 316). Temporary probe with the pin at 318, file restored byte for byte, on the final migration: academic pass 59, finance pass 46, identity_platform pass 216, fail 0",
+    "migration_gates": "rls, order, only-ddl, grant-before-rls, review, applied-schema-deps, scan-unapplied, credential scan: PASS",
+    "chain_and_tree_censuses": "history_append_only_guards, scoped_access_path_indexes, op_rls_close_classification, op_migchk_browser_grant_close, fr-005-rls-policy-review, full-platform-coverage-register, FR-003.release-module-graph, script-tests-registered: passed",
+    "tenancy_invariants": "114 current / 114 recorded identities",
+    "security_inventories": "current",
+    "release_catalogue": "failures=0 unmapped_new=0; operation catalogue --check exit 0",
+    "jest_mount_scope": "PASS",
+    "schema_census_specs": "live-cascade-children (spec and repo contract), backup-restore-guard, feature-14-contract-rows, FR-014.scope-class, applied-schema-selects, gdpr-data: passed",
+    "spec_readers": "separation-of-duty.census and FR-019.principal-metering passed after the clause was added"
+  },
+  "commits": [
+    "0c856e37be docs(timetable): FR-020 forward-only course enrolment",
+    "e9642a948d feat(course-enrolments): record course enrolments for new seats (FR-020)",
+    "c1118cdd19 feat(timetable): read course enrolments in force (FR-020)",
+    "2d53d89bdc fix(course-enrolments): keep university tables out of the view's import closure",
+    "fc93aac142 docs(evidence): course enrolments forward-only report (J086)",
+    "58edc27612 fix(course-enrolments): let records leave with their parent (FR-020)",
+    "plus the commit of this revised report"
+  ],
+  "migrations": ["supabase/migrations/20261223016000_tertiary_course_enrolments.sql"],
+  "ports": [],
+  "picks_for_the_owner": [
+    "The writer is two database triggers, not application calls: a new reserved seat starts the enrolment, an applied drop, swap, correct or withdraw transition ends it. It shares the registration's transaction, covers every seat writer and needed no university file or test-double change (tertiary-registration-commit.spec.ts, outside the lanes, builds its double from a fixed delegate list). Costs: an error in a trigger fails the registration, and no application unit double models it; only the database contract test proves it.",
+    "A timetable slot names a course offering by course_offerings.id in offering_version_id. Nothing bound that column before. The offering publication id was not used because the commit path does not require a publication.",
+    "Seats reserved before this ships have no course enrolment and do not appear on a personal timetable (forward-only, as decided). Section registrations appear as before.",
+    "A change to a course offering raises no timetable version conflict: its updated_at moves with seat counts and is not a version signal. Section registrations keep their conflict.",
+    "Enrolment records leave by cascade with their tenant, learner, seat or transition, so a delete that worked before still works. A direct delete is refused. Learner and seat removal are tested; a whole-tenant delete is not."
+  ],
+  "what_the_wiring_owner_must_add": [
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs:361: census.tables.length 316 to 318, with a comment: tertiary_course_enrolments and tertiary_course_enrolment_ends reached by the timetable view's import closure",
+    "No app.module.ts change (plain function, no provider), no release catalogue entry, no route, DTO or generated client change",
+    "If retained table inventories are refreshed at batch assembly, the two new tables are tenant and leaf-school scoped"
+  ],
+  "not_done": [
+    "census pin (out of lane)",
+    "real-PostgreSQL regression: merge path",
+    "canonical backend verification and whole-backend coverage: need Docker",
+    "independent verification-gatekeeper review: the /verify adapter requires it before closure",
+    "/verify was invoked after the first code commits, not before each one",
+    "one search for hard deletes of parent records was refused by the guard-dangerous-bash hook as hosted Supabase access (it was a local git grep; apparently its pattern text matched). It was not rephrased; the delete rules were changed so the answer no longer matters",
+    "no roadmap row credit claimed: FR-020 test titles do not carry BP-BLUEPRINT-0514-001"
+  ],
+  "LESSONS": [
+    "git grep -E with \\b returns empty on macOS | traced with -w | git grep regex support | confirm an empty trace grep with a known hit (proposed) | -w found schema.prisma:2640",
+    "unquoted zsh globs abort the command | quoted | shell | quote pathspecs and coverage globs | rerun worked",
+    "brief said registrations are written against sections | new offering-keyed tables | brief traced the reader only | a build brief cites the writer and its table (proposed) | outcome helper:276",
+    "REVOKE mutant survived | test restores platform default grants | replayed chain revokes defaults | platform-default-grants step in the repo contract | survived 10/10, then killed",
+    "university helper import grew the table census to 322 | own read budget | census follows imports | existing G3.4 proofs | 322 then 318",
+    "new child tables refused a learner hard delete | cascade-aware delete rules | copied RESTRICT from another feature without reading the parent table's rules | contract test removes a seat and a learner | failed on students_fkey, then 12/12; seat-fk-restrict mutant killed",
+    "the dangerous-bash hook refused a local git grep as hosted access | not rephrased, reported | hook matches command text, not the program run | the hook's own tests should include a git grep with DELETE FROM and supabase/functions in its arguments (proposed, hook outside lanes) | refusal text in the job log"
+  ]
+}

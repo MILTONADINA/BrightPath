@@ -1,3 +1,4 @@
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { QueueStatusService } from './queue-status.service';
@@ -38,6 +39,8 @@ describe('QueueStatusService', () => {
         .map(({ role, organization_id }) => ({ role, organization_id })),
   );
   const mockPrisma = {
+    // INV-AUTHZ-350: the platform principals here are live operators.
+    ...liveOperatorReads('u-platform', 'u-super'),
     job_queue: { count, findMany },
     user_roles: { findMany: roleFindMany },
   };
@@ -124,7 +127,7 @@ describe('QueueStatusService', () => {
   });
 
   it('tenant scope wins even for a platform admin who has a tenant', async () => {
-    grant('u-platform', APP_ROLES.PLATFORM_ADMIN, 'tenant-1');
+    grant('u-platform', APP_ROLES.ADMIN, 'tenant-1');
     grant('u-platform', APP_ROLES.PLATFORM_ADMIN, null);
     await service.getStatus({ tenantId: 'tenant-1', userId: 'u-platform' });
     expect(count).toHaveBeenCalled();
@@ -133,6 +136,14 @@ describe('QueueStatusService', () => {
         expect.objectContaining({ tenant_id: 'tenant-1' }),
       );
     }
+  });
+
+  it('a platform label on a school account gives no queue view (INV-AUTHZ-350)', async () => {
+    grant('u-school', APP_ROLES.PLATFORM_ADMIN, 'tenant-1');
+    await expect(
+      service.getStatus({ tenantId: 'tenant-1', userId: 'u-school' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(count).not.toHaveBeenCalled();
   });
 
   // Global scope is granted by a GLOBAL platform-admin capability row, never

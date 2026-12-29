@@ -40,10 +40,12 @@ export async function notifyConversationRecipients(
     senderId: string;
     tenantId: string;
     content: string;
+    /** Recorded so a restriction withholds this message's preview only. */
+    messageId?: string;
   },
   suppressedRecipientIds: ReadonlySet<string>,
 ): Promise<void> {
-  const { conversationId, senderId, tenantId, content } = args;
+  const { conversationId, senderId, tenantId, content, messageId } = args;
   const recipientIds = (
     await loadConversationRecipientIds(
       prisma,
@@ -67,7 +69,11 @@ export async function notifyConversationRecipients(
         message: preview,
         type: 'info',
         channels: ['push'],
-        data: { type: 'message', conversationId },
+        data: {
+          type: 'message',
+          conversationId,
+          ...(messageId && { messageId }),
+        },
       }),
     ),
   );

@@ -81,11 +81,8 @@ export async function findActiveSmsBudget(
   return policy;
 }
 
-/**
- * Segments already accepted for the tenant inside the policy's own period, plus the
- * segments reserved by outbox rows that have not reached a terminal state.
- */
-export async function segmentsUsedInPeriod(
+/** Segments the provider accepted for the tenant inside the policy's own period. */
+export async function segmentsAcceptedInPeriod(
   prisma: SmsBudgetClient,
   tenantId: string,
   policy: Pick<SmsBudgetPolicy, 'period_start' | 'period_end'>,
@@ -98,6 +95,21 @@ export async function segmentsUsedInPeriod(
     },
     _sum: { segments: true },
   });
+  return accepted._sum.segments ?? 0;
+}
+
+/**
+ * Segments already accepted for the tenant inside the policy's own period, plus the
+ * segments reserved by outbox rows that have not reached a terminal state. The
+ * reservations are read first: a row's acceptance commits before it leaves
+ * 'dispatching', so a row that settles between the two reads is counted twice, never
+ * missed.
+ */
+export async function segmentsUsedInPeriod(
+  prisma: SmsBudgetClient,
+  tenantId: string,
+  policy: Pick<SmsBudgetPolicy, 'period_start' | 'period_end'>,
+): Promise<number> {
   const reserved = await prisma.comm_outbox.aggregate({
     where: {
       tenant_id: tenantId,
@@ -107,7 +119,8 @@ export async function segmentsUsedInPeriod(
     },
     _sum: { reserved_segments: true },
   });
-  return (accepted._sum.segments ?? 0) + (reserved._sum.reserved_segments ?? 0);
+  const accepted = await segmentsAcceptedInPeriod(prisma, tenantId, policy);
+  return accepted + (reserved._sum.reserved_segments ?? 0);
 }
 
 /**

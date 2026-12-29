@@ -42,7 +42,7 @@ describe('isStudentOnlyCaller (by role)', () => {
     );
   });
 
-  it('is false for an empty role set', () => {
-    expect(isStudentOnlyCaller([])).toBe(false);
+  it('FR-009.a is true for an empty role set', () => {
+    expect(isStudentOnlyCaller([])).toBe(true);
   });
 });

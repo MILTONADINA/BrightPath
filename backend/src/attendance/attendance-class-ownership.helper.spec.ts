@@ -187,6 +187,10 @@ describe('assertCanMarkClass', () => {
         tenant_id: 'tenant-tag',
         teacher_id: 'subject-teacher-late',
         class_sections: { class_id: 'class-tag', tenant_id: 'tenant-tag' },
+        OR: [
+          { effective_to: null },
+          { effective_to: { gte: expect.any(Date) } },
+        ],
       },
       select: { id: true },
     });

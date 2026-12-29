@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// INV-VERIFY-024-CLASS: Walks every test file under the backend source and evidence trees and asserts the map cites only real ones.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 /** AC6: the wave l criteria map names every item, and every test it cites is
  * a file that exists and contains the cited name. */
@@ -16,6 +17,20 @@ const ITEMS = [
   'J195',
   'J197',
 ];
+
+const testFiles = (directory: string): string[] =>
+  readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return testFiles(path);
+    return /\.(?:spec|test)\.(?:ts|mjs)$/.test(entry.name)
+      ? [relative(ROOT, path)]
+      : [];
+  });
+const TEST_FILES = new Set(
+  ['backend/src', 'docs/evidence'].flatMap((tree) =>
+    testFiles(join(ROOT, tree)),
+  ),
+);
 
 interface Entry {
   item: string;
@@ -65,7 +80,7 @@ function problems(map: unknown): string[] {
     if (entry.test.length === 0 && entry.missing.length === 0)
       found.push(`${entry.item}: no test and nothing declared missing`);
     for (const { file, name } of entry.test)
-      if (!existsSync(join(ROOT, file)))
+      if (!TEST_FILES.has(file))
         found.push(`${entry.item}: no test file ${file}`);
       else if (!readFileSync(join(ROOT, file), 'utf8').includes(name))
         found.push(`${entry.item}: no test named ${name}`);
@@ -81,6 +96,21 @@ describe('wave l criteria map', () => {
     expect(existsSync(MAP)).toBe(true);
     const map: unknown = JSON.parse(readFileSync(MAP, 'utf8'));
     expect(problems(map)).toEqual([]);
+  });
+
+  it('refuses a cited file that is not a test file', () => {
+    const file = 'docs/evidence/b86-wave-l-criteria-map.json';
+    const found = problems([
+      {
+        item: 'J083',
+        clause: 'INV-DATA-012',
+        criterion: 'AC1',
+        test: [{ file, name: 'J083' }],
+        code: [],
+        missing: [],
+      },
+    ]);
+    expect(found).toContain(`J083: no test file ${file}`);
   });
 
   it('reports a missing item, an absent test file and an absent test name', () => {

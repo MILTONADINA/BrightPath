@@ -5,8 +5,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
-  payrollTestPayeeId,
-  seedPayrollPayees,
+  seedPayrollStaff,
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal code carried in an HTTP exception body. */
@@ -56,28 +55,30 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
     const frozenNet = frozen.result.lines
       .filter((l) => l.kind === 'NET')
       .map((l) => l.employeeId);
-    expect(frozenNet).toEqual(['emp-1', 'emp-2']);
+    expect(frozenNet).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+    ]);
     await f.controller.approve(f.req(APPROVER), run.runId);
 
     // A late hire and a changed time input are both source changes.
     const lateHire = {
-      employeeId: 'emp-3',
+      employeeId: 'e3333333-3333-4333-8333-333333333333',
       employmentVersionId: 'emp-ver-emp-3',
       compensationVersionId: 'comp-ver-emp-3',
-      payeeAccountId: payrollTestPayeeId('emp-3'),
       inputsDigest: 'sha256:inputs-emp-3',
       userId: 'user-emp-3',
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
-    await seedPayrollPayees(f.db, [lateHire]);
+    seedPayrollStaff(f.db, [lateHire.employeeId]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,
       {
         members: [
           ...dto.members.map((m) =>
-            m.employeeId === 'emp-2'
+            m.employeeId === 'e2222222-2222-4222-8222-222222222222'
               ? { ...m, inputsDigest: 'sha256:inputs-emp-2-revised' }
               : m,
           ),
@@ -87,8 +88,8 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
     );
     if (!changed.changed) throw new Error('expected a source change');
     expect(changed.change).toMatchObject({
-      added: ['emp-3'],
-      modified: ['emp-2'],
+      added: ['e3333333-3333-4333-8333-333333333333'],
+      modified: ['e2222222-2222-4222-8222-222222222222'],
       removed: [],
     });
     expect(changed.run).toMatchObject({ version: 2, status: 'FROZEN' });
@@ -111,7 +112,11 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
       next.result.lines
         .filter((l) => l.kind === 'NET')
         .map((l) => l.employeeId),
-    ).toEqual(['emp-1', 'emp-2', 'emp-3']);
+    ).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+      'e3333333-3333-4333-8333-333333333333',
+    ]);
     expect(next.result.cohortDigest).not.toBe(frozen.result.cohortDigest);
   });
 
@@ -134,36 +139,36 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
   it('FR-006: a removed employee leaves the linked version and the payee scope change is detected', async () => {
     const dto = createRunDto();
     const run = await f.controller.createRun(f.req(PREPARER), dto);
-    await seedPayrollPayees(f.db, [
-      {
-        ...dto.members[0],
-        payeeAccountId: payrollTestPayeeId('emp-1', '0001'),
-      },
-    ]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,
       {
         members: dto.members
-          .filter((m) => m.employeeId !== 'emp-2')
+          .filter(
+            (m) => m.employeeId !== 'e2222222-2222-4222-8222-222222222222',
+          )
           .map((m) =>
-            m.employeeId === 'emp-1'
-              ? { ...m, payeeAccountId: payrollTestPayeeId('emp-1', '0001') }
+            m.employeeId === 'e1111111-1111-4111-8111-111111111111'
+              ? { ...m, employmentVersionId: 'emp-ver-revised' }
               : m,
           ),
       },
     );
     if (!changed.changed) throw new Error('expected a source change');
     expect(changed.change).toMatchObject({
-      removed: ['emp-2'],
-      modified: ['emp-1'],
+      removed: ['e2222222-2222-4222-8222-222222222222'],
+      modified: ['e1111111-1111-4111-8111-111111111111'],
       added: [],
     });
     const next = await f.controller.calculate(
       f.req(PREPARER),
       changed.run?.runId ?? '',
     );
-    expect(next.result.lines.some((l) => l.employeeId === 'emp-2')).toBe(false);
+    expect(
+      next.result.lines.some(
+        (l) => l.employeeId === 'e2222222-2222-4222-8222-222222222222',
+      ),
+    ).toBe(false);
   });
 
   it('BP-PAYROLL-COHORT-001 leaves the approved snapshot and its lines untouched on a source change and admits no unlisted employee', async () => {
@@ -175,16 +180,15 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
     const approvedBefore = await f.runsRead.get(f.req(APPROVER), run.runId);
 
     const lateHire = {
-      employeeId: 'emp-3',
+      employeeId: 'e3333333-3333-4333-8333-333333333333',
       employmentVersionId: 'emp-ver-emp-3',
       compensationVersionId: 'comp-ver-emp-3',
-      payeeAccountId: payrollTestPayeeId('emp-3'),
       inputsDigest: 'sha256:inputs-emp-3',
       userId: 'user-emp-3',
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
-    await seedPayrollPayees(f.db, [lateHire]);
+    seedPayrollStaff(f.db, [lateHire.employeeId]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,
@@ -210,6 +214,9 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
         .filter((m) => m.run_id === run.runId)
         .map((m) => m.employee_id)
         .sort(),
-    ).toEqual(['emp-1', 'emp-2']);
+    ).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+    ]);
   });
 });

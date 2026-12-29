@@ -17,6 +17,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import type { AcademicListPage } from './dto/academic-list-page.dto';
+import { requireCallerId } from './require-caller-id.helper';
 
 @Injectable()
 export class TermsService {
@@ -32,7 +33,7 @@ export class TermsService {
     page: AcademicListPage = {},
   ) {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+      where: { id: requireCallerId(userId, BadRequestException) },
       select: { tenant_id: true },
     });
 

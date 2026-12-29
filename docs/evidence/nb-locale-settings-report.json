@@ -1,0 +1,326 @@
+{
+  "job": "bld-nb-locale-settings-1222",
+  "branch": "feature/nb-locale-settings-20261222",
+  "base": "6224309197",
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "backend/operation-catalogue.json is stale: regenerate (3326 -> 3339 operations, the 13 new routes)",
+    "scripts/migration-rls-control-plane-allowlist.json and the ALLOWLIST_SIZE/ALLOWLIST_SHA256 pins in scripts/check-migration-rls.mjs: three tenant-less tables",
+    "backend/src/common/domain-persistence-contract (REVIEWED_CLOSED_CATALOGUE_CONTRACTS): independent review of the same three tables",
+    "backend/src/gdpr/gdpr-erasure.service.ts:31 does not consult privacy_legal_holds: a held person can still be anonymised",
+    "supabase/migrations/20261110124451_24_locale_policy.sql header and scripts/migration-review-declarations.json: \"revert first\" must name the three new migrations (node scripts/check-restore-note-dependencies.mjs --write)",
+    "backend/src/release-catalogue entries for the 13 new routes: after the catalogue is regenerated, check-release-catalogue reports unmapped_new=13 until they exist",
+    "apps/portal/src/lib/api/data-ops.ts:274 calls the deletion request, which can now answer 409 LOCALE.HOLD.ACTIVE (only once a hold exists)"
+  ],
+  "items": {
+    "J126": "FULLY CODED in lane (not mounted: module registration and catalogue entries are owned elsewhere)",
+    "J128": "FULLY CODED in lane (not mounted; consumers outside the lane are listed under legal_hold_consumers)",
+    "J127": "FULLY CODED in lane (not mounted)"
+  },
+  "scope_decisions": {
+    "J126": "Platform control-plane data, closed catalogue, no tenant_id (migration 20261110124451 header). AC4 tenant and school predicates do not apply.",
+    "J127": "Platform control-plane data about one tenant: tenant_id, no school column, drafted and approved by platform operators. AC4 applies to tenant only; there is no school predicate.",
+    "J128": "School data: tenant_id and leaf organization_id."
+  },
+  "trace": {
+    "method": "git grep over the whole tree at base 6224309197 for each mapped and model name, excluding docs/evidence and the generated portal types. No match in supabase/functions, deploy/ or seeds; no trigger or migration writes a row.",
+    "institution_schema_variants": {
+      "writers_at_base": "none (NOT NO-WORK)",
+      "schema": "backend/prisma/schema.prisma:13751",
+      "readers": [
+        "backend/src/locale-policy/locale-policy-level-structure.helper.ts:77 (admittedVariant; called from level-structure-effects.helper.ts:43,97 and subject-effects.helper.ts:43,93)",
+        "backend/src/settings/locale-policy.helper.ts:71 (variantsForInstitution; called from settings/locale-policy.controller.ts:74)"
+      ],
+      "ddl": "supabase/migrations/20261110124451_24_locale_policy.sql:39-52,390-396; 20261118160000_op_rls_close_classification.sql:157-158",
+      "test_only_inserts": "supabase/migrations/tests/BP-ACADEMIC-SUBJECT-001.effective-dates.test.mjs:70"
+    },
+    "jurisdiction_profiles": {
+      "writers_at_base": "none (NOT NO-WORK)",
+      "schema": "backend/prisma/schema.prisma:13829",
+      "readers": [
+        "backend/src/settings/locale-policy.helper.ts:30 (resolveJurisdiction; called from settings/locale-policy.controller.ts:73, locale-policy-erasure-plan.helper.ts:89, locale-policy-rights-intake.service.ts:78)"
+      ],
+      "ddl": "supabase/migrations/20261110124451_24_locale_policy.sql:202-212,422-428"
+    },
+    "privacy_legal_holds": {
+      "writers_at_base": "none (NOT NO-WORK)",
+      "schema": "backend/prisma/schema.prisma:13936",
+      "readers": [
+        "backend/src/locale-policy/locale-policy-erasure.helper.ts:117 (activeHold; called from executeItem at :160)"
+      ],
+      "ddl": "supabase/migrations/20261110124451_24_locale_policy.sql:293-332,343,470-476"
+    }
+  },
+  "legal_hold_consumers": {
+    "connected": [
+      "backend/src/locale-policy/locale-policy-erasure.helper.ts:160 executeItem: already consulted; now fed by a real writer and proven (held copy lawfully_excepted, runs after lift)",
+      "backend/src/settings/settings-data-privacy.service.ts requestDataDeletion: refuses LOCALE.HOLD.ACTIVE while any hold of the tenant is in force"
+    ],
+    "outside_lane_not_connected": [
+      "backend/src/gdpr/gdpr-erasure.service.ts:31 requestDataErasure (route gdpr.controller.ts:115): does not read privacy_legal_holds; a held person can still be anonymised through this route",
+      "backend/src/platform/tenant-lifecycle/deletion-plan.ports.ts:54-66, bound at platform-tenant-lifecycle.module.ts:59 (UnknownLegalHolds): holds everything today. Do not bind a privacy_legal_holds-only adapter: conduct, counseling, files and security-incident holds live elsewhere and 'known' would loosen the refusal",
+      "backend/src/privacy-rights/rights-fulfilment.helper.ts:253 and rights-case-closure-helper.ts:5: legal-hold exceptions are recorded by hand; the register is not read"
+    ]
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "Record lifecycles (scope) and LC-001, features/feature-24-locale-policy.md",
+      "test": "backend/src/locale-policy/locale-policy-lifecycle.spec.ts :: [AC1] the only production writer of %s is its lifecycle",
+      "red": "mutation (writer hidden): '[AC1] the only production writer of institution_schema_variants is its lifecycle' Tests: 1 failed, 7 passed",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "docs/evidence/nb-locale-settings-report.json (trace)"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "LC-001, LC-002, LC-003, LC-005",
+      "test": "locale-policy-{variant,jurisdiction}-lifecycle.scenarios.spec-helper.ts and locale-policy-legal-hold.scenarios.spec-helper.ts :: [AC2] ...; run by *.spec.ts (in-memory) and *.repo-contract.test.ts (migration chain)",
+      "red": "before code: \"Cannot find module './locale-policy-authority.ports'\" (also the jurisdiction and legal-hold controllers); mutants: 'drafter may publish', 'unnamed person accepted', 'placer may lift' each 'Received promise resolved instead of rejected' or a failed [AC2] test; database proof: expected 'locale.append_only', received 'accepted' for UPDATE locale_policy_control_intents",
+      "green": "lifecycle specs and data-privacy specs: Test Suites: 7 passed, Tests: 58 passed; repo-contract: Test Suites: 3 passed, Tests: 34 passed",
+      "code": "locale-policy-*-lifecycle.helper.ts, locale-policy-legal-hold.helper.ts, supabase/migrations/202612230000*"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "LC-004, LC-005",
+      "test": "the [AC3] scenarios of the three families; backend/src/settings/settings-data-privacy.legal-hold.spec.ts",
+      "red": "mutants: 'reader takes the newest row', 'reader ignores release', 'reader ignores expiry', 'executor ignores the hold' each fail an [AC3] or [AC2] test; deletion request before code: 'Received promise resolved instead of rejected'",
+      "green": "Test Suites: 4 passed, Tests: 55 passed (data-privacy and tenant-wide settings specs); lifecycle specs as above",
+      "code": "locale-policy-variant-lifecycle.helper.ts, locale-policy-jurisdiction-lifecycle.helper.ts, settings/locale-policy.helper.ts, settings/settings-data-privacy.service.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-001; LC scope paragraph",
+      "test": "[AC4] another tenant / a sibling school and another tenant read nothing and write nothing",
+      "red": "each tenant and school predicate removed one at a time, e.g. 'KILLED draft list tenant predicate', 'KILLED lift lookup: school'; 9 jurisdiction and 11 legal-hold predicate mutants and 4 deletion-request filter mutants killed, 0 survivors",
+      "green": "lifecycle specs pass with predicates restored",
+      "code": "locale-policy-legal-hold.{helper,service}.ts, locale-policy-jurisdiction-lifecycle.{helper,service}.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "LC-006; FR-002, FR-003, FR-005",
+      "test": "[AC5] in the three *-lifecycle specs and scenarios",
+      "red": "mutants: 'admission gate removed', 'page cap raised', 'intent body not compared' each fail an [AC5] test; before code: Cannot find module",
+      "green": "lifecycle specs pass",
+      "code": "the three controllers, DTOs, locale-policy-control-intent.helper.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "LC-001; Data Model Requirements",
+      "test": "[AC6] in the three *-lifecycle.repo-contract.test.ts and the legal-hold one",
+      "red": "locale_policy_control_intents had no append-only trigger: expected 'locale.append_only', received 'accepted'",
+      "green": "Test Suites: 3 passed, Tests: 34 passed",
+      "code": "supabase/migrations/20261223000000..000002"
+    }
+  ],
+  "commits": [
+    "1b59e4c986 J126",
+    "214a25102c J127",
+    "ff4d33d6c2 J128",
+    "f5895c52fd follow-up: audit facts, replay by record id, response projections, two indexes, scope classes, last tests",
+    "the commit that carries this report"
+  ],
+  "migrations": [
+    "supabase/migrations/20261223000000_24_schema_variant_lifecycle.sql",
+    "supabase/migrations/20261223000001_24_jurisdiction_profile_lifecycle.sql",
+    "supabase/migrations/20261223000002_24_legal_hold_lifecycle.sql"
+  ],
+  "ports": [
+    {
+      "port": "NamedApproverPort.isNamedApprover(schoolId, 'privacy.legal_hold', personId)",
+      "default": "NoNamedApprover: false",
+      "binds": "bld-approver-grants-1222 (add family privacy.legal_hold)"
+    },
+    {
+      "port": "ControlPlaneAuthorityPort.mayDraft / mayApprove('institution_schema_variants' | 'jurisdiction_profiles', personId)",
+      "default": "NoControlPlaneAuthority: false",
+      "binds": "platform-operator authority owner; no grant source exists yet"
+    },
+    {
+      "port": "LocalePolicyCapabilityService (existing)",
+      "default": "no school",
+      "binds": "OWNER-GRANT-001"
+    }
+  ],
+  "standing_answers_applied": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6"
+  ],
+  "picks_for_the_owner": [
+    {
+      "item": "J126",
+      "audit_question": "Which canonical producer and lifecycle contract owns institution_schema_variants, after the unchecked alias, seed, trigger and upstream-provisioning trace is completed?",
+      "pick": "Platform control-plane: one operator drafts, a different one publishes with a decision reference; no seed or trigger produces rows."
+    },
+    {
+      "item": "J128",
+      "audit_question": "Which competent authority and approved legal/product policy may supply privacy_legal_holds, without a compiled default or inferred grant?",
+      "pick": "for counsel: the school enters ground, authority and optional expiry as data; a named approver places it and a different named approver lifts it. Who is competent is not decided here."
+    },
+    {
+      "item": "J128",
+      "audit_question": "May the person who drafted a hold, but did not place it, lift it?",
+      "pick": "for counsel: yes, only the placer (publisher) is barred."
+    },
+    {
+      "item": "J128",
+      "audit_question": "Does a legal hold on one person block recording a tenant-wide deletion request, or only its execution?",
+      "pick": "for counsel: refuse the request while any hold of the tenant is in force (fail closed)."
+    },
+    {
+      "item": "J127",
+      "audit_question": "Which competent authority and approved legal/product policy may supply jurisdiction_profiles, without a compiled default or inferred grant?",
+      "pick": "for counsel: platform operators enter references into the counsel-approved matrix (draft and different approver); no country or period is seeded. No school or tenant actor writes it."
+    },
+    {
+      "item": "J126",
+      "audit_question": "Which register row governs the variant catalogue operations?",
+      "pick": "BP-ACADEMIC-LEVEL-001. It has no PENDING cell, so only the admission flag and the signed manifest refuse these operations; map them to BP-ACADEMIC-SUBJECT-001 if the register term should also refuse."
+    },
+    {
+      "item": "J128",
+      "audit_question": "Which existing capability gates publish, lift and read of a hold?",
+      "pick": "privacy.case.read, together with the named-approver port for publish and lift."
+    }
+  ],
+  "catalogue_entries_needed": [
+    "POST /api/v1/platform/institution-schema-variants/drafts (LOCALE_VARIANT_DRAFT)",
+    "POST /api/v1/platform/institution-schema-variants/drafts/:id/publish (LOCALE_VARIANT_PUBLISH)",
+    "GET /api/v1/platform/institution-schema-variants and /drafts (LOCALE_VARIANT_VERSION_READ)",
+    "POST /api/v1/platform/jurisdiction-profiles/drafts (LOCALE_JURISDICTION_DRAFT)",
+    "POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish (LOCALE_JURISDICTION_PUBLISH)",
+    "GET /api/v1/platform/jurisdiction-profiles and /drafts (LOCALE_JURISDICTION_VERSION_READ)",
+    "POST /api/v1/privacy/legal-holds/drafts (PRIVACY_HOLD_DRAFT)",
+    "POST /api/v1/privacy/legal-holds/drafts/:id/publish (PRIVACY_HOLD_PUBLISH)",
+    "POST /api/v1/privacy/legal-holds/:id/lift (PRIVACY_HOLD_LIFT)",
+    "GET /api/v1/privacy/legal-holds and /drafts (PRIVACY_HOLD_READ)"
+  ],
+  "module_registration_needed": [
+    "Import LocalePolicyLifecycleModule (backend/src/locale-policy/locale-policy-lifecycle.module.ts) in the app, together with the catalogue entries, then regenerate openapi.json and the client projections. The settings deletion route's new 409 (LOCALE.HOLD.ACTIVE) is live without registration and is not yet in its Swagger decorators."
+  ],
+  "error_codes_needed": {
+    "403": [
+      "LOCALE.APPROVER.NOT_NAMED",
+      "LOCALE.APPROVER.SELF",
+      "LOCALE.HOLD.LIFT_BY_PLACER",
+      "LOCALE.HOLD.SELF_SUBJECT",
+      "LOCALE.CONTROL.NOT_AUTHORIZED",
+      "LOCALE.CONTROL.SAME_OPERATOR"
+    ],
+    "409": [
+      "LOCALE.HOLD.ACTIVE",
+      "LOCALE.HOLD.NOT_ACTIVE",
+      "LOCALE.LIFECYCLE.ALREADY_PUBLISHED",
+      "LOCALE.LIFECYCLE.STALE_BASE",
+      "LOCALE.LIFECYCLE.VERSION_EXISTS"
+    ],
+    "422": [
+      "LOCALE.LIFECYCLE.EFFECTIVE_NOT_AFTER"
+    ],
+    "note": "literals in locale-policy-lifecycle.refusal.ts until registered"
+  },
+  "invariant_clause_proposed": "A governed record that product code reads is written only by its versioned lifecycle: append-only in the database, published by someone other than its drafter through a port that refuses by default, and read only in its version in force.",
+  "pins_to_move": [
+    "operation-catalogue.json count 3326 -> 3339 (digest sha256:f7f051368fdd029755eed38a39d0153f5b34d56342479f5774595d488401a5d5)",
+    "control-plane allowlist: +3 entries (institution_schema_variant_drafts, institution_schema_variant_publications, locale_policy_control_intents)",
+    "release catalogue against a regenerated operation catalogue: entries=176 failures=13 unmapped_new=13 until the 13 entries are added; no ratchet was raised"
+  ],
+  "rows_not_built": [
+    "No portal screen (outside this job's lanes)",
+    "No import or rewrite of existing rows"
+  ],
+  "not_done": [
+    "GDPR erasure, the platform deletion plan and privacy-rights closure do not consult the legal-hold register (outside the lanes)",
+    "The 409 of the deletion request has no Swagger decorator (it would make openapi.json stale)",
+    "Module registration, catalogue entries, error-registry entries, generated files (other owners)",
+    "Connecting the legal-hold consumers outside the lanes listed above",
+    "scripts/run-r124-finance-postgres-regression.sh not run: the brief says no Docker; persistence is proven on PGlite",
+    "A hold placed between the executor's hold check and its destructive step is not locked out; the only executor today refuses every copy (adapter_not_configured)",
+    "Base-commit module coverage was not measured separately"
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false (16 GB heap): exit 0, no output. A first run failed with 3 TS2345 errors in test helpers, fixed",
+    "module run": "pnpm --filter backend exec jest src/locale-policy src/settings --maxWorkers=2: 'Test Suites: 83 passed, 83 total; Tests: 867 passed' (before the last few tests were added; their files were rerun since)",
+    "changed specs with coverage": "jest of the four lifecycle specs and settings-data-privacy: 'Test Suites: 7 passed; Tests: 58 passed'; new and changed lifecycle sources and settings-data-privacy.service.ts: 100% statements, functions and lines, 86.54% branches",
+    "outside specs using changed code": "4 suites (rights-case-export-split, pending-school-stays-closed, release-catalogue-rows15-22, v1-effect-fence): 'Tests: 119 passed, 119 total'",
+    "repo-contract (migration chain)": "three lifecycle proofs: 'Tests: 34 passed'; after the last edit, jurisdiction plus feature-24 applicability: 'Tests: 12 passed, 12 total'",
+    "censuses": "jest src/release-catalogue and 3 censuses: 37 suites passed, response-projection-route-wide failed (3164 > 3151); fixed with ProjectedResponse, rerun 'Tests: 3 passed'",
+    "tenancy invariants": "'436 findings ...; 114 current / 114 recorded identities'",
+    "security inventories": "'security inventories: current'",
+    "jest mount scope": "'PASS: 7076 backend jest specs read only inside backend/'",
+    "migration review": "'PASS: migration review - 962 reviewed tables, 0 baselined findings'",
+    "lint": "eslint on the changed backend files: exit 0, no output",
+    "domain persistence contract (RED, this change)": "NEW FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED x3 (needs an independent review)",
+    "migration RLS lint (RED, this change)": "'FAIL: migration RLS lint': unclassified-no-tenant-id x3",
+    "operation catalogue --check (RED, this change)": "'STALE: backend/operation-catalogue.json does not match source'",
+    "release catalogue": "committed inventory: 'failures=0 ... unmapped_new=0' (before regeneration). Against a regenerated inventory: 'failures=13 ... unmapped_new=13'",
+    "restore-note dependencies (RED, this change)": "'FAIL: restore-note dependencies - 292 notes, 3 problems'",
+    "new-table check (RED, not this change)": "'CHECKLIST STALE' names scripts/masterpiece/test_graph_*.py, none in this branch's diff; 'new tables since origin/dev: none'"
+  },
+  "lessons": [
+    {
+      "anomaly": "New control-plane intent table had no append-only trigger",
+      "instance_fix": "triggers added",
+      "tool_cause": "triggers were written per table by hand",
+      "class_check": "repo-contract test drives UPDATE, DELETE and TRUNCATE against every table of each lifecycle",
+      "proof": "received 'accepted' before the fix, passes after"
+    },
+    {
+      "anomaly": "'reader takes the newest row' mutant survived",
+      "instance_fix": "in-memory test store now gives strictly increasing created_at",
+      "tool_cause": "rows created in one millisecond tied",
+      "class_check": "mutant rerun",
+      "proof": "SURVIVED then KILLED"
+    },
+    {
+      "anomaly": "13 new routes without response projection raised the unprojected count",
+      "instance_fix": "ProjectedResponse on all of them",
+      "tool_cause": "the builder rules' census list catches it; the feature's older controllers mix both decorators",
+      "class_check": "existing response-projection-route-wide ratchet",
+      "proof": "3164 > 3151 before, 3 passed after"
+    },
+    {
+      "anomaly": "First predicate mutants for legal holds also removed columns from inserts, so their kills proved nothing",
+      "instance_fix": "redone per lookup",
+      "tool_cause": "one helper builds both filters and insert data",
+      "class_check": "per-lookup mutants",
+      "proof": "6 killed, 0 survivors"
+    },
+    {
+      "anomaly": "pglite-socket dropped the connection on an SQL error, so one expected refusal failed every later test",
+      "instance_fix": "refusals are caught inside the database by bp_test_refusal and returned as text",
+      "tool_cause": "@electric-sql/pglite-socket, used by backend/src/locale-policy/locale-policy-pglite.spec-helper.ts",
+      "class_check": "the helper offers refusal() for expected SQL errors",
+      "proof": "'read ECONNRESET' before, 'Tests: 12 passed' after"
+    },
+    {
+      "anomaly": "migration review and the persistence contract read scope classes from different header forms",
+      "instance_fix": "header block renamed to start '-- Scope classes'",
+      "tool_cause": "scripts/check-migration-review.mjs:295 accepts any class line; backend/src/common/domain-persistence-contract/migration-replay.helper.ts:183 needs the Scope classes heading",
+      "class_check": "not in my lanes: make check-migration-review require the same heading",
+      "proof": "contract findings changed from MISSING_TENANT_WITHOUT_CLOSED_CLASS to CLOSED_CLASS_CONTRACT_UNREVIEWED"
+    },
+    {
+      "anomaly": "type errors in test helpers passed jest (randomUUID literal type)",
+      "instance_fix": "constants annotated as string",
+      "tool_cause": "ts-jest is transpile-only",
+      "class_check": "tsc over the backend before reporting",
+      "proof": "3 TS2345 before, exit 0 after"
+    },
+    {
+      "anomaly": "replayed scripted edit left a tenant-scoped read by id only",
+      "instance_fix": "tenant predicate added to both jurisdiction read-backs",
+      "tool_cause": "scripted code generation; the tenancy checker did not flag it",
+      "class_check": "two-tenant read-back test",
+      "proof": "both predicate mutants KILLED"
+    }
+  ],
+  "verdict_reason": "The three lifecycles are coded in lane, but a legal hold does not yet stop the GDPR erasure route (outside the lanes), and five gates are red until their owners act.",
+  "equivalent_mutants": [
+    "withheldProfileIds tenant filter: publication ids are unique, so removing it does not change what the tenant reader excludes",
+    "the school and tenant predicates on lookups that follow an already scoped lookup of the same id (publication-by-draft, release updateMany, supersede base at publish)"
+  ]
+}

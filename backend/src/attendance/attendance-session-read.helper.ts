@@ -4,6 +4,7 @@ import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import type { AttendanceSessionView } from './attendance-sessions.service';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /** Bounded session page: `meta.hasMore`/`nextCursor` make truncation explicit. */
 export interface AttendanceSessionPage {
@@ -53,7 +54,7 @@ export async function listAttendanceSessions(
       take: take + 1,
       // Newest first; id breaks ties so the cursor order is total.
       orderBy: [{ date: 'desc' }, { id: 'desc' }],
-      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      ...callerCursorArgs(after),
       include: {
         classes: { select: { id: true, name: true } },
         attendance_entries: { select: { status: true } },

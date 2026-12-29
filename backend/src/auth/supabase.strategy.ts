@@ -5,7 +5,6 @@ import { HeaderOnlyBearerStrategy } from './header-only-bearer.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertSnapshotTenantActive,
-  assertTenantActive,
   type TenantLifecycleState,
 } from './tenant-active.guard';
 import {
@@ -32,11 +31,8 @@ import {
   verifyBffProviderToken,
   verifyRequestBearer,
 } from './supabase-token-verification.helper';
-import {
-  impersonationTokenFromRequest,
-  resolveEffectiveImpersonation,
-  shouldApplyImpersonation,
-} from './impersonation-context.helper';
+import { impersonationTokenFromRequest } from './impersonation-context.helper';
+import { supportAccessRefused } from './support-access-refusal.helper';
 import { atNullableTimestampVersion } from '../common/timestamp-version';
 import { serverAuthorityClaims } from './native-signal-authority.helper';
 import { applyBrowserSupportElevation } from './browser-support-elevation-context.helper';
@@ -277,42 +273,18 @@ export class SupabaseStrategy extends PassportStrategy(
       );
     }
 
-    let effectiveUserId = userId;
-    let effectiveEmail = payload.email as string;
-    let impersonationSessionId: string | undefined;
-    const impersonationToken = impersonationTokenFromRequest(request);
-    if (impersonationToken && shouldApplyImpersonation(request)) {
-      try {
-        const context = await resolveEffectiveImpersonation(
-          this.prisma,
-          userId,
-          impersonationToken,
-          request,
-        );
-        tenant_lifecycle = (
-          await assertTenantActive(this.prisma, context.tenantId)
-        )?.lifecycle;
-        effectiveUserId = context.effectiveUserId;
-        effectiveEmail = context.email ?? effectiveEmail;
-        tenant_id = context.tenantId;
-        impersonationSessionId = context.sessionId;
-      } catch (error) {
-        if (error instanceof UnauthorizedException) throw error;
-        this.logger.warn(`Impersonation lookup failed for actor ${userId}`);
-        throw new UnauthorizedException(
-          'Unable to verify impersonation session',
-        );
-      }
-    }
+    // INV-AUTHZ-351: no support access in this release, so a presented
+    // impersonation token is refused on every route, never resolved.
+    if (impersonationTokenFromRequest(request) !== undefined)
+      throw supportAccessRefused();
 
     // Feature 82 FR-012..014: local presence, device risk and distribution
     // claims are projected out before anything downstream can read them.
     const claims = serverAuthorityClaims(payload);
-    // Return effective identity while retaining the original actor for audit.
     const authenticated = {
-      sub: effectiveUserId,
-      userId: effectiveUserId,
-      email: effectiveEmail,
+      sub: userId,
+      userId,
+      email: payload.email as string,
       role: payload.role as string,
       tenant_id,
       tenant_lifecycle,
@@ -325,8 +297,8 @@ export class SupabaseStrategy extends PassportStrategy(
       amr: claims.amr,
       appMetadata: claims.appMetadata,
       userMetadata: claims.userMetadata,
-      actorSub: impersonationSessionId ? userId : undefined,
-      impersonationSessionId,
+      actorSub: undefined as string | undefined,
+      impersonationSessionId: undefined as string | undefined,
     };
     // Token-only validation (the BFF path) has no request to attach to: the
     // snapshot rides on the principal, non-enumerable and never serialized,

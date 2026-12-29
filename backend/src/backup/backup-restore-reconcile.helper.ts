@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import {
   reconcileAfterRestore,
   type PostRestoreReconciliation,
@@ -129,6 +130,7 @@ export async function reconcileRestoredEffects(
   snapshotInstant: string,
   now: Date = new Date(),
 ): Promise<RestoreReconciliationReport> {
+  requireTenantId(tenantId);
   const empty = { count: 0, keys: [] as string[] };
   const snapshotAt = new Date(snapshotInstant);
   if (Number.isNaN(snapshotAt.getTime())) {

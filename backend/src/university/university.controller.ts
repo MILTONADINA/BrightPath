@@ -10,9 +10,10 @@ import {
 import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
 import { requireTenantId } from '../common/require-tenant-id';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 /**
  * UniversityController — VC dashboard stats.
@@ -40,8 +41,12 @@ export class UniversityController {
   @ApiResponse({ status: 200, description: 'VC stats returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  async getVCStats(@Req() req: Request) {
+  async getVCStats(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.universityService.getVCStats(tenantId);
+    const { organizationScope } = universityAuthorizationContext(req);
+    return this.universityService.getVCStats(
+      tenantId,
+      organizationScope.tenantWide ? null : organizationScope.organizationIds,
+    );
   }
 }

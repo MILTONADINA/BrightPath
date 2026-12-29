@@ -26,8 +26,8 @@ void main() {
       await db.close();
     });
 
-    test('schemaVersion is 9', () {
-      expect(db.schemaVersion, 9);
+    test('schemaVersion is 10', () {
+      expect(db.schemaVersion, 10);
     });
 
     test('opens without throwing', () async {

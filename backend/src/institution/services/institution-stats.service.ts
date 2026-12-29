@@ -9,7 +9,12 @@ import {
 } from '../../common/active-release-profile';
 import type { InstitutionSchoolLevel } from '../../common/full-platform-coverage-census.catalogue';
 import { assertInstitutionLevelAdmitted } from '../institution-level-admission.helper';
-import { learnerListScopeWhere } from './institution-learner-scope.helper';
+import { organizationRecordScopeWhere } from '../../common/organization-scope.helper';
+import {
+  homeworkSchoolWhere,
+  learnerListScopeWhere,
+  staffSchoolScope,
+} from './institution-learner-scope.helper';
 
 /** University-application statuses that count as "awaiting a decision". */
 const PENDING_APPLICATION_STATUSES = [
@@ -67,6 +72,10 @@ export class InstitutionStatsService {
     );
   }
 
+  private schools(tenantId: string, userId: string) {
+    return staffSchoolScope(this.prisma, tenantId, userId);
+  }
+
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -86,10 +95,17 @@ export class InstitutionStatsService {
     if (!tenantId) return { activePathways: 0, clubCount: 0 };
     const [activePathways, clubCount] = await Promise.all([
       this.prisma.student_pathway_selections.count({
-        where: { tenant_id: tenantId, status: 'approved' },
+        where: {
+          ...(await this.learners(tenantId, userId)),
+          status: 'approved',
+        },
       }),
       this.prisma.student_clubs.count({
-        where: { tenant_id: tenantId, is_active: true },
+        where: {
+          tenant_id: tenantId,
+          is_active: true,
+          ...organizationRecordScopeWhere(await this.schools(tenantId, userId)),
+        },
       }),
     ]);
     return { activePathways, clubCount };
@@ -124,6 +140,7 @@ export class InstitutionStatsService {
       this.prisma.lms_assignments.count({
         where: {
           tenant_id: tenantId,
+          ...homeworkSchoolWhere(await this.schools(tenantId, userId)),
           OR: [{ due_date: null }, { due_date: { gte: new Date() } }],
         },
       }),
@@ -146,7 +163,11 @@ export class InstitutionStatsService {
         },
       }),
       this.prisma.subject_combinations.count({
-        where: { tenant_id: tenantId, is_active: true },
+        where: {
+          tenant_id: tenantId,
+          is_active: true,
+          ...organizationRecordScopeWhere(await this.schools(tenantId, userId)),
+        },
       }),
     ]);
     return { pendingApplications, activeCombinations };

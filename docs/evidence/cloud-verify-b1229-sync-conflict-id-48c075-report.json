@@ -20,7 +20,8 @@
     "Claim 51 suites, 810 tests: not re-run (no suite sweep).",
     "School boundary: can be crossed by reading the code, see F1 and F2. No tenant crossing found: every stored-row and conflict lookup read here carries tenant_id.",
     "Permission and sign-in checks against dev: no guard, role list or capability changed; live-grade authorization is stricter than dev. The conflict row stored by the record route is a new write and a new read path compared with dev.",
-    "Admitting cases over the real route with access_grants only: none. The only admitted HTTP case answers 409 (no successful write over the route), and no HTTP case uses a holder of another school."
+    "Admitting cases over the real route with access_grants only: none. The only admitted HTTP case answers 409 (no successful write over the route), and no HTTP case uses a holder of another school.",
+    "Six-point bar, per item. Sync record and intents repair: point 1 holds only for refused and 409 answers of POST /sync/record/grades (release admission doubled at sync-record-grade-authz.FR-032.http.spec.ts:62; no successful write over the route; intents cases skip the route at :172); point 2 does not hold (holder is a seeded role row, sync-record-grade-route.spec-helper.ts:151-158); points 3 and 5 not applicable (no screen); point 4 does not hold; point 6 not shown. The repair report's 'points 2 and 4 do not hold' is confirmed; its point 1 claim holds only in that narrow sense."
   ],
   "findings": [
     {
@@ -75,6 +76,7 @@
   "not_done": [
     "F1 and F2 not reproduced by a test (read-only verifier; spec tests only).",
     "Red lines before the code and the 51-suite regression not re-run.",
-    "Operation catalogue freshness and shared projection not re-run."
+    "Operation catalogue freshness and shared projection not re-run.",
+    "[36] [43] [44] checkers run without their --selftest passes, which the gate sections include."
   ]
 }

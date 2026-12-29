@@ -838,7 +838,7 @@
       "table": "attachment_logbooks",
       "field": "entry_date",
       "kind": "Date",
-      "serializer": "backend/src/tvet/tvet-attachments.helpers.ts:156"
+      "serializer": "backend/src/tvet/tvet-attachments.helpers.ts:155"
     },
     {
       "model": "attachment_placements",

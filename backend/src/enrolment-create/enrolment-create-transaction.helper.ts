@@ -152,6 +152,8 @@ async function assertNoActiveDuplicate(
       learner_id: dto.learner_id,
       cohort_version_id: dto.cohort_version_id,
       status: 'active',
+      // FR-024: an ended membership is history, not a duplicate.
+      enrolment_membership_ends: { none: {} },
     },
     select: { id: true },
   });

@@ -2,6 +2,16 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
+    "20261229990000_re_enrolment_after_ended_membership.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
+        "No later migration mentions these objects.",
+        "Reversal is a new migration that first restores the earlier enrolment_membership_capacity_guard() and the unique index uq_enrolment_membership_one_active, then removes the trigger enrolment_memberships_one_open_guard, the function enrolment_membership_one_open_guard() and the index idx_enrolment_memberships_learner_cohort.",
+        "The earlier unique index fails once an ended membership has been followed by a new one, so it cannot be restored while such rows exist."
+      ],
+      "summary": "guard enrolment_memberships_one_open_guard replaces index uq_enrolment_membership_one_active; function enrolment_membership_capacity_guard"
+    },
     "20261209103000_require_batch_and_exam_slot_leaf_scope.sql": {
       "classification": "non-additive",
       "lines": [
@@ -2089,7 +2099,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "No later migration mentions these objects.",
+        "Revert first the later migrations that mention these objects (20261229990000_re_enrolment_after_ended_membership).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove trigger enrolment_memberships_capacity_guard from enrolment_memberships, remove index uq_academic_calendar_versions_intent, remove index uq_academic_calendar_versions_publish_intent, remove index uq_academic_cohort_versions_intent, remove index uq_academic_assignment_versions_intent, remove column academic_calendar_versions.intent_id (its values are lost), remove column academic_calendar_versions.intent_digest (its values are lost), remove column academic_calendar_versions.publish_intent_id (its values are lost), remove column academic_cohort_versions.intent_id (its values are lost), remove column academic_cohort_versions.intent_digest (its values are lost), remove column academic_assignment_versions.intent_id (its values are lost), remove column academic_assignment_versions.intent_digest (its values are lost).",
         "Then it removes the table academic_resource_versions, then the functions enrolment_membership_capacity_guard(), academic_resource_version_insert_guard().",

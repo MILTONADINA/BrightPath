@@ -33,6 +33,11 @@ export async function enrolmentCapacitySnapshot(
       WHERE m.tenant_id = ${ctx.tenantId}::uuid
         AND m.organization_id = ${ctx.organizationId}::uuid
         AND v.cohort_key = ${cohort.cohort_key}::uuid AND m.status = 'active'
+        AND NOT EXISTS (
+          SELECT 1 FROM public.enrolment_membership_ends e
+           WHERE e.tenant_id = m.tenant_id
+             AND e.organization_id = m.organization_id
+             AND e.membership_id = m.id)
     ) AS active FROM public.academic_cohort_versions c
     WHERE c.tenant_id = ${ctx.tenantId}::uuid
       AND c.organization_id = ${ctx.organizationId}::uuid

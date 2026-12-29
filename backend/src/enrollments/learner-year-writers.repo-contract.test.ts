@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { activeCohortMembers } from '../academic-versions/academic-cohort-version.helper';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -493,6 +494,83 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     ).resolves.toEqual(first);
     const open = await place(w, learner, w.cohort);
     expect(open.body.code).toBe('ENROLMENT_DUPLICATE_ACTIVE');
+    await expect(memberships(learner)).resolves.toBe(2);
+  });
+
+  /** Appends the end fact of the learner's membership (FR-014). */
+  async function endOf(w: World, learner: string) {
+    const { id } = await prisma.enrolment_memberships.findFirstOrThrow({
+      where: { learner_id: learner },
+      select: { id: true },
+    });
+    await prisma.enrolment_membership_ends.create({
+      data: {
+        tenant_id: w.s.tenantId,
+        organization_id: w.s.schoolId,
+        membership_id: id,
+        ended_on: new Date('2026-03-02T00:00:00Z'),
+        effective_at: new Date('2026-03-02T09:00:00Z'),
+        reason_code: 'VOLUNTARY',
+        intent_id: randomUUID(),
+        request_digest: 'b'.repeat(64),
+        actor_id: randomUUID(),
+      },
+    });
+  }
+  const oneSeatCohort = async (w: World) =>
+    await prisma.academic_cohort_versions.create({
+      data: {
+        tenant_id: w.s.tenantId,
+        organization_id: w.s.schoolId,
+        cohort_key: randomUUID(),
+        version_no: 1,
+        calendar_version_id: w.s.calendarId,
+        name: 'One seat',
+        level_code: 'G4',
+        capacity: 1,
+        status: 'published',
+        published_by: randomUUID(),
+      },
+      select: { id: true, cohort_key: true },
+    });
+
+  it('BP-ENROLMENT-CREATE-001 FR-024: an ended membership holds no seat; a cohort full of active learners still refuses', async () => {
+    const w = await world();
+    await granted(w);
+    const cohort = await oneSeatCohort(w);
+    const first = await free(w);
+    const second = await free(w);
+    expect((await place(w, first, cohort.id)).status).toBe(201);
+
+    const full = await place(w, second, cohort.id);
+    expect(full.body.code).toBe('ENROLMENT_COHORT_FULL');
+
+    await endOf(w, first);
+    await expect(
+      activeCohortMembers(
+        prisma,
+        w.s.tenantId,
+        w.s.schoolId,
+        cohort.cohort_key,
+      ),
+    ).resolves.toBe(0);
+    expect((await place(w, second, cohort.id)).status).toBe(201);
+    expect((await place(w, first, cohort.id)).body.code).toBe(
+      'ENROLMENT_COHORT_FULL',
+    );
+  });
+
+  it('BP-ENROLMENT-CREATE-001 FR-024: the database itself keeps one membership without an end fact per learner and cohort', async () => {
+    const w = await world();
+    const learner = await free(w);
+    await seedMembership(prisma, w.s, learner, w.cohort);
+    await expect(
+      seedMembership(prisma, w.s, learner, w.cohort),
+    ).rejects.toMatchObject({ code: 'P2002' });
+    await endOf(w, learner);
+    await expect(
+      seedMembership(prisma, w.s, learner, w.cohort),
+    ).resolves.toEqual(expect.any(String));
     await expect(memberships(learner)).resolves.toBe(2);
   });
 });

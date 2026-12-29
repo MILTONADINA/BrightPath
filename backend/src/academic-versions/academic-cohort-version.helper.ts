@@ -159,6 +159,8 @@ export async function activeCohortMembers(
       organization_id: organizationId,
       cohort_version_id: { in: versions.map((v) => v.id) },
       status: 'active',
+      // FR-024: a membership with an end fact holds no seat, as in the guard.
+      enrolment_membership_ends: { none: {} },
     },
   });
 }

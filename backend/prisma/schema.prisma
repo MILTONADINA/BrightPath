@@ -11350,6 +11350,7 @@ model enrolment_memberships {
   created_by             String   @db.Uuid
   created_at             DateTime @default(now()) @db.Timestamptz(6)
 
+  enrolment_membership_ends enrolment_membership_ends[]
   @@unique([tenant_id, organization_id, id], map: "enrolment_memberships_scope_key")
   @@unique([tenant_id, intent_id], map: "enrolment_memberships_intent_key")
   @@schema("public")
@@ -11394,6 +11395,7 @@ model enrolment_membership_ends {
   actor_id        String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
+  enrolment_memberships enrolment_memberships @relation(fields: [tenant_id, organization_id, membership_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction, map: "enrolment_membership_ends_membership_fk")
   @@unique([tenant_id, intent_id, membership_id], map: "enrolment_membership_ends_intent_key")
   @@unique([tenant_id, organization_id, id], map: "enrolment_membership_ends_scope_key")
   @@schema("public")

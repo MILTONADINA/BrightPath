@@ -1,0 +1,77 @@
+{
+  "verdict": "FIX",
+  "head": "ae487831b4ace11761c9830043796b4a47a1b68f",
+  "verdict_reason": "The product change is correct and its spec tests pass. FIX for one binding test-rule breach: the only test through the route replaces RolesGuard with a stub. No product code needs to change.",
+  "findings": [
+    {
+      "file": "backend/src/communication/communication-notification-list.http.spec.ts",
+      "line": 110,
+      "clause": "Rules 'THE ADMITTING CASE' (overriding RolesGuard or any authorization guard is a FIX in a verdict); 'THE BAR' point 2 (a stubbed guard fails it)",
+      "severity": "medium",
+      "command": "grep -n \"overrideGuard\" backend/src/communication/communication-notification-list.http.spec.ts",
+      "last_line": "112:      .overrideGuard(CommSendPermissionGuard)",
+      "what": "overrideGuard(RolesGuard).useValue({ canActivate: () => true }), so no test shows that the real role guard admits a stored holder to GET /communication/notifications. Repair: keep only the SupabaseGuard session stub, let the real RolesGuard run over a stored role row in the faked Prisma, and add the refusal for a caller with no row. CommSendPermissionGuard (line 112) does not run on this GET route (it decorates the broadcasts POST), but its override should be reviewed in the same repair. The route's guards are unchanged by the piece, so this is a gap in proof, not a behaviour defect."
+    },
+    {
+      "file": "scripts/.openapi-response-schema-baseline.json",
+      "line": 245,
+      "clause": "Gates [56] and [93]; Feature 53 FR-008 (Dart client)",
+      "severity": "low",
+      "command": "grep -n 'communication/notifications 200' scripts/.openapi-response-schema-baseline.json; grep -n handlersWithResponseDto scripts/wire-contract-inventory.json",
+      "last_line": "9:    \"handlersWithResponseDto\": 849",
+      "what": "Join steps, which the rules forbid the builder to make. The baseline still lists this route, which now has a schema ([56]); the wire-contract inventory count is one short ([93]); packages/dart-sdk/lib/src/api/communication_api.dart:3371 still returns Response<void>. The gates were not run here (owner order); the builder reports [56] and [93] red. All three must be done in the join, or CI will be red. origin/dev f42165f7 also still lists the baseline entry; its inventory count differs (862), so regenerate on the merged tree rather than hand-set 850."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "1. Acceptance criteria tested",
+      "result": "PASS (red-without-change not re-run)",
+      "proof": "communication-notification-list.http.spec.ts: 'Tests:       4 passed, 4 total'; communication.controller.spec.ts: 'Tests:       41 passed, 41 total'; portal tests/lib/api/communication.test.ts: 'Tests  79 passed (79)'. No revert or mutant was run: the owner order of 05:45 forbids them. By reading the diff: the base handler returned the service rows (tenantId, userId, data) with no response schema, so the field, exact-shape and schema tests would fail on it; the predicate test pins unchanged behaviour. The red lines are the builder's claim."
+    },
+    {
+      "criterion": "2. Tenant and caller predicates",
+      "result": "PASS",
+      "proof": "Query unchanged: recipient_id + tenant_id + deleted_at (notification-records.service.ts), both values from the session. The spec asserts the exact where object for findMany and count. No predicate was removed as a probe."
+    },
+    { "criterion": "3. A role name never grants anything", "result": "PASS", "proof": "@Roles list and class guards unchanged by the diff. The route still admits by role labels, as on the base; a grant-only holder is not admitted, which this piece neither causes nor changes." },
+    { "criterion": "4. Failed read is never shown as empty", "result": "PASS", "proof": "apps/portal/src/lib/api/communication/notifications.ts: unwrapList (which returned [] for an unknown body) is gone; 'rejects a body that is not a page instead of reading it as empty' passes. The shared client unwraps {success,data} to {data,meta}, matching page.data.map." },
+    { "criterion": "5. Self-action on canonical ids", "result": "PASS (not applicable)", "proof": "A read of the caller's own rows." },
+    { "criterion": "6. Refusals", "result": "PASS (not applicable)", "proof": "No refusal added or changed." },
+    { "criterion": "7. No cast, suppression, skip or lowered baseline", "result": "PASS", "proof": "Product diff adds none; no script or baseline file is in the diff. Spec casts are plain type assertions on response bodies (no 'as any', no 'as unknown as'). Changed assertions match the builder's list and assert the new behaviour." },
+    { "criterion": "8. Nothing admitted or enabled", "result": "PASS", "proof": "git diff --stat 44978dfb...ae487831: no catalogue, profile, capability, role or flag file." },
+    { "criterion": "9. Migrations", "result": "PASS (not applicable)", "proof": "No migration in the diff." },
+    { "criterion": "10. Lane", "result": "PASS", "proof": "Only apps/portal/src/tests/lib/api/communication.test.ts is outside the lane; the rules allow it and the builder declares it. Nothing under communication/email, communication/audiences or notifications/." }
+  ],
+  "six_points": {
+    "1_real_route": "Route exercised over HTTP, with stubbed guards",
+    "2_stored_holder_real_wiring": "Does not hold (finding 1)",
+    "3_capability_ids": "Not applicable: no screen asks for one",
+    "4_designed_record_chain": "Not applicable: authorization unchanged",
+    "5_way_in": "Not applicable: no new screen. No portal file imports useNotifications from hooks/queries/useCommunication, so no screen shows this route's rows",
+    "6_record_producible": "Not assessed: read-shape change only"
+  },
+  "compile_and_checks": {
+    "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "portal_typecheck": "PASS (portal typecheck: 0 errors)",
+    "unbounded_queries": "PASS: 8275 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "against_dev": {
+    "dev_head": "f42165f7ee23a9ae994597ce6a39d50c30162752",
+    "brings": "5 commits, 9 files",
+    "merge": "git merge-tree --write-tree origin/dev HEAD reports no conflict. Tests and type checks were NOT run on a merged tree.",
+    "note": "dev now passes notification rows through withholdRestrictedPreviews (eb94917400). The mapper takes row.message from the service, so the withheld body carries through. By reading, the spec's fixtures (no metadata.type) trigger no extra Prisma call.",
+    "module": "No new module or provider; the controller is already registered."
+  },
+  "observations_outside_the_piece": [
+    "GET /api/v1/notifications (backend/src/notifications/notification.controller.ts:64) on origin/dev f42165f7 still returns the service rows, which carry tenantId, userId and metadata. The build brief names f847c2c550 as its fix; it is not in this dev head's controller."
+  ],
+  "brief_conflicts": [
+    "The brief asks to break each criterion and to run gate sections; the owner order of 05:45 and the brief's own last section forbid sweeps, mutants, probes and gate sections. The owner order was followed."
+  ],
+  "not_done": [
+    "No revert or mutant proofs (owner order).",
+    "No gate sections, including [36], [43], [44], [56], [93] and the Dart SDK freshness gate (owner order).",
+    "Nothing needing Docker, staging or a hosted service."
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "verdict": "FIX",
+  "head": "c471d1af2395789b36543d0e580a28e4dd1e950f",
+  "summary": "10 of 12 listed findings pass; F3 (medium) and F11 (low) are not fixed. No new money, tenant or sign-in/permission finding in the repair diff. No expectation was weakened: the two changed assertions (grant-only impersonation, both declared) asserted the F1/F2 behaviour and now require the role refusal, its code, and no grant read. No skip, cast or suppression added; no baseline, floor or pin changed. F5 to F9 were judged by running the tests and reading that each fixture isolates its predicate; no mutants were run.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-markable-classes.teacher-grant.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/assessments/assessment-by-id.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "markable: Tests: 35 passed, 35 total; by-id: Tests: 27 passed, 27 total"
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-markable-classes.teacher-grant.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/assessments/assessment-by-id.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "markable: Tests: 35 passed, 35 total; by-id: Tests: 27 passed, 27 total"
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "git grep for events.feed.read and attendance.markable_classes.read in release-catalogue.entries.ts and fragments/teacher-grant-reads.entries.ts",
+      "last_line": "no match (exit 1); the fragment holds one operation of three"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "node --test scripts/profile-r2-per-id-traceability.test.mjs ; node --test scripts/check-portal-release-calls.test.mjs ; python3 scripts/masterpiece/reachability.py --check",
+      "last_line": "at head (still red): # fail 2; # fail 1; reachable manifest is stale. In a throwaway worktree after the three listed generators: 3/0; 21/0; exact current-tree match. The finding was that the join list left them out; it now names all three."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-markable-classes.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 35 passed, 35 total"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-markable-classes.teacher-grant.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/events/event-feed.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "markable: Tests: 35 passed, 35 total; events: Tests: 21 passed, 21 total"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/assessments/assessment-by-id.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 27 passed, 27 total"
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/events/event-feed.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 21 passed, 21 total"
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-markable-classes.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 35 passed, 35 total"
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/events/event-feed.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 21 passed, 21 total"
+    },
+    {
+      "finding": "F11",
+      "result": "FAIL",
+      "command": "jest, one file per command: release-catalogue-fr-007, release-auth-envelope-e2e, separation-of-duty.census, release-operation-disabled.census.G5.5, production-mode-admission-census; node scripts/check-release-catalogue.mjs; node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "five suites, 7 failed tests (1, 1, 1, 2, 2); STALE_UNMAPPED_BASELINE GET /api/v1/assessments/:id; STALE: backend/operation-catalogue.json does not match source"
+    },
+    {
+      "finding": "F12",
+      "result": "PASS",
+      "command": "git grep -nE 'as never|as unknown\\[\\]|\\(req as' over the controller, the fake and the three specs; pnpm --filter backend exec jest src/attendance/attendance-markable-classes.teacher-grant.spec.ts --maxWorkers=2",
+      "last_line": "no match (exit 1); Tests: 35 passed, 35 total"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/release-catalogue/fragments/teacher-grant-reads.entries.ts",
+      "line": 11,
+      "severity": "medium",
+      "what": "F3 is left open: events.feed.read and attendance.markable_classes.read are not catalogued, so a release-restricted runtime still refuses the attendance class list the defect is about. No builder round in this lane can close it under the current rules: it needs a generated contract change and a requirement-row decision (needs_decision F3 in the repair report)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "F11 is left open: the branch is still red on joiner pins, one baseline and the generated operation catalogue. A builder may not move these; a join step closes it, not another repair round."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/assessments/assessment-by-id.teacher-grant.spec.ts",
+      "line": 61,
+      "severity": "medium",
+      "what": "The admitting cases run the declared guards by reflection and then call the handler directly on an in-memory fake (the events spec calls EventsController.list directly, line 60). No test goes through the real HTTP route with SupabaseGuard stubbed only, so points 1 and 2 of the six-point bar are not shown."
+    },
+    {
+      "file": "backend/src/release-catalogue/fragments/teacher-grant-reads.entries.ts",
+      "line": 17,
+      "severity": "medium",
+      "what": "The new row cites BP-GRADE-DRAFT-001, which both earlier reports place on proposed list A, while the build brief asked for it DISABLED. Its comment says neither DISABLED nor PENDING, but the rules say the practice and hosted release-root selectors take any list-A row. Decide before it is joined."
+    },
+    {
+      "file": "features/feature-26-native-session-custody.md",
+      "line": 101,
+      "severity": "low",
+      "what": "F10 owner question (a teacher with another role label gets no register hints of their own classes): the default is kept and pinned, but it is not marked PROVISIONAL in the spec file and is listed as needs_decision, not owner_questions."
+    },
+    {
+      "file": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+      "line": 335,
+      "severity": "low",
+      "what": "Already recorded by the builder as pre-existing: the role-label class list still includes a class whose assignment has ended (class-5-ended), and the specs expect it."
+    },
+    {
+      "file": "backend/src/assessments/assessments-list-read.guard.ts",
+      "line": 44,
+      "severity": "low",
+      "what": "Outside the listed findings, named in the builder's sweep: the sibling list-read guard keeps the impersonation branch that F1 removed here."
+    }
+  ],
+  "checks": {
+    "backend_typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8276 backend files, 1696 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No Docker, PostgreSQL, live, staging or hosted journey; isolation is shown on the in-memory fake only.",
+    "No mutants, probes, sweeps, gate sections ([36], [43], [44] included) or whole suites (owner order 12-23 05:45).",
+    "The joiner changes named in owner_must_add were not applied, apart from the three F4 generators in a throwaway worktree.",
+    "The merge with current origin/dev was not built or tested."
+  ]
+}

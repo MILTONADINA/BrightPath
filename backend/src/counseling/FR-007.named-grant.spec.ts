@@ -23,7 +23,10 @@ import {
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { COUNSELING_CAPABILITIES } from '../common/capabilities/counseling.capabilities';
+import {
+  COUNSELING_CAPABILITIES,
+  type CounselingCapabilityId,
+} from '../common/capabilities/counseling.capabilities';
 import { ErrorCode } from '../common/errors/error-codes';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
@@ -36,12 +39,12 @@ const OPERATION = 'counseling.referrals';
 const STAFF = '40000000-0000-4000-8000-000000000001';
 const LEARNER = '50000000-0000-4000-8000-000000000001';
 
-const NO_FACTOR = [
+const NO_FACTOR: readonly CounselingCapabilityId[] = [
   'counseling.disclose.request',
   'counseling.note.write',
   REFERRAL,
 ];
-const FACTOR = [
+const FACTOR: readonly CounselingCapabilityId[] = [
   'counseling.case.read',
   'counseling.disclose.authorize',
   'counseling.note.read',
@@ -237,7 +240,7 @@ describe('FR-007: the counseling source answers from the stored named grant', ()
       true,
     );
     await expect(
-      source(built).organizationsWith(TENANT, PERSON, id as never),
+      source(built).organizationsWith(TENANT, PERSON, id),
     ).resolves.toEqual([SCHOOL]);
   });
 
@@ -250,7 +253,7 @@ describe('FR-007: the counseling source answers from the stored named grant', ()
         false,
       );
       await expect(
-        source(built).organizationsWith(TENANT, PERSON, id as never),
+        source(built).organizationsWith(TENANT, PERSON, id),
       ).rejects.toMatchObject({ code: ErrorCode.SECURITY_STEP_UP_REQUIRED });
     },
   );

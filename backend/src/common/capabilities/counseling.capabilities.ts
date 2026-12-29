@@ -1,8 +1,8 @@
 /**
  * Closed vocabulary of the counseling capabilities (features/feature-10, FR-007).
- * A capability is an explicit grant, never a role label. OWNER-GRANT-001 is OPEN:
- * no grant source exists, so every operation that needs one is refused until it
- * is decided. This file only names the ids; it grants nothing.
+ * A capability is an explicit grant, never a role label. PROVISIONAL (O-10-5):
+ * the school capability catalogue lists the ids that can be granted by name; the
+ * rest are refused. This file only names the ids; it grants nothing.
  */
 export const COUNSELING_CAPABILITIES = [
   'counseling.referral.create',

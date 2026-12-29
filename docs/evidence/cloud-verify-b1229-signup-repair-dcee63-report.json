@@ -23,16 +23,76 @@
     }
   ],
   "criteria": [
-    { "criterion": "Builder claim: declared service_role grants take effect", "result": "PASS", "evidence": "supabase/migrations/20261223222100_self_signup_service_role_grants.sql:5-9 revokes, then grants to service_role only. signup-tables.repo-contract: 23 tables closed to browser roles; REPLAY files=761 failures=0." },
-    { "criterion": "Builder claim: a second payment that shares a key is not answered as replayed", "result": "PASS", "evidence": "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts:18-23 and 43-52: only one receipt with the same effect, quote, provider, merchant and reference replays; otherwise it throws and writes nothing. No production caller of payment(); the ports refuse." },
-    { "criterion": "Builder claim: provider reference stored, billing window compared", "result": "PASS", "evidence": "backend/src/signup-integration/signup-verified-payment.helper.ts:38 and 58-61. signup-trial-payment-concurrency.test.mjs on PostgreSQL 16: pass 1, fail 0, migrations=761." },
-    { "criterion": "Builder claim: a bad intent key never reaches the provider", "result": "PASS", "evidence": "backend/src/signup-integration/signup-school-handoff.helper.ts:79-80 validates before the session read and the password exchange." },
-    { "criterion": "Release-restricted runtime refuses sign-up, both directions", "result": "PASS", "evidence": "backend/src/common/guards/release-admission.guard.ts:98-106 only throws. signup-release-refusal.spec.ts and signup.entries.spec.ts passed. The five ceremony entries cite BP-TENANT-SELF-SIGNUP-001, on no list; the standing read cites BP-SAAS-TRIAL-001, which is section C (disabled) and in neither LIST_A nor IDENTITY_REQUIREMENT_IDS." },
-    { "criterion": "No tenant or school boundary crossed", "result": "PASS as far as read", "evidence": "school-standing.controller.ts takes no identifier and reads req.user.tenant_id; school-read-only.guard.ts resolves the tenant in the same order as SubscriptionGuard, from the authenticated principal only; the founder path creates a new tenant and binds only a profile with no tenant (tenant-provisioning-self-store.helper.ts bindFounder)." },
-    { "criterion": "No permission or sign-in check weaker than on dev", "result": "PASS with one deliberate relaxation", "evidence": "backend/src/entitlements/feature-entitlement.guard.ts:36-39 skips the plan entitlement for a handler marked SchoolDataExport, in every runtime and for every tenant (INV-AUTHZ-558, written by this piece). The one affected entitlement is bulk_operations on GET /export/students/:format. Roles, export capability and tenant predicates are unchanged. That route has no release-catalogue entry, so a restricted runtime does not admit it today. The sign-in ceremonies are new public routes, reviewed by the earlier verifier and not yet CTO-reviewed (public-surface-enumeration.json status)." },
-    { "criterion": "Money exact and never charged or recorded twice", "result": "PASS", "evidence": "numeric(14,2), compared as minor units through toMinorUnits; unique quote, effect and provider-reference constraints; repo-contract 'one payment one school' passed. No route records a payment at this head. A refused second payment leaves no record (owner question carried)." },
-    { "criterion": "Admitting cases over the real route with access_grants only", "result": "FAIL for export (F2); school open holds only with injected terms", "evidence": "school-standing.spec.ts and served-journey.test.mjs override SupabaseGuard only." },
-    { "criterion": "No user_roles row written for the founder", "result": "PASS", "evidence": "signupTransaction writes profiles, school_signup_memberships and one access grant." }
+    {
+      "criterion": "Builder claim: declared service_role grants take effect",
+      "result": "PASS",
+      "evidence": "supabase/migrations/20261223222100_self_signup_service_role_grants.sql:5-9 revokes, then grants to service_role only. signup-tables.repo-contract: 23 tables closed to browser roles; REPLAY files=761 failures=0."
+    },
+    {
+      "criterion": "Builder claim: a second payment that shares a key is not answered as replayed",
+      "result": "PASS",
+      "evidence": "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts:18-23 and 43-52: only one receipt with the same effect, quote, provider, merchant and reference replays; otherwise it throws and writes nothing. No production caller of payment(); the ports refuse."
+    },
+    {
+      "criterion": "Builder claim: provider reference stored, billing window compared",
+      "result": "PASS",
+      "evidence": "backend/src/signup-integration/signup-verified-payment.helper.ts:38 and 58-61. signup-trial-payment-concurrency.test.mjs on PostgreSQL 16: pass 1, fail 0, migrations=761."
+    },
+    {
+      "criterion": "Builder claim: a bad intent key never reaches the provider",
+      "result": "PASS",
+      "evidence": "backend/src/signup-integration/signup-school-handoff.helper.ts:79-80 validates before the session read and the password exchange."
+    },
+    {
+      "criterion": "Release-restricted runtime refuses sign-up, both directions",
+      "result": "PASS",
+      "evidence": "backend/src/common/guards/release-admission.guard.ts:98-106 only throws. signup-release-refusal.spec.ts and signup.entries.spec.ts passed. The five ceremony entries cite BP-TENANT-SELF-SIGNUP-001, on no list; the standing read cites BP-SAAS-TRIAL-001, which is section C (disabled) and in neither LIST_A nor IDENTITY_REQUIREMENT_IDS."
+    },
+    {
+      "criterion": "No tenant or school boundary crossed",
+      "result": "PASS as far as read",
+      "evidence": "school-standing.controller.ts takes no identifier and reads req.user.tenant_id; school-read-only.guard.ts resolves the tenant in the same order as SubscriptionGuard, from the authenticated principal only; the founder path creates a new tenant and binds only a profile with no tenant (tenant-provisioning-self-store.helper.ts bindFounder)."
+    },
+    {
+      "criterion": "No permission or sign-in check weaker than on dev",
+      "result": "PASS with two relaxations",
+      "evidence": "backend/src/entitlements/feature-entitlement.guard.ts:36-39 skips the plan entitlement for a handler marked SchoolDataExport, in every runtime and for every tenant (INV-AUTHZ-558, written by this piece). The one affected entitlement is bulk_operations on GET /export/students/:format. Roles, export capability and tenant predicates are unchanged. That route has no release-catalogue entry, so a restricted runtime does not admit it today. The sign-in ceremonies are new public routes, reviewed by the earlier verifier and not yet CTO-reviewed (public-surface-enumeration.json status). Second relaxation: backend/src/common/guards/subscription.guard.ts returns early for a request the standing guard marked, and the mark follows tenant status only (trial-lifecycle-state.helper.ts mayRead). A trial-record tenant whose subscription row is suspended or expired keeps reads without SubscriptionGuard; writes are still refused. Practice runtime only."
+    },
+    {
+      "criterion": "Money exact and never charged or recorded twice",
+      "result": "PASS",
+      "evidence": "supabase/migrations/20261223221700_school_trial_lifecycle.sql:40 numeric(14,2), schema.prisma Decimal(14,2); backend/src/finance-adjustments/finance-adjustments-money.helper.ts:81-95 parses the decimal string into bigint minor units and refuses an unrepresentable amount. Unique quote, effect and provider-reference constraints; repo-contract one-payment-one-school passed. No route records a payment at this head. A refused second payment leaves no record (owner question)."
+    },
+    {
+      "criterion": "Admitting cases over the real route with access_grants only",
+      "result": "FAIL for export (F2); school open holds only with injected terms",
+      "evidence": "school-standing.spec.ts and served-journey.test.mjs override SupabaseGuard only."
+    },
+    {
+      "criterion": "No user_roles row written for the founder",
+      "result": "PASS",
+      "evidence": "signupTransaction writes profiles, school_signup_memberships and one access grant."
+    },
+    {
+      "criterion": "The new deferred trigger on every access_grants insert does not refuse other grant issue",
+      "result": "PASS",
+      "evidence": "20261223221800 function is not SECURITY DEFINER; the backend inserts as service_role (BYPASSRLS), which holds SELECT on school_signup_policy_versions at 20261223221400:91. A grant whose granted_by is not a policy id returns at once."
+    },
+    {
+      "criterion": "Behaviour of existing paths changed",
+      "result": "NOTED",
+      "evidence": "backend/src/tenancy-lifecycle/tenant-cancellation.helper.ts refuses a named policy version when a later one is in force (stricter). 20261223222000 makes tenant_cancellation_policies refuse UPDATE; no backend or edge code updates that table."
+    },
+    {
+      "criterion": "Builder claim: earlier verifier findings",
+      "result": "PASS",
+      "evidence": "A F1: signup-person-bff.http.spec.ts is in the passing 20-file run. B follow_up 10 search_path: 20261223222100 line 10. A follow_up 8: intent key is validated early; the profile insert still precedes the password exchange."
+    },
+    {
+      "criterion": "Builder claim: pins_moved_by_measurement",
+      "result": "PARTLY CHECKED",
+      "evidence": "G5.5 3260 and 188 passed. The TRIAGE hash, G3.4 counts, operation-catalogue and OpenAPI freshness were not re-run. The branch edits gate scripts and pins, which the rules class as join steps. Sections [36], [43], [44] and their checker scripts are untouched by the diff."
+    }
   ],
   "six_points": {
     "P8-59": "1 holds; 2 holds in a configured practice runtime; 3 n/a; 4 holds; 5 does not hold (route mounted in development builds only); 6 does not hold (code goes to an in-memory practice mailbox)",
@@ -52,7 +112,7 @@
     "portal vitest, 9 sign-up files: Test Files 9 passed; Tests 95 passed",
     "marketing pricing.test.tsx (tsx --test): # pass 6 # fail 0",
     "type checks: backend tsc exit 0; portal typecheck PASS (0 errors, baseline 0); marketing and shared tsc --noEmit no diagnostic",
-    "[36] PASS: 671 Flutter test files, 0 orphans (portal orphan selftest PASS)",
+    "[36] check-portal-orphan-tests --selftest exit 0; apps/portal/src exit 0: PASS 3414 portal, 61 Playwright, 11 marketing, 7334 backend, 671 Flutter, 0 orphans",
     "[43] PASS: applied-schema deps 0/0/0",
     "[44] PASS and PASS",
     "unbounded-queries: PASS: 8492 backend files, 1743 findMany calls, zero unbounded",
@@ -68,7 +128,8 @@
   ],
   "owner_questions": [
     "INV-AUTHZ-558 removes the bulk_operations plan gate from the student file export for every school, not only trial schools. Is that intended? Default taken: none; read-only report.",
-    "Carried from the builder: a refused second payment stores nothing, so a durable reconciliation record needs an owner."
+    "Carried from the builder: a refused second payment stores nothing, so a durable reconciliation record needs an owner.",
+    "A trial-record school with a suspended or expired subscription row keeps reads (practice only). Is that intended? Default taken: none; read-only report."
   ],
   "changed_assertions": [],
   "not_done": [
@@ -76,5 +137,10 @@
     "Dart SDK freshness not checked (no dart run). OpenAPI and client freshness not checked.",
     "Gate script, whole suites, /verify and Docker not run (owner order).",
     "No MCP tool or connector called."
+  ],
+  "changed_assertions_missing_from_builder_report": [
+    "backend/src/common/domain-persistence-contract/FR-008.json-boundary.spec.ts: one extension -> the listed feature 14 extensions, six added columns",
+    "backend/src/auth/public-surface-allowlist.G25.spec.ts: allow-list rows added for the sign-up ceremony",
+    "backend/src/release-authority/scheduled-control-plane-bounds.spec.ts: school-standing double added; assertions unchanged in the hunks read"
   ]
 }

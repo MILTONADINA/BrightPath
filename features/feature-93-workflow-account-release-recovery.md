@@ -117,6 +117,8 @@ This is the step from "the platform journal reads paid" to "the school's subscri
 - **S-6** A row that is not pending on the marker (settled, completed by another path, failed or retired) MUST NOT be written again. It is reported from what it now says.
 - **S-7** Where the finance settlement holds the money (`refund_required`: the invoice no longer owes it), that is committed and reported as `refund_required`.
 - **S-8** The tenant's subscription cache is invalidated after the commit, never before it and never for a rolled-back settlement. A failed invalidation does not undo a settlement.
+- **S-9** A card settlement's key mode comes from the platform path's own custody, which is sandbox only (the adapter refuses any report that is not `livemode: false`). It MUST NOT depend on the school-finance `STRIPE_SECRET_KEY`: with that variable absent or of the other mode, a paid card attempt still settles. The mode is a server-side argument, never a request field; a school-finance caller that supplies none is still checked against its own key.
+- **PROVISIONAL (owner question, F1)** A held M-Pesa payment with a review reason keeps its claim: the release stays refused and no money moves. An operator resolution (actor, evidence, fresh terminal-failure query, no paid report, receipt or differing amount) is not built and needs the owner's money-rule decision.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

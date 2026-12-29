@@ -16,3 +16,9 @@ check of each changed package and `[36]` `[43]` `[44]`.
 Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (only HIGH or CRITICAL, money being wrong, a tenant or school boundary, a
 sign-in or permission bypass, or a route that refuses every legitimate caller), `follow_ups`, `not_done`. A HIGH finding: commit and push the report
 at once, then go on. Your final message is one line starting with the verdict.
+
+## ADDED 12-29 (CTO, ledger BM-189): a section of its own, `billing_term_calendars_entry`
+Review one proposed entry for `scripts/migration-rls-control-plane-allowlist.json` (closed control-plane class, server-derived scope) for the
+table `billing_term_calendars` and say `SAFE` or `NOT SAFE`, with file and line for each: row security is on and every browser role is denied;
+who reads it and who writes it, by which server path only; its key is the country and no tenant's data is in it; no request value chooses the
+scope. Put it under that key in your report whatever your overall verdict is.

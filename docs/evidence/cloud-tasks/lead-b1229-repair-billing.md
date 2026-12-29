@@ -12,11 +12,14 @@
 ROADMAP ITEMS: P8 67, P8 68, J108, J111, J112, J113, J114. Say, per item, which of the six points hold.
 
 ## Do, in this order
-a. Migration row-security lint (`[62]`: `billing_term_calendars: unclassified-no-tenant-id`). CTO ruling: enable row security, `tenant_id`
-   and its tenant policy in a NEW migration that sorts after dev's newest. Never an allowlist entry to get green. Fact to weigh and report:
-   migration `20261223215400` creates it as a country-keyed platform table, seeded empty, with row security already on and browser roles
-   denied. If a tenant column changes what the calendar means (one published calendar per country), still keep the allowlist untouched and put
-   a QUESTION line in the report that says so.
+a. REPLACED 12-29 (CTO; the tenant-column ruling is withdrawn: this is a country-keyed platform table). `[62]` fails on
+   `billing_term_calendars`. Add NO `tenant_id` and no migration for it. First do b, c and d. Then read the section
+   `billing_term_calendars_entry` of the verifier's report on `origin/feature/cloud-verify-b1229-billing-36d199`
+   (`docs/evidence/cloud-verify-b1229-billing-36d199-report.json`); if it is not there, check every 3 minutes for up to 20. ONLY if it says
+   `SAFE`: add the table to `scripts/migration-rls-control-plane-allowlist.json` under its rule 1 and move that file's pin to the measured
+   value, the entry carrying its reason, "Ledger BM-189", the review file `merge-receipts/verifier-billing-term-calendars.json` and the words
+   "supervisor ruling 2026-12-23, owner confirms before main". This one entry and pin are allowed despite the rules file. If it says NOT SAFE
+   or never arrives: add no entry, report it and leave the table.
 b. The new guard tests had no red run: a mutation proof for each (remove the check, see the test fail, restore), recorded in the report.
 c. Build J108 and J111 to J114 (plan instances, feature, parameter, add-on and pricing-rule lifecycles), spec rows first. The audit
    (`docs/evidence/unbuilt-product-audit-20261221/jobs.json`) notes an owner decision: take the safest default, mark it PROVISIONAL, list the

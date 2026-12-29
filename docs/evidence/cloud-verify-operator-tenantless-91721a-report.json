@@ -1,0 +1,158 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F1 to F4 are closed and every admitting read I found through a resolver asks the one function, but the tenant-departure writers read the platform row outside it and can turn an inert row live again (V1, MEDIUM).",
+  "head": "91721ad4dd17d0151d77e9dae6352c20030531c7",
+  "base_branch": "fix/platform-operator-tenantless-20261223",
+  "origin_dev_seen": "f42165f7ee23a9ae994597ce6a39d50c30162752 (merge base 76dd5762a5; judged at the pinned head, dev not merged)",
+  "method": "Read of the diff and of the routes and tests; the six named spec files run one at a time; no probe, mutant or PostgreSQL run. Paths are under backend/src/ unless stated.",
+  "criteria": [
+    {
+      "criterion": "1. F1 to F4 refused, with pinned status codes",
+      "result": "HOLDS for F1 to F4; one related case is not pinned (V3)",
+      "where": "auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts: F4 (line 497) 403 equal to the ordinary administrator's pinned 403, 404 across tenants, no link; F2 (571) issue 403 with code, revoke 404, nothing written; F1 (628) issue 403 with code, revoke 404 with code; F3 (703) 200 whose rows stay in the administered school, sibling candidates empty. Code: auth/role-grants/role-grant-rules.helper.ts:83-86; platform-grant-issue.helper.ts:125; platform-grant-revoke.helper.ts:94 and 128; role-grant-list-helper.ts:43; role-grant-candidates-helper.ts:39; identity/identity-recovery-assist-target.helper.ts:72-87.",
+      "note": "Real controllers, SupabaseStrategy, SupabaseGuard, RolesGuard and RecentReauthGuard. Stood in: the portal intake marker and the purpose-elevation verifier; neither admits the school account in a refusal row."
+    },
+    {
+      "criterion": "2. No other read of a platform grant row admits or widens",
+      "result": "FAILS",
+      "where": "gdpr/gdpr-canonical-membership.helper.ts:112-128 (V1). It is in neither the 'Applies to' list nor the 'keep seeing the row' list of INV-AUTHZ-355, and the source-count check does not see it.",
+      "sample_note": "The 224 census rows the brief mentions are not in the repository at this head and I could not identify them. The sample below is my own, weighted to sites that only the source-count check covers. It is not a sample of those 224.",
+      "sample": [
+        {"site": "finance/credit-note-apply.helper.ts:142", "admits": "yes, operator-only act; through the function; a school account is not admitted"},
+        {"site": "platform/platform-hod-audit.service.ts:69", "admits": "widens; through the function"},
+        {"site": "domain-persistence/tenant-provisioning-operator.guard.ts:51", "admits": "yes; through assertProvisioningOperator and the function"},
+        {"site": "domain-persistence/tenant-provisioning-step-up.guard.ts:84", "admits": "yes; same"},
+        {"site": "domain-persistence/tenant-provisioning-elevation.helper.ts:91", "admits": "yes; same"},
+        {"site": "domain-persistence/tenant-provisioning.service.ts:77", "admits": "yes; same"},
+        {"site": "identity/platform-administrator-invitation.helper.ts:57", "admits": "yes; through the function"},
+        {"site": "auth/role-grants/role-grant-issue.helper.ts:266", "admits": "yes; through grantorAuthorized and the function"},
+        {"site": "auth/role-grants/role-grant-revoke.helper.ts:107", "admits": "yes; same"},
+        {"site": "auth/role-grants/role-grant-module-adapters.ts:181 and 196", "admits": "yes; through holdsOnPlatform and the function"},
+        {"site": "auth/principal-exit-role-grants.helper.ts:126", "admits": "yes; through grantorAuthorized"},
+        {"site": "staff/staff-exit-grants.helper.ts:214", "admits": "yes; through assertMayEndAdministrator"},
+        {"site": "ux-journeys/verified-release-catalogue.adapter.ts:186 and 248", "admits": "publishes operator operations; through the function"},
+        {"site": "ux-journeys/staging-release-catalogue.adapter.ts:125", "admits": "publishes operator operations; through the function"},
+        {"site": "release-authority/release-authority-operator-session.source.ts:100-108", "admits": "yes; through the function"},
+        {"site": "release-authority/control-plane-prerequisite-admission.helper.ts:251-263", "admits": "yes; through the function"},
+        {"site": "auth/web-credentials/release-control-elevation.helper.ts:81-82", "admits": "yes; through the function"},
+        {"site": "auth/role-grants/release-owner-grant.helper.ts:246, 262, 390", "admits": "yes; through the function"},
+        {"site": "identity/identity-recovery-assist-target.helper.ts:72", "admits": "no; refuses only"},
+        {"site": "auth/role-grants/platform-account-refusal.helper.ts:29", "admits": "no; refuses only"},
+        {"site": "auth/role-grants/platform-operator-bootstrap.helper.ts:71 and 84", "admits": "no; refuses only"},
+        {"site": "auth/role-grants/platform-grant-issue.helper.ts:70 and 149", "admits": "no; replay lookup and duplicate refusal"},
+        {"site": "gdpr/gdpr-canonical-membership.helper.ts:112", "admits": "widens: see V1"}
+      ],
+      "also_checked": "In supabase/migrations no RLS policy admits on a platform grant row (the grant tables' revocation policies are deny-direct; the matches are constraints and the revocation trigger). supabase/functions has no match for the platform roles. The other Prisma access_grants reads outside the resolver that I filtered carry a tenant predicate or only look up a row."
+    },
+    {
+      "criterion": "3. Last-operator floor",
+      "result": "HOLDS on the revoke path, with one race residual (V5)",
+      "where": "auth/role-grants/platform-grant-revoke.helper.ts:139-146 under the platform advisory lock; role-grant.resolver.ts:338-353 counts only holders with a tenant-less profile; an incomplete read can only lower the count, so it refuses. Route test: 'does not count a school-bound holder as the other live operator' (409)."
+    },
+    {
+      "criterion": "4. Lock order and re-read",
+      "result": "HOLDS by reading; not proven on PostgreSQL",
+      "where": "auth/role-grants/platform-account-refusal.helper.ts:41-52: lock, then a new time, then a fresh grant read. platform-grant-issue.helper.ts: advisory lock, then target profile FOR UPDATE, then tenant check. organization/organization-init.service.ts:97-99 and identity/identity-invitation-accept.helper.ts:245-248 lock before any write. No isolation level is set, so this relies on the database default READ COMMITTED; a stricter level would hide a grant committed during the wait. Issue and join both take profile before auth.users (the access_grants and profiles triggers in supabase/migrations/20261208020000_profile_tenant_lifecycle_guard.sql), so no cycle between those two. See V6 and V7."
+    },
+    {
+      "criterion": "5. The two test inversions",
+      "result": "HOLDS",
+      "where": "auth/role-grants/role-grants-candidates.spec.ts: was 'lists Alice and Bob on a platform grant', now an empty page and no platform grant read. Right: that route needs a school session. identity/identity-invitation-revoke.attack.W2-05a.spec.ts: was 'platform grant holder revokes', now 403, invitation still pending, no update and no audit. Right: the holder in the fixture has a tenant. The old denialAudit assertion was dropped rather than inverted, and no code is pinned."
+    },
+    {
+      "criterion": "6. Open items the builder names",
+      "result": "None of the three is a way back to F1 to F4",
+      "where": "Bootstrap counts inert rows: LOW; any earlier operator grant already closes the ceremony (platform-operator-bootstrap.helper.ts:84-100), so only the refusal reason differs. Release-owner revocation trigger ignores tenant (supabase/migrations/20261209110300): LOW; no product route calls issue or revoke of release ownership and the application narrows both (release-owner-grant.helper.ts:246-397). Staff import: informational; unique inserts only, so it cannot bind an existing profile (misc/misc-staff-import-identity.helper.ts:16-30), and a grant is issued only to an existing profile. Onboarding invitation profile: LOW and dormant; the only HTTP route always refuses (onboarding/onboarding-invitations.controller.ts:85-100) and I found no other caller of the service. If it is re-enabled, onboarding-invitation-profile.helper.ts:68 binds with no INV-AUTHZ-356 refusal."
+    }
+  ],
+  "findings": [
+    {
+      "id": "V1",
+      "severity": "MEDIUM",
+      "where": "users/users-deprovision.helper.ts:236-282; gdpr/gdpr-canonical-membership.helper.ts:112-128; gdpr/gdpr-identity-erasure.helper.ts:57-58 and 85-105; users/users-deprovision.controller.ts:51",
+      "title": "A tenant's departure writers count the platform row as a surviving membership, so an inert grant can become live again",
+      "detail": "Both writers treat any live grant, the platform row included, as a reason not to disable the identity, and can then write a null tenant onto a still-active profile. The database permits that transition for these two reasons. The row is then read on a tenant-less account and confers full operator authority, on a tenant's own act rather than a platform operator's. Without the row the same act would archive or disable the account. Applies to accounts the INV-AUTHZ-355 ledger query counts as inert; the two join refusals stop new ones on those routes. I saw no separate refusal for the caller's own account in the delete writer.",
+      "basis": "Read from the code and migrations; not run. The writers are unchanged by this branch; the branch makes the row's inertness depend on the column they clear.",
+      "fix": "Decide in the spec whether departure may restore platform authority. The safer default: do not count a PLATFORM row as a surviving tenant membership (or keep the account disabled, or revoke the inert row in the same transaction, which changes stored rows and needs an owner decision), and add a route test for both writers."
+    },
+    {
+      "id": "V2",
+      "severity": "LOW",
+      "where": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md, INV-AUTHZ-174 'Normative' and 'Falsified by' (near line 20244)",
+      "title": "INV-AUTHZ-174 now contradicts INV-AUTHZ-355",
+      "detail": "174 still says the live reads are not narrowed and that the last-operator rule MUST keep seeing a tenant-bound holder's grant. 355 and the code (role-grant.resolver.ts:338-353) do the opposite for that rule."
+    },
+    {
+      "id": "V3",
+      "severity": "LOW",
+      "where": "auth/role-grants/platform-operator-school-holder.INV-AUTHZ-355.spec.ts:690",
+      "title": "The invitation-acceptance refusal is asserted as status 400 or higher",
+      "detail": "A server error would pass it. Pin the status and code."
+    },
+    {
+      "id": "V4",
+      "severity": "LOW",
+      "where": "auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts, the ONE and OWN patterns",
+      "title": "The source-count check misses some kinds of platform read",
+      "detail": "It does not match a read by a role constant, a release-owner literal, raw SQL with no role filter (V1) or a role list. A count also stays equal when a call moves to another decision."
+    },
+    {
+      "id": "V5",
+      "severity": "LOW",
+      "where": "auth/role-grants/platform-grant-revoke.helper.ts:139-146",
+      "title": "The floor does not lock the other operator's profile",
+      "detail": "A tenant binding does not take the advisory lock. The two product joins refuse a grant holder, so this needs another binder."
+    },
+    {
+      "id": "V6",
+      "severity": "LOW",
+      "where": "organization/organization-init.service.ts:97-99; identity/identity-invitation-accept.helper.ts:245-248",
+      "title": "Availability: default transaction timeout, and one new lock cycle",
+      "detail": "The sign-up function now shares an interactive transaction with the lock wait and the configuration, with no timeout set (Prisma default 5 s). Acceptance by an existing member now holds the profile lock before auth.users, the reverse of the erasure order (gdpr-identity-erasure.helper.ts:39-41). Both fail closed."
+    },
+    {
+      "id": "V7",
+      "severity": "LOW",
+      "where": "auth/role-grants/platform-account-refusal.helper.ts:51; role-grant.resolver.ts:52-59",
+      "title": "The re-read compares application clocks",
+      "detail": "A grant just committed by an instance whose clock is ahead has effective_from after the joiner's time and is not seen. The result is an inert row, which V1 can revive."
+    }
+  ],
+  "owed_proofs": [
+    "Two connections on real PostgreSQL, issue first: the issuer holds the target profile FOR UPDATE and is uncommitted; initialize, and separately invitation acceptance, block on that lock; after the issuer commits each answers 403 platform account, the invitation is still pending, and no tenant, role, grant or profile change exists.",
+    "Join first: the join holds the profile lock; the issuer blocks on it; after the join commits the issuer reads the new tenant and answers ACCESS.GRANT.NOT_FOUND with no grant, mirror or audit row.",
+    "No profile row: the join holds auth.users FOR UPDATE and a concurrent profile insert waits for it.",
+    "The backend's database role can run FOR UPDATE on auth.users and on public.profiles, the default isolation is READ COMMITTED, and sign-up with the RPC finishes inside the transaction timeout."
+  ],
+  "follow_ups": [
+    "Owner question: school_administrator can be granted or revoked only by platform_operator (first-school-role.catalogue.ts:304-309), and the role-grant routes need a session tenant (role-grants.service.ts:90-95). With the F1 fix no holder can satisfy both, so no product route on those paths revokes or ends a school_administrator grant. Invitation by a tenant-less operator still issues one; GDPR erasure still ends one.",
+    "The join refusal reads live grants only, which leaves out a row held by a disabled or missing profile (role-grant.resolver.ts keepLive). Such an account can be bound and then holds an inert row.",
+    "Test gap: no tenant-bound refusal over the routed PlatformOperatorGrantGuard tenant routes; the site table calls the guard directly."
+  ],
+  "six_points": {
+    "1_real_route": "Holds for F1 to F4 and the administrator invitation. PlatformOperatorGrantGuard tenant routes not exercised over HTTP in these files.",
+    "2_stored_holder_admitted": "Holds: a tenant-less operator with a grant row and no role row is admitted through real guards; elevation stood in.",
+    "3_capability_ids": "Not applicable: no screen change.",
+    "4_record_written_by_product_chain": "Not shown: the grant row is seeded.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_for_the_act": "Not shown."
+  },
+  "tests": {
+    "platform-operator-tenantless.INV-AUTHZ-355.spec.ts": "Tests: 9 passed, 9 total",
+    "platform-operator-school-holder.INV-AUTHZ-355.spec.ts": "Tests: 17 passed, 17 total",
+    "platform-authority-sites.INV-AUTHZ-355.spec.ts": "Tests: 47 passed, 47 total",
+    "platform-account-join.INV-AUTHZ-356.spec.ts": "Tests: 10 passed, 10 total",
+    "role-grants-candidates.spec.ts": "Tests: 20 passed, 20 total",
+    "identity-invitation-revoke.attack.W2-05a.spec.ts": "Tests: 12 passed, 12 total",
+    "tsc": "exit 0",
+    "unbounded_queries": "PASS: 8412 backend files, 1742 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No two-connection or PostgreSQL run (see owed_proofs).",
+    "V1 was not reproduced (verifier order: no test campaign).",
+    "The builder's 224 census rows were not located, so they were not sampled.",
+    "The builder's red runs and mutants were not repeated. The '30 of 30 targeted' count was not matched to a file set.",
+    "Sections [36], [43] and [44] of scripts/ci-local-gates.sh and the G3.3 consumers of the changed spec helper were not run."
+  ]
+}

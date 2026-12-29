@@ -13,9 +13,8 @@ export type FinanceGovernanceDb = Pick<Prisma.TransactionClient, '$queryRaw'>;
 const logger = new Logger('finance.governance.denied');
 
 /** A current, institution-issued school grant of one of `operations`, read
- * from the existing access_grants store, never from role labels. The generic
- * issuer cannot issue these uncatalogued operations yet (A2/A6).
- * Family-specific issuer wiring is a handoff, not a new bootstrap authority.
+ * from the existing access_grants store, never from role labels. The school
+ * administrator issues them as named capabilities (feature 30 FR-087).
  */
 function currentGrantSql(grant: {
   tenantId: string;

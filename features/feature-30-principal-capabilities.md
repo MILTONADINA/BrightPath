@@ -170,6 +170,15 @@ PROVISIONAL: decided for dev by the CTO session, supervisor ruling 2026-12-23; t
 - **FR-072b (display only)**: The reader MUST also answer which catalogued capabilities a screen may show a person at one school: the capability list of FR-072a with those needing a second factor included. It is never an admission decision; admission stays the reader of FR-072, which demands the step-up. Only the capability projection adapters may use it.
 - **AS-SC7**: A capability that needs a second factor is shown and still refused by the reader without the factor; no production file but the two projection adapters imports the display form.
 
+### Tertiary and TVET sources bound to the reader (FR-072c, PROVISIONAL)
+
+PROVISIONAL (roadmap item 43, 2026-12-29; safest default on each open point; the owner confirms before main).
+
+- **FR-072c (stored source)**: The tertiary offering, academic-structure and TVET placement grant sources MUST answer from the reader of FR-072 for the resource's school and the real actor. A second factor counts only when derived from the session of the request; a source that is not given the request passes none, so it admits only capabilities the catalogue lists without one. The TVET source MUST NOT grant `placement.assessment.record` for an assessor-role scope, which the reader cannot express. The examination source stays deny-all: its port names no school and its acts are tenant-wide.
+- **Route door**: on a route that declares a school-grant capability, a signed-in person whom the role door refuses MAY pass when the reader holds that capability for them at one or more schools; the request's school scope is exactly those schools, a named school outside them answers not found, and every other check of the role door (session, tenant, impersonation) still applies. A route that declares none is unchanged.
+- **AS-SC8**: Over the real route a person with `access_grants` rows only (no `user_roles` row) is admitted by a live named grant at the school.
+- **AS-SC9**: The same request is refused for a sibling school, after revocation, with no named grant, and, for a second-factor capability, without an elevated session.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

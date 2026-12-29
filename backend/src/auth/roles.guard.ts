@@ -47,6 +47,10 @@ import {
 } from './request-authorization-snapshot.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { admitOnRoleRefusal } from './role-grants/route-admission.helper';
+import {
+  admitBySchoolGrant,
+  SCHOOL_GRANT_DOOR_KEY,
+} from './role-grants/school-grant-door.helper';
 
 /**
  * BP-ERROR-CONTRACT-001 (feature 25 FR-002/FR-004): a role refusal carries
@@ -124,6 +128,48 @@ export class RolesGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    try {
+      return await this.admitByRole(context);
+    } catch (error) {
+      // FR-072c: only a route that declares a capability has a second door.
+      const capability = this.reflector.getAllAndOverride<string>(
+        SCHOOL_GRANT_DOOR_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (!capability || !(error instanceof ForbiddenException)) throw error;
+      if (await this.admitByGrant(context, capability)) return true;
+      throw error;
+    }
+  }
+
+  private async admitByGrant(
+    context: ExecutionContext,
+    capability: string,
+  ): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<RoleScopedRequest>();
+    const userId = request.user?.sub ?? request.user?.userId;
+    if (!userId) return false;
+    // The same live snapshot and liveness rule as the role door.
+    const snapshot = await this.snapshotFor(request, userId);
+    if (!snapshot.principalTenantId) return false;
+    return admitBySchoolGrant(
+      this.prisma,
+      request,
+      {
+        tenantId: snapshot.principalTenantId,
+        capability,
+        secondFactorVerified: snapshot.mfa.sessionProven === true,
+        relationshipAuthorizedParams:
+          this.reflector.getAllAndOverride<string[]>(
+            RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY,
+            [context.getHandler(), context.getClass()],
+          ) ?? [],
+      },
+      this.logger,
+    );
+  }
+
+  private async admitByRole(context: ExecutionContext): Promise<boolean> {
     // Check if roles should be skipped for this endpoint (but auth is still required)
     const skipRoles = this.reflector.getAllAndOverride<boolean>(
       SKIP_ROLES_KEY,

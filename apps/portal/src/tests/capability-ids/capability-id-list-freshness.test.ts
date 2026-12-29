@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { capabilityIdsFrom } from '../../../../../scripts/generate-portal-capability-ids.mjs';
+import { capabilityIdsFrom, roleIdsFrom, stagingIdsFrom } from '../../../../../scripts/generate-portal-capability-ids.mjs';
 import { EMITTABLE_CAPABILITY_IDS, emittable } from '../support/capability-stand-in';
 
 const repository = path.resolve(__dirname, '../../../../..');
@@ -21,9 +21,13 @@ describe('the generated capability id list', () => {
     const routes = read('backend/src/ux-journeys/platform-operator-operations.helper.ts');
     const listed = JSON.parse(read('apps/portal/src/tests/support/capability-ids.generated.json')) as {
       capability_ids: string[];
+      roles: Record<string, string[]>;
+      staging: Record<string, string[]>;
     };
     const owner = read('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts');
     expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, owner));
+    expect(listed.roles).toEqual(roleIdsFrom(catalogue));
+    expect(listed.staging).toEqual(stagingIdsFrom(read));
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: the committed file is what the generator writes', () => {

@@ -50,7 +50,7 @@ export interface UxOperationGrantPort {
      */
     actingSchoolId?: string | null,
     /**
-     * True only for a session acting as itself (FR-009b): the tenant owner's
+     * True only for a session acting as itself (FR-009d): the tenant owner's
      * operations are answered for nobody else.
      */
     ownSession?: boolean,
@@ -67,6 +67,8 @@ export interface UxOperationGrantPort {
     actorUserId: string,
     surface: DeliverySurface,
     published: ReadonlySet<string>,
+    /** The request snapshot's role rows, for a route that also declares a role. */
+    roleRows?: readonly { role: string; organization_id: string | null }[],
   ): Promise<ReadonlySet<string>>;
 }
 

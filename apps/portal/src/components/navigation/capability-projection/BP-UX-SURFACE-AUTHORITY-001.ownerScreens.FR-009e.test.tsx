@@ -1,5 +1,5 @@
 /**
- * Feature 41 FR-009c / AS-UX9c-1: the recorded tenant owner, who holds no role
+ * Feature 41 FR-009e / AS-UX9e-1: the recorded tenant owner, who holds no role
  * label, follows the sidebar entry, confirms the step-up and renames or
  * archives a school. The real sidebar, route guard, capability hook, projection
  * store and screen; only the signed-in user, the step-up ceremony and the
@@ -130,8 +130,8 @@ beforeEach(() => {
   });
 });
 
-describe('FR-009c the recorded owner reaches the school screens', () => {
-  it('AS-UX9c-1 renames a standalone school from the sidebar entry', async () => {
+describe('FR-009e the recorded owner reaches the school screens', () => {
+  it('AS-UX9e-1 renames a standalone school from the sidebar entry', async () => {
     backend(OWNER_IDS, [STANDALONE]);
     open('/start');
     await followEntryAndConfirm();
@@ -151,7 +151,7 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     );
   });
 
-  it('AS-UX9c-1 archives a school of a group from the sidebar entry', async () => {
+  it('AS-UX9e-1 archives a school of a group from the sidebar entry', async () => {
     backend(OWNER_IDS, [GROUP, MEMBER]);
     open('/start');
     await followEntryAndConfirm();
@@ -171,7 +171,7 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     );
   });
 
-  it('AS-UX9c-1 keeps the screen closed when the step-up is not granted', async () => {
+  it('AS-UX9e-1 keeps the screen closed when the step-up is not granted', async () => {
     backend(OWNER_IDS, [STANDALONE]);
     state.requestStepUp.mockImplementation(async () => false);
     open(TOPOLOGY);
@@ -184,7 +184,7 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     expect(state.get).not.toHaveBeenCalledWith('/organization/school-topology', expect.anything());
   });
 
-  it('AS-UX9c-1 asks to confirm again, not "no access", once the step-up has lapsed', async () => {
+  it('AS-UX9e-1 asks to confirm again, not "no access", once the step-up has lapsed', async () => {
     backend(OWNER_IDS, [STANDALONE]);
     state.requestStepUp.mockImplementationOnce(async () => true);
     open(TOPOLOGY);
@@ -202,7 +202,7 @@ describe('FR-009c the recorded owner reaches the school screens', () => {
     expect(await screen.findByRole('button', { name: 'Rename Alpha School' })).toBeInTheDocument();
   });
 
-  it('AS-UX9c-1 shows an administrator who is not the owner no entry and no screen', async () => {
+  it('AS-UX9e-1 shows an administrator who is not the owner no entry and no screen', async () => {
     backend(['BP-GRANT-REVOKE-001'], [STANDALONE]);
     open(TOPOLOGY);
     expect(await screen.findByText('elsewhere')).toBeInTheDocument();

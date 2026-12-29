@@ -101,6 +101,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
+      // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
+      ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],
       ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
       // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
       // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
@@ -145,11 +148,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
-      // Reviewed FR-009c (CTO ruling 2026-12-23): the tenant owner's screens.
+      // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
       // school routes; TenantClaimsPage calls the slug and domain claim routes. Each
       // asserts its owner capability with the TENANT_LIFECYCLE step-up. The ids are
-      // published only by a non-restricted runtime, to the live owner of record (FR-009b).
+      // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
     ]);

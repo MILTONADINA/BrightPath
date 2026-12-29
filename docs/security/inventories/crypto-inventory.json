@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 507,
+      "random": 506,
       "signature": 17,
       "webcrypto": 49
     },
@@ -1663,7 +1663,7 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/auth/principal-exit-fence.helper.ts",
+      "file": "backend/src/auth/principal-grant-transition.helper.ts",
       "surface": "backend",
       "uses": [
         {
@@ -1672,7 +1672,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            56
+            257
           ]
         }
       ],
@@ -6643,7 +6643,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            112
+            111
           ]
         }
       ],
@@ -6740,7 +6740,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            347
+            357
           ]
         }
       ],
@@ -9339,7 +9339,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            78
+            79
           ]
         }
       ],
@@ -9823,7 +9823,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            34
+            42
           ]
         },
         {
@@ -9832,7 +9832,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            21
+            22
           ]
         }
       ],
@@ -10009,7 +10009,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            106
+            107
           ]
         }
       ],
@@ -11940,10 +11940,9 @@
           "category": "random",
           "operation": "uuid-v4",
           "algorithm": "UUIDV4",
-          "count": 2,
+          "count": 1,
           "lines": [
-            55,
-            96
+            37
           ]
         }
       ],
@@ -12103,8 +12102,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            125,
-            129
+            129,
+            130
           ]
         }
       ],
@@ -12341,8 +12340,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            26,
-            27
+            45,
+            46
           ]
         }
       ],

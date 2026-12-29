@@ -202,6 +202,11 @@ const PINNED: Record<string, string> = {
   'operations.signal_inventory.draft':
     'POST /api/v1/ops/signal-inventory-drafts',
   'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
+  // Feature 30 FR-086 school capability grants, listed and on no release list.
+  'access.school_capability.issue':
+    'POST /api/v1/access/schools/:organizationId/capabilities',
+  'access.school_capability.withdraw':
+    'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
   'learner.onboard.create':
     'POST /api/v1/schools/:organizationId/learner-onboarding',

@@ -2171,6 +2171,7 @@ import 'package:brightpath_api/src/model/grant_consent_dto.dart';
 import 'package:brightpath_api/src/model/grant_licence_seat_dto.dart';
 import 'package:brightpath_api/src/model/grant_principal_dto.dart';
 import 'package:brightpath_api/src/model/grant_resource_permission_dto.dart';
+import 'package:brightpath_api/src/model/grant_school_capability_dto.dart';
 import 'package:brightpath_api/src/model/guardian_custody_link_dto.dart';
 import 'package:brightpath_api/src/model/handover_resolution_response_dto.dart';
 import 'package:brightpath_api/src/model/health_admin_checks_controller_check_integrations200_response.dart';
@@ -3801,6 +3802,8 @@ import 'package:brightpath_api/src/model/save_tax_config_dto.dart';
 import 'package:brightpath_api/src/model/save_tenant_config_dto.dart';
 import 'package:brightpath_api/src/model/schedule_event_dto.dart';
 import 'package:brightpath_api/src/model/school_archive_controller_archive201_response.dart';
+import 'package:brightpath_api/src/model/school_capability_grant_dto.dart';
+import 'package:brightpath_api/src/model/school_capability_grants_controller_grant201_response.dart';
 import 'package:brightpath_api/src/model/school_create_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_move201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_topology200_response.dart';
@@ -5187,6 +5190,7 @@ import 'package:brightpath_api/src/model/withdraw_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_participation_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_publication_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_recruitment_application_dto.dart';
+import 'package:brightpath_api/src/model/withdraw_school_capability_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_accrual_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_approve_timesheet_dto.dart';
@@ -7412,6 +7416,7 @@ part 'serializers.g.dart';
   GrantLicenceSeatDto,
   GrantPrincipalDto,
   GrantResourcePermissionDto,
+  GrantSchoolCapabilityDto,
   GuardianCustodyLinkDto,
   HandoverResolutionResponseDto,
   HealthAdminChecksControllerCheckIntegrations200Response,
@@ -9042,6 +9047,8 @@ part 'serializers.g.dart';
   SaveTenantConfigDto,
   ScheduleEventDto,
   SchoolArchiveControllerArchive201Response,
+  SchoolCapabilityGrantDto,
+  SchoolCapabilityGrantsControllerGrant201Response,
   SchoolCreateControllerCreate201Response,
   SchoolMoveControllerMove201Response,
   SchoolMoveControllerTopology200Response,
@@ -10428,6 +10435,7 @@ part 'serializers.g.dart';
   WithdrawParticipationDto,
   WithdrawPublicationDto,
   WithdrawRecruitmentApplicationDto,
+  WithdrawSchoolCapabilityDto,
   WithdrawSubjectCombinationDto,
   WorkLeaveAccrualDto,
   WorkLeaveApproveTimesheetDto,

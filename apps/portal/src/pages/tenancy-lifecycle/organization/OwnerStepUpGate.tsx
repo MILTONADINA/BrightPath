@@ -1,5 +1,5 @@
 /**
- * Feature 41 FR-009c: the backend answers the tenant owner without a fresh
+ * Feature 41 FR-009e: the backend answers the tenant owner without a fresh
  * TENANT_LIFECYCLE step-up as not granted, so the screen takes the step-up
  * before its first call. Outside BFF session mode there is no purpose step-up
  * and the screen renders as before; the server still decides.

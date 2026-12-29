@@ -70,7 +70,7 @@
   "repair_round_1": {
     "verdict": "PARTIAL",
     "verdict_repaired": "feature/cloud-verify-auto-wave-f-route-tests-20261222: docs/evidence/cloud-verify-auto-wave-f-route-tests-report.json (CTO ruling BM-220)",
-    "dev_merged": "58f36fce26, then bbd700918d",
+    "dev_merged": "58f36fce26, bbd700918d, then 9139bb620b; spec tests, type check and checks re-run on the last",
     "findings": {
       "high_J149_seeded_role": "Confirmed by running (RP-4: 403 'No roles assigned to this user' for a grant-only person holding a stored staff grant). J149 retitled as not an admitting case (BM-220). No product code changed.",
       "medium_J149_seeded_records": "In the new chain spec the engagement model and the capability grant are written through the J148 and J147 routes, and the approver nominations and the grantee's staff grant through their routes. Role labels are still seeded. The older J149 spec keeps its seeded records and says so.",
@@ -127,7 +127,7 @@
       "J149": "1 holds (real route and controller guards; app-wide guards not mounted). 2 does not hold for a grant-only caller. 3 not applicable (no screen). 4 does not hold: the callers' role labels are seeded. 5 not applicable (no screen). 6 holds only with a seeded label: the model and grant come from routes."
     },
     "missing_bindings": [
-      "backend/src/auth/roles.guard.ts: a caller with no role label is refused before any stored grant is read. The tertiary controllers declare no staff admission (the hook is on feature/staff-admission-20261223, not on dev).",
+      "backend/src/attendance/tertiary-*.controller.ts: a caller with no role label is refused by RolesGuard. dev 9139bb620b adds a second door (auth/role-grants/school-grant-door.helper.ts, AdmitsSchoolGrant) that these controllers do not declare; declaring it, and naming the capability, is left to the rebind (BM-220).",
       "backend/src/attendance/tertiary-grant-lifecycle.service.ts, the grantee membership query: reads user_roles only."
     ],
     "changed_assertions": [
@@ -157,7 +157,7 @@
       "gate_36": "PASS",
       "gate_43": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied; PASS",
       "gate_44": "RED, not from this repair: cross-surface source-only proof debt, backend/src/common/errors/error-contract-wave-f.spec.ts: 1 > 0 (file already at e6a74c638a, not on dev)",
-      "unbounded_queries": "PASS: 8590 backend files, 1770 findMany calls, zero unbounded",
+      "unbounded_queries": "PASS: 8593 backend files, 1770 findMany calls, zero unbounded",
       "god_files": "PASS: 8359 source files scanned with four per-tree floors"
     },
     "not_done": [

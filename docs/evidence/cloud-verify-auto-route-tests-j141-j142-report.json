@@ -9,9 +9,9 @@
       "line": 6,
       "clause": "Six-point bar 2 and 4; J141 (conduct purpose grants)",
       "severity": "high",
-      "command": "grep -rnE 'ApproverGrantsService|school_named_approver|named_approver' --include=*.ts backend/src (non-spec)",
+      "command": "cd backend/src && grep -rnE 'NamedApproverService|NAMED_APPROVER\\b|ApproverGrantsService|ApproverGrantsModule|school_named_approver|schoolNamedApprover|named_approver' --include=*.ts . | grep -v '\\.spec'",
       "last_line": "./wiring/wave-m.wiring.module.ts:13:  imports: [DisciplinaryModule, ApproverGrantsModule],",
-      "what": "J141 is not connected. ApproverGrantsModule declares no controller, ApproverGrantsService.issue has no caller, and POST /access/grants refuses uncatalogued operations (auth/principal-capabilities.service.ts:108). purpose.issue, renew and withdraw therefore refuse everyone on this base. The naming route POST /access/schools/:organizationId/approvers is now on origin/dev (f42165f7ee) as well as on the reader branch; origin/dev does not hold the wave m conduct authority controllers. Repair: join the two, then replace seedNomination with the product call."
+      "what": "J141 is not connected. ApproverGrantsModule declares no controller, ApproverGrantsService.issue has no caller, and POST /access/grants refuses uncatalogued operations (auth/principal-capabilities.service.ts:108). purpose.issue, renew and withdraw therefore refuse everyone on this base. The naming route POST /access/schools/:organizationId/approvers is now on origin/dev (f42165f7ee) as well as on the reader branch; origin/dev does not hold the wave m conduct authority controllers (git grep for both controller class names, their route paths and conduct_authority_events over backend/src: no match). Repair: join the two, then replace seedNomination with the product call."
     },
     {
       "file": "backend/src/approver-grants/approver-grants.module.ts",
@@ -47,7 +47,7 @@
       "severity": "medium",
       "command": "read of conduct-appeal.controller.ts:57-70 and auth/roles.guard.ts",
       "last_line": "throw roleRefusal('No roles assigned to this user');",
-      "what": "Every ceremony needs a current conduct policy version (conduct-authority-ceremony.helper.ts:114 area). Its only route named by the builder is behind RolesGuard, which decides from user_roles rows alone, so a grant-only person cannot write it. Invitation acceptance writes a label row (onboarding-invitation-acceptance.service.ts:164); whether someone on the operator chain gets a role that route admits was not traced."
+      "what": "Every ceremony needs a current conduct policy version (conduct-authority-ceremony.helper.ts:114). Its only route named by the builder is behind RolesGuard, which decides from user_roles rows alone, so a grant-only person cannot write it. Invitation acceptance writes a label row (onboarding-invitation-acceptance.service.ts:164); whether someone on the operator chain gets a role that route admits was not traced."
     },
     {
       "file": "backend/src/common/graph-conduct-due-process-acceptance.spec.ts",

@@ -63,6 +63,18 @@ export function assertNoConflict(
   }
 }
 
+/** FR-030: true only when the base names the stored version. A string that does
+ *  not parse, or names any other instant (a later one included), is no base. */
+export function isStoredVersion(
+  updatedAt: Date,
+  baseUpdatedAt: string | undefined,
+): boolean {
+  return (
+    baseUpdatedAt !== undefined &&
+    new Date(baseUpdatedAt).getTime() === updatedAt.getTime()
+  );
+}
+
 /** Return the standard sync conflict after an atomic compare-and-swap loses.
  * The post-failure read is only for response content; the database predicate,
  * not this helper, is what prevents the stale write. */

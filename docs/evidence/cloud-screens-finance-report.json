@@ -8,7 +8,7 @@
       "status": "CONNECTED where the release authority publishes BP-STATEMENT-VIEW-001 (see owner_must_add for a release build)",
       "route": "GET /finance/payments/:id admitted by BP-STATEMENT-VIEW-001 from the role-grant store",
       "screen": "/finance/payments/:paymentId (apps/portal/src/pages/finance/StaffPaymentStatusPage.tsx)",
-      "limit": "Way in: the statement dialog on /finance/reports (see repair_b1229)."
+      "limit": "No grant-bound list screen links to a payment, so a grant-only person opens it by its address."
     },
     "J080": {
       "status": "CONNECTED where the release authority publishes BP-STATEMENT-VIEW-001 (see owner_must_add for a release build)",
@@ -75,6 +75,14 @@
       "red": "Error: route /finance/invoices/:invoiceId/report is not in the finance route table",
       "green": "Tests  5 passed (5)",
       "code": "apps/portal/src/pages/finance/InvoiceReportPage.tsx, RecordReadFailure.tsx, record-money-helper.ts, lib/api/financial/invoice-documents.ts"
+    },
+    {
+      "criterion": "AC-SCREENS-J076-5",
+      "clause": "features/feature-19-finance-collection.md, Staff finance records admitted by the stored grant, Way in",
+      "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-J076-5.statement-way-in.test.tsx",
+      "red": "holder case: unable to find the link /invoice INV-7/ (Tests  1 failed | 1 passed (2)). No-capability and release-build cases: red none, negative cases.",
+      "green": "Tests  3 passed (3)",
+      "code": "apps/portal/src/components/finance/StatementRecordLinks.tsx, StatementDialog.tsx"
     }
   ],
   "how_the_database_tests_run": "They need SCREENS_POSTGRES_URL (also set as DATABASE_URL) naming a loopback database bp_job_screens_*, built from supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql and then every supabase/migrations/*.sql in byte order. Run here on a disposable local PostgreSQL 16 cluster. Without the variable only one admission case registers, and `pnpm --filter backend test` leaves *.integration.spec.ts out.",
@@ -157,6 +165,7 @@
     "J100 (see missing_bindings).",
     "The unused portal provider classes still call the unpublished /payments/status/{id} and report failed on a read error (lib/payments/PaymentProvider/{mpesa,airtel-money,mtn-momo}-provider.ts); no screen imports them, and the pending wave-e portal branch changes them.",
     "lib/pdf/pdf-generator/invoice.ts:26 still reads the unpublished /reports/invoice-data/{id} and prints a placeholder paybill at line 84; no screen calls it, and wave e removes it.",
+    "No entry point from a list screen for a grant-only person.",
     "The /verify battery was not run: it needs Docker, which the cloud rules forbid."
   ],
   "commits": [
@@ -173,7 +182,7 @@
       {
         "file": "features/feature-19-finance-collection.md",
         "fix": "the POST /finance/invoices/:id/cancel row is back to ...FIN_ROLES, matching dev and the controller",
-        "red": "none: document-only; the code never changed and no generator or check reads this table",
+        "red": "none: document-only; the code never changed, and no generator or check for this table was found by grep in scripts/",
         "code_changed": false
       },
       {
@@ -181,8 +190,8 @@
         "fix": "way in: menu entry Finance Reports (/finance/reports, bound to BP-STATEMENT-VIEW-001 on dev), Generate Statements, a student, then one link per invoice report and per payment. New criterion AC-SCREENS-J076-5. No new read, route or holder.",
         "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-J076-5.statement-way-in.test.tsx",
         "red": "Unable to find the link /invoice INV-7/ (Tests  1 failed | 1 passed (2))",
-        "green": "Tests  2 passed (2)",
-        "limit": "The test starts on /finance/reports; the sidebar click to reach that page is not exercised. The links are hidden in a release build because neither target is in enabled-screens.ts."
+        "green": "Tests  3 passed (3)",
+        "limit": "The test starts on /finance/reports; the sidebar click to reach that page is not exercised. The links are hidden in a release build (tested) because neither target is in enabled-screens.ts."
       }
     ],
     "the_bar": {
@@ -194,7 +203,7 @@
       "The links are gated on the capability projection, since a role label also opens /finance/reports."
     ],
     "changed_assertions": [],
-    "merge": "origin/dev merged twice; two conflicts in navOperationBindings.ts and FR-010.prototypeModulesAbsent.test.ts, resolved by keeping both sides entries.",
+    "merge": "origin/dev 484bfc1aa3 merged once (a later fetch was already up to date); two conflicts in navOperationBindings.ts and FR-010.prototypeModulesAbsent.test.ts, resolved by keeping both sides entries.",
     "low_findings_not_repaired": [
       "finding 3 (usePdf.ts and payment status polls refused for label-only users): unchanged, already an owner_question",
       "finding 4 (operation-catalogue.json guard lists): generated file, stays in owner_must_add",
@@ -204,7 +213,7 @@
     "checks": {
       "spec_tests": {
         "AC-SCREENS-J076-4": "Tests  4 passed (4)",
-        "AC-SCREENS-J076-5": "Tests  2 passed (2)",
+        "AC-SCREENS-J076-5": "Tests  3 passed (3)",
         "AC-SCREENS-J080-3": "Tests  5 passed (5)",
         "FR-010.prototypeModulesAbsent": "Tests  7 passed (7)",
         "StatementDialog": "Tests  21 passed (21)",
@@ -221,8 +230,17 @@
       "The four low findings."
     ],
     "commits": [
+      "3aa261819c Feature 19: restore the invoice cancel row; add the way-in criterion AC-SCREENS-J076-5",
       "53c8ed2e85 J076/J080: link each statement payment and invoice to its screen for a statement grant holder",
-      "3aa261819c Feature 19: restore the invoice cancel row; add the way-in criterion AC-SCREENS-J076-5"
+      "310236199b Report for the finance screens repair",
+      "5477000ae8 AC-SCREENS-J076-5: cover the release build, which offers no record link"
+    ],
+    "head": {
+      "code": "5477000ae8",
+      "merged_dev": "484bfc1aa3"
+    },
+    "QUESTION": [
+      "QUESTION: the way in appears in a release build only once /finance/payments/:paymentId and /finance/invoices/:invoiceId/report are in apps/portal/src/release/enabled-screens.ts. That file was not edited. Should they be added, with their release catalogue rows?"
     ]
   }
 }

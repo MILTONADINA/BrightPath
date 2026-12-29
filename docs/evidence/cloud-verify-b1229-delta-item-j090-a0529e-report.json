@@ -17,7 +17,7 @@
     {
       "criterion": "Test, pin and generated hunks",
       "result": "PROVEN",
-      "reading": "spec-helper exposes its students rows; G5.5 3254->3257 and typed 182->185, G3.3 tenant routes 132->135, three ids in SINGLE_ACTOR_ENTRIES and in FR-007 PINNED, admission census 189->192; each matches the three diet-limit routes. New G3.3 prover G3.3.diet-limit-rows.spec-helper.ts. Census harness gains a SentryService double and reads error.code; no assertion removed or relaxed for this."
+      "reading": "spec-helper exposes its students rows; G5.5 3254->3257 and typed 182->185, G3.3 tenant routes 132->135, three ids in SINGLE_ACTOR_ENTRIES and in FR-007 PINNED, admission census 189->192; each matches the three diet-limit routes. New G3.3 prover G3.3.diet-limit-rows.spec-helper.ts. Census harness gains a SentryService double and reads error.code; no assertion removed or relaxed for this. Generated files diffed against dev bbd700918d: shared operations.ts adds only the three diet operations; portal-release-calls count 189->192; Dart SDK adds diet-limit files and methods with one replaced line. reachable_files.json also gains platform-pricing files and wire-contract-inventory.json gains platform_school_offers.amount_minor: both are dev's code, stale on dev, not the piece. The three diet rows have the same admission-census shape as the dev row analytics.participation_definition.draft_list (BFF_SESSION admitted, BEARER refused)."
     },
     {
       "criterion": "No permission, tenant or money behaviour changed or lost",
@@ -38,7 +38,7 @@
   "findings": [],
   "observations_below_medium": [
     "backend/operation-catalogue.json: the join's regeneration also changed guard lists of 8 non-piece operations (1 academic, 7 institution-model) that dev bbd700918d had left stale. The diff of those source folders between dev and head is empty.",
-    "The join report states scripts/check-wire-contract-roundtrip.mjs fails on dev's platform_school_offers.amount_minor; outside this piece, not run here."
+    "node scripts/check-wire-contract-roundtrip.mjs run at this head fails: 'inventoryFloor 485 is below the measured 486' and 'new unmapped field not in baseline: platform_school_offers.amount_minor'. The one added Decimal field is that dev column; not the piece."
   ],
   "piece_specs": [
     {
@@ -113,6 +113,9 @@
     "The J090 build and the e4db478bc0 repairs were not re-reviewed.",
     "The joiner's mutation proof of the new G3.3 prover (3 failed, then 197 passed) was not reproduced.",
     "Generated files (openapi.json, operation catalogue, shared projection, Dart SDK, inventories) were not regenerated or freshness-checked; no Dart or Flutter build or test.",
-    "No gate sections, ratchets, wire-contract or migration-RLS checks, mutants, Docker or browser checks (owner order of 05:45, 12-23)."
+    "No gate sections, ratchets, migration-RLS checks, mutants, Docker or browser checks (owner order of 05:45, 12-23); the only extra script run is the wire-contract round-trip named above.",
+    "packages/dart-sdk is a changed package whose type check was not run here (the joiner reports its generator analyzed it, exit 0).",
+    "The joiner's temporary compile of the edited spec files, which backend tsc excludes, was not reproduced.",
+    "The join report pastes no last line for gate [72], check-migration-rls or check-restore-note-dependencies, which the rules' restart section asks of a piece adding a migration and routes; not run here."
   ]
 }

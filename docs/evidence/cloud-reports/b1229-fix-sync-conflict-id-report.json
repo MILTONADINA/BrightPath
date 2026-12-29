@@ -145,5 +145,98 @@
       "Attendance conflicts were not assessed for deleted or withdrawn rows.",
       "Flutter tests; no Docker or PostgreSQL run."
     ]
+  },
+  "repair_round_3": {
+    "verdict": "DONE",
+    "reason": "F1 (HIGH), F2 and F3 (MEDIUM) repaired, red then green. Admits nobody new.",
+    "verdict_repaired": "docs/evidence/cloud-verify-b1229-sync-conflict-id-2-79c9d8-report.json",
+    "dev_merged": "484bfc1aa3",
+    "red_run": "Before the code: Tests: 14 failed, 5 passed, 19 total",
+    "spec_map": [
+      {
+        "criterion": "F1: a register only to a caller its class read admits",
+        "clause": "features/feature-57-api-sync.md FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: 'an attendance register is read by its class' (replay, conflict read, resolution)",
+        "red": "Expected: 404 Received: 200; replay: Expected path: not \"server_id\"",
+        "green": "Tests: 19 passed, 19 total",
+        "code": "backend/src/sync/sync-conflict-read-rule.helper.ts attendanceAccess"
+      },
+      {
+        "criterion": "F2: nothing at all about a record the caller cannot read (409, batch item, conflict read, resolution)",
+        "clause": "features/feature-57-api-sync.md FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: unreadable grade cases and the batch cases",
+        "red": "Expected: 404 Received: 200 (read), 201 (resolution); Expected path: not \"server_id\" (409, batch)",
+        "green": "Tests: 19 passed, 19 total",
+        "code": "backend/src/sync/sync-conflict-content.interceptor.ts target and narrow; sync-conflict-content.helper.ts"
+      },
+      {
+        "criterion": "F3: the entitled officer gets the round's server version",
+        "clause": "features/feature-57-api-sync.md FR-032",
+        "test": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts: 'a security round is read by the round route rule'",
+        "red": "Matcher error: received value must be a non-null object",
+        "green": "Tests: 19 passed, 19 total",
+        "code": "backend/src/sync/sync-conflict-read-rule.helper.ts roundAccess; kind from the route or operation id, not the record shape"
+      }
+    ],
+    "spec_tests": [
+      "sync-conflict-content-read.FR-032.http: 19 passed",
+      "sync-record-grade-authz.FR-032.http: 12 passed",
+      "sync-record-conflict-id.FR-032: 23 passed",
+      "sync-no-base-version.FR-032: 37 passed",
+      "sync-fr021-conflict-resolution: 2 passed",
+      "sync-record.controller: 20 passed",
+      "sync-upsert.service: 74 passed",
+      "sync-security-round-race: 2 passed",
+      "sync-security-round-capability.FR-007: 24 passed",
+      "sync-grade-draft-grant.FR-004: 47 passed"
+    ],
+    "changed_assertions": [
+      {
+        "file": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts",
+        "test": "POST /sync/intents and PATCH /sync/record on an unreadable grade",
+        "old": "409 with conflict_id or server_id and no content",
+        "new": "409 with no server fact at all"
+      },
+      {
+        "file": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts",
+        "test": "GET /sync/conflicts/:id and resolution on an unreadable grade",
+        "old": "200 / 201 with server_version null",
+        "new": "404, nothing appended"
+      },
+      {
+        "file": "backend/src/sync/sync-conflict-content-read.FR-032.http.spec.ts",
+        "test": "deleted, withdrawn and withdrawn-learner conflict reads",
+        "old": "server_version null",
+        "new": "server_version null and authored_version empty"
+      }
+    ],
+    "test_doubles": [
+      "SupabaseGuard: session only",
+      "OfflineRecoveryAdmissionGuard and assertSyncReplayAdmitted: release admission",
+      "grade write authority, ownership and the attendance capture grant: write-side stand-ins, not the read rule",
+      "security grant source: bound in the test module only, never in SyncModule"
+    ],
+    "design_choices": [
+      "A conflict the caller cannot read answers the same 404 as a missing one, so a resolution cannot be appended to it.",
+      "A deleted or withdrawn grade inside the caller's read scope keeps its ids and loses all content (the earlier PROVISIONAL question, unchanged).",
+      "The author of a conflict is not excepted, as on the sibling branch.",
+      "With no security grant source bound, a round conflict answers nothing to anyone."
+    ],
+    "owner_questions": [
+      "QUESTION: a writer the read scope does not cover (for example a class-marking authority wider than the register read) now gets a bare 409 and cannot read or resolve that conflict. PROVISIONAL default: the ruling as written."
+    ],
+    "checks": {
+      "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+      "36": "PASS: 673 Flutter test files, 0 orphans",
+      "43": "PASS",
+      "44": "PASS (both scripts, with selftests)",
+      "unbounded_queries": "PASS: 8512 backend files, 1749 findMany calls, zero unbounded",
+      "god_files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "not_done": [
+      "GET /sync/conflicts/:table/:id (current-row read) was not changed: grades are refused there for everyone; a register is gated by the class-marking authority, not by the register read scope. Not proved equal to it.",
+      "Other HTTP specs that boot the sync controllers were not run (spec tests only). No Docker or PostgreSQL run.",
+      "No grant-only admitting case (the open owner question; admit nobody new)."
+    ]
   }
 }

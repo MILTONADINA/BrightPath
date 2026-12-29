@@ -1,0 +1,38 @@
+{
+  "verdict": "ACCEPT",
+  "head": "6b86994737 (verified tree; code eb5016d437). Diff origin/dev...HEAD with origin/dev 76dd5762a5, merge base 663dc5a435",
+  "criteria": [
+    "HOLDS AS-CC1: a grant-only holder gets 201 over the real controller, RolesGuard, validation pipe and service, and the learner batch offers the section (backend/src/classes/class-create-school-grant.FR-095.spec.ts:208). Only SupabaseGuard is overridden (:171) and user_roles is empty (:194). 15 of 15 passed.",
+    "HOLDS red claim: at cf87943b4d (spec and test, no product code) the same spec gives 2 failed, 13 passed, Expected 201 Received 403.",
+    "HOLDS AS-CC2: refusals are 403 and write nothing (class-create-school-grant.FR-095.spec.ts:264). Ended and scheduled rows are filtered by the test fake itself, so the product predicate was read instead: backend/src/auth/role-grants/school-capability-grants.helper.ts, liveSchoolGrantRows where clause (status, effective_from, effective_to, revocation facts, active leaf school).",
+    "HOLDS AS-CC3: classes.controller.spec.ts 28 of 28, roles.guard.spec.ts 28 of 28.",
+    "HOLDS tenant boundary: tenant comes from the live snapshot, a supplied tenant mismatch is refused before the hook (backend/src/auth/roles.guard.ts:214), grants are read with the tenant predicate, and year, grade level, teacher and school are checked in tenant (backend/src/classes/class-fk-guard.ts).",
+    "HOLDS school boundary: body school must equal the grant school, any other named school refuses, and the request scope is exactly that school (backend/src/auth/role-grants/school-grant-route.ts:38-52); the service re-asserts it (backend/src/classes/class-scoped-write.helper.ts:17-28).",
+    "HOLDS no weaker check than dev: same list A reader as dev's SchoolCapabilityGuard (school-capability.guard.ts via request-school-capability-grants.helper.ts:46), impersonation refused (school-grant-route.ts:35). The hook runs only at a role refusal (roles.guard.ts:232 and :291) and only on a handler that declares it (backend/src/classes/classes.controller.ts:35, the one use in backend/src).",
+    "HOLDS MFA by code reading: a live school_administrator grant puts the holder in the required population (backend/src/auth/mfa-policy.guard.ts:59-60; request-authorization-snapshot.helper.ts:242,365; role-grant.resolver.ts:354). The global guard is not mounted by the spec.",
+    "HOLDS zero-label requests after admission: the idempotency interceptor tolerates absent role rows (backend/src/common/interceptors/idempotency.interceptor.ts:438-455).",
+    "HOLDS missing_bindings claim: holdsCapability answers only the FR-072 catalogue (school-capability-holding.helper.ts, isSchoolCapability), which does not serve this list A id.",
+    "HOLDS capability choice: BP-ACADEMIC-COHORT-001 is held by school_administrator (backend/src/auth/role-grants/first-school-role.catalogue.ts:207); teacher grant refused by test. FR-095 also names a finance grant, which no test case seeds.",
+    "HOLDS money: the diff touches no money path.",
+    "HOLDS checks: backend tsc --noEmit exit 0; [36] orphan tests PASS (0 orphans); [43] PASS (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0); [44] behavioural proofs and cross-surface source proofs PASS; unbounded-queries PASS (8358 files, zero unbounded); god-files PASS (classes.controller.ts is at the 150-line cap).",
+    "HOLDS spec row written with provisional mark: features/feature-30-principal-capabilities.md:173-181.",
+    "ITEM 3 point 1 (real route): holds; global APP_GUARDs and interceptors not mounted.",
+    "ITEM 3 point 2 (stored holder): holds at controller wiring with in-memory persistence, unrestricted runtime only; not run against a database. POST /api/v1/classes has no binding in backend/src/release-catalogue/release-catalogue.entries.ts (row 18 binds POST /api/v1/academic/cohorts), for label and grant holders alike.",
+    "ITEM 3 point 3 (screen capability id): does not hold; no screen change.",
+    "ITEM 3 point 4 (designed chain): partly; a product route issues the school_administrator grant (backend/src/auth/role-grants/role-grants.controller.ts:80, grantor rules in role-grant-rules.helper.ts:88-100), but the test seeds the row.",
+    "ITEM 3 point 5 (way in): does not hold; the Classes entry and path are role-keyed (apps/portal/src/hooks/useRoleNavigation/nav-admin.ts:88-92, apps/portal/src/hooks/useCapabilities/roles-admin.ts:150).",
+    "ITEM 3 point 6 (prerequisite records): does not hold; POST /classes/grade-levels is role-label only (backend/src/classes/classes-grade-levels.controller.ts:79-80); the builder reports academic year creation as held elsewhere. Item 3 is not finished; the builder's PARTIAL is correct."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Release-restricted runtimes: POST /api/v1/classes is uncatalogued, so this admission helps an unrestricted runtime only. Decide whether the legacy route is catalogued or the portal moves to POST /api/v1/academic/cohorts, and whether that route writes what the roster batch offers (not checked).",
+    "school-grant-route.ts:44 lower-cases the body school but not the named ids, and :50 compares the stored id as sent: an upper-case UUID is refused for a grant holder. Fails closed.",
+    "A label administrator of one school who holds an administrator grant at another is admitted by the label path and refused at the other school by assertSnapshotCoversNamedOrganizations, with no grant fallback. Fails closed, same as dev (by code reading, not tested).",
+    "Join with feature/staff-admission-20261223: its route-admission helper also calls admitRecordedTenantOwner, which the builder's join step does not mention. The joined helper must keep all three admissions.",
+    "FR-095 tests seed no finance grant, no archived or inactive school and no x-organization-id header naming a second school."
+  ],
+  "not_done": [
+    "Tests and [36] [43] [44] ran on 6b86994737, not on a merge with dev 76dd5762a5. git merge-tree against it is clean and dev's move changed nothing under backend/src/auth or backend/src/classes.",
+    "No suite beyond the spec's three files, no portal type check (no portal file changed), no database, no mutation, no release-restricted runtime run."
+  ]
+}

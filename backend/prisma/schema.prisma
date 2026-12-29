@@ -3492,7 +3492,9 @@ model grade_levels {
   name                   String                   @db.VarChar(100)
   code                   String                   @db.VarChar(20)
   level                  Int
-  education_level        String                   @db.VarChar(50)
+  /// NULL on a row written from a level structure, which states none (BM-085).
+  education_level        String?                  @db.VarChar(50)
+  source_record          String?                  @db.VarChar(40)
   is_active              Boolean                  @default(true)
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
@@ -6936,8 +6938,13 @@ model subjects {
 
   assessment_definitions assessment_definitions[]
 
+  /// Set only on rows written from a published subject version (BM-085).
+  source_subject_key     String? @db.Uuid
+  source_organization_id String? @db.Uuid
+
   @@unique([tenant_id, code])
   @@unique([id, tenant_id], map: "subjects_id_tenant_key")
+  @@unique([tenant_id, source_subject_key], map: "subjects_source_subject_key", where: raw("(source_subject_key IS NOT NULL)"))
   @@index([created_at(sort: Desc)], map: "idx_subjects_created_at")
   @@index([tenant_id], map: "idx_subjects_tenant")
   @@index([tenant_id, department_id], map: "idx_subjects_tenant_department")
@@ -7337,6 +7344,9 @@ model terms {
   timetables           timetables[]
 
   assessment_definitions assessment_definitions[]
+
+  /// Set only on rows written from a published calendar version (BM-085).
+  source_calendar_organization_id String? @db.Uuid
 
   @@unique([academic_year_id, number])
   @@unique([id, tenant_id], map: "terms_id_tenant_key")
@@ -11214,6 +11224,7 @@ model academic_calendar_versions {
   intent_id         String?   @db.Uuid
   intent_digest     String?
   publish_intent_id String?   @db.Uuid
+  legacy_terms_written Boolean?
 
   @@unique([tenant_id, organization_id, id], map: "academic_calendar_versions_scope_key")
   @@unique([tenant_id, organization_id, academic_year_id, version_no], map: "academic_calendar_version_no_key")

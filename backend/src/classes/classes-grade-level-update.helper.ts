@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   type ActorOrganizationScope,
@@ -37,7 +38,7 @@ export async function updateScopedClassGradeLevel(
         tenant_id: tenantId,
         ...requiredOrganizationRecordScopeWhere(scope),
       },
-      select: { id: true, organization_id: true },
+      select: { id: true, organization_id: true, source_record: true },
     });
     if (!current) {
       logger.warn(
@@ -45,6 +46,7 @@ export async function updateScopedClassGradeLevel(
       );
       throw new NotFoundException('Grade level not found');
     }
+    refuseDerivedRow(current.source_record);
     if (requestedOrganization !== undefined) {
       if (!scopeCoversOrganization(scope, requestedOrganization)) {
         logger.warn(

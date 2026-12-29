@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every catalogued list read's controller import closure for offset paging arithmetic.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
@@ -108,7 +109,7 @@ function bodyOf(op: Operation): Schema | undefined {
  * arithmetic in a shared helper outside the controller's own module directory
  * pages the list exactly as if it were inline.
  */
-export function moduleSources(controller: string): string[] {
+export function collectModuleSourceFiles(controller: string): string[] {
   const root = join(BACKEND, 'src');
   const seen = new Set<string>();
   const queue = [join(BACKEND, '..', controller)];
@@ -168,7 +169,7 @@ export function censusOf(binding: string): ListReadCensus | null {
   )?.source;
   if (!source) violations.push('NO_SOURCE');
   else
-    for (const file of moduleSources(source)) {
+    for (const file of collectModuleSourceFiles(source)) {
       const rel = file.slice(join(BACKEND, '..').length + 1);
       if (
         hasOffsetArithmetic(readFileSync(file, 'utf8')) &&
@@ -243,7 +244,7 @@ describe('INV-VERIFY-202 offset census recognizes every offset form', () => {
   });
 
   it('follows a controller into shared helpers outside its module directory', () => {
-    const files = moduleSources(
+    const files = collectModuleSourceFiles(
       'backend/src/security/security-lockouts.controller.ts',
     ).map((f) => f.slice(join(BACKEND, '..').length + 1));
     expect(files).toContain('backend/src/common/bound-list-cursor.helper.ts');

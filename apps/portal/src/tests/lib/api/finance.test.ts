@@ -282,7 +282,7 @@ describe('Finance API Service', () => {
 
     it('unwraps the cursor page and forwards only canonical invoice filter names', async () => {
       mockGet.mockResolvedValueOnce({
-        data: { data: [{ id: 'i-page' }], meta: { hasMore: false } },
+        data: { data: [{ id: 'i-page' }], meta: { has_more: false } },
       });
       const filters = {
         student_id: 'student-1',

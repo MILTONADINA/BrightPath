@@ -27,6 +27,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SupabaseStrategy } from '../auth/supabase.strategy';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from '../auth/live-operator.spec-helper';
 import { RoleGrantTenancyLifecycleGrants } from '../auth/role-grants/role-grant-module-adapters';
 import { RoleGrantResolver } from '../auth/role-grants/role-grant.resolver';
 import { CommercialOfferController } from './commercial-offer.controller';
@@ -59,6 +63,8 @@ function snapshotPrisma() {
   const who = (id: string) => PRINCIPALS[id];
   return {
     profiles: {
+      // INV-AUTHZ-350: the operator row counts because its grant is live.
+      findMany: tenantlessProfileReads().findMany,
       findUnique: jest.fn(({ where }: { where: { id: string } }) =>
         Promise.resolve({
           tenant_id: who(where.id).tenant,
@@ -97,7 +103,7 @@ function snapshotPrisma() {
       ),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
-    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    ...liveOperatorGrantReads(OPERATOR),
     access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: {
       findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),

@@ -104,6 +104,8 @@ describe('tenant state controllers', () => {
     a.assert.mockRejectedValue(denial);
     await expect(c.restrict(TENANT, dto, req)).rejects.toBe(denial);
     expect(s.restrict).toHaveBeenCalledTimes(1);
+    await expect(c.lift(TENANT, 'r-1', dto, req)).rejects.toBe(denial);
+    expect(s.lift).toHaveBeenCalledTimes(1);
   });
 
   it('EntitlementSuspensionController suspends and lifts under saas.suspend', async () => {

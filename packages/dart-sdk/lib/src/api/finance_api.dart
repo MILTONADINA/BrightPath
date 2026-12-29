@@ -62,7 +62,6 @@ import 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fe
 import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_logs200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
-import 'package:brightpath_api/src/model/finance_invoices_controller_find_all_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_adjustment_decision_dto.dart';
@@ -109,6 +108,7 @@ import 'package:brightpath_api/src/model/idempotency_check_dto.dart';
 import 'package:brightpath_api/src/model/idempotency_record_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_mpesa_payment_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_stripe_payment_dto.dart';
+import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
 import 'package:brightpath_api/src/model/legacy_full_refund_request_dto.dart';
 import 'package:brightpath_api/src/model/legacy_refund_request_dto.dart';
@@ -6421,9 +6421,6 @@ class FinanceApi {
   /// Parameters:
   /// * [limit] - Number of items per page
   /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [studentId] - Filter by student id
   /// * [status] - Filter by status (comma-separated, e.g. pending,partial)
   /// * [startDate] - Inclusive lower bound on issue_date (YYYY-MM-DD)
@@ -6436,15 +6433,12 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FinanceInvoicesControllerFindAllInvoices200Response] as data
+  /// Returns a [Future] containing a [Response] with a [InvoiceListPageResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FinanceInvoicesControllerFindAllInvoices200Response>>
+  Future<Response<InvoiceListPageResponseDto>>
       financeInvoicesControllerFindAllInvoices({
     int? limit = 25,
     String? after,
-    String? before,
-    int? page,
-    String? sort,
     String? studentId,
     String? status,
     String? startDate,
@@ -6483,14 +6477,6 @@ class FinanceApi {
       if (after != null)
         r'after':
             encodeQueryParameter(_serializers, after, const FullType(String)),
-      if (before != null)
-        r'before':
-            encodeQueryParameter(_serializers, before, const FullType(String)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
-      if (sort != null)
-        r'sort':
-            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (studentId != null)
         r'student_id': encodeQueryParameter(
             _serializers, studentId, const FullType(String)),
@@ -6517,7 +6503,7 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FinanceInvoicesControllerFindAllInvoices200Response? _responseData;
+    InvoiceListPageResponseDto? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -6525,9 +6511,8 @@ class FinanceApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                  FinanceInvoicesControllerFindAllInvoices200Response),
-            ) as FinanceInvoicesControllerFindAllInvoices200Response;
+              specifiedType: const FullType(InvoiceListPageResponseDto),
+            ) as InvoiceListPageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6538,7 +6523,7 @@ class FinanceApi {
       );
     }
 
-    return Response<FinanceInvoicesControllerFindAllInvoices200Response>(
+    return Response<InvoiceListPageResponseDto>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

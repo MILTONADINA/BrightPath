@@ -20,10 +20,13 @@ export async function listCoursesPage(
   userId: string,
   query: CoursesPageQuery,
 ) {
-  const user = await prisma.profiles.findUnique({
-    where: { id: userId },
-    select: { tenant_id: true },
-  });
+  // No caller id: refuse before the lookup (Prisma rejects an undefined key).
+  const user = userId
+    ? await prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { tenant_id: true },
+      })
+    : null;
   if (!user?.tenant_id) {
     throw new ForbiddenException(
       'User not found or not associated with a tenant',

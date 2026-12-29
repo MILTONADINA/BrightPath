@@ -206,6 +206,16 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches'],
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/commit'],
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/cancel'],
+  // f72f82cb42 catalogued these existing operator transitions. Including them
+  // here runs every lifecycle/principal fence proof over both handlers too.
+  [
+    'BP-TENANT-RESTRICT-001',
+    'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  ],
+  [
+    'BP-TENANT-RESTRICT-001',
+    'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
+  ],
 ];
 
 /**
@@ -326,6 +336,11 @@ const IN_SERVICE_CURRENT_GRANT_ROUTES: readonly string[] = [
   // proves missing-grant refusal before any offer read or activation write.
   'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+  // Both handlers call TenancyLifecycleAuthority.assert before the writer;
+  // role-grant-module-adapters.spec.ts proves the live platform grant source,
+  // and tenancy-lifecycle-controllers.cov.spec.ts proves both denial paths.
+  'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
 ];
 
 type Route = {
@@ -789,9 +804,9 @@ describe('PREFLIGHT G2.6 grant revocation (BP-GRANT-REVOKE-001)', () => {
     }
   });
 
-  it('the shipped locale-policy capability source grants nothing (no grant can outlive revocation)', async () => {
+  it('the locale-policy capability source answers no school for an unlisted capability', async () => {
     await expect(
-      new LocalePolicyCapabilityService().organizationsWith(
+      new LocalePolicyCapabilityService({} as never).organizationsWith(
         TENANT_A,
         PRINCIPAL_A1,
         'x' as never,

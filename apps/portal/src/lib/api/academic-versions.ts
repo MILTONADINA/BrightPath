@@ -12,6 +12,7 @@
  * which the server answers with the first outcome.
  */
 import { backendApi } from '@/lib/backend-api';
+import { API_OPERATIONS } from '@brightpath/shared/api';
 
 export interface CalendarTerm {
   term_no: number;
@@ -141,6 +142,42 @@ export async function publishAssignment(body: {
   effective_to?: string;
 }) {
   const { data } = await backendApi.post('/academic/assignments', body);
+  return unwrapEnvelope<AssignmentVersion>(data);
+}
+
+export async function supersedeCohort(cohortKey: string, body: Parameters<typeof publishCohort>[0] & {
+  base_version_no: number;
+}) {
+  const operation = API_OPERATIONS.AcademicCohortVersionController_supersede;
+  const { data } = await backendApi.request({
+    method: operation.method,
+    url: operation.path.replace('/api/v1', '').replace('{cohortKey}', encodeURIComponent(cohortKey)),
+    data: body,
+  });
+  return unwrapEnvelope<CohortVersion>(data);
+}
+
+export async function supersedeAssignment(assignmentKey: string, body:
+  Omit<Parameters<typeof publishAssignment>[0], 'staff_id'> & { base_version_no: number },
+) {
+  const operation = API_OPERATIONS.AcademicAssignmentVersionController_supersede;
+  const { data } = await backendApi.request({
+    method: operation.method,
+    url: operation.path.replace('/api/v1', '').replace('{assignmentKey}', encodeURIComponent(assignmentKey)),
+    data: body,
+  });
+  return unwrapEnvelope<AssignmentVersion>(data);
+}
+
+export async function endAssignment(assignmentKey: string, body: {
+  intent_id: string; base_version_no: number; effective_to: string;
+}) {
+  const operation = API_OPERATIONS.AcademicAssignmentVersionController_end;
+  const { data } = await backendApi.request({
+    method: operation.method,
+    url: operation.path.replace('/api/v1', '').replace('{assignmentKey}', encodeURIComponent(assignmentKey)),
+    data: body,
+  });
   return unwrapEnvelope<AssignmentVersion>(data);
 }
 

@@ -107,5 +107,24 @@
     "GitHub 'vars.' references and provider-console secrets are not scanned; a secret whose name has none of the FR-023 words is not caught.",
     "Earlier verifier's low findings, unrepaired: backend/src/common/provider-key-census.ts (consumers of Edge-shared keys, read_by completeness, session overlap text, SMTP_PASS environment) and provider-key-census.helper.ts (read shapes).",
     "Not run: canonical backend verification, whole suites, the canary build, other gate sections. No external tool was downloaded or run."
-  ]
+  ],
+  "repair_bm192": {
+    "brief": "lead-b1229-repair-p6-53-workflow.md (ledger BM-192)",
+    "verdict": "DONE",
+    "started_from": "5a4de6f533",
+    "commit": "e852916bada40b405ca82b749dbcf3101afb5ce7",
+    "change": ".github/workflows/workflow-guard-tests.yml: one added line, 'run_proof scripts/check-provider-key-custody.test.mjs 7', after the last run_proof line. This is join_steps 1, now done.",
+    "measured": "node --test --test-reporter=tap scripts/check-provider-key-custody.test.mjs (Node v22.24.0; the workflow pins 24.21.0): '# tests 7', '# pass 7', '# fail 0'",
+    "script_tests_registered": "node --test --test-reporter=tap scripts/script-tests-registered.test.mjs: '# tests 15', '# pass 15', '# fail 0'. This replaces the EXPECTED RED line in checks.",
+    "checks": [
+      "unbounded-queries: 'PASS: 8410 backend files, 1741 findMany calls, zero unbounded'",
+      "god-files: 'PASS: 8300 source files scanned with four per-tree floors'"
+    ],
+    "joiner_note": "fix/dev-ci-reds-20261229 edits a different hunk of the same workflow file (adds an 'Install pinned gitleaks' step); keep both.",
+    "not_done": [
+      "join_steps 2 (path filters) and 3 (canary name sources): outside this brief.",
+      "The GitHub workflow itself was not run: no pull request, and its push trigger is main only.",
+      "origin/dev was not merged and sections [36], [43], [44] were not rerun: repair scope."
+    ]
+  }
 }

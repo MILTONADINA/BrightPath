@@ -1,3 +1,4 @@
+import { grantWorld } from '../auth/role-grants/named-grant-route.spec-helper';
 import {
   ForbiddenException,
   HttpException,
@@ -153,7 +154,9 @@ describe('counseling server primitives', () => {
   const ASSIGNED = new Set([COUNSELLOR]);
 
   function capabilitySource(): CounselingCapabilityService {
-    const real = new CounselingCapabilityService();
+    const real = new CounselingCapabilityService(
+      grantWorld().db as PrismaService,
+    );
     return {
       has: jest.fn((tenant: string, org: string, actor: string, id: string) =>
         actor in GRANTS

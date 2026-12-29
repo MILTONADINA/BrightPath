@@ -15,7 +15,6 @@ import {
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
@@ -92,8 +91,6 @@ async function boot(prisma: object, signed: Partial<Signed> = {}) {
     .useValue({ enabledOperations: new Set([REVOKE]) })
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useGlobalPipes(new BrightPathValidationPipe());

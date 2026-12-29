@@ -132,7 +132,8 @@ const NON_CATALOGUED_BINDINGS = 2748;
 const GENERIC_SYNC_BINDINGS = 5;
 // The two school capability grant routes (dev e686d7eb19) are typed: 171 -> 173.
 // Wiring wave a2 adds eight typed bindings: 173 -> 181 (measured at integration 3).
-const TYPED_CATALOGUE_BINDINGS = 181;
+// Pull request 983 unmounts the signal inventory draft route: 181 -> 180 (measured).
+const TYPED_CATALOGUE_BINDINGS = 180;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

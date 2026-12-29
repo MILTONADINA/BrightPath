@@ -12,17 +12,26 @@
  * they decide whether a route is offered, not who may read a record.
  */
 import { ExecutionContext, INestApplication } from '@nestjs/common';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
+import { AttendanceController } from '../attendance/attendance.controller';
+import { AttendanceRecordsService } from '../attendance/attendance-records.service';
+import { AttendanceService } from '../attendance/attendance.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { asPrisma, matches } from '../common/testing/in-memory-where';
 import { requestSnapshotPrisma } from '../common/testing/request-snapshot-prisma.spec-helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { GradesReadController } from '../grades/grades-read.controller';
+import { GradesReadsService } from '../grades/grades-reads.service';
+import { GradesService } from '../grades/grades.service';
 import { OfflineRecoveryAdmissionGuard } from '../offline/offline-recovery.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import { ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
 import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
@@ -39,6 +48,10 @@ import { SyncUpsertService } from './sync-upsert.service';
 jest.mock('./sync-offline-admission.helper', () => ({
   ...jest.requireActual('./sync-offline-admission.helper'),
   assertSyncReplayAdmitted: jest.fn(),
+}));
+jest.mock('../attendance/attendance-capture-grant.helper', () => ({
+  ...jest.requireActual('../attendance/attendance-capture-grant.helper'),
+  requireAttendanceCaptureGrants: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('../grades/grades-write-authority.helper', () => ({
   ...jest.requireActual('../grades/grades-write-authority.helper'),
@@ -95,6 +108,8 @@ const grade = (over: Row): Row => ({
   deleted_at: null,
   withdrawn_at: null,
   students: { deleted_at: null },
+  assessments: { deleted_at: null },
+  class_sections: { classes: { organization_id: SCHOOL } },
   updated_at: SERVER,
   ...over,
 });
@@ -128,6 +143,9 @@ const register = (recordId: string, teacherId: string): Row => ({
   organization_id: SCHOOL,
   class_id: ID.class,
   status: 'draft',
+  date: new Date('2026-06-03T00:00:00.000Z'),
+  updated_at: SERVER,
+  attendance_entries: [],
   notes: teacherId === USER ? 'OWN-ROW-CONTENT' : HIDDEN,
   classes: {
     tenant_id: TENANT,
@@ -151,11 +169,7 @@ const registerConflict = (row: Row): Row => ({
   conflict_class: 'ATTENDANCE_REGISTER',
 });
 
-function world(
-  conflict: Row | null,
-  history: Row[] = [],
-  stored: Row = {},
-) {
+function world(conflict: Row | null, history: Row[] = [], stored: Row = {}) {
   const grades = [grade(stored), otherGrade()];
   const find = ({ where }: { where: Row }) =>
     Promise.resolve(grades.find((row) => matches(row, where)) ?? null);
@@ -173,6 +187,12 @@ function world(
       },
       grades: {
         findFirst: jest.fn(find),
+        findMany: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(grades.filter((row) => matches(row, where))),
+        ),
+        count: jest.fn(({ where }: { where: Row }) =>
+          Promise.resolve(grades.filter((row) => matches(row, where)).length),
+        ),
         update: jest.fn(),
         create: jest.fn(),
       },
@@ -271,8 +291,22 @@ async function serve(
       SyncOperationController,
       SyncRecordController,
       SyncConflictReadController,
+      AttendanceController,
+      GradesReadController,
     ],
     providers: [
+      {
+        provide: AttendanceService,
+        useValue: {
+          findOneRecord: AttendanceRecordsService.prototype.findOneRecord.bind({
+            prisma,
+          }),
+        },
+      },
+      {
+        provide: GradesService,
+        useValue: new GradesReadsService(prisma),
+      },
       { provide: PrismaService, useValue: prisma },
       { provide: SyncUpsertService, useValue: upsert },
       { provide: SyncHelperService, useValue: helper },
@@ -283,7 +317,10 @@ async function serve(
       },
       { provide: SyncOperationBatchService, useValue: {} },
       { provide: SyncOperationStatusService, useValue: {} },
-      { provide: SyncConflictReadService, useValue: {} },
+      {
+        provide: SyncConflictReadService,
+        useValue: new SyncConflictReadService(prisma, deletes),
+      },
       {
         provide: SyncConflictResolutionService,
         useValue: new SyncConflictResolutionService(
@@ -525,5 +562,258 @@ describe('FR-032 a conflict answer carries only what the caller may read', () =>
     expect(res.status).toBe(200);
     expect(res.body.server_version).toBeNull();
     expect(res.text).not.toContain('OWN-ROW-CONTENT');
+  });
+});
+
+/**
+ * FR-032 census: every syncable table, every place a conflict answer leaves,
+ * and the one helper that builds its content.
+ */
+const SENTINEL = 'CENSUS-HIDDEN-CONTENT';
+
+/** A colleague's retained conflict whose snapshot carries the sentinel. */
+const censusConflict = (table: SyncableTable): Row => ({
+  ...conflictOn({ ...otherGrade(), id: ID.own, remarks: SENTINEL }),
+  principal_id: COLLEAGUE,
+  operation_id: `${table}.upsert`,
+  server_version:
+    table === 'attendance_records'
+      ? {
+          ...otherRegister(),
+          notes: SENTINEL,
+          updated_at: SERVER.toISOString(),
+        }
+      : { id: ID.other, remarks: SENTINEL, notes: SENTINEL },
+});
+
+type Http = Awaited<ReturnType<typeof serve>>;
+
+const attendanceBody = (recordId: string) => ({
+  id: recordId,
+  class_id: ID.class,
+  date: '2026-06-03',
+});
+
+const writeBody = (table: SyncableTable, recordId: string): Row =>
+  table === 'attendance_records'
+    ? attendanceBody(recordId)
+    : {
+        ...payload,
+        id: recordId,
+        student_id: ID.otherStudent,
+        class_section_id: ID.otherSection,
+      };
+
+const PLACES: [
+  string,
+  (http: Http, table: SyncableTable) => Promise<unknown>,
+][] = [
+  [
+    'GET /sync/conflicts/:id',
+    (http) => http.get(`/sync/conflicts/${ID.conflict}`),
+  ],
+  [
+    'POST /sync/conflicts/:id/resolution',
+    (http) =>
+      http.post(`/sync/conflicts/${ID.conflict}/resolution`).send(resolution),
+  ],
+  [
+    'GET /sync/conflicts/:table/:id',
+    (http, table) => http.get(`/sync/conflicts/${table}/${ID.other}`),
+  ],
+  [
+    'POST /sync/intents',
+    (http, table) => {
+      const body = writeBody(table, ID.other);
+      const operation = `${table}.upsert`;
+      return http.post('/sync/intents').send({
+        ...staleIntent(ID.other),
+        operation_id: operation,
+        semantic_digest: semanticDigest(operation, ID.other, body),
+        payload: body,
+      });
+    },
+  ],
+  [
+    'POST /sync/record/:table',
+    (http, table) =>
+      http
+        .post(`/sync/record/${table}`)
+        .send({ ...writeBody(table, ID.other), _base_updated_at: STALE }),
+  ],
+  [
+    'PATCH /sync/record/:table/:id',
+    (http, table) =>
+      http
+        .patch(`/sync/record/${table}/${ID.other}`)
+        .send({ ...writeBody(table, ID.other), _base_updated_at: STALE }),
+  ],
+  [
+    'DELETE /sync/record/:table/:id',
+    (http, table) =>
+      http.delete(`/sync/record/${table}/${ID.other}?base=${STALE}`),
+  ],
+];
+
+describe('FR-032 census: no table gives a caller content it cannot read', () => {
+  const cells = ALLOWED_SYNC_TABLES.flatMap((table) =>
+    PLACES.map(([place, call]) => [table, place, call] as const),
+  );
+
+  it.each(cells)('%s: %s', async (table, _place, call) => {
+    const http = await serve(censusConflict(table), [], { remarks: 'x' });
+
+    const res = (await call(http, table)) as { text: string };
+
+    expect(res.text).not.toContain(SENTINEL);
+    expect(res.text).not.toContain(HIDDEN);
+  });
+});
+
+describe('FR-032 census: an admitted caller gets exactly the normal read', () => {
+  const normal = async (http: Http, table: 'attendance_records' | 'grades') => {
+    if (table === 'attendance_records') {
+      const res = await http.get(`/attendance/records/${ID.own}`);
+      expect(res.status).toBe(200);
+      return res.body as Row;
+    }
+    const res = await http.get('/grades');
+    expect(res.status).toBe(200);
+    const rows = (res.body as { data: Row[] }).data;
+    return rows.find((row) => row.id === ID.own) as Row;
+  };
+  const snapshot = (table: 'attendance_records' | 'grades'): Row =>
+    table === 'grades'
+      ? conflictOn(grade({ remarks: 'RETAINED-SNAPSHOT' }))
+      : { ...registerConflict(ownRegister()), principal_id: USER };
+
+  describe.each(['attendance_records', 'grades'] as const)('%s', (table) => {
+    it('GET /sync/conflicts/:id', async () => {
+      const http = await serve(snapshot(table));
+      const expected = await normal(http, table);
+
+      const res = await http.get(`/sync/conflicts/${ID.conflict}`);
+
+      expect(res.body.server_version).toEqual(expected);
+    });
+
+    it('POST /sync/conflicts/:id/resolution', async () => {
+      const http = await serve(snapshot(table));
+      const expected = await normal(http, table);
+
+      const res = await http
+        .post(`/sync/conflicts/${ID.conflict}/resolution`)
+        .send(resolution);
+
+      expect(res.body.server_version).toEqual(expected);
+    });
+
+    it('GET /sync/conflicts/:table/:id', async () => {
+      const http = await serve();
+      const expected = await normal(http, table);
+
+      const res = await http.get(`/sync/conflicts/${table}/${ID.own}`);
+
+      // This route asks the delete authority first, and no capability is named
+      // for deleting a grade: it admits nobody to one, and carries nothing.
+      if (table === 'grades') {
+        expect(res.status).toBe(403);
+        expect(res.text).not.toContain('OWN-ROW-CONTENT');
+        return;
+      }
+      expect(res.body).toEqual(expected);
+    });
+
+    it('POST /sync/intents', async () => {
+      const http = await serve();
+      const expected = await normal(http, table);
+      const body =
+        table === 'grades'
+          ? { id: ID.own, ...payload }
+          : attendanceBody(ID.own);
+      const operation = `${table}.upsert`;
+
+      const res = await http.post('/sync/intents').send({
+        ...staleIntent(ID.own),
+        operation_id: operation,
+        semantic_digest: semanticDigest(operation, ID.own, body),
+        payload: body,
+      });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.details.server_version).toEqual(expected);
+    });
+
+    it('PATCH /sync/record/:table/:id', async () => {
+      const http = await serve();
+      const expected = await normal(http, table);
+      const body = table === 'grades' ? payload : attendanceBody(ID.own);
+
+      const res = await http
+        .patch(`/sync/record/${table}/${ID.own}`)
+        .send({ ...body, _base_updated_at: STALE });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.details.server_record).toEqual(expected);
+    });
+  });
+});
+
+/** Every non-spec .ts file under backend/src. */
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sources(path);
+    return /\.ts$/.test(entry.name) && !/spec|test/.test(entry.name)
+      ? [path]
+      : [];
+  });
+}
+
+describe('FR-032 census: one way to build a conflict answer', () => {
+  const root = join(__dirname, '..');
+  const files = sources(root).map((path) => ({
+    name: relative(root, path),
+    text: readFileSync(path, 'utf8'),
+  }));
+  const naming = (pattern: RegExp) =>
+    files
+      .filter((file) => pattern.test(file.text))
+      .map((file) => file.name)
+      .sort();
+
+  it('only these files name a server row in a conflict', () => {
+    expect(naming(/\bserver_(record|version)\b/)).toEqual([
+      'common/errors/error-contract.redaction.ts',
+      'common/errors/error-contract.registry.ts',
+      'sync/dto/sync-response.dto.ts',
+      'sync/sync-conflict-content.helper.ts',
+      'sync/sync-conflict-resolution.service.ts',
+      'sync/sync-conflict-store.helper.ts',
+      'sync/sync-conflict-view.helper.ts',
+      'sync/sync-grade-withdrawal.ts',
+      'sync/sync-operation-conflict-replay.helper.ts',
+      'sync/sync-operation-conflict-result.ts',
+      'sync/sync-upsert.helpers.ts',
+    ]);
+  });
+
+  it('every controller that can answer a conflict uses the interceptor', () => {
+    const answering = files.filter(
+      (file) =>
+        file.name.endsWith('.controller.ts') &&
+        /\bSync(Upsert|Operation|OperationBatch|ConflictResolution|ConflictRead)Service\b/.test(
+          file.text,
+        ),
+    );
+    expect(answering.length).toBeGreaterThanOrEqual(3);
+    for (const file of answering) {
+      expect([file.name, file.text]).toEqual([
+        file.name,
+        expect.stringContaining(
+          '@UseInterceptors(SyncConflictContentInterceptor)',
+        ),
+      ]);
+    }
   });
 });

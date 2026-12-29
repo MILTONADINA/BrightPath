@@ -29,6 +29,8 @@ export const isSecretShaped = (name) =>
 
 /** Secret-shaped names that hold no secret, each with the reason. */
 export const NOT_A_SECRET = Object.freeze({
+  GENERATED_KEYS: 'a shell variable listing the names the self-host generator writes',
+  JWT_SECRET_VALUE: 'a shell variable carrying the generated JWT_SECRET, recorded under that name',
   IDEMPOTENCY_KEY_REUSED: 'an error code an Edge function returns',
   PASSWORD_HASH: 'a shell variable holding a hash computed during seeding, not an input',
   AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT: 'a sign-in attempt budget setting',
@@ -101,7 +103,8 @@ export function namesIn({ path: rel, text }) {
   if (rel.endsWith('.toml'))
     return all(dropLines(text, /^\s*#.*$/gm), new RegExp(`env\\((${NAME})\\)`, 'g'));
   if (/\.(sh|yml)$/.test(rel))
-    return all(dropLines(text, /^\s*#.*$/gm), new RegExp(`(?<!\\$)\\$\\{(${NAME})`, 'g'));
+    // `${NAME}` and `$NAME` both expand; `$$` is the Compose escape for a literal dollar.
+    return all(dropLines(text, /^\s*#.*$/gm), new RegExp(`(?<!\\$)\\$\\{?(${NAME})(?![A-Za-z0-9_])`, 'g'));
   return all(text, new RegExp(`^[ \\t]*(?:#[ \\t]*)?(?:export[ \\t]+)?(${NAME})[ \\t]*=`, 'gm'));
 }
 

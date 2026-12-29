@@ -13,6 +13,7 @@ import {
   NOT_A_SECRET,
   readScope,
   recordedNames,
+  RECORD as RECORD_PATH,
   SCOPES,
   SECRET_WORDS,
 } from './check-provider-key-custody.mjs';
@@ -48,6 +49,12 @@ test('FR-024 reads workflow secrets, template declarations, compose and shell ex
   assert.deepEqual(namesIn(file('deploy/selfhost/docker-compose.yml', 'x: ${C_KEY:-} $${D}')), ['C_KEY']);
   assert.deepEqual(namesIn(file('deploy/selfhost/a.sh', '# ${NOTE_KEY}\necho "${E_KEY:?}"')), ['E_KEY']);
   assert.deepEqual(namesIn(file('supabase/config.toml', 'a = "env(F_KEY)"\n# b = "env(G_KEY)"')), ['F_KEY']);
+  // The unbraced form is an expansion too; `$$` stays a Compose escape.
+  assert.deepEqual(namesIn(file('deploy/selfhost/a.sh', '# $NOTE_KEY\necho "$H_KEY" $I_TOKEN/x $MixedCase')), [
+    'H_KEY',
+    'I_TOKEN',
+  ]);
+  assert.deepEqual(namesIn(file('deploy/selfhost/docker-compose.yml', 'x: $J_KEY $$K_KEY')), ['J_KEY']);
 });
 
 test('FR-024 an unrecorded secret-shaped name fails; a record in another section or a wildcard does not count', () => {
@@ -82,7 +89,30 @@ test('FR-024 the secret words match the backend FR-023 rule', () => {
   assert.equal(isSecretShaped('WEBHOOK_DRAIN_BATCH'), false);
 });
 
+/** A GitHub path filter as a RegExp: `*` stays in one segment, `**` crosses them; dot files match. */
+const filter = (glob) =>
+  new RegExp(
+    `^${glob
+      .split(/(\*\*\/|\*\*|\*)/)
+      .map((part) => ({ '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*' })[part] ?? part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+      .join('')}$`,
+  );
+
 test('FR-024 the repository: every scope is scanned and every consumed secret name is recorded', () => {
+  // The workflow that runs this check must start on a change to anything the check reads.
+  const lists = [...read('.github/workflows/workflow-guard-tests.yml').matchAll(/^ {4}paths:\n((?: {6}- .*\n)+)/gm)];
+  assert.equal(lists.length, 2, 'push and pull_request path lists');
+  const inputs = [
+    'scripts/check-provider-key-custody.mjs',
+    'scripts/check-public-secret-prefix.mjs',
+    'backend/src/common/provider-key-census.helper.ts',
+    RECORD_PATH,
+    ...Object.keys(SCOPES).flatMap((s) => readScope(ROOT, s).map((f) => f.path)),
+  ];
+  for (const [, list] of lists) {
+    const globs = [...list.matchAll(/- '([^']+)'/g)].map((m) => m[1]);
+    assert.deepEqual(inputs.filter((rel) => !globs.some((g) => filter(g).test(rel))), []);
+  }
   assert.deepEqual(Object.keys(SCOPES).sort(), ['ci', 'edge', 'local', 'selfhost']);
   const population = Object.fromEntries(Object.keys(SCOPES).map((s) => [s, readScope(ROOT, s)]));
   assert.deepEqual(custodyGaps(population, RECORD, SCOPES, NOT_A_SECRET), CLEAN);

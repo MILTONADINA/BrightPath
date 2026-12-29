@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
 import { PrismaModule } from '../prisma/prisma.module';
 import { UniversityFacultyVersionsController } from './university-faculty-versions.controller';
 import { UniversityDepartmentVersionsController } from './university-department-versions.controller';
@@ -11,7 +13,6 @@ import { UniversityProfessionalRegistrationService } from './university-professi
 import {
   ACADEMIC_OFFICE_POLICY,
   ACADEMIC_STRUCTURE_RULES,
-  DenyAllTertiaryCapabilityGrants,
   NoAcademicOfficePolicy,
   NoAcademicStructureRules,
   NoRegistrationPreparationAuthority,
@@ -22,21 +23,25 @@ import {
   PrismaStaffLeafAssignmentReader,
   STAFF_LEAF_ASSIGNMENTS,
 } from './university-staff-assignment.reader';
+import { StoredStructureCapabilityGrants } from './university-stored-grants.helper';
+
+const STRUCTURE_CONTROLLERS = [
+  UniversityFacultyVersionsController,
+  UniversityDepartmentVersionsController,
+  UniversityAppointmentsController,
+  UniversityProfessionalRegistrationController,
+];
 
 /**
  * features/feature-62 FR-016..FR-019 (group g4): faculty/department versions,
  * academic-office appointments and the disabled professional-registration
- * preparation path. Every decision source is bound to its deny-by-default
- * implementation until an owner decision supplies a real one.
+ * preparation path. Capability grants answer from the one stored reader
+ * (feature 30 FR-072c); every other decision source is bound to its
+ * deny-by-default implementation until an owner decision supplies a real one.
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [
-    UniversityFacultyVersionsController,
-    UniversityDepartmentVersionsController,
-    UniversityAppointmentsController,
-    UniversityProfessionalRegistrationController,
-  ],
+  controllers: [...STRUCTURE_CONTROLLERS],
   providers: [
     UniversityFacultyVersionsService,
     UniversityDepartmentVersionsService,
@@ -44,7 +49,7 @@ import {
     UniversityProfessionalRegistrationService,
     {
       provide: TERTIARY_CAPABILITY_GRANTS,
-      useClass: DenyAllTertiaryCapabilityGrants,
+      useClass: StoredStructureCapabilityGrants,
     },
     { provide: ACADEMIC_STRUCTURE_RULES, useClass: NoAcademicStructureRules },
     { provide: ACADEMIC_OFFICE_POLICY, useClass: NoAcademicOfficePolicy },
@@ -56,7 +61,16 @@ import {
       provide: STAFF_LEAF_ASSIGNMENTS,
       useClass: PrismaStaffLeafAssignmentReader,
     },
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
   exports: [STAFF_LEAF_ASSIGNMENTS],
 })
-export class UniversityStructureVersionsModule {}
+export class UniversityStructureVersionsModule implements NestModule {
+  /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(FamilyRouteAdmissionMiddleware)
+      .forRoutes(...STRUCTURE_CONTROLLERS);
+  }
+}

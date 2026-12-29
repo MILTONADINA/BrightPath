@@ -112,8 +112,11 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
         })
       );
     },
-    onSuccess: (_data, saved) => {
+    onSuccess: () => {
       toast.success('Roles updated successfully');
+    },
+    // A failed answer does not prove nothing was written, so both outcomes read again.
+    onSettled: (_data, _error, saved) => {
       void queryClient.invalidateQueries({ queryKey: ['staff'] });
       const queryKey = ['staff-roles', saved.userId, saved.organizationId];
       // Cancel first: invalidation alone can leave a read sent before this write in flight.

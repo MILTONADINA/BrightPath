@@ -19,12 +19,12 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 687,
+    "files": 688,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
       "hash": 268,
-      "kdf": 7,
+      "kdf": 9,
       "key-storage": 3,
       "mac": 27,
       "random": 507,
@@ -640,7 +640,23 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            151
+            160
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/alumni/alumni-domain-error.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            39
           ]
         }
       ],
@@ -729,23 +745,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            177
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "backend/src/alumni/alumni-onboarding-events-contribution.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            113
+            180
           ]
         }
       ],
@@ -1821,7 +1821,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            102
+            127
           ]
         }
       ],
@@ -2392,7 +2392,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            154
+            175
           ]
         }
       ],
@@ -5065,7 +5065,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            76
+            63
           ]
         }
       ],
@@ -7510,7 +7510,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            66
+            68
           ]
         }
       ],
@@ -8501,7 +8501,7 @@
           "count": 2,
           "lines": [
             56,
-            224
+            91
           ]
         }
       ],
@@ -11836,6 +11836,23 @@
           "count": 1,
           "lines": [
             14
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/core/offline/intent/device_key_intent_sealer.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "kdf",
+          "operation": "pointycastle-kdf",
+          "algorithm": "HKDFKEYDERIVATOR",
+          "count": 2,
+          "lines": [
+            83,
+            120
           ]
         }
       ],

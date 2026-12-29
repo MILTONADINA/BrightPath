@@ -20,7 +20,8 @@
 --   alumni_geography_projection, alumni_outcome_cohorts, alumni_metric_values,
 --   alumni_metric_definitions.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards,
+--   (20261229200600_alumni_wire_prerequisite_lifecycle,
+--   20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards,
 --   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.

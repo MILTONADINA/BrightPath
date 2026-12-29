@@ -81,6 +81,7 @@
     "Ratchet sections [36] [43] [44] not run: the owner order limits tests to the spec's."
   ],
   "notes": [
-    "A repository hook refused `git checkout -b`; the tree was clean and the branch was made with `git switch -c`."
+    "A repository hook refused `git checkout -b`; the tree was clean and the branch was made with `git switch -c`.",
+    "origin/dev moved to 76dd5762a5 (pull request 1033) during the build. It changes none of this branch's files; it was not merged in and nothing was re-run on it."
   ]
 }

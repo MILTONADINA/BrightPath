@@ -1,0 +1,45 @@
+{
+  "verdict": "FIX",
+  "head": "d32b8e3f9775faa8540b9a2e9d22e99126d0cf8f",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-verify-fold-group-send-d32b8e.md",
+  "dev_compared": "58f36fce26 (ahead of the merged 9b8518a900 only in institution-model code and documents, no messaging file; git merge-tree reports no conflict)",
+  "summary": "Both MEDIUM findings behave as repaired on POST /messages: the membership 409 releases the key, uses no daily slot, and the resend is checked again and stored once. Nothing is weaker than dev. The verdict is FIX under the binding admitting-case rule: the route case admits its sender through a faked grant port and a seeded role label, and real wiring admits nobody.",
+  "criteria": [
+    "Repaired MEDIUM 1 (keyed resend after the 409): CLOSED. conversation-send-membership-audience.helper.ts:50 marks the refusal proven-no-effect, thrown inside the send transaction; idempotency.interceptor.ts:371-376 releases only on that marker. Everything before the throw on this path reads only, and both service callers (messages.service.ts, conversations-crud.service.ts) write nothing before it.",
+    "Repaired MEDIUM 2 (no test through a real route): CLOSED for POST /messages with the real controller, RolesGuard (@SkipRoles), validation pipe, filter and IdempotencyInterceptor (messages-send.membership-race.spec.ts:1282-1440). Its parenthetical 'admitting case (real guard chain)' is NOT met: see findings.",
+    "First verdict's LOW on daily slots: CLOSED. conversation-send-membership.helper.ts:117-120 claims the slot last, inside the transaction; a refusal rolls it back. A caller that does not defer still claims at once (conversation-send-policy.service.ts). The other two LOWs are open (follow_ups).",
+    "Report claim, spec test counts: HOLDS. All 15 files rerun one per command: 44, 7, 177, 8, 3, 6, 18, 33, 18, 6, 13, 9, 10, 27, 20 passed.",
+    "Report claim, type check and checks: HOLDS. Backend tsc exit 0; [36] 0 orphans; [43] PASS; [44] both PASS; unbounded-queries PASS (8419 files, 1743 findMany, zero unbounded); god-files PASS (8306 files).",
+    "Report claim, assertions: HOLDS. No expect line removed from the race spec since cdd08119e6; spec edits against 9b8518a900 add doubles, or queue one empty first findMany answer, and loosen no expectation.",
+    "Report claim, design choice 'the 409 body now carries details.conversationId because of the proven-no-effect marker': DOES NOT HOLD. http-exception.filter.ts:125 passes details for every DomainException, and the refusal at cdd08119e6 already passed { conversationId }. Harmless: it is the id the caller sent.",
+    "Report claim, red lines: not reproduced. Consistent by reading (an unmarked throw is marked indeterminate, so a same-key resend answers 409).",
+    "Who is admitted and what is disclosed: on real wiring nobody, messages.module.ts:59 binds DenyAllCommCapabilityGrants. With a grant, the 409 follows the sender's membership check and says only that membership changed. The replay-exception layer maps only timeouts, so it does not alter this 409.",
+    "Tenant and school boundary: tenant and conversation predicates are on the new read and statement; judged by reading and the service-level cross-tenant cases, not by another school's holder over the route. The send has no school predicate and asks its capability tenant-wide (organizationId null); unchanged from dev.",
+    "Permission and sign-in against dev: not weaker. No guard, binding, catalogue, profile or flag change in this branch's diff; delivery only narrows.",
+    "Admitting cases over the real route with access_grants only: DOES NOT HOLD (findings).",
+    "Six points: 1 holds for POST /messages (POST /conversations/:id/messages not driven for this refusal). 2 does not hold (faked grant port). 3 not applicable (no screen). 4 does not hold (seeded label and grant). 5 not applicable (no screen). 6 does not hold."
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "title": "No admitting case: the route test fakes the capability grant port and seeds a role label, and the real module refuses every sender",
+      "file": "backend/src/messages/messages-send.membership-race.spec.ts",
+      "line": "520-523, 553-554, 1342; backend/src/messages/messages.module.ts:59",
+      "what": "The sender is admitted by isGranted: () => true and carries a user_roles label 'admin', which also selects the matrix row that sets the daily limit. The rules name both a FIX. The repairer disclosed it (PARTIAL, missing_bindings). Closing it needs a grant-backed source for communication.message.send bound to the shared reader, which starts admitting senders, so it is a permission piece of its own and not a test edit. Then rerun the route case with access_grants only and no user_roles row."
+    }
+  ],
+  "follow_ups": [
+    "Already so on dev, for whoever binds the grant source: comm-send-permission.guard.ts:137 allows a sender with no user_roles rows with no daily limit, so a grant-only holder gets no matrix narrowing and never reaches the slot claim.",
+    "LOW, open from the first verdict: 'covered' is read before the policy's own recipient read, so a member removed and re-added between them is delivered to unchecked.",
+    "LOW, open from the first verdict: admitSend reads the audience before the capability is asked; under deny-all every refused send from a participant reads it.",
+    "A keyed send refused with 429, or for removal or restriction, still marks its key indeterminate (disclosed).",
+    "By reading only: a limited sender's concurrent sends wait on the rate_limit row inside an interactive transaction; a wait past the transaction timeout would surface as 503 and leave the key indeterminate.",
+    "Join step: the reachable manifest for the audience helper (carried in the report)."
+  ],
+  "not_done": [
+    "Red lines before the fix not reproduced.",
+    "Uncovered-member statement and in-transaction slot claim not run against PostgreSQL.",
+    "POST /conversations/:id/messages not driven for this refusal.",
+    "No mutants, probes or suites beyond the spec tests; the semgrep ratchet was not run."
+  ]
+}

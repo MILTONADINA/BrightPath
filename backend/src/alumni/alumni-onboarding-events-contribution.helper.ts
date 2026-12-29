@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type {
   AlumniOecCapability,
@@ -146,6 +147,9 @@ export async function resolveStaffActor(
   const tenantId = req.user?.tenant_id;
   if (!tenantId) throw domainError(ErrorCode.AUTH_TENANT_MISMATCH);
   const userId = principalId(req);
+  // `sub` is the impersonated person; their grants are never read.
+  if (isImpersonatedRequest(req))
+    throw domainError(ErrorCode.ALUMNI_CAPABILITY_MISSING);
   const scope = req.organizationScope;
   if (!scope || !scopeCoversOrganization(scope, organizationId))
     throw notFound();

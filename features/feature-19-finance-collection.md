@@ -174,6 +174,10 @@ This clause adds no operation, capability, role or release admission. It binds t
 - **AC-SCREENS-J080-2**: the same read MUST refuse a role label without such a grant with 403, and MUST answer no invoice data for an invoice of a school outside the grant.
 - **AC-SCREENS-J080-3**: the portal screen `/finance/invoices/{invoiceId}/report` MUST open for a holder of `BP-STATEMENT-VIEW-001` and for no grant-only person without it, read only `GET /finance/invoices/{invoiceId}/pdf-data`, and show the invoice number, learner, dates, status, items, total, paid and balance with their currency, and offer printing only when that data was read. A failed read MUST show "Could not load. Try again." with a retry and MUST NOT show any amount; an empty answer MUST be shown as not found. The staff payment screen MUST link to the report of the invoice a payment belongs to.
 
+**Way in**
+
+- **AC-SCREENS-J076-5**: the statement dialog on `/finance/reports` MUST offer, for a holder of `BP-STATEMENT-VIEW-001`, each payment of the loaded statement as a link to `/finance/payments/{paymentId}` and each invoice as a link to `/finance/invoices/{invoiceId}/report`. It MUST offer neither link without that capability, nor a link to a screen the build does not serve. It adds no read: the links come from the statement already loaded.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -313,7 +317,7 @@ Error codes: `400` DTO, `401`, `403` capability missing, `404` uniform for out-o
 | `POST` | `/finance/settings/stripe/test` | `testStripe` | `finance-gateway-settings.controller.ts` | ...ADMIN_FIN |
 | `POST` | `/finance/payment-gateways/:gatewayId/configure` | `configure` | `finance-gateway-settings.controller.ts` | ...ADMIN_FIN |
 | `POST` | `/finance/payment-gateways/:gatewayId/toggle` | `toggle` | `finance-gateway-settings.controller.ts` | ...ADMIN_FIN |
-| `POST` | `/finance/invoices/:id/cancel` | `cancel` | `finance-invoice-actions.controller.ts` | SchoolCapabilityGuard `BP-STATEMENT-VIEW-001` |
+| `POST` | `/finance/invoices/:id/cancel` | `cancel` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |
 | `PUT` | `/finance/invoices/:id/void` | `void` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |
 | `POST` | `/finance/invoices/:id/send-reminder` | `sendReminder` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |
 | `PATCH` | `/finance/receipts/:id/verify` | `verifyReceipt` | `finance-invoice-actions.controller.ts` | ...FIN_ROLES |

@@ -388,6 +388,18 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'institution_model.thank_you.dispatch': 'Send queued thank-you messages',
     'institution_model.thank_you.queue': 'Prepare thank-you messages',
   },
+  Counselling: {
+    'counseling.case.read': 'View counselling cases',
+    'counseling.disclose.authorize': 'Approve sharing counselling information',
+    'counseling.disclose.request': 'Ask to share counselling information',
+    'counseling.note.read': 'View counselling notes',
+    'counseling.note.write': 'Write counselling notes',
+    'counseling.plan.write': 'Write counselling support plans',
+    'counseling.referral.create': 'Refer learners to counselling',
+    'counseling.safeguarding.hold': 'Place safeguarding holds',
+    'counseling.safeguarding.read': 'View safeguarding concerns',
+    'counseling.safety.act': 'Act on urgent safety concerns',
+  },
   'Security and support': {
     'security.incident.record': 'Record security incidents',
     'security.incident.review': 'Review security incidents',

@@ -123,23 +123,35 @@ RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
 $$;
 
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM public.platform_price_list_versions r WHERE public.platform_pricing_payload(r) IS DISTINCT FROM r.payload) THEN
-    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_price_list_versions';
+  IF (SELECT count(*) FILTER (WHERE public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload) FROM public.platform_price_list_versions r)
+      <> (SELECT count(*) FROM public.platform_price_list_versions) THEN
+    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_price_list_versions: % of % rows',
+      (SELECT count(*) FILTER (WHERE NOT (public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload)) FROM public.platform_price_list_versions r),
+      (SELECT count(*) FROM public.platform_price_list_versions);
   END IF;
 END $$;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM public.platform_region_map_versions r WHERE public.platform_pricing_payload(r) IS DISTINCT FROM r.payload) THEN
-    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_region_map_versions';
+  IF (SELECT count(*) FILTER (WHERE public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload) FROM public.platform_region_map_versions r)
+      <> (SELECT count(*) FROM public.platform_region_map_versions) THEN
+    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_region_map_versions: % of % rows',
+      (SELECT count(*) FILTER (WHERE NOT (public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload)) FROM public.platform_region_map_versions r),
+      (SELECT count(*) FROM public.platform_region_map_versions);
   END IF;
 END $$;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM public.platform_trial_term_versions r WHERE public.platform_pricing_payload(r) IS DISTINCT FROM r.payload) THEN
-    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_trial_term_versions';
+  IF (SELECT count(*) FILTER (WHERE public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload) FROM public.platform_trial_term_versions r)
+      <> (SELECT count(*) FROM public.platform_trial_term_versions) THEN
+    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_trial_term_versions: % of % rows',
+      (SELECT count(*) FILTER (WHERE NOT (public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload)) FROM public.platform_trial_term_versions r),
+      (SELECT count(*) FROM public.platform_trial_term_versions);
   END IF;
 END $$;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM public.platform_price_drafts r WHERE public.platform_pricing_payload(r) IS DISTINCT FROM r.payload) THEN
-    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_price_drafts';
+  IF (SELECT count(*) FILTER (WHERE public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload) FROM public.platform_price_drafts r)
+      <> (SELECT count(*) FROM public.platform_price_drafts) THEN
+    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_price_drafts: % of % rows',
+      (SELECT count(*) FILTER (WHERE NOT (public.platform_pricing_payload(r) IS NOT DISTINCT FROM r.payload)) FROM public.platform_price_drafts r),
+      (SELECT count(*) FROM public.platform_price_drafts);
   END IF;
 END $$;
 
@@ -267,8 +279,11 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog SET timezone = 'U
     'quote',public.platform_accepted_quote_json(q))
 $$;
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM public.platform_accepted_quotes r WHERE public.platform_accepted_quote_json(r) IS DISTINCT FROM r.quote) THEN
-    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_accepted_quotes';
+  IF (SELECT count(*) FILTER (WHERE public.platform_accepted_quote_json(r) IS NOT DISTINCT FROM r.quote) FROM public.platform_accepted_quotes r)
+      <> (SELECT count(*) FROM public.platform_accepted_quotes) THEN
+    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_accepted_quotes: % of % rows',
+      (SELECT count(*) FILTER (WHERE NOT (public.platform_accepted_quote_json(r) IS NOT DISTINCT FROM r.quote)) FROM public.platform_accepted_quotes r),
+      (SELECT count(*) FROM public.platform_accepted_quotes);
   END IF;
 END $$;
 ALTER TABLE public.platform_accepted_quotes
@@ -312,6 +327,35 @@ ALTER TABLE public.platform_school_offers
   ADD COLUMN requested_terms_ref varchar(200) GENERATED ALWAYS AS (request->>'terms_ref') STORED,
   ADD COLUMN entitlements_digest varchar(64) GENERATED ALWAYS AS (public.platform_pricing_digest(request->'entitlements')) STORED,
   ADD COLUMN request_digest varchar(64) GENERATED ALWAYS AS (public.platform_pricing_digest(request)) STORED;
+-- The request holds exactly these seven keys. Six become columns of the same
+-- value; the entitlements stay on the commercial offer, so they must still be
+-- there. Anything else would be lost with the document, so it stops the move.
+CREATE FUNCTION public.platform_school_offer_request_kept(o public.platform_school_offers)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog SET timezone = 'UTC' AS $$
+  SELECT coalesce(
+    o.request - ARRAY['valid_from','valid_to','entitlement_ends_at','tax_code','tax_rate','terms_ref','entitlements'] = '{}'::jsonb
+    AND jsonb_typeof(o.request->'valid_from') = 'string'
+    AND jsonb_typeof(o.request->'valid_to') = 'string'
+    AND jsonb_typeof(o.request->'entitlement_ends_at') = 'string'
+    AND o.requested_valid_from = public.platform_pricing_instant(o.request->>'valid_from')
+    AND o.requested_valid_to = public.platform_pricing_instant(o.request->>'valid_to')
+    AND o.requested_entitlement_ends_at = public.platform_pricing_instant(o.request->>'entitlement_ends_at')
+    AND to_jsonb(o.requested_tax_code::text) = o.request->'tax_code'
+    AND to_jsonb(o.requested_tax_rate::text) = o.request->'tax_rate'
+    AND to_jsonb(o.requested_terms_ref::text) = o.request->'terms_ref'
+    AND EXISTS (SELECT 1 FROM public.commercial_offers c
+      WHERE c.id = o.offer_id AND c.tenant_id = o.tenant_id AND c.entitlements = o.request->'entitlements'),
+    false)
+$$;
+DO $$ BEGIN
+  IF (SELECT count(*) FILTER (WHERE public.platform_school_offer_request_kept(r)) FROM public.platform_school_offers r)
+      <> (SELECT count(*) FROM public.platform_school_offers) THEN
+    RAISE EXCEPTION 'typed pricing columns differ from the stored document in platform_school_offers: % of % rows',
+      (SELECT count(*) FILTER (WHERE NOT public.platform_school_offer_request_kept(r)) FROM public.platform_school_offers r),
+      (SELECT count(*) FROM public.platform_school_offers);
+  END IF;
+END $$;
+DROP FUNCTION public.platform_school_offer_request_kept(public.platform_school_offers);
 ALTER TABLE public.platform_school_offers
   ALTER COLUMN requested_valid_from DROP EXPRESSION,
   ALTER COLUMN requested_valid_to DROP EXPRESSION,

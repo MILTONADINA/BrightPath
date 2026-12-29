@@ -23,6 +23,10 @@ const version = (id: string, name: string, currency: string | null) => ({
   currency,
   cohort_all_grades: true,
   cohort_grade_level_id: null,
+  organization_id: 'org-1',
+  academic_year_name: '2027',
+  cohort_grade_level_name: null,
+  school_name: 'Hill School',
 });
 const page = (data: unknown[], nextCursor: string | null = null) => ({
   data: { data, meta: { hasMore: nextCursor !== null, nextCursor } },
@@ -42,6 +46,7 @@ function wrap() {
 
 beforeEach(() => {
   http.get.mockReset();
+  http.post.mockReset();
 });
 
 describe('B1229 issue screen version list', () => {
@@ -103,6 +108,7 @@ describe('B1229 issue screen version list', () => {
       academic_year_id: year,
       cohort_all_grades: false,
       cohort_grade_level_id: grade,
+      cohort_grade_level_name: 'Grade 4',
       published_at: '2026-11-01T09:30:15.000Z',
       lines: [line(amount)],
     });
@@ -128,12 +134,85 @@ describe('B1229 issue screen version list', () => {
     expect(texts[0]).toHaveTextContent('Term fee: KES 1,000.00');
     expect(texts[2]).toHaveTextContent('Term fee: KES 1,500.00');
     expect(names[1]).toBe(
-      'Issue invoices from Tuition version 2, published 2026-11-01 09:30:15 UTC, reference bbbb2222'
+      'Issue invoices from Tuition version 2, 2027, Grade 4, Hill School, published 2026-11-01 09:30:15 UTC, reference bbbb2222'
     );
     await userEvent.click(buttons[1]);
     expect(await screen.findByText('Fee version 2 (frozen)')).toBeInTheDocument();
     expect(screen.getByText('2026-11-01 09:30:15 UTC')).toBeInTheDocument();
     expect(screen.getByText('bbbb2222')).toBeInTheDocument();
     expect(screen.getByText('Term fee: KES 1,000.00')).toBeInTheDocument();
+  });
+
+  it('B1229-AC6 two grades and years are named in the row, the button and the confirm view, and the chosen id is invoiced', async () => {
+    const named = (id: string, year: string, grade: string) => ({
+      ...version(id, 'Tuition', 'KES'),
+      academic_year_name: year,
+      cohort_all_grades: false,
+      cohort_grade_level_id: `${grade}-id`,
+      cohort_grade_level_name: grade,
+    });
+    const rows = [named(ID, '2026', 'Grade 4'), named('v-5', '2027', 'Grade 5')];
+    http.get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === LIST ? page(rows) : { data: rows.find((row) => path === `${LIST}/${row.id}`) }
+      )
+    );
+    http.post.mockResolvedValue({ data: { id: 'batch-1' } });
+    wrap();
+    const pick = await screen.findByRole('button', {
+      name: /^Issue invoices from Tuition version 2, 2027, Grade 5, Hill School,/,
+    });
+    const items = screen
+      .getAllByRole('listitem')
+      .filter((item) => within(item).queryByRole('button'));
+    expect(items[0]).toHaveTextContent('2026 · Grade 4 · Hill School');
+    expect(items[1]).toHaveTextContent('2027 · Grade 5 · Hill School');
+    await userEvent.click(pick);
+    expect(await screen.findByText('Fee version 2 (frozen)')).toBeInTheDocument();
+    for (const text of ['2027', 'Grade 5', 'Hill School']) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.queryByText('Grade 5-id')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Issue invoices from this version' }));
+    expect(http.post).toHaveBeenCalledWith(
+      '/finance/obligation-batches',
+      expect.objectContaining({ fee_policy_version_id: 'v-5' }),
+      expect.anything()
+    );
+  });
+
+  it('B1229-AC6 a tenant-wide version reads All schools; a missing name is said and cannot be issued', async () => {
+    const wide = { ...version(ID, 'Tuition', 'KES'), organization_id: null, school_name: null };
+    const unnamed = { ...version('v-2', 'Levy', 'KES'), academic_year_name: null };
+    http.get.mockImplementation((path: string) =>
+      Promise.resolve(path === LIST ? page([wide, unnamed]) : { data: unnamed })
+    );
+    wrap();
+    expect(
+      await screen.findByRole('button', {
+        name: /^Issue invoices from Tuition version 2, 2027, All grade levels, All schools,/,
+      })
+    ).toBeEnabled();
+    const blocked = screen.getByRole('button', {
+      name: /^Issue invoices from Levy version 2, Academic year name not available,/,
+    });
+    expect(blocked).toBeDisabled();
+    expect(screen.getByText(/A name is missing, cannot issue/)).toBeInTheDocument();
+  });
+
+  it('B1229-AC6 the confirm view of a version with a missing name cannot issue', async () => {
+    const unnamed = { ...version(ID, 'Tuition', 'KES'), school_name: null };
+    http.get.mockResolvedValue({ data: unnamed });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[`/finance/collection/issue?version=${ID}`]}>
+          <ObligationIssuePage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByText('School name not available')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Issue invoices from this version' })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('cannot be issued');
   });
 });

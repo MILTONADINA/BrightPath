@@ -12,8 +12,8 @@ import Typography from '@mui/material/Typography';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { listFeePolicies } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
-import type { FeePolicyVersion } from './collection-types';
-import { FeeLines, publishedText, versionReference } from './fee-version-identity';
+import type { FeePolicyVersionRead } from './collection-types';
+import { FeeLines, publishedText, versionReference, versionScope } from './fee-version-identity';
 import { CollectionEmpty, CollectionLoading } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { PickerFailure, type PickerFailureKind } from './PickerFailure';
@@ -23,11 +23,21 @@ const failureKind = (error: unknown): PickerFailureKind => {
   return kind === 'disabled' || kind === 'denied' ? kind : 'error';
 };
 
-const summary = (version: FeePolicyVersion): string =>
-  [
-    version.cohort_all_grades ? 'All grade levels' : 'One grade level',
+const summary = (version: FeePolicyVersionRead): string => {
+  const { year, grade, school, complete } = versionScope(version);
+  return [
+    year,
+    grade,
+    school,
     version.currency ?? 'No currency set, cannot issue',
+    ...(complete ? [] : ['A name is missing, cannot issue']),
   ].join(' · ');
+};
+
+const buttonName = (version: FeePolicyVersionRead): string => {
+  const { year, grade, school } = versionScope(version);
+  return `Issue invoices from ${version.name} version ${version.version_no ?? 'unknown'}, ${year}, ${grade}, ${school}, published ${publishedText(version)}, reference ${versionReference(version)}`;
+};
 
 export function PublishedVersionPicker({ onPick }: { onPick: (versionId: string) => void }) {
   const query = useInfiniteQuery({
@@ -67,8 +77,8 @@ export function PublishedVersionPicker({ onPick }: { onPick: (versionId: string)
             />
             <Button
               variant="outlined"
-              aria-label={`Issue invoices from ${version.name} version ${version.version_no ?? 'unknown'}, published ${publishedText(version)}, reference ${versionReference(version)}`}
-              disabled={!version.currency}
+              aria-label={buttonName(version)}
+              disabled={!version.currency || !versionScope(version).complete}
               onClick={() => onPick(version.id)}
               sx={TARGET_SX}
             >

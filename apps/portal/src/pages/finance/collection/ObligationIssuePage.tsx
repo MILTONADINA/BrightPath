@@ -6,6 +6,7 @@
  * version can issue; the server freezes the cohort at capture.
  */
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
@@ -20,7 +21,6 @@ import {
   listObligationItems,
 } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
-import type { FeePolicyVersion } from './collection-types';
 import {
   CollectionCommitNotices,
   CollectionFailureNotice,
@@ -30,11 +30,8 @@ import {
 import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationBatchResults } from './ObligationBatchResults';
 import { PublishedVersionPicker } from './PublishedVersionPicker';
-import { FeeLines, publishedText, versionReference } from './fee-version-identity';
+import { FeeLines, publishedText, versionReference, versionScope } from './fee-version-identity';
 import { useCollectionAction } from './use-collection-action';
-
-const cohortText = (version: FeePolicyVersion): string =>
-  version.cohort_all_grades ? 'All grade levels' : (version.cohort_grade_level_id ?? 'Not set');
 
 function VersionPreview({
   versionId,
@@ -62,6 +59,7 @@ function VersionPreview({
   }
   const v = version.data;
   const published = v.status === 'published';
+  const scope = versionScope(v);
   const start = async () => {
     const batch = await issue.execute();
     if (batch) onIssued(batch.id);
@@ -82,10 +80,22 @@ function VersionPreview({
           {v.name}
         </Typography>
         <Typography component="dt" sx={{ fontWeight: 600 }}>
-          Learner group
+          Academic year
         </Typography>
         <Typography component="dd" sx={{ m: 0 }}>
-          {cohortText(v)}
+          {scope.year}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Grade level
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {scope.grade}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          School
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {scope.school}
         </Typography>
         <Typography component="dt" sx={{ fontWeight: 600 }}>
           Currency
@@ -121,6 +131,11 @@ function VersionPreview({
           This fee is still a draft revision. Publish it before issuing invoices.
         </Typography>
       )}
+      {published && !scope.complete && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          A name this fee version is for is not available, so invoices cannot be issued from it.
+        </Alert>
+      )}
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         The learner list is taken once when issuing starts. Later enrolment changes do not alter
         this run; a new run sees them. Each learner gets at most one invoice from this run.
@@ -135,7 +150,9 @@ function VersionPreview({
       {issue.phase === 'running' && <CollectionCommitNotices running />}
       <Button
         variant="contained"
-        disabled={!online || !published || issue.phase === 'running' || !v.currency}
+        disabled={
+          !online || !published || issue.phase === 'running' || !v.currency || !scope.complete
+        }
         onClick={() => void start()}
         sx={TARGET_SX}
       >

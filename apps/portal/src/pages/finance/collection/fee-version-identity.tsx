@@ -1,14 +1,31 @@
 /**
- * B1229-AC5: what tells one published fee version from another. Names repeat
+ * B1229-AC5 and AC6: what a published fee version is and is for. Names repeat
  * and version numbers restart per fee, so the list, the button name and the
- * confirm view all carry the published time, a reference from the version's own
- * id and its fee lines. Nothing is summed.
+ * confirm view all carry the academic year, grade level and school, the
+ * published time, a reference from the version's own id and its fee lines.
+ * Nothing is summed.
  */
 import Box from '@mui/material/Box';
 import { formatCollectionMoney } from './collection-money';
-import type { FeePolicyVersion } from './collection-types';
+import type { FeePolicyVersion, FeePolicyVersionRead } from './collection-types';
 
 export const versionReference = (version: FeePolicyVersion): string => version.id.slice(-8);
+
+/**
+ * The year, grade level and school in words. `complete` is false when the read
+ * did not name one of them; such a version is not issued from (AC6).
+ */
+export function versionScope(version: FeePolicyVersionRead) {
+  const year = version.academic_year_name;
+  const grade = version.cohort_all_grades ? 'All grade levels' : version.cohort_grade_level_name;
+  const school = version.organization_id === null ? 'All schools' : version.school_name;
+  return {
+    year: year || 'Academic year name not available',
+    grade: grade || 'Grade level name not available',
+    school: school || 'School name not available',
+    complete: Boolean(year && grade && school),
+  };
+}
 
 /** UTC to the second, the same for every reader. */
 export const publishedText = (version: FeePolicyVersion): string => {

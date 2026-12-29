@@ -1,19 +1,115 @@
 {
   "verdict": "FIX",
   "head": "4e00f87af8fff34763810daae4e9b6cf60b05356",
-  "status": "early push of HIGH findings; tests and ratchets still to run",
+  "diff": "origin/dev...HEAD. Dev was 9b8518a900 when run; merge base 81df2b322e (single). Dev has moved with product code since the branch last merged it; a trial merge (git merge-tree) has no conflict and was not tested. The pinned head matched.",
+  "criteria": [
+    "Payroll grant source is the stored school grant reader: HOLDS. backend/src/staff/staff.module.ts:166; payroll/payroll-stored-grants.ts.",
+    "Work-leave grant source is the stored grant reader, scoped to holding schools, never tenant-wide: HOLDS. work-leave/work-leave.module.ts:36; work-leave-stored-grants.ts.",
+    "Impersonation is lent no grant: HOLDS by reading. payroll/payroll-capability.guard.ts:92; work-leave/work-leave-access.helper.ts (requireGrant); every payroll controller that reaches a grant read carries PayrollCapabilityGuard.",
+    "Second factor is this session's server-built proof, never a client value: HOLDS. payroll-capability.guard.ts (payrollSecondFactor); work-leave-deps.provider.ts (actorOf).",
+    "No tenant or school boundary crossed: HOLDS by reading and by the spec decoys. Stored readers predicate tenant and school (payroll-stored-sources.ts:99 and :153); members are resolved against staff of that school; per-run checks read grants at the stored run's school (payroll-run-authority.ts).",
+    "No permission or sign-in check weaker than dev: no bypass found. Operations dev refused to everyone now admit stored holders, which is the intent. Run and correction approval add a named approver re-read in the writing transaction (payroll-approval.service.ts, payroll-correction.service.ts). Nobody approves their own run or correction (payroll-approval.ts, payroll-corrections.ts).",
+    "A request carries no figure: HOLDS. payroll-scope-only.guard.ts; payroll.controller.ts (createRun names three fields, sourceChange none); spec 18/18.",
+    "Figures come from stored records with an approver, digest-checked: HOLDS. payroll-stored-sources.ts. No product route writes either record, so outside a test every run is refused, as the repair brief's default and D29-STORED-FIGURES say; dev also refused every caller. Not counted as a finding.",
+    "Migration 20261223231200 is the number the repair brief gave, sorts after dev's latest, adds tenant_id, RLS deny-direct and an append-only guard, and changes no stored row: HOLDS by reading; not applied to any database.",
+    "Money exact: decimal strings and existing arithmetic, unchanged by this diff: HOLDS.",
+    "Money never charged or recorded twice, and right for the period: DOES NOT HOLD (M1, M2).",
+    "Admitting cases over the real route with access_grants only: HOLDS. The earlier finding V1 is repaired: the user_roles table is empty (payroll/payroll-grant-world.spec-helper.ts:131). The only guard override is SupabaseGuard; the step-up proof reader and the limit counter (data ports, not guards) are replaced."
+  ],
   "findings": [
     {
       "id": "M1",
-      "severity": "HIGH (money recorded twice; latent: payroll is off and no product route writes the pay records)",
-      "where": "backend/src/staff/payroll/payroll-run.service.ts (sourceChange); payroll-initiation-run.helper.ts (newInstructionLedgers)",
-      "what": "A linked run version does not account for instructions already recorded on the version it supersedes."
+      "severity": "HIGH (money recorded twice; latent: payroll is off, only SANDBOX initiation is admitted and no product route writes the pay records)",
+      "where": "backend/src/staff/payroll/payroll-run.service.ts:119 (sourceChange, successor starts with ledgers: [] at :164); payroll-initiation-run.helper.ts:20 (newInstructionLedgers knows only the run's own instructions)",
+      "what": "A linked run version does not account for instructions already recorded on the version it supersedes, so the same pay can be instructed again for the same period. Neither the service nor a database constraint refuses it (the instruction keys include run_id).",
+      "origin": "The successor and initiation logic is already on dev, where the routes admitted nobody. This diff admits stored holders to them and changes where sourceChange reads its figures.",
+      "basis": "By reading; not run (the order forbids probes).",
+      "repair": "Safest default: refuse a source change, or initiation on a successor, once any predecessor version has recorded instructions, until a delta rule is approved. Add the spec row and its test."
     },
     {
       "id": "M2",
-      "severity": "HIGH (money wrong; latent, as M1)",
-      "where": "backend/src/staff/payroll/payroll-run.service.ts (createRun); payroll-stored-sources.ts; supabase/migrations/20261110124529_29_payroll_core.sql (payroll_runs_period_version_key)",
-      "what": "Stored pay amounts carry no period basis, and runs of one school with overlapping but unequal periods are not refused."
+      "severity": "HIGH (money wrong or recorded twice; latent, as M1)",
+      "where": "backend/src/staff/payroll/payroll-run.service.ts:38 (createRun); payroll-stored-sources.ts:87 (members); supabase/migrations/20261110124529_29_payroll_core.sql:201 (payroll_runs_period_version_key)",
+      "what": "Stored pay terms carry no period basis: a run takes the whole stored amounts whatever its period length. Only an exactly equal period is refused; a run of the same school whose period overlaps an existing run is accepted.",
+      "origin": "The period key is already on dev. The stored-figures rule that applies whole amounts to any period, and the reachable holder, come with this diff.",
+      "basis": "By reading; not run.",
+      "repair": "Safest default: refuse a new run whose period overlaps another non-superseded run of the school, and record the pay period basis in the terms (or PROVISIONAL: one calendar month only)."
     }
+  ],
+  "six_points": {
+    "40 payroll": {
+      "1": "holds (real StaffModule and routes)",
+      "2": "holds for grant-only holders; sign-in guard, database, step-up proof reader and limit counter replaced",
+      "3": "does not hold: no screen",
+      "4": "holds by reading for the grants (POST /access/role-grants, then POST /access/schools/{organizationId}/capabilities); does not hold for rule sets and pay terms",
+      "5": "does not hold",
+      "6": "does not hold"
+    },
+    "40 work leave": {
+      "1": "holds for payroll.input.admit and employment.clock.manual",
+      "2": "holds for grant-only holders",
+      "3": "not applicable: no screen",
+      "4": "holds by reading for the catalogued ids",
+      "5": "does not hold",
+      "6": "does not hold"
+    },
+    "J167": {
+      "1": "holds (bank export and retrieval over HTTP)",
+      "2": "holds, same replacements as item 40 payroll",
+      "3": "does not hold",
+      "4": "as item 40 payroll",
+      "5": "does not hold",
+      "6": "does not hold"
+    }
+  },
+  "builder_report_claims": {
+    "spec_test_counts": "match (grant-binding is now 46, after the repair removed one case)",
+    "tsc, [36], [43], [44], unbounded-queries, god-files": "confirmed",
+    "openapi stale until the join": "confirmed by reading: backend/openapi.json still publishes ruleSets on the run request",
+    "PARTIAL with points 3, 5, 6 open": "agreed",
+    "red lines before code": "not re-proven"
+  },
+  "runs": {
+    "payroll-grant-binding": "46/46",
+    "payroll-stored-figures": "18/18",
+    "work-leave-grant-binding": "8/8",
+    "payroll-own-work": "4/4",
+    "payroll-stored-approver": "12/12",
+    "payroll-no-payee-account": "8/8",
+    "payroll-payee-injection": "40/40",
+    "payroll-fr-005": "5/5",
+    "payroll-fr-025": "4/4",
+    "payroll-fr-027": "4/4 on four reruns; the first run failed (see follow_ups)",
+    "payroll-fr-032": "12/12",
+    "payroll-requirement-rows.023-030": "8/8",
+    "payroll-run-persist.helper.cov": "11/11",
+    "payroll-correction.service.cov": "6/6",
+    "payroll-capabilities": "6/6",
+    "payroll-capability.guard.admit": "2/2",
+    "fr-012-hr-payroll-separation": "7/7",
+    "staff-dto-transforms": "16/16",
+    "FR-011.leave-policy": "9/9",
+    "leave.controller": "16/16",
+    "named-capability-projection.FR-009a": "11/11",
+    "backend tsc --noEmit": "exit 0",
+    "[36]": "PASS: 671 Flutter test files — 0 orphans (portal line before it also PASS)",
+    "[43]": "PASS (exit 0)",
+    "[44]": "PASS (both scripts, exit 0)",
+    "unbounded-queries": "PASS: 8425 backend files, 1744 findMany calls, zero unbounded",
+    "god-files": "PASS: 8302 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "payroll-fr-027.spec.ts failed once in five runs; the failure text was not captured (the first call ran alongside other spec runs). Watch for a flake.",
+    "payroll.aggregate.read and payroll.payslip.read-own are never held, so the aggregates route, the own-payslip list and an employee's read of their own payslip refuse everyone (spec D29-GRANTS says so; same outcome as dev). Needs an owner decision before payroll is enabled.",
+    "Adjustments stored in pay terms repeat in every run the version covers; decide one-off items before any authoring route is built.",
+    "payroll_rule_sets is append-only, so a future authoring route cannot approve a row by updating it; approval must be written with the row or recorded elsewhere.",
+    "Join steps before merge: regenerate openapi.json, shared and Dart projections; add the migration review declaration.",
+    "Payroll approve, export and payment grants are read at the guard or service and not re-read inside the writing transaction (the approver nomination is).",
+    "No route spec drives the production step-up proof reader."
+  ],
+  "not_done": [
+    "Type check of packages/dart-sdk: not attempted (no Dart toolchain was looked for).",
+    "No Docker, PostgreSQL, full suite, eslint, openapi freshness run or probe (owner order); M1 and M2 are not demonstrated by a test.",
+    "Work-leave operations beyond the two tested capabilities were not reviewed one by one."
   ]
 }

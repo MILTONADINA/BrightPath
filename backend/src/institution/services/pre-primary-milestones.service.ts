@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
+import { startOfTenantLocalDay } from '../../common/tenant-timezone.util';
 import { RecordMilestoneProgressDto } from '../dto/institution.dto';
 import {
   assertLearnerWritable,
@@ -103,7 +103,7 @@ export class PrePrimaryMilestonesService {
     // client-supplied date-only string is honored as-is.
     const observedDate = data.observed_date
       ? new Date(data.observed_date)
-      : await resolveTenantLocalDate(this.prisma, profile.tenant_id);
+      : await startOfTenantLocalDay(this.prisma, profile.tenant_id);
 
     if (existing) {
       return this.prisma.child_milestone_progress.update({

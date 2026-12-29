@@ -1,0 +1,47 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_basis": "The MEDIUM F-1 of the earlier report is closed at this head and no HIGH or CRITICAL item was found. ACCEPT covers the fix from 362be6e7cf. It does not say the item is finished: six-point bar points 4, 5 and 6 still do not hold (see criteria).",
+  "head": "3eb7913ddc5dc5e587bca88f11e47d15dbe2ac2f",
+  "judged": "git diff 362be6e7cf..3eb7913ddc (2 commits; 362be6e7cf is an ancestor) and every read behind the two declared guardian routes.",
+  "method": "Code reading, the two spec files FR-018.a names, the backend type check, gate sections [36] [43] [44] and both required checks. No mutants or probes (owner order).",
+  "criteria": [
+    {"item": "Relationship-admitted attendance read is confined to the admitting school: register stamp AND class school", "result": "HOLDS", "where": ["backend/src/attendance/attendance-record-read.helper.ts:105-111", "backend/src/attendance/attendance-organization-scope.helper.ts:90-97", "backend/src/auth/role-grants/guardian-route.ts:25-39 and :101", "backend/src/attendance/attendance.controller.ts:92"], "detail": "The school travels controller -> delegates -> AttendanceRecordsService -> helper. students.organization_id and classes.organization_id are NOT NULL, so the school cannot be empty and silently drop the filter."},
+    {"item": "No tenant-wide branch is used for a relationship-admitted read", "result": "HOLDS", "where": ["backend/src/auth/role-grants/guardian-route.ts:96-101", "backend/src/attendance/attendance-record-read.helper.ts:91-112"], "detail": "Admission sets authorizedRoles to exactly ['parent'], so endUserOnly is true and onlySchool is applied. The tenant-only shape remains only for a label-admitted parent or student (BM-180)."},
+    {"item": "Another school's register, one with no stamped school, and one whose stamp disagrees with its class are not returned", "result": "HOLDS", "where": ["backend/src/auth/role-grants/guardian-route.FR-018.spec.ts:173-176 and :322-329"], "detail": "All three kinds are in the data and only the admitted school's mark comes back, total 1. The database is an in-memory fake that applies the relation filter itself. The product write paths I read stamp organization_id (mark, direct create, session open, sync upsert), and migration 20261126130000 backfills older registers from the class."},
+    {"item": "A learner who moved sees only the new school's registers", "result": "HOLDS", "where": ["backend/src/auth/role-grants/guardian-route.FR-018.spec.ts:331-342"], "detail": "Covers a learner row and relationship both naming the new school. The separate transfer hand-over question in the earlier report is unchanged."},
+    {"item": "Red first through the real route and the real AttendanceService chain (2 of 43 failed)", "result": "CONSISTENT BY READING, not executed", "where": ["backend/src/auth/role-grants/guardian-route.FR-018.spec.ts:60-61, :322, :336"], "detail": "The hand-made service factory is replaced by the real AttendanceService and AttendanceRecordsService. At 362be6e7cf the read filtered registers by tenant only, so those two cases would see all four marks."},
+    {"item": "Timetable reads were already bound; one case added", "result": "HOLDS", "where": ["backend/src/timetable/timetable-student.controller.ts:54-59", "backend/src/timetable/timetable-student.service.ts:86-129", "backend/src/auth/role-grants/guardian-route.FR-018.spec.ts:344-348"]},
+    {"item": "Attendance route: every read, total, nested include and query parameter", "result": "HOLDS", "where": ["backend/src/attendance/attendance-record-read.helper.ts:119-135", "backend/src/attendance/dto/attendance-query.dto.ts:42-58"], "detail": "findMany and count share one where, so meta.total and hasMore are confined. The only nested read is the register date. fromDate and toDate replace records.date only; page and limit are clamped. The route returns no stats. The inherited after/before cursor parameters are never passed to the read. The filter is on the register; the entry's own organization_id is not also filtered."},
+    {"item": "Timetable route: every read and nested include", "result": "HOLDS", "where": ["backend/src/timetable/timetable-student.service.ts:36-72 and :124-138"], "detail": "Learner is checked against the admitted school, the enrolment's section must belong to it through its class or programme, the active timetable must be that school's, and entries come from that timetable. The nested subject and staff identity includes follow foreign keys with no school predicate of their own; they describe the lesson, not another learner. No count, cursor or query parameter is read."},
+    {"item": "Only these two routes admit a guardian", "result": "HOLDS", "where": ["backend/src/attendance/attendance.controller.ts:76", "backend/src/timetable/timetable-student.controller.ts:38"], "detail": "Grep agrees with the census spec (2 passed)."},
+    {"item": "A label caller passes what it did before", "result": "HOLDS", "where": ["backend/src/auth/role-grants/guardian-route.ts:33-39"], "detail": "guardianSchool is set only by admitGuardian, so readerOf returns roles alone for everyone else."},
+    {"item": "Admitting case uses the real guard chain", "result": "HOLDS", "where": ["backend/src/auth/role-grants/guardian-route.FR-018.spec.ts:237-241"], "detail": "Only SupabaseGuard is overridden; RolesGuard and ParentChildGuard are the real classes; no user_roles and no access_grants row. The test module does not mount the AppModule global guards."},
+    {"item": "Six point bar", "result": "1 HOLDS; 2 HOLDS in the spec's wiring, not shown against AppModule; 3 NOT APPLICABLE (no screen); 4, 5 and 6 DO NOT HOLD on the operator chain", "detail": "Points 4 to 6 are carried from the earlier report: this diff touches no relationship route, screen or grant path, and I did not re-judge them."}
+  ],
+  "spec_tests": {
+    "backend/src/auth/role-grants/guardian-route.FR-018.spec.ts": "Tests:       43 passed, 43 total",
+    "backend/src/auth/role-grants/guardian-routes.census.spec.ts": "Tests:       2 passed, 2 total",
+    "tsc --noEmit (backend)": "exit 0, no output"
+  },
+  "gate_sections": {
+    "[36]": "exit 0: PASS: 671 Flutter test files — 0 orphans",
+    "[43]": "exit 0: applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8672 files",
+    "[44]": "exit 0 (behavioural-proofs and cross-surface checks, with selftests): PASS"
+  },
+  "required_checks": {
+    "unbounded-queries": "PASS: 8377 backend files, 1720 findMany calls, zero unbounded",
+    "god-files": "PASS: 8288 source files scanned with four per-tree floors"
+  },
+  "findings": [],
+  "follow_ups": [
+    "BM-180 (already ledgered, not new): a PARENT or STUDENT label caller still reads attendance across the tenant's schools.",
+    "No spec case sends fromDate, toDate or page on a relationship-admitted attendance read; judged by reading only.",
+    "Six-point bar 4, 5 and 6 remain open, as in the earlier report."
+  ],
+  "not_done": [
+    "The claimed 37 importer suites (796 tests) were not re-run: owner order forbids related-test sweeps.",
+    "The red run was not reproduced (no mutants).",
+    "The comparison of push checks against the staff-admission base and against dev was not reproduced.",
+    "origin/dev (663dc5a435) was not merged into the head; the gate results are for 3eb7913ddc alone."
+  ]
+}

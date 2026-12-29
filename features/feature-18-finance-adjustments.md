@@ -1346,3 +1346,17 @@ Observation window, SLO thresholds and the on-call owner are profile evidence an
 Reachability: rows 38, 40, 42 and 100 are list A and are the only rows of this feature that can become RELEASE-READY and PRODUCTION-COMPLETE for the first school, and only after PROFILE-R1, the school's signed fee policy (2026-11-13) and the finance evidence matrix pass. The other eleven requirements are disabled or unlisted and can reach at most VERIFIED/CODE-CONVERGED as dark target code. The live finance modules are admitted code containing provider, refund, payment-edit and stored-balance behaviours that are in audit scope and are not conformance evidence even where a release guard contains them. FIXED-NOT-LIVE items and owners: fee schedule, methods and roles (school via owner, 2026-11-13), cash custody and receipt policy (school via owner), retention and tax stance (counsel, LB-08), owner receipts for OWNER-FINANCE-001 (owner, PROFILE-R1).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Re-recording an unconfirmed staff payment (INV-VERIFY-191, PROVISIONAL)
+
+The Record Payment dialog sends one `receipt_number` for one logical payment, because the server derives the
+settlement intent from it. A re-record after a lost or 5xx answer sends the same number. PROVISIONAL, awaiting the
+owner: while such a payment is unresolved the dialog refuses to send it under another payment method, since another
+method is another ledger namespace and would not replay.
+
+When the server answers `replayed: true`, the send stored nothing new: an earlier send under that number had already
+stored the payment. The dialog MUST NOT report it as recorded. It says the earlier payment was already recorded and
+nothing new was added, closes with a cleared form, and takes a new operation id and payment day, so a separate
+payment recorded afterwards is stored as its own fact. An unanswered or 5xx retry keeps the id. PROVISIONAL, awaiting
+the owner: a replayed answer generates no receipt and sends no email or SMS, because the dialog cannot tell a retry
+from a separate payment.

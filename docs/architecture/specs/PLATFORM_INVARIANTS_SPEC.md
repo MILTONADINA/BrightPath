@@ -20842,9 +20842,22 @@ grant read; a school-bound holder counted as the other live operator.
 **Why:** the issue writer refuses a grant to a school-bound profile
 (INV-AUTHZ-174), but a grant can precede the school: a product route that gives a
 tenant to a tenant-less profile does not pass through the issue writer, and neither
-does a direct write. A school administrator holding such a row could reset another
-administrator's password, manage school administrators of another tenant and issue
-platform grants.
+does a direct write. Such a row must therefore be worthless where it is read.
+
+**Existing rows** stay. They are counted, never changed, by:
+
+```sql
+SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
+  FROM public.access_grants g
+  LEFT JOIN public.profiles p ON p.id = g.principal_id
+ WHERE g.scope_kind = 'PLATFORM'
+   AND g.role IN ('platform_operator', 'platform_release_owner')
+   AND g.status = 'ACTIVE'
+   AND (g.effective_to IS NULL OR g.effective_to > now())
+   AND (p.id IS NULL OR p.tenant_id IS NOT NULL)
+   AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r
+                    WHERE r.grant_id = g.id);
+```
 
 **Enforced by:**
 `backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts`,

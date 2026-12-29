@@ -16,6 +16,7 @@ import {
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { roleGrantInvitationPorts } from './role-grant-invitation.ports';
 import { grantorAuthorized } from './role-grant-rules.helper';
+import { GrantListPostgresFixture } from './role-grants-list.spec-helper';
 import {
   liveOperatorGrants,
   liveReleaseOwnerGrantRead,
@@ -68,6 +69,18 @@ function world() {
   platform(BOUND, 'platform_release_owner');
   return store;
 }
+
+/** The ledger's read-only count, as INV-AUTHZ-355 prints it. */
+const INERT_ROWS = `SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
+  FROM public.access_grants g
+  LEFT JOIN public.profiles p ON p.id = g.principal_id
+ WHERE g.scope_kind = 'PLATFORM'
+   AND g.role IN ('platform_operator', 'platform_release_owner')
+   AND g.status = 'ACTIVE'
+   AND (g.effective_to IS NULL OR g.effective_to > now())
+   AND (p.id IS NULL OR p.tenant_id IS NOT NULL)
+   AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r
+                    WHERE r.grant_id = g.id)`;
 
 const passes = (decision: Promise<unknown>) =>
   decision.then(
@@ -283,6 +296,24 @@ describe('INV-AUTHZ-355 every site of platform authority', () => {
         NOW,
       ),
     ).toBe(true);
+  });
+
+  it('counts the inert rows for the ledger without touching them', () => {
+    const db = new GrantListPostgresFixture();
+    db.exec(`CREATE TABLE public.access_grants (id TEXT, principal_id TEXT, scope_kind TEXT, role TEXT, status TEXT, effective_to TIMESTAMPTZ);
+      CREATE TABLE public.profiles (id TEXT, tenant_id TEXT);
+      CREATE TABLE public.platform_grant_revocations (grant_id TEXT);
+      INSERT INTO public.profiles VALUES ('school', 't'), ('operator', NULL), ('revoked', 't');
+      INSERT INTO public.access_grants VALUES
+        ('1', 'school', 'PLATFORM', 'platform_operator', 'ACTIVE', NULL),
+        ('2', 'school', 'PLATFORM', 'platform_release_owner', 'ACTIVE', NULL),
+        ('3', 'operator', 'PLATFORM', 'platform_operator', 'ACTIVE', NULL),
+        ('4', 'revoked', 'PLATFORM', 'platform_operator', 'ACTIVE', NULL),
+        ('5', 'school', 'SCHOOL', 'teacher', 'ACTIVE', NULL),
+        ('6', 'gone', 'PLATFORM', 'platform_operator', 'ACTIVE', NULL);
+      INSERT INTO public.platform_grant_revocations VALUES ('4');`);
+    const [row] = db.query(INERT_ROWS, []);
+    expect([Number(row.inert_grants), Number(row.accounts)]).toEqual([3, 2]);
   });
 
   it.each(SITES)('%s asks the one function', (file, asks, reads) => {

@@ -762,7 +762,12 @@ export const TRIAGE_SIZE = 298;
 // the same 298 debt identities and classes remain, with no new allowance.
 // Statement grants (rows 41/43, integration round 4): one finance-students citation moves from line 30 to 35
 // when the statement-grant helper imports join; the same 298 identities, classes and rationales remain.
-export const TRIAGE_SHA256 = 'daa07cee4fde42555653b95d460d812d6ade5c4e6995162a6c499ece2b9e9a2b';
+// BM-148 learner routes: six institution citations move line numbers only (same
+// 298 identities, classes and rationales). Review: merge-receipts/
+// verifier-learner-routes-a5358cfff1.json; supervisor ruling 2026-12-23, owner confirms before main.
+// Wave a1 join: the BM-148 line moves plus wave a1's principal-approvals citation (:32 -> :49)
+// in one file; same 298 identities, classes and rationales.
+export const TRIAGE_SHA256 = '2aa7b455418b4991fe42129aed005a9bdc3867331776f48c1c422d334e6e072d';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

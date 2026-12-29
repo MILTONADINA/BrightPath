@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -142,6 +143,10 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import {
+  proveWaveDefinition,
+  proveWaveProgramme,
+} from './G3.3.wave-a2-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -153,6 +158,7 @@ const PROVERS = {
   APPROVER_NOMINATION: proveApproverNomination,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -167,6 +173,8 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
+  ACADEMIC_PROGRAMME: proveWaveProgramme,
+  PARTICIPATION_DEFINITION: proveWaveDefinition,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -367,6 +375,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.record.version.publish',
     'learner.record.version.list',
   ],
+  SCHOOL_CAPABILITY_GRANT: [
+    'access.school_capability.issue',
+    'access.school_capability.withdraw',
+  ],
   SUBSCRIPTION_TERMS: [
     'platform.tenant.subscription_activate',
     'platform.tenant.activation_offers_read',
@@ -400,6 +412,18 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
+  ACADEMIC_PROGRAMME: [
+    'university.programme.draft',
+    'university.programme.publish',
+    'university.programme.draft_list',
+    'university.programme.list',
+  ],
+  PARTICIPATION_DEFINITION: [
+    'analytics.participation_definition.draft',
+    'analytics.participation_definition.publish',
+    'analytics.participation_definition.draft_list',
+    'analytics.participation_definition.version_list',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -415,6 +439,8 @@ const STEP_UP: readonly string[] = [
   'access.role_grant.revoke',
   'access.named_approver.issue',
   'access.named_approver.withdraw',
+  'access.school_capability.issue',
+  'access.school_capability.withdraw',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */

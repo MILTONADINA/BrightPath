@@ -297,6 +297,7 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
         limit,
         nextCursor: rows.length > limit ? page[page.length - 1].id : null,
       },
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 }

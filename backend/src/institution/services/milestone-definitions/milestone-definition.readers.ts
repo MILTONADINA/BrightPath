@@ -5,11 +5,11 @@ import {
 } from '../../../departments/school-records/every-row.helper';
 import { inForceRecords } from '../../../departments/school-records/school-record-in-force.helper';
 import {
-  resolveActorCapabilityOrganizationScope,
+  organizationRecordScopeWhere,
   scopeCoversOrganization,
 } from '../../../common/organization-scope.helper';
 import type { PrismaService } from '../../../prisma/prisma.service';
-import { INSTITUTION_STAFF_ROLES } from '../institution-learner-scope.helper';
+import { staffSchoolScope } from '../institution-learner-scope.helper';
 
 const FAMILY = 'developmental_milestone' as const;
 
@@ -72,23 +72,20 @@ export async function listMilestoneDefinitions(
   domain?: string,
 ) {
   const { ids, current } = await governedDefinitions(prisma, tenantId);
+  // BM-148: both kinds stay inside the caller's schools.
+  const scope = await staffSchoolScope(prisma, tenantId, userId);
   const existing = await prisma.developmental_milestones.findMany({
     where: {
       tenant_id: tenantId,
       domain: domain || undefined,
       ...(ids.length && { id: { notIn: ids } }),
+      ...organizationRecordScopeWhere(scope),
     },
     orderBy: { age_range_months_min: 'asc' },
     take: 100,
   });
   if (current.size === 0) return existing;
 
-  const scope = await resolveActorCapabilityOrganizationScope(
-    prisma,
-    tenantId,
-    userId,
-    INSTITUTION_STAFF_ROLES,
-  );
   const visible = [...current]
     .filter(
       ([, d]) =>

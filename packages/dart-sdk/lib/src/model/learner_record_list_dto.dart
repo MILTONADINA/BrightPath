@@ -16,6 +16,7 @@ part 'learner_record_list_dto.g.dart';
 /// Properties:
 /// * [data]
 /// * [meta]
+/// * [pagination]
 @BuiltValue()
 abstract class LearnerRecordListDto
     implements Built<LearnerRecordListDto, LearnerRecordListDtoBuilder> {
@@ -24,6 +25,10 @@ abstract class LearnerRecordListDto
 
   @BuiltValueField(wireName: r'meta')
   StudentRecordPageMetaDto get meta;
+
+  @BuiltValueField(wireName: r'pagination')
+  LearnerRecordListDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   LearnerRecordListDto._();
 
@@ -65,6 +70,11 @@ class _$LearnerRecordListDtoSerializer
       object.meta,
       specifiedType: const FullType(StudentRecordPageMetaDto),
     );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(LearnerRecordListDtoPaginationEnum),
+    );
   }
 
   @override
@@ -105,6 +115,13 @@ class _$LearnerRecordListDtoSerializer
           ) as StudentRecordPageMetaDto;
           result.meta.replace(valueDes);
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LearnerRecordListDtoPaginationEnum),
+          ) as LearnerRecordListDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -132,4 +149,20 @@ class _$LearnerRecordListDtoSerializer
     );
     return result.build();
   }
+}
+
+class LearnerRecordListDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const LearnerRecordListDtoPaginationEnum LIVE_KEYSET =
+      _$learnerRecordListDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<LearnerRecordListDtoPaginationEnum> get serializer =>
+      _$learnerRecordListDtoPaginationEnumSerializer;
+
+  const LearnerRecordListDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<LearnerRecordListDtoPaginationEnum> get values =>
+      _$learnerRecordListDtoPaginationEnumValues;
+  static LearnerRecordListDtoPaginationEnum valueOf(String name) =>
+      _$learnerRecordListDtoPaginationEnumValueOf(name);
 }

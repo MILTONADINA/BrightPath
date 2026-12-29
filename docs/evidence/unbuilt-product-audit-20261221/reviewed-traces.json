@@ -1,0 +1,31 @@
+{
+  "TenantSubscriptionTermsController_activate": [
+    ["apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx", "postIntent<ActivatedTerms>(`/platform/tenants/${tenantId}/subscriptions`"],
+    ["apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts", "backendApi.post<T>("]
+  ],
+  "RoleGrantsController_issue": [
+    ["apps/portal/src/pages/admin/role-grants/grants-api.ts", "request.kind === 'issue' ? '/access/role-grants'"],
+    ["apps/portal/src/pages/admin/role-grants/grants-api.ts", "backendApi.post<GrantView>(url"],
+    ["apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx", "sendGrantRequest(request)"]
+  ],
+  "RoleGrantsController_revoke": [
+    ["apps/portal/src/pages/admin/role-grants/grants-api.ts", "/access/role-grants/${encodeURIComponent(request.id)}/revocations"],
+    ["apps/portal/src/pages/admin/role-grants/grants-api.ts", "backendApi.post<GrantView>(url"],
+    ["apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx", "sendGrantRequest(request)"]
+  ],
+  "RecoveryCeremonyController_completeSetup": [
+    ["apps/portal/src/lib/web-session/invitation-setup-client.ts", "path: \"/setup/complete\""],
+    ["apps/portal/src/lib/web-session/bff-session-http.ts", "path: `/auth/web-session${request.path}`"],
+    ["apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx", "completeInvitationSetup("]
+  ],
+  "AttendanceCorrectionController_correct": [
+    ["apps/portal/src/pages/attendance/correction/attendanceCorrectionPayload.ts", "ATTENDANCE_CORRECTION_AGGREGATE = 'attendance/commits'"],
+    ["apps/portal/src/components/corrections/correctionClient.ts", "return `/${aggregate}/${encodeURIComponent(recordId)}/corrections`"],
+    ["apps/portal/src/pages/attendance/correction/AttendanceMarkCorrection.tsx", "<CorrectWithReason"]
+  ],
+  "AcademicPublicationReviewsController_decide": [
+    ["apps/portal/src/lib/api/academic-publication/grade-reviews.ts", "postReview(versionId, 'decision'"],
+    ["apps/portal/src/lib/api/academic-publication/grade-reviews.ts", "`${BASE}/${encodeURIComponent(versionId)}/${action}`"],
+    ["apps/portal/src/components/grades/lifecycle-review/ApprovalDecisionForm.tsx", "decideGradeVersion(versionId"]
+  ]
+}

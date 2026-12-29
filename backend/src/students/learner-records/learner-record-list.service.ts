@@ -63,6 +63,7 @@ export class LearnerRecordListService {
         content: content.get(row.id),
       })),
       meta,
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 

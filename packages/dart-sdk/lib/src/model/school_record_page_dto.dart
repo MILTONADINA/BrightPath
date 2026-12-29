@@ -16,6 +16,7 @@ part 'school_record_page_dto.g.dart';
 /// Properties:
 /// * [data]
 /// * [meta]
+/// * [pagination]
 @BuiltValue()
 abstract class SchoolRecordPageDto
     implements Built<SchoolRecordPageDto, SchoolRecordPageDtoBuilder> {
@@ -24,6 +25,10 @@ abstract class SchoolRecordPageDto
 
   @BuiltValueField(wireName: r'meta')
   SchoolRecordPageMetaDto get meta;
+
+  @BuiltValueField(wireName: r'pagination')
+  SchoolRecordPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   SchoolRecordPageDto._();
 
@@ -65,6 +70,11 @@ class _$SchoolRecordPageDtoSerializer
       object.meta,
       specifiedType: const FullType(SchoolRecordPageMetaDto),
     );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(SchoolRecordPageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -105,6 +115,13 @@ class _$SchoolRecordPageDtoSerializer
           ) as SchoolRecordPageMetaDto;
           result.meta.replace(valueDes);
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SchoolRecordPageDtoPaginationEnum),
+          ) as SchoolRecordPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -132,4 +149,20 @@ class _$SchoolRecordPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class SchoolRecordPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const SchoolRecordPageDtoPaginationEnum LIVE_KEYSET =
+      _$schoolRecordPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<SchoolRecordPageDtoPaginationEnum> get serializer =>
+      _$schoolRecordPageDtoPaginationEnumSerializer;
+
+  const SchoolRecordPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<SchoolRecordPageDtoPaginationEnum> get values =>
+      _$schoolRecordPageDtoPaginationEnumValues;
+  static SchoolRecordPageDtoPaginationEnum valueOf(String name) =>
+      _$schoolRecordPageDtoPaginationEnumValueOf(name);
 }

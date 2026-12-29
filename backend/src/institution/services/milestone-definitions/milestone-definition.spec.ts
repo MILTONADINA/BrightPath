@@ -12,10 +12,11 @@ describe('feature-62 governed developmental milestone definition', () => {
       [
         "child_milestone_progress: milestone_id student_id tenant_id x1",
         "child_milestone_progress: student_id tenant_id x2",
+        "developmental_milestones: AND domain id tenant_id x4",
+        "developmental_milestones: AND id tenant_id x4",
+        "developmental_milestones: AND tenant_id x1",
         "developmental_milestones: OR id tenant_id x14",
-        "developmental_milestones: domain id tenant_id x4",
-        "developmental_milestones: id tenant_id x26",
-        "developmental_milestones: tenant_id x1",
+        "developmental_milestones: id tenant_id x22",
         "profiles: id x18",
         "school_record_publications: intent_id tenant_id x7",
         "school_record_versions: effective_from family publication tenant_id x16",
@@ -29,10 +30,9 @@ describe('feature-62 governed developmental milestone definition', () => {
         "schools: organization_id tenant_id x15",
         "staff: deleted_at organization_id tenant_id user_id x14",
         "staff: tenant_id user_id x7",
-        "students: deleted_at id organization_id tenant_id x6",
-        "students: deleted_at id tenant_id x1",
+        "students: deleted_at id organization_id tenant_id x7",
         "students: id tenant_id x8",
-        "user_roles: tenant_id user_id x16",
+        "user_roles: tenant_id user_id x18",
       ]
     `);
   });

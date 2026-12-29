@@ -203,6 +203,7 @@ describe('LR-AC-4 learner record routes', () => {
     expect(page.body).toEqual({
       data: [],
       meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      pagination: 'LIVE_KEYSET',
     });
     await t.app.close();
   });

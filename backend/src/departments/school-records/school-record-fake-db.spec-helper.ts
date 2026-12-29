@@ -62,6 +62,8 @@ export function fakeDb() {
     Object.entries(where).every(([key, cond]) => {
       if (cond === undefined) return true;
       if (key === 'OR') return (cond as Row[]).some((c) => matches(row, c));
+      // organizationRecordScopeWhere (BM-148) nests its OR under AND.
+      if (key === 'AND') return (cond as Row[]).every((c) => matches(row, c));
       if (key === 'publication' && isRow(cond)) {
         const publication = publicationOf(row);
         if ('isNot' in cond) return publication !== null;

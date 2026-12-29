@@ -89,11 +89,19 @@ describe('department membership routes', () => {
       );
       const value =
         handler === 'list'
-          ? { data: [version], meta: { limit: 1, nextCursor: null } }
+          ? {
+              data: [version],
+              meta: { limit: 1, nextCursor: null },
+              pagination: 'LIVE_KEYSET',
+            }
           : version;
       expect(projectResponse(dto, value)).toEqual(
         handler === 'list'
-          ? { data: [shown], meta: { limit: 1, nextCursor: null } }
+          ? {
+              data: [shown],
+              meta: { limit: 1, nextCursor: null },
+              pagination: 'LIVE_KEYSET',
+            }
           : shown,
       );
     }

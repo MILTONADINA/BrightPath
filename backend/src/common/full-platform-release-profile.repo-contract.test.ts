@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findUnsupportedAvailabilityClaims } from './full-platform-coverage-claims.helper';
 
-// Feature 61 PROPOSED-F61-FP-01..06: the unsigned full-platform release
+// Feature 61 PROPOSED-F61-FP-01..07: the unsigned full-platform release
 // profile proposal. Host-only (gate [84], jest.repo-contract.config.js) because
 // it reads docs/, outside the canonical backend mount. A missing proposal reads
 // as empty text, so every clause fails on an assertion rather than on a load
@@ -71,6 +71,7 @@ const DEPENDENCY_ROWS = [
   'BP-PRINCIPAL-BIND-001',
   'BP-EXPORT-GENERATE-001',
   'BP-EXPORT-RETRIEVE-001',
+  'BP-COMMS-PROVIDER-CHANNEL-001',
 ];
 
 describe('Feature 61 unsigned full-platform release profile', () => {
@@ -111,6 +112,27 @@ describe('Feature 61 unsigned full-platform release profile', () => {
       'BP-TENANT-PROVISION-001',
     ]) {
       expect([id, row(id)?.state]).toEqual([id, 'PROPOSED']);
+    }
+  });
+
+  it('FP-02 lists every row a term names as a proposed row', () => {
+    const terms = new Map(
+      table('Trial and payment terms').map(([id, , , named]) => [
+        id,
+        ticked(named ?? ''),
+      ]),
+    );
+    for (const [term, named] of terms) {
+      expect([
+        term,
+        named.filter((id) => row(id)?.state !== 'PROPOSED'),
+      ]).toEqual([term, []]);
+    }
+    for (const term of ['T-04', 'T-09', 'T-10']) {
+      expect([term, terms.get(term)]).toEqual([
+        term,
+        expect.arrayContaining(['BP-COMMS-PROVIDER-CHANNEL-001']),
+      ]);
     }
   });
 
@@ -186,6 +208,9 @@ describe('Feature 61 unsigned full-platform release profile', () => {
     expect(row('BP-SAAS-TRIAL-001')?.code).toContain(
       'backend/src/tenancy-lifecycle/tenant-trial.service.ts',
     );
+    expect(row('BP-PAYMENT-RECONCILE-001')?.code).toContain(
+      'backend/src/subscriptions/lifecycle/saas-collection.service.ts',
+    );
     const paths = ticked(profile).filter((token) =>
       /^(backend|apps|supabase|features|docs)\/[^ *<>]+$/.test(token),
     );
@@ -203,5 +228,17 @@ describe('Feature 61 unsigned full-platform release profile', () => {
         [],
       ),
     ).toEqual([]);
+  });
+
+  it('FP-07 gives every register row it does not list a disabled default', () => {
+    const fields = new Map(
+      table('Every other register row').map(([name, value]) => [name, value]),
+    );
+    expect(fields.get('Default state')).toBe('`NOT_ADDRESSED`');
+    expect(fields.get('Applies to')).toBe(
+      'Every register row that section 4 does not list',
+    );
+    expect(fields.get('Effect')).toBe('Stays disabled');
+    expect(profile).not.toContain('are not partitioned');
   });
 });

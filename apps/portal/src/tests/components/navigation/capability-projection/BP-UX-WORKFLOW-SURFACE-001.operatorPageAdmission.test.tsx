@@ -10,7 +10,7 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CapabilityProjection } from './capabilityProjection.types';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
 
 const state = vi.hoisted(() => ({ projection: { status: 'loading' } as unknown }));
 vi.mock('@/contexts/AuthContext', () => ({
@@ -21,12 +21,12 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => false }) }));
 vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: vi.fn() }));
-vi.mock('./useCapabilityProjection', () => ({ useCapabilityProjection: () => state.projection }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useCapabilityProjection: () => state.projection }));
 
 import { RBACRoute } from '@/components/RBACRoute';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
-import { PROJECTION_MAX_AGE_MS } from './capabilityProjectionStore';
-import { untrustedReadView } from './capabilityProjectionClient';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { PROJECTION_MAX_AGE_MS } from '@/components/navigation/capability-projection/capabilityProjectionStore';
+import { untrustedReadView } from '@/components/navigation/capability-projection/capabilityProjectionClient';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 // Read the closed role catalogue itself, never a copy of its lists.

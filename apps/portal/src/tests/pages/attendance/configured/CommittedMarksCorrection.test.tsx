@@ -7,8 +7,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CommittedMarksCorrection } from './CommittedMarksCorrection';
-import { committedMarkRows } from './committed-mark-rows';
+import { CommittedMarksCorrection } from '@/pages/attendance/configured/CommittedMarksCorrection';
+import { committedMarkRows } from '@/pages/attendance/configured/committed-mark-rows';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const admitted = new Set<string>();

@@ -46,9 +46,9 @@ import { RBACRoute } from '@/components/RBACRoute';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
-import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
-import { filterNavigation } from './filterNavigation';
-import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 

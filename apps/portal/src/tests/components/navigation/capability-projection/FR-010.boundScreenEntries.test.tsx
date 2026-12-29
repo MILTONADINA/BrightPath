@@ -49,7 +49,7 @@ import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitatio
 import IdentityInvitationsPage from '@/pages/identity/IdentityInvitationsPage';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
 import { EMITTABLE_CAPABILITY_IDS, emittable, stagingFor } from '@/tests/support/capability-stand-in';
-import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 

@@ -8,6 +8,7 @@ import type {
   LmsAssignmentJourneyLatenessFactDto,
   LmsAssignmentJourneyLatenessFactPageDto,
 } from '../dto/lms-assignment-journey-lateness-facts.dto';
+import { callerCursorArgs } from '../../common/keyset-pagination.helper';
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
@@ -48,7 +49,7 @@ export class LmsAssignmentLatenessFacts {
       },
       orderBy: [{ fact_version: 'desc' }, { id: 'asc' }],
       take: take + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      ...callerCursorArgs(query.cursor),
       select: {
         id: true,
         fact_version: true,

@@ -37,7 +37,8 @@ vi.mock('@/components/DashboardLayout', () => ({
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RBACRoute } from '@/components/RBACRoute';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
-import { emittable } from '@/tests/support/capability-stand-in';
+import PlatformTenantLifecyclePage from '@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage';
+import { emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 
 const PROVISIONING = '/platform-admin/tenants/provisioning';
@@ -108,10 +109,18 @@ beforeEach(() => {
 });
 
 describe('FR-010.a the tenant just set up leads to its own pages', () => {
+  it('offers a bootstrap operator on a non-restricted stack the lifecycle link and no restriction link', async () => {
+    serves([...stagingFor('platform_operator')]);
+    await provision();
+    expect(await screen.findByRole('link', { name: LIFECYCLE_LINK })).toBeInTheDocument();
+    expect(link(RESTRICTION_LINK)).not.toBeInTheDocument();
+  });
+
   it.each([
     [LIFECYCLE_LINK, ACTIVATE, 'lifecycle'],
+    // Only a release runtime publishes the restriction id to a grant-only operator today.
     [RESTRICTION_LINK, RESTRICT, 'restriction'],
-  ])('a grant-only operator follows "%s"', async (name, grant, leaf) => {
+  ])('a grant-only operator whose projection admits it follows "%s"', async (name, grant, leaf) => {
     serves([PROVISION, grant]);
     await provision();
     fireEvent.click(await screen.findByRole('link', { name }));
@@ -131,5 +140,48 @@ describe('FR-010.a the tenant just set up leads to its own pages', () => {
     await provision();
     expect(await screen.findByRole('link', { name: RESTRICTION_LINK })).toBeInTheDocument();
     expect(link(LIFECYCLE_LINK)).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * The lifecycle page's own way to the restriction screen. The tenant read is
+ * stubbed as answered, as it will be once it admits the live grant; today it
+ * admits a role label only and a grant-only operator gets no action panel.
+ */
+describe('FR-010.a the lifecycle page offers restriction only when its binding admits it', () => {
+  function lifecycle(grants: string[]) {
+    serves(grants);
+    const projection = state.get.getMockImplementation() as (url: string) => Promise<unknown>;
+    state.get.mockImplementation(async (url: string) => {
+      if (url === `/platform/tenants/${TENANT}`) return { data: { id: TENANT, name: 'Synthetic school' } };
+      // The timeline admits a role label only: it is refused and the page renders around it.
+      if (url === `/platform/tenants/${TENANT}/lifecycle`) {
+        throw Object.assign(new Error('403'), { response: { status: 403, data: {} } });
+      }
+      return projection(url);
+    });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[`/platform-admin/tenants/${TENANT}/lifecycle`]}>
+          <Routes>
+            <Route path="/platform-admin/tenants/:id/lifecycle" element={<PlatformTenantLifecyclePage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+  const restriction = 'Restrict or lift restriction';
+
+  it('offers a bootstrap operator on a non-restricted stack the actions and no restriction link', async () => {
+    lifecycle([...stagingFor('platform_operator')]);
+    expect(await screen.findByRole('button', { name: 'Activate terms' })).toBeInTheDocument();
+    await waitFor(() => expect(state.get).toHaveBeenCalledWith('/me/capabilities', expect.anything()));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByRole('link', { name: restriction })).not.toBeInTheDocument();
+  });
+
+  it('offers it to an operator whose projection admits the restriction screen', async () => {
+    lifecycle([...stagingFor('platform_operator'), RESTRICT].sort());
+    expect(await screen.findByRole('link', { name: restriction })).toBeInTheDocument();
   });
 });

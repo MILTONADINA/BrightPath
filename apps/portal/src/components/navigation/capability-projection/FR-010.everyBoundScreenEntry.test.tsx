@@ -49,7 +49,7 @@ import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigatio
 import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 import { filterNavigation } from './filterNavigation';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from './navOperationBindings';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 
@@ -157,7 +157,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it.each(SCREENS)('$href: a person holding everything but $id does not see the entry', async ({ href, id }) => {
     signIn(href);
-    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id));
+    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && held !== NAV_ALSO_ADMITS[href]));
     app();
     await waitFor(() => expect(linked().length).toBeGreaterThan(5));
     expect(linked()).not.toContain(href);

@@ -183,16 +183,23 @@ async function fill(tenantId: string, schoolId: string, holding: Holding) {
       },
     });
   }
-  for (let i = 0; i < holding.courses; i += 1) {
-    await prisma.university_courses.create({
-      data: {
-        tenant_id: tenantId,
-        department_id: departments[i % departments.length],
-        name: `Course ${i}`,
-        code: randomUUID(),
-      },
-    });
-  }
+  // FR-024: the course figure counts the school's current publication.
+  await prisma.tertiary_catalogue_publications.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: schoolId,
+      publication_version: 1,
+      item_count: holding.courses,
+      manifest: Array.from({ length: holding.courses }, (_, i) => ({
+        kind: 'course',
+        id: `C${i}`,
+        reviewed: true,
+        depends_on: [],
+      })),
+      intent_id: randomUUID(),
+      actor_id: randomUUID(),
+    },
+  });
 }
 
 /** `schools` null = an institution-wide caller. */

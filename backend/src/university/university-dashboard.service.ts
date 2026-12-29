@@ -53,14 +53,39 @@ export class UniversityDashboardService {
             ...(own && { academic_departments: { faculties: own } }),
           },
         }),
-        this.prisma.university_courses.count({
-          where: {
-            tenant_id: tenantId,
-            ...(own && { academic_departments: { faculties: own } }),
-          },
-        }),
+        this.publishedCourseCount(tenantId, schools),
       ]);
     return { students, staff, faculties, departments, programs, courses };
+  }
+
+  /**
+   * FR-024 (features/feature-88-tertiary-registration.md), owner record O81:
+   * forward-only. Counts the `course` items of each school's current catalogue
+   * publication (highest publication_version, the currency rule of
+   * university-offering-publication.helper.ts). Drafts, superseded publications
+   * and old university_courses rows are not read. One aggregate statement: no
+   * row cap, and a failed read rejects instead of becoming zero.
+   * `schools` null is an institution-wide caller; otherwise only those schools
+   * count, and an empty list counts nothing.
+   */
+  private async publishedCourseCount(
+    tenantId: string,
+    schools: readonly string[] | null,
+  ): Promise<number> {
+    const [figure] = await this.prisma.$queryRaw<Array<{ courses: number }>>`
+      SELECT COUNT(*)::int AS courses
+        FROM (
+          SELECT DISTINCT ON (organization_id) manifest
+            FROM public.tertiary_catalogue_publications
+           WHERE tenant_id = ${tenantId}::uuid
+             AND (${schools === null}::boolean
+                  OR organization_id = ANY(${schools ?? []}::uuid[]))
+           ORDER BY organization_id, publication_version DESC
+        ) AS current_catalogue
+       CROSS JOIN LATERAL jsonb_array_elements(current_catalogue.manifest) AS item
+       WHERE item ->> 'kind' = 'course'
+    `;
+    return figure.courses;
   }
 
   async getVCAnnouncements(tenantId: string) {

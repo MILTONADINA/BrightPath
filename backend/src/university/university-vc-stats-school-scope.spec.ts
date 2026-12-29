@@ -21,7 +21,8 @@ const COUNTED = [
   'faculties',
   'academic_departments',
   'academic_programs',
-  'university_courses',
+  // FR-024: the course figure is one read of the published catalogue.
+  'published_courses',
 ] as const;
 
 async function route(rows: Array<{ role: string; organization_id?: string }>) {
@@ -61,17 +62,16 @@ describe('vice-chancellor statistics school scope (INV-TENANCY-013)', () => {
   it.each(COUNTED)(
     'INV-TENANCY-013 refuses the request when the %s count cannot be read',
     async (failing) => {
-      const prisma = Object.fromEntries(
-        COUNTED.map((model) => [
-          model,
-          {
-            count:
-              model === failing
-                ? jest.fn().mockRejectedValue(new Error(`${model} unreadable`))
-                : jest.fn().mockResolvedValue(1),
-          },
-        ]),
-      );
+      const read = (model: string, value: unknown) =>
+        model === failing
+          ? jest.fn().mockRejectedValue(new Error(`${model} unreadable`))
+          : jest.fn().mockResolvedValue(value);
+      const prisma = {
+        ...Object.fromEntries(
+          COUNTED.map((model) => [model, { count: read(model, 1) }]),
+        ),
+        $queryRaw: read('published_courses', [{ courses: 1 }]),
+      };
       const module = await Test.createTestingModule({
         providers: [
           UniversityDashboardService,

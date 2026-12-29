@@ -14,7 +14,7 @@ part 'enrolment_batch_item_dto.g.dart';
 /// * [itemId]
 /// * [learnerId]
 /// * [learnerNumber]
-/// * [prerequisiteRecordId]
+/// * [prerequisiteRecordId] - Omit to authorize the existing learner record at commit; the published policy must list EXISTING_LEARNER_RECORD
 @BuiltValue()
 abstract class EnrolmentBatchItemDto
     implements Built<EnrolmentBatchItemDto, EnrolmentBatchItemDtoBuilder> {
@@ -27,8 +27,9 @@ abstract class EnrolmentBatchItemDto
   @BuiltValueField(wireName: r'learner_number')
   String get learnerNumber;
 
+  /// Omit to authorize the existing learner record at commit; the published policy must list EXISTING_LEARNER_RECORD
   @BuiltValueField(wireName: r'prerequisite_record_id')
-  String get prerequisiteRecordId;
+  String? get prerequisiteRecordId;
 
   EnrolmentBatchItemDto._();
 
@@ -74,11 +75,13 @@ class _$EnrolmentBatchItemDtoSerializer
       object.learnerNumber,
       specifiedType: const FullType(String),
     );
-    yield r'prerequisite_record_id';
-    yield serializers.serialize(
-      object.prerequisiteRecordId,
-      specifiedType: const FullType(String),
-    );
+    if (object.prerequisiteRecordId != null) {
+      yield r'prerequisite_record_id';
+      yield serializers.serialize(
+        object.prerequisiteRecordId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override

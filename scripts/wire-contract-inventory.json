@@ -6,7 +6,7 @@
     "mappedFields": 36,
     "mappings": 39,
     "unmapped": 450,
-    "handlersWithResponseDto": 862
+    "handlersWithResponseDto": 865
   },
   "mapped": [
     {
@@ -1899,7 +1899,7 @@
       "table": "learner_batch_items",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:149"
+      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:159"
     },
     {
       "model": "learner_memberships",

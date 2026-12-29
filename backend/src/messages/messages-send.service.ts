@@ -15,6 +15,10 @@ import { recordSuppressedDelivery } from './conversation-send-membership-deliver
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { insertUnderSendAuthority } from './conversation-send-membership.helper';
 import {
+  loadCoveredRecipients,
+  pushOnlyTo,
+} from './conversation-send-membership-audience.helper';
+import {
   findStoredSend,
   replayedSendResponse,
 } from './conversation-send-membership-replay.helper';
@@ -75,6 +79,7 @@ export class MessagesSendService {
     // FR-001 / US-09.1: a block suppresses delivery to that recipient only; the
     // group's send proceeds and each suppression is recorded with the message.
     // This early answer can be stale by the insert, which re-decides it.
+    const covered = await loadCoveredRecipients(this.prisma, scope);
     await this.sendPolicy.assertCanSend(dto.conversationId, senderId, tenantId);
 
     // FR-025 (BP-COMMS-SMS-DISCLOSURE-001 family, features/feature-09): rich
@@ -92,8 +97,9 @@ export class MessagesSendService {
     let suppressed: ReadonlySet<string> = new Set();
     try {
       message = await this.prisma.$transaction(async (tx) => {
-        // FR-029: removal, restriction and block are re-decided with the insert.
-        const sent = await insertUnderSendAuthority(tx, scope, () =>
+        // FR-029: removal, joiners, restriction and block are re-decided here.
+        const authority = { ...scope, covered };
+        const sent = await insertUnderSendAuthority(tx, authority, () =>
           tx.conversation_messages.create({
             data: {
               tenant_id: tenantId,
@@ -167,15 +173,12 @@ export class MessagesSendService {
       tenantId,
       content,
       suppressed,
+      covered,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );
 
-    const response = await this.conversationsService.toMessageResponse(
-      message,
-      tenantId,
-    );
-    return response;
+    return this.conversationsService.toMessageResponse(message, tenantId);
   }
 
   async notifyConversationParticipants(
@@ -184,10 +187,11 @@ export class MessagesSendService {
     tenantId: string,
     content: string,
     suppressedRecipientIds: ReadonlySet<string> = new Set(),
+    covered?: ReadonlySet<string>,
   ) {
     await notifyConversationRecipients(
       this.prisma,
-      this.notificationService,
+      pushOnlyTo(this.notificationService, covered),
       { conversationId, senderId, tenantId, content },
       suppressedRecipientIds,
     );

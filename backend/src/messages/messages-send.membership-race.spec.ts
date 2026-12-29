@@ -24,6 +24,7 @@ import { MessagesSendService } from './messages-send.service';
  * - a transaction advisory lock is queued: a new shared request waits behind a
  *   waiting exclusive one;
  * - the message insert trigger writes one realtime event per active member;
+ * - the uncovered-member statement applies only the predicates its SQL states;
  * - writes made inside a send transaction are visible only if it commits.
  */
 
@@ -234,6 +235,20 @@ async function buildWorld(initialBlocks: Block[] = []) {
           row.client_message_id === where.attachments.equals),
     ) ?? null;
 
+  const findUncovered = ({ sql, values }: Prisma.Sql) => {
+    const covered = values.find((value) => Array.isArray(value)) ?? [];
+    return participants
+      .filter(
+        (row) =>
+          (!/conversation_id = /.test(sql) ||
+            values.includes(row.conversation_id)) &&
+          (!/tenant_id = /.test(sql) || values.includes(row.tenant_id)) &&
+          (!/left_at IS NULL/.test(sql) || row.left_at === null) &&
+          !covered.includes(row.user_id),
+      )
+      .slice(0, 1);
+  };
+
   const updateParticipants = async ({
     where,
     data,
@@ -273,6 +288,7 @@ async function buildWorld(initialBlocks: Block[] = []) {
       },
       $queryRaw: async (query: Prisma.Sql) => {
         await statement();
+        if (/user_id <> ALL/.test(query.sql)) return findUncovered(query);
         if (!/FOR (SHARE|UPDATE)/.test(query.sql)) return [];
         const rows = participants.filter(
           (row) =>
@@ -1145,5 +1161,89 @@ describe('FR-006: a replay never returns a withheld body', () => {
       content: 'the restored version',
       attachmentUrl: 'https://storage/signed',
     });
+  });
+});
+
+describe('FR-029 repair: a member the send check did not cover never receives the message', () => {
+  const join = (w: World, other: Partial<Participant> = {}) => {
+    w.participants.push({ ...member('parent-4'), ...other });
+  };
+
+  const sendWithFile = (w: World) =>
+    w.send.sendMessage(
+      dto({ attachmentFileId: 'file-1' }),
+      'teacher-a',
+      TENANT,
+    );
+
+  it.each<[string, (w: World) => void]>([
+    [
+      'while the policy decides',
+      (w) => {
+        w.prisma.communication_role_permissions.findMany = async () => {
+          join(w);
+          return [];
+        };
+      },
+    ],
+    ['before the lock is taken', (w) => w.during(0, () => join(w))],
+    ['as the insert runs', (w) => w.during(1, () => join(w))],
+    ['after the insert wrote its events', (w) => w.onInserted(() => join(w))],
+  ])(
+    'F3: a member added %s refuses the send and nothing is stored',
+    async (_label, arrange) => {
+      const w = await buildWorld();
+      arrange(w);
+
+      await expect(sendWithFile(w)).rejects.toMatchObject({
+        code: ErrorCode.STATE_CONFLICT,
+      });
+
+      await expectNothingStored(w);
+      expect(w.events).toEqual([]);
+    },
+  );
+
+  it('F3: the retry is checked with the new member and stored once', async () => {
+    const w = await buildWorld();
+    w.during(0, () => join(w));
+    await expect(sendWithFile(w)).rejects.toMatchObject({
+      code: ErrorCode.STATE_CONFLICT,
+    });
+
+    await sendWithFile(w);
+
+    expect(w.messages).toHaveLength(1);
+    expect(await w.pushed()).toEqual([
+      'parent-1',
+      'parent-2',
+      'parent-3',
+      'parent-4',
+    ]);
+  });
+
+  it.each<[string, Partial<Participant>]>([
+    ['to another conversation', { conversation_id: 'g2' }],
+    ['in another tenant', { tenant_id: 't2' }],
+    ['and already gone', { left_at: new Date('2026-12-22T08:00:00Z') }],
+  ])('F3: a row added %s does not refuse the send', async (_label, other) => {
+    const w = await buildWorld();
+    w.during(0, () => join(w, other));
+
+    await sendWithFile(w);
+
+    expect(w.messages).toHaveLength(1);
+  });
+
+  it('F3: a member added after the audience check and before the push gets no push', async () => {
+    const w = await buildWorld();
+    const release = w.holdNextSend();
+    const open = sendWithFile(w);
+    await settle();
+    join(w);
+    release();
+    await open;
+
+    expect(await w.pushed()).toEqual(['parent-1', 'parent-2', 'parent-3']);
   });
 });

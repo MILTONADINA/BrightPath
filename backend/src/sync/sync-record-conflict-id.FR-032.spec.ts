@@ -576,6 +576,33 @@ describe('FR-032 record path: keep mine', () => {
   });
 });
 
+describe.each(KINDS.slice(0, 2))(
+  'FR-032 $kind: keep mine on a natural-key conflict',
+  (k) => {
+    it('APPLY_AUTHORED writes on the server record the conflict names', async () => {
+      const w = world();
+      const answer = await wire(
+        post(w, k.kind, k.role, { id: ID.fresh, ...k.body }),
+      );
+      expect(answer).toMatchObject({ status: 409, code: 'SYNC.CONFLICT' });
+
+      await w.resolutions.resolve(
+        answer.details.conflict_id as string,
+        resolveDto(),
+        USER,
+        TENANT,
+        [k.role],
+      );
+
+      expect(k.rows(w)).toHaveLength(1);
+      expect(k.rows(w)[0]).toMatchObject({
+        id: ID.record,
+        ...(k.kind === 'grades' ? { marks_obtained: 93 } : { notes: 'PHONE' }),
+      });
+    });
+  },
+);
+
 describe('FR-032 sync delete follows the update rule', () => {
   const remove = (w: World, base?: string, tableName = 'attendance_records') =>
     w.records.syncRecordDelete(

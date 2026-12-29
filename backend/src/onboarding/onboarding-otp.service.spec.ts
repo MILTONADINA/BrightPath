@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import { OnboardingOtpService } from './onboarding-otp.service';
+import { isCallerCursor } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
@@ -316,17 +317,29 @@ describe('OnboardingOtpService', () => {
   describe('getIncompleteState', () => {
     it('returns the most-recent incomplete state', async () => {
       prisma.onboarding_state.findFirst.mockResolvedValue({ id: 's1' });
-      const r = await service.getIncompleteState('user-1');
+      const r = await service.getIncompleteState({
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+      });
       expect(r).toEqual({ id: 's1' });
       expect(prisma.onboarding_state.findFirst).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', completed_at: null },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+          completed_at: null,
+        },
         orderBy: { created_at: 'desc' },
       });
     });
 
     it('returns null when nothing is incomplete', async () => {
       prisma.onboarding_state.findFirst.mockResolvedValue(null);
-      expect(await service.getIncompleteState('user-1')).toBeNull();
+      expect(
+        await service.getIncompleteState({
+          sub: 'user-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).toBeNull();
     });
   });
 
@@ -337,18 +350,27 @@ describe('OnboardingOtpService', () => {
         { id: 's2' },
       ]);
       prisma.onboarding_state.count.mockResolvedValue(2);
-      const r = await service.getOnboardingState('user-1');
+      const r = await service.getOnboardingState({
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+      });
       expect(r).toEqual({
         data: [{ id: 's1' }, { id: 's2' }],
         meta: { total: 2, limit: 25, hasMore: false, nextCursor: null },
       });
       expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-1' },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 26,
       });
       expect(prisma.onboarding_state.count).toHaveBeenCalledWith({
-        where: { user_id: 'user-1' },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
       });
     });
 
@@ -358,12 +380,19 @@ describe('OnboardingOtpService', () => {
         { id: 's3' },
       ]);
       prisma.onboarding_state.count.mockResolvedValue(4);
-      const r = await service.getOnboardingState('user-1', {
-        limit: 1,
-        cursor: '00000000-0000-4000-8000-000000000001',
-      });
+      const r = await service.getOnboardingState(
+        { sub: 'user-1', tenant_id: 'tenant-1' },
+        { limit: 1, cursor: '00000000-0000-4000-8000-000000000001' },
+      );
+      // PrismaService scopes a marked cursor; the helper looks nothing up itself.
+      expect(prisma.onboarding_state.findFirst).not.toHaveBeenCalled();
+      const [[page]] = prisma.onboarding_state.findMany.mock.calls;
+      expect(isCallerCursor(page.cursor)).toBe(true);
       expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-1' },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 2,
         cursor: { id: '00000000-0000-4000-8000-000000000001' },

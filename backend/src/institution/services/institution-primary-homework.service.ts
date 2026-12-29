@@ -3,6 +3,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { LMS_ASSIGNMENT_PENDING_OMIT } from '../../assignments/assignment-pending-schema.helper';
 import { CreatePrimaryHomeworkDto } from '../dto/create-primary-homework.dto';
 import { resolveTenantInstant } from '../../common/tenant-timezone.util';
+import {
+  ownHomeworkWhere,
+  ownSchoolWhere,
+} from './institution-learner-scope.helper';
 
 export interface HomeworkAssignmentView {
   id: string;
@@ -97,11 +101,13 @@ export class InstitutionPrimaryHomeworkService {
     if (!tenantId) return [];
     if (status && status !== 'active' && status !== 'closed') return [];
     const asOf = new Date();
+    const own = await ownHomeworkWhere(this.prisma, tenantId, userId);
     const rows = await this.prisma.lms_assignments.findMany({
       // INV-TRUTH-004: status must qualify the final set before take:1000;
       // otherwise newer opposite-status homework can consume the whole page.
       where: {
         tenant_id: tenantId,
+        ...own,
         ...(classId ? { class_id: classId } : {}),
         ...(status === 'closed'
           ? { due_date: { lt: asOf } }
@@ -127,10 +133,11 @@ export class InstitutionPrimaryHomeworkService {
     if (!tenantId) throw new NotFoundException('Tenant not found');
     // Cross-tenant FK guard: class_id/subject_id are client-supplied and the DB
     // role bypasses RLS, so confirm both belong to the caller's tenant first.
+    const own = await ownSchoolWhere(this.prisma, tenantId, userId);
     const [cls, subj] = await Promise.all([
       this.prisma.classes.findFirst({
-        where: { id: dto.class_id, tenant_id: tenantId },
-        select: { id: true },
+        where: { id: dto.class_id, tenant_id: tenantId, ...own },
+        select: { organization_id: true },
       }),
       this.prisma.subjects.findFirst({
         where: { id: dto.subject_id, tenant_id: tenantId },
@@ -143,6 +150,7 @@ export class InstitutionPrimaryHomeworkService {
       data: {
         tenant_id: tenantId,
         class_id: dto.class_id,
+        organization_id: cls.organization_id,
         subject_id: dto.subject_id,
         title: dto.title,
         description: dto.description ?? '',

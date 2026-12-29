@@ -89,7 +89,7 @@ describe('P1-56 release gate for a declared entry', () => {
       status: 'ready' as const, fetchedAtMs: Date.now(),
       admitted: new Set(['BP-ATTENDANCE-SESSION-001', 'BP-GRADE-DRAFT-001']),
     };
-    // Its class list read is uncatalogued, so the address stays closed in a release build.
+    // This holder lacks the commit capability its class list read needs, so the address stays closed.
     expect(routeAdmittedByGrant('/teacher/attendance/configured', projection)).toBe(false);
     h.mode = 'test';
     expect(routeAdmittedByGrant('/teacher/attendance/configured', projection)).toBe(true);

@@ -1,0 +1,60 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-b1229-fix-route-tests-j147-j148.md",
+  "branch": "feature/cloud-route-tests-j147-j148-20261222",
+  "head": "27358751b703ba0c3c4827015ee21bbd1834a804 (last code commit; only this report follows it)",
+  "merged": "9b8518a90048c30c8a0b52059be83e6705215fae (origin/dev), merge commit 97e08426a9a1ea96168a4ab3bdb1c4626a1296d6",
+  "spec_map": [
+    {
+      "criterion": "Finding 1 (HIGH): the admitted holder of J147 and J148 has only access_grants rows",
+      "clause": "b86-cloud-RULES THE ADMITTING CASE; features/feature-85 SL-GRANT and SL-RULE",
+      "test": "backend/src/attendance/tertiary-grant-and-rule.route.spec.ts (both cases)",
+      "red": "before the code: Expected: 409 / Received: 403 (J147 and J148)",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/attendance/tertiary-named-route.guard.ts"
+    },
+    {
+      "criterion": "Finding 2 (MEDIUM): a grant-only holder is refused by RolesGuard and by the school membership check",
+      "clause": "features/feature-85 SL-GRANT and SL-RULE; features/feature-30 FR-022 as dev now words it",
+      "test": "same file",
+      "red": "as above",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/attendance/tertiary-named-route.guard.ts; tertiary-capability-grants.controller.ts and tertiary-policy-rules.controller.ts; membership: origin/dev approver-grants-read.helper.ts schoolMember"
+    }
+  ],
+  "changed_assertions": [
+    "tertiary-grant-and-rule.route.spec.ts: the holder's user_roles row and the stubbed role read are removed; each case now also asserts 403 for a nomination without a school role grant, then 409 for the role grant alone, then 201."
+  ],
+  "commits": [
+    "e1236d1157 spec(feature-30): grant-only membership for the tertiary attendance approver families",
+    "19dc393747 test(wave-f): J147 and J148 admit a grant-only holder",
+    "e2ab5df5d2 fix(wave-f): admit a grant-only named approver on the J147 and J148 routes",
+    "7b0f26ea2f style(wave-f): format the named route guard",
+    "97e08426a9 Merge remote-tracking branch 'origin/dev' into feature/cloud-route-tests-j147-j148-20261222",
+    "27358751b7 test(wave-f): mark the error code sweep as a class proof for ratchet 44"
+  ],
+  "six_points": "Holds: 1, 2. Not applicable: 3 and 5 (no screen). Partly: 4 and 6 (the role grant and nomination rows are seeded, not written through their routes).",
+  "design_choices": [
+    "TertiaryNamedRouteGuard on the two controllers only. A caller with any role row is judged by RolesGuard as before. A caller with none is admitted to the schools of its current SCHOOL role grants, and the service still requires the school-named approver.",
+    "Membership: my own narrower change (commit e2ab5df5d2) was dropped in the merge in favour of origin/dev's FR-022 staff-membership reader, which already covers grant-only members. approver-grants and feature-30 are identical to dev.",
+    "Merge conflict in release-catalogue.entries.ts: both sides kept (waveFEntries and WAVE_A2_CATALOGUE_ENTRIES).",
+    "Ratchet [44] was red on the wave f spec error-contract-wave-f.spec.ts (not part of this piece). It got the checker's own INV-VERIFY-024-CLASS marker; no script or baseline was edited."
+  ],
+  "checks": {
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+    "section_36": "PASS: 672 Flutter test files - 0 orphans",
+    "section_43": "PASS",
+    "section_44": "behavioural proofs PASS; cross-surface source proofs PASS after the marker",
+    "unbounded_queries": "PASS: 8574 backend files, 1770 findMany calls, zero unbounded",
+    "god_files": "PASS: 8354 source files scanned with four per-tree floors"
+  },
+  "owner_questions": [
+    "PROVISIONAL (feature-85): the two route groups admit a named approver whose only school membership is a role grant of any school role."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Outside the findings: tertiary-grant-lifecycle.service.ts still checks the GRANTEE's membership from user_roles only, so a grant-only grantee gets 404. The J147 test seeds that row for the grantee.",
+    "The other tertiary attendance decision routes still use RolesGuard.",
+    "The wave f catalogue rows still name the gate 'role-guard' for these routes; no catalogue row was changed for the new guard."
+  ]
+}

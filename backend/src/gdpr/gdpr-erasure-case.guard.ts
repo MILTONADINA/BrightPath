@@ -1,9 +1,7 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper';
 import { readSubjectLegalHold } from '../platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds';
@@ -200,15 +198,15 @@ export async function assertNoErasureLegalHold(
     organizationIds: anySchool ? null : [...new Set(schools)],
   });
   if (reading === 'held') {
-    throw new ConflictException({
-      code: 'RIGHTS.ERASURE.LEGAL_HOLD',
-      message: 'Erasure is refused while a legal hold covers this person',
-    });
+    throw new DomainException(
+      ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD,
+      'Erasure is refused while a legal hold covers this person',
+    );
   }
   if (reading === 'unknown') {
-    throw new ServiceUnavailableException({
-      code: 'RIGHTS.ERASURE.LEGAL_HOLD_UNREADABLE',
-      message: 'Legal holds could not be read, so nothing was erased',
-    });
+    throw new DomainException(
+      ErrorCode.RIGHTS_ERASURE_LEGAL_HOLD_UNREADABLE,
+      'Legal holds could not be read, so nothing was erased',
+    );
   }
 }

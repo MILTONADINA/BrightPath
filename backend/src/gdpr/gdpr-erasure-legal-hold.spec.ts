@@ -594,7 +594,6 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
             message_key: key,
             retryability,
             client_transition: transition,
-            registered: true,
           },
         },
       });

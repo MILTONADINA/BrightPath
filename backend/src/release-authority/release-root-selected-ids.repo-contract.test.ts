@@ -240,6 +240,14 @@ function hostedSelection(): string[] {
   }
 }
 
+/**
+ * Node's notice that the catalogue the staging generator imports is a `.ts`
+ * file under a package.json with no "type". Anchored on its code and that one
+ * file, so any other stderr output still fails.
+ */
+const TYPELESS_CATALOGUE_NOTICE =
+  /^\(node:\d+\) \[MODULE_TYPELESS_PACKAGE_JSON\] Warning: Module type of file:[^\n]+\/auth\/role-grants\/first-school-role\.catalogue\.ts is not specified and it doesn't parse as CommonJS\.\nReparsing as ES module because module syntax was detected\. This incurs a performance overhead\.\nTo eliminate this warning, add "type": "module" to [^\n]+package\.json\.\n(?:\(Use `node --trace-warnings \.\.\.` to show where the warning was created\)\n)?/m;
+
 describe('BM-147 the operation ids a release root would take', () => {
   const practiceAllow = sorted([...SELECTED, ...COMMENTED_DISABLED]);
 
@@ -283,8 +291,13 @@ describe('BM-147 the operation ids a release root would take', () => {
       REPO,
       'deploy/selfhost/staging/gen-staging-release-root.mjs',
     );
-    const run = (...args: string[]) =>
-      spawnSync(process.execPath, [generator, ...args], { encoding: 'utf8' });
+    const run = (...args: string[]) => {
+      const child = spawnSync(process.execPath, [generator, ...args], {
+        encoding: 'utf8',
+      });
+      const stderr = child.stderr.replace(TYPELESS_CATALOGUE_NOTICE, '');
+      return { status: child.status, stdout: child.stdout, stderr };
+    };
     const out = mkdtempSync(join(tmpdir(), 'bp-staging-ids-'));
     const made = run(out, 'local-test', 'FIRST_SCHOOL_PORTAL_V1');
     const digest = /^RELEASE_BOOT_POLICY_SHA256=([a-f0-9]{64})$/m.exec(

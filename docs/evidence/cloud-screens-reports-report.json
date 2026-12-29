@@ -41,14 +41,14 @@
       "module": "grades and students transcript reads",
       "token": "no grant-source token: GradesModule binds none for transcript reads (backend/src/grades/grades.module.ts)",
       "file": "backend/src/grades/grades-reports.controller.ts:89",
-      "detail": "The existing transcript read is admitted by role label only (also backend/src/students/students-transcript.controller.ts, and the transcript issuance and retrieval controllers in backend/src/grades use RolesGuard too). No first-school role and no provisional grant row holds a transcript read. features/feature-90-transcript-gpa.md:367 and FIRST_SCHOOL_PORTAL_V1.md:257 leave transcripts out."
+      "detail": "The existing transcript read is admitted by role label only (also backend/src/students/students-transcript.controller.ts, and the transcript issuance and retrieval controllers in backend/src/grades use RolesGuard too). No first-school role holds a transcript read. Restated 2026-12-29: the provisional grant table (branch docs/owner-grant-001-provisional-20261223) lists transcript.issue, transcript.prepare and transcript.request.read as named grants; transcript.request.read reads requests, not transcript data. features/feature-90-transcript-gpa.md:367 and FIRST_SCHOOL_PORTAL_V1.md:257 leave transcripts out."
     },
     {
       "item": "J079",
       "module": "TimetableModule",
       "token": "TIMETABLE_CAPABILITY_GRANTS_TOKEN",
       "file": "backend/src/timetable/timetable.module.ts:71",
-      "detail": "Bound to TIMETABLE_CAPABILITY_GRANTS_DENY_ALL (backend/src/common/capabilities/timetable.capabilities.ts:67), so timetable.view refuses everyone. Filling the table would still not meet THE BAR d: the guard decides on role assignment rows (backend/src/timetable/timetable-capability.guard.ts:66). The provisional grant table lists no timetable capability. FIRST_SCHOOL_PORTAL_V1.md:155 defers BP-TIMETABLE-VIEW-001."
+      "detail": "Bound to TIMETABLE_CAPABILITY_GRANTS_DENY_ALL (backend/src/common/capabilities/timetable.capabilities.ts:67), so timetable.view refuses everyone. Filling the table would still not meet THE BAR d: the guard decides on role assignment rows (backend/src/timetable/timetable-capability.guard.ts:66). Restated 2026-12-29: the provisional grant table (branch docs/owner-grant-001-provisional-20261223) lists timetable.view as a named grant plus the module assignment or relationship check, but the deny-all binding, the role-row guard and the deferral still block it, and the school capability catalogue has no timetable id. FIRST_SCHOOL_PORTAL_V1.md:155 defers BP-TIMETABLE-VIEW-001."
     }
   ],
   "why_published_routes_do_not_serve": [
@@ -82,10 +82,10 @@
   "design_choices": [
     "The roadmap entries for J077-J079 are not in the repository or the briefs. They were read as the three unpublished 'data' reads in apps/portal/src/lib/pdf/pdf-generator/academic.ts, whose paths are named report-card-data, transcript-data and timetable-data. The finance brief's J080 'invoice report data' matches the fourth such call, /reports/invoice-data at apps/portal/src/lib/pdf/pdf-generator/invoice.ts:26. Please confirm this mapping.",
     "No route was built under BP-REPORT-VIEW-001 or a new capability: report card and timetable reads already have their own capabilities that refuse everyone, and serving the same data under another one would go round that fence.",
-    "The shared capability grant reader was not bound: the provisional table marks no capability for these reads as grantable."
+    "The shared capability grant reader was not bound. Restated 2026-12-29: the provisional table lists timetable.view and some transcript and report card rows, but the school capability catalogue has no timetable, record-boundaries or transcript id, so none can be issued."
   ],
   "owner_must_add": [
-    "To unblock an item: a spec sentence naming the holder and a matching row in OWNER-GRANT-001. After that, the route, its test, the catalogue entry, the backend/openapi.json regeneration and the portal generated client are still to be built; the last three are join steps."
+    "To unblock an item: an owner-confirmed holder and row for the data read (timetable.view has a provisional row; there is no report card read or transcript data read row), and a binding that lets a stored grant reach the route guard. After that, the route, its test, the catalogue entry, the backend/openapi.json regeneration and the portal generated client are still to be built; the last three are join steps."
   ],
   "not_done": [
     "J077, J078, J079: route, routed screen and their tests. No acceptance criterion was built, so no test was written or run.",

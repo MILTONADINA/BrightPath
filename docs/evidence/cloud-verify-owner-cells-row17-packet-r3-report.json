@@ -1,0 +1,117 @@
+{
+  "verdict": "FIX",
+  "head": "2f5b38b2be",
+  "base_branch": "feature/owner-cells-row17-packet-r3-20261223",
+  "dev": "origin/dev is 663dc5a435; the head holds dev only up to e686d7eb19. The pinned head was judged. cells.patch and rebind.patch each pass 'git apply --cached --check' on origin/dev's tree alone; nothing was run on a merge. No degraded-network test of SubjectVersionsPage is on origin/dev, so the packet is still not signable.",
+  "summary": "V1 and V2 are shut by the routes the last report showed. The gate still passes a commit the owner never signed (W1, W2), one of them newly opened by the r3 repair, and the apply step cannot succeed on the branch the owner is told to use (W3). Do not send to the owner.",
+  "criteria": [
+    {
+      "id": "V1 (replace refs, grafts, commit-graph, any refs/replace refuses)",
+      "result": "PASS as written, class not closed",
+      "detail": "Packet tests 20 to 23 pass: replace refs, a graft and a forged commit-graph are refused and any refs/replace refuses. The same substitution still works by overwriting two loose tree objects (W2)."
+    },
+    {
+      "id": "V2 (verifier, modules and fingerprint from the signing commit; python3 -I; skip-worktree and assume-unchanged)",
+      "result": "PASS as written, requirement FAIL",
+      "detail": "Packet tests 24 to 28 pass: ignored bytecode, hidden or plain working-tree edits and a run without -I are refused. But the signing commit is exactly what has not been verified yet, so code and fingerprint taken from it, or from history before it, certify themselves (W1)."
+    },
+    {
+      "id": "pass the gate without the owner's signature by another route",
+      "result": "FAIL",
+      "detail": "Passed: W1, W2, W4. Refused or stopped: owner-key merge commit, depth 1 clone (refused as not one-parent), log.showSignature=true (refuses a genuine signature too: F1). Packet tests cover unsigned, stranger key, PGP armour, fourth file, edited bound bytes. Partial clone, objects/info/alternates and PATH shims were not probed (PATH is a declared limit of the repair report)."
+    },
+    {
+      "id": "'run the step on a fresh clone' is in the owner's instructions",
+      "result": "FAIL",
+      "detail": "It is needed and it is not there. OWNER-DECISION.md, the signed draft and the apply script header do not say it (only repair-r3-report.json 'limits'; the verifier mentions a fresh clone only inside the replace-ref refusal). Add it to step 4: clone from GitHub, not from a local path (a local clone hardlinks objects without rehashing). It does not stop W1: that forgery is in committed history and verified in a fresh --no-local clone."
+    },
+    {
+      "id": "full scratch apply run (throwaway clone and key)",
+      "result": "FAIL on the documented branch",
+      "detail": "Signed with scripts/sign-owner-receipt.py through a pty with a throwaway key, throwaway anchors committed before the signing commit and restored after. On feature/owner-signature-receipts-*: STOP at step 5, tree restored (W3). Same commits with the branch renamed to feature/scratch-ac6-run: ALL GREEN, signing tool 42/42, 12-18 packet 12/12, row 17 packet 28/28, freshness 3/3, jest 8 suites 63 tests and 2 suites 3 tests, traceability PASS."
+    },
+    {
+      "id": "protected paths",
+      "result": "PASS",
+      "detail": "git diff --stat origin/dev...HEAD -- docs/product is empty. No register, receipt or profile file was changed on any pushed branch."
+    },
+    {
+      "id": "six-point bar and admitting case",
+      "result": "NOT APPLICABLE",
+      "detail": "The packet has no route, screen or grant."
+    }
+  ],
+  "shared_gate": {
+    "answer": "Confirmed by test: scripts/owner-cells-accept.py (12-18) has both faults and a third. Each probe printed OWNER ACCEPT VERIFIED for a state the owner (the fixture's key) never signed.",
+    "V1": "Two replace refs over an unrelated genuinely signed commit: VERIFIED.",
+    "V2": "A stranger-signed commit, refused as the control, then VERIFIED after (a) a plain uncommitted edit of OWNER_FINGERPRINT, (b) the same hidden by skip-worktree, (c) an ignored unchecked-hash .pyc with the source untouched.",
+    "also": "With --allowed-signers, a PGP-armoured commit nobody signed is VERIFIED through gpg.program from git config. Without the flag it is refused.",
+    "note": "Probes ran in mode signed. Mode gate refuses in today's tree on the pre-patch register bytes, after the signature checks.",
+    "can_still_be_used_for": "A consistency check of an already reviewed, committed receipt on a fresh clone of protected history, without --allowed-signers (reconcile.py, row 17 apply step 3 onwards, CI). Not as proof that the owner signed, on any clone someone else can write. The 12-18 apply script's gate should not be relied on to decide a new write."
+  },
+  "findings": [
+    {
+      "id": "W1",
+      "severity": "must fix",
+      "title": "The signing commit's own history supplies the fingerprint and the gate code, so a stranger's key passes and the net diff of the key file is empty (new in r3)",
+      "where": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py committed_checks; docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh step 1",
+      "evidence": "Three commits: unsigned change of OWNER_FINGERPRINT to a stranger key, the three-file commit signed by that key, unsigned restore. r3: gate and signed print OWNER ACCEPT VERIFIED; git status clean; the fingerprint file at HEAD is the real one. r2 verifier on the same state: REFUSED. In the scratch apply this shape (throwaway key, real anchor restored at HEAD) ran to ALL GREEN and verified in a fresh --no-local clone. Variant: one unsigned commit holding the receipt, the cells and a one-line stub verifier passes apply step 1 ('OWNER ACCEPT VERIFIED: forged'); in the real tree it wrote and made the local commit, and only the packet's own tests at step 5 stopped it and restored.",
+      "reproduce": "row17Fixture(); commit A4 with another fingerprint (--no-gpg-sign); git apply cells.patch; write the receipt; commit -S with that key; restore A4; python3 -I docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py gate",
+      "fix": "Take no trust anchor or gate code from the candidate's history. Run the verifier and its two modules from a reviewed checkout outside the candidate (for example a fresh clone of dev) with --root pointing at the candidate, or at least require their blobs at the signing commit and at HEAD to equal those on the remote dev. Add a test for the add-then-restore case."
+    },
+    {
+      "id": "W2",
+      "severity": "must fix",
+      "title": "Overwritten loose objects lend one genuine signature to forged content, with no replace ref and no new key",
+      "where": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py (git log, show, diff-tree, cat-file do not rehash what they read)",
+      "evidence": "In the fixture, the loose files of two tree objects (the tree of a genuinely signed unrelated commit and of its grandparent) were overwritten with forged trees, HEAD left at the genuine commit. gate and signed print OWNER ACCEPT VERIFIED; refs/replace is empty. Apply step 1 passes (step 2 stopped only because the fixture lacks commit 1033ef052). git status exits 128 ('hash mismatch'), and step 2's clean-tree test reads that empty output as clean. git fsck exits 3.",
+      "reproduce": "Build forged trees with write-tree, copy their .git/objects files over the two genuine tree files, run the verifier.",
+      "limit": "Needs write access to .git. A clone over the network from GitHub rehashes objects and drops it.",
+      "fix": "Rehash every object the gate relies on (or require 'git fsck --full' to exit 0) before trusting it; make the apply script stop when git status itself fails."
+    },
+    {
+      "id": "W3",
+      "severity": "must fix",
+      "title": "Apply step 4 of the owner's instructions always fails on the receipts branch the owner is told to use",
+      "where": "scripts/sign-owner-receipt.test.mjs privateClone (clones the current branch), test 'refusals in a private clone'; run by apply-after-owner-decision.sh step 5",
+      "evidence": "On feature/owner-signature-receipts-<today>: not ok 27, 'git branch feature/owner-signature-receipts-20261229 ... already exists'. On feature/owner-signature-receipts-19990101: not ok 27, the no-TTY refusal appears where the existing-branch refusal is expected. 41/42, STOP, tree restored. Same commits on another branch name: 42/42, ALL GREEN. The sign tool itself creates that branch and OWNER-DECISION.md step 1 names it.",
+      "fix": "In privateClone, switch the clone to a neutral branch after cloning (git switch -c feature/test-copy), and run one apply test on a receipts branch."
+    },
+    {
+      "id": "W4",
+      "severity": "should fix",
+      "title": "The apply script does not strip GIT_* variables, so GIT_DIR chooses which repository the verifier is read from",
+      "where": "docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh",
+      "evidence": "Without the variable: REFUSED (receipt missing). With GIT_DIR pointing at a second repository whose HEAD holds a stub verifier: step 1 prints OWNER ACCEPT VERIFIED; step 2 then stopped on a dirty tree, which whoever builds that repository controls.",
+      "limit": "Needs control of the environment of the person running the script (the same class as PATH).",
+      "fix": "unset every GIT_* variable at the top of the script."
+    }
+  ],
+  "follow_ups": [
+    "F1: log.showSignature=true in git config makes the apply script refuse a genuine signature ('cannot read the committed verifier'). Pass --no-show-signature to that git log.",
+    "A verifier run from inside a clone another party can write cannot by itself meet 'NOTHING in a clone'. State the boundary for the owner: clone from GitHub, run code from reviewed dev, review every commit in the range (not only the net diff).",
+    "Carried, not re-checked: the apply script has no trap for an interrupt; the row 17 packet test is not in scripts/ci-local-gates.sh; PROFILE-R2 section 5 pins need a re-bind after an apply (printed by the script)."
+  ],
+  "spec_tests": {
+    "node --test scripts/owner-cells-row17-packet.test.mjs": "# tests 28 / # pass 28 / # fail 0",
+    "node --test scripts/sign-owner-receipt.test.mjs": "# tests 42 / # pass 42 / # fail 0 (on the report branch)",
+    "node --test scripts/owner-cells-packet.test.mjs": "# tests 12 / # pass 12 / # fail 0",
+    "apply-after-owner-decision.sh, receipts branch": "STOP: 'node --test scripts/sign-owner-receipt.test.mjs' exited 1",
+    "apply-after-owner-decision.sh, other branch name": "ALL GREEN: row 17 AC-005 and AC-006 read APPLIES"
+  },
+  "signing_method": "The existing fixtures (throwaway repository, throwaway ed25519 key, the signing tool driven through a pty with CLAUDECODE/CLAUDE_CODE_* removed from the environment, as the tests do). No owner key read, no passphrase asked.",
+  "check_lines": {
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8343 backend files, 1719 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Ratchets [36], [43], [44] not run (owner order: spec tests only).",
+    "Nothing run on a merge with origin/dev. No type check (no TypeScript changed). Not run on macOS.",
+    "Partial clone, alternates and PATH shims not probed.",
+    "The probe scripts are not committed: this branch holds the report only."
+  ],
+  "method": "Read-only on the product. Probes ran in throwaway fixtures and scratch clones; nothing was pushed from them. openssh-client installed, the clone unshallowed, dependencies installed in one scratch clone. One MCP call (get_session, session metadata) was made before the rules file's no-MCP rule was applied; no other.",
+  "owner_questions": [
+    "The requirement names a committed allowed-signers file; none exists. Default taken: judged the committed OWNER_FINGERPRINT pin as the anchor, and nothing was enabled or signed."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "verdict": "FIX",
+  "head": "f2d03ed0c9e7c55e9a31dddc71ec5df10b050fc5",
+  "stage": "interim: pushed at once for the HIGH finding; spec tests and type check follow",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "A school's offer bills the learners of an archived sibling school in the same tenant (inherited from the base, now wired to two routes)",
+      "file": "supabase/migrations/20261223211003_platform_school_offer_repairs.sql:47-51 (count), :31-34 (guard)",
+      "detail": "The count filters on tenant_id only. The guard refuses only while another school is not archived, and archiving (backend/src/owner/owner-school-provisioning.helper.ts:309-322) closes no enrolment. Repaired and ACCEPTed at 46adfb7118 on feature/cloud-price-list-r3-fix3-20261222, which this head does not contain."
+    }
+  ]
+}

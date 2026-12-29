@@ -31,6 +31,7 @@ String describeDatasetReason(String code) => switch (code) {
       'JOURNEY_NOT_ADMITTED' => 'Offline use is not enabled for this data',
       'LOCAL_STORE_UNAVAILABLE' => 'This device cannot store this data yet',
       'SCHEMA_INCOMPATIBLE' => 'This app version cannot read this data',
+      'SIGN_IN_REQUIRED' => 'Sign in again to continue',
       _ => code,
     };
 

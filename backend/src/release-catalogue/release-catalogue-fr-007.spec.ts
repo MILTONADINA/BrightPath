@@ -188,6 +188,18 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/identity/users/:userId/recovery-link',
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
+  // Feature 30 approver naming, listed and on no release list.
+  'access.named_approver.read':
+    'GET /api/v1/access/schools/:organizationId/approvers',
+  'access.named_approver.issue':
+    'POST /api/v1/access/schools/:organizationId/approvers',
+  'access.named_approver.withdraw':
+    'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
+  // Feature 30 FR-086 school capability grants, listed and on no release list.
+  'access.school_capability.issue':
+    'POST /api/v1/access/schools/:organizationId/capabilities',
+  'access.school_capability.withdraw':
+    'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
   'learner.onboard.create':
     'POST /api/v1/schools/:organizationId/learner-onboarding',

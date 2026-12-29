@@ -134,6 +134,7 @@ function harness() {
     access_grants: store.access_grants,
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
+    access_duty_conflicts: store.access_duty_conflicts,
     organizations: store.organizations,
     // INV-AUTHZ-044: acceptance re-reads the tenant lifecycle inside the
     // transaction; this harness's tenant is live and unrestricted.

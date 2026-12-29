@@ -47,7 +47,11 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
   it('FR-009: only an approved snapshot yields a payslip or bank export; the payslip is content-addressed and stable on re-read', async () => {
     expect(
       await refusalOf(() =>
-        f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1'),
+        f.payslips.payslip(
+          f.req(EMP1_USER),
+          runId,
+          'e1111111-1111-4111-8111-111111111111',
+        ),
       ),
     ).toEqual({ status: 404, code: 'NOT_FOUND' });
     expect(
@@ -57,11 +61,19 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
     ).toEqual({ status: 409, code: 'payroll.approval_stale' });
 
     await f.controller.approve(f.req(APPROVER), runId);
-    const slip = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
-    expect(slip.contentDigest).toMatch(/^sha256:/);
-    expect(await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(
-      slip,
+    const slip = await f.payslips.payslip(
+      f.req(EMP1_USER),
+      runId,
+      'e1111111-1111-4111-8111-111111111111',
     );
+    expect(slip.contentDigest).toMatch(/^sha256:/);
+    expect(
+      await f.payslips.payslip(
+        f.req(EMP1_USER),
+        runId,
+        'e1111111-1111-4111-8111-111111111111',
+      ),
+    ).toEqual(slip);
 
     const meta = await f.exports.generateBankFile(f.actor(APPROVER), runId);
     const retrieved = await f.exports.retrieveBankFile(
@@ -80,7 +92,7 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
       runId,
       INITIATE_BODY,
     );
-    const listed = [`${runId}:emp-1`];
+    const listed = [`${runId}:e1111111-1111-4111-8111-111111111111`];
 
     const summary = await f.controller.acceptBatch(f.req(APPROVER), runId, {
       batchId: PARTIAL_BATCH,
@@ -97,13 +109,13 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
 
     const state = (employeeId: string) =>
       summary.instructions.find((i) => i.employeeId === employeeId)?.state;
-    expect(state('emp-1')).toBe('ACCEPTED');
-    expect(state('emp-2')).toBe('INDETERMINATE');
+    expect(state('e1111111-1111-4111-8111-111111111111')).toBe('ACCEPTED');
+    expect(state('e2222222-2222-4222-8222-222222222222')).toBe('INDETERMINATE');
     for (const total of summary.currencies) {
       expect(total.settled).toMatch(/^0(\.0+)?$/);
     }
     const emp1Amount = summary.instructions.find(
-      (i) => i.employeeId === 'emp-1',
+      (i) => i.employeeId === 'e1111111-1111-4111-8111-111111111111',
     )?.amount;
     expect(summary.currencies[0]?.accepted).toBe(emp1Amount);
   });
@@ -115,7 +127,7 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
       runId,
       INITIATE_BODY,
     );
-    const listed = [`${runId}:emp-1`];
+    const listed = [`${runId}:e1111111-1111-4111-8111-111111111111`];
     const signature = sandboxEvidenceSignature(SANDBOX_SIGNER, {
       batchId: PARTIAL_BATCH,
       evidenceRef: PARTIAL_EVIDENCE,
@@ -129,7 +141,10 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
           batchId: PARTIAL_BATCH,
           evidenceRef: PARTIAL_EVIDENCE,
           environment: 'SANDBOX',
-          acceptedInstructionIds: [`${runId}:emp-1`, `${runId}:emp-2`],
+          acceptedInstructionIds: [
+            `${runId}:e1111111-1111-4111-8111-111111111111`,
+            `${runId}:e2222222-2222-4222-8222-222222222222`,
+          ],
           signature,
         }),
       ),
@@ -225,8 +240,8 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
     });
     expect(issued).toMatchObject({ runId, runVersion: 1, issued: 2 });
     expect(issued.payslips.map((p) => p.employeeId).sort()).toEqual([
-      'emp-1',
-      'emp-2',
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
     ]);
     const digests = issued.payslips.map((p) => p.contentDigest);
     for (const digest of digests) expect(digest).toMatch(/^sha256:/);

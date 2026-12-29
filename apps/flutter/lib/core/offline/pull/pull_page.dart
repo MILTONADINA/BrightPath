@@ -1,3 +1,4 @@
+import 'pull_partition.dart';
 import 'sync_api_error.dart';
 
 /// Tables a pull may request: the backend ALLOWED_READ_TABLES that also have
@@ -97,8 +98,11 @@ abstract class PullPageSink {
   Set<String> get supportedTables;
 
   /// Removes every row of the partition (before a full/bootstrap pull, or on
-  /// the reset behaviour).
+  /// the reset behaviour), and the cursor that described those rows.
   Future<void> purgePartition(String partitionKey);
+
+  /// Removes every row not owned by [keep]'s principal and tenant.
+  Future<void> purgeOtherOwners(PullPartition keep);
 
   /// Idempotent upsert; replaying the same page is safe.
   Future<void> upsert(
@@ -108,17 +112,35 @@ abstract class PullPageSink {
   );
 
   Future<void> tombstone(String partitionKey, String table, List<String> ids);
+
+  /// Called after the last write of a page, inside its transaction. Throws
+  /// [PullProjectionRefusal] when the partition now exceeds an approved bound.
+  Future<void> enforceBounds(String partitionKey);
 }
 
-/// The default sink: no partition-keyed local projection table has been
-/// approved yet, so nothing is stored and every pull is refused before any
-/// request is sent (deny by default; see the group's open questions).
+/// A page the local store may not keep; the caller's transaction rolls back.
+class PullProjectionRefusal implements Exception {
+  const PullProjectionRefusal(this.reason);
+
+  /// A dataset label reason code (dataset_descriptor.dart).
+  final String reason;
+
+  @override
+  String toString() => 'PullProjectionRefusal($reason)';
+}
+
+/// A sink that can store nothing: every pull through it is refused before any
+/// request is sent.
 class DenyingPullPageSink implements PullPageSink {
   const DenyingPullPageSink();
   @override
   Set<String> get supportedTables => const {};
   @override
   Future<void> purgePartition(String partitionKey) async {}
+  @override
+  Future<void> purgeOtherOwners(PullPartition keep) async {}
+  @override
+  Future<void> enforceBounds(String partitionKey) async {}
   @override
   Future<void> upsert(
     String partitionKey,

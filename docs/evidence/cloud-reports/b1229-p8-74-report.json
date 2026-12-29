@@ -1,0 +1,114 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "The unsigned draft is finished onto current dev and the open findings that need no owner act, reviewer or gate edit are repaired. DONE covers the drafting only: no point of the six-point bar holds or can hold for a document, nothing is enabled, and signature, review and cell dispositions remain open.",
+  "branch": "feature/cloud-b1229-p8-74",
+  "base": "feature/cloud-item-p8-74-rebuilt-20261222 at 27da9292e7",
+  "dev_head_merged": "76dd5762a5 (moved past 663dc5a435 during the session; both merges were clean)",
+  "verifier_reports": "none found under origin/feature/cloud-verify-* for this piece",
+  "items": [
+    {
+      "item": "P8 74 full-platform release profile, drafted unsigned",
+      "six_points": {
+        "1 real route or routed screen": "not applicable: the item is an unsigned document; it has no route, screen, grant or stored record, and none was built",
+        "2 binding admits a stored holder": "not applicable: the item is an unsigned document; it has no route, screen, grant or stored record, and none was built",
+        "3 BP capability ids emitted": "not applicable: the item is an unsigned document; it has no route, screen, grant or stored record, and none was built",
+        "4 record written through product routes": "not applicable: the item is an unsigned document; it has no route, screen, grant or stored record, and none was built",
+        "5 way in": "not applicable: the item is an unsigned document; it has no route, screen, grant or stored record, and none was built",
+        "6 record produced on the chain": "not applicable: the item is an unsigned document; it has no route, screen, grant or stored record, and none was built"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC2 (extended)",
+      "clause": "PROPOSED-F61-FP-02",
+      "test": "backend/src/common/full-platform-release-profile.repo-contract.test.ts 'FP-02 carries every commercial and dependency row once, none enabled'",
+      "red": "- Expected  - 1 / + Received  + 0",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:111"
+    },
+    {
+      "criterion": "AC2 (term rows)",
+      "clause": "PROPOSED-F61-FP-02",
+      "test": "same file 'FP-02 lists every row a term names as a proposed row'",
+      "red": "- Expected  - 2 / + Received  + 3",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:57"
+    },
+    {
+      "criterion": "AC5 (extended)",
+      "clause": "PROPOSED-F61-FP-05",
+      "test": "same file 'FP-05 cites only code that exists at this revision'",
+      "red": "Expected value: \"backend/src/subscriptions/lifecycle/saas-collection.service.ts\" / Received array: []",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:101"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "PROPOSED-F61-FP-07",
+      "test": "same file 'FP-07 gives every register row it does not list a disabled default'",
+      "red": "Expected: \"`NOT_ADDRESSED`\" / Received: undefined",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md:113"
+    },
+    {
+      "criterion": "AC1, AC3, AC4, AC6 (unchanged, rerun)",
+      "clause": "PROPOSED-F61-FP-01, 03, 04, 06",
+      "test": "same file, and backend/src/common/full-platform-coverage-claims.scan.spec.ts",
+      "red": "recorded in docs/evidence/cloud-item-p8-74-rebuilt-report.json",
+      "green": "Tests: 8 passed, 8 total; claim scan: Tests: 7 passed, 7 total",
+      "code": "docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md"
+    }
+  ],
+  "migrations": [],
+  "changed_assertions": [
+    {
+      "test": "backend/src/common/full-platform-release-profile.repo-contract.test.ts DEPENDENCY_ROWS",
+      "old": "BP-PRINCIPAL-BIND-001, BP-EXPORT-GENERATE-001, BP-EXPORT-RETRIEVE-001",
+      "new": "the same three and BP-COMMS-PROVIDER-CHANNEL-001"
+    }
+  ],
+  "design_choices": [
+    "The register is partitioned by a stated default (section 5: every unlisted row is NOT_ADDRESSED and stays disabled), not by listing each id. The first-school profile words its remainder the same way, and a new register row then stays disabled without an edit here.",
+    "BP-COMMS-PROVIDER-CHANNEL-001 is PROPOSED because the capped trial SMS allowance needs a provider channel; it is named by Q-8 and enables nothing.",
+    "BP-PAYMENT-RECONCILE-001 now cites the existing collection-intent reconciliation service, described as having no cited provider adapter."
+  ],
+  "rechecked_on_current_dev": [
+    "T-01 to T-19 read against the order text of 2026-12-22, T-20 to T-24 against the brief recording the delegated decision of 2026-12-23: no wording change needed.",
+    "The price-list, billing-period and platform-payment builds are still not on dev; the newest billing branch looked at (provisional-fix1) still words the five rules as provisional.",
+    "The code cells on the trial start, the subscription guard and the sign-up intent controller were re-read and still hold."
+  ],
+  "checks": {
+    "spec_test": "Tests:       8 passed, 8 total (jest.repo-contract.config.js)",
+    "claim_scan_spec": "Tests:       7 passed, 7 total",
+    "tsc_backend": "exit 0, no diagnostics",
+    "gate_36": "last line: PASS: 671 Flutter test files — 0 orphans",
+    "gate_43": "last line PASS",
+    "gate_44": "both checkers, last line PASS",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "join_steps": [
+    "Optional: add the proposal to CLAIM_SCAN_DOC_PATHS (backend/src/common/full-platform-coverage-claims.scan.ts) together with scripts/vendor-backend-jest-inputs.mjs, so the FR-004 scan spec covers it in the canonical mount. Not done: the second file is a script."
+  ],
+  "owner_questions": "Q-1 to Q-13 in section 6 of the proposal. Default taken for all: nothing enabled, nothing charged, nobody admitted.",
+  "owner_must_add": [
+    "Answers to Q-1 to Q-13.",
+    "A signed decision record of the trial and payment orders of 2026-12-22.",
+    "A decision on whether the proposal becomes a release profile, and its signature."
+  ],
+  "commits": [
+    "44c910d23b merge origin/dev (663dc5a435)",
+    "803f5e3d4d test(release): require a whole-register default, term-row membership and the SMS provider row (red)",
+    "f2edb0f7a9 docs(evidence): partition the whole register and name the SMS provider row",
+    "df621402d9 merge origin/dev (76dd5762a5)",
+    "491f4c3db1 docs(evidence): report for b1229 P8 74 (first revision)",
+    "9d8dbdffc1 docs(evidence): tighten the NOT_ADDRESSED, reconciliation and provider wording",
+    "this revision of the report"
+  ],
+  "not_done": [
+    "No independent subset review, no global acceptance cell dispositions, no signature.",
+    "Not run: any other suite, features/check_specs.py, canonical backend verification, /verify."
+  ],
+  "head_before_report": "9d8dbdffc1"
+}

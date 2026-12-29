@@ -315,7 +315,7 @@ describe('feature 52 BP-EXPORT-001 export lifecycle rows', () => {
     ).toBeNull();
   });
 
-  it('feature 52 BP-EXPORT-001 FR-004: the lifecycle has every named state, and the request and generation writers bind requester, purpose, scope, filters, snapshot, data classes, template, format, limits, completeness, operation, digest, recipients, key custody, expiry and audit receipts on the job that becomes READY', async () => {
+  it('NOT_PROVEN (no real route or grant-only holder; no encryption or key custody beyond a recorded name): feature 52 BP-EXPORT-001 FR-004: the lifecycle has every named state, and the request and generation writers bind requester, purpose, scope, filters, snapshot, data classes, template, format, limits, completeness, operation, digest, recipients, key custody, expiry and audit receipts on the job that becomes READY', async () => {
     expect(COHORT_EXPORT_STATES).toEqual(
       expect.arrayContaining([
         'REQUESTED',
@@ -370,7 +370,7 @@ describe('feature 52 BP-EXPORT-001 export lifecycle rows', () => {
     );
   });
 
-  it('feature 52 BP-EXPORT-001 FR-004: a purpose with no data classes or no key custody reference is refused at request and writes no job', async () => {
+  it('NOT_PROVEN (no real route or grant-only holder; no encryption or key custody beyond a recorded name): feature 52 BP-EXPORT-001 FR-004: a purpose with no data classes or no key custody reference is refused at request and writes no job', async () => {
     for (const unbound of [
       { ...bound, data_classes: [] },
       { ...bound, data_classes: ['LEARNER_IDENTITY', ' '] },
@@ -386,7 +386,7 @@ describe('feature 52 BP-EXPORT-001 export lifecycle rows', () => {
     }
   });
 
-  it('feature 52 BP-EXPORT-001 FR-004: a job that bound no data classes or no key custody reference never becomes READY and stores no bytes', async () => {
+  it('NOT_PROVEN (no real route or grant-only holder; no encryption or key custody beyond a recorded name): feature 52 BP-EXPORT-001 FR-004: a job that bound no data classes or no key custody reference never becomes READY and stores no bytes', async () => {
     for (const missing of [{ data_classes: [] }, { key_custody_ref: null }]) {
       const h = lifecycle(bound);
       await h.requests.request(actor, request);

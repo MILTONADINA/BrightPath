@@ -48,6 +48,22 @@ export interface JsonExtensionRegistration {
 /** Version 1 migration cases of the sign-up and commercial-policy columns. */
 const SIGNUP_JSON_CASES =
   'backend/src/common/domain-persistence-contract/signup-json-extensions.spec.ts';
+const WAVE_CASES =
+  'backend/src/common/domain-persistence-contract/wave-c1-json-extensions.spec.ts';
+
+function wave(
+  rows: readonly (readonly [string, string, string, string])[],
+): JsonExtensionRegistration[] {
+  return rows.map(([column, keys, validator, indexName]) => ({
+    column,
+    schemaVersion: 1,
+    keys: keys.split(' '),
+    queriedKeys: [],
+    validator,
+    indexName,
+    migrationCases: WAVE_CASES,
+  }));
+}
 
 /**
  * Versioned extension registry. Only entries the feature specs name are
@@ -161,6 +177,23 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
     indexName: 'signup_safeguard_registrations_tenant',
     migrationCases: SIGNUP_JSON_CASES,
   },
+  // Features 49 and 91: each value list is the writer's declared keys. No
+  // key holds money, an id or a state, and no query filters on a key; those are
+  // typed columns.
+  ...wave([
+    [
+      'alumni_evidence_submissions.payload',
+      'account_ownership_ref callback_reconciliation_ref compliance_ref fees_fx_ref refund_recovery_ref',
+      'backend/src/alumni-outcomes/governed-evidence/evidence-stored-shape.ts',
+      'alumni_evidence_submissions_author_key',
+    ],
+    [
+      'tvet_producer_submissions.payload',
+      'accreditorRef definition evidenceRef mappingEvidenceRef reason',
+      'backend/src/tvet/competency/tvet-producer-submission-stored.ts',
+      'tvet_producer_submissions_scope_page',
+    ],
+  ]),
 ];
 
 export interface JsonBoundaryEvidence {

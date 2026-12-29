@@ -145,6 +145,12 @@ import {
   proveWaveDefinition,
   proveWaveProgramme,
 } from './G3.3.wave-a2-rows.spec-helper';
+import { proveAlumniPolicy } from './G3.3.alumni-rows.spec-helper';
+import {
+  proveTvetRequest,
+  proveTvetReview,
+} from './G3.3.tvet-rows.spec-helper';
+import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -173,6 +179,10 @@ const PROVERS = {
   DISABLED_CEREMONY: proveDisabledCeremony,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
+  TVET_REQUEST_LABEL_GATED: proveTvetRequest,
+  TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  ALUMNI_POLICY: proveAlumniPolicy,
+  WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -411,6 +421,36 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'analytics.participation_definition.publish',
     'analytics.participation_definition.draft_list',
     'analytics.participation_definition.version_list',
+  ],
+  // The three kinds below claim no admission. Reason: RolesGuard reads a role
+  // label for the TVET and wire routes, and the activation register refuses
+  // the wire routes, so no grant-only holder is admitted. Ledger BM-W08 (TVET)
+  // and BM-W09 (wire). Review file:
+  // merge-receipts/verifier-wave-c1-delta-c227f6f579.json. supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  TVET_REQUEST_LABEL_GATED: [
+    'tvet.assessor_qualification_request.create',
+    'tvet.assessor_qualification_request.list',
+    'tvet.placement_record_request.create',
+    'tvet.placement_record_request.list',
+  ],
+  TVET_REVIEW_LABEL_GATED: [
+    'tvet.assessor_qualification_request.review',
+    'tvet.placement_record_request.review',
+  ],
+  ALUMNI_POLICY: [
+    'alumni.directory_disclosure_policy.draft',
+    'alumni.directory_disclosure_policy.publish',
+    'alumni.directory_disclosure_policy.list',
+    'alumni.cost_owner_approval.request',
+    'alumni.cost_owner_approval.revoke',
+    'alumni.cost_owner_approval.approve',
+    'alumni.cost_owner_approval.list',
+  ],
+  WIRE_PREREQUISITE_ADMITS_NOBODY: [
+    'alumni.wire_prerequisite.list',
+    'alumni.wire_prerequisite.draft',
+    'alumni.wire_prerequisite.publish',
   ],
 };
 

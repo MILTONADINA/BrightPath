@@ -527,6 +527,7 @@ const PENDING_CEREMONY: ReadonlyMap<string, string> = new Map([
     'signup.school.open',
     'would open one school with a trial and the founder grant',
   ],
+  ['signup.school-offer.read', "would read the owner's own school offer"],
 ]);
 const PENDING_SITE =
   'backend/src/common/guards/release-admission.guard.ts (ReleasePendingRegistration)';
@@ -586,7 +587,12 @@ function classify(
       );
     return {
       classification: 'DESIGNED' as const,
-      citation: `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-AUTHZ-566 (${pending}); blocks-main BM-041 and BM-049; supervisor ruling 2026-12-23, owner confirms before main`,
+      // The offer read has a principal, so only its missing register row holds it.
+      citation: `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-AUTHZ-566 (${pending}); ${
+        entry.catalogue_operation_id === 'signup.school-offer.read'
+          ? 'blocks-main BM-041'
+          : 'blocks-main BM-041 and BM-049; supervisor ruling 2026-12-23, owner confirms before main'
+      }`,
       refusal_site: PENDING_SITE,
     };
   }
@@ -726,7 +732,10 @@ function profilesWithout(omitted: ReadonlySet<string>): SelectableManifest[] {
 /** What a release can sign today: list A, the release TCB, their dependencies. */
 function notSignableToday(): ReadonlySet<string> {
   const signable = reachableIds(RELEASE_CATALOGUE_ENTRIES, {
-    requirementIds: new Set([...firstReleaseRequirements, 'BP-RELEASE-TCB-001']),
+    requirementIds: new Set([
+      ...firstReleaseRequirements,
+      'BP-RELEASE-TCB-001',
+    ]),
     operationIds: new Set(),
   });
   return new Set(

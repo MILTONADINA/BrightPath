@@ -143,7 +143,12 @@ describe('FR-008 JSON extension boundary', () => {
       'signup_safeguard_audit.details',
       'signup_safeguard_policies.data',
       'signup_safeguard_registrations.checkpoint',
+      'alumni_evidence_submissions.payload',
+      'tvet_producer_submissions.payload',
     ]);
-    expect(JSON_EXTENSION_REGISTRY[0].migrationCases).toBeNull();
+    // Feature 14's own entry still owes its cases; the others name theirs.
+    expect(
+      JSON_EXTENSION_REGISTRY.map((e) => e.migrationCases === null),
+    ).toEqual([true, false, false, false, false, false, false, false, false]);
   });
 });

@@ -12,10 +12,8 @@ import {
   TvetPageQuery,
 } from './tvet-catalog-pagination.helper';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
-import {
-  optionalPlacementOrganizationWhere,
-  TvetOrganizationCaller,
-} from './tvet-organization-scope.helper';
+import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
+import { listTvetPlacements } from './tvet-placement-list.helper';
 import { serializeIndustryPartner } from './tvet-industry-serialize.helper';
 
 @Injectable()
@@ -48,47 +46,14 @@ export class TvetIndustryService {
     }));
   }
 
-  // Liaison dashboard "Placements" tab. Tenant comes from the JWT; the portal
-  // table reads placement.students.{first_name,last_name} and
-  // placement.industry_partners.company_name, so include those relations.
+  // Liaison dashboard "Placements" tab; tenant comes from the JWT.
   async getPlacements(
     tenantId: string,
     status?: string,
     page?: TvetPageQuery,
     caller?: TvetOrganizationCaller,
   ) {
-    const limit = tvetPageLimit(page);
-    const where: Prisma.attachment_placementsWhereInput = {
-      tenant_id: tenantId,
-      ...(status ? { status } : {}),
-      ...optionalPlacementOrganizationWhere(caller),
-    };
-    const cursor = readTvetCursor(page?.after, 'placements');
-    if (cursor) {
-      const startDate = new Date(cursor.startDate);
-      where.AND = [{ OR: [
-        { start_date: { lt: startDate } },
-        { start_date: startDate, id: { lt: cursor.id } },
-      ] }]; // prettier-ignore
-    }
-    const rows = await this.prisma.attachment_placements.findMany({
-      where,
-      select: {
-        id: true,
-        status: true,
-        start_date: true,
-        end_date: true,
-        created_at: true,
-        students: { select: { id: true, first_name: true, last_name: true } },
-        industry_partners: { select: { id: true, company_name: true } },
-      },
-      orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
-    });
-    return tvetCursorPage(rows, limit, 'placements', (row) => ({
-      startDate: row.start_date.toISOString(),
-      id: row.id,
-    }));
+    return listTvetPlacements(this.prisma, tenantId, status, page, caller);
   }
 
   async getPartnerById(id: string, tenantId: string) {
@@ -182,9 +147,11 @@ export class TvetIndustryService {
       tenantId,
       () => new NotFoundException(`Partner with ID ${id} not found`),
       async (tx) => {
-        const placementCount = await tx.attachment_placements.count({
-          where: { partner_id: id, tenant_id: tenantId },
-        });
+        const scoped = { where: { partner_id: id, tenant_id: tenantId } };
+        // Published record versions name the partner too (feature 92 FR-019).
+        const placementCount =
+          (await tx.attachment_placements.count(scoped)) +
+          (await tx.tvet_placement_record_versions.count(scoped));
         if (placementCount > 0) {
           throw new BadRequestException(
             `Cannot delete partner with ${placementCount} active placements.`,

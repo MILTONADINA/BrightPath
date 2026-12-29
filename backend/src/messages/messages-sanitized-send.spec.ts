@@ -104,6 +104,8 @@ function versionedEditPrisma() {
   const versions: Record<string, unknown>[] = [];
   const prisma = {
     versions,
+    // The row lock an edit takes first.
+    $queryRaw: jest.fn(async () => []),
     conversation_messages: {
       findFirst: jest.fn(async () => ({ ...message })),
       update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({

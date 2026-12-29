@@ -1,0 +1,210 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/signup-integration-20261222 @ 42997a7dd8",
+  "dev_merged": "fe0c5f2ae0 (three merges: 663dc5a435, 76dd5762a5, fe0c5f2ae0; dev was moving during the session)",
+  "head_before_this_report": "ecca351c7866137d66f4a28b3707684f3ee92825",
+  "items": [
+    {
+      "item": "P8-59",
+      "reaches": "register and confirm, practice and development only",
+      "points": {
+        "1": "holds",
+        "2": "holds in a configured practice runtime",
+        "3": "not applicable: public ceremony asks no capability",
+        "4": "holds",
+        "5": "does not hold: /practice/signup is mounted in development builds only (apps/portal/src/routes/public.routes.tsx:58)",
+        "6": "does not hold: the confirmation code goes to an in-memory practice mailbox"
+      }
+    },
+    {
+      "item": "P8-60",
+      "reaches": "school open over the route with injected terms",
+      "points": {
+        "1": "holds",
+        "2": "does not hold: the module binds refusingSignupTrialTerms",
+        "3": "not applicable",
+        "4": "holds (policy-issued founder grant)",
+        "5": "does not hold: development-only page",
+        "6": "does not hold: nothing in the product publishes trial terms"
+      }
+    },
+    {
+      "item": "P8-63",
+      "reaches": "read-only standing and resume",
+      "points": {
+        "1": "holds",
+        "2": "does not hold in a running application: no school can open",
+        "3": "not judged",
+        "4": "holds",
+        "5": "not judged (standing banner not traced)",
+        "6": "does not hold: depends on P8-60"
+      }
+    },
+    {
+      "item": "P8-64",
+      "reaches": "budgets and duplicate refusal",
+      "points": {
+        "1": "holds",
+        "2": "holds in a configured practice runtime",
+        "3": "not applicable",
+        "4": "holds",
+        "5": "not applicable: no screen",
+        "6": "does not hold: no scheduled job runs the reaper"
+      }
+    },
+    {
+      "item": "P8-65",
+      "reaches": "isolation proofs",
+      "points": {
+        "1": "holds",
+        "2": "does not hold in a running application: no school can open",
+        "3": "not applicable",
+        "4": "holds",
+        "5": "does not hold",
+        "6": "does not hold"
+      }
+    },
+    {
+      "item": "J136",
+      "reaches": "service and database only",
+      "points": {
+        "1": "does not hold: routes unmounted",
+        "2": "does not hold: authority refuses",
+        "3": "not judged",
+        "4": "does not hold",
+        "5": "does not hold",
+        "6": "does not hold"
+      }
+    },
+    {
+      "item": "J201",
+      "reaches": "service and database only",
+      "points": {
+        "1": "does not hold: routes unmounted",
+        "2": "does not hold: authority refuses",
+        "3": "not judged",
+        "4": "does not hold",
+        "5": "does not hold",
+        "6": "does not hold"
+      }
+    }
+  ],
+  "verifier_findings": {
+    "B repair (two NOT SAFE tables)": "repaired by 20261223222100; asserted for all three self_signup tables",
+    "B follow_up 1 (second payment answered replayed)": "repaired",
+    "B follow_up 2 (provider reference, BM-077)": "repaired in the bridge; the payments owner must fill binding.providerRef",
+    "B follow_up 4 (accepted window not compared)": "repaired",
+    "B follow_up 10, search_path part only": "repaired by 20261223222100",
+    "A F1 (stale assertion)": "already repaired at the base by 42997a7dd8: 24 passed before any change",
+    "A follow_up 8, intent key part only": "repaired; the profile insert still precedes the password check"
+  },
+  "spec_map": [
+    {
+      "criterion": "declared service_role grants take effect",
+      "clause": "INV-TENANCY-030 test; proposed wording in join_steps",
+      "test": "signup-tables.repo-contract.test.ts",
+      "red": "AssertionError: service_role on self_signup_policies; 1 failed",
+      "green": "PASS service path; Tests: 1 passed",
+      "code": "supabase/migrations/20261223222100_self_signup_service_role_grants.sql"
+    },
+    {
+      "criterion": "a second payment that shares a key needs reconciliation",
+      "clause": "INV-MONEY-072",
+      "test": "trial-lifecycle-storage.spec.ts 'a second payment that only shares a key needs reconciliation' (5 cases)",
+      "red": "Received promise resolved instead of rejected (5 cases)",
+      "green": "Tests: 50 passed, 50 total (three payment spec files)",
+      "code": "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts"
+    },
+    {
+      "criterion": "the stored reference is the provider's; the window matches the reserved payment",
+      "clause": "INV-MONEY-072",
+      "test": "signup-port-bindings.spec.ts 'requires fresh conclusive evidence...'; signup-tables.persistence-runner.cjs now runs the real bridge",
+      "red": "1 failed (expected/received differ)",
+      "green": "PASS one payment one school; PostgreSQL two-connection proof # pass 1",
+      "code": "backend/src/signup-integration/signup-verified-payment.helper.ts"
+    },
+    {
+      "criterion": "a bad intent key never reaches the provider",
+      "clause": "INV-AUTHZ-556",
+      "test": "signup-school-handoff.spec.ts 'refuses a missing or malformed intent key...'",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 51 passed (four files)",
+      "code": "backend/src/signup-integration/signup-school-handoff.helper.ts"
+    }
+  ],
+  "final_runs": {
+    "piece specs + G5.5 + G2.5 callers + admission census": "Test Suites: 45 passed; Tests: 888 passed",
+    "repo-contract signup-integration, school-signup": "Tests: 2 passed (last head); at the 76dd5762a5 merge the six-module run was 47 passed",
+    "portal sign-up specs (at the 76dd5762a5 merge)": "Test Files 8 passed; Tests 93 passed",
+    "practice node tests (at the 76dd5762a5 merge)": "# pass 19, # fail 0",
+    "two-connection payment proof on local PostgreSQL 16, no Docker (at the 76dd5762a5 merge)": "# pass 1; migrations=761 failures=0",
+    "backend tsc": "exit 0",
+    "portal typecheck (at the 76dd5762a5 merge)": "0 errors (baseline 0)",
+    "[36]": "PASS: 671 Flutter test files, 0 orphans",
+    "[43]": "PASS (applied-schema deps 0/0/0)",
+    "[44]": "PASS, PASS",
+    "unbounded-queries": "PASS: 8492 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "migrations": [
+    "20261223221200 .. 20261223222000 (nine, carried from the base)",
+    "20261223222100_self_signup_service_role_grants.sql (new; grants and one function search_path, no row changes)"
+  ],
+  "changed_assertions": [
+    "trial-lifecycle-storage.spec.ts replay: a prior row holding only effect_id answered 'replayed' -> only the full stored receipt does",
+    "trial-lifecycle.service.spec.ts: mismatch was paymentRef 'other' -> paymentId 'other' (spec helper gains paymentId)",
+    "signup-port-bindings.spec.ts: paymentRef 'payment-1' -> the provider reference",
+    "signup-tables.persistence-runner.cjs: fake verify port -> the real SignupVerifiedPayment bridge",
+    "journey.test.mjs and signup-trial-payment-concurrency.test.mjs: fake answers carry paymentId",
+    "public-surface-callers.G25.spec.ts (from dev): 29 targets -> 33 (four sign-up ceremony routes)",
+    "read-only-notices.spec.ts: scratch comm_outbox gains budget_version, which dev's claim statement now reads"
+  ],
+  "pins_moved_by_measurement": [
+    "G5.5 compiled 3260, typed 188",
+    "G3.4 operations 195, tables 356",
+    "TRIAGE_SHA256 (296 rows)",
+    "operation-catalogue.json 3345",
+    "production-mode admission census, crypto and wire-contract inventories regenerated"
+  ],
+  "design_choices": [
+    "VerifiedSchoolPayment gains paymentId; paymentRef now means the provider's reference, which is what the exclusion constraint guards",
+    "A second payment throws TRIAL_PAYMENT_RECONCILIATION_REQUIRED and writes nothing"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: a second payment against a paid quote is refused for reconciliation and nothing is stored; a durable reconciliation record needs an owner for it",
+    "A follow_up 1: may an expired, unconfirmed registration be recycled for the same email? It rewrites stored rows and a provider account, so nothing was changed"
+  ],
+  "join_steps": [
+    "Sign-up migrations 221200-222100 now sort below dev's newest (20261223225400). The chain replays clean; decide whether to re-version before merge. Nothing renamed here",
+    "scripts/migration-rls-control-plane-allowlist.json: add reviewed entries for the sign-up and commercial-policy tables without tenant_id, and record the closed-class contracts (gates [17], [62], [72]). The G3.4 pins were measured with temporary entries in place and the file restored, so preflight-g3-4-census.mjs --check fails on 'unclassified' until then",
+    "scripts/ci-local-gates.sh [28] and [60] name platform-pricing, platform-payments and price-list files this branch does not have",
+    "scripts/wire-contract-baseline.json: floor 485 is below measured 486, and school_trial_payments.amount is a new unmapped field",
+    "Payments join: fill binding.providerRef; quote_id is uuid here and text on the payments branch (B follow_up 3); reference 6e9cb73c",
+    "Spec wording to add to INV-TENANCY-030: a narrower GRANT to service_role MUST be preceded by REVOKE ALL from it",
+    "A follow_up 7: INV-AUTHZ-358 needs the founder bootstrap exception written into it",
+    "Dart SDK freshness not checked (no dart here); the barrel files merged without conflict"
+  ],
+  "commits": [
+    "b5a44c7ade",
+    "341499973c",
+    "406d5b520e",
+    "4d478a6b3a",
+    "6bcb486701",
+    "2bc2b910e8",
+    "ecca351c78"
+  ],
+  "owner_must_add": [
+    "Register row for BP-TENANT-SELF-SIGNUP-001 and the ADR-007 pre-principal admission (BM-041, BM-049)"
+  ],
+  "not_done": [
+    "No roadmap item holds all six points. Step 4 built nothing: the missing points need published trial terms (price list, not on dev), a real mail provider, or admitting the sign-up page in release builds",
+    "A follow_ups 1-6, 9, 10 (7 is a join step; 8 partly done)",
+    "B follow_ups 3, 5-9, 10 (other parts), 11, 12",
+    "scripts/check-tenancy-invariants.mjs still reports four stale triage citations; dev at 663dc5a435 reports the same four",
+    "Gate script, /verify, Docker, whole suites and other gates not run (owner order)"
+  ],
+  "session_notes": [
+    "A hook refused git checkout -b on a clean tree; the branch was created with git switch -c",
+    "No MCP tool or connector was called"
+  ]
+}

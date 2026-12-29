@@ -37,6 +37,28 @@ describe('price list authority (FR-032)', () => {
     }
   });
 
+  it('the default authority refuses in every runtime, whoever asks', async () => {
+    const before = process.env.NODE_ENV;
+    try {
+      for (const runtime of ['production', 'development', 'test', '']) {
+        process.env.NODE_ENV = runtime;
+        for (const actor of ['operator-1', 'platform_admin', '']) {
+          for (const capability of [
+            'saas.catalog.manage',
+            'saas.catalog.approve',
+          ] as const) {
+            await refusal(
+              new DenyAllPriceListAuthority().assert(actor, capability),
+            );
+          }
+        }
+      }
+    } finally {
+      process.env.NODE_ENV = before;
+    }
+    expect(grants).not.toHaveBeenCalled();
+  });
+
   it('admits each of two operators that hold a live platform-operator grant, read per call', async () => {
     grants.mockResolvedValue([{} as never]);
     const authority = new OperatorGrantPriceListAuthority(prisma);

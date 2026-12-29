@@ -29,6 +29,9 @@ const DENY_ALL_INVENTORY = [
   'communication/voice/voice-capability-grants.ts#DenyAllVoiceCapabilityGrants',
   'finance-collection/ledger/ledger-provider-reversal.seam.ts#DenyAllProviderReversalEvidenceVerifier',
   'learner-membership/learner-membership-capability-grants.port.ts#DenyAllLearnerMembershipCapabilityGrants',
+  // Constructor default only: PlatformPricingModule binds
+  // OperatorGrantPriceListAuthority (a live platform grant). Not rebound here.
+  'platform-pricing/price-list-authority.ts#DenyAllPriceListAuthority',
   'recruitment/recruitment-capability.guard.ts#DenyAllRecruitmentGrantSource',
   'release-activation/release-activation-ports.ts#DenyAllReleaseAuthorityVerifier',
   'release-activation/release-activation-ports.ts#DenyAllReleaseReadinessEvaluator',
@@ -155,14 +158,30 @@ const files = sources(SRC).map((p) => ({
   text: readFileSync(p, 'utf8'),
 }));
 
+/** Every DenyAll* definition in the given sources, as inventory entries. */
+function denyAllDefinitions(
+  from: readonly { rel: string; text: string }[],
+): string[] {
+  const def = /(?:class|const) (DenyAll\w*|\w*DENY_ALL\w*)/g;
+  return from
+    .flatMap((f) => [...f.text.matchAll(def)].map((m) => `${f.rel}#${m[1]}`))
+    .sort();
+}
+
 describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
   it('enumerates every DenyAll* source definition (a new or removed one fails here)', () => {
-    const found: string[] = [];
-    const def = /(?:class|const) (DenyAll\w*|\w*DENY_ALL\w*)/g;
-    for (const f of files) {
-      for (const m of f.text.matchAll(def)) found.push(`${f.rel}#${m[1]}`);
-    }
-    expect(found.sort()).toEqual([...DENY_ALL_INVENTORY].sort());
+    expect(denyAllDefinitions(files)).toEqual([...DENY_ALL_INVENTORY].sort());
+  });
+
+  it('a made-up authority that is not on the list fails the inventory', () => {
+    const madeUp = {
+      rel: 'made-up/made-up-authority.ts',
+      text: 'export class DenyAllMadeUpAuthority {}',
+    };
+    const found = denyAllDefinitions([...files, madeUp]);
+    expect(found.filter((e) => !DENY_ALL_INVENTORY.includes(e))).toEqual([
+      'made-up/made-up-authority.ts#DenyAllMadeUpAuthority',
+    ]);
   });
 
   it.each(Object.entries(REBOUND))(

@@ -11,7 +11,7 @@ export interface SignupPaymentRecord {
   provider: string;
   merchant: string;
   /** Null until the provider's own reference is bound to the reservation. */
-  binding: object | null;
+  binding: { providerRef?: string } | null;
   expected: SignupPaymentScope & {
     quoteId: string;
     amountMinor: string;

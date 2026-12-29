@@ -26,8 +26,11 @@ export interface TrialOpeningPort {
 export interface VerifiedSchoolPayment {
   tenantId: string;
   schoolId: string;
+  /** The school's own payment id that was asked about. */
+  paymentId: string;
   effectId: string;
   quoteId: string;
+  /** The provider's own transaction reference (INV-MONEY-072). */
   paymentRef: string;
   provider: string;
   merchantRef: string;
@@ -44,7 +47,7 @@ export interface VerifiedSchoolPayment {
 export interface ServerVerifiedSchoolPaymentPort {
   verify(
     scope: TrialScope,
-    paymentRef: string,
+    paymentId: string,
   ): Promise<VerifiedSchoolPayment | null>;
 }
 export interface TrialSql {

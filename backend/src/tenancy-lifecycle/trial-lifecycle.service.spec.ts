@@ -208,7 +208,7 @@ describe('practice school lifecycle server handoffs', () => {
       payment(),
       now,
     );
-    f.provider.verify.mockResolvedValueOnce(payment({ paymentRef: 'other' }));
+    f.provider.verify.mockResolvedValueOnce(payment({ paymentId: 'other' }));
     await expect(f.service.payment(scope, 'payment-1')).rejects.toThrow(
       'TRIAL_PAYMENT_MISMATCH',
     );

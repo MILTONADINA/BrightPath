@@ -101,8 +101,9 @@ describe('delivered approver and verified-payment port bridges', () => {
       amount: '8000',
       currency: 'KES',
       periodDurationMs: 1000,
+      paymentId: 'payment-1',
       effectId: 'payment-1',
-      paymentRef: 'payment-1',
+      paymentRef: 'provider-1',
       provider: 'mpesa',
       merchantRef: 'merchant-1',
     });
@@ -118,6 +119,8 @@ describe('delivered approver and verified-payment port bridges', () => {
     for (const patch of [
       { status: 'pending' },
       { binding: null },
+      { binding: {} },
+      { binding: { providerRef: '' } },
       { expected: { ...expected, tenantId: 'other' } },
       { expected: { ...expected, schoolId: 'other' } },
       { expected: { ...expected, paymentId: 'other' } },
@@ -130,6 +133,14 @@ describe('delivered approver and verified-payment port bridges', () => {
       expect(read).not.toHaveBeenCalled();
     }
     reconcile.mockResolvedValue(paid());
+    for (const patch of [
+      { quoteId: 'quote-2' },
+      { amount: '7999' },
+      { currency: 'UGX' },
+    ]) {
+      read.mockResolvedValue([{ ...billing[0], ...patch }]);
+      expect(await port.verify(expected, 'payment-1')).toBeNull();
+    }
     read.mockResolvedValue([]);
     expect(await port.verify(expected, 'payment-1')).toBeNull();
     read.mockResolvedValue([...billing, ...billing]);

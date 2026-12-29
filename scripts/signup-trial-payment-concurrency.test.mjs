@@ -74,7 +74,7 @@ function serviceOn(db, schools, held) {
     {
       // A provider answer that names the asking school: only storage can refuse.
       verify: async (scope, paymentRef) => ({
-        ...scope, paymentRef, effectId: randomUUID(), quoteId: randomUUID(),
+        ...scope, paymentId: paymentRef, paymentRef, effectId: randomUUID(), quoteId: randomUUID(),
         provider: 'practice-provider', merchantRef: 'account-1', offerId: byTenant(scope).offerId,
         offerVersion: 1, amount: '7500.00', currency: 'KES', periodDurationMs: 90 * day,
       }),

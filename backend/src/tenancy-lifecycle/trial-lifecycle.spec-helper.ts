@@ -45,6 +45,7 @@ export function payment(
 ): VerifiedSchoolPayment {
   return {
     ...scope,
+    paymentId: 'payment-1',
     effectId: '66666666-6666-4666-8666-666666666666',
     quoteId: '77777777-7777-4777-8777-777777777777',
     paymentRef: 'payment-1',

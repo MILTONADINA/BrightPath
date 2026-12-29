@@ -97,11 +97,11 @@ export class TrialLifecycleService {
       };
     });
   }
-  async payment(scope: TrialScope, paymentRef: string) {
+  async payment(scope: TrialScope, paymentId: string) {
     this.runtime.assertPractice();
-    const payment = await this.payments.verify(scope, paymentRef);
+    const payment = await this.payments.verify(scope, paymentId);
     if (!payment) throw new Error('TRIAL_PAYMENT_UNVERIFIED');
-    if (payment.paymentRef !== paymentRef)
+    if (payment.paymentId !== paymentId)
       throw new Error('TRIAL_PAYMENT_MISMATCH');
     return this.db.transaction(async (db) => {
       await lockTrialSchool(db, scope);

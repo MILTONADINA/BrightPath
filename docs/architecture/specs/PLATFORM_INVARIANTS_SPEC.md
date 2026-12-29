@@ -2161,7 +2161,15 @@ holds across tenants; a school that presents a held reference MUST get `TRIAL_PA
 receipt, subscription or tenant state written for it. The same reference text of another merchant
 account is another payment.
 
-**Falsified by:** two receipts for one (provider, merchant account, reference); a refused school whose
+The stored reference MUST be the provider's own reference as the payments owner bound it, never the
+school's payment id; evidence without one MUST verify nothing, and so MUST an accepted billing window
+whose quote, amount or currency differs from the reserved payment. A repeat MUST be answered
+`replayed` only when the school's one stored receipt has the same effect id, quote, provider, merchant
+account and reference; any other hit on those keys is a second payment and MUST get
+`TRIAL_PAYMENT_RECONCILIATION_REQUIRED` with nothing written.
+
+**Falsified by:** a receipt whose reference is the school's payment id; a second payment of a paid
+quote answered `replayed`; two receipts for one (provider, merchant account, reference); a refused school whose
 subscription row or status changed; a second attempt that does not wait on the first uncommitted
 receipt and applies too.
 
@@ -2169,7 +2177,9 @@ receipt and applies too.
 read-then-insert check does not see another transaction's uncommitted receipt.
 
 **Enforced by:** `scripts/signup-trial-payment-concurrency.test.mjs` (two connections on a real
-PostgreSQL) and `backend/src/signup-integration/signup-tables.repo-contract.test.ts`.
+PostgreSQL), `backend/src/signup-integration/signup-tables.repo-contract.test.ts`,
+`backend/src/signup-integration/signup-port-bindings.spec.ts` and
+`backend/src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts`.
 
 ---
 

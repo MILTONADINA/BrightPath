@@ -14,6 +14,9 @@ require('ts-node').register({
 const {
   TrialLifecycleService,
 } = require('../tenancy-lifecycle/trial-lifecycle.service.ts');
+const {
+  SignupVerifiedPayment,
+} = require('./signup-verified-payment.helper.ts');
 
 /** Every table this module's migrations create. */
 const TABLES = [
@@ -207,6 +210,22 @@ async function servicePath(db) {
       `service_role on ${table}`,
     );
   }
+  // A narrower GRANT changes nothing while the default ALL is still held.
+  for (const [table, declared] of [
+    ['self_signup_policies', ['SELECT', 'INSERT']],
+    ['self_signup_registrations', ['SELECT', 'INSERT', 'UPDATE']],
+    ['self_signup_budgets', ['SELECT', 'INSERT', 'UPDATE']],
+  ]) {
+    const held = [];
+    for (const privilege of PRIVILEGES) {
+      const answer = await db.query(
+        "SELECT has_table_privilege('service_role', $1, $2) AS held",
+        [`public.${table}`, privilege],
+      );
+      if (answer.rows[0].held) held.push(privilege);
+    }
+    assert.deepEqual(held, declared, `service_role on ${table}`);
+  }
   console.log('PASS service path: insert, update, read and audit as service_role');
 }
 
@@ -255,7 +274,15 @@ async function onePaymentOneSchool(db) {
   const byTenant = new Map(
     [first, second].map((each) => [each.scope.tenantId, each]),
   );
-  const reference = { account: 'account-1', payment: 'reference-1' };
+  const reference = { account: 'account-1', payment: 'provider-reference-1' };
+  // Each school pays under its own payment id; the provider reference is shared.
+  const [firstPayment, secondPayment, otherMerchantPayment] = [
+    randomUUID(),
+    randomUUID(),
+    randomUUID(),
+  ];
+  const quotes = new Map();
+  const quoteOf = (id) => quotes.get(id) ?? quotes.set(id, randomUUID()).get(id);
   const sql = {
     query: async (query) => (await db.query(query.text, query.values)).rows,
   };
@@ -285,33 +312,49 @@ async function onePaymentOneSchool(db) {
         renewalReminderDays: [],
       }),
     },
-    {
-      // A provider answer that names the asking school: only storage can refuse.
-      verify: async (scope, paymentRef) => ({
-        ...scope,
-        paymentRef,
-        effectId: randomUUID(),
-        quoteId: randomUUID(),
-        provider: 'practice-provider',
-        merchantRef: reference.account,
-        offerId: byTenant.get(scope.tenantId).offerId,
-        offerVersion: 1,
-        amount: '7500.00',
-        currency: 'KES',
-        periodDurationMs: 90 * day,
-      }),
-    },
+    // The real sign-up bridge over a payments owner that answers for the asking
+    // school: only storage can refuse the provider's reference.
+    new SignupVerifiedPayment(
+      {
+        reserved: async () => ({
+          provider: 'practice-provider',
+          merchant: reference.account,
+        }),
+        reconcile: async (scope) => ({
+          status: 'paid',
+          provider: 'practice-provider',
+          merchant: reference.account,
+          binding: { providerRef: reference.payment },
+          expected: {
+            ...scope,
+            quoteId: quoteOf(scope.paymentId),
+            amountMinor: '750000',
+            currency: 'KES',
+          },
+        }),
+      },
+      {
+        read: async (scope, paid) => [
+          {
+            quoteId: paid.quoteId,
+            offerId: byTenant.get(scope.tenantId).offerId,
+            offerVersion: 1,
+            amount: '7500.00',
+            currency: 'KES',
+            periodDurationMs: 90 * day,
+          },
+        ],
+      },
+    ),
     { assertPractice() {} },
     { now: () => at },
   );
   await service.open(first.scope);
   await service.open(second.scope);
-  assert.equal(
-    await service.payment(first.scope, reference.payment),
-    'applied',
-  );
+  assert.equal(await service.payment(first.scope, firstPayment), 'applied');
+  assert.equal(await service.payment(first.scope, firstPayment), 'replayed');
   await assert.rejects(
-    service.payment(second.scope, reference.payment),
+    service.payment(second.scope, secondPayment),
     /TRIAL_PAYMENT_CLAIMED/,
   );
   const after = await db.query(
@@ -326,7 +369,7 @@ async function onePaymentOneSchool(db) {
   // The same reference of another merchant account is another payment.
   reference.account = 'account-2';
   assert.equal(
-    await service.payment(second.scope, reference.payment),
+    await service.payment(second.scope, otherMerchantPayment),
     'applied',
   );
   console.log(

@@ -20,6 +20,15 @@ import {
   scope,
 } from './trial-lifecycle.spec-helper';
 
+/** The receipt row a first application of payment() leaves behind. */
+const stored = () => ({
+  effect_id: payment().effectId,
+  quote_id: payment().quoteId,
+  provider: payment().provider,
+  merchant_account_id: payment().merchantRef,
+  payment_ref: payment().paymentRef,
+});
+
 describe('trial SQL storage and payment/reminder effects', () => {
   it('Prisma database adapter carries parameterized queries through the same transaction', async () => {
     const query = jest.fn().mockResolvedValue([{ id: 'row' }]);
@@ -166,7 +175,7 @@ describe('trial SQL storage and payment/reminder effects', () => {
     expect(second.calls[3].values).toContainEqual(now);
   });
   it('point 4 mutation replay: duplicate effect, quote or provider payment performs zero writes', async () => {
-    const f = queuedSql([[{ effect_id: payment().effectId }]]);
+    const f = queuedSql([[stored()]]);
     await expect(
       applyVerifiedTrialPayment(f.db, scope, account(), payment(), now),
     ).resolves.toBe('replayed');
@@ -174,6 +183,22 @@ describe('trial SQL storage and payment/reminder effects', () => {
     expect(f.calls[0].text).toContain('OR quote_id');
     expect(f.calls[0].text).toContain('merchant_account_id');
   });
+  it.each([
+    [{ effect_id: '88888888-8888-4888-8888-888888888888' }],
+    [{ payment_ref: 'another-reference' }],
+    [{ quote_id: '88888888-8888-4888-8888-888888888888' }],
+    [{ merchant_account_id: 'merchant-2' }],
+    [{ provider: 'other-provider' }],
+  ])(
+    'INV-MONEY-072 a second payment that only shares a key needs reconciliation %j',
+    async (differs) => {
+      const f = queuedSql([[{ ...stored(), ...differs }]]);
+      await expect(
+        applyVerifiedTrialPayment(f.db, scope, account(), payment(), now),
+      ).rejects.toThrow('TRIAL_PAYMENT_RECONCILIATION_REQUIRED');
+      expect(f.calls).toHaveLength(1);
+    },
+  );
   it('BP-SAAS-TRIAL-001 a reference another school holds applies nothing to this one', async () => {
     // The insert stores no row: the key or the platform-wide constraint holds it.
     const f = queuedSql([[], [{ amount: '7500', currency: 'KES' }], []]);

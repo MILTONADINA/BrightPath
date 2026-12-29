@@ -284,7 +284,7 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
     const state = (await stripe.call(`/v1/payment_intents/${paymentRef}`)).body;
     if (state.status !== 'succeeded' || state.amount_received !== Number(terms.quote.amount_minor) || state.currency !== 'kes') return null;
     const end = new Date(at); end.setUTCMonth(end.getUTCMonth() + 1);
-    return { ...scope, effectId, quoteId, paymentRef, provider: 'stripe-practice', merchantRef: 'merchant-1',
+    return { ...scope, paymentId: paymentRef, effectId, quoteId, paymentRef, provider: 'stripe-practice', merchantRef: 'merchant-1',
       offerId: terms.policy.offerId, offerVersion: 1, amount: terms.amount, currency: 'KES', periodDurationMs: end.getTime() - at.getTime() };
   } }, runtime, clock);
   await assert.rejects(verified.payment(opened[0], initiated.body.id), /TRIAL_PAYMENT_UNVERIFIED/);

@@ -1,3 +1,4 @@
+import { toMinorUnits } from '../finance-adjustments/finance-adjustments-money.helper';
 import type {
   ServerVerifiedSchoolPaymentPort,
   TrialScope,
@@ -22,22 +23,25 @@ export class SignupVerifiedPayment implements ServerVerifiedSchoolPaymentPort {
   ) {}
   async verify(
     scope: TrialScope,
-    paymentRef: string,
+    paymentId: string,
   ): Promise<VerifiedSchoolPayment | null> {
     const paymentScope = {
       tenantId: scope.tenantId,
       schoolId: scope.schoolId,
-      paymentId: paymentRef,
+      paymentId,
     };
     const reserved = await this.payments.reserved(paymentScope);
     if (!reserved) return null;
     const paid = await this.payments.reconcile(paymentScope, reserved.provider);
+    // The stored reference is the provider's, so one of its payments opens
+    // one school (INV-MONEY-072); without it nothing is verified.
+    const providerRef = paid.binding?.providerRef;
     if (
       paid.status !== 'paid' ||
-      !paid.binding ||
+      !providerRef ||
       paid.expected.tenantId !== scope.tenantId ||
       paid.expected.schoolId !== scope.schoolId ||
-      paid.expected.paymentId !== paymentRef ||
+      paid.expected.paymentId !== paymentId ||
       paid.provider !== reserved.provider ||
       paid.merchant !== reserved.merchant
     )
@@ -51,6 +55,10 @@ export class SignupVerifiedPayment implements ServerVerifiedSchoolPaymentPort {
     if (
       rows.length !== 1 ||
       !billing ||
+      billing.quoteId !== paid.expected.quoteId ||
+      billing.currency !== paid.expected.currency ||
+      toMinorUnits(billing.amount, billing.currency).toString() !==
+        paid.expected.amountMinor ||
       !Number.isSafeInteger(billing.periodDurationMs) ||
       billing.periodDurationMs <= 0
     )
@@ -59,8 +67,9 @@ export class SignupVerifiedPayment implements ServerVerifiedSchoolPaymentPort {
       tenantId: scope.tenantId,
       schoolId: scope.schoolId,
       ...billing,
-      effectId: paymentRef,
-      paymentRef,
+      paymentId,
+      effectId: paymentId,
+      paymentRef: providerRef,
       provider: paid.provider,
       merchantRef: paid.merchant,
     };

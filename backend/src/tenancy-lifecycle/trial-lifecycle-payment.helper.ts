@@ -7,6 +7,21 @@ import type {
 } from './trial-lifecycle.port';
 import { readTrialOffer, trialAudit } from './trial-lifecycle-sql.helper';
 
+interface PriorReceipt {
+  effect_id: string;
+  quote_id: string;
+  provider: string;
+  merchant_account_id: string;
+  payment_ref: string;
+}
+
+const isSameReceipt = (row: PriorReceipt, payment: VerifiedSchoolPayment) =>
+  row.effect_id === payment.effectId.toLowerCase() &&
+  row.quote_id === payment.quoteId.toLowerCase() &&
+  row.provider === payment.provider &&
+  row.merchant_account_id === payment.merchantRef &&
+  row.payment_ref === payment.paymentRef;
+
 /** Provider identity and quote replay protection are durable, not cache invalidation. */
 export async function applyVerifiedTrialPayment(
   db: TrialSql,
@@ -25,14 +40,16 @@ export async function applyVerifiedTrialPayment(
     payment.periodDurationMs <= 0
   )
     throw new Error('TRIAL_PAYMENT_MISMATCH');
-  const prior = await db.query<{
-    effect_id: string;
-    quote_id: string;
-    payment_ref: string;
-  }>(Prisma.sql`
-    SELECT effect_id, quote_id, payment_ref FROM public.school_trial_payments WHERE tenant_id = ${scope.tenantId}::uuid AND school_id = ${scope.schoolId}::uuid
+  const prior = await db.query<PriorReceipt>(Prisma.sql`
+    SELECT effect_id, quote_id, provider, merchant_account_id, payment_ref FROM public.school_trial_payments WHERE tenant_id = ${scope.tenantId}::uuid AND school_id = ${scope.schoolId}::uuid
     AND (effect_id = ${payment.effectId}::uuid OR quote_id = ${payment.quoteId}::uuid OR (provider = ${payment.provider} AND merchant_account_id = ${payment.merchantRef} AND payment_ref = ${payment.paymentRef}))`);
-  if (prior.length) return 'replayed';
+  // Only the same payment again is a replay. Money that shares one key with a
+  // receipt is another payment and must not vanish (INV-MONEY-072).
+  if (prior.length) {
+    if (prior.length === 1 && isSameReceipt(prior[0], payment))
+      return 'replayed';
+    throw new Error('TRIAL_PAYMENT_RECONCILIATION_REQUIRED');
+  }
   const offer = await readTrialOffer(
     db,
     scope,

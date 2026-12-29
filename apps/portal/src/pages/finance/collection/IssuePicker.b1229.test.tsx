@@ -36,7 +36,7 @@ function wrap() {
       <MemoryRouter initialEntries={['/finance/collection/issue']}>
         <ObligationIssuePage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
@@ -48,12 +48,20 @@ describe('B1229 issue screen version list', () => {
   it('B1229-AC3 lists published versions and opens the chosen one; no currency cannot be chosen', async () => {
     const chosen = version(ID, 'Tuition', 'KES');
     http.get.mockImplementation((path: string) =>
-      Promise.resolve(path === LIST ? page([chosen, version('v-2', 'Levy', null)]) : { data: chosen }),
+      Promise.resolve(
+        path === LIST ? page([chosen, version('v-2', 'Levy', null)]) : { data: chosen }
+      )
     );
     wrap();
-    const pick = await screen.findByRole('button', { name: 'Issue invoices from Tuition version 2' });
-    expect(screen.getByRole('button', { name: 'Issue invoices from Levy version 2' })).toBeDisabled();
-    expect(http.get).toHaveBeenCalledWith(LIST, { params: { limit: expect.any(Number), status: 'published' } });
+    const pick = await screen.findByRole('button', {
+      name: /^Issue invoices from Tuition version 2,/,
+    });
+    expect(
+      screen.getByRole('button', { name: /^Issue invoices from Levy version 2,/ })
+    ).toBeDisabled();
+    expect(http.get).toHaveBeenCalledWith(LIST, {
+      params: { limit: expect.any(Number), status: 'published' },
+    });
     expect(screen.queryByRole('textbox')).toBeNull();
     await userEvent.click(pick);
     expect(await screen.findByText('Fee version 2 (frozen)')).toBeInTheDocument();
@@ -68,7 +76,9 @@ describe('B1229 issue screen version list', () => {
     expect(alert).toHaveTextContent('Could not load. Try again.');
     expect(screen.queryByText('No published fee versions yet')).toBeNull();
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('button', { name: /^Issue invoices from Tuition/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /^Issue invoices from Tuition/ })
+    ).toBeInTheDocument();
   });
 
   it('B1229-AC3 loads more versions on request', async () => {
@@ -76,6 +86,54 @@ describe('B1229 issue screen version list', () => {
     http.get.mockResolvedValue(page([version('v-2', 'Levy', 'KES')]));
     wrap();
     await userEvent.click(await screen.findByRole('button', { name: 'Show more versions' }));
-    expect(await screen.findByRole('button', { name: /^Issue invoices from Levy/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /^Issue invoices from Levy/ })
+    ).toBeInTheDocument();
+  });
+
+  it('B1229-AC5 versions that share a name never read the same, in the list, the button name or the confirm view', async () => {
+    const line = (amount: string) => ({
+      fee_structure_id: 'f',
+      name: 'Term fee',
+      category: 'tuition',
+      amount,
+    });
+    const twin = (id: string, year: string, grade: string, amount: string) => ({
+      ...version(id, 'Tuition', 'KES'),
+      academic_year_id: year,
+      cohort_all_grades: false,
+      cohort_grade_level_id: grade,
+      published_at: '2026-11-01T09:30:15.000Z',
+      lines: [line(amount)],
+    });
+    // The first two differ only in id, year and grade; the third also in its amount.
+    const rows = [
+      twin('aaaaaaaa-0000-4000-8000-0000aaaa1111', 'y-1', 'g-4', '1000.00'),
+      twin('bbbbbbbb-0000-4000-8000-0000bbbb2222', 'y-2', 'g-5', '1000.00'),
+      twin('cccccccc-0000-4000-8000-0000cccc3333', 'y-1', 'g-6', '1500.00'),
+    ];
+    http.get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === LIST ? page(rows) : { data: rows.find((row) => path === `${LIST}/${row.id}`) }
+      )
+    );
+    wrap();
+    const buttons = await screen.findAllByRole('button', { name: /^Issue invoices from Tuition/ });
+    const names = buttons.map((button) => button.getAttribute('aria-label'));
+    expect(new Set(names).size).toBe(3);
+    const texts = screen
+      .getAllByRole('listitem')
+      .filter((item) => within(item).queryByRole('button'));
+    expect(new Set(texts.map((item) => item.textContent)).size).toBe(3);
+    expect(texts[0]).toHaveTextContent('Term fee: KES 1,000.00');
+    expect(texts[2]).toHaveTextContent('Term fee: KES 1,500.00');
+    expect(names[1]).toBe(
+      'Issue invoices from Tuition version 2, published 2026-11-01 09:30:15 UTC, reference bbbb2222'
+    );
+    await userEvent.click(buttons[1]);
+    expect(await screen.findByText('Fee version 2 (frozen)')).toBeInTheDocument();
+    expect(screen.getByText('2026-11-01 09:30:15 UTC')).toBeInTheDocument();
+    expect(screen.getByText('bbbb2222')).toBeInTheDocument();
+    expect(screen.getByText('Term fee: KES 1,000.00')).toBeInTheDocument();
   });
 });

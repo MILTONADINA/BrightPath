@@ -13,7 +13,12 @@ import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { getFeePolicy, getObligationBatch, issueObligationBatch, listObligationItems } from './collection-api';
+import {
+  getFeePolicy,
+  getObligationBatch,
+  issueObligationBatch,
+  listObligationItems,
+} from './collection-api';
 import { classifyCollectionError } from './collection-errors';
 import type { FeePolicyVersion } from './collection-types';
 import {
@@ -25,14 +30,19 @@ import {
 import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationBatchResults } from './ObligationBatchResults';
 import { PublishedVersionPicker } from './PublishedVersionPicker';
+import { FeeLines, publishedText, versionReference } from './fee-version-identity';
 import { useCollectionAction } from './use-collection-action';
 
 const cohortText = (version: FeePolicyVersion): string =>
-  version.cohort_all_grades
-    ? 'All grade levels'
-    : version.cohort_grade_level_id ?? 'Not set';
+  version.cohort_all_grades ? 'All grade levels' : (version.cohort_grade_level_id ?? 'Not set');
 
-function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: (batchId: string) => void }) {
+function VersionPreview({
+  versionId,
+  onIssued,
+}: {
+  versionId: string;
+  onIssued: (batchId: string) => void;
+}) {
   const online = useOnlineStatus();
   const version = useQuery({
     queryKey: ['finance-collection', 'fee-policy', versionId],
@@ -61,13 +71,50 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
       <Typography id="issue-preview-title" variant="h6" component="h2">
         {published ? `Fee version ${v.version_no ?? '—'} (frozen)` : 'Draft fee revision'}
       </Typography>
-      <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, m: 0, mb: 2 }}>
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Fee</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{v.name}</Typography>
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Learner group</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{cohortText(v)}</Typography>
-        <Typography component="dt" sx={{ fontWeight: 600 }}>Currency</Typography>
-        <Typography component="dd" sx={{ m: 0 }}>{v.currency ?? 'Not set'}</Typography>
+      <Box
+        component="dl"
+        sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, m: 0, mb: 2 }}
+      >
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Fee
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {v.name}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Learner group
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {cohortText(v)}
+        </Typography>
+        <Typography component="dt" sx={{ fontWeight: 600 }}>
+          Currency
+        </Typography>
+        <Typography component="dd" sx={{ m: 0 }}>
+          {v.currency ?? 'Not set'}
+        </Typography>
+        {published && (
+          <>
+            <Typography component="dt" sx={{ fontWeight: 600 }}>
+              Published
+            </Typography>
+            <Typography component="dd" sx={{ m: 0 }}>
+              {publishedText(v)}
+            </Typography>
+            <Typography component="dt" sx={{ fontWeight: 600 }}>
+              Version reference
+            </Typography>
+            <Typography component="dd" sx={{ m: 0 }}>
+              {versionReference(v)}
+            </Typography>
+            <Typography component="dt" sx={{ fontWeight: 600 }}>
+              Fee lines
+            </Typography>
+            <Typography component="dd" sx={{ m: 0 }}>
+              <FeeLines version={v} />
+            </Typography>
+          </>
+        )}
       </Box>
       {!published && (
         <Typography role="status" color="text.secondary" sx={{ mb: 2 }}>
@@ -136,7 +183,9 @@ function BatchView({ batchId }: { batchId: string }) {
       batch={batch.data}
       items={items.data}
       onChanged={() =>
-        void queryClient.invalidateQueries({ queryKey: ['finance-collection', 'obligation-batch', batchId] })
+        void queryClient.invalidateQueries({
+          queryKey: ['finance-collection', 'obligation-batch', batchId],
+        })
       }
       onNextPage={() => setCursor(items.data.next_cursor)}
     />

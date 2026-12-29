@@ -13,6 +13,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { listFeePolicies } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
 import type { FeePolicyVersion } from './collection-types';
+import { FeeLines, publishedText, versionReference } from './fee-version-identity';
 import { CollectionEmpty, CollectionLoading } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { PickerFailure, type PickerFailureKind } from './PickerFailure';
@@ -56,11 +57,17 @@ export function PublishedVersionPicker({ onPick }: { onPick: (versionId: string)
           <ListItem key={version.id} disableGutters sx={{ gap: 2, flexWrap: 'wrap' }}>
             <ListItemText
               primary={`${version.name} · version ${version.version_no ?? '—'}`}
-              secondary={summary(version)}
+              secondary={
+                <>
+                  {summary(version)} · published {publishedText(version)} · reference{' '}
+                  {versionReference(version)}
+                  <FeeLines version={version} />
+                </>
+              }
             />
             <Button
               variant="outlined"
-              aria-label={`Issue invoices from ${version.name} version ${version.version_no ?? 'unknown'}`}
+              aria-label={`Issue invoices from ${version.name} version ${version.version_no ?? 'unknown'}, published ${publishedText(version)}, reference ${versionReference(version)}`}
               disabled={!version.currency}
               onClick={() => onPick(version.id)}
               sx={TARGET_SX}

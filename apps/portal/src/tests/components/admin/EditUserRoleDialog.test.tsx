@@ -289,6 +289,7 @@ describe('EditUserRoleDialog', () => {
     expect(backendApi.put).toHaveBeenCalledWith(
       '/user-roles/user1/account',
       expect.objectContaining({ roles: ['teacher', 'student'], shown_roles: ['teacher'] }),
+      { ownOutcomeNotice: true },
     );
   });
 });

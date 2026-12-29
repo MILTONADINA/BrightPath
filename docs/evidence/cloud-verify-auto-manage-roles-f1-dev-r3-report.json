@@ -1,0 +1,56 @@
+{
+  "verdict": "FIX",
+  "brief": "lead-verify-auto-manage-roles-f1-dev-r3.md",
+  "head": "1bd87bc2b75a42f3d7d7c83b1c178f5929fcc1b2",
+  "repair_base": "8d43483aba2a623a0993e222522c50badd51807d",
+  "dev_head": "f42165f7ee23a9ae994597ce6a39d50c30162752",
+  "merge_with_dev": "git merge-tree --write-tree origin/dev HEAD: no conflict, tree 86370de35ace79cbf8c1f07788817a5015b646f6",
+  "criteria": [
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.stale-roles.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 4 passed (4)" },
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.pending-save.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 4 passed (4)" },
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 2 passed (2)" },
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.test.tsx --no-coverage --maxWorkers=2", "last_line": "Test Files 1 passed (1); Tests 9 passed (9)" },
+    { "command": "pnpm --filter @brightpath/portal typecheck", "last_line": "PASS (0 errors, baseline 0)" },
+    { "command": "python3 scripts/code-quality-subgates.py unbounded-queries", "last_line": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded" },
+    { "command": "python3 scripts/code-quality-subgates.py god-files", "last_line": "PASS: 8282 source files scanned with four per-tree floors" }
+  ],
+  "point_checked": {
+    "never_saves_a_set_read_before_the_last_write": "DOES NOT HOLD (finding F1)",
+    "never_carries_one_persons_save_or_ticks_to_another": "Holds. The instance is keyed by person, school and opening (ManageRolesDialog.tsx:50-53), the save carries its own userId (:146), and the pending-save and person-isolation tests pass."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "permission: a removed role can be granted again",
+      "method": "By reading the dialog and the installed @tanstack/query-core source. Not run: the owner order allows no probes.",
+      "where": "apps/portal/src/components/staff/ManageRolesDialog.tsx:90",
+      "defect": "isFresh is isSuccess && isFetchedAfterMount && !isFetching. query-core sets isFetching = (fetchStatus === 'fetching') (queryObserver.ts:716), so a PAUSED refetch counts as fresh. A fetch starts paused when offline (query.ts:1068), and a retry pauses when offline or when the tab is hidden (retryer.ts canContinue, :183-186). status stays 'success' and the old data stays. The app client retries network and 5xx errors up to 3 times (lib/queryClient.ts).",
+      "sequence": [
+        "A holds teacher. Press Save with [admin] and let the PUT be slow. Close with Escape.",
+        "Reopen A. The new read answers [teacher] before the PUT commits, so isFetchedAfterMount is true. Boxes are locked only because isSaving.",
+        "The PUT answers. onSuccess cancels and invalidates A's query. The connection is down (or the refetch fails and its retry waits on a hidden tab), so the refetch is paused.",
+        "isSaving is false, isFetching is false, isSuccess and isFetchedAfterMount are true: the boxes and Save are enabled on [teacher].",
+        "Tick Examination Officer and Save: PUT /user-roles/user-a sends [teacher, exam_officer] (queued if still offline). The removed teacher role is granted again."
+      ],
+      "breaks": "The brief's point, and repair items 2 and 3 (stale roles are never savable, a late save included).",
+      "suggested_repair": "Take fetchStatus from useQuery and require fetchStatus === 'idle' in place of !isFetching. Add a stale-roles test that calls onlineManager.setOnline(false) after the reopen's read has answered and before the held PUT answers, and asserts the boxes and Save stay disabled."
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_or_screen": "Partly: real StaffTable, dialog and query client; not mounted through a router route.",
+    "2_stored_holder": "Not assessed: no backend change.",
+    "3_capability_ids": "Not assessed: the diff asks for no capability id.",
+    "4_stored_record_chain": "Not assessed: no record or grant change.",
+    "5_way_in": "Not assessed: no new screen.",
+    "6_record_producible": "Not assessed: no product route change."
+  },
+  "follow_ups": [
+    "PUT /user-roles/:id and /:id/account have no version or expected-previous check, so a write made elsewhere after the dialog's read is overwritten (already named in the repair report).",
+    "A read still in flight from an earlier opening is joined on reopen and accepted as fresh, even if another screen or administrator wrote after it was sent. Cancelling the query when the dialog opens would close this.",
+    "A save that fails after the server may have committed (lost response or 5xx) does not invalidate the roles query; the dialog keeps the pre-write read with Save enabled. Invalidating in onSettled would cover it."
+  ],
+  "not_done": [
+    "F1 has no executed reproduction (no probes allowed).",
+    "The advisor review was rate-limited and did not happen."
+  ]
+}

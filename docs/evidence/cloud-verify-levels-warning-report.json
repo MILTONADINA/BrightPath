@@ -1,0 +1,72 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ad1872f46d23eb25422d740fcc5dc6fb4d06ff91",
+  "base_note": "The pinned branch has not moved. The pinned head is already an ancestor of origin/dev (9139bb620b as fetched), with no difference in the locale-policy pages, their tests under src/tests or lib/api/locale-policy.ts.",
+  "method": "Read the diff 3341daa900..ad1872f46d, both screens, their read hooks, degradedRules.ts, the supersede actions, the subject service, the intent helper and the earlier r3 report. Ran the named test, the three existing test files that assert these warnings, and the portal type check. No mutant, probe or new test. No MCP tool or connector call. No product file, test or check changed.",
+  "criteria": [
+    {
+      "criterion": "1. The MEDIUM is closed on Class Levels (lost answer or 5xx on create, failed re-read, then successful reload)",
+      "result": "HOLDS",
+      "evidence": "LevelStructuresPage.tsx:131-138 renders on saveUnconfirmed alone, outside the form gate (:211) and the list gates. The flag is cleared only in submit (:104). The new test covers lost response and 503, a failed read, then a reload that shows the committed version."
+    },
+    {
+      "criterion": "2. The MEDIUM is closed on Subjects",
+      "result": "HOLDS",
+      "evidence": "SubjectVersionsPage.tsx:151 renders on createUnconfirmed alone, outside the form gate (:250). LocalePolicyScreenState.tsx:69-77. The flag is cleared only in submit (:126). Same two failures covered by the new test."
+    },
+    {
+      "criterion": "3. The warning never stays after the list shows the saved row and says something untrue",
+      "result": "HOLDS, with the LOW findings below",
+      "evidence": "It does stay on both screens. Levels then reads 'The list shows what is saved now.' (LevelStructuresPage.tsx:135), which is true. Subjects still reads 'Press Create subject again with the same entries to check. Nothing is created twice.' (LocalePolicyScreenState.tsx:74); by reading, the same intent and body replay the stored response (locale-policy-intent.helper.ts:72-83), so the advice works and is true."
+    },
+    {
+      "criterion": "4. The move did not break the write-outcome rule elsewhere on these screens",
+      "result": "HOLDS",
+      "evidence": "The product diff moves only the two create alerts and changes their text. The mutation handlers, the archive message (SubjectVersionsPage.tsx:81-90) and both supersede actions (LocaleTransitionActions.tsx) are unchanged. The three existing files that assert these warnings pass."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "LOW",
+      "finding": "On Levels the warning cannot be cleared once the committed version shows: the flag is cleared only in submit (:104) and the form is gone (:211). After a confirmed supersede on the same visit (:207-210), 'We could not confirm whether the level structure was saved' stands beside 'Level structure saved as version N' (:139-141). The leave guard (:100) also stays on. By reading."
+    },
+    {
+      "severity": "LOW",
+      "finding": "'Reload the list to check' can show when there is no 'Reload the list' control: the button exists only under isError (LevelStructuresPage.tsx:174-180, SubjectVersionsPage.tsx:190-197), while the text shows whenever the list is not current, which includes offline. By reading."
+    },
+    {
+      "severity": "LOW",
+      "finding": "On Subjects the warning moved from beside the Create button to the top of the page (:151), above a table of up to 25 rows. After a lost answer followed by a successful re-read, a person at the button may see no nearby sign. The existing info message (:184-188) is placed the same way. By reading; no browser run."
+    }
+  ],
+  "follow_ups": [
+    "Predates this commit, by reading, Subjects only: after a lost create that did commit, typing a DIFFERENT subject and pressing Create sends the same intent with a new body. That is refused as IDEMPOTENCY_KEY_REUSED (409, error-codes.ts:1813), which the portal reads as 'conflict' and shows 'A subject with this code or name already exists at this school.' (subjectRefusals.ts). That is untrue for the new entries, and the intent is renewed only on success (SubjectVersionsPage.tsx:109), so creating stays refused until the screen is left. Worth its own ledger item.",
+    "The new test covers only the reload that shows the committed row. The reload that shows an empty list (the form returns with the same entries and intent) and the three warning sentences are not asserted by it.",
+    "On Levels, when a later read shows the structure, consider clearing saveUnconfirmed and the draft; on Subjects, consider clearing the flag or renewing the intent."
+  ],
+  "tests_run": {
+    "src/tests/pages/settings/locale-policy/LocalePolicy.unconfirmed-create-warning.test.tsx": "Tests 4 passed (4)",
+    "src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx": "Tests 6 passed (6)",
+    "src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx": "Tests 22 passed (22)",
+    "src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx": "Tests 27 passed (27)"
+  },
+  "check_lines": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); portal diagnostic identities: 0 occurrences, 0 identities; PASS",
+    "unbounded-queries": "PASS: 8414 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8301 source files scanned with four per-tree floors"
+  },
+  "six_points": {
+    "item": "Unconfirmed-create warning on Class Levels and Subjects",
+    "1_test_through_routed_screen": "holds: the test renders the two page components; backendApi and the admission hook are mocked",
+    "2_stored_holder_in_real_wiring": "not judged: unchanged in this delta",
+    "3_capability_ids_emitted": "not judged: unchanged in this delta",
+    "4_admitting_record_written_by_product": "not judged: unchanged in this delta",
+    "5_way_in": "not judged: unchanged in this delta",
+    "6_record_producible_through_product": "not judged: unchanged in this delta"
+  },
+  "not_done": [
+    "The builder's 'red 4 failed' was not reproduced (no revert). It is consistent with the diff, where the old alerts sat inside the gated forms.",
+    "Three ratchets [36], [43], [44] not run: this session neither built nor joined.",
+    "No browser, device, Docker or backend run."
+  ]
+}

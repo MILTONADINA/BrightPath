@@ -13,6 +13,7 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { configureApp } from '../app-setup';
+import { endInertPlatformGrants } from '../auth/role-grants/platform-grant-ending.helper';
 import { ensureInvitationSetupProfile } from '../auth/web-ceremonies/invitation-setup.helper';
 import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
 import { signUpSchool } from '../common/testing/whole-chain-school.spec-helper';
@@ -404,6 +405,18 @@ describe('INV-AUTHZ-355 departure from a tenant creates no platform authority', 
     expect(await revocations(p)).toEqual([]);
     expect((await profileOf(p)).status).toBe('active');
     expect(await operatorRead(p)).toBe(ADMITTED);
+  });
+
+  it('ends nothing for an account that never had a tenant', async () => {
+    await prisma.$transaction((tx) =>
+      endInertPlatformGrants(tx, {
+        userId: operator.id,
+        actorId: admin.id,
+        reason: 'user_removal',
+      }),
+    );
+    expect(await revocations(operator)).toEqual([]);
+    expect(await operatorRead(operator)).toBe(ADMITTED);
   });
 
   it('counts no platform row as a membership of a school account', async () => {

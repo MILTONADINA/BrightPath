@@ -29886,8 +29886,18 @@ model platform_price_list_versions {
   effective_at DateTime @unique @db.Timestamptz(6)
   published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   published_by String
-  tax          Json?
-  payload      Json
+  kenya_currency       String @db.VarChar(3)
+  kenya_period         String
+  kenya_unit_minor     BigInt
+  kenya_minimum_minor  BigInt
+  africa_currency      String @db.VarChar(3)
+  africa_period        String
+  africa_unit_minor    BigInt
+  africa_minimum_minor BigInt
+  world_currency       String @db.VarChar(3)
+  world_period         String
+  world_unit_minor     BigInt
+  world_minimum_minor  BigInt
 
   @@schema("public")
 }
@@ -29899,8 +29909,9 @@ model platform_region_map_versions {
   effective_at DateTime @unique @db.Timestamptz(6)
   published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   published_by String
-  tax          Json?
-  payload      Json
+  kenya_countries  String[]
+  africa_countries String[]
+  world_countries  String[]
 
   @@schema("public")
 }
@@ -29912,8 +29923,8 @@ model platform_trial_term_versions {
   effective_at DateTime @unique @db.Timestamptz(6)
   published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   published_by String
-  tax          Json?
-  payload      Json
+  length_days   Int
+  sms_allowance Int
 
   @@schema("public")
 }
@@ -29940,7 +29951,16 @@ model platform_accepted_quotes {
   period_ends_at   DateTime @db.Timestamptz(6)
   accepted_by      String
   accepted_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  quote            Json
+  country                String   @db.VarChar(2)
+  active_students        BigInt
+  region                 String
+  currency               String   @db.VarChar(3)
+  period                 String
+  unit_minor             BigInt
+  minimum_minor          BigInt
+  price_list_version_id  String   @db.Uuid
+  region_map_version_id  String   @db.Uuid
+  trial_terms_version_id String   @db.Uuid
 
   @@unique([tenant_id, school_id, period_starts_at])
   @@schema("public")
@@ -29951,7 +29971,23 @@ model platform_price_drafts {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   kind         String
   effective_at DateTime @db.Timestamptz(6)
-  payload      Json
+  kenya_currency       String? @db.VarChar(3)
+  kenya_period         String?
+  kenya_unit_minor     BigInt?
+  kenya_minimum_minor  BigInt?
+  africa_currency      String? @db.VarChar(3)
+  africa_period        String?
+  africa_unit_minor    BigInt?
+  africa_minimum_minor BigInt?
+  world_currency       String? @db.VarChar(3)
+  world_period         String?
+  world_unit_minor     BigInt?
+  world_minimum_minor  BigInt?
+  kenya_countries      String[]
+  africa_countries     String[]
+  world_countries      String[]
+  length_days          Int?
+  sms_allowance        Int?
   drafted_by   String   @db.Uuid
   intent_id    String   @unique @db.VarChar(128)
   drafted_at   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
@@ -29985,7 +30021,14 @@ model platform_school_offers {
   active_students        BigInt
   amount_minor           Decimal  @db.Decimal
   currency               String   @db.VarChar(3)
-  request                Json
+  requested_valid_from          DateTime @db.Timestamptz(6)
+  requested_valid_to            DateTime @db.Timestamptz(6)
+  requested_entitlement_ends_at DateTime @db.Timestamptz(6)
+  requested_tax_code            String   @db.VarChar(50)
+  requested_tax_rate            String   @db.VarChar(6)
+  requested_terms_ref           String   @db.VarChar(200)
+  entitlements_digest           String   @db.VarChar(64)
+  request_digest                String   @db.VarChar(64)
   drafted_by             String   @db.Uuid
   intent_id              String   @unique @db.VarChar(128)
   drafted_at             DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)

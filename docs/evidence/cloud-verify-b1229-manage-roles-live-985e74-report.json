@@ -1,0 +1,51 @@
+{
+  "verdict": "FIX",
+  "brief": "lead-b1229-verify-manage-roles-live-985e74.md",
+  "ledger": "BM-218",
+  "head": "985e74a3040aead2d3db38099645642481a83417",
+  "dev_head": "484bfc1aa3ff4b98b35623a1fa281af749569ac3",
+  "summary": "No security defect found in the diff: both HIGH findings are closed on the server and the spec tests pass. The verdict is FIX only because this head does not merge into current dev.",
+  "criteria": [
+    "P1 closed: HOLDS. A role the screen only showed back is not added (backend/src/users/user-role-set-replacement.helper.ts:115-116); EU-1 passes (user-roles-edit-user.http.spec.ts:136, :154).",
+    "P2 closed: HOLDS. An unchanged school role gains no tenant-wide row (user-role-set-replacement.helper.ts:115-116); EU-2 passes (spec:167, :180).",
+    "F2 (MEDIUM): NOT CARRIED on this branch; the repair brief puts it on the piece branch, not judged here. Current dev now re-reads after a failed save (apps/portal/src/components/staff/ManageRolesDialog.tsx onError, read only, not tested).",
+    "Server decides from stored state: HOLDS. Held rows are read inside the role transaction (helper.ts:94-105); shown_roles only limits which changes are written (:115-120), and every add or removal still passes the role ceiling (:122-129).",
+    "Tenant boundary: HOLDS by reading. Every user_roles read, delete and insert keeps tenant_id (helper.ts:94-105, :151-166).",
+    "School boundary: HOLDS by reading. removalScope widens only when the write organization is null (helper.ts:90-91), which needs a tenant-wide admin row: resolveUserRoleAdminRows refuses an actor with no admin row. The spec has no school-scoped actor case against a second school.",
+    "No permission or sign-in check weaker than on dev: HOLDS. Controller guards and decorators are unchanged (user-roles.controller.ts:99-101). A tenant-wide admin's untick now removes rows in more schools, within that actor's authority.",
+    "PUT /user-roles/:id unchanged in effect: HOLDS by reading. With shown undefined the add and remove sets equal dev's; only the select gains organization_id (helper.ts:105).",
+    "EU-3: HOLDS. spec:192 passes. EU-4: HOLDS. DTO requires shown_roles (dto/user-roles.dto.ts:94); spec:201 passes.",
+    "Dialog sends what it showed: HOLDS. apps/portal/src/components/admin/EditUserRoleDialog.tsx:69; the page passes a snapshot taken at Edit (pages/admin/UsersRoles.tsx), so the value matches the seeded ticks.",
+    "Admitting cases with access_grants only: DOES NOT HOLD. The route admits role labels only (user-roles.controller.ts:99-101 declares no grant door; auth/roles.guard.ts:129-142), and the spec seeds a user_roles admin row for the actor. Unchanged from dev; the builder reported it as missing_bindings. Not counted as a finding of this diff; for the CTO, since the admitting-case rule read literally calls this a FIX.",
+    "Spec tests: HOLDS. user-roles-edit-user.http 7/7, user-roles.controller 6/6, role-grant-boundaries.SEC-117.SEC-118.http 9/9, EditUserRoleDialog 22/22.",
+    "Type checks: HOLDS on this head. Portal typecheck 0 errors (baseline 0), PASS; backend tsc --noEmit exit 0.",
+    "Required checks on this head: unbounded-queries PASS (8438 backend files, 1743 findMany calls, zero unbounded); god-files PASS (8311 source files).",
+    "Claim 'dev has both': consistent with the code read; the red runs were not re-executed.",
+    "Claim 'contract not regenerated': HOLDS. shown_roles is absent from backend/openapi.json on this head and on current dev."
+  ],
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "MEDIUM",
+      "title": "The live fix cannot be merged into current dev as it stands",
+      "where": "apps/portal/src/tests/components/admin/EditUserRoleDialog.test.tsx (merge conflict); backend/openapi.json and the generated clients (new required field not published)",
+      "detail": "git merge-tree of origin/dev and this head reports one content conflict in that test: dev added a request option to the same call. The component file auto-merges and keeps both shown_roles and the option (read only; merged tree not tested). Separately, the required shown_roles field is not in the published contract, so openapi-freshness is expected to fail (gate not run).",
+      "suggested_repair": "Merge current origin/dev, make the assertion expect both shown_roles and the request option, rerun that test and the portal type check, and regenerate the contract and clients at the join with the canonical generators."
+    }
+  ],
+  "follow_ups": [
+    "shown_roles is required: a portal and backend that are not deployed together get a 400 on Edit User until both are current.",
+    "PUT /user-roles/:id still has no shown or expected-state check, so a save from an out-of-date ManageRolesDialog read can overwrite a later change. Older than this diff.",
+    "Edit User still opens from the cached list; a tick that matches what was shown is silently not written even when the stored state differs.",
+    "Add an EU case for a school-scoped actor with a target who also holds roles in a second school.",
+    "Open owner questions in the builder report (tenant-wide default for a new tick; cleanup of rows already widened) are unchanged.",
+    "Clause ids for EU-1 to EU-4 are still needed."
+  ],
+  "not_done": [
+    "Red lines on the old code were not re-run.",
+    "Gate sections [36], [43], [44], the role-rank gate and openapi-freshness were not run.",
+    "Other existing specs of the replacement helper and service were not run (spec tests only).",
+    "The tree merged with current dev was not tested or type checked.",
+    "No browser run."
+  ]
+}
